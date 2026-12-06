@@ -44,7 +44,7 @@ Check every interface change against this list before showing it.
   | value changing in place (picker choice), toast | 120 ms |
   | screen, card, dialog, Basics step | 140 ms |
   | keyboard shown or hidden, with the text sliding | 150 ms |
-  | the tint sliding to the chosen option (a mode, a segmented control, the settings' groups) | 180 ms |
+  | the tint sliding to the chosen option (a mode, a segmented control) | 180 ms |
   | progress bar or ring filling | 200–250 ms |
   | page around the text fading out for focus / back in | 300 ms / 120 ms |
   | page entrance / theme switch circle | 200 ms / 260 ms |
