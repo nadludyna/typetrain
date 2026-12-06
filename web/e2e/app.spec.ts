@@ -574,7 +574,6 @@ test("the text stands in one place with the keyboard, and in the middle of its r
   expect((await block()).gap, "and the line still stands on the text").toBe(centred.gap);
 });
 
-
 test("a new letter's card holds its words on a phone, in Polish: none spill out of their place", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.setViewportSize({ width: 390, height: 844 });
