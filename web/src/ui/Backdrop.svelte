@@ -5,12 +5,9 @@
   // them, keys of different sizes, a different number at each side, some
   // over the window's edge. Everything lies out at the sides: the middle,
   // where the text and the keyboard stand, stays clear, so nothing competes
-  // with the text. Every key has its letter; a blank one read as a glitch. The header and the footer get the same
-  // small things in their empty stretches (between the name and the modes;
-  // either side of the footer's keys), where no button or word stands at any
-  // width. Thin lines in the accent, faint, laid out once from a fixed seed
-  // (the same every visit), still; a window with no room at the sides has
-  // none of it.
+  // with the text. Every key has its letter; a blank one read as a glitch. The header and the footer stand on
+  // surfaces of their own, so the field lies between them. Thin lines in the accent, faint, laid out once from a
+  // fixed seed (the same every visit), still; a window with no room at the sides has none of it.
 
   type Kind = "dot" | "plus" | "key";
   type Thing = { x: number; y: number; kind: Kind; o: number; s: number; tilt: number; label: string };
@@ -78,23 +75,6 @@
     return out;
   }
 
-  /** band strews small things over stretches of a bar, given as shares of the width (%), y in px. */
-  function band(seed: number, stretches: [number, number, number][], height: number) {
-    const r = seeded(seed);
-    const out: Thing[] = [];
-    for (const [from, to, n] of stretches) {
-      for (let i = 0; i < n; i++) {
-        const x = from + ((i + 0.2 + r() * 0.6) / n) * (to - from);
-        const y = ((10 + r() * (height - 20)) / height) * 100;
-        out.push(thing(r, x, y, [["dot", 0.5], ["plus", 1]], 1));
-      }
-    }
-    return out;
-  }
-
-  // the empty stretches, the same at every width from 1200 px up (measured at 1280, 1366 and 1920)
-  const TOP = band(11, [[25, 57, 9]], 74);
-  const BOTTOM = band(19, [[26.5, 30.5, 1], [71, 93, 6]], 54);
   const FIELD = field(SEED, 18);
 </script>
 
@@ -151,9 +131,7 @@
   {/if}
 {/snippet}
 
-<div class="calm pointer-events-none fixed inset-0 -z-10 text-accent-text contain-strict will-change-[opacity] max-[1200px]:hidden {app.calm ? 'away' : ''}" aria-hidden="true">
-  <div class="absolute inset-x-0 top-0 h-[74px]">{#each TOP as b, i (i)}{@render item(b)}{/each}</div>
+<div class="calm pointer-events-none fixed inset-0 -z-10 text-accent-text contain-strict max-[1200px]:hidden {app.calm ? 'away' : ''}" aria-hidden="true">
   <!-- the stats take the whole width: the things at the sides step back for them -->
-  <div class="absolute inset-x-0 top-24 bottom-20 transition-opacity duration-160 {app.statsOpen ? 'opacity-0' : ''}">{#each FIELD as b, i (i)}{@render item(b)}{/each}</div>
-  <div class="absolute inset-x-0 bottom-0 h-[54px]">{#each BOTTOM as b, i (i)}{@render item(b)}{/each}</div>
+  <div class="absolute inset-x-0 top-24 bottom-20 transition-opacity duration-140 {app.statsOpen ? 'opacity-0' : ''}">{#each FIELD as b, i (i)}{@render item(b)}{/each}</div>
 </div>
