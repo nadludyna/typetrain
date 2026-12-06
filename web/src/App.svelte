@@ -20,6 +20,7 @@
   import NoKeyboard from "./screens/NoKeyboard.svelte";
   import Intro from "./screens/Intro.svelte";
   import Footer from "./ui/Footer.svelte";
+  import Backdrop from "./ui/Backdrop.svelte";
   import { edge, fit } from "./ui/fit";
   import Header from "./ui/Header.svelte";
   import Toasts from "./ui/Toasts.svelte";
@@ -116,6 +117,7 @@
      what it holds instead, so the page scrolls when the window is short: a
      phone on its side, a laptop zoomed to 200 %. -->
 <div class="flex h-dvh flex-col overflow-hidden max-md:h-auto max-md:min-h-dvh max-md:overflow-visible">
+  <Backdrop />
   <div use:edge={true} class="calm {app.calm ? 'away' : ''}"><Header /></div>
 
   <main class="flex min-h-0 flex-1 flex-col items-center px-8 pt-1 pb-2 max-md:px-4 {app.shown ? 'rise' : 'opacity-0'}">
@@ -125,7 +127,7 @@
         <!-- a phone with no keyboard has nothing to type on: no round is started for it -->
         <NoKeyboard />
       {:else}
-        <div use:fit class="flex h-[580px] w-[894px] flex-col max-md:h-auto max-md:w-full">
+        <div use:fit data-frame class="flex h-[580px] w-[894px] flex-col max-md:h-auto max-md:w-full">
           <!-- a new screen comes in at once, the old one simply goes: switching fast never waits on a motion -->
           {#key app.screen}
             <div class="relative flex min-h-0 w-full flex-1 flex-col gap-7 {whole ? 'enter' : 'invisible'}">
