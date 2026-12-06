@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The header: the logo on the left; on the right the modes, each by its name, the open one on a tint of its colour that slides to it (ui/pill.ts), as a
-  // chosen option's does (ui/Segments.svelte). The page's own buttons (language, theme)
+  // The header: the logo on the left; on the right the modes, each by its name, the open one on a tint of its
+  // colour that slides to it (ui/pill.ts). The page's own buttons (language, theme)
   // stand in the footer's corner; on a phone, which has no ~ key, no Escape and no room in its footer, they,
   // the settings and the stats stand here.
   import { app, SCREENS, type Screen } from "../core/state.svelte";

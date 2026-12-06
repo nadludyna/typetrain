@@ -58,7 +58,6 @@
   let extras = $state<Record<number, string[]>>({});
   let wordOf: number[] = [];
   let wordAt: number[] = []; // where each word starts in the text
-  let spot: boolean[] = []; // the letters of a weak pair its word was picked for, coloured until typed (source.spots)
   let pos = $state(0);
   let endAt = $state(-1); // the position after the round's last letter, -1 until it is loaded
   let typed = $state(0);
@@ -121,24 +120,9 @@
       wordOf.push(word);
       if (round.text[i] === " ") word++;
     }
-    if (source.spots) markSpots(pieces, wordAt.length - pieces.reduce((n, p) => n + p.words.length, 0));
     chars.push(...round.text.slice(from));
     marks.push(...round.marks.slice(from));
     endAt = round.endAt;
-  }
-
-  // the weak pair each of these words was picked for, every place it stands in the word; first: the first word's number
-  function markSpots(pieces: Piece[], first: number) {
-    let w = first;
-    for (const p of pieces) {
-      for (const [k, word] of p.words.entries()) {
-        const [why, pair] = (p.why?.[k] ?? "").split(":");
-        const start = wordAt[w++];
-        if (why !== "pair" || !pair || start === undefined) continue;
-        for (let at = word.indexOf(pair); at >= 0; at = word.indexOf(pair, at + 1))
-          for (let i = 0; i < pair.length; i++) spot[start + at + i] = true;
-      }
-    }
   }
 
   export async function load() {
@@ -151,7 +135,6 @@
     round = new Round(draw, l.kind === "words" ? l.n : 0);
     wordOf = [];
     wordAt = [];
-    spot = [];
     try {
       const first = await source.start();
       if (id !== generation) return;
@@ -439,7 +422,7 @@
     generation++;
     round = k.round;
     round.redraw(draw);
-    ({ chars, marks, extras, wordOf, wordAt, spot, pos, typed, endAt, live, left } = k);
+    ({ chars, marks, extras, wordOf, wordAt, pos, typed, endAt, live, left } = k);
     app.liveLetters = k.letters;
     started = true;
     pause = "away"; // "your round is kept": any key goes on
@@ -462,7 +445,6 @@
       extras: { ...extras },
       wordOf,
       wordAt,
-      spot,
       pos,
       typed,
       endAt,
@@ -543,7 +525,7 @@
       case Mark.Skipped:
         return "text-muted underline decoration-bad decoration-2 underline-offset-4";
       default:
-        return spot[i] ? "spot" : chars[i] === focus ? "text-muted focus" : "text-muted";
+        return chars[i] === focus ? "text-muted focus" : "text-muted";
     }
   }
 </script>
@@ -649,10 +631,6 @@
   </div>{/if}
 
 <style>
-  /* a weak pair the word was picked for, until it is typed */
-  .spot {
-    color: var(--color-accent-text);
-  }
   /* the letter in focus, wherever it comes, in its finger's colour until it is typed;
      on paper a deeper shade of it, so it reads as text */
   .focus {

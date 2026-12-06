@@ -20,7 +20,6 @@ const kept = (s: Source): Kept => ({
   extras: {},
   wordOf: [],
   wordAt: [],
-  spot: [],
   pos: 0,
   typed: 0,
   endAt: -1,

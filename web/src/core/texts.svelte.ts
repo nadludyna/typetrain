@@ -94,12 +94,10 @@ function build(lang: Lang) {
     kind: {
       label: s("kind.label"),
       "": s("kind.usual"),
-      weak: s("kind.weak"),
       sprint: s("kind.sprint"),
       seconds: s("kind.seconds"),
       tip: {
         "": s("kind.tip.usual"),
-        weak: s("kind.tip.weak"),
         sprint: s("kind.tip.sprint"),
       } as Record<string, string>,
     },

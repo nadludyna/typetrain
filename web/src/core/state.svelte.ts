@@ -12,8 +12,8 @@ export type Mode = "learn" | "reinforce";
 export type Screen = "welcome" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
 export const SCREENS: Screen[] = ["welcome", "learn", "reinforce"];
-export type Kind = "" | "weak" | "sprint";
-const KINDS: Kind[] = ["", "weak", "sprint"];
+export type Kind = "" | "sprint";
+export const KINDS: Kind[] = ["", "sprint"];
 /** How hard Reinforce takes a mistake: "" never ends a round, the others end it at their mistake limit. */
 export type Hardness = "" | "expert" | "master";
 export const HARDNESS: Hardness[] = ["", "expert", "master"];

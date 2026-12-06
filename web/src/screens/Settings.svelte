@@ -1,12 +1,12 @@
 <script lang="ts">
   // Every choice of the page, as one list, so nothing to set stands among what is read while typing: the day's
-  // goal, the accuracy a letter must reach in Learn, the caret, the keyboard (shown, its colours and hands); then, set apart, the progress data (export, import, start Learn over, reset). The
+  // goal, the accuracy a letter must reach in Learn, Reinforce's kind of round and its difficulty, the caret, the keyboard (shown, its colours and hands); then, set apart, the progress data (export, import, start Learn over, reset). The
   // language and the theme are in the footer.
   import { get, post } from "../core/api";
   import type { Snippet } from "svelte";
   import type { File, Imported } from "../core/api-types";
   import { layer, Rank } from "../core/route.svelte";
-  import { app, GOALS } from "../core/state.svelte";
+  import { app, GOALS, HARDNESS, KINDS, keep } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { refreshLearn, setMastery } from "../modes/learn";
   import { refreshReinforce } from "../modes/reinforce";
@@ -188,6 +188,35 @@
         options={(app.learn?.masteries ?? []).map((m) => ({ value: m, label: `${m}%` }))}
       />
     {/snippet}
+    {#snippet kind()}
+      {@render choice(
+        T.kind.label,
+        KINDS.map((k) => ({
+          on: app.kind.reinforce === k,
+          label: T.kind[k],
+          pick: () => {
+            app.kind.reinforce = k;
+            keep("kind", app.kind);
+          },
+        })),
+      )}
+    {/snippet}
+    {#snippet difficulty()}
+      <!-- the difficulties the page has words for, each with the mistake limit the server gives it -->
+      <Picker
+        label={T.difficulty.label}
+        value={app.difficulty}
+        pick={(d) => {
+          app.difficulty = d;
+          keep("difficulty", d);
+        }}
+        options={HARDNESS.flatMap((h) => {
+          const limit = app.reinforce?.difficulties.find((d) => d.name === h)?.mistakes;
+          if (h !== "" && !limit) return [];
+          return [{ value: h, label: T.difficulty[h], tip: limit ? T.difficulty.tip.limit(limit) : T.difficulty.tip.none }];
+        })}
+      />
+    {/snippet}
     {#snippet board()}
       {@render choice(T.footer.keyboard, [
         ...(mode ? [{ on: app.keyboard[mode], label: T.keyboard.shown, pick: () => app.toggleKeyboard(mode) }] : []),
@@ -208,6 +237,8 @@
     <div class="pt-1">
       {@render row(T.footer.goal, goal)}
       {#if app.learn?.masteries.length}{@render row(T.letter.mastery, mark)}{/if}
+      {@render row(T.kind.label, kind)}
+      {@render row(T.difficulty.label, difficulty)}
       {@render row(T.settings.caret, caret)}
       {@render row(T.footer.keyboard, board)}
     </div>
