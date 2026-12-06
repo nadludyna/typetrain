@@ -49,7 +49,9 @@ export function pill(node: HTMLElement, _key: unknown) {
   const watch = new ResizeObserver(() => place(false));
   if (row) watch.observe(row);
   return {
-    update: () => place(true),
+    // once the page has marked the new choice: this runs before the options after the tint are updated, and
+    // would find the one chosen before
+    update: () => queueMicrotask(() => place(true)),
     destroy: () => watch.disconnect(),
   };
 }
