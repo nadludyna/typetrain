@@ -12,7 +12,7 @@
   --color-*: initial;
   --color-paper: var(--paper);
   --color-surface: var(--surface); /* cards */
-  --color-bar: var(--bar); /* the header's and the footer's surface: a shade off the cards', so it does not melt into the page */
+  --color-bar: var(--bar); /* the surface of a bar (the header, the footer, the mode line): a shade off the cards', so it does not melt into the page */
   --color-raised: var(--raised); /* chips and buttons on a card */
   --color-ink: var(--ink);
   --color-sub: var(--sub); /* labels and small text */

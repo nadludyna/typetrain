@@ -59,7 +59,7 @@
        the text under it stands at one height. Typing draws it on the text; over a card, which takes the text's
        place, it is drawn here -->
   {#snippet line()}
-    <div class="calm -mx-4 flex h-[52px] flex-none items-center rounded-2xl bg-surface px-4 max-md:-mx-2 max-md:h-auto max-md:px-2 max-md:py-2.5 {app.calm ? 'away' : ''}" data-mode-line>
+    <div class="calm -mx-4 flex h-[52px] flex-none items-center rounded-2xl border border-line bg-bar px-4 max-md:-mx-2 max-md:h-auto max-md:px-2 max-md:py-2.5 {app.calm ? 'away' : ''}" data-mode-line>
       {#if mode === "reinforce"}<ReinforceBar />{:else}<LearnLetters />{/if}
     </div>
   {/snippet}

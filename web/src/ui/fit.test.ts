@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Size, zoomer } from "./fit";
+import { edgeZoom, type Size, zoomer } from "./fit";
 
 /** page is content at full scale (its size at a zoom: a line may wrap at one zoom and not at another) under a
  * zoomer, as fit runs it: settle measures it at the zoom set last, a frame each, until the zoom stays, and returns
@@ -60,5 +60,15 @@ describe("zoomer", () => {
     const narrow = page(() => ({ width: 1136, height: 300 })).settle({ width: 900, height: 654 });
     expect(1136 * narrow).toBeLessThanOrEqual(900);
     expect(page(() => ({ width: 500, height: 300 })).settle({ width: 1900, height: 1000 })).toBe(1.35);
+  });
+});
+
+describe("edgeZoom", () => {
+  it("shrinks in a small window, grows only where asked and only in a big one", () => {
+    expect(edgeZoom({ width: 1366, height: 768 }, true)).toBe(1);
+    expect(edgeZoom({ width: 911, height: 439 }, true)).toBeCloseTo(439 / 650);
+    expect(edgeZoom({ width: 1920, height: 1080 }, false)).toBe(1);
+    expect(edgeZoom({ width: 1920, height: 1080 }, true)).toBe(1.25);
+    expect(edgeZoom({ width: 1680, height: 1050 }, true)).toBeCloseTo(1.12);
   });
 });
