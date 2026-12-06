@@ -740,24 +740,46 @@ test("the text shows two lines and the caret one line tall", async ({ page }) =>
 
 test("the caret holds still while you type and blinks once you stop", async ({ page }) => {
   await toLearn(page);
-  const caret = page.locator("[data-text] .caret");
-  const opacity = async () => Number(await caret.evaluate((e) => getComputedStyle(e).opacity));
-  const lowest = async (ms: number) => {
+  // The page itself notes how lit the caret is: in the frame after each key, and at its dimmest since the last
+  // one. Asked from here, the answer comes as late as the machine is busy: a caret that has rightly begun to blink
+  // by then reads as one that dimmed, and the short moment it is dim is missed.
+  await page.evaluate(() => {
+    const note = document.documentElement.dataset;
+    const opacity = () => {
+      const el = document.querySelector("[data-text] .caret");
+      return el ? Number(getComputedStyle(el).opacity) : 1;
+    };
+    const lit: number[] = [];
     let low = 1;
-    for (let t = 0; t < ms; t += 50) {
-      low = Math.min(low, await opacity());
-      await page.waitForTimeout(50);
-    }
-    return low;
-  };
-  // a key every 150 ms for longer than a blink's cycle: it never dims
-  let low = 1;
-  for (const c of (await untyped(page)).slice(0, 10)) {
-    await page.keyboard.press(c === " " ? "Space" : c);
-    low = Math.min(low, await lowest(150));
-  }
-  expect(low).toBeGreaterThan(0.95);
-  expect(await lowest(1200)).toBeLessThan(0.3);
+    addEventListener("keydown", () =>
+      requestAnimationFrame(() => {
+        lit.push(opacity());
+        note.caretLit = lit.join(" ");
+        low = 1;
+      }),
+    );
+    const watch = () => {
+      low = Math.min(low, opacity());
+      note.caretLow = String(low);
+      requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  const afterKeys = async () =>
+    ((await page.evaluate(() => document.documentElement.dataset.caretLit)) ?? "").split(" ").map(Number);
+  const keys = await untyped(page);
+  const press = (c = "") => page.keyboard.press(c === " " ? "Space" : c);
+
+  // every key lights it again, however fast they come
+  for (const c of keys.slice(0, 9)) await press(c);
+  await expect.poll(async () => (await afterKeys()).length).toBe(9);
+  expect(Math.min(...(await afterKeys()))).toBeGreaterThan(0.95);
+  // left alone, it blinks: it fades almost out
+  await expect.poll(() => page.evaluate(() => Number(document.documentElement.dataset.caretLow))).toBeLessThan(0.3);
+  // and a key pressed while it is dim lights it at once
+  await press(keys[9]);
+  await expect.poll(async () => (await afterKeys()).length).toBe(10);
+  expect((await afterKeys()).at(-1)).toBeGreaterThan(0.95);
 });
 
 test("Reinforce: a word level is picked, and a difficulty ends the round at its mistake limit", async ({ page }) => {
