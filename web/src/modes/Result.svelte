@@ -141,9 +141,10 @@
 
   {#if chart}
     <div class="enter flex flex-col gap-2 [animation-delay:60ms]">
-      <div class="flex items-center justify-between gap-4">
-        <span class="caption text-xs text-dim">{T.result.byWord}</span>
-        <span class="flex items-center gap-5 text-xs text-sub">
+      <!-- in a narrow window the legend goes under the name, whole, instead of breaking both -->
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <span class="caption text-xs whitespace-nowrap text-dim">{T.result.byWord}</span>
+        <span class="flex items-center gap-5 text-xs whitespace-nowrap text-sub">
           {#if missed}<span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-bad"></span>{T.result.mistake}</span>{/if}
           <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-ink"></span>{T.result.slowest}</span>
           {#if chart.goal !== null}<span class="flex items-center gap-1.5"><span class="w-4 border-t border-dashed border-dim"></span><span class="lowercase">{T.goal.label}</span></span>{/if}
