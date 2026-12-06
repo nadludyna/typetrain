@@ -7,7 +7,9 @@
   // where the text and the keyboard stand, stays clear, so nothing competes
   // with the text. Every key has its letter; a blank one read as a glitch. The header and the footer stand on
   // surfaces of their own, so the field lies between them. Thin lines in the accent, faint, laid out once from a
-  // fixed seed (the same every visit), still; a window with no room at the sides has none of it.
+  // fixed seed (the same every visit), still; a window with no room at the sides has none of it. Drawn on the
+  // page itself, not on a layer of its own: a second layer the size of the window made the browser put the whole
+  // page together from three such layers on every frame of typing.
 
   type Kind = "dot" | "plus" | "key";
   type Thing = { x: number; y: number; kind: Kind; o: number; s: number; tilt: number; label: string };
