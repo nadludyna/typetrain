@@ -5,7 +5,7 @@
   // narrow for every key, only the first stays. While you type it steps back, but
   // today's clock only dims: it is the one thing in it you want to glance at
   // mid-round.
-  import { app, type Mode, SCREENS } from "../core/state.svelte";
+  import { app, type Mode } from "../core/state.svelte";
   import { cardUp } from "../core/route.svelte";
   import { clock, saved } from "../core/today";
   import PageControls from "./PageControls.svelte";
@@ -33,10 +33,7 @@
   const hints: Hint[] = $derived(
     app.statsOpen
       ? // the stats take the keys while they are open: esc goes back to the round
-        [
-          { chip: "esc", label: T.stats.back },
-          { chip: `alt+1–${SCREENS.length}`, label: T.footer.modes },
-        ]
+        [{ chip: "esc", label: T.stats.back }]
       : cardUp()
         ? []
         : mode
