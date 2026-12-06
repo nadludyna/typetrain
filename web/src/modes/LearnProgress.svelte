@@ -67,7 +67,7 @@
     </Picker>
     {#if next}
       <span
-        class="grid size-8 place-items-center rounded-lg font-mono text-base font-semibold text-accent-text uppercase shadow-[inset_0_0_0_1.5px_currentColor]"
+        class="grid size-8 place-items-center rounded-lg font-mono text-base font-semibold text-accent-text uppercase outline-[1.5px] -outline-offset-[1.5px] outline-current outline-dashed"
         use:tip={T.letter.next}>{next.char}</span
       >
     {/if}

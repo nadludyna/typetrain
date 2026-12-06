@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Learn's letters over the text, in the order they open: the open ones in
-  // their finger's colour, the one this round leans on ringed (the letter the
-  // text marks), the next one outlined, the rest quiet. What Learn is doing,
-  // at a glance. An open letter is also a switch: a click makes the rounds
+  // Learn's letters over the text, in the order they open, as one quiet line:
+  // the open ones written in their finger's colour, the rest dim. Only the one
+  // this round leans on (the letter the text marks) stands on a tile, so one
+  // spot of colour says what the round is about; the next one to open is in a
+  // dashed outline, as its key is on the keyboard. What Learn is doing, at a glance. An open letter is also a switch: a click makes the rounds
   // lean on it (a dot marks it), and a click on it again gives the choice
   // back to Learn.
   import { deep, fingerColor } from "../core/keys";
@@ -21,10 +22,12 @@
     {#each learn.letters as l, i (l.char)}
       {#if l.open}
         {@const picked = l.char === app.learnPick}
+        {@const on = l.char === focus}
         <button
           type="button"
-          class="{tile} relative cursor-pointer text-[#f5f5f7] [text-shadow:0_1px_1px_rgb(0_0_0/.35)] {l.char === focus ? 'outline-2 outline-offset-2 outline-accent' : 'hover:outline-2 hover:outline-offset-2 hover:outline-line'}"
-          style:background={deep(fingerColor(l.char))}
+          class="{tile} relative cursor-pointer {on ? 'text-[#f5f5f7] [text-shadow:0_1px_1px_rgb(0_0_0/.35)]' : 'finger-text hover:bg-raised'}"
+          style:--finger={fingerColor(l.char)}
+          style:background={on ? deep(fingerColor(l.char)) : undefined}
           aria-pressed={picked}
           use:tip={`${T.letter.accuracy(Math.round(l.level))}. ${picked ? T.letter.unpick : T.letter.pick}`}
           onclick={() => app.pickLetter(l.char)}
@@ -32,7 +35,7 @@
         >
       {:else}
         <span
-          class="{tile} {i === learn.unlocked ? 'text-accent-text shadow-[inset_0_0_0_1.5px_currentColor]' : 'text-muted shadow-[inset_0_0_0_1px_var(--line)]'}"
+          class="{tile} {i === learn.unlocked ? 'text-accent-text outline-[1.5px] -outline-offset-[1.5px] outline-current outline-dashed' : 'font-medium text-muted'}"
           use:tip={i === learn.unlocked ? T.letter.next : undefined}>{l.char}</span
         >
       {/if}
