@@ -217,8 +217,8 @@
     const { lineH, fs } = m;
     const line = Math.round(s.offsetTop / lineH);
     // a letter's box runs from the font's ascent to its descent; the caret
-    // stands on the letters instead: from just over the capitals to just under the baseline
-    caret = { x: s.offsetLeft + (end ? s.offsetWidth : 0), y: s.offsetTop + fs * 0.24, h: fs * 0.87, scroll: line * lineH };
+    // stands taller than the letters, to be found at a glance: from well over the capitals to under the tails
+    caret = { x: s.offsetLeft + (end ? s.offsetWidth : 0), y: s.offsetTop + fs * 0.1, h: fs * 1.15, scroll: line * lineH };
   }
 
   // each key starts the caret's blink over from its lit part: it holds still
