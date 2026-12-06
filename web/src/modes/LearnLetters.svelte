@@ -3,7 +3,7 @@
   // the open ones written in their finger's colour, the rest dim. Only the one
   // this round leans on (the letter the text marks) stands on a tile, so one
   // spot of colour says what the round is about; the next one to open is in a
-  // dashed outline, as its key is on the keyboard. What Learn is doing, at a glance. An open letter is also a switch: a click makes the rounds
+  // dashed outline, as its key is on the keyboard. On paper the colours are written deeper than elsewhere: a single letter is thin. What Learn is doing, at a glance. An open letter is also a switch: a click makes the rounds
   // lean on it (a dot marks it), and a click on it again gives the choice
   // back to Learn.
   import { deep, fingerColor } from "../core/keys";
@@ -25,7 +25,7 @@
         {@const on = l.char === focus}
         <button
           type="button"
-          class="{tile} relative cursor-pointer {on ? 'text-[#f5f5f7] [text-shadow:0_1px_1px_rgb(0_0_0/.35)]' : 'finger-text hover:bg-raised'}"
+          class="{tile} relative cursor-pointer {on ? 'text-[#f5f5f7] [text-shadow:0_1px_1px_rgb(0_0_0/.35)]' : 'finger-text [--finger-deep:50%] hover:bg-raised'}"
           style:--finger={fingerColor(l.char)}
           style:background={on ? deep(fingerColor(l.char)) : undefined}
           aria-pressed={picked}
