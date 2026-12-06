@@ -72,7 +72,6 @@ class State {
   /** goal: minutes to practise a day, 0 for none; goalDay: the day it was last reached */
   goal = $state<number>(kept("goal", 15));
   goalDay = $state<string>(kept("goalDay", ""));
-  goalReached = $state(false);
   /** speedGoalHit: the result on the page is of a round at Reinforce's speed goal or faster (its line marks the goal) */
   speedGoalHit = $state(false);
   /** firstText: a mode's first round has come (or failed to): until then its screen stays out of sight, so it comes

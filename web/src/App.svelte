@@ -63,13 +63,13 @@
     return () => removeEventListener("online", resend);
   });
 
-  // The daily goal, reached: once a day, between rounds (rounds are saved, so this follows a round)
+  // The daily goal, reached: said once a day, in passing (rounds are saved, so this follows a round)
   $effect(() => {
     const day = todayKey();
     if (app.goal > 0 && app.goalDay !== day && saved().seconds >= app.goal * 60) {
       app.goalDay = day;
       keep("goalDay", day);
-      app.goalReached = true;
+      toast(T.goalDone);
     }
   });
 

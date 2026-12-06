@@ -627,7 +627,7 @@
 </div>
 
 {#if kbMounted}<div bind:this={kbEl} class="{kbShown ? 'mt-3 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}">
-    <Board {next} {open} {waiting} />
+    <Board {next} {open} {waiting} hand={source.mode !== "reinforce"} />
   </div>{/if}
 
 <style>

@@ -70,7 +70,7 @@ function build(lang: Lang) {
       theme: s("nav.theme"),
       language: s("nav.language"),
     },
-    goalDone: { title: s("goalDone.title"), text: s("goalDone.text"), keep: s("goalDone.keep") },
+    goalDone: s("goalDone"),
     footer: {
       today: s("footer.today"),
       goal: s("footer.goal"),
