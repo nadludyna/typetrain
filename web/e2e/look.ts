@@ -73,41 +73,39 @@ interface State {
   noKeys?: boolean;
   act?: (page: Page) => Promise<void>;
 }
-const seen = { introSeen: true, guideSeen: true };
 const STATES: State[] = [
-  { name: "basics", kept: { ...seen } },
+  { name: "basics", kept: {} },
   {
     name: "basics-line-typed",
-    kept: { ...seen },
+    kept: {},
     act: async (p) => {
       for (const k of "fjf") await p.keyboard.press(k); // a line done, and one key of the next
     },
   },
   {
     name: "basics-done",
-    kept: { ...seen },
+    kept: {},
     act: async (p) => {
       for (let i = 0; i < 5; i++) await p.keyboard.press("ArrowRight");
     },
   },
-  { name: "guide", kept: { introSeen: true } },
-  { name: "learn-checkin", kept: { ...seen, screen: "learn" } },
-  { name: "learn", kept: { ...seen, screen: "learn", checkedIn: true } },
-  { name: "learn-typing", kept: { ...seen, screen: "learn", checkedIn: true }, act: (p) => typeSome(p, 8) },
+  { name: "learn-checkin", kept: { screen: "learn" } },
+  { name: "learn", kept: { screen: "learn", checkedIn: true } },
+  { name: "learn-typing", kept: { screen: "learn", checkedIn: true }, act: (p) => typeSome(p, 8) },
   {
     name: "learn-pause",
-    kept: { ...seen, screen: "learn", checkedIn: true },
+    kept: { screen: "learn", checkedIn: true },
     act: async (p) => {
       await typeSome(p, 6);
       await p.waitForTimeout(2600);
     },
   },
-  { name: "learn-round-done", kept: { ...seen, screen: "learn", checkedIn: true }, demo: true, act: typeRound },
-  { name: "reinforce", kept: { ...seen, screen: "reinforce", checkedIn: true }, demo: true },
-  { name: "reinforce-round-done", kept: { ...seen, screen: "reinforce", checkedIn: true }, demo: true, act: typeRound },
+  { name: "learn-round-done", kept: { screen: "learn", checkedIn: true }, demo: true, act: typeRound },
+  { name: "reinforce", kept: { screen: "reinforce", checkedIn: true }, demo: true },
+  { name: "reinforce-round-done", kept: { screen: "reinforce", checkedIn: true }, demo: true, act: typeRound },
   {
     name: "reinforce-result",
-    kept: { ...seen, screen: "reinforce", checkedIn: true },
+    kept: { screen: "reinforce", checkedIn: true },
     demo: true,
     act: async (p) => {
       await typeRound(p);
@@ -116,18 +114,18 @@ const STATES: State[] = [
   },
   {
     name: "reinforce-typing",
-    kept: { ...seen, screen: "reinforce", checkedIn: true },
+    kept: { screen: "reinforce", checkedIn: true },
     demo: true,
     act: (p) => typeSome(p, 12),
   },
   {
     name: "reinforce-expert",
-    kept: { ...seen, screen: "reinforce", checkedIn: true, difficulty: "expert" },
+    kept: { screen: "reinforce", checkedIn: true, difficulty: "expert" },
     demo: true,
   },
   {
     name: "reinforce-expert-typing",
-    kept: { ...seen, screen: "reinforce", checkedIn: true, difficulty: "expert" },
+    kept: { screen: "reinforce", checkedIn: true, difficulty: "expert" },
     demo: true,
     act: async (p) => {
       await typeSome(p, 5);
@@ -136,24 +134,27 @@ const STATES: State[] = [
   },
   {
     name: "reinforce-sprint",
-    kept: { ...seen, screen: "reinforce", checkedIn: true, kind: { reinforce: "sprint" } },
+    kept: { screen: "reinforce", checkedIn: true, kind: { reinforce: "sprint" } },
     demo: true,
   },
   {
     name: "learn-stats",
-    kept: { ...seen, screen: "learn", checkedIn: true },
+    kept: { screen: "learn", checkedIn: true },
     demo: true,
     act: (p) => p.keyboard.press("Backquote"),
   },
   {
     name: "reinforce-stats",
-    kept: { ...seen, screen: "reinforce", checkedIn: true },
+    kept: { screen: "reinforce", checkedIn: true },
     demo: true,
     act: (p) => p.keyboard.press("Backquote"),
   },
-  { name: "settings", kept: { ...seen, screen: "learn", checkedIn: true }, act: (p) => p.keyboard.press("Escape") },
-  { name: "phone-no-keyboard", kept: { ...seen, screen: "learn", checkedIn: true }, noKeys: true },
-].filter((s) => !args.only || args.only.split(",").some((o) => (o.startsWith("=") ? s.name === o.slice(1) : s.name.includes(o))));
+  { name: "settings", kept: { screen: "learn", checkedIn: true }, act: (p) => p.keyboard.press("Escape") },
+  { name: "phone-no-keyboard", kept: { screen: "learn", checkedIn: true }, noKeys: true },
+].filter(
+  (s) =>
+    !args.only || args.only.split(",").some((o) => (o.startsWith("=") ? s.name === o.slice(1) : s.name.includes(o))),
+);
 
 async function serving() {
   try {

@@ -239,7 +239,7 @@
           </div>
         {/if}
       </div>
-      <!-- the stations stand on a rail (Learn's letters on it, Reinforce's levels along it); a phone has no room for a line of them, so they wrap there and the rail and the train go -->
+      <!-- the stations stand on a rail (Learn's letters on it, Reinforce's levels along it); a phone has no room for a line of them, so they wrap there and the rail goes -->
       <div class="relative flex items-end justify-between gap-1 pt-10 max-md:flex-wrap max-md:justify-start max-md:gap-1.5 max-md:pt-0 {mode === 'learn' ? 'mb-2' : ''}">
         <span class="absolute inset-x-0 h-0.5 rounded-full bg-track max-md:hidden {mode === 'learn' ? '-bottom-2' : 'bottom-[15px]'}"></span>
         {#if mode === "learn" && learn}

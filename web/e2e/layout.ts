@@ -9,6 +9,8 @@
 export function layoutProblems(fonts: string[]): string[] {
   const out: string[] = [];
   const letters = new Map<string, Set<string>>(); // the letters each font is asked to draw
+  // a weight each font is drawn in here: the browser has loaded that file, and may have loaded no other
+  const weights = new Map<string, string>();
   // seen: not hidden by itself or by a see-through parent (a parent at opacity 0 hides its text too)
   const clear = (el: Element) => {
     for (let at: Element | null = el; at; at = at.parentElement)
@@ -53,6 +55,7 @@ export function layoutProblems(fonts: string[]): string[] {
       const set = letters.get(font) ?? new Set();
       for (const n of el.childNodes) if (n.nodeType === Node.TEXT_NODE) for (const c of n.textContent ?? "") set.add(c);
       letters.set(font, set);
+      weights.set(font, s.fontWeight);
     }
   }
   // a caption is a label on one line: one that takes two pushes down what is under it, and only for some of the
@@ -100,7 +103,7 @@ export function layoutProblems(fonts: string[]): string[] {
       }
     }
   }
-  // a layer over the page (the guide, a dialog) stands over it on purpose
+  // a layer over the page (a dialog) stands over it on purpose
   const layer = (el: Element) => el.closest("dialog, [role=dialog]");
   for (const [i, a] of controls.entries()) {
     for (const b of controls.slice(i + 1)) {
@@ -182,7 +185,7 @@ export function layoutProblems(fonts: string[]): string[] {
     const set = letters.get(font);
     if (!ctx || !set) continue;
     const width = (c: string, fallback: string) => {
-      ctx.font = `20px "${font}", ${fallback}`;
+      ctx.font = `${weights.get(font) ?? 400} 20px "${font}", ${fallback}`;
       return ctx.measureText(c).width;
     };
     const missing = [...set].filter((c) => c.trim() && width(c, "monospace") !== width(c, "serif"));

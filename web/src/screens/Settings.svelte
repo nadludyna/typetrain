@@ -6,7 +6,7 @@
   import type { Snippet } from "svelte";
   import type { File, Imported } from "../core/api-types";
   import { layer, Rank } from "../core/route.svelte";
-  import { app, GOALS, HARDNESS, KINDS, keep } from "../core/state.svelte";
+  import { app, GOALS, HARDNESS, KINDS, type Kind, keep } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { refreshLearn, setMastery } from "../modes/learn";
   import { refreshReinforce } from "../modes/reinforce";
@@ -48,6 +48,11 @@
   async function refresh() {
     await Promise.all([refreshLearn(), refreshReinforce()]);
     app.replaced++;
+  }
+
+  function setKind(k: Kind) {
+    app.kind.reinforce = k;
+    keep("kind", app.kind);
   }
 
   async function exportFile() {
@@ -194,11 +199,9 @@
         KINDS.map((k) => ({
           on: app.kind.reinforce === k,
           label: T.kind[k],
-          pick: () => {
-            app.kind.reinforce = k;
-            keep("kind", app.kind);
-          },
+          pick: () => setKind(k),
         })),
+        (by) => setKind(KINDS[(KINDS.indexOf(app.kind.reinforce) + by + KINDS.length) % KINDS.length] ?? ""),
       )}
     {/snippet}
     {#snippet difficulty()}
@@ -237,8 +240,8 @@
     <div class="pt-1">
       {@render row(T.footer.goal, goal)}
       {#if app.learn?.masteries.length}{@render row(T.letter.mastery, mark)}{/if}
-      {@render row(T.kind.label, kind)}
-      {@render row(T.difficulty.label, difficulty)}
+      {@render row(`${T.nav.reinforce} · ${T.kind.label}`, kind)}
+      {@render row(`${T.nav.reinforce} · ${T.difficulty.label}`, difficulty)}
       {@render row(T.settings.caret, caret)}
       {@render row(T.footer.keyboard, board)}
     </div>

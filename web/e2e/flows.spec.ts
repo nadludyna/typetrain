@@ -3,9 +3,6 @@
 
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { returning } from "./seed.ts";
-
-test.beforeEach(({ page }) => returning(page));
 
 test("a backup goes round: export, reset everything, import it back, and every round is there again", async ({
   page,

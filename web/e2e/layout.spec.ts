@@ -103,7 +103,7 @@ for (const size of SIZES) {
             (kept) => {
               for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
             },
-            { introSeen: true, guideSeen: true, welcomed: true, theme, lang },
+            { welcomed: true, theme, lang },
           );
           // a phone shows what the page needs until a key is pressed on it: a keyboard is connected, and the page comes
           const keyboard = async () => {
@@ -185,7 +185,7 @@ for (const [kind, words] of Object.entries(WORDS)) {
       (kept) => {
         for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
       },
-      { introSeen: true, guideSeen: true, welcomed: true, checkedIn: true, screen: "reinforce" },
+      { welcomed: true, checkedIn: true, screen: "reinforce" },
     );
     await page.route("**/api/reinforce/portion", async (route) => {
       const response = await route.fetch();
