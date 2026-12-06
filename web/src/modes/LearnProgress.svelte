@@ -47,9 +47,9 @@
         />
         <line x1={tick(R - 4).x} y1={tick(R - 4).y} x2={tick(R + 4).x} y2={tick(R + 4).y} stroke="var(--ink)" stroke-width="2" stroke-linecap="round" />
       </svg>
-      <span class="font-mono text-base font-semibold text-ink uppercase" aria-hidden="true">{focused.char}</span>
+      <span class="font-mono text-lg font-semibold text-ink uppercase" aria-hidden="true">{focused.char}</span>
     </span>
-    <b class="text-lg font-semibold text-ink tabular-nums">{level}%</b>
+    <b class="text-xl font-semibold text-ink tabular-nums">{level}%</b>
     <span class="text-sub">{T.letter.toUnlock(line)}</span>
   </span>
 {/if}

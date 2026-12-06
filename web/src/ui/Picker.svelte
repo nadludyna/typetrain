@@ -45,7 +45,7 @@
   use:tip={options[at]?.tip}
   class="inline-flex cursor-ns-resize items-center gap-1 {children
     ? ''
-    : `rounded-lg bg-raised pr-1 font-mono font-semibold whitespace-nowrap text-ink hover:text-accent-text ${big ? 'h-9 pl-3 text-[15px] max-md:h-[30px] max-md:pl-2.5 max-md:text-[13px]' : 'h-[30px] pl-2.5 text-[13px]'}`}"
+    : `rounded-lg bg-raised pr-1 font-mono font-semibold whitespace-nowrap text-ink hover:text-accent-text ${big ? 'h-10 pl-3 text-[17px] max-md:h-[30px] max-md:pl-2.5 max-md:text-[14px]' : 'h-[30px] pl-2.5 text-[14px]'}`}"
   onkeydown={(e) => {
     if (e.key === "ArrowUp" || e.key === "ArrowRight") step(1);
     else if (e.key === "ArrowDown" || e.key === "ArrowLeft") step(-1);

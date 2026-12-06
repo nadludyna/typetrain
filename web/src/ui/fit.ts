@@ -3,7 +3,7 @@
 // instead of running off the page; up a little in a big window, so a wide
 // screen at 100 % is not a small island in the middle.
 
-const MAX = 1.35;
+const MAX = 1.47;
 
 export interface Size {
   width: number;
@@ -87,7 +87,7 @@ const FULL = { width: 958, height: 650 };
 // with no size they hold in between: the browser's zoom makes the window smaller in the page's pixels and the pixels
 // bigger by as much, so only a size in proportion to the window stays the same on the screen as the zoom changes.
 // The screen between them is fitted to its room the same way, so the three keep their shares at any zoom.
-const EDGE = { width: 1440, height: 720 };
+const EDGE = { width: 1320, height: 660 };
 // The most they grow: as much as the screen between them (MAX), which stops in about the same window, so in a
 // bigger one the whole page stays as it is.
 const MAX_EDGE = MAX;

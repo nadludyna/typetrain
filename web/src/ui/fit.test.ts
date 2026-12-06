@@ -69,9 +69,9 @@ describe("edgeZoom", () => {
     expect(edgeZoom({ width: 1920, height: 1080 }, false)).toBe(1);
   });
   it("the header and the footer follow the window up to their most", () => {
-    expect(edgeZoom({ width: 1440, height: 720 }, true)).toBe(1);
-    expect(edgeZoom({ width: 2560, height: 1440 }, true)).toBe(1.35);
-    expect(edgeZoom({ width: 1366, height: 650 }, true)).toBeCloseTo(650 / 720);
+    expect(edgeZoom({ width: 1320, height: 660 }, true)).toBe(1);
+    expect(edgeZoom({ width: 2560, height: 1440 }, true)).toBe(1.47);
+    expect(edgeZoom({ width: 1366, height: 650 }, true)).toBeCloseTo(650 / 660);
   });
   it("the browser's zoom leaves them the same size on the screen", () => {
     // a 1920×950 window: zoomed, it is smaller in the page's pixels and each pixel is bigger by as much

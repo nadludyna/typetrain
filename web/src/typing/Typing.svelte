@@ -503,7 +503,7 @@
 <section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
   <div
     bind:this={box}
-    class="relative overflow-hidden font-mono text-[30px] leading-[1.55] tracking-[0.01em] sharp-layer [contain:layout_paint] max-md:text-[24px] {pause
+    class="relative overflow-hidden font-mono text-[34px] leading-[1.55] tracking-[0.01em] sharp-layer [contain:layout_paint] max-md:text-[26px] {pause
       ? 'opacity-60 transition-opacity duration-150'
       : ''}"
     style:height="{lines * 1.55}em"
@@ -534,7 +534,7 @@
   </div>
   <!-- of one height in every mode (Learn's ring is the tallest thing in it), so the text over it stands at one height.
        On a phone the row wraps -->
-  <div class="flex items-center justify-between gap-5 font-mono text-base text-dim md:h-10 max-md:flex-wrap max-md:gap-y-2 {full ? 'invisible' : ''}" aria-live="off">
+  <div class="flex items-center justify-between gap-5 font-mono text-lg text-dim md:h-10 max-md:flex-wrap max-md:gap-y-2 {full ? 'invisible' : ''}" aria-live="off">
     <!-- a pause or the save takes the place of what stands still meanwhile, the lead and
          the last round: one cell for both, so they never overlap and nothing moves -->
     <span class="grid min-w-0 items-center">
@@ -548,7 +548,7 @@
             {#each shown.measures.slice(0, shown.screen ? 2 : 1) as m (m.kind)}
               {@const moved = deltaMark(m)}
               <span
-                ><b class="text-lg font-semibold text-ink">{Math.round(m.value)}{m.kind === "speed" ? "" : "%"}</b>
+                ><b class="text-xl font-semibold text-ink">{Math.round(m.value)}{m.kind === "speed" ? "" : "%"}</b>
                 {m.kind === "speed" ? T.live.wpm : MEASURE[m.kind].label()}{#if moved}<span class="ml-1.5 text-sm {moved.color}">{moved.text}</span>{/if}</span
               >
             {/each}
@@ -557,7 +557,7 @@
               {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center"><Chip chip={changeChip(c)} /></span>{/each}
               <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">enter</kbd>{T.result.details}</span>
             {:else if shown.missed.length}
-              <span data-missed><b class="mr-2 text-lg font-semibold text-bad">{shown.missed.map((c) => (c === " " ? "␣" : c)).join(" ")}</b>{T.result.mistakes}</span>
+              <span data-missed><b class="mr-2 text-xl font-semibold text-bad">{shown.missed.map((c) => (c === " " ? "␣" : c)).join(" ")}</b>{T.result.mistakes}</span>
             {/if}
           </span>
         {/if}
