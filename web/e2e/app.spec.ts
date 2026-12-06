@@ -456,6 +456,27 @@ test("Learn's line reads as a sentence, and its own line picks where a letter op
 });
 
 /** otherLayout sends keys as a Russian layout does: the letters on the keys asked for are Cyrillic. */
+test("the tint under the modes stands under the one just opened, by click and by key", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.locator("header nav");
+  // the tint's box against the open mode's, once its slide is over
+  const apart = () =>
+    nav.evaluate((el) => {
+      const tint = el.querySelector("span")?.getBoundingClientRect();
+      const open = el.querySelector("[aria-current]")?.getBoundingClientRect();
+      return tint && open ? Math.abs(tint.x - open.x) + Math.abs(tint.width - open.width) : Number.NaN;
+    });
+  await expect.poll(apart).toBeLessThan(2);
+  for (const name of ["Learn", "Reinforce", "Basics"]) {
+    await nav.getByRole("button", { name }).click();
+    await expect(nav.getByRole("button", { name })).toHaveAttribute("aria-current", "page");
+    await expect.poll(apart).toBeLessThan(2);
+  }
+  await page.keyboard.press("Alt+3");
+  await expect(nav.getByRole("button", { name: "Reinforce" })).toHaveAttribute("aria-current", "page");
+  await expect.poll(apart).toBeLessThan(2);
+});
+
 async function otherLayout(page: Page, n: number) {
   for (let i = 0; i < n; i++) {
     await page.evaluate(() => {
