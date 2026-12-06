@@ -6,7 +6,7 @@ import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
-import { measures } from "./result";
+import { measures, missed } from "./result";
 import type { Source } from "./source";
 
 export async function refreshLearn() {
@@ -78,6 +78,8 @@ export function learnSource(): Source {
           tired: s?.tired ?? false,
           words: r.wordSpeeds(),
           pairs: [],
+          missed: missed(r.typedSamples()),
+          screen: false,
         },
         next: res.newLetter
           ? { show: "letter", letter: res.newLetter, finish: s?.letters.every((l) => l.open) ?? false }
