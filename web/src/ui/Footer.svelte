@@ -64,7 +64,7 @@
 <footer class="px-4 pb-3 [@media(max-height:800px)]:pb-2 max-md:px-2 max-md:pb-2">
 <div class="@container relative grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-6 py-2 pr-2.5 pl-5 [@media(max-height:800px)]:py-1 text-[13px] text-dim max-md:grid-cols-[1fr_auto] max-md:gap-4 max-md:pl-3">
   <!-- the surface, a thing of its own under the rest: it steps back while the clock on it stays -->
-  <span class="calm absolute inset-0 rounded-2xl bg-surface {away}"></span>
+  <span class="calm absolute inset-0 rounded-2xl border border-line bg-bar {away}"></span>
   <div class="relative flex items-center gap-4 justify-self-start whitespace-nowrap" data-guide="day">
     <span class="calm flex items-center gap-2 {app.calm ? 'dim' : ''}" use:tip={T.footer.todayTip}>
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" class="-rotate-90">

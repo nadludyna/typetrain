@@ -12,6 +12,7 @@
   --color-*: initial;
   --color-paper: var(--paper);
   --color-surface: var(--surface); /* cards */
+  --color-bar: var(--bar); /* the header's and the footer's surface: a shade off the cards', so it does not melt into the page */
   --color-raised: var(--raised); /* chips and buttons on a card */
   --color-ink: var(--ink);
   --color-sub: var(--sub); /* labels and small text */
@@ -44,6 +45,7 @@
   color-scheme: dark;
   --paper: #0e0e10;
   --surface: #18181b;
+  --bar: #1d1d21;
   --raised: #202024;
   --ink: #ededed;
   --sub: #c9c9cf;
@@ -69,6 +71,7 @@
   color-scheme: light;
   --paper: #f6f5f1;
   --surface: #ffffff;
+  --bar: #ffffff;
   --raised: #f1f0ec;
   --ink: #1b1b1b;
   --sub: #4a4a52;
