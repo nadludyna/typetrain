@@ -8,7 +8,7 @@
 const REST = 350; // ms the pointer rests on a thing before its tip comes
 const GAP = 8; // px between the thing and its tip, and between the tip and the window's edge
 const LOOK =
-  "pointer-events-none fixed top-0 left-0 z-[60] max-w-[340px] rounded-lg border border-line bg-raised px-3 py-2 font-ui text-[13px] leading-snug font-medium text-pretty text-ink shadow-[0_8px_24px_rgb(0_0_0/.45)] transition-opacity duration-120";
+  "pointer-events-none fixed top-0 left-0 z-[60] max-w-[340px] rounded-lg border border-line bg-raised px-3 py-2 font-ui text-[13px] leading-snug font-medium text-pretty text-ink shadow-[0_8px_24px_rgb(0_0_0/.45)] transition-opacity duration-100";
 
 let bubble: HTMLElement | undefined;
 let timer = 0;

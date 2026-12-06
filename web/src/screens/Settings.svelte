@@ -15,6 +15,7 @@
   import { toast } from "../ui/messages.svelte";
   import { edge } from "../ui/fit";
   import Picker from "../ui/Picker.svelte";
+  import { pill } from "../ui/pill";
   import { swap } from "../ui/swap";
   import { wheel } from "../ui/wheel";
 
@@ -149,7 +150,7 @@
   bind:this={dialog}
   use:edge
   tabindex="-1"
-  class="pop m-auto w-[500px] max-w-[calc(100vw-2rem)] rounded-2xl outline-none backdrop:animate-[fade_160ms_var(--ease)_backwards] border border-line bg-surface p-6 text-ink shadow-[var(--rim-glow)] backdrop:bg-[rgb(0_0_0/.6)]"
+  class="pop m-auto w-[500px] max-w-[calc(100vw-2rem)] rounded-2xl outline-none backdrop:animate-[fade_140ms_var(--ease)_backwards] border border-line bg-surface p-6 text-ink shadow-[var(--rim-glow)] backdrop:bg-[rgb(0_0_0/.6)]"
   onclose={close}
   onclick={outside}
   aria-label={T.settings.title}
@@ -165,16 +166,18 @@
     </div>
     <!-- the groups, across the whole width: one is open at a time, each of the same three rows, so the dialog keeps
          its size from one to the next -->
-    <div class="grid grid-cols-3 gap-1 rounded-xl bg-paper p-1" role="tablist" aria-label={T.settings.title} use:wheel={(by) => step(by === 1 ? -1 : 1)}>
+    <div class="relative grid grid-cols-3 gap-1 rounded-xl bg-paper p-1" role="tablist" aria-label={T.settings.title} use:wheel={(by) => step(by === 1 ? -1 : 1)}>
+      <span
+        use:pill={`${tab} ${app.lang}`}
+        class="absolute origin-top-left rounded-lg bg-raised [[data-theme=light]_&]:bg-surface [[data-theme=light]_&]:shadow-[0_1px_3px_rgb(0_0_0/.14)]"
+      ></span>
       {#each TABS as t (t.id)}
         {@const on = tab === t.id}
         <button
           type="button"
           role="tab"
           aria-selected={on}
-          class="flex h-10 items-center justify-center gap-2 rounded-lg text-[15px] font-semibold transition-[background-color,color] duration-120 {on
-            ? 'bg-raised text-accent-text [[data-theme=light]_&]:bg-surface [[data-theme=light]_&]:shadow-[0_1px_3px_rgb(0_0_0/.14)]'
-            : 'text-sub hover:text-ink'}"
+          class="relative flex h-10 items-center justify-center gap-2 rounded-lg text-[15px] font-semibold {on ? 'text-accent-text' : 'text-sub hover:text-ink'}"
           onclick={() => (tab = t.id)}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"

@@ -963,7 +963,7 @@ test("a hover's transition uses the page's one easing", async ({ page }) => {
   const easing = await page
     .getByRole("button", { name: "Learn", exact: true })
     .evaluate((b) => getComputedStyle(b).transitionTimingFunction);
-  expect(easing.split("),")[0]).toContain("cubic-bezier(0.2, 0.7, 0.2, 1");
+  expect(easing.split("),")[0]).toContain("cubic-bezier(0.22, 1, 0.36, 1");
 });
 
 test("the footer shows and hides the keyboard, and the wheel steps a picker", async ({ page }) => {
