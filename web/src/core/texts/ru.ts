@@ -27,7 +27,6 @@ export const ru: Table = {
   "live.acc": "точность",
   "live.seconds": "с",
   "live.ms": "мс",
-  "live.rounds": "раунд сегодня | раунда сегодня | раундов сегодня",
   "pause.quiet": "Пауза. Таймер ждёт твою следующую букву.",
   "pause.away": "Ау, ты тут? Раунд цел и ждёт — жми любую клавишу.",
   tired: "Что-то тяжковато пошло. Может, пора почилить?",
@@ -96,6 +95,7 @@ export const ru: Table = {
   toNext:
     "Ещё {left} раунд на скорости цели — откроется топ-{words} слов | Ещё {left} раунда на скорости цели — откроется топ-{words} слов | Ещё {left} раундов на скорости цели — откроется топ-{words} слов",
   "result.next": "Новый раунд",
+  "result.details": "подробнее",
   "result.accuracy": "точность",
   "result.speed": "скорость",
   "result.steadiness": "стабильность",
@@ -147,6 +147,7 @@ export const ru: Table = {
   "stats.left": "осталось {n}",
   "stats.now": "сейчас",
   "stats.aDay": "в день",
+  "stats.today": "сегодня",
   "stats.owned": "освоенные слова",
   "stats.typing": "Дни за клавиатурой",
   "stats.days": "день | дня | дней",

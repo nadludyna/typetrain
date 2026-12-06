@@ -11,9 +11,11 @@
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
-  import { saved, todayKey } from "../core/today";
+  import { todayKey } from "../core/today";
   import { type RoundResult, reachedGoal } from "../modes/result";
   import Result from "../modes/Result.svelte";
+  import Chip from "../modes/Chip.svelte";
+  import { changeChip, deltaMark, MEASURE } from "../modes/look";
   import { stash, unstash } from "../modes/kept";
   import type { Card, Piece, Source } from "../modes/source";
   import { toast } from "../ui/messages.svelte";
@@ -64,9 +66,11 @@
   let pause = $state<Pause>("");
   let busy = $state(false);
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
-  // the last round's result, a screen in the round's place (Learn, Reinforce), and the card that follows it
+  // the last round's result: one line under the next round's text, where the live numbers stand, until that round
+  // is begun; where the mode has more to say of a round (Reinforce), Enter opens it as a screen in the round's place
   let shown = $state<RoundResult | null>(null);
-  let following: Card | null = null;
+  let opened = $state(false);
+  const full = $derived(shown !== null && opened);
   let live = $state({ wpm: 0, acc: 100 });
   let left = $state(0); // a time round's seconds left
   let queue: Promise<void> = Promise.resolve();
@@ -296,8 +300,10 @@
       app.roundSeconds = 0;
       if (a.show === "strip") {
         shown = a.result;
+        opened = false;
         app.speedGoalHit = reachedGoal(a.result);
-        following = a.next;
+        // what the round opened (a new letter, the finish) is an event: it is shown at once, not behind a key
+        if (a.next) await after(a.next);
       } else await after(a);
     } catch (err) {
       toast(err instanceof ApiError && !err.retryable ? err.message : T.save.failed);
@@ -306,26 +312,37 @@
     if (id === generation) await load();
   }
 
-  // The result goes on any key that starts typing: the card
-  // that follows it, if any, or the next round, already loaded under it, with
-  // this key as its first letter.
+  // The opened result goes on any key that starts typing: back to the next round, already loaded under it, with
+  // a letter as its first one.
   function leave(e: KeyboardEvent) {
     if (busy || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
-    if (e.key !== "Enter" && e.key !== "Tab" && e.key !== " " && !/^[a-z]$/.test(e.key)) return;
+    if (e.key !== "Enter" && e.key !== "Tab" && e.key !== " " && e.key !== "Escape" && !/^[a-z]$/.test(e.key)) return;
     e.preventDefault();
+    opened = false;
+    place();
+    if (/^[a-z]$/.test(e.key)) {
+      forget();
+      press(e.key, e.timeStamp || performance.now());
+    }
+  }
+  /** forget drops the last round's result: the next round is begun. */
+  function forget() {
     shown = null;
+    opened = false;
     app.speedGoalHit = false;
-    const card = following;
-    following = null;
-    if (card) after(card).then(place, place);
-    else if (/^[a-z]$/.test(e.key)) press(e.key, e.timeStamp || performance.now());
   }
 
   keys(onKey);
   function onKey(e: KeyboardEvent) {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.code === "Backquote") return;
-    if (shown) {
+    if (full) {
       leave(e);
+      return;
+    }
+    // Enter opens the last round's result, while the next round is not begun
+    if (shown?.screen && e.key === "Enter" && !busy && !e.repeat && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      opened = true;
       return;
     }
     if (e.key === "Tab") {
@@ -358,6 +375,7 @@
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
       document.activeElement.blur();
     }
+    if (shown) forget();
     press(ch, e.timeStamp || performance.now());
   }
 
@@ -410,9 +428,7 @@
   $effect(() => {
     source;
     untrack(() => {
-      shown = null;
-      app.speedGoalHit = false;
-      following = null;
+      forget();
       if (!restore()) load();
     });
   });
@@ -536,10 +552,10 @@
 <!-- The text's block: the mode's line, the text, a thin line for the round and
      the live numbers, on one surface, so they read as one thing. The surface
      reaches past the column on both sides: the text keeps the column's width. -->
-<!-- a result is a screen of its own: the round's block and the keyboard keep their room under it, unseen, so the next
-     round stands where this one stood; a narrow window, which flows, gives the result their place instead -->
-{#if shown}<div class="py-3 md:absolute md:inset-0"><Result result={shown} /></div>{/if}
-<div bind:this={section} class="relative flex flex-col gap-4 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {shown ? 'max-md:hidden md:invisible' : ''}" data-text-block>
+<!-- an opened result is a screen of its own: the round's block and the keyboard keep their room under it, unseen, so
+     the next round stands where this one stood; a narrow window, which flows, gives the result their place instead -->
+{#if shown && opened}<div class="py-3 md:absolute md:inset-0"><Result result={shown} /></div>{/if}
+<div bind:this={section} class="relative flex flex-col gap-4 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
 {@render top?.()}
 <section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
   <div
@@ -569,24 +585,44 @@
     </div>
   </div>
 
-  <div class="h-[3px] rounded-full bg-track {shown ? 'invisible' : ''}" role="img" aria-label={T.name.progress(Math.round(progress * 100))}>
+  <div class="h-[3px] rounded-full bg-track {full ? 'invisible' : ''}" role="img" aria-label={T.name.progress(Math.round(progress * 100))}>
     <!-- scaled, not widened: the bar moves on the compositor, nothing else is painted again -->
     <div class="h-[3px] origin-left rounded-full bg-accent" style:scale="{progress} 1"></div>
   </div>
   <!-- of one height in every mode (Learn's ring is the tallest thing in it), so the text over it stands at one height.
        On a phone the row wraps, and the live numbers, which a phone cannot move, leave room for the rest -->
-  <div class="flex items-center justify-between gap-5 font-mono text-base text-dim md:h-10 max-md:flex-wrap max-md:gap-y-2 {shown ? 'invisible' : ''}" aria-live="off">
+  <div class="flex items-center justify-between gap-5 font-mono text-base text-dim md:h-10 max-md:flex-wrap max-md:gap-y-2 {full ? 'invisible' : ''}" aria-live="off">
     <!-- a pause or the save takes the place of what stands still meanwhile, the lead and
          the live numbers: one cell for both, so they never overlap and nothing moves -->
     <span class="grid min-w-0 items-center">
       <span class="flex items-center gap-5 transition-opacity [grid-area:1/1] max-md:flex-wrap max-md:gap-y-2 {saving || pause ? 'opacity-0' : ''}">
         {@render lead?.()}
-        <!-- today's rounds, under the text they are counted for -->
-        <span class="whitespace-nowrap"><b class="text-lg font-semibold text-ink tabular-nums">{saved().rounds}</b> {T.live.rounds(saved().rounds)}</span>
-        <span class="flex items-baseline gap-5 tabular-nums transition-opacity max-md:hidden {started ? 'opacity-100' : 'opacity-0'}">
-          <span><b class="text-lg font-semibold text-ink">{live.wpm}</b> {T.live.wpm}</span>
-          <span><b class="text-lg font-semibold text-ink">{live.acc}%</b> {T.live.acc}</span>
-        </span>
+        {#if shown && !started}
+          <!-- the round just typed, where the live numbers of the next one will stand: the mode's own measure with
+               its change against the round before; then the way to the whole result, or, where the line is all
+               there is, the letters mistyped -->
+          <span class="tick flex items-baseline gap-5 whitespace-nowrap tabular-nums max-md:flex-wrap max-md:gap-y-2" data-last-round>
+            {#each shown.measures.slice(0, shown.screen ? 2 : 1) as m (m.kind)}
+              {@const moved = deltaMark(m)}
+              <span
+                ><b class="text-lg font-semibold text-ink">{Math.round(m.value)}{m.kind === "speed" ? "" : "%"}</b>
+                {m.kind === "speed" ? T.live.wpm : MEASURE[m.kind].label()}{#if moved}<span class="ml-1.5 text-sm {moved.color}">{moved.text}</span>{/if}</span
+              >
+            {/each}
+            {#if shown.screen}
+              <!-- what the round changed (a level, the goal, a mistake limit that ended it), said here too -->
+              {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center"><Chip chip={changeChip(c)} /></span>{/each}
+              <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">enter</kbd>{T.result.details}</span>
+            {:else if shown.missed.length}
+              <span data-missed><b class="mr-2 text-lg font-semibold text-bad">{shown.missed.map((c) => (c === " " ? "␣" : c)).join(" ")}</b>{T.result.mistakes}</span>
+            {/if}
+          </span>
+        {:else}
+          <span class="flex items-baseline gap-5 tabular-nums transition-opacity max-md:hidden {started ? 'opacity-100' : 'opacity-0'}">
+            <span><b class="text-lg font-semibold text-ink">{live.wpm}</b> {T.live.wpm}</span>
+            <span><b class="text-lg font-semibold text-ink">{live.acc}%</b> {T.live.acc}</span>
+          </span>
+        {/if}
       </span>
       <span class="pointer-events-none min-w-0 font-ui text-sub [grid-area:1/1]" aria-live="polite">
         {#if saving}<span class="tick block truncate">{T.save.saving}</span
@@ -608,7 +644,7 @@
 </section>
 </div>
 
-{#if kbMounted}<div bind:this={kbEl} class="{kbShown ? 'mt-3 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {shown ? 'max-md:hidden md:invisible' : ''}">
+{#if kbMounted}<div bind:this={kbEl} class="{kbShown ? 'mt-3 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}">
     <Board {next} {open} {waiting} />
   </div>{/if}
 

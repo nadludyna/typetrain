@@ -90,7 +90,6 @@ function build(lang: Lang) {
       acc: s("live.acc"),
       seconds: s("live.seconds"),
       ms: s("live.ms"),
-      rounds: (n: number) => s("live.rounds", {}, n),
     },
     kind: {
       label: s("kind.label"),
@@ -182,6 +181,7 @@ function build(lang: Lang) {
     },
     result: {
       next: s("result.next"),
+      details: s("result.details"),
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
       steadiness: s("result.steadiness"),
@@ -234,6 +234,7 @@ function build(lang: Lang) {
       left: (n: number) => s("stats.left", { n }),
       now: s("stats.now"),
       aDay: s("stats.aDay"),
+      today: s("stats.today"),
       owned: s("stats.owned"),
       typing: s("stats.typing"),
       days: (n: number) => s("stats.days", {}, n),

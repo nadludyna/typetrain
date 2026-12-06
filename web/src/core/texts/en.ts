@@ -26,7 +26,6 @@ export const en = {
   "live.acc": "accuracy",
   "live.seconds": "s",
   "live.ms": "ms",
-  "live.rounds": "round today | rounds today",
   "pause.quiet": "Paused. The timer waits for your next key.",
   "pause.away": "Still there? Your round is safe — press any key.",
   tired: "Getting heavy, huh? Maybe it's time to chill.",
@@ -94,6 +93,7 @@ export const en = {
   toNext:
     "{left} more round at your goal speed opens the top {words} words | {left} more rounds at your goal speed open the top {words} words",
   "result.next": "New round",
+  "result.details": "details",
   "result.accuracy": "accuracy",
   "result.speed": "speed",
   "result.steadiness": "steadiness",
@@ -145,6 +145,7 @@ export const en = {
   "stats.left": "{n} to go",
   "stats.now": "now",
   "stats.aDay": "a day",
+  "stats.today": "today",
   "stats.owned": "words you own",
   "stats.typing": "Typing days",
   "stats.days": "day | days",

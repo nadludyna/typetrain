@@ -27,7 +27,6 @@ export const pl: Table = {
   "live.acc": "celność",
   "live.seconds": "s",
   "live.ms": "ms",
-  "live.rounds": "runda dziś | rundy dziś | rund dziś",
   "pause.quiet": "Pauza. Zegar czeka na twój następny klawisz.",
   "pause.away": "Halo, jesteś? Runda czeka cała — naciśnij dowolny klawisz.",
   tired: "Coś ciężko idzie. Może czas wyluzować?",
@@ -96,6 +95,7 @@ export const pl: Table = {
   toNext:
     "Jeszcze {left} runda z prędkością celu, a otworzy się {words} najczęstszych słów | Jeszcze {left} rundy z prędkością celu, a otworzy się {words} najczęstszych słów | Jeszcze {left} rund z prędkością celu, a otworzy się {words} najczęstszych słów",
   "result.next": "Nowa runda",
+  "result.details": "szczegóły",
   "result.accuracy": "celność",
   "result.speed": "prędkość",
   "result.steadiness": "stabilność",
@@ -147,6 +147,7 @@ export const pl: Table = {
   "stats.left": "zostało {n}",
   "stats.now": "teraz",
   "stats.aDay": "dziennie",
+  "stats.today": "dziś",
   "stats.owned": "opanowane słowa",
   "stats.typing": "Dni pisania",
   "stats.days": "dzień | dni | dni",

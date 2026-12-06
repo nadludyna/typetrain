@@ -47,6 +47,24 @@ async function typeSome(page: Page, n: number) {
   }
 }
 
+/** typeRound types the text shown to its end, as it grows, until the round's result stands under the next one;
+ * two of its letters are typed wrong, so the result has mistakes to show. */
+async function typeRound(page: Page) {
+  let n = 0;
+  for (let tries = 0; tries < 40 && !(await page.locator("[data-last-round]").count()); tries++) {
+    const left = await page.$$eval("[data-text] > span[data-m='0']:not(.invisible)", (s) =>
+      s.map((e) => e.textContent).join(""),
+    );
+    for (const ch of left) {
+      const wrong = (n === 7 || n === 40) && ch !== " ";
+      n++;
+      await page.keyboard.press(wrong ? (ch === "x" ? "z" : "x") : ch === " " ? "Space" : ch, { delay: 0 });
+      await page.waitForTimeout(50); // a speed the server takes for a person's
+    }
+    await page.waitForTimeout(150);
+  }
+}
+
 interface State {
   name: string;
   kept: Record<string, unknown>;
@@ -84,7 +102,18 @@ const STATES: State[] = [
       await p.waitForTimeout(2600);
     },
   },
+  { name: "learn-round-done", kept: { ...seen, screen: "learn", checkedIn: true }, demo: true, act: typeRound },
   { name: "reinforce", kept: { ...seen, screen: "reinforce", checkedIn: true }, demo: true },
+  { name: "reinforce-round-done", kept: { ...seen, screen: "reinforce", checkedIn: true }, demo: true, act: typeRound },
+  {
+    name: "reinforce-result",
+    kept: { ...seen, screen: "reinforce", checkedIn: true },
+    demo: true,
+    act: async (p) => {
+      await typeRound(p);
+      await p.keyboard.press("Enter");
+    },
+  },
   {
     name: "reinforce-typing",
     kept: { ...seen, screen: "reinforce", checkedIn: true },
