@@ -80,27 +80,28 @@ export function fit(node: HTMLElement, scroll = false) {
   };
 }
 
-// The window the header and the footer are drawn at full size in: as wide as the screen's frame with the page's
-// margins, and a laptop's height at 100 %. In a smaller one they shrink as the frame does.
+// The window a dialog is drawn at full size in: as wide as the screen's frame with the page's margins, and a
+// laptop's height at 100 %. In a smaller one it shrinks as the frame does.
 const FULL = { width: 958, height: 650 };
-// The window from which the header and the footer grow: bigger than a laptop's. The screen between them grows with
-// the window (MAX), and at their laptop size they would be two thin strips round it. They grow less than the screen
-// does, so the text keeps the most room.
-const BIG = { width: 1500, height: 860 };
-const MAX_EDGE = 1.25;
+// The window the header and the footer are drawn at full size in. Their size follows the window in one proportion,
+// with no size they hold in between: the browser's zoom makes the window smaller in the page's pixels and the pixels
+// bigger by as much, so only a size in proportion to the window stays the same on the screen as the zoom changes.
+// The screen between them is fitted to its room the same way, so the three keep their shares at any zoom.
+const EDGE = { width: 1440, height: 720 };
+// The most they grow: as much as the screen between them (MAX), which stops in about the same window, so in a
+// bigger one the whole page stays as it is.
+const MAX_EDGE = MAX;
 
-/** edgeZoom is the zoom of the header, the footer or a dialog in a window: under 1 in a small one; over 1, for
- * those that grow, in a big one. */
+/** edgeZoom is the zoom of the header and the footer (grow) or of a dialog in a window. */
 export function edgeZoom(window: Size, grow: boolean): number {
-  const small = Math.min(1, window.width / FULL.width, window.height / FULL.height);
-  if (small < 1 || !grow) return small;
-  return Math.min(MAX_EDGE, Math.max(1, Math.min(window.width / BIG.width, window.height / BIG.height)));
+  if (grow) return Math.min(MAX_EDGE, window.width / EDGE.width, window.height / EDGE.height);
+  return Math.min(1, window.width / FULL.width, window.height / FULL.height);
 }
 
-/** edge scales the header, the footer or a dialog down with the window, as fit does the screen between them: zoomed in, or in
+/** edge scales the header, the footer or a dialog with the window, as fit does the screen between them: zoomed in, or in
  * a small window, the page keeps its proportions, and they do not grow over a screen that shrinks. Below 768 px
- * the page reflows and scrolls instead, and they keep their size. grow: in a big window it grows too (the header
- * and the footer; a dialog keeps its size). */
+ * the page reflows and scrolls instead, and they keep their size. grow: the header and the footer, which follow
+ * the window up as well as down; a dialog only shrinks. */
 export function edge(node: HTMLElement, grow = false) {
   const wide = window.matchMedia("(min-width: 768px)");
   const update = () => {

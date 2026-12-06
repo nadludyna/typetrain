@@ -27,7 +27,7 @@
 </script>
 
 <!-- under 768 px the modes drop to a line of their own (their names do not fit beside the logo in every language), and on a narrow phone show only their icons; a short screen keeps one slim line -->
-<header class="grid grid-cols-[1fr_auto] items-center gap-6 px-8 py-4 [@media(max-height:800px)]:py-2.5 max-md:grid-cols-[auto_1fr] max-md:gap-3 max-md:px-4 max-md:py-3">
+<header class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto] items-center gap-6 px-8 pt-7 pb-3 max-md:grid-cols-[auto_1fr] max-md:gap-3 max-md:px-4 max-md:py-3">
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typeTrain/; a click goes home (Basics) without a reload -->
   <a
     href={import.meta.env.BASE_URL}

@@ -13,13 +13,15 @@
 <!-- The page's quiet backdrop, for cosiness: keys, plus signs and dots strewn over all the room round the screen,
      thin lines in the accent, faint and still (ui/strew.ts); on paper the accent is pale, so they are drawn stronger there (--strew). One picture drawn on the page itself, not a layer of
      its own: a layer the size of the window is put together again on each frame of typing. It steps back while you
-     type and for the stats, which take the whole width; a window with no room at the sides has none of it. -->
+     type and for the stats, which take the whole width. It is there at every zoom and in every window a computer has: only
+     what would touch the page's own parts is left out, so a narrow window simply shows fewer things. A phone, whose
+     page scrolls under it, has none. -->
 <svg
   use:keepClear={THINGS}
   aria-hidden="true"
   viewBox="0 0 {FIELD.width} {FIELD.height}"
   preserveAspectRatio="xMidYMid slice"
-  class="calm pointer-events-none fixed inset-0 -z-10 size-full font-mono text-accent-text [--strew:1] max-[1200px]:hidden [[data-theme=light]_&]:[--strew:2.4] {app.calm || app.statsOpen ? 'away' : ''}"
+  class="calm pointer-events-none fixed inset-0 -z-10 size-full font-mono text-accent-text [--strew:1] max-md:hidden [[data-theme=light]_&]:[--strew:2.4] {app.calm || app.statsOpen ? 'away' : ''}"
   fill="none"
   stroke="currentColor"
   stroke-linecap="round"

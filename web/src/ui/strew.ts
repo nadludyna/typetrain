@@ -108,18 +108,19 @@ export interface Box {
   bottom: number;
 }
 
-/** covers says whether a thing would touch one of the boxes, in a window the field covers whole. pad: px kept clear round a box. */
+/** covers says whether a thing would touch one of the boxes, in a window the field covers whole. pad: px of the
+ * field kept clear round a thing, so the room grows and shrinks with the picture and the same things show at any zoom. */
 export function covers(thing: Thing, boxes: Box[], window: { width: number; height: number }, pad: number): boolean {
   const scale = Math.max(window.width / FIELD.width, window.height / FIELD.height);
   const x = (window.width - FIELD.width * scale) / 2 + thing.x * scale;
   const y = (window.height - FIELD.height * scale) / 2 + thing.y * scale;
-  const reach = thing.reach * scale + pad;
+  const reach = (thing.reach + pad) * scale;
   return boxes.some((b) => x + reach > b.left && x - reach < b.right && y + reach > b.top && y - reach < b.bottom);
 }
 
 // what stands on the page: the screen's frame, the logo, the modes, the footer
 const SOLID = "[data-frame], [data-logo], header nav, footer";
-const CLEAR = 12; // px kept clear round each of them
+const CLEAR = 10; // px of the field kept clear round each of them
 
 /** keepClear hides the things that would touch the page's own parts, again whenever one of them or the window
  * changes size. The node's children stand for things, in order. */
