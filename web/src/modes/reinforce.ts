@@ -41,7 +41,6 @@ export function reinforceSource(): Source {
   const stream = new LetterStream("reinforce", kind, level);
   return {
     mode: "reinforce",
-    oneAtATime: kind !== "sprint",
     get maxMistakes() {
       return limit();
     },

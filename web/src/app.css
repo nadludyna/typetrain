@@ -247,11 +247,11 @@
   transition: opacity 120ms var(--ease);
   &.away {
     opacity: 0;
-    transition-duration: 300ms;
+    transition-duration: 150ms;
   }
   &.dim {
     opacity: 0.7;
-    transition-duration: 300ms;
+    transition-duration: 150ms;
   }
 }
 

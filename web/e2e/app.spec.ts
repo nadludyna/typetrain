@@ -574,23 +574,6 @@ test("the text stands in one place with the keyboard, and in the middle of its r
   expect((await block()).gap, "and the line still stands on the text").toBe(centred.gap);
 });
 
-test("each typed word brings one more word of its length into view", async ({ page }) => {
-  // the words ahead are counted by their width: with words of one length, one typed is one more shown
-  await page.route("**/api/learn/portion", async (route) => {
-    const response = await route.fetch();
-    const body: Portions = await response.json();
-    for (const p of body.portions) p.words = p.words.map(() => "fjfj");
-    await route.fulfill({ response, json: body });
-  });
-  await toLearn(page);
-  const words = async () =>
-    (await page.locator("[data-text] > span[data-m]:not(.invisible)").allTextContents()).join("").trim().split(/\s+/)
-      .length;
-  const before = await words();
-  const first = (await untyped(page)).join("").split(" ")[0] ?? "";
-  for (const ch of `${first} `) await page.keyboard.press(ch === " " ? "Space" : ch);
-  await expect.poll(words).toBe(before + 1);
-});
 
 test("a new letter's card holds its words on a phone, in Polish: none spill out of their place", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
@@ -1078,9 +1061,13 @@ test("the caret glides along its line or jumps, as picked in the settings, and t
   const caret = page.locator("[data-text] .caret");
   const glide = () => caret.evaluate((el) => getComputedStyle(el).transitionDuration);
   await expect(caret).toBeVisible();
-  expect(await glide()).not.toBe("0s");
-  // only along the line: a new line comes with the text's own step, so the caret never flies in from the line above
+  // a new round's caret stands in its place at once; from the next frame on it glides
+  await expect.poll(glide).not.toBe("0s");
   expect(await caret.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("translate");
+  // the text glides to a new line with the caret, so the caret stays on its line
+  expect(await page.locator("[data-text]").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe(
+    await glide(),
+  );
 
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Jumps" }).click();

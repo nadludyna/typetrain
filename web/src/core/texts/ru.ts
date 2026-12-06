@@ -24,7 +24,6 @@ export const ru: Table = {
   "footer.steps": "Шаги",
   "footer.github": "Исходный код на GitHub",
   "live.wpm": "сл/мин",
-  "live.acc": "точность",
   "live.seconds": "с",
   "live.ms": "мс",
   "pause.quiet": "Пауза. Таймер ждёт твою следующую букву.",
