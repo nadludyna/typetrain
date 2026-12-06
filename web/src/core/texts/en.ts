@@ -38,6 +38,7 @@ export const en = {
   server: "The server is daydreaming — try again in a moment.",
   "session.new": "New session started, so earlier rounds aren't here. Import a backup file to restore them.",
   "keyboard.hands": "Hands",
+  "keyboard.shown": "Shown",
   "letter.next": "Unlocks next",
   "letter.accuracy": "{p}% accuracy",
   "letter.mastery": "New letter unlocks at",

@@ -5,11 +5,10 @@
   // narrow for every key, only the first stays. While you type it steps back, but
   // today's clock only dims: it is the one thing in it you want to glance at
   // mid-round.
-  import { app, GOALS, type Mode, SCREENS } from "../core/state.svelte";
+  import { app, type Mode, SCREENS } from "../core/state.svelte";
   import { cardUp } from "../core/route.svelte";
   import { clock, saved } from "../core/today";
   import PageControls from "./PageControls.svelte";
-  import Picker from "./Picker.svelte";
   import { T } from "../core/texts.svelte";
 
   let { mode }: { mode: Mode | null } = $props();
@@ -27,9 +26,9 @@
     label: string;
     apart?: boolean; // the first of the keys that lead away from the round: set apart from the round's own
   }
-  // Only the keys that work where you are: a card takes every key and names its own, and Learn's first question
-  // has no round to start anew and no keyboard to hide. In the order of how far a key takes you: the round's own
-  // keys first (a new one, its keyboard), then the ways out of it (the stats, the settings, another mode).
+  // Only the keys that work where you are, and only the ones worth a glance: a card takes every key and names its
+  // own, and Learn's first question has no round to start anew. The round's own key first, then the ways out of
+  // it (the stats, the settings); the modes are buttons in the header, the keyboard is hidden in the settings.
   const typing = $derived(!(mode === "learn" && app.asking));
   const hints: Hint[] = $derived(
     app.statsOpen
@@ -42,20 +41,13 @@
         ? []
         : mode
           ? [
-              ...(typing
-                ? [
-                    { chip: "tab", label: T.footer.newRound },
-                    { chip: "alt+k", label: T.footer.keyboard },
-                  ]
-                : []),
+              ...(typing ? [{ chip: "tab", label: T.footer.newRound }] : []),
               { chip: "~", label: T.nav.stats, apart: typing },
               { chip: "esc", label: T.nav.settings },
-              { chip: `alt+1–${SCREENS.length}`, label: T.footer.modes },
             ]
           : [
               { chip: "← →", label: T.footer.steps },
               { chip: "esc", label: T.nav.settings, apart: true },
-              { chip: `alt+1–${SCREENS.length}`, label: T.footer.modes },
             ],
   );
   import { tip } from "./tip";
@@ -79,14 +71,6 @@
           />{/if}
       </svg>
       <b class="font-mono font-semibold text-ink tabular-nums">{clock(seconds)}</b>{#if app.goal}<span class="font-mono">/ {app.goal}:00</span>{:else}{T.footer.today}{/if}
-    </span>
-    <span class="calm flex items-center gap-4 {away}">
-      <Picker
-        label={T.footer.goal}
-        value={app.goal}
-        pick={(n) => app.setGoal(n)}
-        options={GOALS.map((n) => ({ value: n, label: n ? T.footer.goalMin(n) : T.footer.goalOff }))}
-      />
     </span>
   </div>
 

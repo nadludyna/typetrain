@@ -1,22 +1,24 @@
 <script lang="ts">
-  // What concerns every mode and stands nowhere else on the page, as one list:
-  // the caret, the keyboard's colours and hands, the first visit again; then,
-  // set apart, the progress data (export, import, start Learn over, reset). A
-  // mode's own settings are on its screen; the daily goal, the language and the
-  // theme are in the footer.
+  // Every choice of the page, as one list, so nothing to set stands among what is read while typing: the day's
+  // goal, the accuracy a letter must reach in Learn, the caret, the keyboard (shown, its colours and hands), the
+  // first visit again; then, set apart, the progress data (export, import, start Learn over, reset). The
+  // language and the theme are in the footer.
   import { get, post } from "../core/api";
   import type { Snippet } from "svelte";
   import type { File, Imported } from "../core/api-types";
   import { layer, Rank } from "../core/route.svelte";
-  import { app } from "../core/state.svelte";
+  import { app, GOALS } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { refreshLearn } from "../modes/learn";
+  import { refreshLearn, setMastery } from "../modes/learn";
   import { refreshReinforce } from "../modes/reinforce";
   import { toast } from "../ui/messages.svelte";
   import { edge } from "../ui/fit";
+  import Picker from "../ui/Picker.svelte";
   import { wheel } from "../ui/wheel";
 
   let { close }: { close: () => void } = $props();
+  // the mode the settings were opened over: its keyboard is the one shown or hidden here
+  const mode = $derived(app.screen === "welcome" ? null : app.screen);
   let dialog = $state<HTMLDialogElement>();
   let asking = $state<"learn" | "all" | "import" | null>(null);
 
@@ -171,8 +173,25 @@
         () => app.setGlide(!app.glide),
       )}
     {/snippet}
+    {#snippet goal()}
+      <Picker
+        label={T.footer.goal}
+        value={app.goal}
+        pick={(n) => app.setGoal(n)}
+        options={GOALS.map((n) => ({ value: n, label: n ? T.footer.goalMin(n) : T.footer.goalOff }))}
+      />
+    {/snippet}
+    {#snippet mark()}
+      <Picker
+        label={T.letter.mastery}
+        value={app.learn?.mastery ?? 0}
+        pick={setMastery}
+        options={(app.learn?.masteries ?? []).map((m) => ({ value: m, label: `${m}%` }))}
+      />
+    {/snippet}
     {#snippet board()}
       {@render choice(T.footer.keyboard, [
+        ...(mode ? [{ on: app.keyboard[mode], label: T.keyboard.shown, pick: () => app.toggleKeyboard(mode) }] : []),
         { on: app.colors, label: T.keyboard.colors, pick: () => app.toggleColors() },
         { on: app.hands, label: T.keyboard.hands, pick: () => app.toggleHands() },
       ])}
@@ -192,6 +211,8 @@
       <button type="button" class="btn text-bad" onclick={() => (asking = "all")}>{T.settings.reset}</button>
     {/snippet}
     <div class="pt-1">
+      {@render row(T.footer.goal, goal)}
+      {#if app.learn?.masteries.length}{@render row(T.letter.mastery, mark)}{/if}
       {@render row(T.settings.caret, caret)}
       {@render row(T.footer.keyboard, board)}
       {@render row(T.settings.first, first)}

@@ -6,7 +6,7 @@
 // the repository by default, which git ignores) gets one folder per
 // side and an index.html that puts each photo of the ref beside this code's,
 // so looking at a change costs seconds. --only keeps the states whose name
-// contains it. TT_CHROMIUM names a Chromium to run where Playwright's own is
+// contains it; several, set apart by commas; =name is that state alone. TT_CHROMIUM names a Chromium to run where Playwright's own is
 // missing.
 
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -153,7 +153,7 @@ const STATES: State[] = [
   },
   { name: "settings", kept: { ...seen, screen: "learn", checkedIn: true }, act: (p) => p.keyboard.press("Escape") },
   { name: "phone-no-keyboard", kept: { ...seen, screen: "learn", checkedIn: true }, noKeys: true },
-].filter((s) => !args.only || s.name.includes(args.only));
+].filter((s) => !args.only || args.only.split(",").some((o) => (o.startsWith("=") ? s.name === o.slice(1) : s.name.includes(o))));
 
 async function serving() {
   try {

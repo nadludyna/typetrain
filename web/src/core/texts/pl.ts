@@ -39,6 +39,7 @@ export const pl: Table = {
   server: "Serwer się zamyślił — spróbuj za chwilę.",
   "session.new": "Zaczęła się nowa sesja, więc nie ma tu wcześniejszych rund. Zaimportuj plik kopii, by je przywrócić.",
   "keyboard.hands": "Ręce",
+  "keyboard.shown": "Widoczna",
   "letter.next": "Otworzy się następna",
   "letter.accuracy": "{p}% celności",
   "letter.mastery": "Nowa litera otwiera się przy",

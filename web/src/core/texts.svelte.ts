@@ -131,7 +131,7 @@ function build(lang: Lang) {
       skip: s("guide.skip"),
       done: s("guide.done"),
     },
-    keyboard: { hands: s("keyboard.hands"), colors: s("keyboard.colors") },
+    keyboard: { hands: s("keyboard.hands"), colors: s("keyboard.colors"), shown: s("keyboard.shown") },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
       text: s("name.text"),
