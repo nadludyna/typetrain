@@ -16,7 +16,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Browser, chromium } from "@playwright/test";
-import { returning } from "./seed.ts";
 
 const args: Record<string, string> = Object.fromEntries(
   process.argv
@@ -81,7 +80,6 @@ async function oneRun(browser: Browser, cpu: number) {
     },
     [opt.mode, keyboard, kind] as const,
   );
-  await returning(ctx);
   const page = await ctx.newPage();
   await page.goto("/");
   await page.waitForFunction((n) => document.querySelectorAll("[data-text] > span[data-m]").length > n, opt.keys + 1);

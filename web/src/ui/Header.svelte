@@ -1,13 +1,11 @@
 <script lang="ts">
-  // The header: the logo on the left; on the right the modes, each by its icon
-  // (ui/ModeIcon.svelte) and name, the open one on a tint of its colour that slides to it (ui/pill.ts), as a
-  // chosen option's does (ui/Segments.svelte). The page's own buttons (language, theme)
+  // The header: the logo on the left; on the right the modes, each by its name, the open one on a tint of its
+  // colour that slides to it (ui/pill.ts). The page's own buttons (language, theme)
   // stand in the footer's corner; on a phone, which has no ~ key, no Escape and no room in its footer, they,
   // the settings and the stats stand here.
   import { app, SCREENS, type Screen } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Logo, { NAME } from "./Logo.svelte";
-  import ModeIcon from "./ModeIcon.svelte";
   import PageControls from "./PageControls.svelte";
 
   // Each mode has its own colour: the icon always, the tab's tint when it is open.
@@ -31,8 +29,7 @@
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typeTrain/; a click goes home (Basics) without a reload -->
   <a
     href={import.meta.env.BASE_URL}
-    data-logo
-    class="flex items-center gap-3 justify-self-start {app.intro === 'logo' ? 'invisible' : ''}"
+    class="flex items-center gap-3 justify-self-start"
     aria-label={NAME}
     onclick={(e) => {
       e.preventDefault();
@@ -52,7 +49,6 @@
     ></span>
     {#each TABS as t (t.id)}
       {@const on = app.screen === t.id}
-      {@const color = app.theme === "light" ? t.light : t.color}
       <button
         type="button"
         class="relative flex h-11 items-center gap-2.5 rounded-xl px-4 text-base font-semibold whitespace-nowrap max-md:h-10 max-md:gap-2 max-md:rounded-[10px] max-md:px-3 max-md:text-[15px] max-md:flex-auto max-md:justify-center {on
@@ -64,8 +60,7 @@
         use:tip={t.id === "welcome" ? undefined : T.what[t.id]}
         onclick={() => app.go(t.id)}
       >
-        <ModeIcon mode={t.id} {color} />
-        <span class="max-[560px]:hidden" aria-hidden="true">{T.nav[t.id]}</span>
+        <span aria-hidden="true">{T.nav[t.id]}</span>
       </button>
     {/each}
   </nav>

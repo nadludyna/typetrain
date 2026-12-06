@@ -1,11 +1,16 @@
 <script lang="ts">
-  // A phone with no keyboard: nothing here can be typed, so the page says what
-  // it needs in place of a round. The stats stay a tap away in the header, and
-  // a key pressed on a connected keyboard brings the round (core/phone.svelte.ts).
+  // A phone with no keyboard: nothing here can be typed, so the page is its name and what it needs, and
+  // nothing else. A key pressed on a connected keyboard brings the page (core/phone.svelte.ts).
   import { T } from "../core/texts.svelte";
+  import { NAME } from "../ui/Logo.svelte";
+
+  const SPLIT = NAME.indexOf("Train");
 </script>
 
-<section class="flex w-full flex-col items-center gap-4 rounded-xl bg-surface px-5 py-8 text-center">
+<section class="flex w-full flex-col items-center gap-4 text-center">
+  <h1 class="mb-4 font-mono text-[33px] leading-none font-semibold tracking-[-0.02em] text-ink"
+    >{NAME.slice(0, SPLIT).toLowerCase()}<span class="text-accent [[data-theme=light]_&]:text-[#a98613]">{NAME.slice(SPLIT).toLowerCase()}</span></h1
+  >
   <svg
     width="40"
     height="40"

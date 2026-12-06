@@ -5,11 +5,10 @@
   // narrow for every key, only the first stays. While you type it steps back, but
   // today's clock only dims: it is the one thing in it you want to glance at
   // mid-round.
-  import { app, GOALS, type Mode, SCREENS } from "../core/state.svelte";
+  import { app, type Mode } from "../core/state.svelte";
   import { cardUp } from "../core/route.svelte";
   import { clock, saved } from "../core/today";
   import PageControls from "./PageControls.svelte";
-  import Picker from "./Picker.svelte";
   import { T } from "../core/texts.svelte";
 
   let { mode }: { mode: Mode | null } = $props();
@@ -27,42 +26,32 @@
     label: string;
     apart?: boolean; // the first of the keys that lead away from the round: set apart from the round's own
   }
-  // Only the keys that work where you are: a card takes every key and names its own, and Learn's first question
-  // has no round to start anew and no keyboard to hide. In the order of how far a key takes you: the round's own
-  // keys first (a new one, its keyboard), then the ways out of it (the stats, the settings, another mode).
+  // Only the keys that work where you are, and only the ones worth a glance: a card takes every key and names its
+  // own, and Learn's first question has no round to start anew. The round's own key first, then the ways out of
+  // it (the stats, the settings); the modes are buttons in the header, the keyboard is hidden in the settings.
   const typing = $derived(!(mode === "learn" && app.asking));
   const hints: Hint[] = $derived(
     app.statsOpen
       ? // the stats take the keys while they are open: esc goes back to the round
-        [
-          { chip: "esc", label: T.stats.back },
-          { chip: `alt+1–${SCREENS.length}`, label: T.footer.modes },
-        ]
+        [{ chip: "esc", label: T.stats.back }]
       : cardUp()
         ? []
         : mode
           ? [
-              ...(typing
-                ? [
-                    { chip: "tab", label: T.footer.newRound },
-                    { chip: "alt+k", label: T.footer.keyboard },
-                  ]
-                : []),
+              ...(typing ? [{ chip: "tab", label: T.footer.newRound }] : []),
               { chip: "~", label: T.nav.stats, apart: typing },
               { chip: "esc", label: T.nav.settings },
-              { chip: `alt+1–${SCREENS.length}`, label: T.footer.modes },
             ]
           : [
               { chip: "← →", label: T.footer.steps },
               { chip: "esc", label: T.nav.settings, apart: true },
-              { chip: `alt+1–${SCREENS.length}`, label: T.footer.modes },
             ],
   );
   import { tip } from "./tip";
 </script>
 
 <footer class="@container mx-auto grid w-full max-w-[1284px] grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-6 px-8 pt-3 pb-6 text-[13px] text-dim max-md:grid-cols-[1fr_auto] max-md:gap-4 max-md:px-4 max-md:py-3">
-  <div class="flex items-center gap-4 justify-self-start whitespace-nowrap" data-guide="day">
+  <div class="flex items-center gap-4 justify-self-start whitespace-nowrap">
     <span class="calm flex items-center gap-2 {app.calm ? 'dim' : ''}" use:tip={T.footer.todayTip}>
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" class="-rotate-90">
         <circle cx="12" cy="12" r="9" fill="none" stroke="var(--track)" stroke-width="3" />
@@ -80,18 +69,10 @@
       </svg>
       <b class="font-mono font-semibold text-ink tabular-nums">{clock(seconds)}</b>{#if app.goal}<span class="font-mono">/ {app.goal}:00</span>{:else}{T.footer.today}{/if}
     </span>
-    <span class="calm flex items-center gap-4 {away}">
-      <Picker
-        label={T.footer.goal}
-        value={app.goal}
-        pick={(n) => app.setGoal(n)}
-        options={GOALS.map((n) => ({ value: n, label: n ? T.footer.goalMin(n) : T.footer.goalOff }))}
-      />
-    </span>
   </div>
 
   <!-- as tall with no keys to name as with them: the footer does not shrink when a card comes -->
-  <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 max-md:hidden {away}" data-guide="keys">
+  <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 max-md:hidden {away}" data-keys>
     {#each hints as h, i (h.label)}
       <span class="flex h-7 items-center gap-1.5 px-2 whitespace-nowrap {i > 0 ? '@max-[960px]:hidden' : ''} {h.apart ? 'ml-5' : ''}">
         <kbd class="kbd">{h.chip}</kbd>{h.label}

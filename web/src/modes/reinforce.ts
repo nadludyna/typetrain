@@ -42,7 +42,6 @@ export function reinforceSource(): Source {
   return {
     mode: "reinforce",
     oneAtATime: kind !== "sprint",
-    spots: kind === "weak",
     get maxMistakes() {
       return limit();
     },

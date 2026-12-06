@@ -12,8 +12,8 @@ export type Mode = "learn" | "reinforce";
 export type Screen = "welcome" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
 export const SCREENS: Screen[] = ["welcome", "learn", "reinforce"];
-export type Kind = "" | "weak" | "sprint";
-const KINDS: Kind[] = ["", "weak", "sprint"];
+export type Kind = "" | "sprint";
+export const KINDS: Kind[] = ["", "sprint"];
 /** How hard Reinforce takes a mistake: "" never ends a round, the others end it at their mistake limit. */
 export type Hardness = "" | "expert" | "master";
 export const HARDNESS: Hardness[] = ["", "expert", "master"];
@@ -40,12 +40,6 @@ class State {
   reinforce = $state<ReinforceStats | null>(null);
   statsOpen = $state(false);
   settingsOpen = $state(false);
-  /** intro: what the first visit shows over the page: the logo, then the guide; null when nothing */
-  intro = $state<"logo" | "guide" | null>(
-    !kept("introSeen", false) ? "logo" : !kept("guideSeen", false) ? "guide" : null,
-  );
-  /** shown: the page is in; it rises in once the logo has flown to its place */
-  shown = $state(kept("introSeen", false));
 
   /** hasKeys: a key was pressed in this visit, so there is a keyboard to type on (core/phone.svelte.ts) */
   hasKeys = $state(false);
@@ -78,7 +72,6 @@ class State {
   /** goal: minutes to practise a day, 0 for none; goalDay: the day it was last reached */
   goal = $state<number>(kept("goal", 15));
   goalDay = $state<string>(kept("goalDay", ""));
-  goalReached = $state(false);
   /** speedGoalHit: the result on the page is of a round at Reinforce's speed goal or faster (its line marks the goal) */
   speedGoalHit = $state(false);
   /** firstText: a mode's first round has come (or failed to): until then its screen stays out of sight, so it comes
@@ -104,7 +97,7 @@ class State {
 
   /** calm: the page around the text fades while you type and nothing else is open */
   get calm() {
-    return this.focus && !this.settingsOpen && !this.statsOpen && !this.intro;
+    return this.focus && !this.settingsOpen && !this.statsOpen;
   }
 
   setTheme(theme: Theme) {
@@ -143,23 +136,6 @@ class State {
   toggleHands() {
     this.hands = !this.hands;
     keep("hands", this.hands);
-  }
-
-  /** see marks a part of the first visit as seen: the logo is followed by the guide, the guide by nothing. */
-  see(what: "logo" | "guide") {
-    keep(what === "logo" ? "introSeen" : "guideSeen", true);
-    this.intro = what === "logo" ? "guide" : null;
-  }
-
-  /** replay plays the first visit again: the logo and the guide, or only the guide. */
-  replay(what: "logo" | "guide") {
-    this.settingsOpen = false;
-    keep("guideSeen", false);
-    if (what === "logo") {
-      keep("introSeen", false);
-      this.shown = false;
-    }
-    this.intro = what;
   }
 
   /** giveUp adds the time of a round that is started anew to the day's clock. */

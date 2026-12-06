@@ -38,8 +38,6 @@ export interface Source {
   length(): Length;
   /** The words ahead come in as words are typed, a line and a half of them; a sprint shows all its words at once. */
   oneAtATime: boolean;
-  /** The text colours the weak pairs its words were picked for (a Weak spots round). */
-  spots?: boolean;
   /** The round ends at this many mistakes (Reinforce's difficulty), 0 for never. */
   maxMistakes: number;
   start(): Promise<Piece[]>;

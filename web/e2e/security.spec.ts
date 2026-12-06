@@ -26,10 +26,6 @@ test.beforeEach(({ page }) =>
 test("the first visit, every mode, its stats and the settings run under the policy", async ({ page }) => {
   const res = await page.goto("/");
   expect(res?.headers()["content-security-policy"]).toContain("script-src 'self'");
-  // the intro and the guide of a first visit
-  await page.keyboard.press("Space");
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
 
   const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
@@ -49,8 +45,6 @@ test("the first visit, every mode, its stats and the settings run under the poli
 });
 
 test("characters typed by mistake come back from an imported file as text, not markup", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("tt.introSeen", "true"));
-  await page.addInitScript(() => localStorage.setItem("tt.guideSeen", "true"));
   await page.goto("/");
   // a Learn round where every "a" was typed as one of the characters markup is made of
   const hostile = ["<", ">", "&", '"', "'"];

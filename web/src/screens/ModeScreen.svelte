@@ -5,7 +5,6 @@
   import { app, type Mode } from "../core/state.svelte";
   import Checkin from "../modes/Checkin.svelte";
   import Finish from "../modes/Finish.svelte";
-  import GoalDone from "../modes/GoalDone.svelte";
   import LearnLetters from "../modes/LearnLetters.svelte";
   import LearnProgress from "../modes/LearnProgress.svelte";
   import { learnFocus } from "../modes/learn";
@@ -63,11 +62,9 @@
       {#if mode === "reinforce"}<ReinforceBar />{:else}<LearnLetters />{/if}
     </div>
   {/snippet}
-  {#if card || app.goalReached}{@render line()}{/if}
+  {#if card}{@render line()}{/if}
 
-  {#if app.goalReached && !card}
-    <GoalDone done={() => (app.goalReached = false)} />
-  {:else if card?.show === "letter"}
+  {#if card?.show === "letter"}
     <NewLetter
       letter={card.letter}
       done={() => {
@@ -79,7 +76,7 @@
     <Finish done={release} />
   {/if}
 
-  <div class={card || app.goalReached ? "hidden" : "contents"}>
+  <div class={card ? "hidden" : "contents"}>
     <Typing {source} {open} {waiting} {focus} {after} top={line}>
       {#snippet lead()}{#if mode === "learn"}<LearnProgress />{/if}{/snippet}
     </Typing>
