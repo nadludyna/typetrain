@@ -456,6 +456,20 @@ test("Learn's line reads as a sentence, and its own line picks where a letter op
 });
 
 /** otherLayout sends keys as a Russian layout does: the letters on the keys asked for are Cyrillic. */
+test("Basics ends with the letters Learn starts with, however many are open by now", async ({ page }) => {
+  await page.goto("/");
+  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  await page.reload();
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("heading", { name: "Basics in the bag" })).toBeVisible();
+  await expect(page.getByText("Learn begins with these 6 letters", { exact: false })).toBeVisible();
+  // the row and the way on stand inside the screen's frame
+  const frame = await page.locator("[data-frame]").boundingBox();
+  const again = await page.getByRole("button", { name: "Repeat Basics" }).boundingBox();
+  expect(frame && again && again.x + again.width <= frame.x + frame.width + 1).toBe(true);
+});
+
 test("the tint under the modes stands under the one just opened, by click and by key", async ({ page }) => {
   await page.goto("/");
   const nav = page.locator("header nav");

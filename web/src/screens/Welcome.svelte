@@ -37,7 +37,8 @@
   // only the key to press next goes dark, as there is none
   const rest = $derived(finished ? "" : (line[at] ?? ""));
   const next = $derived(ticked ? "" : rest);
-  const firstLetters = $derived((app.learn?.letters ?? []).slice(0, app.learn?.unlocked ?? 6).map((l) => l.char));
+  // the letters Learn begins with, not the ones open by now: a typist far along who comes back to Basics has most of the alphabet open
+  const firstLetters = $derived((app.learn?.letters ?? []).slice(0, app.learn?.start ?? 0).map((l) => l.char));
   const marker = (ch: string) => (ch === " " ? "#a3abb5" : fingerColor(ch));
 
   /** go opens a step (STEPS is the end): its first line the first time, a fresh one after. */

@@ -96,6 +96,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 type Stats struct {
 	Letters    []trainer.Letter    `json:"letters"` // in the order they open
 	Unlocked   int                 `json:"unlocked"`
+	Start      int                 `json:"start"`     // how many letters Learn begins with
 	Focus      string              `json:"focus"`     // the letter the next round leans on, "" where each portion draws its own
 	Mastery    float64             `json:"mastery"`   // the accuracy a letter is mastered at, in %
 	Slip       float64             `json:"slip"`      // an open letter under this accuracy, in %, holds the next one back
@@ -130,7 +131,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	gen := m.t.Words.Gen
 	open := gen.Clamp(p.Unlocked)
 	trainer.JSON(w, Stats{
-		Letters: m.t.Letters(p, open), Unlocked: open,
+		Letters: m.t.Letters(p, open), Unlocked: open, Start: gen.Start(),
 		Focus:   gen.RoundFocus(p.Letters, open, m.t.ParamsOf(p).ForStage(open, len(gen.Order()))),
 		Mastery: float64(m.t.Mastery(p)), Slip: math.Round(100 * m.t.ParamsOf(p).AccSlip),
 		Masteries: c.Masteries,
