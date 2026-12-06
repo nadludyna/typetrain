@@ -1,5 +1,5 @@
 // The backdrop's things and where they lie: keys of several sizes, plus signs and dots, strewn the way things
-// fall over a field as big as a full-HD window, thicker in a few patches and thin between them. The field covers
+// fall, evenly over a field as big as a full-HD window: no clumps and no bare stretches. The field covers
 // the window whole, as a picture set to cover does, so the same things lie in the same places at any size. The
 // page's own parts are measured, and a thing that would touch one is left out: nothing lies under the text.
 
@@ -61,11 +61,9 @@ const SIZES: [size: number, upTo: number][] = [
 ];
 const KEYS = 0.58; // the share of things that are keys; the rest are plus signs and dots, half each
 const WIDE_KEYS = 0.3; // the share of keys that are wide ones
-const PATCHES = 7;
-const THIN = 0.22; // how thick the strewing is between the patches, of 1 in them
 const TILT = 56; // degrees, from one side to the other
 const OVER_EDGE = 30; // px a thing may lie over the field's left or right edge
-const APART = { keys: 26, marks: 12 }; // px left between two keys, and between a mark and anything
+const APART = { keys: 64, marks: 30 }; // px left between two keys, and between a mark and anything: what makes the field even
 const TRIES = 9000;
 
 function seeded(seed: number) {
@@ -83,18 +81,10 @@ function seeded(seed: number) {
 export function strew(seed: number, count: number): Thing[] {
   const r = seeded(seed);
   const pick = (from: string[]) => from[Math.floor(r() * from.length)] ?? "";
-  const patches = Array.from({ length: PATCHES }, () => ({
-    x: r() * FIELD.width,
-    y: r() * FIELD.height,
-    size: 160 + r() * 260,
-  }));
-  const thick = (x: number, y: number) =>
-    Math.min(1, THIN + patches.reduce((sum, p) => sum + Math.exp(-((x - p.x) ** 2 + (y - p.y) ** 2) / p.size ** 2), 0));
   const out: Thing[] = [];
   for (let tries = 0; tries < TRIES && out.length < count; tries++) {
     const x = -OVER_EDGE + r() * (FIELD.width + 2 * OVER_EDGE);
     const y = r() * FIELD.height;
-    if (r() > thick(x, y)) continue;
     const kind: Kind = r() < KEYS ? "key" : r() < 0.5 ? "plus" : "dot";
     const tier = r();
     const size = kind === "key" ? (SIZES.find(([, upTo]) => tier < upTo)?.[0] ?? 1) : 1 + r() * 1.2;
