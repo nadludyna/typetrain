@@ -571,7 +571,7 @@
 
   <div class="h-[3px] rounded-full bg-track {shown ? 'invisible' : ''}" role="img" aria-label={T.name.progress(Math.round(progress * 100))}>
     <!-- scaled, not widened: the bar moves on the compositor, nothing else is painted again -->
-    <div class="h-[3px] origin-left rounded-full bg-accent transition-[scale] duration-200" style:scale="{progress} 1"></div>
+    <div class="h-[3px] origin-left rounded-full bg-accent" style:scale="{progress} 1"></div>
   </div>
   <!-- of one height in every mode (Learn's ring is the tallest thing in it), so the text over it stands at one height.
        On a phone the row wraps, and the live numbers, which a phone cannot move, leave room for the rest -->
