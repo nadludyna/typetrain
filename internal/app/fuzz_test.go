@@ -15,7 +15,6 @@ import (
 var routes = []string{
 	"/api/learn/portion", "/api/learn/results", "/api/learn/checkin", "/api/learn/mastery", "/api/learn/reset",
 	"/api/reinforce/portion", "/api/reinforce/results", "/api/reinforce/step",
-	"/api/freetype/results",
 	"/api/import", "/api/reset",
 }
 
@@ -26,11 +25,11 @@ func FuzzBodies(f *testing.F) {
 	keys := `[{"char":"t","errors":0,"ms":200},{"char":"h","errors":1,"ms":300,"typed":"<"},{"char":" ","errors":0,"ms":100}]`
 	seeds := []string{
 		`{"round":"r1","start":true}`,
-		`{"round":"r1","start":true,"level":1,"kind":"weak"}`,
-		`{"round":"r1","start":true,"list":200}`,
+		`{"round":"r1","start":true,"level":1,"kind":"sprint"}`,
+		`{"round":"r1","start":true,"focus":"k"}`,
 		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"words-30","perSecond":[5,5,5,5,5,5]}`,
 		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"words-30","level":1}`,
-		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"time-15","list":200,"perSecond":[5,0,9]}`,
+		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"time-15","kind":"sprint","perSecond":[5,0,9]}`,
 		`{"answer":"yes"}`, `{"mastery":95}`, `{"step":2}`, `{"step":-1}`,
 		`{"progress":{"unlocked":6,"letters":{"a":{"count":3}}},"rounds":[{"mode":"learn","length":"words-30","keys":` + keys + `}]}`,
 		`{"progress":{},"rounds":[{"mode":"freetype-200","length":"time-15","consistency":-1}]}`,

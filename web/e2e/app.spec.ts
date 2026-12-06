@@ -1266,40 +1266,6 @@ test("alt+1 to alt+3 open the modes from anywhere, the typing screen too, with n
   await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-keyshortcuts", "Alt+2");
 });
 
-test("a browser left on Freetype opens Reinforce, and its unsaved round is still saved", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
-  });
-  const keys = [..."the "].map((char) => ({ char, errors: 0, ms: 200 }));
-  const round = { id: "ft-left", samples: [], keys, chars: 4, wpm: 60, accuracy: 100, perSecond: [4] };
-  const unsaved = [
-    { path: "/api/freetype/results", body: { ...round, length: "time-30", kind: "", level: 0, list: 200 } },
-  ];
-  await page.addInitScript((u) => {
-    localStorage.setItem("tt.screen", JSON.stringify("freetype"));
-    localStorage.setItem("tt.keyboard", JSON.stringify({ learn: true, reinforce: false, freetype: true }));
-    localStorage.setItem("tt.kind", JSON.stringify({ learn: "", reinforce: "", freetype: "sprint" }));
-    localStorage.setItem("tt.unsaved", JSON.stringify(u));
-  }, unsaved);
-  await page.goto("/");
-  await expect(
-    page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: "Reinforce" }),
-  ).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  // Freetype's choices do not carry over: Reinforce's own stand
-  await inSettings(page, () =>
-    expect(page.getByRole("group", { name: "Round" }).getByRole("button", { pressed: true })).toHaveText("Standard"),
-  );
-  await expect(page.getByLabel("Keyboard", { exact: true })).toBeHidden();
-  // its round, kept in the browser when the server was not reached, is saved through Freetype's old route
-  await expect
-    .poll(async () => (await page.request.get("/api/export").then((r) => r.json())).rounds)
-    .toEqual([expect.objectContaining({ id: "ft-left", mode: "freetype-200" })]);
-  expect(errors).toEqual([]);
-});
-
 test("the language button goes round the languages and the choice stays", async ({ page }) => {
   await page.goto("/");
   const lang = page.getByRole("button", { name: "Switch language" });

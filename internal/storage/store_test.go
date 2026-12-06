@@ -289,35 +289,6 @@ func TestFreetypeList(t *testing.T) {
 	}
 }
 
-func TestBests(t *testing.T) {
-	a, b, c := round(ModeLearn, 30), round(ModeLearn, 50), round(ModeLearn, 90)
-	c.Kind = KindSprint
-	d := round(ModeLearn, 70)
-	d.Kind, d.Length = KindSprint, "time-30"
-	b.Keys = []engine.Sample{{Char: "a"}}
-	bests := Bests([]Round{a, b, c, d})
-	// each length of sprint has a best of its own
-	if bests["words-30"].WPM != 50 || bests["sprint words-30"].WPM != 90 || bests["sprint time-30"].WPM != 70 || bests["words-30"].Keys != nil {
-		t.Fatalf("bests: %+v", bests)
-	}
-}
-
-// A round its difficulty ended early ran a few words: it is no best, and no
-// round a level is judged by.
-func TestStruckRoundIsNoBestAndNotUsual(t *testing.T) {
-	whole, struck := round(ModeReinforce, 40), round(ModeReinforce, 120)
-	struck.Difficulty, struck.Struck = "master", true
-	passed := round(ModeReinforce, 60)
-	passed.Difficulty = "master"
-	rounds := []Round{whole, struck, passed}
-	if best := Bests(rounds)["words-30"].WPM; best != 60 {
-		t.Fatalf("best %v, want the fastest round that ran its length, 60", best)
-	}
-	if usual := Usual(rounds); len(usual) != 2 || usual[0].WPM != 40 || usual[1].WPM != 60 {
-		t.Fatalf("usual: %+v", usual)
-	}
-}
-
 // An import holds the store for everyone: the largest backup the server takes
 // (config.MaxImportRounds, 50 000 rounds) must go in at once, not in a time
 // that grows with the square of its rounds.

@@ -32,7 +32,6 @@ type Params struct {
 	RepeatPenalty  float64
 	MinWordLetters int
 	MaxRepeats     int
-	ExerciseWords  int
 
 	PortionWords  int
 	AheadPortions int
@@ -153,11 +152,10 @@ func (p Params) errAlpha() float64 {
 	return p.Alpha
 }
 
-// Apply learns from a batch of presses. A batch is whole words (the browser
-// sends a portion with its space, or the rest of a round), so the first press
-// of a batch and every press right after a space begin a word: their time
-// includes reading the word, not only the finger, so they count for accuracy
-// but not for speed.
+// Apply learns from a batch of presses. A batch is whole words (a round's
+// presses), so the first press of a batch and every press right after a space
+// begin a word: their time includes reading the word, not only the finger, so
+// they count for accuracy but not for speed.
 func Apply(stats map[string]KeyStat, samples []Sample, p Params) map[string]KeyStat {
 	out := make(map[string]KeyStat, len(stats))
 	for k, v := range stats {

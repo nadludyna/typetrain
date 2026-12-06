@@ -50,7 +50,7 @@
   // the words shown past the one being typed reach this many lines' worth of letters on from it: the second line
   // always has words, short ones or long, and a typed word makes room for the next at the end
   const AHEAD_LINES = 1.5;
-  const WORD_MS = 160; // a new word fading in (DESIGN.md, Motion)
+  const WORD_MS = 160; // a new word fading in
 
   let round: Round;
   let chars = $state<string[]>([]);

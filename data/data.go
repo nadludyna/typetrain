@@ -1,4 +1,5 @@
 // Package data is the word list and the keyboard layout, built into the program.
+// The simulation's results and the README's screenshot lie here too, not built in.
 package data
 
 import _ "embed"

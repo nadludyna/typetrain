@@ -91,36 +91,7 @@ func TestFirstLesson_HasEnoughRealWords(t *testing.T) {
 	}
 }
 
-func TestNext_UsesOnlyOpenLetters(t *testing.T) {
-	g := newTestGen(2)
-	ex := g.Next(nil, 0, 0, testParams)
-	open := strings.Join(ex.Unlocked, "") + " "
-	for _, r := range ex.Text {
-		if !strings.ContainsRune(open, r) {
-			t.Fatalf("letter %q is locked but appeared in %q", r, ex.Text)
-		}
-	}
-	if n := len(strings.Fields(ex.Text)); n != testParams.ExerciseWords {
-		t.Fatalf("got %d words, want %d", n, testParams.ExerciseWords)
-	}
-	if len(ex.Unlocked)+len(ex.Locked) != len(g.Order()) {
-		t.Fatal("unlocked + locked must cover every letter")
-	}
-}
-
-func TestNext_NoWordTwiceInARow(t *testing.T) {
-	g := newTestGen(3)
-	for i := 0; i < 50; i++ {
-		w := strings.Fields(g.Next(nil, 0, 0, testParams).Text)
-		for j := 1; j < len(w); j++ {
-			if w[j] == w[j-1] {
-				t.Fatalf("repeated word %q in %v", w[j], w)
-			}
-		}
-	}
-}
-
-func TestNext_WeakLetterGetsFocus(t *testing.T) {
+func TestPortion_WeakLetterComesMoreOften(t *testing.T) {
 	all := len(newTestGen(0).Order())
 	good := repeat(KeyStat{}, Sample{Ms: 250}, 60)
 	bad := repeat(KeyStat{}, Sample{Errors: 1}, 20)
@@ -130,12 +101,10 @@ func TestNext_WeakLetterGetsFocus(t *testing.T) {
 		g := newTestGen(42)
 		hit, total := 0, 0
 		for i := 0; i < 200; i++ {
-			for _, r := range g.Next(stats, all, 0, testParams).Text {
-				if r != ' ' {
-					total++
-					if string(r) == letter {
-						hit++
-					}
+			for _, r := range strings.Join(g.Portion(stats, all, 0, nil, nil, testParams).Words, "") {
+				total++
+				if string(r) == letter {
+					hit++
 				}
 			}
 		}
@@ -155,9 +124,6 @@ func TestNext_WeakLetterGetsFocus(t *testing.T) {
 	before, after := share(even, "w"), share(weak, "w")
 	if after < before*2 {
 		t.Fatalf("'w' share went from %.3f to %.3f, expected at least 2x", before, after)
-	}
-	if ex := newTestGen(1).Next(weak, all, 0, testParams); ex.Focus != "w" {
-		t.Fatalf("focus = %q, want w", ex.Focus)
 	}
 }
 
@@ -184,7 +150,7 @@ func TestNextUnlocked(t *testing.T) {
 	}
 }
 
-func TestNext_MultiByteLetters(t *testing.T) {
+func TestPortion_MultiByteLetters(t *testing.T) {
 	for name, words := range map[string][]string{
 		"polish":    strings.Fields("się że jest już tak nie mnie coś będzie wiem pan może są tylko ją ta za na"),
 		"ukrainian": strings.Fields("я не що на це ти так у і з а ми все тебе він як за ви до мене їх її"),
@@ -198,19 +164,20 @@ func TestNext_MultiByteLetters(t *testing.T) {
 				t.Fatalf("%s: %q is %d letters, want 1", name, c, n)
 			}
 		}
-		ex := g.Next(nil, 0, 0, p)
-		if ex.Text == "" {
-			t.Fatalf("%s: empty exercise", name)
+		por := g.Portion(nil, 0, 0, nil, nil, p)
+		if len(por.Words) == 0 {
+			t.Fatalf("%s: empty portion", name)
 		}
-		open := strings.Join(ex.Unlocked, "") + " "
-		for _, r := range ex.Text {
-			if !strings.ContainsRune(open, r) {
-				t.Fatalf("%s: locked letter %q in %q", name, r, ex.Text)
+		open := strings.Join(por.Unlocked, "")
+		for _, w := range por.Words {
+			for _, r := range w {
+				if !strings.ContainsRune(open, r) {
+					t.Fatalf("%s: locked letter %q in %q", name, r, w)
+				}
 			}
 		}
-		all := g.Next(nil, len(g.Order()), 0, p)
-		if len(strings.Fields(all.Text)) != p.ExerciseWords {
-			t.Fatalf("%s: got %q", name, all.Text)
+		if all := g.Portion(nil, len(g.Order()), 0, nil, nil, p); len(all.Words) != p.PortionWords {
+			t.Fatalf("%s: got %q", name, all.Words)
 		}
 	}
 }
@@ -254,8 +221,8 @@ func TestUnmasteredBonus_SlowLetterGetsTheFocus(t *testing.T) {
 func TestWithWords_ALevelDrawsOnlyItsWords(t *testing.T) {
 	g := newTestGen(1)
 	level := g.WithWords([]string{"then", "the", "a", "x9", "when", "the"}, testParams)
-	if level.Size() != 4 || g.Size() == 4 {
-		t.Fatalf("level size %d (want then, the, when, the: no 1-letter word, no foreign letter), base %d", level.Size(), g.Size())
+	if len(level.words) != 4 || len(g.words) == 4 {
+		t.Fatalf("level size %d (want then, the, when, the: no 1-letter word, no foreign letter), base %d", len(level.words), len(g.words))
 	}
 	all := len(g.Order())
 	seen := map[string]bool{}
@@ -356,7 +323,7 @@ func TestGenerator_PoolBaseIsKeptAndRenewed(t *testing.T) {
 		t.Fatal("a new letter order keeps the old base")
 	}
 	for i, w := range b.words {
-		if b.index[w] != i || b.rank[i] != g.Rank(w) {
+		if b.index[w] != i || b.rank[i] != rankOf(g, w) {
 			t.Fatalf("%q: index %d rank %d", w, b.index[w], b.rank[i])
 		}
 	}

@@ -64,8 +64,8 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if !m.validLevel(res.Level) || res.List != 0 {
-		trainer.Bad(w, "level: a word level, 1 to the number of levels; no list")
+	if !m.validLevel(res.Level) {
+		trainer.Bad(w, "level: a word level, 1 to the number of levels")
 		return
 	}
 	m.t.Write.Lock()
@@ -113,14 +113,12 @@ type Stats struct {
 	Owned        []int               `json:"owned"`        // the words owned in each level
 	Difficulties []config.Difficulty `json:"difficulties"` // above the normal one: each ends a round at its mistakes
 	Sprints      []int               `json:"sprints"`      // how many seconds a sprint may be
-	WeakSpots    int                 `json:"weakSpots"`    // what a weak-spots round would be built from
 	History      trainer.History     `json:"history"`
 	Profile      profile.Profile     `json:"profile"`
 	Tired        bool                `json:"tired"`
 }
 
 func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
-	length := r.URL.Query().Get("length")
 	p, err := m.t.Store.Progress(user)
 	if err != nil {
 		trainer.Fail(w, err)
@@ -137,7 +135,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	learning, err := m.t.Rounds(user, trainer.Learning, max(m.t.Cfg.Levels.WeakRounds, m.t.Cfg.Profile.Rounds))
+	learning, err := m.t.Rounds(user, trainer.Learning, m.t.Cfg.Profile.Rounds)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -156,8 +154,8 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order())), Goal: m.t.Params(lap).TargetWPM, Step: lap, LastStep: m.t.LastLap(), Goals: goals,
 		WordLevels: sizes, Standing: m.standing(rounds), Pairs: m.t.Pairs(recent),
-		Owned: m.t.OwnedPerList(v, sizes), Difficulties: m.t.Cfg.Difficulties, Sprints: m.t.Cfg.SprintSeconds, WeakSpots: m.t.WeakSpots(learning),
-		History: trainer.HistoryOf(rounds, length, m.t.Since()), Profile: m.t.Profile(learning), Tired: m.t.Tired(rounds),
+		Owned: m.t.OwnedPerList(v, sizes), Difficulties: m.t.Cfg.Difficulties, Sprints: m.t.Cfg.SprintSeconds,
+		History: trainer.HistoryOf(rounds), Profile: m.t.Profile(learning), Tired: m.t.Tired(rounds),
 	})
 }
 

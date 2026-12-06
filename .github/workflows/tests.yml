@@ -72,7 +72,7 @@ jobs:
           path: web/test-results/
           retention-days: 7
 
-  # The typing screen's speed goal (DESIGN.md, Cheap per keystroke) on CI's
+  # The typing screen's speed goal (AGENTS.md, Interface) on CI's
   # browser: perf.ts types into Learn and a Reinforce sprint (its whole text
   # shown) with the CPU slowed 6× and fails over 15 % slow frames. The
   # numbers go to the run's summary.

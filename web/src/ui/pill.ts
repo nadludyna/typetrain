@@ -1,6 +1,6 @@
 // pill is the tint under the chosen option of a row (the modes): one
 // element that slides from the option chosen before to the one chosen now, so a choice reads as a move and not as
-// two blinks. It takes the chosen option's box; the slide is a transform from where it stood (DESIGN.md, Motion).
+// two blinks. It takes the chosen option's box; the slide is a transform from where it stood.
 
 import { EASE, ms } from "../core/motion";
 

@@ -48,14 +48,6 @@ func New(cfg config.Config, store storage.Store, words *Words) *Trainer {
 		vocab:    vocabCache{entries: map[string]vocabAt{}}}
 }
 
-// Draw runs f with the random sources to itself: they are not safe in
-// parallel.
-func (t *Trainer) Draw(f func()) {
-	t.gen.Lock()
-	defer t.gen.Unlock()
-	f()
-}
-
 // Corpus is the word list's words made only of the alphabet's letters, the
 // most common first, and the keys under the resting fingers.
 func Corpus(cfg config.Config) (words, home []string, err error) {
@@ -89,7 +81,7 @@ func LoadWords(cfg config.Config, seed int64) (*Words, error) {
 	w := &Words{Gen: gen, Layout: data.Layout, Fingers: lay.FingerOrder(), Places: map[string]profile.Place{},
 		Common: words}
 	for c, at := range lay.Places() {
-		w.Places[c] = profile.Place{Finger: at.Finger, Row: at.Row, X: at.X}
+		w.Places[c] = profile.Place{Finger: at.Finger}
 	}
 	for _, n := range cfg.WordLevels {
 		w.Levels = append(w.Levels, gen.WithWords(words[:min(n, len(words))], cfg.Engine))

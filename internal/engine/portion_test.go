@@ -25,8 +25,8 @@ func TestPortion_NewUserOpenLettersOnly(t *testing.T) {
 	if !strings.Contains(open, por.Focus) || por.Focus == "" {
 		t.Fatalf("focus %q is not an open letter", por.Focus)
 	}
-	if len(por.Unlocked)+len(por.Locked) != len(g.Order()) {
-		t.Fatal("unlocked + locked must cover every letter")
+	if len(por.Unlocked) != g.Start() {
+		t.Fatalf("%d letters open, want the first lesson's %d", len(por.Unlocked), g.Start())
 	}
 }
 
@@ -226,8 +226,8 @@ func TestNewGenerator_MinWordLetters(t *testing.T) {
 			t.Fatalf("short word %q in %v", w, g.Words(len(g.Order())))
 		}
 	}
-	if g.Rank("a") != -1 || g.Rank("as") != 0 {
-		t.Fatalf("ranks: a %d (want -1), as %d (want 0)", g.Rank("a"), g.Rank("as"))
+	if rankOf(g, "a") != -1 || rankOf(g, "as") != 0 {
+		t.Fatalf("ranks: a %d (want -1), as %d (want 0)", rankOf(g, "a"), rankOf(g, "as"))
 	}
 	p.MinWordLetters = 0
 	if g = NewGenerator(words, newRng(1), p); len(g.Words(len(g.Order()))) != len(words) {

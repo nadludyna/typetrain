@@ -4,7 +4,7 @@ import "testing"
 
 var testParams = Params{
 	LevelStart:   1,
-	PassAccuracy: 96, FailAccuracy: 92, FailSpeed: 0.9, PassesUp: 3, FailsDown: 2, History: 50,
+	PassAccuracy: 96, FailAccuracy: 92, FailSpeed: 0.9, PassesUp: 3, FailsDown: 2,
 	WeakRounds: 20, WeakMinSamples: 15, WeakMissMs: 1000, WeakPairs: 3,
 }
 

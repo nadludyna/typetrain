@@ -133,14 +133,14 @@ func TestLearnCheckin(t *testing.T) {
 
 func TestLearnMastery(t *testing.T) {
 	h := newApp(t)
-	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 90.0 || out["slip"] != 85.0 {
-		t.Fatalf("the usual mastery and slip line: %v, %v", out["mastery"], out["slip"])
+	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 90.0 {
+		t.Fatalf("the usual mastery: %v", out["mastery"])
 	}
 	if code, _ := call(t, h, "POST", "/api/learn/mastery", `{"mastery":95}`); code != 200 {
 		t.Fatalf("mastery 95: %d", code)
 	}
-	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 || out["slip"] != 90.0 {
-		t.Fatalf("the picked mastery and its slip line: %v, %v", out["mastery"], out["slip"])
+	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
+		t.Fatalf("the picked mastery: %v", out["mastery"])
 	}
 	for _, bad := range []string{`{"mastery":0}`, `{"mastery":42}`, `{}`} {
 		if code, _ := call(t, h, "POST", "/api/learn/mastery", bad); code != 400 {
@@ -185,7 +185,10 @@ func TestReinforce(t *testing.T) {
 	if code, _ := call(t, h, "POST", "/api/reinforce/portion", `{"start":true}`); code != 400 {
 		t.Fatal("Reinforce needs a word level")
 	}
-	code, out := call(t, h, "POST", "/api/reinforce/portion", `{"start":true,"level":1,"kind":"weak"}`)
+	if code, _ := call(t, h, "POST", "/api/reinforce/portion", `{"start":true,"level":1,"kind":"weak"}`); code != 400 {
+		t.Fatal("a round kind Reinforce does not make")
+	}
+	code, out := call(t, h, "POST", "/api/reinforce/portion", `{"start":true,"level":1,"kind":"sprint"}`)
 	if code != 200 || len(out["portions"].([]any)) != 3 {
 		t.Fatalf("portions: %d %v", code, out)
 	}
@@ -324,29 +327,6 @@ func TestResets(t *testing.T) {
 	call(t, h, "POST", "/api/reset", "")
 	if rs := rounds(); len(rs) != 0 {
 		t.Fatalf("a reset deletes everything: %v", rs)
-	}
-}
-
-// The page makes no Freetype rounds, but a browser may hold one it could not
-// save before Freetype was merged into Reinforce: its route still saves it.
-func TestFreetypeResultsStillSaved(t *testing.T) {
-	h := newApp(t)
-	body := `{"id":"ft-2","wpm":60,"accuracy":99,"chars":3,"length":"time-30","list":1000,"perSecond":[5,5,5,5,5,5],"keys":` +
-		presses("the", 1) + `}`
-	if code, out := call(t, h, "POST", "/api/freetype/results", body); code != 200 || out["consistency"] == nil {
-		t.Fatalf("results: %d %v", code, out)
-	}
-	_, f := call(t, h, "GET", "/api/export", "")
-	if rs := f["rounds"].([]any); len(rs) != 1 || rs[0].(map[string]any)["mode"] != "freetype-1000" {
-		t.Fatalf("the round is kept as a Freetype round: %v", rs)
-	}
-	if code, _ := call(t, h, "POST", "/api/freetype/results", strings.Replace(body, `"list":1000`, `"list":300`, 1)); code != 400 {
-		t.Fatal("a list Freetype never offered")
-	}
-	for _, req := range [][2]string{{"POST", "/api/freetype/portion"}, {"GET", "/api/freetype/stats"}} {
-		if code, _ := call(t, h, req[0], req[1], `{"start":true,"list":200}`); code == 200 {
-			t.Errorf("%s %s still answers", req[0], req[1])
-		}
 	}
 }
 

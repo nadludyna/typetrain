@@ -35,16 +35,14 @@ type Config struct {
 	ConfusionMin          int
 	ConfusionShown        int
 	ConfusionRounds       int  // the last Learn rounds the keys typed instead of others are counted over
-	TypedDays             int  // the stats' calendar of days: how far back a mode's rounds are sent for it
 	Guests                bool // a guest cookie per browser; off on GitHub Pages, where one guest is all
 	GuestDays             int  // how long a guest cookie lasts
 	Engine                engine.Params
 	Laps                  engine.LapParams
 	Words                 engine.WordParams
-	FreetypeLists         []int // Freetype's word lists: a Freetype round saved now must be on one of them
 	WordLevels            []int // Reinforce's word levels: each takes the n most common words
 	Levels                levels.Params
-	WeakBoost             float64 // in a weak-spots round a word with a weak spot, in a sprint an owned word, weighs 1 + this
+	WeakBoost             float64 // in a sprint an owned word weighs 1 + this
 	Profile               profile.Params
 	Owned                 profile.WordParams // the words a typist owns
 	Time                  profile.TimeParams // forgetting, warm-up, tiredness
@@ -147,7 +145,6 @@ func Default() Config {
 		Checkin:               Checkin{SomeLetters: 10},
 		ConfusionShown:        6,
 		ConfusionRounds:       20,
-		TypedDays:             52*7 + 1, // a year of weeks as columns, and a day for the typist's time zone
 		GuestDays:             365,
 		Engine: engine.Params{
 			Alpha:         0.1,
@@ -174,7 +171,6 @@ func Default() Config {
 			RepeatPenalty:  0.3,
 			MinWordLetters: 2,
 			MaxRepeats:     2,
-			ExerciseWords:  20,
 
 			PortionWords:  6,
 			AheadPortions: 2,
@@ -198,10 +194,8 @@ func Default() Config {
 			FloorWords:  10,
 			RampLetters: 10000,
 		},
-		FreetypeLists: []int{200, 1000, 5000, 10000, 25000},
 		Profile: profile.Params{
 			Rounds: 20, MinPresses: 50, WeakRatio: 1.5, WeakMargin: 0.02, Prior: 3,
-			MinMistakes: 10, NeighbourDist: 1.1,
 		},
 		Owned: profile.WordParams{Rounds: 60, OwnHits: 3, Slack: 1.1},
 		Time: profile.TimeParams{
@@ -218,7 +212,6 @@ func Default() Config {
 			FailSpeed:    0.9,
 			PassesUp:     3,
 			FailsDown:    2,
-			History:      50,
 
 			WeakRounds:     20,
 			WeakMinSamples: 15,

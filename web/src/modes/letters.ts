@@ -62,7 +62,6 @@ export class LetterStream {
     const keys = r.typedSamples();
     return {
       id: this.id,
-      samples: [],
       keys,
       chars: keys.length,
       wpm: Math.round(r.wpm() * 10) / 10,
@@ -71,7 +70,6 @@ export class LetterStream {
       length,
       kind: this.kind,
       level: this.level,
-      list: 0,
       ...more,
     };
   }

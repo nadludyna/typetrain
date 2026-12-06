@@ -4,7 +4,6 @@
 package trainer
 
 import (
-	"math"
 	"slices"
 	"strings"
 	"time"
@@ -17,9 +16,8 @@ import (
 
 // Result is the end of a round, sent by every mode.
 type Result struct {
-	ID         string          `json:"id"`      // the browser's round id, the same in every try
-	Samples    []engine.Sample `json:"samples"` // the presses not sent with a portion yet
-	Keys       []engine.Sample `json:"keys"`    // every press of the round: kept raw, learned from once
+	ID         string          `json:"id"`   // the browser's round id, the same in every try
+	Keys       []engine.Sample `json:"keys"` // every press of the round: kept raw, learned from once
 	WPM        float64         `json:"wpm"`
 	Accuracy   float64         `json:"accuracy"`
 	Chars      int             `json:"chars"`
@@ -29,7 +27,6 @@ type Result struct {
 	Difficulty string          `json:"difficulty"` // Reinforce's, "" for the normal one
 	Struck     bool            `json:"struck"`     // the difficulty's mistake limit ended the round
 	Level      int             `json:"level"`      // Reinforce's word level
-	List       int             `json:"list"`       // Freetype's word list
 }
 
 // Check is what is wrong with the result, "" when nothing is.
@@ -53,9 +50,6 @@ func (t *Trainer) Check(res *Result) string {
 		return "length: unknown round length"
 	case !ValidID(res.ID):
 		return "id: at most 64 letters, digits and -"
-	}
-	if msg := t.CheckSamples(res.Samples); msg != "" {
-		return msg
 	}
 	if msg := t.CheckSamples(res.Keys); msg != "" {
 		return "keys: " + msg
@@ -119,50 +113,20 @@ func (t *Trainer) Rounds(user, mode string, limit int) ([]storage.Round, error) 
 	return all, nil
 }
 
-// Since is the first moment of the stats' calendar of days.
-func (t *Trainer) Since() time.Time {
-	return time.Now().AddDate(0, 0, -t.Cfg.TypedDays)
-}
-
 // Learning stands for Learn's and Reinforce's rounds together in Rounds.
 const Learning = "learning"
 
-// History is what each mode's stats show of its rounds of one length.
+// History is what each mode's stats show of its rounds.
 type History struct {
-	Rounds  []storage.Round          `json:"rounds"` // the last 50, newest first, without their presses
-	Count   int                      `json:"count"`
-	All     int                      `json:"all"`     // the mode's rounds of every length
-	Seconds float64                  `json:"seconds"` // and the time their typing took
-	Lengths []string                 `json:"lengths"`
-	Bests   map[string]storage.Round `json:"bests"`
-	Typed   []Typed                  `json:"typed"` // every round since the calendar's first day, of any length
+	Rounds []storage.Round `json:"rounds"` // the last 50, newest first, without their presses
+	Count  int             `json:"count"`
 }
 
-// Typed is one round on the stats' calendar of days: when it ended and how
-// long it took. The page puts it on a day, as only it knows the typist's
-// time zone.
-type Typed struct {
-	At      time.Time `json:"at"`
-	Seconds float64   `json:"seconds"`
-}
-
-// HistoryOf is the history of these rounds (newest first) of one length
-// ("" every length); its calendar takes the rounds that ended at since or
-// later.
-func HistoryOf(rounds []storage.Round, length string, since time.Time) History {
-	h := History{Lengths: storage.Lengths(rounds), Bests: storage.Bests(rounds), Rounds: []storage.Round{}, Typed: []Typed{}, All: len(rounds)}
-	for _, r := range rounds {
-		h.Seconds += r.Seconds()
-		if !r.FinishedAt.Before(since) {
-			h.Typed = append(h.Typed, Typed{At: r.FinishedAt, Seconds: math.Round(r.Seconds())})
-		}
-		if length != "" && r.Length != length {
-			continue
-		}
-		h.Count++
-		if len(h.Rounds) < 50 {
-			h.Rounds = append(h.Rounds, r.Summary())
-		}
+// HistoryOf is the history of these rounds, newest first.
+func HistoryOf(rounds []storage.Round) History {
+	h := History{Rounds: []storage.Round{}, Count: len(rounds)}
+	for _, r := range rounds[:min(len(rounds), 50)] {
+		h.Rounds = append(h.Rounds, r.Summary())
 	}
 	return h
 }

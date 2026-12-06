@@ -32,11 +32,6 @@ export interface Finger {
 export interface History {
   rounds: Round[];
   count: number;
-  all: number;
-  seconds: number;
-  lengths: string[];
-  bests: Record<string, Round>;
-  typed: Typed[];
 }
 
 export interface Imported {
@@ -64,12 +59,6 @@ export interface KeyStat {
   slipped?: boolean;
 }
 
-export interface Kind {
-  kind: string;
-  count: number;
-  share: number;
-}
-
 export interface Layout {
   id: string;
   name: string;
@@ -95,10 +84,8 @@ export interface LearnStats {
   start: number;
   focus: string;
   mastery: number;
-  slip: number;
   masteries: number[];
   history: History;
-  profile: Profile;
   confusions: Confusion[];
   tired: boolean;
   finished: number;
@@ -134,9 +121,7 @@ export interface Pair {
 export interface Portion {
   words: string[];
   focus: string;
-  weakest: string;
   unlocked: string[];
-  locked: string[];
   why?: string[];
 }
 
@@ -164,8 +149,6 @@ export interface Profile {
   fingers: Finger[];
   weak: string;
   letters: string[];
-  mistakes: number;
-  kinds: Kind[];
 }
 
 export interface Progress {
@@ -195,7 +178,6 @@ export interface ReinforceStats {
   owned: number[];
   difficulties: Difficulty[];
   sprints: number[];
-  weakSpots: number;
   history: History;
   profile: Profile;
   tired: boolean;
@@ -203,7 +185,6 @@ export interface ReinforceStats {
 
 export interface Result {
   id: string;
-  samples: Sample[];
   keys: Sample[];
   wpm: number;
   accuracy: number;
@@ -214,7 +195,6 @@ export interface Result {
   difficulty: string;
   struck: boolean;
   level: number;
-  list: number;
 }
 
 export interface Round {
@@ -254,9 +234,4 @@ export interface Standing {
 export interface Step {
   step: number;
   goal: number;
-}
-
-export interface Typed {
-  at: string;
-  seconds: number;
 }

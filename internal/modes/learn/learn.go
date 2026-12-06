@@ -5,11 +5,9 @@ package learn
 
 import (
 	"fmt"
-	"math"
 	"net/http"
 
 	"typetrain/internal/history"
-	"typetrain/internal/profile"
 	"typetrain/internal/storage"
 	"typetrain/internal/trainer"
 )
@@ -63,8 +61,8 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if res.Kind != "" || res.Level != 0 || res.List != 0 {
-		trainer.Bad(w, "kind, level, list: Learn has only the usual round")
+	if res.Kind != "" || res.Level != 0 {
+		trainer.Bad(w, "kind, level: Learn has only the usual round")
 		return
 	}
 	m.t.Write.Lock()
@@ -99,10 +97,8 @@ type Stats struct {
 	Start      int                 `json:"start"`     // how many letters Learn begins with
 	Focus      string              `json:"focus"`     // the letter the next round leans on, "" where each portion draws its own
 	Mastery    float64             `json:"mastery"`   // the accuracy a letter is mastered at, in %
-	Slip       float64             `json:"slip"`      // an open letter under this accuracy, in %, holds the next one back
 	Masteries  []int               `json:"masteries"` // the ones a typist may pick
 	History    trainer.History     `json:"history"`
-	Profile    profile.Profile     `json:"profile"`
 	Confusions []history.Confusion `json:"confusions"` // the keys typed instead of others
 	Tired      bool                `json:"tired"`
 	Finished   int                 `json:"finished"` // how many times every letter was opened
@@ -115,15 +111,15 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	// every round's head for the history, and the presses of the last rounds only: the profile and the
-	// keys typed instead of others read what the typist does now
+	// every round's head for the history, and the presses of the last rounds only: the keys typed
+	// instead of others are what the typist does now
 	c := m.t.Cfg
 	rounds, err := m.t.Store.Heads(user, storage.ModeLearn)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
 	}
-	recent, err := m.t.Store.Rounds(user, storage.ModeLearn, max(c.Profile.Rounds, c.ConfusionRounds))
+	recent, err := m.t.Store.Rounds(user, storage.ModeLearn, c.ConfusionRounds)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -133,10 +129,8 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: m.t.Letters(p, open), Unlocked: open, Start: gen.Start(),
 		Focus:   gen.RoundFocus(p.Letters, open, m.t.ParamsOf(p).ForStage(open, len(gen.Order()))),
-		Mastery: float64(m.t.Mastery(p)), Slip: math.Round(100 * m.t.ParamsOf(p).AccSlip),
-		Masteries: c.Masteries,
-		History:   trainer.HistoryOf(rounds, "", m.t.Since()), Profile: m.t.Profile(recent),
-		Confusions: history.Confusions(recent[:min(len(recent), c.ConfusionRounds)], c.ConfusionMin, c.ConfusionShown), Tired: m.t.Tired(rounds),
+		Mastery: float64(m.t.Mastery(p)), Masteries: c.Masteries, History: trainer.HistoryOf(rounds),
+		Confusions: history.Confusions(recent, c.ConfusionMin, c.ConfusionShown), Tired: m.t.Tired(rounds),
 		Finished: p.Finished, Restarts: p.Restarts,
 	})
 }
