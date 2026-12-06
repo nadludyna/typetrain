@@ -162,9 +162,6 @@ func (g *Generator) WithWords(words []string, p Params) *Generator {
 	return &out
 }
 
-// Size is how many words the generator draws from.
-func (g *Generator) Size() int { return len(g.words) }
-
 // WithPairs is this generator with letter pairs that slow the learner down:
 // words with them come more often (PairBoost).
 func (g *Generator) WithPairs(pairs []string) *Generator {
@@ -316,13 +313,6 @@ func (g *Generator) eligible(n int) []string {
 	return out
 }
 
-type Exercise struct {
-	Text     string   `json:"text"`
-	Focus    string   `json:"focus"`
-	Unlocked []string `json:"unlocked"`
-	Locked   []string `json:"locked"`
-}
-
 type pool struct {
 	open     []string
 	words    []string
@@ -333,7 +323,6 @@ type pool struct {
 	rank     []int
 	maxRank  float64
 	floor    map[string]int
-	weakest  string
 }
 
 // bases keeps the part of a word pool that depends only on how many letters
@@ -393,7 +382,6 @@ func (g *Generator) newPool(stats map[string]KeyStat, unlocked, typed int, p Par
 	}
 	diff := make([]float64, len(pl.open))
 	pl.letterW = make([]float64, len(pl.open))
-	best := -1.0
 	for i, c := range pl.open {
 		d := Difficulty(stats[c], p)
 		if !Mastered(stats[c], p) {
@@ -401,9 +389,6 @@ func (g *Generator) newPool(stats map[string]KeyStat, unlocked, typed int, p Par
 		}
 		diff[i] = d
 		pl.letterW[i] = SoftmaxWeight(d, p)
-		if d > best {
-			best, pl.weakest = d, c
-		}
 	}
 	pl.diffW = make([]float64, len(pl.words))
 	for i, w := range pl.words {
@@ -445,13 +430,6 @@ func (pl *pool) letterMaxRank(letter string) float64 {
 		return pl.maxRank
 	}
 	return max(pl.maxRank, float64(floor))
-}
-
-func (g *Generator) Rank(word string) int {
-	if r, ok := g.rank[word]; ok {
-		return r
-	}
-	return -1
 }
 
 func (g *Generator) MaxRank(unlocked, typed int, p Params) float64 {
@@ -518,52 +496,20 @@ func (pl *pool) pickWord(focus string, uses []int, p Params, r float64, avoid ..
 	return 0
 }
 
-func (g *Generator) letters(unlocked int) (open, locked []string) {
-	return append([]string{}, g.order[:unlocked]...), append([]string{}, g.order[unlocked:]...)
-}
-
-func (g *Generator) Next(stats map[string]KeyStat, unlocked, typed int, p Params) Exercise {
-	unlocked = g.Clamp(unlocked)
-	ex := Exercise{}
-	ex.Unlocked, ex.Locked = g.letters(unlocked)
-	pl := g.newPool(stats, unlocked, typed, p)
-	if len(pl.words) == 0 {
-		return ex
-	}
-	ex.Focus = pl.weakest
-
-	uses := make([]int, len(pl.words))
-	out := make([]string, 0, p.ExerciseWords)
-	last := -1
-	for len(out) < p.ExerciseWords {
-		focus := pl.pickFocus(g.rng.Float64())
-		idx := pl.pickWord(focus, uses, p, g.rng.Float64(), last)
-		uses[idx]++
-		last = idx
-		out = append(out, pl.words[idx])
-	}
-	ex.Text = strings.Join(out, " ")
-	return ex
-}
-
 type Portion struct {
 	Words    []string `json:"words"`
 	Focus    string   `json:"focus"`
-	Weakest  string   `json:"weakest"`
 	Unlocked []string `json:"unlocked"`
-	Locked   []string `json:"locked"`
 	Why      []string `json:"why,omitempty"` // a reason per word, set by the API
 }
 
 func (g *Generator) Portion(stats map[string]KeyStat, unlocked, typed int, recent, retry []string, p Params) Portion {
 	unlocked = g.Clamp(unlocked)
-	por := Portion{}
-	por.Unlocked, por.Locked = g.letters(unlocked)
+	por := Portion{Unlocked: slices.Clone(g.order[:unlocked])}
 	pl := g.newPool(stats, unlocked, typed, p)
 	if len(pl.words) == 0 || p.PortionWords <= 0 {
 		return por
 	}
-	por.Weakest = pl.weakest
 	if g.focus != "" && slices.Contains(g.order[:unlocked], g.focus) {
 		por.Focus = g.focus
 	} else if c := g.RoundFocus(stats, unlocked, p); c != "" {

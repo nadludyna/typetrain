@@ -3,7 +3,6 @@
 package storage
 
 import (
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -62,7 +61,7 @@ func FreetypeList(mode string) (int, bool) {
 // The kinds of round besides the usual one. A round of a kind is kept and
 // shown but moves no word level or list.
 const (
-	KindWeak   = "weak"   // built from the typist's weak spots
+	KindWeak   = "weak"   // built from the typist's weak spots: no new ones, but a backup may hold them
 	KindClean  = "clean"  // ended at a mistake limit: rounds typed before the difficulty was a choice of its own
 	KindSprint = "sprint" // a few seconds of the words the typist owns
 )
@@ -71,71 +70,10 @@ func ValidKind(k string) bool {
 	return k == "" || k == KindWeak || k == KindClean || k == KindSprint
 }
 
-// Usual is the rounds of no special kind that ran their length: the ones a
-// level is judged by. A round its difficulty ended early says nothing of it.
-func Usual(rounds []Round) []Round {
-	out := make([]Round, 0, len(rounds))
-	for _, r := range rounds {
-		if r.Kind == "" && !r.Struck {
-			out = append(out, r)
-		}
-	}
-	return out
-}
-
 // Summary is the round without its presses, for the stats.
 func (r Round) Summary() Round {
 	r.Keys = nil
 	return r
-}
-
-// Seconds is how long the round's typing took, from its speed: its
-// characters as words of five at its wpm.
-func (r Round) Seconds() float64 {
-	if r.WPM <= 0 {
-		return 0
-	}
-	return float64(r.Chars) / 5 / r.WPM * 60
-}
-
-// BestKey is what a round's best is kept under: its length, and for a sprint
-// KindSprint with its length ("sprint time-30"), so a sprint of owned words
-// is no usual round's best, and each length of sprint has its own.
-func BestKey(r Round) string {
-	if r.Kind == KindSprint {
-		return KindSprint + " " + r.Length
-	}
-	return r.Length
-}
-
-// Bests is the fastest round of each BestKey, without its presses. A round
-// its difficulty ended early is no best: its speed is of a few words.
-func Bests(rounds []Round) map[string]Round {
-	out := map[string]Round{}
-	for _, r := range rounds {
-		if r.Struck {
-			continue
-		}
-		k := BestKey(r)
-		if b, ok := out[k]; !ok || r.WPM > b.WPM {
-			out[k] = r.Summary()
-		}
-	}
-	return out
-}
-
-// Lengths is the round lengths these rounds have, sorted.
-func Lengths(rounds []Round) []string {
-	seen := map[string]bool{}
-	out := []string{}
-	for _, r := range rounds {
-		if !seen[r.Length] {
-			seen[r.Length] = true
-			out = append(out, r.Length)
-		}
-	}
-	sort.Strings(out)
-	return out
 }
 
 // LocalUser is the one typist of a store without guest cookies (GitHub

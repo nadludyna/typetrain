@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"typetrain/internal/config"
-	"typetrain/internal/modes/freetype"
 	"typetrain/internal/modes/learn"
 	"typetrain/internal/modes/reinforce"
 	"typetrain/internal/static"
@@ -33,7 +32,6 @@ func newWith(cfg config.Config, store storage.Store, guests bool) (http.Handler,
 	mux := http.NewServeMux()
 	learn.Register(mux, t)
 	reinforce.Register(mux, t)
-	freetype.Register(mux, t) // only to save a Freetype round a browser kept unsaved
 	registerData(mux, t)
 	mux.HandleFunc("GET /api/layout", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

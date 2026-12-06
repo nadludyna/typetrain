@@ -4,14 +4,14 @@
 // recalc per key at full speed, key → caret start and the share of slow
 // frames with the CPU slowed down. Without --against it measures the server
 // on :3000, and with --goal it fails when the slow frames are over that many
-// percent (DESIGN.md's goal is 15; CI runs it so). With --against it
+// percent (the goal is 15, AGENTS.md; CI runs it so). With --against it
 // builds that git ref and this code, runs each on :3000 in turn (which must
 // be free), alternating for --rounds rounds, and prints both side by side:
 // the slow frames move a lot between runs, so only numbers measured side by
 // side compare.
 
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,7 +37,7 @@ const opt = {
   bare: "bare" in args,
   against: args.against,
   rounds: Number(args.rounds ?? 2),
-  // the slow frames' goal in % (DESIGN.md, Cheap per keystroke)
+  // the slow frames' goal in %
   goal: args.goal === undefined ? undefined : Number(args.goal),
 };
 
@@ -190,9 +190,7 @@ if (!opt.against) {
       const web = join(side.tree, "web");
       if (side === base) execFileSync(npm, ["ci"], { cwd: web, stdio: "inherit", shell: true });
       execFileSync(npm, ["run", "build"], { cwd: web, stdio: "inherit", shell: true });
-      // the server's command, by its name now or by the one an older ref had
-      const cmd = existsSync(join(side.tree, "cmd/typetrain")) ? "./cmd/typetrain" : "./cmd/typetrainer";
-      execFileSync("go", ["build", "-o", side.bin, cmd], { cwd: side.tree, stdio: "inherit" });
+      execFileSync("go", ["build", "-o", side.bin, "./cmd/typetrain"], { cwd: side.tree, stdio: "inherit" });
     }
     for (let r = 0; r < opt.rounds; r++) {
       for (const side of r % 2 ? [here, base] : [base, here]) {

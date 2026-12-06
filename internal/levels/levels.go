@@ -10,7 +10,6 @@ type Params struct {
 	FailSpeed    float64 // a round slower than this share of its goal fails
 	PassesUp     int
 	FailsDown    int
-	History      int
 
 	WeakRounds     int
 	WeakMinSamples int

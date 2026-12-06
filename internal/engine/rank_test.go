@@ -46,10 +46,19 @@ func TestRankWeight_Off(t *testing.T) {
 	}
 }
 
+// rankOf is the word's place in the generator's list, most common first;
+// -1 for a word not on it.
+func rankOf(g *Generator, word string) int {
+	if r, ok := g.rank[word]; ok {
+		return r
+	}
+	return -1
+}
+
 func TestRank(t *testing.T) {
 	g := NewGenerator([]string{"the", "to", "the", "and"}, newRng(1), testParams)
 	for w, want := range map[string]int{"the": 0, "to": 1, "and": 3, "zebra": -1} {
-		if got := g.Rank(w); got != want {
+		if got := rankOf(g, w); got != want {
 			t.Errorf("Rank(%q) = %d, want %d", w, got, want)
 		}
 	}
@@ -149,7 +158,7 @@ func meanRank(g *Generator, unlocked, typed int, p Params) float64 {
 	sum, n := 0, 0
 	for i := 0; i < 200; i++ {
 		for _, w := range g.Portion(nil, unlocked, typed, nil, nil, p).Words {
-			sum += g.Rank(w)
+			sum += rankOf(g, w)
 			n++
 		}
 	}

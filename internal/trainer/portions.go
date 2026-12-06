@@ -46,8 +46,8 @@ func (t *Trainer) CheckPortion(req PortionRequest) string {
 		return "round: at most 64 letters, digits and -"
 	case req.Index < 0 || req.Index > n || req.Ack < 0 || req.Ack > n:
 		return "index or ack: out of range"
-	case !storage.ValidKind(req.Kind):
-		return "kind: unknown kind of round"
+	case req.Kind != "" && req.Kind != storage.KindSprint:
+		return "kind: the usual round or a sprint"
 	case req.Focus != "" && !slices.Contains(t.Words.Gen.Order(), req.Focus):
 		return "focus: not a letter of the keyboard"
 	}
@@ -76,10 +76,7 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, reinforce bool
 	typed := 0
 	if reinforce {
 		gen, typed = t.Words.Levels[req.Level-1], math.MaxInt32
-		switch req.Kind {
-		case storage.KindWeak:
-			p.PairBoost, p.FingerBoost = t.Cfg.WeakBoost, t.Cfg.WeakBoost
-		case storage.KindSprint:
+		if req.Kind == storage.KindSprint {
 			p.OwnedBoost = t.Cfg.WeakBoost
 		}
 	} else if open == all {
@@ -141,16 +138,6 @@ func (t *Trainer) letterSpots(user string, returning []string) (Spots, error) {
 	pr := t.Profile(rounds)
 	s.Finger, s.Letters = pr.Weak, strings.Join(pr.Letters, "")
 	return s, nil
-}
-
-// WeakSpots is how many weak spots a weak-spots round of Reinforce would be
-// built from: the slow pairs and the weak finger.
-func (t *Trainer) WeakSpots(rounds []storage.Round) int {
-	n := len(t.Pairs(rounds[:min(len(rounds), t.Cfg.Levels.WeakRounds)]))
-	if t.Profile(rounds).Weak != "" {
-		n++
-	}
-	return n
 }
 
 // ---------- a portion answer kept for a request sent twice ----------

@@ -1,5 +1,0 @@
-# ZAP baseline rules: id, IGNORE/WARN/FAIL, why. Ids: https://www.zaproxy.org/docs/alerts/
-10112	IGNORE	(Session Management Response: the guest cookie, HttpOnly and SameSite=Lax, is how a browser keeps its own rounds)
-90005	IGNORE	(Sec-Fetch-* Header is Missing: about the requests ZAP itself sends; browsers send these headers, the server needs none)
-10109	IGNORE	(Modern Web Application: informational, the page is a script-driven app)
-10049	IGNORE	(Storable / Non-Cacheable Content: informational; the API answers with no-store, the page and its files are cached by their ETag)

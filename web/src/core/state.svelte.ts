@@ -21,12 +21,9 @@ type Theme = "dark" | "light";
 /** GOALS: the daily goals to pick from, in minutes; 0 is none */
 export const GOALS = [0, 5, 10, 15, 20, 30, 45, 60];
 
-// The screen of Freetype, a mode merged into Reinforce: a page left on it opens Reinforce.
-const FREETYPE_SCREEN = "freetype";
-
 /** storedScreen is the screen open last time, else the first. */
 function storedScreen(): Screen {
-  return kept<unknown>("screen", null) === FREETYPE_SCREEN ? "reinforce" : keptOneOf("screen", SCREENS, "welcome");
+  return keptOneOf("screen", SCREENS, "welcome");
 }
 
 class State {

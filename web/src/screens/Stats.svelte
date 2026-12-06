@@ -120,7 +120,7 @@
   // three numbers, in one row: the mode's own measure first, in its colour, then the other one, then the rounds
   // typed in both modes; under each, what moved lately or what today added
   const tiles = $derived.by(() => {
-    const all = [app.learn, app.reinforce].reduce((n, s) => n + (s?.history.all ?? 0), 0);
+    const all = [app.learn, app.reinforce].reduce((n, s) => n + (s?.history.count ?? 0), 0);
     const of = (m: typeof main, own: boolean) => ({
       label: m.label,
       color: own ? m.color : "var(--dim)",

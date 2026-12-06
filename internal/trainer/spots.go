@@ -22,7 +22,7 @@ func (t *Trainer) Pairs(rounds []storage.Round) []levels.Pair {
 }
 
 // Profile is what the last Profile.Rounds of these rounds (newest first) say
-// about the fingers and the kinds of mistakes.
+// about the fingers.
 func (t *Trainer) Profile(rounds []storage.Round) profile.Profile {
 	rounds = rounds[:min(len(rounds), t.Cfg.Profile.Rounds)]
 	return profile.Read(Keys(rounds), t.Words.Places, t.Words.Fingers, t.Cfg.Profile)
