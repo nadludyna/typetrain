@@ -7,7 +7,7 @@
 @custom-variant phone (@media (pointer: coarse) and (max-width: 767px));
 
 @theme inline {
-  --default-transition-duration: 100ms; /* a hover or press: DESIGN.md, Motion */
+  --default-transition-duration: 100ms; /* a hover or press */
   --default-transition-timing-function: var(--ease); /* the one easing, also where a class names none */
   --color-*: initial;
   --color-paper: var(--paper);
@@ -32,7 +32,7 @@
   --color-white: #ffffff;
   --color-transparent: transparent;
 
-  --ease-out: var(--ease); /* the one easing (DESIGN.md, Motion) */
+  --ease-out: var(--ease); /* the one easing */
 
   --font-*: initial;
   --font-mono: "Geist Mono", ui-monospace, monospace;
@@ -40,7 +40,7 @@
 }
 
 :root {
-  --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing (DESIGN.md, Motion); core/motion.ts for script */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing; core/motion.ts for script */
   color-scheme: dark;
   --paper: #0e0e10;
   --surface: #18181b;

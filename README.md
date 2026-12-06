@@ -21,7 +21,7 @@ An adaptive touch-typing trainer that uses real words. It tracks which letters s
 > *all fingers aboard!*
 
 <p align="center">
-  <img src="docs/screenshot.png" width="640" alt="Learn mode before a round: the letters opened so far over real words made of them, and the keyboard with a key per finger's colour and a hand on the next key">
+  <img src="data/screenshot.png" width="640" alt="Learn mode before a round: the letters opened so far over real words made of them, and the keyboard with a key per finger's colour and a hand on the next key">
 </p>
 
 ---
@@ -41,6 +41,7 @@ An adaptive touch-typing trainer that uses real words. It tracks which letters s
 - **Reinforce** trains speed: common words, a rising speed goal, and a word difficulty level that adjusts automatically.
 - **Real words only.** The 25,000 most common English words, no random letter combinations.
 - **Three languages.** The interface is available in English, Polish and Russian.
+- **Measured.** On simulated typists, the app opens every letter several times sooner than random words. How it was measured: [data/simulation.md](data/simulation.md).
 
 ---
 
@@ -60,21 +61,21 @@ cd web && npm ci && npm run build && cd ..
 go run ./cmd/typetrain
 ```
 
-Open <http://localhost:3000>. Set `DATABASE_URL` to store progress in PostgreSQL; otherwise it's kept in memory. Rules and checks for changing the code are in `AGENTS.md`, interface rules in `DESIGN.md`.
+Open <http://localhost:3000>. Set `DATABASE_URL` to store progress in PostgreSQL; otherwise it's kept in memory. Rules and checks for changing the code are in `AGENTS.md`.
 
 | | |
 |---|---|
 | `cmd/typetrain` | entry point: the server, or the WebAssembly build for the site |
 | `internal/` | trainer logic: modes, levels, history, storage, settings (`config`) |
 | `web/` | frontend (Svelte) |
-| `data/` | word list and keyboard layout |
-| `tools/` | checks (`check`), word selection simulator (`sim`), word list builders |
+| `data/` | word list, keyboard layout, the simulation's results, images |
+| `tools/` | all checks (`check`), word selection simulator (`sim`), API types for the page (`apitypes`), demo history (`demo`), word list builder (`wordlists`) |
 
 ---
 
 ### // How it was made
 
-Built for my engineering thesis at LUT, with Claude as the coding agent.
+Built with Claude as the coding agent.
 
 - Word frequencies: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave (OpenSubtitles 2018), CC BY-SA 4.0.
 - Word list filters: the en_US Hunspell dictionary from [SCOWL](http://wordlist.aspell.net/) and [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), CC BY 4.0.
