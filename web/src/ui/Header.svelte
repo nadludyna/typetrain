@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The header, on a surface of its own: the logo on the left; on the right the modes, each by its icon
+  // The header: the logo on the left; on the right the modes, each by its icon
   // (ui/ModeIcon.svelte) and name, the open one on a tint of its colour that slides to it (ui/pill.ts), as a
   // chosen option's does (ui/Segments.svelte). The page's own buttons (language, theme)
   // stand in the footer's corner; on a phone, which has no ~ key, no Escape and no room in its footer, they,
@@ -27,8 +27,7 @@
 </script>
 
 <!-- under 768 px the modes drop to a line of their own (their names do not fit beside the logo in every language), and on a narrow phone show only their icons; a short screen keeps one slim line -->
-<header class="px-4 pt-3 [@media(max-height:800px)]:pt-2 max-md:px-2 max-md:pt-2">
-<div class="grid grid-cols-[1fr_auto] items-center gap-6 rounded-2xl border border-line bg-bar py-2.5 pr-2.5 pl-5 [@media(max-height:800px)]:py-1.5 max-md:grid-cols-[auto_1fr] max-md:gap-3 max-md:p-2 max-md:pl-3">
+<header class="grid grid-cols-[1fr_auto] items-center gap-6 px-8 py-4 [@media(max-height:800px)]:py-2.5 max-md:grid-cols-[auto_1fr] max-md:gap-3 max-md:px-4 max-md:py-3">
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typeTrain/; a click goes home (Basics) without a reload -->
   <a
     href={import.meta.env.BASE_URL}
@@ -83,5 +82,4 @@
     <PageControls settings />
   </div>
   </div>
-</div>
 </header>

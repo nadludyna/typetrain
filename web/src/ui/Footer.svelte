@@ -1,8 +1,8 @@
 <script lang="ts">
-  // The footer, on a surface of its own: how much you typed today against your daily goal (the ring
+  // The footer: how much you typed today against your daily goal (the ring
   // fills as you type) and the keys of the page, named.
   // The footer shrinks with the window (ui/fit.ts); where it is still too
-  // narrow for every key, only the first stays. While you type it steps back, its surface too, but
+  // narrow for every key, only the first stays. While you type it steps back, but
   // today's clock only dims: it is the one thing in it you want to glance at
   // mid-round.
   import { app, GOALS, type Mode, SCREENS } from "../core/state.svelte";
@@ -61,11 +61,8 @@
   import { tip } from "./tip";
 </script>
 
-<footer class="px-4 pb-3 [@media(max-height:800px)]:pb-2 max-md:px-2 max-md:pb-2">
-<div class="@container relative grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-6 py-2 pr-2.5 pl-5 [@media(max-height:800px)]:py-1 text-[13px] text-dim max-md:grid-cols-[1fr_auto] max-md:gap-4 max-md:pl-3">
-  <!-- the surface, a thing of its own under the rest: it steps back while the clock on it stays -->
-  <span class="calm absolute inset-0 rounded-2xl border border-line bg-bar {away}"></span>
-  <div class="relative flex items-center gap-4 justify-self-start whitespace-nowrap" data-guide="day">
+<footer class="@container grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-6 px-8 py-4 [@media(max-height:800px)]:py-2 text-[13px] text-dim max-md:grid-cols-[1fr_auto] max-md:gap-4 max-md:px-4 max-md:py-3">
+  <div class="flex items-center gap-4 justify-self-start whitespace-nowrap" data-guide="day">
     <span class="calm flex items-center gap-2 {app.calm ? 'dim' : ''}" use:tip={T.footer.todayTip}>
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" class="-rotate-90">
         <circle cx="12" cy="12" r="9" fill="none" stroke="var(--track)" stroke-width="3" />
@@ -94,7 +91,7 @@
   </div>
 
   <!-- as tall with no keys to name as with them: the footer does not shrink when a card comes -->
-  <div class="calm relative flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 max-md:hidden {away}" data-guide="keys">
+  <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 max-md:hidden {away}" data-guide="keys">
     {#each hints as h, i (h.label)}
       <span class="flex h-7 items-center gap-1.5 px-2 whitespace-nowrap {i > 0 ? '@max-[960px]:hidden' : ''} {h.apart ? 'ml-5' : ''}">
         <kbd class="kbd">{h.chip}</kbd>{h.label}
@@ -103,7 +100,7 @@
   </div>
 
   <!-- the same 40 px box on the same right edge as the header's last button, so both corners line up; the negative margin keeps the footer as slim as its text -->
-  <div class="calm relative flex items-center gap-0.5 justify-self-end {away}">
+  <div class="calm flex items-center gap-0.5 justify-self-end {away}">
     <span class="max-md:hidden"><PageControls /></span>
     <a
       href="https://github.com/nadludyna/typetrain"
@@ -119,5 +116,4 @@
       >
     </a>
   </div>
-</div>
 </footer>
