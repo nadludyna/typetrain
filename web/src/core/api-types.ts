@@ -92,6 +92,7 @@ export interface LearnResult {
 export interface LearnStats {
   letters: Letter[];
   unlocked: number;
+  start: number;
   focus: string;
   mastery: number;
   slip: number;
