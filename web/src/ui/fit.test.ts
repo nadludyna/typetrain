@@ -64,11 +64,18 @@ describe("zoomer", () => {
 });
 
 describe("edgeZoom", () => {
-  it("shrinks in a small window, grows only where asked and only in a big one", () => {
-    expect(edgeZoom({ width: 1366, height: 768 }, true)).toBe(1);
-    expect(edgeZoom({ width: 911, height: 439 }, true)).toBeCloseTo(439 / 650);
+  it("a dialog shrinks in a small window and never grows", () => {
+    expect(edgeZoom({ width: 911, height: 439 }, false)).toBeCloseTo(439 / 650);
     expect(edgeZoom({ width: 1920, height: 1080 }, false)).toBe(1);
-    expect(edgeZoom({ width: 1920, height: 1080 }, true)).toBe(1.25);
-    expect(edgeZoom({ width: 1680, height: 1050 }, true)).toBeCloseTo(1.12);
+  });
+  it("the header and the footer follow the window up to their most", () => {
+    expect(edgeZoom({ width: 1440, height: 720 }, true)).toBe(1);
+    expect(edgeZoom({ width: 2560, height: 1440 }, true)).toBe(1.35);
+    expect(edgeZoom({ width: 1366, height: 650 }, true)).toBeCloseTo(650 / 720);
+  });
+  it("the browser's zoom leaves them the same size on the screen", () => {
+    // a 1920×950 window: zoomed, it is smaller in the page's pixels and each pixel is bigger by as much
+    const onScreen = (zoom: number) => edgeZoom({ width: 1920 / zoom, height: 950 / zoom }, true) * zoom;
+    for (const zoom of [1.1, 1.25, 1.5, 1.75, 2]) expect(onScreen(zoom)).toBeCloseTo(onScreen(1));
   });
 });
