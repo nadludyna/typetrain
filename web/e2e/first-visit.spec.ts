@@ -24,7 +24,6 @@ test("first visit: the logo comes in, a key skips it, the guide goes part by par
   await expect(page.getByRole("dialog")).toHaveCount(0);
   // settings play the guide again
   await page.keyboard.press("Escape");
-  await page.getByRole("tab", { name: "Site" }).click();
   await page.getByRole("button", { name: "Replay guide" }).click();
   await expect(guide).toBeVisible();
 });

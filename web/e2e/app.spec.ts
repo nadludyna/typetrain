@@ -1037,7 +1037,6 @@ test("settings: export, and restarting Learn, which Learn's stats count", async 
   const dialog = page.getByRole("dialog", { name: "Settings" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toBeFocused(); // not its first button, whose ring reads as chosen
-  await dialog.getByRole("tab", { name: "Progress" }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     dialog.getByRole("button", { name: "Export" }).click(),
@@ -1064,7 +1063,6 @@ test("settings: replacing the data (Restart Learn) starts a new round from it", 
   await expect(text).toHaveAttribute("aria-busy", "false");
   await page.keyboard.press("Escape");
   const dialog = page.getByRole("dialog", { name: "Settings" });
-  await dialog.getByRole("tab", { name: "Progress" }).click();
   await dialog.getByRole("button", { name: "Restart Learn" }).click();
   await dialog.getByRole("button", { name: "Restart Learn" }).click();
   await expect(dialog).toBeHidden();
@@ -1093,7 +1091,6 @@ test("settings: an import over rounds you have asks before it replaces them", as
   await page.keyboard.press("Escape");
   const dialog = page.getByRole("dialog", { name: "Settings" });
   const file = { name: "backup.json", mimeType: "application/json", buffer: Buffer.from(empty) };
-  await dialog.getByRole("tab", { name: "Progress" }).click();
   await dialog.locator("input[type=file]").setInputFiles(file);
   await expect(dialog.getByText(`${mine} rounds`, { exact: false })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -1108,7 +1105,6 @@ test("settings: an import over rounds you have asks before it replaces them", as
   expect((await page.request.post("/api/import", { data: old })).ok()).toBe(true);
   await page.reload();
   await page.keyboard.press("Escape");
-  await dialog.getByRole("tab", { name: "Progress" }).click();
   await dialog.locator("input[type=file]").setInputFiles(file);
   await expect(dialog.getByText("1 round", { exact: false })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -1250,7 +1246,6 @@ test("keys go to the layer on top: the guide over the stats takes Escape", async
   // over the stats Escape closes them, so the settings come from their button, which only a narrow window has
   await page.setViewportSize({ width: 760, height: 900 });
   await page.getByRole("banner").getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("tab", { name: "Site" }).click();
   await page.getByRole("button", { name: "Replay guide" }).click();
   await expect(page.getByRole("dialog", { name: "Three modes" })).toBeVisible();
   await page.keyboard.press("Escape");

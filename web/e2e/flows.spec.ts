@@ -19,7 +19,6 @@ test("a backup goes round: export, reset everything, import it back, and every r
   await page.reload();
   await page.keyboard.press("Escape");
   const dialog = page.getByRole("dialog", { name: "Settings" });
-  await dialog.getByRole("tab", { name: "Progress" }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     dialog.getByRole("button", { name: "Export" }).click(),
@@ -33,7 +32,6 @@ test("a backup goes round: export, reset everything, import it back, and every r
   expect(wiped.rounds).toHaveLength(0);
 
   await page.keyboard.press("Escape");
-  await dialog.getByRole("tab", { name: "Progress" }).click();
   await dialog.locator("input[type=file]").setInputFiles(file);
   await expect(page.getByText(`Loaded ${before.rounds.length} rounds.`)).toBeVisible();
   const after = await page.request.get("/api/export").then((r) => r.json());
