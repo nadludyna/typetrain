@@ -40,12 +40,6 @@ class State {
   reinforce = $state<ReinforceStats | null>(null);
   statsOpen = $state(false);
   settingsOpen = $state(false);
-  /** intro: what the first visit shows over the page: the logo, then the guide; null when nothing */
-  intro = $state<"logo" | "guide" | null>(
-    !kept("introSeen", false) ? "logo" : !kept("guideSeen", false) ? "guide" : null,
-  );
-  /** shown: the page is in; it rises in once the logo has flown to its place */
-  shown = $state(kept("introSeen", false));
 
   /** hasKeys: a key was pressed in this visit, so there is a keyboard to type on (core/phone.svelte.ts) */
   hasKeys = $state(false);
@@ -104,7 +98,7 @@ class State {
 
   /** calm: the page around the text fades while you type and nothing else is open */
   get calm() {
-    return this.focus && !this.settingsOpen && !this.statsOpen && !this.intro;
+    return this.focus && !this.settingsOpen && !this.statsOpen;
   }
 
   setTheme(theme: Theme) {
@@ -143,23 +137,6 @@ class State {
   toggleHands() {
     this.hands = !this.hands;
     keep("hands", this.hands);
-  }
-
-  /** see marks a part of the first visit as seen: the logo is followed by the guide, the guide by nothing. */
-  see(what: "logo" | "guide") {
-    keep(what === "logo" ? "introSeen" : "guideSeen", true);
-    this.intro = what === "logo" ? "guide" : null;
-  }
-
-  /** replay plays the first visit again: the logo and the guide, or only the guide. */
-  replay(what: "logo" | "guide") {
-    this.settingsOpen = false;
-    keep("guideSeen", false);
-    if (what === "logo") {
-      keep("introSeen", false);
-      this.shown = false;
-    }
-    this.intro = what;
   }
 
   /** giveUp adds the time of a round that is started anew to the day's clock. */

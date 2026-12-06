@@ -55,12 +55,12 @@
 >
   {#if children}{@render children()}{:else}{#key at}<span class="tick">{options[at]?.label}</span>{/key}{/if}
   <span class="flex flex-col">
-    <button type="button" tabindex="-1" aria-label={T.guide.next} class={arrow} disabled={at >= options.length - 1} onclick={() => step(1)}
+    <button type="button" tabindex="-1" aria-label={T.picker.next} class={arrow} disabled={at >= options.length - 1} onclick={() => step(1)}
       ><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"
         ><path d="M6 15l6-6 6 6" /></svg
       ></button
     >
-    <button type="button" tabindex="-1" aria-label={T.guide.back} class={arrow} disabled={at <= 0} onclick={() => step(-1)}
+    <button type="button" tabindex="-1" aria-label={T.picker.back} class={arrow} disabled={at <= 0} onclick={() => step(-1)}
       ><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"
         ><path d="M6 9l6 6 6-6" /></svg
       ></button

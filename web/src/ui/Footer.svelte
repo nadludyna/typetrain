@@ -54,7 +54,7 @@
 </script>
 
 <footer class="@container mx-auto grid w-full max-w-[1284px] grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-6 px-8 pt-3 pb-6 text-[13px] text-dim max-md:grid-cols-[1fr_auto] max-md:gap-4 max-md:px-4 max-md:py-3">
-  <div class="flex items-center gap-4 justify-self-start whitespace-nowrap" data-guide="day">
+  <div class="flex items-center gap-4 justify-self-start whitespace-nowrap">
     <span class="calm flex items-center gap-2 {app.calm ? 'dim' : ''}" use:tip={T.footer.todayTip}>
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" class="-rotate-90">
         <circle cx="12" cy="12" r="9" fill="none" stroke="var(--track)" stroke-width="3" />
@@ -75,7 +75,7 @@
   </div>
 
   <!-- as tall with no keys to name as with them: the footer does not shrink when a card comes -->
-  <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 max-md:hidden {away}" data-guide="keys">
+  <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 max-md:hidden {away}" data-keys>
     {#each hints as h, i (h.label)}
       <span class="flex h-7 items-center gap-1.5 px-2 whitespace-nowrap {i > 0 ? '@max-[960px]:hidden' : ''} {h.apart ? 'ml-5' : ''}">
         <kbd class="kbd">{h.chip}</kbd>{h.label}

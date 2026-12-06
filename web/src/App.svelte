@@ -16,9 +16,7 @@
   import Settings from "./screens/Settings.svelte";
   import Stats from "./screens/Stats.svelte";
   import Welcome from "./screens/Welcome.svelte";
-  import Guide from "./screens/Guide.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
-  import Intro from "./screens/Intro.svelte";
   import Footer from "./ui/Footer.svelte";
   import { edge, fit } from "./ui/fit";
   import Header from "./ui/Header.svelte";
@@ -115,16 +113,17 @@
      for every screen, and the header and the footer with it (ui/fit.ts). Under 768 px the frame takes the height of
      what it holds instead, so the page scrolls when the window is short: a
      phone on its side, a laptop zoomed to 200 %. -->
+{#if noKeys()}
+  <!-- a phone with no keyboard has nothing to type on: no round is started for it, and nothing of the page that
+       serves a round (the modes, the stats, the settings, the day's clock) is shown -->
+  <main class="grid min-h-dvh place-items-center px-5"><NoKeyboard /></main>
+{:else}
 <div class="flex h-dvh flex-col overflow-hidden max-md:h-auto max-md:min-h-dvh max-md:overflow-visible">
   <div use:edge={true} class="calm {app.calm ? 'away' : ''}"><Header /></div>
 
-  <main class="flex min-h-0 flex-1 flex-col items-center px-8 pt-1 pb-2 max-md:px-4 {app.shown ? 'rise' : 'opacity-0'}">
+  <main class="flex min-h-0 flex-1 flex-col items-center px-8 pt-1 pb-2 max-md:px-4 rise">
     <!-- a phone has no keyboard drawn and room to spare below: the screen starts at the top there, under the modes -->
     <div class="flex min-h-0 w-full flex-1 items-center justify-center max-md:items-start max-md:pt-6 {app.statsOpen ? 'hidden' : ''}">
-      {#if noKeys()}
-        <!-- a phone with no keyboard has nothing to type on: no round is started for it -->
-        <NoKeyboard />
-      {:else}
         <div use:fit data-frame class="flex h-[580px] w-[894px] flex-col max-md:h-auto max-md:w-full">
           <!-- a new screen comes in at once, the old one simply goes: switching fast never waits on a motion -->
           {#key app.screen}
@@ -133,19 +132,17 @@
             </div>
           {/key}
         </div>
-      {/if}
     </div>
     <!-- a margin, not a padding: the stats are scaled to this box, and stand clear of the header and the footer.
          Scaled, they never scroll, and nothing cuts the glow round their cards; on a phone the box scrolls. -->
     {#if app.statsOpen && mode}<div class="my-3 flex min-h-0 w-full flex-1 justify-center max-md:overflow-y-auto"><Stats {mode} /></div>{/if}
   </main>
   <!-- the footer steps back part by part: today's clock stays in sight while you type (ui/Footer.svelte) -->
-  <div use:edge={true} class={app.shown ? "rise" : "opacity-0"}><Footer {mode} /></div>
+  <div use:edge={true} class="rise"><Footer {mode} /></div>
 </div>
+{/if}
 
 {#if app.settingsOpen}
   <Settings close={() => (app.settingsOpen = false)} />
 {/if}
-<!-- the guide points at the parts of a round: a phone with no keyboard has none, and gets it once it has -->
-{#if app.intro === "logo"}<Intro />{:else if app.intro === "guide" && !noKeys()}<Guide />{/if}
 <Toasts />

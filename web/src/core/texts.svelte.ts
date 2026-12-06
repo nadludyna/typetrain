@@ -119,18 +119,7 @@ function build(lang: Lang) {
     },
     standing: (u: number, of: number) => s("standing", { up: u, of }),
     toNext: (left: number, w: string) => s("toNext", { left, words: w }, left),
-    guide: {
-      modes: { title: s("guide.modes.title"), text: s("guide.modes.text") },
-      top: { title: s("guide.top.title"), text: s("guide.top.text") },
-      keyboard: { title: s("guide.keyboard.title"), text: s("guide.keyboard.text") },
-      day: { title: s("guide.day.title"), text: s("guide.day.text") },
-      keys: { title: s("guide.keys.title"), text: s("guide.keys.text") },
-      step: (n: number, of: number) => s("guide.step", { n, of }),
-      next: s("guide.next"),
-      back: s("guide.back"),
-      skip: s("guide.skip"),
-      done: s("guide.done"),
-    },
+    picker: { next: s("picker.next"), back: s("picker.back") },
     keyboard: { hands: s("keyboard.hands"), colors: s("keyboard.colors"), shown: s("keyboard.shown") },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
@@ -261,9 +250,6 @@ function build(lang: Lang) {
       cancel: s("settings.cancel"),
       imported: (n: number) => s("settings.imported", { n }, n),
       importFail: s("settings.importFail"),
-      first: s("settings.first"),
-      replayIntro: s("settings.replayIntro"),
-      replayGuide: s("settings.replayGuide"),
     },
     welcome: {
       title: [0, 1, 2, 3, 4].map((i) => s(`welcome.title.${i}` as Key)),

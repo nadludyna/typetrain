@@ -1,4 +1,4 @@
-// The page's keys go one way. A layer over the page (the intro, the guide, a
+// The page's keys go one way. A layer over the page (a
 // card, the stats, the settings) takes every key while it is open, and only
 // the top one does: the one of the highest rank, and of those the newest, so
 // a card that changes under an open dialog never takes the dialog's keys.
@@ -59,6 +59,3 @@ export function layer(rank: number, handler: Handler = () => {}) {
     };
   });
 }
-
-/** browserKey is a key the browser keeps for itself (reload, find, zoom): a layer lets it through. */
-export const browserKey = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key);

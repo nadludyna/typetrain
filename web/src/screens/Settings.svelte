@@ -1,7 +1,6 @@
 <script lang="ts">
   // Every choice of the page, as one list, so nothing to set stands among what is read while typing: the day's
-  // goal, the accuracy a letter must reach in Learn, the caret, the keyboard (shown, its colours and hands), the
-  // first visit again; then, set apart, the progress data (export, import, start Learn over, reset). The
+  // goal, the accuracy a letter must reach in Learn, the caret, the keyboard (shown, its colours and hands); then, set apart, the progress data (export, import, start Learn over, reset). The
   // language and the theme are in the footer.
   import { get, post } from "../core/api";
   import type { Snippet } from "svelte";
@@ -196,10 +195,6 @@
         { on: app.hands, label: T.keyboard.hands, pick: () => app.toggleHands() },
       ])}
     {/snippet}
-    {#snippet first()}
-      <button type="button" class="btn" onclick={() => app.replay("logo")}>{T.settings.replayIntro}</button>
-      <button type="button" class="btn" onclick={() => app.replay("guide")}>{T.settings.replayGuide}</button>
-    {/snippet}
     {#snippet backup()}
       <button type="button" class="btn" onclick={exportFile}>{T.settings.export}</button>
       <label class="cursor-pointer btn">{T.settings.import}<input type="file" accept="application/json" class="hidden" onchange={importFile} /></label>
@@ -215,7 +210,6 @@
       {#if app.learn?.masteries.length}{@render row(T.letter.mastery, mark)}{/if}
       {@render row(T.settings.caret, caret)}
       {@render row(T.footer.keyboard, board)}
-      {@render row(T.settings.first, first)}
     </div>
     <!-- the progress data, set apart by space: of one height with a question in its place, so the dialog keeps its size -->
     <div class="pt-5 md:h-[188px]">

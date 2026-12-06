@@ -29,8 +29,7 @@
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typeTrain/; a click goes home (Basics) without a reload -->
   <a
     href={import.meta.env.BASE_URL}
-    data-logo
-    class="flex items-center gap-3 justify-self-start {app.intro === 'logo' ? 'invisible' : ''}"
+    class="flex items-center gap-3 justify-self-start"
     aria-label={NAME}
     onclick={(e) => {
       e.preventDefault();

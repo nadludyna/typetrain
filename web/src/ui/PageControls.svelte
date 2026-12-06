@@ -19,7 +19,7 @@
   let { settings = false }: { settings?: boolean } = $props();
 </script>
 
-<div class="-my-1.5 flex items-center gap-0.5" data-guide="top">
+<div class="-my-1.5 flex items-center gap-0.5">
   {#if settings}<button type="button" class={icon} aria-label={T.nav.settings} onclick={() => (app.settingsOpen = true)}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
       ><path d={SLIDERS} /></svg
