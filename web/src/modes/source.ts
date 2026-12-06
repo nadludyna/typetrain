@@ -36,8 +36,6 @@ type After = Card | { show: "strip"; result: RoundResult; next: Card | null };
 export interface Source {
   mode: Mode;
   length(): Length;
-  /** The words ahead come in as words are typed, a line and a half of them; a sprint shows all its words at once. */
-  oneAtATime: boolean;
   /** The round ends at this many mistakes (Reinforce's difficulty), 0 for never. */
   maxMistakes: number;
   start(): Promise<Piece[]>;

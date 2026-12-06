@@ -24,7 +24,6 @@ export const pl: Table = {
   "footer.steps": "Kroki",
   "footer.github": "Kod źródłowy na GitHubie",
   "live.wpm": "sł./min",
-  "live.acc": "celność",
   "live.seconds": "s",
   "live.ms": "ms",
   "pause.quiet": "Pauza. Zegar czeka na twój następny klawisz.",

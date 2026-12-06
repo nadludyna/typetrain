@@ -87,7 +87,6 @@ function build(lang: Lang) {
     what: { learn: s("what.learn"), reinforce: s("what.reinforce") },
     live: {
       wpm: s("live.wpm"),
-      acc: s("live.acc"),
       seconds: s("live.seconds"),
       ms: s("live.ms"),
     },

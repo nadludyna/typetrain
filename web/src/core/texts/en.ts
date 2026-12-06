@@ -23,7 +23,6 @@ export const en = {
   "footer.steps": "Steps",
   "footer.github": "Source code on GitHub",
   "live.wpm": "wpm",
-  "live.acc": "accuracy",
   "live.seconds": "s",
   "live.ms": "ms",
   "pause.quiet": "Paused. The timer waits for your next key.",

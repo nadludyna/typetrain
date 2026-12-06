@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The typing screen every mode shares: the text, the caret, the live
-  // numbers and the keyboard. Its words come from a Source (modes/); the
+  // The typing screen every mode shares: the text, the caret, the round's
+  // progress and the keyboard. Its words come from a Source (modes/); the
   // rules of a press are in core/round.ts.
   import { type Snippet, tick, untrack } from "svelte";
   import { fingerColor, otherLayout } from "../core/keys";
@@ -37,27 +37,23 @@
     /** focus: a letter the text colours wherever it comes (Learn's newest) */
     focus?: string;
     after: (c: Card) => Promise<void>;
-    /** lead: what stands before the live numbers (Learn's ring) */
+    /** lead: what stands under the text, before the round's count (Learn's ring) */
     lead?: Snippet;
     /** top: the mode's line, the upper part of the text's block: it stands on the text and moves with it */
     top?: Snippet;
   } = $props();
 
   // lines shown: two, with or without the keyboard, so the text and its bar stand in the same place in every
-  // mode and the box is never taller than its words
+  // mode; the words loaded ahead (two portions) always fill the second line
   const lines = 2;
   const SAVING_MS = 400; // a round's save that takes longer says "saving": on a fast connection nothing flickers
-  // the words shown past the one being typed reach this many lines' worth of letters on from it: the second line
-  // always has words, short ones or long, and a typed word makes room for the next at the end
-  const AHEAD_LINES = 1.5;
-  const WORD_MS = 160; // a new word fading in
+  const WORDS_MS = 150; // a portion's words fading in at the end of the text
 
   let round: Round;
   let chars = $state<string[]>([]);
   let marks = $state<Mark[]>([]);
   let extras = $state<Record<number, string[]>>({});
-  let wordOf: number[] = [];
-  let wordAt: number[] = []; // where each word starts in the text
+
   let pos = $state(0);
   let endAt = $state(-1); // the position after the round's last letter, -1 until it is loaded
   let typed = $state(0);
@@ -65,37 +61,24 @@
   let pause = $state<Pause>("");
   let busy = $state(false);
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
-  // the last round's result: one line under the next round's text, where the live numbers stand, until that round
+  // the last round's result: one line under the next round's text, until that round
   // is begun; where the mode has more to say of a round (Reinforce), Enter opens it as a screen in the round's place
   let shown = $state<RoundResult | null>(null);
   let opened = $state(false);
   const full = $derived(shown !== null && opened);
-  let live = $state({ wpm: 0, acc: 100 });
   let left = $state(0); // a time round's seconds left
   let queue: Promise<void> = Promise.resolve();
   let fetching = 0; // portions asked for and not in yet: a round is kept only without one on its way
   let generation = 0;
 
   let box = $state<HTMLDivElement>();
-  let textEl = $state<HTMLDivElement>();
   let spans: HTMLSpanElement[] = $state([]);
   let caret = $state({ x: 0, y: 0, h: 0, scroll: 0 });
   let caretEl = $state<HTMLSpanElement>();
   // the text's line height and font size: read once, not on every key
   let metrics: { lineH: number; fs: number } | null = null;
-  let perLine = $state(0); // letters a line of the text holds, 0 until it is measured
 
   const length = $derived(source.length());
-  // the first word not shown yet. Counted in letters, not read from the page: it changes with a typed word,
-  // and a key press reads no layout for it
-  const shownUpTo = $derived.by(() => {
-    if (!source.oneAtATime) return Number.POSITIVE_INFINITY;
-    const words = chars.length ? wordAt.length : 0; // more words came: count again
-    const reach = (wordAt[Math.min(typed, words - 1)] ?? 0) + perLine * AHEAD_LINES;
-    let w = Math.min(typed + 1, words);
-    while (w < words && (wordAt[w] ?? 0) < reach) w++;
-    return w;
-  });
   const next = $derived(chars[pos] ?? "");
   const progress = $derived(
     length.kind === "words" ? Math.min(1, typed / length.n) : started ? 1 - left / length.n : 0,
@@ -114,12 +97,6 @@
   function add(pieces: Piece[]) {
     const from = round.text.length;
     round.append(pieces.map((p) => p.words));
-    let word = wordOf.length ? (wordOf[wordOf.length - 1] ?? 0) + 1 : 0;
-    for (let i = from; i < round.text.length; i++) {
-      if (wordAt.length === word) wordAt.push(i);
-      wordOf.push(word);
-      if (round.text[i] === " ") word++;
-    }
     chars.push(...round.text.slice(from));
     marks.push(...round.marks.slice(from));
     endAt = round.endAt;
@@ -133,8 +110,6 @@
     app.roundSeconds = 0;
     const l = source.length();
     round = new Round(draw, l.kind === "words" ? l.n : 0);
-    wordOf = [];
-    wordAt = [];
     try {
       const first = await source.start();
       if (id !== generation) return;
@@ -149,7 +124,6 @@
       started = false;
       pause = "";
       app.focus = false;
-      live = { wpm: 0, acc: 100 };
       left = l.kind === "time" ? l.n : 0;
       queue = Promise.resolve();
     } catch {
@@ -159,9 +133,7 @@
       app.firstText = true;
     }
     await tick();
-    textEl?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(120), easing: EASE }); // a new round fades in
-    fit();
-    shownWords = shownUpTo; // the round's first words came in with it
+    instant = true;
     place();
   }
 
@@ -172,32 +144,23 @@
   function place() {
     requestAnimationFrame(measure);
   }
-  // the words that came into view since the last key fade in: the text grows at its end as words are
-  // typed. Opacity only, once a word; nothing with reduced motion.
-  let shownWords = 0;
-  function reveal() {
-    if (shownWords < 0) shownWords = shownUpTo;
-    if (shownUpTo <= shownWords) return;
-    const from = shownWords;
-    shownWords = shownUpTo;
+  /** fadeIn fades in the letters from this one on, once they are in the page: a portion that came while typing. */
+  async function fadeIn(from: number) {
     if (reduced()) return;
-    for (const [i, w] of wordOf.entries())
-      if (w >= from && w < shownWords) spans[i]?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WORD_MS, easing: EASE });
+    await tick();
+    for (let i = from; i < spans.length; i++)
+      spans[i]?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WORDS_MS, easing: EASE });
   }
-  /** fit reads the text's sizes, once: its line, its font, and how many letters a line holds. */
+  /** fit reads the text's sizes, once: its line and its font. */
   function fit() {
     const s = spans[0];
     if (metrics || !s || !box) return metrics;
     const cs = getComputedStyle(s);
-    const fs = parseFloat(cs.fontSize);
-    metrics = { lineH: parseFloat(cs.lineHeight) || s.offsetHeight, fs };
-    // every letter is as wide as the first: the font is monospace
-    perLine = Math.floor(box.getBoundingClientRect().width / s.getBoundingClientRect().width);
+    metrics = { lineH: parseFloat(cs.lineHeight) || s.offsetHeight, fs: parseFloat(cs.fontSize) };
     return metrics;
   }
   function measure() {
     const m = fit();
-    reveal();
     const s = spans[Math.min(pos, spans.length - 1)];
     if (!s || !m) return;
     const end = pos >= spans.length;
@@ -206,7 +169,10 @@
     // a letter's box runs from the font's ascent to its descent; the caret
     // stands taller than the letters, to be found at a glance: from well over the capitals to under the tails
     caret = { x: s.offsetLeft + (end ? s.offsetWidth : 0), y: s.offsetTop + fs * 0.1, h: fs * 1.15, scroll: line * lineH };
+    if (instant) requestAnimationFrame(() => (instant = false));
   }
+  // a new round's caret and text stand in their place at once; while typing they glide there
+  let instant = $state(true);
 
   // each key starts the caret's blink over from its lit part: it holds still
   // while you type and blinks once you stop
@@ -229,11 +195,6 @@
     pos = round.pos;
     awake();
     if (out.wordDone) typed = round.wordsTyped;
-    // the numbers move with every key; speed waits for a few, before that it is noise
-    live = {
-      wpm: round.pos >= 5 ? Math.round(round.wpm()) : live.wpm,
-      acc: Math.round(round.accuracy()),
-    };
     if (want !== " " && want !== "") {
       const ok = marks[at] === Mark.Right;
       const [right = 0, all = 0] = app.liveLetters[want] ?? [];
@@ -251,7 +212,11 @@
       try {
         if (id !== generation) return;
         const pieces = await source.next(k, round);
-        if (id === generation && pieces.length) add(pieces);
+        if (id === generation && pieces.length) {
+          const from = chars.length;
+          add(pieces);
+          void fadeIn(from);
+        }
       } catch {
         toast(T.server);
       } finally {
@@ -265,7 +230,6 @@
     app.focus = false;
     busy = true;
     const id = generation;
-    live = { wpm: Math.round(round.wpm()), acc: Math.round(round.accuracy()) };
     try {
       await queue;
       if (id !== generation) return;
@@ -422,12 +386,11 @@
     generation++;
     round = k.round;
     round.redraw(draw);
-    ({ chars, marks, extras, wordOf, wordAt, pos, typed, endAt, live, left } = k);
+    ({ chars, marks, extras, pos, typed, endAt, left } = k);
     app.liveLetters = k.letters;
     started = true;
     pause = "away"; // "your round is kept": any key goes on
     queue = Promise.resolve();
-    shownWords = -1; // a round that comes back comes whole: none of its words fades in
     if (round.lastKey !== null) showClock(round.lastKey);
     place();
     return true;
@@ -443,12 +406,10 @@
       chars: [...chars],
       marks: [...marks],
       extras: { ...extras },
-      wordOf,
-      wordAt,
+
       pos,
       typed,
       endAt,
-      live,
       left,
       letters: { ...app.liveLetters },
     });
@@ -516,12 +477,12 @@
   });
 
   function cls(i: number, m: Mark) {
-    if ((wordOf[i] ?? 0) >= shownUpTo || (endAt >= 0 && i >= endAt)) return "invisible";
+    if (endAt >= 0 && i >= endAt) return "invisible";
     switch (m) {
       case Mark.Right:
         return "text-ink";
       case Mark.Wrong:
-        return chars[i] === " " ? "bg-bad-soft" : "text-bad bg-bad-soft rounded-sm";
+        return chars[i] === " " ? "bg-bad-soft" : "text-bad";
       case Mark.Skipped:
         return "text-muted underline decoration-bad decoration-2 underline-offset-4";
       default:
@@ -532,7 +493,7 @@
 
 
 <!-- The text's block: the mode's line, the text, a thin line for the round and
-     the live numbers, on one surface, so they read as one thing. The surface
+     the row under it, on one surface, so they read as one thing. The surface
      reaches past the column on both sides: the text keeps the column's width. -->
 <!-- an opened result is a screen of its own: the round's block and the keyboard keep their room under it, unseen, so
      the next round stands where this one stood; a narrow window, which flows, gives the result their place instead -->
@@ -543,13 +504,14 @@
   <div
     bind:this={box}
     class="relative overflow-hidden font-mono text-[30px] leading-[1.55] tracking-[0.01em] sharp-layer [contain:layout_paint] max-md:text-[24px] {pause
-      ? 'opacity-60 transition-opacity duration-140'
+      ? 'opacity-60 transition-opacity duration-150'
       : ''}"
     style:height="{lines * 1.55}em"
     style:--focus={focus ? fingerColor(focus) : undefined}
   >
-    <div bind:this={textEl} class="relative" style:translate="0 {-caret.scroll}px" data-text>
-      {#each chars as ch, i (i)}{#if extras[i]?.length}<span class="text-bad bg-bad-soft">{extras[i]?.join("")}</span
+    <!-- the text slides up a line and the caret slides down one together, so a new line moves the text, not the caret -->
+    <div class="relative" class:glide={app.glide && !instant} style:translate="0 {-caret.scroll}px" data-text>
+      {#each chars as ch, i (i)}{#if extras[i]?.length}<span class="text-bad opacity-60">{extras[i]?.join("")}</span
           >{/if}<span
           bind:this={spans[i]}
           class={cls(i, marks[i] ?? Mark.Untyped)}
@@ -558,11 +520,10 @@
       <span
         bind:this={caretEl}
         aria-hidden="true"
-        class="caret absolute top-0 left-0 w-1 rounded-sm bg-accent-text will-change-transform"
-        class:glide={app.glide}
+        class="caret absolute top-0 left-0 w-[3px] rounded-full bg-accent-text will-change-transform"
+        class:glide={app.glide && !instant}
         style:height="{caret.h}px"
-        style:translate="{caret.x - 2}px 0"
-        style:transform="translateY({caret.y}px)"
+        style:translate="{caret.x - 1.5}px {caret.y}px"
       ></span>
     </div>
   </div>
@@ -572,15 +533,15 @@
     <div class="h-[3px] origin-left rounded-full bg-accent" style:scale="{progress} 1"></div>
   </div>
   <!-- of one height in every mode (Learn's ring is the tallest thing in it), so the text over it stands at one height.
-       On a phone the row wraps, and the live numbers, which a phone cannot move, leave room for the rest -->
+       On a phone the row wraps -->
   <div class="flex items-center justify-between gap-5 font-mono text-base text-dim md:h-10 max-md:flex-wrap max-md:gap-y-2 {full ? 'invisible' : ''}" aria-live="off">
     <!-- a pause or the save takes the place of what stands still meanwhile, the lead and
-         the live numbers: one cell for both, so they never overlap and nothing moves -->
+         the last round: one cell for both, so they never overlap and nothing moves -->
     <span class="grid min-w-0 items-center">
       <span class="flex items-center gap-5 transition-opacity [grid-area:1/1] max-md:flex-wrap max-md:gap-y-2 {saving || pause ? 'opacity-0' : ''}">
         {@render lead?.()}
         {#if shown && !started}
-          <!-- the round just typed, where the live numbers of the next one will stand: the mode's own measure with
+          <!-- the round just typed, until the next one is begun: the mode's own measure with
                its change against the round before; then the way to the whole result, or, where the line is all
                there is, the letters mistyped -->
           <span class="tick flex items-baseline gap-5 whitespace-nowrap tabular-nums max-md:flex-wrap max-md:gap-y-2" data-last-round>
@@ -598,11 +559,6 @@
             {:else if shown.missed.length}
               <span data-missed><b class="mr-2 text-lg font-semibold text-bad">{shown.missed.map((c) => (c === " " ? "␣" : c)).join(" ")}</b>{T.result.mistakes}</span>
             {/if}
-          </span>
-        {:else}
-          <span class="flex items-baseline gap-5 tabular-nums transition-opacity max-md:hidden {started ? 'opacity-100' : 'opacity-0'}">
-            <span><b class="text-lg font-semibold text-ink">{live.wpm}</b> {T.live.wpm}</span>
-            <span><b class="text-lg font-semibold text-ink">{live.acc}%</b> {T.live.acc}</span>
           </span>
         {/if}
       </span>
@@ -643,10 +599,9 @@
   .caret {
     animation: blink 1.1s ease-in-out infinite;
   }
-  /* a gliding caret slides along its line and is at the next letter before the next key of a fast typist; to a new
-     line it steps at once, as the text does (the two move apart, hence two properties) */
+  /* the caret glides to the next letter before the next key of a fast typist; the text glides with it to a new line */
   .glide {
-    transition: translate 85ms var(--ease);
+    transition: translate 100ms var(--ease);
   }
   @keyframes blink {
     0%,

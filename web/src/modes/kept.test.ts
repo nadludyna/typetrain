@@ -5,7 +5,6 @@ import type { Source } from "./source";
 
 const source = (mode: "learn" | "reinforce"): Source => ({
   mode,
-  oneAtATime: true,
   maxMistakes: 0,
   length: () => ({ kind: "words", n: 30 }),
   start: async () => [],
@@ -18,12 +17,11 @@ const kept = (s: Source): Kept => ({
   chars: [],
   marks: [],
   extras: {},
-  wordOf: [],
-  wordAt: [],
+
   pos: 0,
   typed: 0,
   endAt: -1,
-  live: { wpm: 0, acc: 100 },
+
   left: 0,
   letters: {},
 });
