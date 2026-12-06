@@ -61,16 +61,4 @@ describe("texts", () => {
     expect(T.finish.took(26, 5, 22)).toBe("Wszystkie 26 liter w 5 dni · 22 rundy");
     useLang("en");
   });
-  it("knows the motto's bright word in every language", () => {
-    for (const [lang, word] of [
-      ["en", "fingers"],
-      ["pl", "palce,"],
-      ["ru", "пальцы,"],
-    ] as const) {
-      useLang(lang);
-      expect(T.idea.split(" ")[T.ideaBright]).toBe(word);
-      expect(T.idea).not.toContain("*");
-    }
-    useLang("en");
-  });
 });

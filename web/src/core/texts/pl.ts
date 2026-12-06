@@ -10,7 +10,6 @@ export const pl: Table = {
   "nav.settings": "Ustawienia",
   "nav.theme": "Zmień motyw",
   "nav.language": "Zmień język",
-  idea: "*palce,* proszę wsiadać!",
   "what.learn": "Najpierw celność: opanuj literę, odblokuj kolejną",
   "what.reinforce": "Rozwijaj prędkość na prawdziwych słowach, krok po kroku do celu",
   "footer.today": "dzisiaj",

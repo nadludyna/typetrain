@@ -70,14 +70,6 @@ function build(lang: Lang) {
       theme: s("nav.theme"),
       language: s("nav.language"),
     },
-    /** idea: the site's motto, plain; ideaBright: which of its words is the bright one */
-    idea: s("idea").replace(/\*/g, ""),
-    ideaBright: Math.max(
-      0,
-      s("idea")
-        .split(" ")
-        .findIndex((w) => w.startsWith("*")),
-    ),
     goalDone: { title: s("goalDone.title"), text: s("goalDone.text"), keep: s("goalDone.keep") },
     footer: {
       today: s("footer.today"),
