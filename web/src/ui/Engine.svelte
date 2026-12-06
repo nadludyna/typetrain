@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The engine of the logo, a steam engine whose cab is a key: the logo's mark, and the train on the stats' path.
+  // A steam engine whose cab is the logo's key: the train on the stats' path.
   let { class: size }: { class: string } = $props();
 </script>
 

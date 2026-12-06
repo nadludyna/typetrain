@@ -5,7 +5,7 @@
 
 <script lang="ts">
   import { T } from "../core/texts.svelte";
-  import Engine from "./Engine.svelte";
+  import KeyMark from "./KeyMark.svelte";
 
   const words = $derived(T.idea.split(" "));
 
@@ -27,12 +27,12 @@
   }
 </script>
 
-<!-- The logo, one block: a steam engine whose cab is a key (the home row's bump on it), as tall as the two lines
-     beside it; the name in the typing text's font, its train in the accent, as the engine is (on paper the shade the Basics tab wears, which reads there and is still yellow); under it the site's
+<!-- The logo, one block: a key (the home row's bump on it), as tall as the two lines
+     beside it; the name in the interface's font, bold, as heavy as the mark, its train in the accent, as the key is (on paper the shade the Basics tab wears, which reads there and is still yellow); under it the site's
      motto, called out like a platform announcement, as wide as the name, its one bright word in ink. -->
-<Engine class="h-11 w-[52px] max-md:h-8 max-md:w-[38px]" />
+<KeyMark class="h-11 w-11 max-md:h-8 max-md:w-8" />
 <span class="flex h-11 flex-col items-start justify-between max-md:hidden">
-  <span class="font-mono text-[32px] leading-[25px] font-semibold tracking-[-0.04em] whitespace-nowrap text-ink"
+  <span class="font-ui text-[35px] leading-[25px] font-bold tracking-[-0.035em] whitespace-nowrap text-ink"
     >{NAME.slice(0, SPLIT)}<span class="text-accent [[data-theme=light]_&]:text-[#a98613]">{NAME.slice(SPLIT)}</span></span
   >
   <span class="font-mono text-[11px] leading-none whitespace-nowrap text-sub uppercase" use:spread={T.idea}
