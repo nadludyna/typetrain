@@ -82,7 +82,7 @@
   <div
     aria-hidden="true"
     data-guide="light"
-    class="pointer-events-none fixed z-40 rounded-2xl shadow-[0_0_0_9999px_rgb(0_0_0/.62)] ring-2 ring-accent/70 transition-all duration-200 ease-out"
+    class="pointer-events-none fixed z-40 rounded-2xl shadow-[0_0_0_9999px_rgb(0_0_0/.62)] ring-2 ring-accent/70 transition-all duration-160 ease-out"
     style:left="{part.box.left}px"
     style:top="{part.box.top}px"
     style:width="{part.box.width}px"
@@ -92,7 +92,7 @@
     bind:clientHeight={cardH}
     role="dialog"
     aria-label={step.title}
-    class="card fixed z-50 flex flex-col gap-3 p-5 transition-all duration-200 ease-out"
+    class="card fixed z-50 flex flex-col gap-3 p-5 transition-all duration-160 ease-out"
     style:width="{CARD_W}px"
     style:left="{cardAt.left}px"
     style:top="{cardAt.top}px"
@@ -102,7 +102,7 @@
       <span class="caption text-accent-text">{T.guide.step(at + 1, parts.length)}</span>
       <h2 class="text-lg font-bold">{step.title}</h2>
       <span class="flex gap-1" aria-hidden="true">
-        {#each parts as _, i (i)}<span class="h-1 flex-1 rounded-full transition-colors duration-160 {i <= at ? 'bg-accent' : 'bg-track'}"></span>{/each}
+        {#each parts as _, i (i)}<span class="h-1 flex-1 rounded-full transition-colors duration-140 {i <= at ? 'bg-accent' : 'bg-track'}"></span>{/each}
       </span>
     </div>
     <p class="text-[15px] leading-snug text-pretty text-sub">{step.text}</p>

@@ -7,7 +7,7 @@
 @custom-variant phone (@media (pointer: coarse) and (max-width: 767px));
 
 @theme inline {
-  --default-transition-duration: 120ms; /* a hover or press: DESIGN.md, Motion */
+  --default-transition-duration: 100ms; /* a hover or press: DESIGN.md, Motion */
   --default-transition-timing-function: var(--ease); /* the one easing, also where a class names none */
   --color-*: initial;
   --color-paper: var(--paper);
@@ -40,7 +40,7 @@
 }
 
 :root {
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); /* the one easing (DESIGN.md, Motion); core/motion.ts for script */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing (DESIGN.md, Motion); core/motion.ts for script */
   color-scheme: dark;
   --paper: #0e0e10;
   --surface: #18181b;
@@ -212,6 +212,7 @@
   background: var(--raised);
   &:hover {
     color: var(--accent-text);
+    background: color-mix(in srgb, var(--raised) 88%, var(--ink));
   }
 }
 
@@ -237,38 +238,38 @@
 
 /* The page coming in: after the intro, and on every later visit. */
 @utility rise {
-  animation: rise 260ms var(--ease) backwards;
+  animation: rise 200ms var(--ease) backwards;
 }
 
 /* What stands round the text while you type: it fades out (slowly, so the eye is not pulled) and comes back quickly.
    What you still want to glance at while typing (today's clock) only dims. */
 @utility calm {
-  transition: opacity 150ms var(--ease);
+  transition: opacity 120ms var(--ease);
   &.away {
     opacity: 0;
-    transition-duration: 400ms;
+    transition-duration: 300ms;
   }
   &.dim {
     opacity: 0.7;
-    transition-duration: 400ms;
+    transition-duration: 300ms;
   }
 }
 
 /* Something that pops up in place: a card, a dialog, a new letter. */
 @utility pop {
-  animation: pop 160ms var(--ease) backwards;
+  animation: pop 140ms var(--ease) backwards;
 }
 
 @keyframes pop {
   from {
     opacity: 0;
-    scale: 0.94;
+    scale: 0.96;
   }
 }
 
 /* A value that changed in place (a picker's choice): it slides in from below. */
 @utility tick {
-  animation: tick 140ms var(--ease) backwards;
+  animation: tick 120ms var(--ease) backwards;
 }
 
 @keyframes tick {
@@ -280,13 +281,13 @@
 
 /* A screen coming in when you switch to it: short, so switching fast never feels held. */
 @utility enter {
-  animation: enter 160ms var(--ease) backwards;
+  animation: enter 140ms var(--ease) backwards;
 }
 
 @keyframes enter {
   from {
     opacity: 0;
-    translate: 0 6px;
+    translate: 0 8px;
   }
 }
 
@@ -306,7 +307,7 @@
 /* The page changing its look (ui/swap.ts): a language cross-fades, a theme opens as a circle. */
 html.vt-fade::view-transition-old(root),
 html.vt-fade::view-transition-new(root) {
-  animation-duration: 160ms;
+  animation-duration: 140ms;
 }
 html.vt-circle::view-transition-old(root),
 html.vt-circle::view-transition-new(root) {
@@ -326,6 +327,19 @@ html.vt-circle::view-transition-new(root) {
   input,
   textarea {
     user-select: text;
+  }
+  /* a button answers the pointer: its colours ease in, and it gives a little under a press (transform only) */
+  button,
+  a,
+  label.btn {
+    transition:
+      color 100ms var(--ease),
+      background-color 100ms var(--ease),
+      scale 100ms var(--ease);
+  }
+  button:not(:disabled):active,
+  label.btn:active {
+    scale: 0.97;
   }
   :focus-visible {
     /* the accent as text: on paper the plain accent is too pale to see */

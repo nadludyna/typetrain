@@ -70,14 +70,6 @@ function build(lang: Lang) {
       theme: s("nav.theme"),
       language: s("nav.language"),
     },
-    /** idea: the site's motto, plain; ideaBright: which of its words is the bright one */
-    idea: s("idea").replace(/\*/g, ""),
-    ideaBright: Math.max(
-      0,
-      s("idea")
-        .split(" ")
-        .findIndex((w) => w.startsWith("*")),
-    ),
     goalDone: { title: s("goalDone.title"), text: s("goalDone.text"), keep: s("goalDone.keep") },
     footer: {
       today: s("footer.today"),
@@ -253,18 +245,11 @@ function build(lang: Lang) {
     },
     settings: {
       title: s("settings.title"),
-      typing: s("settings.typing"),
-      site: s("settings.site"),
-      language: s("settings.language"),
-      theme: s("settings.theme"),
-      dark: s("settings.dark"),
-      light: s("settings.light"),
       backup: s("settings.backup"),
       all: s("settings.all"),
       caret: s("settings.caret"),
       glides: s("settings.glides"),
       jumps: s("settings.jumps"),
-      data: s("settings.data"),
       export: s("settings.export"),
       import: s("settings.import"),
       restartLearn: s("settings.restartLearn"),

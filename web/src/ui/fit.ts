@@ -83,14 +83,28 @@ export function fit(node: HTMLElement, scroll = false) {
 // The window the header and the footer are drawn at full size in: as wide as the screen's frame with the page's
 // margins, and a laptop's height at 100 %. In a smaller one they shrink as the frame does.
 const FULL = { width: 958, height: 650 };
+// The window from which the header and the footer grow: bigger than a laptop's. The screen between them grows with
+// the window (MAX), and at their laptop size they would be two thin strips round it. They grow less than the screen
+// does, so the text keeps the most room.
+const BIG = { width: 1500, height: 860 };
+const MAX_EDGE = 1.25;
+
+/** edgeZoom is the zoom of the header, the footer or a dialog in a window: under 1 in a small one; over 1, for
+ * those that grow, in a big one. */
+export function edgeZoom(window: Size, grow: boolean): number {
+  const small = Math.min(1, window.width / FULL.width, window.height / FULL.height);
+  if (small < 1 || !grow) return small;
+  return Math.min(MAX_EDGE, Math.max(1, Math.min(window.width / BIG.width, window.height / BIG.height)));
+}
 
 /** edge scales the header, the footer or a dialog down with the window, as fit does the screen between them: zoomed in, or in
  * a small window, the page keeps its proportions, and they do not grow over a screen that shrinks. Below 768 px
- * the page reflows and scrolls instead, and they keep their size. */
-export function edge(node: HTMLElement) {
+ * the page reflows and scrolls instead, and they keep their size. grow: in a big window it grows too (the header
+ * and the footer; a dialog keeps its size). */
+export function edge(node: HTMLElement, grow = false) {
   const wide = window.matchMedia("(min-width: 768px)");
   const update = () => {
-    const z = wide.matches ? Math.min(1, innerWidth / FULL.width, innerHeight / FULL.height) : 1;
+    const z = wide.matches ? edgeZoom({ width: innerWidth, height: innerHeight }, grow) : 1;
     node.style.zoom = z === 1 ? "" : `${Math.floor(z * 1000) / 1000}`;
   };
   addEventListener("resize", update);

@@ -465,7 +465,7 @@
   // Both move on the compositor: the block by a transform from where it stood, the keyboard by
   // opacity and a transform. A leaving keyboard is out of the flow at once, so the text moves
   // with it, and stays on the page until it has faded.
-  const MOVE_MS = 180;
+  const MOVE_MS = 150;
   const kbShown = $derived(app.keyboard[source.mode]);
   let kbMounted = $state(untrack(() => app.keyboard[source.mode]));
   let section = $state<HTMLElement>();
@@ -545,7 +545,7 @@
   <div
     bind:this={box}
     class="relative overflow-hidden font-mono text-[30px] leading-[1.55] tracking-[0.01em] sharp-layer [contain:layout_paint] max-md:text-[24px] {pause
-      ? 'opacity-60 transition-opacity duration-160'
+      ? 'opacity-60 transition-opacity duration-140'
       : ''}"
     style:height="{lines * 1.55}em"
     style:--focus={focus ? fingerColor(focus) : undefined}
