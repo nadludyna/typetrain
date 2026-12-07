@@ -76,6 +76,7 @@ export interface LearnResult {
   unlocked: number;
   newLetter: string;
   consistency: number | null;
+  skilled: boolean;
 }
 
 export interface LearnStats {

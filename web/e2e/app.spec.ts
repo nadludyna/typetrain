@@ -822,6 +822,36 @@ test("the keyboard stands at the same height on a new letter's card and at Learn
   await expect.poll(top, { message: "Learn's end" }).toBe(typing);
 });
 
+test("a typist who types already is told once, and Enter takes them to Reinforce", async ({ page }) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    body.skilled = true;
+    await route.fulfill({ response, json: body });
+  });
+  await toLearn(page);
+  const top = () =>
+    page.getByRole("region", { name: "Keyboard" }).evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .map((a) => (a.effect?.getComputedTiming().iterations === Infinity ? null : a.finished.catch(() => null))),
+    ),
+  );
+  const typing = await top();
+  await typeRound(page);
+  await expect(page.getByRole("heading", { name: "You already type well" })).toBeVisible();
+  await expect.poll(top, { message: "the card keeps the keyboard where it stood" }).toBe(typing);
+  // said once: the page keeps that it was said
+  expect(await page.evaluate(() => localStorage.getItem("tt.offered"))).toBe("true");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: "Reinforce" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
 test("Tab starts the round again", async ({ page }) => {
   await toLearn(page);
   const before = (await untyped(page)).join("");

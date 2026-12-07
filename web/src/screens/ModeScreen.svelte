@@ -9,6 +9,7 @@
   import { learnFocus } from "../modes/learn";
   import { learnSource } from "../modes/learn";
   import NewLetter from "../modes/NewLetter.svelte";
+  import Skilled from "../modes/Skilled.svelte";
   import ReinforceLine from "../modes/ReinforceLine.svelte";
   import { reinforceSource } from "../modes/reinforce";
   import { sourceOf } from "../modes/kept";
@@ -71,6 +72,8 @@
         else release();
       }}
     />
+  {:else if card?.show === "skilled"}
+    <Skilled done={release} />
   {:else if card}
     <Finish done={release} />
   {/if}
