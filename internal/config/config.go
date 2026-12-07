@@ -50,6 +50,7 @@ type Config struct {
 	Owned                 profile.WordParams // the words a typist owns
 	Time                  profile.TimeParams // forgetting, warm-up, tiredness
 	Checkin               Checkin
+	Steps                 Steps
 	Difficulties          []Difficulty // Reinforce's difficulties above the normal one, the mildest first
 	SprintSeconds         []int        // how long a sprint may be: the picker's choices, the first by default; each is a "time-n" of Lengths
 }
@@ -87,6 +88,14 @@ type Limits struct {
 type Rate struct {
 	Every time.Duration
 	Burst int
+}
+
+// Steps is how Learn's rail shows the letter in work: a ring of Count steps,
+// each a share of the way from From % accuracy to the mastery mark. A step
+// takes a few right presses in a hundred, so a round moves it.
+type Steps struct {
+	From  int
+	Count int
 }
 
 // Checkin is Learn's first visit: one question sets the first letters.
@@ -145,6 +154,7 @@ func Default() Config {
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		SprintSeconds:         []int{15, 30, 60},
 		Checkin:               Checkin{SomeLetters: 10},
+		Steps:                 Steps{From: 80, Count: 5},
 		ConfusionShown:        6,
 		ConfusionRounds:       20,
 		GuestDays:             365,

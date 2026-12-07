@@ -178,6 +178,8 @@ const STATES: State[] = [
     kept: { screen: "reinforce", checkedIn: true, kind: { reinforce: "sprint" } },
     demo: true,
   },
+  // a typist some way in: the letter in work partly there, its ring part lit
+  { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
   {
     name: "learn-stats",
     kept: { screen: "learn", checkedIn: true },
