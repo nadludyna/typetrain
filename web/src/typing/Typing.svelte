@@ -286,7 +286,7 @@
 
   // A round's result goes only on Tab, to the next round already loaded under it: the typist still typing as the
   // round ends (a sprint's time up mid-word) would skip it unread. Enter, Space or Esc close the opened screen back
-  // to its line; a letter does nothing, and the footer names the way on.
+  // to its line; a letter does nothing, and the result names the way on.
   function leave(e: KeyboardEvent) {
     if (busy || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.key === "Tab") {
