@@ -188,7 +188,7 @@
 
   function press(ch: string, now: number) {
     if (busy || round.done) return;
-    if (length.kind === "time" && round.startTime !== null && now - round.startTime >= length.n * 1000) {
+    if (length.kind === "time" && round.elapsed(now) >= length.n * 1000) {
       finish();
       return;
     }
@@ -339,7 +339,7 @@
   /** showClock sets a time round's countdown to the time at. */
   function showClock(at: number) {
     if (round.startTime === null) return;
-    if (length.kind === "time") left = Math.max(0, Math.ceil(length.n - (at - round.startTime) / 1000));
+    if (length.kind === "time") left = Math.max(0, Math.ceil(length.n - round.elapsed(at) / 1000));
   }
 
   // The clock: a time round ends when its time is up. A still moment pauses

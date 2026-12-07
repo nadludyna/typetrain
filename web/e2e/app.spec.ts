@@ -1042,6 +1042,23 @@ test("a sprint's clock runs through a still moment: it is a race against the tim
   expect(Number.parseInt(await counter(page), 10)).toBeLessThanOrEqual(12);
 });
 
+test("a sprint left for another window goes on from where it stood, not ended by the time away", async ({ page }) => {
+  test.slow(); // longer away than the sprint
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reinforce" }).click();
+  await inSettings(page, () => page.getByRole("button", { name: "Sprint" }).click());
+  await expect.poll(() => counter(page)).toMatch(/^15\b/);
+  for (let i = 0; i < 3; i++) await page.keyboard.press((await untyped(page))[0] ?? "a");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.waitForTimeout(16_000);
+  for (let i = 0; i < 2; i++) await page.keyboard.press((await untyped(page))[0] ?? "a");
+  // the same round goes on: its five letters typed, not a new round with the last two
+  const typed = () => page.locator("[data-text] > span:not([data-m='0'])").count();
+  await expect.poll(typed).toBeGreaterThanOrEqual(5);
+  await expect(page.locator("[data-last-round]")).toHaveCount(0);
+  expect(Number.parseInt(await counter(page), 10)).toBeGreaterThanOrEqual(12);
+});
+
 test("with reduced motion the keyboard and a new round change at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await toLearn(page);
