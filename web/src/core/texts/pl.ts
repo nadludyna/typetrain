@@ -13,7 +13,6 @@ export const pl: Table = {
   "what.learn": "Najpierw celność: opanuj literę, odblokuj kolejną",
   "what.reinforce": "Rozwijaj prędkość na prawdziwych słowach, krok po kroku do celu",
   "footer.rounds": "runda | rundy | rund",
-  "footer.newRound": "Nowa runda",
   "footer.keyboard": "Klawiatura",
   "footer.modes": "Tryby",
   "footer.steps": "Kroki",
@@ -87,6 +86,7 @@ export const pl: Table = {
   toNext:
     "Jeszcze {left} runda z prędkością celu, a otworzy się {words} najczęstszych słów | Jeszcze {left} rundy z prędkością celu, a otworzy się {words} najczęstszych słów | Jeszcze {left} rund z prędkością celu, a otworzy się {words} najczęstszych słów",
   "result.details": "szczegóły",
+  "result.next": "następna runda",
   "result.accuracy": "celność",
   "result.speed": "prędkość",
   "result.steadiness": "stabilność",

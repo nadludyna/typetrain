@@ -367,7 +367,7 @@ test("a saved round whose stats then do not come is not called lost", async ({ p
   expect(stats.history.count).toBe(1);
 });
 
-test("Reinforce: Enter opens the round's result in the round's place, and the next round's first letter goes on", async ({
+test("Reinforce: a round's result stays until Tab, whatever else is pressed; Enter opens it in the round's place", async ({
   page,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
@@ -375,24 +375,41 @@ test("Reinforce: Enter opens the round's result in the round's place, and the ne
   await page.getByRole("button", { name: "Reinforce" }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   const text = page.locator("[data-text-block]");
+  const typed = page.locator("[data-text] > span[data-m='1']");
+  const line = page.locator("[data-last-round]");
   await typeRound(page);
-  // first a line under the next round, which says how to see the rest
+  // first a line under the next round, which says how to see the rest and the way on; the footer names neither
   const result = page.getByRole("region", { name: "Result" });
-  await expect(page.locator("[data-last-round] kbd")).toHaveText("enter");
+  await expect(line.locator("kbd")).toHaveText(["enter", "tab"]);
+  await expect(line.getByText("next round")).toBeVisible();
+  await expect(page.getByRole("contentinfo").locator("kbd").filter({ hasText: /^tab$/ })).toHaveCount(0);
   await expect(result).toHaveCount(0);
   await expect.poll(() => counter(page)).toBe("0 / 30");
+  // a letter or a space pressed on from the round types nothing and leaves the line, which names the way on
+  const first = (await untyped(page))[0] ?? "a";
+  await page.keyboard.press(first);
+  await page.keyboard.press("Space");
+  await expect(line).toBeVisible();
+  await expect(typed).toHaveCount(0);
   const place = await text.boundingBox();
   await page.keyboard.press("Enter");
   // a screen of its own: the round is not seen under it, and keeps its place for the next round
   await expect(result.getByText("goal reached")).toBeVisible(); // said in words beside the number
   await expect(result.locator("svg path")).toHaveCount(2); // the round as a line, and the field under it
-  await expect(page.locator("kbd").filter({ hasText: /^tab$/ })).toHaveCount(1); // the footer names the way on, once
+  await expect(page.locator("kbd:visible").filter({ hasText: /^tab$/ })).toHaveCount(1); // the screen names the way on, once
+  await expect(result.locator("kbd")).toHaveText("tab");
   await expect(text).toBeHidden();
   expect(await text.boundingBox()).toEqual(place);
-  // on a Russian layout too: the key's Latin letter puts the result away and is typed
-  await pressOnRussian(page, (await untyped(page))[0] ?? "a");
+  // on a Russian layout too, a letter leaves it standing
+  await pressOnRussian(page, first);
+  await expect(result).toBeVisible();
+  // Tab puts the result away, and the next round, already there, begins with its first letter
+  await page.keyboard.press("Tab");
   await expect(result).toBeHidden();
-  await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
+  await expect(line).toHaveCount(0);
+  await expect.poll(() => counter(page)).toBe("0 / 30");
+  await page.keyboard.press((await untyped(page))[0] ?? "a");
+  await expect(typed).toHaveCount(1);
 });
 
 test("on a pause a key that types nothing wakes the round, and the page does not blink", async ({ page }) => {
@@ -820,7 +837,7 @@ test("Tab starts the round again", async ({ page }) => {
 test("the footer names the keys of the page, as hints, not buttons", async ({ page }) => {
   await toLearn(page);
   const footer = page.getByRole("contentinfo");
-  for (const name of ["New round", "Stats", "Settings"]) await expect(footer.getByText(name)).toBeVisible();
+  for (const name of ["Stats", "Settings"]) await expect(footer.getByText(name)).toBeVisible();
   // the hints are not buttons; the page's own buttons (language, theme) stand apart, in the corner
   await expect(footer.locator("[data-keys]").getByRole("button")).toHaveCount(0);
 });
@@ -876,7 +893,9 @@ test("in Russian a screen reader hears the page's parts named in Russian", async
   expect(await english(), "Basics").toEqual([]);
 });
 
-test("the footer names only the keys that work: fewer at Learn's first question, none on a card", async ({ page }) => {
+test("the footer names the page's own keys, the same in a round and at Learn's first question, and none on a card", async ({
+  page,
+}) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.route("**/api/learn/results", async (route) => {
     const response = await route.fetch();
@@ -888,11 +907,11 @@ test("the footer names only the keys that work: fewer at Learn's first question,
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
   const hints = page.getByRole("contentinfo").locator("[data-keys] kbd");
-  // no round to start anew yet
   await expect(hints).toHaveText(["~", "esc"]);
   await page.keyboard.press("1");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  await expect(hints).toHaveText(["tab", "~", "esc"]);
+  // a round's own key (tab) is named on its result, where it is the way on
+  await expect(hints).toHaveText(["~", "esc"]);
   await typeRound(page);
   // a card takes every key and names its own
   await expect(page.getByRole("status")).toBeVisible();
@@ -917,7 +936,7 @@ test("while you type the footer steps back", async ({ page }) => {
     await page.keyboard.press(c === " " ? "Space" : c);
     await page.waitForTimeout(DELAY);
   }
-  await expect.poll(() => seen("New round")).toBe(0);
+  await expect.poll(() => seen("Stats")).toBe(0);
 });
 
 test("the text shows three lines and the caret one line tall", async ({ page }) => {

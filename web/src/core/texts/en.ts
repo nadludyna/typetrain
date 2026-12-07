@@ -12,7 +12,6 @@ export const en = {
   "what.learn": "Accuracy first: master one letter, unlock the next",
   "what.reinforce": "Build speed on real words toward your goal",
   "footer.rounds": "round | rounds",
-  "footer.newRound": "New round",
   "footer.keyboard": "Keyboard",
   "footer.modes": "Modes",
   "footer.steps": "Steps",
@@ -85,6 +84,7 @@ export const en = {
   toNext:
     "{left} more round at your goal speed opens the top {words} words | {left} more rounds at your goal speed open the top {words} words",
   "result.details": "details",
+  "result.next": "next round",
   "result.accuracy": "accuracy",
   "result.speed": "speed",
   "result.steadiness": "steadiness",

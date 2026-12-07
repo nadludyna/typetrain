@@ -13,7 +13,6 @@ export const ru: Table = {
   "what.learn": "Сначала точность: освой одну букву — откроется следующая",
   "what.reinforce": "Развивай скорость на реальных словах — шаг за шагом к цели",
   "footer.rounds": "раунд | раунда | раундов",
-  "footer.newRound": "Новый раунд",
   "footer.keyboard": "Клавиатура",
   "footer.modes": "Режимы",
   "footer.steps": "Шаги",
@@ -87,6 +86,7 @@ export const ru: Table = {
   toNext:
     "Ещё {left} раунд на скорости цели — откроется топ-{words} слов | Ещё {left} раунда на скорости цели — откроется топ-{words} слов | Ещё {left} раундов на скорости цели — откроется топ-{words} слов",
   "result.details": "подробнее",
+  "result.next": "следующий раунд",
   "result.accuracy": "точность",
   "result.speed": "скорость",
   "result.steadiness": "стабильность",
