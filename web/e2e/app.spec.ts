@@ -1541,3 +1541,25 @@ test("browser zoom keeps the header, the footer and the screen in one proportion
     expect(zoomed.line / full.line, `the mode line's share of a ${w} px window`).toBeGreaterThan(0.9);
   }
 });
+
+test("with the server gone, export, reset and Learn's first question say so instead of doing nothing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
+  await page.route("**/api/**", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
+  const said = page.getByText("The server is daydreaming — try again in a moment.");
+  await page.keyboard.press("1");
+  await expect(said).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
+  await expect(said).toHaveCount(0, { timeout: 10_000 });
+  await page.keyboard.press("Escape");
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  await dialog.getByRole("button", { name: "Export" }).click();
+  await expect(said).toBeVisible();
+  await expect(said).toHaveCount(0, { timeout: 10_000 });
+  await dialog.getByRole("button", { name: "Reset all" }).click();
+  await dialog.getByRole("button", { name: "Reset all" }).last().click();
+  await expect(said).toBeVisible();
+});

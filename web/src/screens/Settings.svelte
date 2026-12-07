@@ -66,7 +66,13 @@
   }
 
   async function exportFile() {
-    const file = await get<File>("/api/export");
+    let file: File;
+    try {
+      file = await get<File>("/api/export");
+    } catch {
+      toast(T.server);
+      return;
+    }
     const url = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: "application/json" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `typetrain-${new Date().toISOString().slice(0, 10)}.json` });
     a.click();
@@ -112,9 +118,16 @@
       await send(data);
       return;
     }
-    await post(asking === "learn" ? "/api/learn/reset" : "/api/reset");
+    try {
+      await post(asking === "learn" ? "/api/learn/reset" : "/api/reset");
+    } catch {
+      // nothing was erased: the question goes, and the page says why
+      asking = null;
+      toast(T.server);
+      return;
+    }
     asking = null;
-    await refresh();
+    await refresh().catch(() => toast(T.server));
     close();
   }
 </script>

@@ -9,6 +9,7 @@
   import { fingerColor } from "../core/keys";
   import { app, keep } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
+  import { toast } from "../ui/messages.svelte";
   import { refreshLearn } from "./learn";
 
   const ANSWERS = ["no", "little", "yes"] as const;
@@ -18,8 +19,14 @@
   const lettersFor = (a: (typeof ANSWERS)[number]) => (app.learn?.letters ?? []).slice(0, a === "no" ? start : Math.max(start, SOME));
 
   async function answer(a: (typeof ANSWERS)[number]) {
-    await post<Checkin>("/api/learn/checkin", { answer: a });
-    await refreshLearn();
+    try {
+      await post<Checkin>("/api/learn/checkin", { answer: a });
+      await refreshLearn();
+    } catch {
+      // the question stays: the answer did not get through
+      toast(T.server);
+      return;
+    }
     app.checkedIn = true;
     keep("checkedIn", true);
     if (a === "yes") app.go("reinforce");
