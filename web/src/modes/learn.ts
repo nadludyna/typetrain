@@ -76,7 +76,8 @@ export function learnSource(): Source {
     next: (k, r) => stream.next(k, r, ROUND_WORDS),
     async finish(r) {
       const res = await stream.send<LearnResult>(r, "words-30");
-      await refreshLearn();
+      // the round is saved: stats that do not come say so, not that the round is lost
+      await refreshLearn().catch(() => toast(T.server));
       const s = app.learn;
       const values = { accuracy: r.accuracy(), speed: r.wpm(), steadiness: res.consistency };
       return {

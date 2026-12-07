@@ -266,7 +266,8 @@
         if (a.next) await after(a.next);
       } else await after(a);
     } catch (err) {
-      toast(err instanceof ApiError && !err.retryable ? err.message : T.save.failed);
+      // a round the server turned down is gone; one it could not take now waits in the browser (core/api.ts save)
+      toast(err instanceof ApiError && !err.retryable ? T.save.refused : T.save.failed);
     }
     busy = false;
     if (id === generation) await load();

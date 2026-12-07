@@ -322,9 +322,52 @@ test("a round whose save the connection drops is saved when the browser is onlin
   }
   await context.setOffline(true);
   await typeRound(page);
-  await expect(page.getByText("The network wandered off — this round isn't saved.")).toBeVisible();
+  await expect(
+    page.getByText("The network wandered off — this round waits here and goes once it's back."),
+  ).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
+  expect(stats.history.count).toBe(1);
+});
+
+test("a round the server is too busy for waits in the browser and goes later, said in the page's words", async ({
+  page,
+}) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  let busy = true;
+  await page.route("**/api/learn/results", (route) =>
+    busy
+      ? route.fulfill({ status: 429, json: { error: "too many requests: try again in a moment" } })
+      : route.continue(),
+  );
+  await toLearn(page);
+  await typeRound(page);
+  await expect(
+    page.getByText("The network wandered off — this round waits here and goes once it's back."),
+  ).toBeVisible();
+  await expect(page.getByText(/too many requests/)).toHaveCount(0);
+  busy = false;
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
+  expect(stats.history.count).toBe(1);
+});
+
+test("a saved round whose stats then do not come is not called lost", async ({ page }) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  let saved = false;
+  await page.route("**/api/learn/results", async (route) => {
+    await route.continue();
+    saved = true;
+  });
+  await page.route("**/api/learn/stats", (route) =>
+    saved ? route.fulfill({ status: 500, json: { error: "internal error" } }) : route.continue(),
+  );
+  await toLearn(page);
+  await typeRound(page);
+  await expect(page.getByText("The server is daydreaming — try again in a moment.")).toBeVisible();
+  await expect(page.getByText(/this round waits here|isn't saved/)).toHaveCount(0);
   const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
   expect(stats.history.count).toBe(1);
 });
