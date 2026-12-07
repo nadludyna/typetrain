@@ -1,19 +1,20 @@
 <script lang="ts">
-  // Every choice of the page, as one list, so nothing to set stands among what is read while typing: the day's
-  // goal, the accuracy a letter must reach in Learn, Reinforce's kind of round and its difficulty, the caret, the keyboard (shown, its colours and hands); then, set apart, the progress data (export, import, start Learn over, reset). The
-  // language and the theme are in the footer.
+  // Every choice of the page, as one list, so nothing to set stands among what is read while typing: the accuracy
+  // a letter must reach in Learn, Reinforce's kind of round and its difficulty, the keyboard of the mode open;
+  // then, set apart by space, the progress data (export, import, start Learn over, reset). The language and the
+  // theme are in the footer.
   import { get, post } from "../core/api";
   import type { Snippet } from "svelte";
   import type { File, Imported } from "../core/api-types";
   import { layer, Rank } from "../core/route.svelte";
-  import { app, GOALS, HARDNESS, KINDS, type Kind, keep } from "../core/state.svelte";
+  import { app, HARDNESS, KINDS, type Kind, keep } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { refreshLearn, setMastery } from "../modes/learn";
   import { refreshReinforce } from "../modes/reinforce";
   import { toast } from "../ui/messages.svelte";
   import { edge } from "../ui/fit";
   import Picker from "../ui/Picker.svelte";
-  import { wheel } from "../ui/wheel";
+  import Segmented from "../ui/Segmented.svelte";
 
   let { close }: { close: () => void } = $props();
   // the mode the settings were opened over: its keyboard is the one shown or hidden here
@@ -21,15 +22,24 @@
   let dialog = $state<HTMLDialogElement>();
   let asking = $state<"learn" | "all" | "import" | null>(null);
 
-  interface Choice {
-    on: boolean;
-    label: string;
-    pick: () => void;
-  }
   // a backup read and waiting for a yes: an import replaces every round you have
   let pending: unknown = null;
   // the rounds an import replaces: every kept round, whatever mode it was typed in, so counted from the export
   let mine = $state(0);
+
+  // a segmented control takes up to four options; more take a picker
+  const SEGMENTS = 4;
+  const masteries = $derived((app.learn?.masteries ?? []).map((m) => ({ value: m, label: `${m}%` })));
+  // the difficulties the page has words for, each with the mistake limit the server gives it
+  const difficulties = $derived(
+    HARDNESS.flatMap((h) => {
+      const limit = app.reinforce?.difficulties.find((d) => d.name === h)?.mistakes;
+      if (h !== "" && !limit) return [];
+      return [{ value: h, label: T.difficulty[h], tip: limit ? T.difficulty.tip.limit(limit) : T.difficulty.tip.none }];
+    }),
+  );
+  // a quiet text button of the progress row
+  const act = "rounded-md px-1.5 py-1 font-mono text-[14px] font-medium whitespace-nowrap lowercase";
 
   // the dialog itself takes the focus, not its first button: a ringed Export looked chosen
   $effect(() => {
@@ -100,29 +110,90 @@
       return;
     }
     await post(asking === "learn" ? "/api/learn/reset" : "/api/reset");
-    // everything reset: today's clock starts from nothing too
-    if (asking === "all") app.forgetGivenUp();
     asking = null;
     await refresh();
     close();
   }
-
 </script>
+
+<!-- one row a setting: its name on the left, the choice on the right -->
+{#snippet row(label: string, body: Snippet)}
+  <div class="flex min-h-12 items-center justify-between gap-4 max-md:flex-col max-md:items-start max-md:gap-2.5 max-md:py-2.5">
+    <span class="text-[15px] text-sub">{label}</span>
+    {@render body()}
+  </div>
+{/snippet}
+
+{#snippet mark()}
+  {#if masteries.length <= SEGMENTS}
+    <Segmented label={T.letter.mastery} value={app.learn?.mastery ?? 0} pick={setMastery} options={masteries} />
+  {:else}
+    <Picker label={T.letter.mastery} value={app.learn?.mastery ?? 0} pick={setMastery} options={masteries} />
+  {/if}
+{/snippet}
+
+{#snippet kind()}
+  <Segmented
+    label={T.kind.label}
+    value={app.kind.reinforce}
+    pick={setKind}
+    options={KINDS.map((k) => ({ value: k, label: T.kind[k], tip: T.kind.tip[k] }))}
+  />
+{/snippet}
+
+{#snippet difficulty()}
+  <Segmented
+    label={T.difficulty.label}
+    value={app.difficulty}
+    pick={(d) => {
+      app.difficulty = d;
+      keep("difficulty", d);
+    }}
+    options={difficulties}
+  />
+{/snippet}
+
+{#snippet board()}
+  {#if mode}
+    <Segmented
+      label={T.footer.keyboard}
+      value={app.keyboard[mode]}
+      pick={(on) => {
+        if (on !== app.keyboard[mode]) app.toggleKeyboard(mode);
+      }}
+      options={[
+        { value: true, label: T.keyboard.shown },
+        { value: false, label: T.keyboard.hidden },
+      ]}
+    />
+  {/if}
+{/snippet}
+
+{#snippet progress()}
+  <div class="flex flex-wrap justify-end gap-x-1.5 max-md:justify-start max-md:-ml-1.5">
+    <button type="button" class="{act} text-sub hover:text-ink" onclick={exportFile}>{T.settings.export}</button>
+    <label class="{act} cursor-pointer text-sub hover:text-ink"
+      >{T.settings.import}<input type="file" accept="application/json" class="hidden" onchange={importFile} /></label
+    >
+    <button type="button" class="{act} text-sub hover:text-ink" onclick={() => (asking = "learn")}>{T.settings.restartLearn}</button>
+    <button type="button" class="{act} text-bad" onclick={() => (asking = "all")}>{T.settings.reset}</button>
+  </div>
+{/snippet}
 
 <!-- a yes before anything that replaces or deletes data, said where it was asked for -->
 {#snippet ask()}
-  <div class="flex flex-col justify-between gap-3 rounded-xl bg-bad-soft p-4 md:h-full">
-    <span>{asking === "learn" ? T.settings.confirmLearn : asking === "import" ? T.settings.confirmImport(mine) : T.settings.confirmReset}</span>
-    <div class="flex gap-2">
+  <div class="flex flex-col justify-between gap-3 md:h-full">
+    <span class="text-[15px] leading-snug">{asking === "learn" ? T.settings.confirmLearn : asking === "import" ? T.settings.confirmImport(mine) : T.settings.confirmReset}</span>
+    <div class="-ml-1.5 flex gap-1.5">
       <button
         type="button"
-        class="btn"
+        class="{act} text-sub hover:text-ink"
         onclick={() => {
           asking = null;
           pending = null;
         }}>{T.settings.cancel}</button
       >
-      <button type="button" class="rounded-lg bg-bad px-3 py-2 text-paper" onclick={confirm}
+      <button type="button" class="{act} font-semibold text-bad" onclick={confirm}
         >{asking === "learn" ? T.settings.restartLearn : asking === "import" ? T.settings.import : T.settings.reset}</button
       >
     </div>
@@ -133,127 +204,31 @@
   bind:this={dialog}
   use:edge
   tabindex="-1"
-  class="pop m-auto w-[500px] max-w-[calc(100vw-2rem)] rounded-2xl outline-none backdrop:animate-[fade_140ms_var(--ease)_backwards] border border-line bg-surface p-6 text-ink shadow-[var(--rim-glow)] backdrop:bg-[rgb(0_0_0/.6)]"
+  class="pop m-auto w-[520px] max-w-[calc(100vw-2rem)] rounded-2xl bg-surface px-8 pt-6 pb-7 text-ink outline-none backdrop:animate-[fade_140ms_var(--ease)_backwards] backdrop:bg-[rgb(14_14_16/.72)] max-md:px-5 [[data-theme=light]_&]:backdrop:bg-[rgb(246_245_241/.72)]"
   onclose={close}
   onclick={outside}
   aria-label={T.settings.title}
 >
-  <div class="flex flex-col">
-    <div class="flex items-center justify-between pb-4">
-      <h2 class="text-xl font-semibold">{T.settings.title}</h2>
-      <button type="button" class="-mr-2 grid size-9 place-items-center rounded-lg text-dim hover:text-ink" aria-label={T.stats.back} onclick={() => dialog?.close()}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
-          ><path d="M6 6l12 12M18 6 6 18" /></svg
-        >
-      </button>
-    </div>
-    <!-- one row a setting: its name on the left, the choice on the right -->
-    {#snippet row(label: string, body: Snippet)}
-      <div class="flex h-14 items-center justify-between gap-4 max-md:h-auto max-md:flex-col max-md:items-start max-md:gap-2.5 max-md:py-3">
-        <span class="text-sm font-medium text-sub">{label}</span>
-        <div class="flex gap-2">{@render body()}</div>
-      </div>
-    {/snippet}
-    <!-- a choice as buttons like every other of the dialog, the chosen ones in the accent; the wheel steps through -->
-    {#snippet choice(label: string, options: Choice[], turn?: (by: 1 | -1) => void)}
-      <div class="flex gap-2" role="group" aria-label={label} use:wheel={(by) => turn?.(by)}>
-        {#each options as o (o.label)}
-          <button
-            type="button"
-            class="btn {o.on ? 'text-accent-text shadow-[inset_0_0_0_1px_var(--color-accent-edge)]' : ''}"
-            aria-pressed={o.on}
-            onclick={o.pick}>{o.label}</button
-          >
-        {/each}
-      </div>
-    {/snippet}
-    {#snippet caret()}
-      {@render choice(
-        T.settings.caret,
-        [
-          { on: app.glide, label: T.settings.glides, pick: () => app.setGlide(true) },
-          { on: !app.glide, label: T.settings.jumps, pick: () => app.setGlide(false) },
-        ],
-        () => app.setGlide(!app.glide),
-      )}
-    {/snippet}
-    {#snippet goal()}
-      <Picker
-        label={T.footer.goal}
-        value={app.goal}
-        pick={(n) => app.setGoal(n)}
-        options={GOALS.map((n) => ({ value: n, label: n ? T.footer.goalMin(n) : T.footer.goalOff }))}
-      />
-    {/snippet}
-    {#snippet mark()}
-      <Picker
-        label={T.letter.mastery}
-        value={app.learn?.mastery ?? 0}
-        pick={setMastery}
-        options={(app.learn?.masteries ?? []).map((m) => ({ value: m, label: `${m}%` }))}
-      />
-    {/snippet}
-    {#snippet kind()}
-      {@render choice(
-        T.kind.label,
-        KINDS.map((k) => ({
-          on: app.kind.reinforce === k,
-          label: T.kind[k],
-          pick: () => setKind(k),
-        })),
-        (by) => setKind(KINDS[(KINDS.indexOf(app.kind.reinforce) + by + KINDS.length) % KINDS.length] ?? ""),
-      )}
-    {/snippet}
-    {#snippet difficulty()}
-      <!-- the difficulties the page has words for, each with the mistake limit the server gives it -->
-      <Picker
-        label={T.difficulty.label}
-        value={app.difficulty}
-        pick={(d) => {
-          app.difficulty = d;
-          keep("difficulty", d);
-        }}
-        options={HARDNESS.flatMap((h) => {
-          const limit = app.reinforce?.difficulties.find((d) => d.name === h)?.mistakes;
-          if (h !== "" && !limit) return [];
-          return [{ value: h, label: T.difficulty[h], tip: limit ? T.difficulty.tip.limit(limit) : T.difficulty.tip.none }];
-        })}
-      />
-    {/snippet}
-    {#snippet board()}
-      {@render choice(T.footer.keyboard, [
-        ...(mode ? [{ on: app.keyboard[mode], label: T.keyboard.shown, pick: () => app.toggleKeyboard(mode) }] : []),
-        { on: app.colors, label: T.keyboard.colors, pick: () => app.toggleColors() },
-        { on: app.hands, label: T.keyboard.hands, pick: () => app.toggleHands() },
-      ])}
-    {/snippet}
-    {#snippet backup()}
-      <button type="button" class="btn" onclick={exportFile}>{T.settings.export}</button>
-      <label class="cursor-pointer btn">{T.settings.import}<input type="file" accept="application/json" class="hidden" onchange={importFile} /></label>
-    {/snippet}
-    {#snippet learn()}
-      <button type="button" class="btn" onclick={() => (asking = "learn")}>{T.settings.restartLearn}</button>
-    {/snippet}
-    {#snippet all()}
-      <button type="button" class="btn text-bad" onclick={() => (asking = "all")}>{T.settings.reset}</button>
-    {/snippet}
-    <div class="pt-1">
-      {@render row(T.footer.goal, goal)}
-      {#if app.learn?.masteries.length}{@render row(T.letter.mastery, mark)}{/if}
-      {@render row(`${T.nav.reinforce} · ${T.kind.label}`, kind)}
-      {@render row(`${T.nav.reinforce} · ${T.difficulty.label}`, difficulty)}
-      {@render row(T.settings.caret, caret)}
-      {@render row(T.footer.keyboard, board)}
-    </div>
-    <!-- the progress data, set apart by space: of one height with a question in its place, so the dialog keeps its size -->
-    <div class="pt-5 md:h-[188px]">
-      {#if asking}
-        {@render ask()}
-      {:else}
-        {@render row(T.settings.backup, backup)}
-        {@render row(T.nav.learn, learn)}
-        {@render row(T.settings.all, all)}
-      {/if}
-    </div>
+  <div class="flex items-center justify-between pb-2">
+    <h2 class="text-xl font-semibold">{T.settings.title}</h2>
+    <button type="button" class="-mr-2 grid size-9 place-items-center rounded-lg text-faint hover:text-sub" aria-label={T.stats.back} onclick={() => dialog?.close()}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
+        ><path d="M6 6l12 12M18 6 6 18" /></svg
+      >
+    </button>
+  </div>
+  <div class="flex flex-col gap-1">
+    {#if masteries.length}{@render row(T.letter.mastery, mark)}{/if}
+    {@render row(`${T.nav.reinforce} · ${T.kind.label}`, kind)}
+    {@render row(`${T.nav.reinforce} · ${T.difficulty.label}`, difficulty)}
+    {#if mode}{@render row(T.footer.keyboard, board)}{/if}
+  </div>
+  <!-- the progress data, set apart by space: of one height with a question in its place, so the dialog keeps its size -->
+  <div class="mt-3 flex flex-col justify-end md:h-[84px]">
+    {#if asking}
+      {@render ask()}
+    {:else}
+      {@render row(T.settings.progress, progress)}
+    {/if}
   </div>
 </dialog>

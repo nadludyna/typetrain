@@ -6,10 +6,10 @@
   import { get, onNewGuest, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
-  import { app, keep, type Mode, SCREENS } from "./core/state.svelte";
+  import { app, type Mode, SCREENS } from "./core/state.svelte";
   import { keys } from "./core/route.svelte";
   import { T } from "./core/texts.svelte";
-  import { saved, todayKey } from "./core/today";
+
   import { refreshLearn } from "./modes/learn";
   import { refreshReinforce } from "./modes/reinforce";
   import ModeScreen from "./screens/ModeScreen.svelte";
@@ -63,15 +63,6 @@
     return () => removeEventListener("online", resend);
   });
 
-  // The daily goal, reached: said once a day, in passing (rounds are saved, so this follows a round)
-  $effect(() => {
-    const day = todayKey();
-    if (app.goal > 0 && app.goalDay !== day && saved().seconds >= app.goal * 60) {
-      app.goalDay = day;
-      keep("goalDay", day);
-      toast(T.goalDone);
-    }
-  });
 
   // the page's own keys; a layer over the page (stats, settings, a card) takes them instead
   keys((e) => {
@@ -115,7 +106,7 @@
      phone on its side, a laptop zoomed to 200 %. -->
 {#if noKeys()}
   <!-- a phone with no keyboard has nothing to type on: no round is started for it, and nothing of the page that
-       serves a round (the modes, the stats, the settings, the day's clock) is shown -->
+       serves a round (the modes, the stats, the settings) is shown -->
   <main class="grid min-h-dvh place-items-center px-5"><NoKeyboard /></main>
 {:else}
 <div class="flex h-dvh flex-col overflow-hidden max-md:h-auto max-md:min-h-dvh max-md:overflow-visible">
@@ -134,10 +125,10 @@
         </div>
     </div>
     <!-- a margin, not a padding: the stats are scaled to this box, and stand clear of the header and the footer.
-         Scaled, they never scroll, and nothing cuts the glow round their cards; on a phone the box scrolls. -->
+         Scaled, they never scroll; on a phone the box scrolls. -->
     {#if app.statsOpen && mode}<div class="my-3 flex min-h-0 w-full flex-1 justify-center max-md:overflow-y-auto"><Stats {mode} /></div>{/if}
   </main>
-  <!-- the footer steps back part by part: today's clock stays in sight while you type (ui/Footer.svelte) -->
+  <!-- the footer steps back while you type (ui/Footer.svelte) -->
   <div use:edge={true} class="rise"><Footer {mode} /></div>
 </div>
 {/if}

@@ -18,8 +18,6 @@ export const KINDS: Kind[] = ["", "sprint"];
 export type Hardness = "" | "expert" | "master";
 export const HARDNESS: Hardness[] = ["", "expert", "master"];
 type Theme = "dark" | "light";
-/** GOALS: the daily goals to pick from, in minutes; 0 is none */
-export const GOALS = [0, 5, 10, 15, 20, 30, 45, 60];
 
 /** storedScreen is the screen open last time, else the first. */
 function storedScreen(): Screen {
@@ -60,26 +58,11 @@ class State {
     // the language may come from the browser, never chosen: the page says which it speaks
     if (typeof document !== "undefined") document.documentElement.lang = this.lang;
   }
-  /** hands: the hands lie on the keyboard in every mode, the finger for the next key reaching to it */
-  hands = $state<boolean>(kept("hands", true));
-  /** colors: the keyboard wears the fingers' colours and lights the next key; off, it is just there */
-  colors = $state<boolean>(kept("colors", true));
-  /** glide: the caret slides to the next letter; off, it jumps there */
-  glide = $state<boolean>(kept("glide", true));
-  /** goal: minutes to practise a day, 0 for none; goalDay: the day it was last reached */
-  goal = $state<number>(kept("goal", 15));
-  goalDay = $state<string>(kept("goalDay", ""));
   /** speedGoalHit: the result on the page is of a round at Reinforce's speed goal or faster (its line marks the goal) */
   speedGoalHit = $state(false);
   /** firstText: a mode's first round has come (or failed to): until then its screen stays out of sight, so it comes
    * in whole and not as an empty frame while the answer is on its way (the program loading, on GitHub Pages) */
   firstText = $state(false);
-  /** roundSeconds: the running round's time so far, so today's clock moves while you type */
-  roundSeconds = $state(0);
-  /** givenUp: the seconds typed on a day in rounds started anew before their end. They are not among the saved
-   * rounds, and they were typed all the same: today's clock counts them. */
-  givenUp = $state<number>(kept("givenUp", 0));
-  givenUpDay = $state<string>(kept("givenUpDay", ""));
   /** replaced: counts the times the data was replaced (import, restart, reset), so the round in front of you is made again from it */
   replaced = $state(0);
   /** focus: a round is being typed, so all but the text steps back; a pause, the round's end or the mouse brings it back */
@@ -113,40 +96,6 @@ class State {
   toggleKeyboard(mode: Mode) {
     this.keyboard[mode] = !this.keyboard[mode];
     keep("keyboard", this.keyboard);
-  }
-
-  toggleColors() {
-    this.colors = !this.colors;
-    keep("colors", this.colors);
-  }
-
-  setGoal(minutes: number) {
-    this.goal = minutes;
-    keep("goal", minutes);
-  }
-
-  setGlide(on: boolean) {
-    this.glide = on;
-    keep("glide", on);
-  }
-
-  toggleHands() {
-    this.hands = !this.hands;
-    keep("hands", this.hands);
-  }
-
-  /** giveUp adds the time of a round that is started anew to the day's clock. */
-  giveUp(seconds: number, day: string) {
-    if (seconds <= 0) return;
-    this.givenUp = (this.givenUpDay === day ? this.givenUp : 0) + seconds;
-    this.givenUpDay = day;
-    keep("givenUp", this.givenUp);
-    keep("givenUpDay", day);
-  }
-
-  forgetGivenUp() {
-    this.givenUp = 0;
-    keep("givenUp", 0);
   }
 
   /** pickLetter makes Learn's rounds lean on a letter; the same letter again gives the choice back to Learn. */

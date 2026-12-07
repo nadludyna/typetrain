@@ -1,30 +1,19 @@
 <script lang="ts">
-  // The header: the logo on the left; on the right the modes, each by its name, the open one on a tint of its
-  // colour that slides to it (ui/pill.ts). The page's own buttons (language, theme)
+  // The header: the logo on the left; on the right the modes, each a quiet word, the open one lit with an accent
+  // dot before it. The page's own buttons (language, theme)
   // stand in the footer's corner; on a phone, which has no ~ key, no Escape and no room in its footer, they,
   // the settings and the stats stand here.
-  import { app, SCREENS, type Screen } from "../core/state.svelte";
+  import { app, SCREENS } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Logo, { NAME } from "./Logo.svelte";
   import PageControls from "./PageControls.svelte";
-
-  // Each mode has its own colour: the icon always, the tab's tint when it is open.
-  // light: a deeper shade of each, so it reads on paper
-  const TABS: { id: Screen; color: string; light: string }[] = [
-    { id: "welcome", color: "#e9c85e", light: "#a98613" },
-    { id: "learn", color: "#69c27e", light: "#2f9a44" },
-    { id: "reinforce", color: "#e99355", light: "#d46a0c" },
-  ];
-  const BARS = "M5 20v-8M12 20V5M19 20v-5";
-  const icon = "grid size-10 place-items-center rounded-[10px] text-dim hover:text-ink";
-  import { pill } from "./pill";
   import { tip } from "./tip";
 
-  const open = $derived(TABS.find((t) => t.id === app.screen));
-  const tint = $derived(open ? (app.theme === "light" ? open.light : open.color) : "transparent");
+  const BARS = "M5 20v-8M12 20V5M19 20v-5";
+  const icon = "grid size-10 place-items-center rounded-[10px] text-faint hover:text-sub";
 </script>
 
-<!-- under 768 px the modes drop to a line of their own (their names do not fit beside the logo in every language), and on a narrow phone show only their icons; a short screen keeps one slim line -->
+<!-- under 768 px the modes drop to a line of their own (their names do not fit beside the logo in every language); a short screen keeps one slim line -->
 <header class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto] items-center gap-6 px-8 pt-7 pb-3 max-md:grid-cols-[auto_1fr] max-md:gap-3 max-md:px-4 max-md:py-3">
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typeTrain/; a click goes home (Basics) without a reload -->
   <a
@@ -40,27 +29,27 @@
   </a>
 
   <div class="flex items-center gap-4 justify-self-end max-md:contents">
-  <nav aria-label={T.footer.modes} class="relative flex items-center gap-1 max-md:order-last max-md:col-span-full">
-    <span
-      use:pill={`${app.screen} ${app.lang}`}
-      class="absolute origin-top-left rounded-xl transition-[background-color,box-shadow] max-md:rounded-[10px]"
-      style:background="color-mix(in srgb, {tint} 14%, transparent)"
-      style:box-shadow="inset 0 0 0 1px color-mix(in srgb, {tint} 34%, transparent)"
-    ></span>
-    {#each TABS as t (t.id)}
-      {@const on = app.screen === t.id}
+  <nav aria-label={T.footer.modes} class="flex items-center gap-1 max-md:order-last max-md:col-span-full">
+    {#each SCREENS as id, i (id)}
+      {@const on = app.screen === id}
       <button
         type="button"
-        class="relative flex h-11 items-center gap-2.5 rounded-xl px-4 text-base font-semibold whitespace-nowrap max-md:h-10 max-md:gap-2 max-md:rounded-[10px] max-md:px-3 max-md:text-[15px] max-md:flex-auto max-md:justify-center {on
+        class="flex h-11 items-center px-3 font-mono text-[15px] font-medium whitespace-nowrap lowercase max-md:h-10 max-md:flex-auto max-md:justify-center {on
           ? 'text-ink'
-          : 'text-dim hover:text-ink'}"
+          : 'text-faint hover:text-sub'}"
         aria-current={on ? "page" : undefined}
-        aria-keyshortcuts="Alt+{SCREENS.indexOf(t.id) + 1}"
-        aria-label={T.nav[t.id]}
-        use:tip={t.id === "welcome" ? undefined : T.what[t.id]}
-        onclick={() => app.go(t.id)}
+        aria-keyshortcuts="Alt+{i + 1}"
+        aria-label={T.nav[id]}
+        use:tip={id === "welcome" ? undefined : T.what[id]}
+        onclick={() => app.go(id)}
       >
-        <span aria-hidden="true">{T.nav[t.id]}</span>
+        <!-- the dot stands out of the word's box: the open mode moves no word -->
+        <span
+          aria-hidden="true"
+          class="relative {on
+            ? 'before:absolute before:top-1/2 before:-left-3 before:size-[5px] before:-translate-y-1/2 before:rounded-full before:bg-accent-text'
+            : ''}">{T.nav[id]}</span
+        >
       </button>
     {/each}
   </nav>

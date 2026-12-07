@@ -11,7 +11,6 @@
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
-  import { todayKey } from "../core/today";
   import { type RoundResult, reachedGoal } from "../modes/result";
   import Result from "../modes/Result.svelte";
   import Chip from "../modes/Chip.svelte";
@@ -106,9 +105,6 @@
   export async function load() {
     const id = ++generation;
     busy = true;
-    // a round under way is given up for the new one: its time stays in today's clock
-    if (round && !round.done) app.giveUp(app.roundSeconds, todayKey());
-    app.roundSeconds = 0;
     const l = source.length();
     round = new Round(draw, l.kind === "words" ? l.n : 0);
     try {
@@ -120,7 +116,6 @@
       endAt = -1;
       add(first);
       pos = typed = 0;
-      app.roundSeconds = 0;
       app.liveLetters = {};
       started = false;
       pause = "";
@@ -258,8 +253,6 @@
         clearTimeout(slow);
         saving = false;
       });
-      // saved, the round is in today's history: its running time stops counting, else it counts twice while its result shows
-      app.roundSeconds = 0;
       if (a.show === "strip") {
         shown = a.result;
         opened = false;
@@ -341,12 +334,9 @@
     press(ch, e.timeStamp || performance.now());
   }
 
-  /** showClock sets the round's clocks to the time at. */
+  /** showClock sets a time round's countdown to the time at. */
   function showClock(at: number) {
     if (round.startTime === null) return;
-    // today's clock in the footer moves with the round, a second at a time
-    const run = Math.floor((at - round.startTime) / 1000);
-    if (run !== app.roundSeconds) app.roundSeconds = run;
     if (length.kind === "time") left = Math.max(0, Math.ceil(length.n - (at - round.startTime) / 1000));
   }
 
@@ -530,7 +520,7 @@
     style:--focus={focus ? fingerColor(focus) : undefined}
   >
     <!-- the text slides up a line and the caret slides down one together, so a new line moves the text, not the caret -->
-    <div class="relative" class:glide={app.glide && !instant} style:translate="0 {-caret.scroll}px" data-text>
+    <div class="relative" class:glide={!instant} style:translate="0 {-caret.scroll}px" data-text>
       {#each chars as ch, i (i)}{#if extras[i]?.length}<span class="text-bad opacity-60">{extras[i]?.join("")}</span
           >{/if}<span
           bind:this={spans[i]}
@@ -541,7 +531,7 @@
         bind:this={caretEl}
         aria-hidden="true"
         class="caret absolute top-0 left-0 w-[3px] rounded-full bg-accent-text will-change-transform"
-        class:glide={app.glide && !instant}
+        class:glide={!instant}
         style:height="{caret.h}px"
         style:translate="{caret.x - 1.5}px {caret.y}px"
       ></span>
@@ -603,7 +593,7 @@
 </div>
 
 {#if kbMounted}<div bind:this={kbEl} class="{kbShown ? 'mt-3 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}">
-    <Board {next} {open} {waiting} hand={source.mode !== "reinforce"} />
+    <Board {next} {open} {waiting} />
   </div>{/if}
 
 <style>
