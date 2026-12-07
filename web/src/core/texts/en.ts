@@ -86,7 +86,6 @@ export const en = {
   standing: "{up} of {of} rounds to next level",
   toNext:
     "{left} more round at your goal speed opens the top {words} words | {left} more rounds at your goal speed open the top {words} words",
-  "result.next": "New round",
   "result.details": "details",
   "result.accuracy": "accuracy",
   "result.speed": "speed",

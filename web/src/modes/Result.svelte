@@ -4,8 +4,8 @@
   // the round before; beside it, as words, what the round reached (the mark,
   // the goal, a best) and changed. Under them the round as a line, a point a
   // word, with a scale, the mistakes and the slowest words marked and named; a
-  // point pointed at shows its word. Then the round's other numbers in one row,
-  // and the way on. The next round's first letter also takes the result away.
+  // point pointed at shows its word. Then the round's other numbers in one row;
+  // the footer names the way on (tab). The next round's first letter also takes the result away.
   import type { WordSpeed } from "../core/round";
   import { T } from "../core/texts.svelte";
   import { tip as about } from "../ui/tip";
@@ -157,7 +157,6 @@
     {/if}
   </div>
 
-  <span class="flex h-8 items-center justify-center gap-1.5 text-sm font-medium text-sub" data-next><kbd class="kbd">tab</kbd>{T.result.next}</span>
 </section>
 
 <style>

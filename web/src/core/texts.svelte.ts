@@ -147,7 +147,6 @@ function build(lang: Lang) {
       stay: s("finish.stay"),
     },
     result: {
-      next: s("result.next"),
       details: s("result.details"),
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),

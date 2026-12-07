@@ -340,6 +340,7 @@ test("Reinforce: Enter opens the round's result in the round's place, and the ne
   // a screen of its own: the round is not seen under it, and keeps its place for the next round
   await expect(result.getByText("goal reached")).toBeVisible(); // said in words beside the number
   await expect(result.locator("svg path")).toHaveCount(2); // the round as a line, and the field under it
+  await expect(page.locator("kbd").filter({ hasText: /^tab$/ })).toHaveCount(1); // the footer names the way on, once
   await expect(text).toBeHidden();
   expect(await text.boundingBox()).toEqual(place);
   await page.keyboard.press((await untyped(page))[0] ?? "a");
