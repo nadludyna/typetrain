@@ -34,6 +34,7 @@ export interface Typed {
   wordDone: boolean; // a word was finished
   portionDone: number; // the portion whose last word was finished, -1 for none
   roundDone: boolean; // the round's last word was finished
+  taken: boolean; // the key counted; a space at a word's start does not
 }
 
 const MAX_EXTRA = 10;
@@ -114,10 +115,11 @@ export class Round {
 
   /** type is one press of ch, a letter of the alphabet or a space, at now (ms). */
   type(ch: string, now: number): Typed {
-    const out: Typed = { wordDone: false, portionDone: -1, roundDone: false };
+    const out: Typed = { wordDone: false, portionDone: -1, roundDone: false, taken: false };
     const expected = this.expected;
     if (expected === undefined) return out;
     if (ch === " " && expected !== " " && this.pos === this.wordStart(this.pos)) return out;
+    out.taken = true;
     if (this.pausedAt !== null) this.resume(now);
     if (this.startTime === null) this.startTime = now;
     this.presses++;
