@@ -23,11 +23,11 @@ Median of 20 typists of each kind; stuck: did not open every letter in 1000 roun
 
 | typist | words | half the letters | all 26 | stuck |
 |---|---|--:|--:|--:|
-| beginner | the app | 69 | 111 | 0 |
+| beginner | the app | 72 | 110 | 0 |
 | beginner | random words | 261 | 754 | 0 |
-| middle | the app | 38 | 65 | 0 |
+| middle | the app | 32 | 58 | 0 |
 | middle | random words | 126 | 432 | 0 |
-| fast, steady | the app | 30 | 50 | 0 |
+| fast, steady | the app | 32 | 55 | 0 |
 | fast, steady | random words | 105 | 338 | 0 |
 
 <!-- /sim -->
@@ -42,7 +42,7 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | rounds | seen | hidden | the other letters |
 |---|--:|--:|--:|--:|
-| the app | 110 | 2.1 % | 6.8 % | 2.1 % |
+| the app | 112 | 2.1 % | 6.7 % | 2.1 % |
 | random words | 791 | 1.6 % | 2.4 % | 1.8 % |
 
 <!-- /sim -->
@@ -61,11 +61,11 @@ Every letter is open from the first round and the store is empty, as for a typis
 
 | typist | words | first goal | stuck | goal then, wpm | word level then | own wpm then |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 31 | 0 | 60 | 10 (25000 words) | 60 |
+| beginner | the app | 33 | 0 | 60 | 10 (25000 words) | 60 |
 | beginner | random words | 231 | 3 | 60 | 10 (25000 words) | 59 |
-| middle | the app | 20 | 0 | 60 | 9 (15000 words) | 60 |
+| middle | the app | 22 | 0 | 60 | 9 (15000 words) | 60 |
 | middle | random words | 129 | 0 | 60 | 10 (25000 words) | 59 |
-| fast, steady | the app | 25 | 0 | 60 | 10 (25000 words) | 64 |
+| fast, steady | the app | 24 | 0 | 60 | 10 (25000 words) | 64 |
 | fast, steady | random words | 140 | 0 | 60 | 10 (25000 words) | 64 |
 
 <!-- /sim -->
@@ -82,7 +82,7 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 251 ms | 319 ms | 241 ms |
+| the app | 253 ms | 316 ms | 241 ms |
 | random words | 319 ms | 332 ms | 292 ms |
 
 <!-- /sim -->
@@ -105,10 +105,10 @@ Each part is switched off with the app's own setting, everything else unchanged:
 
 | words | Learn: all letters | Reinforce: first goal | finger named | finger mistakes | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 116 | 34 | 7 of 20 | 10.4 % | 169 ms |
-| without the letters | 120 | 80 | 8 of 20 | 11.6 % | 120 ms |
-| without the pairs | 118 | 35 | 5 of 20 | 10.9 % | 216 ms |
-| without the finger | 115 | 33 | 7 of 20 | 10.4 % | 166 ms |
+| the app | 114 | 35 | 8 of 20 | 10.3 % | 159 ms |
+| without the letters | 116 | 83 | 6 of 20 | 11.7 % | 114 ms |
+| without the pairs | 116 | 34 | 9 of 20 | 10.5 % | 214 ms |
+| without the finger | 118 | 34 | 8 of 20 | 10.5 % | 157 ms |
 | random words | 813 | 244 | 10 of 20 | 13.2 % | 188 ms |
 
 <!-- /sim -->

@@ -172,14 +172,15 @@ for (const size of SIZES) {
   });
 }
 
-// The words of a round come by chance, short or long: the text window shows both its lines either way (it
-// showed a fixed count of words, and short ones left the second line empty), and every word shown is whole.
+// The words of a round come by chance, short or long: the text window shows its three lines either way, and every
+// word shown is whole. Short is three letters, the shortest Learn's first letters make on average: a round of
+// two-letter words is two lines in all, and has no words for a third.
 const WORDS = {
-  short: ["a", "is", "to", "on", "we", "at"],
+  short: ["sea", "sad", "lad", "see", "fed", "add"],
   long: ["understanding", "international", "circumstances", "responsibility"],
 };
 for (const [kind, words] of Object.entries(WORDS)) {
-  test(`both lines of the text have words when the words are ${kind}`, async ({ page }) => {
+  test(`every line of the text has words when the words are ${kind}`, async ({ page }) => {
     await page.setViewportSize(LAPTOP);
     await page.addInitScript(
       (kept) => {

@@ -372,7 +372,8 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
 }) => {
   await toLearn(page);
   const letters = page.locator("[data-mode-line]");
-  const ring = page.getByRole("region", { name: "Text to type" }).getByRole("img", { name: /% accuracy$/ });
+  // the rail's note names the letter the rounds lean on first
+  const note = page.locator("[data-rail-note]");
   const round = (focus: string) =>
     page.waitForResponse((r) => {
       const body = r.url().endsWith("/api/learn/portion") ? r.request().postDataJSON() : null;
@@ -382,7 +383,7 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
   await letters.getByRole("button", { name: "a", exact: true }).click();
   expect((await (await picked).json()).portions[0].focus).toBe("a");
   await expect(letters.getByRole("button", { name: "a", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(ring).toContainText("a");
+  await expect(note).toContainText(/^a \d+%/);
   // the pick is kept: the next visit leans on the same letter
   const again = round("a");
   await page.reload();
@@ -396,15 +397,16 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
   await expect(letters.getByRole("button", { name: "q", exact: true })).toHaveCount(0);
 });
 
-test("Learn's line reads as a sentence, and the settings pick where a letter opens", async ({ page }) => {
+test("Learn's rail note reads as a sentence, and the settings pick where a letter opens", async ({ page }) => {
   await toLearn(page);
-  const text = page.getByRole("region", { name: "Text to type" });
-  // the letter in focus stays there until it is at the mark picked in the settings (90 by default): one number, the same in both places
-  await expect(text.getByText("of 90% minimum")).toBeVisible();
+  const note = page.locator("[data-rail-note]");
+  // the letter in focus, its accuracy, the mark picked in the settings (90 by default) and the letter it opens
+  await expect(note).toContainText(/^[a-z] \d+% → 90% opens k/);
+  await expect(note).toContainText("6 / 26");
   await inSettings(page, () =>
     page.getByRole("group", { name: "New letter unlocks at" }).getByRole("button", { name: "95%" }).click(),
   );
-  await expect(text.getByText("of 95% minimum")).toBeVisible();
+  await expect(note).toContainText("→ 95%");
 });
 
 /** otherLayout sends keys as a Russian layout does: the letters on the keys asked for are Cyrillic. */
@@ -493,14 +495,16 @@ test("the text stands in one place with the keyboard, and in the middle of its r
       const [box, room] = [el.getBoundingClientRect(), holder?.getBoundingClientRect()];
       const line = el.querySelector("[data-mode-line]")?.getBoundingClientRect();
       const text = el.querySelector("[data-text]")?.getBoundingClientRect();
+      // the frame is drawn at the window's scale: the gap is read at the frame's own
+      const zoom = Number(getComputedStyle(document.querySelector("[data-frame]") ?? el).zoom) || 1;
       return {
         off: Math.round((box.top + box.bottom) / 2 - ((room?.top ?? 0) + (room?.bottom ?? 0)) / 2),
-        gap: Math.round((text?.top ?? 0) - (line?.bottom ?? 0)),
+        gap: Math.round(((text?.top ?? 0) - (line?.bottom ?? 0)) / zoom),
       };
     });
   const centred = await block();
   expect(Math.abs(centred.off), "how far the block's middle is from the room's middle").toBeLessThanOrEqual(2);
-  expect(centred.gap, "the mode's line stands on the text").toBeLessThanOrEqual(32);
+  expect(centred.gap, "the rail's note stands 44 px over the text").toBeLessThanOrEqual(48);
   // with its keyboard shown, Reinforce's text stands where Learn's does
   await page.keyboard.press("Alt+k");
   await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
@@ -685,7 +689,7 @@ test("while you type the footer steps back", async ({ page }) => {
   await expect.poll(() => seen("New round")).toBe(0);
 });
 
-test("the text shows two lines and the caret one line tall", async ({ page }) => {
+test("the text shows three lines and the caret one line tall", async ({ page }) => {
   await toLearn(page);
   const { lines, caret, line } = await page.evaluate(() => {
     const text = document.querySelector("[data-text]")?.parentElement as HTMLElement;
@@ -694,7 +698,7 @@ test("the text shows two lines and the caret one line tall", async ({ page }) =>
     const caretEl = document.querySelector("[data-text] > span[aria-hidden]") as HTMLElement;
     return { lines: text.clientHeight / lineH, caret: caretEl.offsetHeight, line: lineH };
   });
-  expect(Math.round(lines)).toBe(2);
+  expect(Math.round(lines)).toBe(3);
   expect(caret).toBeLessThanOrEqual(line);
 });
 
@@ -770,7 +774,8 @@ test("Reinforce: a word level is picked, and a difficulty ends the round at its 
   const pickDifficulty = (name: string) => difficulty.getByRole("button", { name, exact: true }).click();
   const result = page.getByRole("region", { name: "Result" });
 
-  await spinTo(page, "Words", "500");
+  // a word level is a station of the rail
+  await page.locator("[data-mode-line]").getByRole("button", { name: "500", exact: true }).click();
   // the difficulty is a choice of the settings, and names its rule on itself
   await inSettings(page, async () => {
     await expect(difficulty.getByRole("button", { pressed: true })).toHaveText("Normal");

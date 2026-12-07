@@ -52,6 +52,16 @@ export function learnTarget(
   return { letter, line: s.mastery, next: s.letters[s.unlocked], holding };
 }
 
+/** liveLevel is a letter's accuracy while a round is typed: the round's own presses of it weigh in more the more it is
+ * pressed; the saved level replaces it when the round is in. Whole percents, so what shows it is drawn again only when
+ * the number changes. */
+export function liveLevel(letter: Letter): number {
+  const [right = 0, all = 0] = app.liveLetters[letter.char] ?? [];
+  if (!all) return Math.round(letter.level);
+  const w = all / (all + 20);
+  return Math.round(letter.level * (1 - w) + (right / all) * 100 * w);
+}
+
 export function learnSource(): Source {
   const stream = new LetterStream("learn", "", 0, app.learnPick);
   return {

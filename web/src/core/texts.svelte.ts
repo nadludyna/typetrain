@@ -117,7 +117,6 @@ function build(lang: Lang) {
       text: s("name.text"),
       line: s("name.line"),
       result: s("name.result"),
-      progress: (p: number) => s("name.progress", { p }),
       gauge: (letter: string, p: number, mark: number) => s("name.gauge", { L: up(letter), p, mark }),
       space: s("name.space"),
     },
@@ -137,6 +136,7 @@ function build(lang: Lang) {
       pick: s("letter.pick"),
       unpick: s("letter.unpick"),
       toUnlock: (p: number) => s("letter.toUnlock", { p }),
+      opens: s("letter.opens"),
     },
     checkin: {
       title: s("checkin.title"),

@@ -173,7 +173,7 @@ func Default() Config {
 			MaxRepeats:     2,
 
 			PortionWords:  6,
-			AheadPortions: 2,
+			AheadPortions: 3,
 			RecentWords:   24,
 			RetryWords:    2,
 			RoundPortions: 5,
