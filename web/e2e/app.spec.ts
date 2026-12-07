@@ -479,17 +479,26 @@ test("on the light page an open key wears its finger's colour, not a dark shade 
   }
 });
 
-test("the modes' tips name the keys that open them, and the settings the key that hides the keyboard", async ({ page }) => {
+test("the modes' tips name the keys that open them, and the settings the key that hides the keyboard", async ({
+  page,
+}) => {
   await toLearn(page);
   const nav = page.getByRole("navigation", { name: "Modes" });
   const tipped = page.locator("#tip");
-  for (const [mode, n] of [["Basics", 1], ["Learn", 2], ["Reinforce", 3]] as const) {
+  for (const [mode, n] of [
+    ["Basics", 1],
+    ["Learn", 2],
+    ["Reinforce", 3],
+  ] as const) {
     await nav.getByRole("button", { name: mode, exact: true }).hover();
     await expect(tipped.locator("kbd")).toHaveText(["alt", String(n)]);
     await page.mouse.move(1, 1);
   }
   await page.keyboard.press("Escape");
-  const keyboard = page.getByRole("dialog", { name: "Settings" }).locator("span", { hasText: /^Keyboard/ }).first();
+  const keyboard = page
+    .getByRole("dialog", { name: "Settings" })
+    .locator("span", { hasText: /^Keyboard/ })
+    .first();
   await expect(keyboard.locator("kbd")).toHaveText(["alt", "k"]);
 });
 
