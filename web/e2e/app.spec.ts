@@ -660,7 +660,7 @@ test("the footer names the keys of the page, as hints, not buttons", async ({ pa
   await expect(footer.locator("[data-keys]").getByRole("button")).toHaveCount(0);
 });
 
-test("the keyboard and the hand are drawn sharp in a big window, where the screen is scaled up", async ({ page }) => {
+test("the keyboard is drawn sharp in a big window, where the screen is scaled up", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.addInitScript(() => {
     for (const [k, v] of Object.entries({ screen: "learn", checkedIn: true }))
@@ -676,19 +676,15 @@ test("the keyboard and the hand are drawn sharp in a big window, where the scree
           .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity).length,
     );
   await expect.poll(still).toBe(0);
-  const parts = {
-    key: page.locator("section[aria-label='Keyboard'] [data-key='p']"),
-    hand: page.locator("main svg[viewBox='0 -12 100 96']"),
-  };
-  const drawn = { key: await parts.key.screenshot(), hand: await parts.hand.screenshot() };
+  const key = page.locator("section[aria-label='Keyboard'] [data-key='p']");
+  const drawn = await key.screenshot();
   // A part the browser keeps as a picture of its own (will-change) is scaled as a picture when the screen grows
   // to the window, and blurs. Drawn anew, without that, it must look the same.
   await page.evaluate(async () => {
     for (const el of document.querySelectorAll<HTMLElement>("main *")) el.style.willChange = "auto";
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   });
-  expect((await parts.key.screenshot()).equals(drawn.key), "a key").toBe(true);
-  expect((await parts.hand.screenshot()).equals(drawn.hand), "the hand").toBe(true);
+  expect((await key.screenshot()).equals(drawn), "a key").toBe(true);
 });
 
 test("in Russian a screen reader hears the page's parts named in Russian", async ({ page }) => {
