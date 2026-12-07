@@ -4,6 +4,8 @@
 import { get } from "../core/api";
 import type { ReinforceResult, ReinforceStats } from "../core/api-types";
 import { app, keep } from "../core/state.svelte";
+import { T } from "../core/texts.svelte";
+import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
 import { type Change, measures, missed } from "./result";
 import { lengthOf, type Source } from "./source";
@@ -54,7 +56,8 @@ export function reinforceSource(): Source {
       const goal = app.reinforce?.goal ?? 0;
       const struck = limit() > 0 && r.mistakes >= limit();
       const res = await stream.send<ReinforceResult>(r, length(), { difficulty, struck });
-      await refreshReinforce();
+      // the round is saved: stats that do not come say so, not that the round is lost
+      await refreshReinforce().catch(() => toast(T.server));
       const s = app.reinforce;
       const changes: Change[] = [];
       if (struck) changes.push({ kind: "struck" });

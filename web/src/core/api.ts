@@ -13,11 +13,15 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
-  /** A try again may work: no answer, or the server failed (5xx); never a 4xx. */
+  /** A try again may work: no answer, the server busy (408, 429) or failed (5xx); never another 4xx. */
   get retryable() {
-    return this.status === 0 || this.status >= 500;
+    return this.status === 0 || this.status === 408 || this.status === 429 || this.status >= 500;
   }
 }
+
+/** ANSWER_MS is how long a request waits for its whole answer: past it, it is no connection, and a round's save
+ * goes on to its next try instead of saying "saving" for ever. */
+export const ANSWER_MS = 15_000;
 
 // the server's mark on an answer for which it began a new guest (internal/trainer/http.go)
 const NEW_GUEST = "X-New-Guest";
@@ -35,14 +39,23 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
   if (__PAGES__) {
     ({ status, body: answer } = await pagesCall(method, path, text));
   } else {
+    const gone = new AbortController();
+    const wait = setTimeout(() => gone.abort(), ANSWER_MS);
     let res: Response;
     try {
-      res = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: text || undefined });
+      res = await fetch(path, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: text || undefined,
+        signal: gone.signal,
+      });
+      answer = await res.text();
     } catch {
       throw new ApiError(0, "no connection");
+    } finally {
+      clearTimeout(wait);
     }
     status = res.status;
-    answer = await res.text();
     // after this answer is handled: what it starts asks the server again
     if (res.headers.get(NEW_GUEST)) setTimeout(newGuest);
   }
@@ -53,7 +66,12 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
     } catch {}
     throw new ApiError(status, message);
   }
-  return JSON.parse(answer) as T;
+  try {
+    return JSON.parse(answer) as T;
+  } catch {
+    // a 200 that is no JSON is not the server's (a proxy's or a portal's page): as if it had not answered
+    throw new ApiError(0, "no answer from the server");
+  }
 }
 
 export const get = <T>(path: string) => call<T>("GET", path);
@@ -93,14 +111,26 @@ export async function save<T>(path: string, body: unknown): Promise<T> {
 /**
  * sendUnsaved sends the rounds that did not get through, oldest first, and
  * says how many got through now. One the server turns down (4xx) is dropped;
- * one it still does not take waits for the next time.
+ * once one cannot go now (no answer, the server busy), the rest wait with it
+ * for the next time, untried. Asked again while it runs, it is the same run.
  */
-export async function sendUnsaved(): Promise<number> {
+export function sendUnsaved(): Promise<number> {
+  sending ??= sendAll().finally(() => (sending = null));
+  return sending;
+}
+
+let sending: Promise<number> | null = null;
+
+async function sendAll(): Promise<number> {
   const waiting = kept<Unsaved[]>(UNSAVED, []);
   if (!waiting.length) return 0;
   const left: Unsaved[] = [];
   let sent = 0;
   for (const u of waiting) {
+    if (left.length) {
+      left.push(u);
+      continue;
+    }
     try {
       await post(u.path, u.body);
       sent++;
