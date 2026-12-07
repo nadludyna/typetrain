@@ -553,6 +553,7 @@ test("on the light page an open key wears its finger's colour, not a dark shade 
       key: el.getAttribute("data-key"),
       ink: rgb(getComputedStyle(el).color),
       face: rgb(getComputedStyle(el).backgroundColor),
+      now: el.classList.contains("now"),
     }));
   });
   const lin = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
@@ -573,6 +574,10 @@ test("on the light page an open key wears its finger's colour, not a dark shade 
     // a dark shade had about 0.07; the teal at the lightness that reads has no more than 0.09 on a screen
     expect.soft(chroma(k.ink), `${k.key}'s colour`).toBeGreaterThan(0.085);
     expect.soft((lum(k.face) + 0.05) / (lum(k.ink) + 0.05), `${k.key} on its key`).toBeGreaterThanOrEqual(4.5);
+    // any open key may be the next one, whose face takes 22 % of its colour (Keyboard.svelte's .now): it must read there too,
+    // not only when the round happens to start with it
+    const next = k.now ? k.face : k.face.map((c, i) => c * 0.78 + (k.ink[i] ?? 0) * 0.22);
+    expect.soft((lum(next) + 0.05) / (lum(k.ink) + 0.05), `${k.key} as the next key`).toBeGreaterThanOrEqual(4.5);
   }
 });
 
