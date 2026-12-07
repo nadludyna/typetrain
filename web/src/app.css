@@ -177,14 +177,9 @@
   font-weight: 500;
 }
 
-/* text in a finger's colour (--finger): as it is on the dark page; on paper the same hue at the lightness the
-   lit keys' letters have, so it reads there and stays the colour, not the colour mixed with black. Large text
-   needs less contrast (3:1), so a big letter sets --finger-l lighter and keeps more of its colour */
+/* text in a finger's colour (--finger): the shade for the page it is on, from core/keys.ts */
 @utility finger-text {
   color: var(--finger);
-  :root[data-theme="light"] & {
-    color: oklch(from var(--finger) var(--finger-l, 0.48) c h);
-  }
 }
 
 /* The page coming in: after the intro, and on every later visit. */
