@@ -1,7 +1,7 @@
 <script lang="ts">
   // Reinforce's rail over the text: the word levels, yours the station, the run as far as your rounds at the goal
-  // have taken you toward the next level. A level is a button: a click picks it. The note is a dot a round the next
-  // level asks for at the goal, filled for each done; its tip says it in words. On the right the speed goal, a
+  // have taken you toward the next level, through a dot on the line for each round it asks for at the goal. A level
+  // is a button: a click picks it; the next one's tip says what opens it. On the right the speed goal, a
   // picker, marked when the round on the page reached it. In the stats the right says how much of the level is
   // yours already: its words typed fast and right.
   import { post } from "../core/api";
@@ -22,8 +22,13 @@
   const nextWords = $derived(s?.wordLevels[app.level]);
   const up = $derived(standing?.passesUp ?? s?.standing.passesUp ?? 0);
   const passes = $derived(standing?.passes ?? 0);
+  const toNext = $derived(nextWords ? T.toNext(Math.max(0, up - passes), T.words(nextWords)) : undefined);
   const stations = $derived(
-    (s?.wordLevels ?? []).map((n, i) => ({ label: T.words(n), pick: i + 1 === app.level ? undefined : () => setLevel(i + 1) })),
+    (s?.wordLevels ?? []).map((n, i) => ({
+      label: T.words(n),
+      pick: i + 1 === app.level ? undefined : () => setLevel(i + 1),
+      tip: i === app.level ? toNext : undefined, // the next level says what opens it
+    })),
   );
 
   // the speed goal, picked by hand: the server keeps the step, and the stats follow
@@ -40,14 +45,11 @@
     here={app.level - 1}
     run={standing ? standing.passes / standing.passesUp : 0}
     label={T.level.label}
-    noteTip={nextWords ? T.toNext(Math.max(0, up - passes), T.words(nextWords)) : undefined}
+    noteTip={toNext}
+    rounds={nextWords ? up : 0}
     {quiet}
   >
-    {#snippet note()}
-      {#if nextWords}<span class="inline-flex h-5 items-center gap-1.5 align-middle"
-          >{#each { length: up } as _, i (i)}<i data-dot class="size-2 rounded-full {i < passes ? 'filled bg-accent' : 'ring-[1.5px] ring-faint ring-inset'}"></i>{/each}</span
-        >{:else}{T.stats.topLevel}{/if}
-    {/snippet}
+    {#snippet note()}{#if !nextWords}{T.stats.topLevel}{/if}{/snippet}
     {#snippet aside()}
       {#if stats}
         {@const words = s.wordLevels[app.level - 1] ?? 0}

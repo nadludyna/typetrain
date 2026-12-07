@@ -32,6 +32,7 @@
     note,
     aside,
     noteTip,
+    rounds = 0,
     quiet = false,
   }: {
     stations: Station[];
@@ -43,6 +44,9 @@
     aside?: Snippet;
     /** noteTip: the note said whole, as a tip over it and to a screen reader, where the note is only signs */
     noteTip?: string;
+    /** rounds: the steps from your station to the next (Reinforce's rounds at the goal): a dot on the line for each
+     * but the last, which is the station itself; the run fills them as it reaches them */
+    rounds?: number;
     /** quiet: the note steps back while you type, as the page's edges do */
     quiet?: boolean;
   } = $props();
@@ -61,6 +65,17 @@
     <div class="absolute inset-x-0 top-[31px] h-0.5 rounded-full bg-ghost max-md:top-[25px]"></div>
     <!-- scaled, not widened: the run moves on the compositor -->
     <div class="run absolute inset-x-0 top-[31px] h-0.5 origin-left rounded-full bg-accent max-md:top-[25px]" style:scale="{reach} 1"></div>
+    {#if rounds > 1 && here >= 0 && here + 1 < stations.length}
+      {#each { length: rounds - 1 } as _, k (k)}
+        {@const part = (k + 1) / rounds}
+        <i
+          data-dot
+          aria-hidden="true"
+          class="absolute top-[32px] size-1.5 -translate-1/2 rounded-full max-md:top-[26px] {run >= part ? 'filled bg-accent' : 'bg-faint'}"
+          style:left="{(at(here) + (at(here + 1) - at(here)) * part) * 100}%"
+        ></i>
+      {/each}
+    {/if}
     {#each stations as s, i (s.label)}
       {@const kind = i < here ? "done" : i === here ? "here" : i === here + 1 ? "next" : "ahead"}
       {#if s.pick}
