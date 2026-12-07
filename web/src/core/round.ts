@@ -204,6 +204,13 @@ export class Round {
     return this.pausedAt !== null;
   }
 
+  /** elapsed is the round's time at now (ms), the time away left out: a paused round's clock stands where it
+   * stopped until the next key, which takes the pause out before it counts */
+  elapsed(now: number) {
+    if (this.startTime === null) return 0;
+    return Math.min(now, this.pausedAt ?? now) - this.startTime;
+  }
+
   private resume(now: number) {
     const away = now - (this.pausedAt ?? now);
     if (this.startTime !== null) this.startTime += away;
