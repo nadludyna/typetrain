@@ -7,7 +7,7 @@ import { app, keep } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
-import { type Change, measures, missed } from "./result";
+import { type Change, measures } from "./result";
 import { lengthOf, type Source } from "./source";
 
 const SPRINT = 15; // a sprint's seconds until the server says which it offers
@@ -74,8 +74,6 @@ export function reinforceSource(): Source {
           tired: s?.tired ?? false,
           words: r.wordSpeeds(),
           pairs: res.pairs,
-          missed: missed(r.typedSamples()),
-          screen: true,
         },
         next: null,
       };

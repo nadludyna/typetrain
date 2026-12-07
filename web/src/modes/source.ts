@@ -28,10 +28,10 @@ export interface Card {
 
 /**
  * What the end of a round leads to: a card, or the result where the text
- * stands, which the next round's first letter takes away; then the card that
- * follows it, if any.
+ * stands, which the next round's first letter takes away, then the card that
+ * follows it, if any; or nothing, straight on to the next round.
  */
-type After = Card | { show: "strip"; result: RoundResult; next: Card | null };
+type After = Card | { show: "strip"; result: RoundResult; next: Card | null } | null;
 
 export interface Source {
   mode: Mode;

@@ -1,11 +1,8 @@
 // What a round did, as its result shows it: the mode's own measure first,
 // then what the round changed, on the screen that takes the round's place (Result.svelte).
 
-import type { Move, Round, Sample } from "../core/api-types";
+import type { Move, Round } from "../core/api-types";
 import type { WordSpeed } from "../core/round";
-
-/** How many mistyped letters a result names. */
-const MISSED = 3;
 
 /** How many rounds before this one a result compares it with. */
 const PAST_ROUNDS = 10;
@@ -34,18 +31,6 @@ export interface RoundResult {
   tired: boolean;
   words: WordSpeed[]; // the round's words, in the order typed
   pairs: Move[]; // the weak letter pairs the round typed: what each cost before, and in the round
-  missed: string[]; // the letters typed with a mistake, the worst first
-  screen: boolean; // whether the result opens as a screen of its own (Reinforce), or is its line only (Learn)
-}
-
-/** missed is the letters a round's samples were mistyped at, the most mistyped first, at most a few. */
-export function missed(samples: Sample[]): string[] {
-  const errors = new Map<string, number>();
-  for (const s of samples) if (s.errors > 0) errors.set(s.char, (errors.get(s.char) ?? 0) + s.errors);
-  return [...errors]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, MISSED)
-    .map(([char]) => char);
 }
 
 /** previous is the rounds before this one, oldest first, from a history that holds this round first. */

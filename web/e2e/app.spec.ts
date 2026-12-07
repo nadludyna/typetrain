@@ -284,28 +284,23 @@ test("a round's result fits a phone's width, in Russian", async ({ page }) => {
   expect(out, "nothing of the result sticks out of it").toEqual([]);
 });
 
-test("a Learn round is typed and saved, and its result is a line under the next round, with the letters mistyped", async ({
+test("a Learn round is typed and saved, and the next one stands at once with nothing under it to read", async ({
   page,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await toLearn(page);
   await expect(page.getByLabel("Keyboard")).toBeVisible();
   await typeRound(page, 3);
-  // the next round stands at once, with the keyboard; the round typed is one line under it
-  const last = page.locator("[data-last-round]");
-  await expect(last).toBeVisible();
-  await expect(last.getByText(/^\d+%$/)).toBeVisible();
-  await expect(last.locator("[data-missed] b")).toHaveText(/^\S( \S)*$/);
-  await expect(page.getByLabel("Keyboard")).toBeVisible();
+  // the next round stands at once, with the keyboard: how the round went is in the rail's rings, said as it was typed
   await expect.poll(() => counter(page)).toBe("0 / 30");
   const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
   expect(stats.history.count).toBe(1);
-  // Learn has no more to say of a round: Enter opens nothing
+  await expect(page.getByLabel("Keyboard")).toBeVisible();
+  await expect(page.locator("[data-last-round]")).toHaveCount(0);
+  // Enter opens nothing, and the next round's first letter is its first letter
   await page.keyboard.press("Enter");
   await expect(page.getByRole("region", { name: "Result" })).toHaveCount(0);
-  // the next round's first letter puts the line away
   await page.keyboard.press((await untyped(page))[0] ?? "a");
-  await expect(last).toHaveCount(0);
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
 });
 
