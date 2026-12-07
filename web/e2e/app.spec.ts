@@ -422,6 +422,21 @@ test("Settings dims the page and closes with a tap outside it, as a phone needs"
   await expect(dialog).toBeHidden();
 });
 
+test("Reinforce's rail note is a dot a round toward the next level, its sentence in a tip", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reinforce" }).click();
+  const note = page.locator("[data-rail-note]");
+  const said = note.locator(".sr-only");
+  await expect(said).toHaveText(/^(\d+) more rounds? at your goal speed opens? the top 500 words$/);
+  const left = Number(/^\d+/.exec((await said.textContent()) ?? "")?.[0]);
+  // a dot a round the level asks for, none filled yet: no words stand where the dots do
+  await expect(note.locator("[data-dot]")).toHaveCount(left);
+  await expect(note.locator("[data-dot].filled")).toHaveCount(0);
+  await expect(note.locator("[aria-hidden=true]")).toHaveText("");
+  await note.locator("[aria-hidden=true]").hover();
+  await expect(page.locator("#tip")).toHaveText(/at your goal speed/);
+});
+
 test("Learn: a click on an open letter makes the rounds lean on it, and a click on it again gives the choice back", async ({
   page,
 }) => {

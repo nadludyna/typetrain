@@ -1,8 +1,9 @@
 <script lang="ts">
   // Reinforce's rail over the text: the word levels, yours the station, the run as far as your rounds at the goal
-  // have taken you toward the next level. A level is a button: a click picks it. The note says what opens the next
-  // level; on the right the speed goal, a picker, marked when the round on the page reached it. In the stats the right
-  // says how much of the level is yours already: its words typed fast and right.
+  // have taken you toward the next level. A level is a button: a click picks it. The note is a dot a round the next
+  // level asks for at the goal, filled for each done; its tip says it in words. On the right the speed goal, a
+  // picker, marked when the round on the page reached it. In the stats the right says how much of the level is
+  // yours already: its words typed fast and right.
   import { post } from "../core/api";
   import type { Step } from "../core/api-types";
   import { app } from "../core/state.svelte";
@@ -19,6 +20,8 @@
   // the standing counts the last run of rounds at one level: toward the next level only while that is the one picked
   const standing = $derived(s && s.standing.level === app.level ? s.standing : null);
   const nextWords = $derived(s?.wordLevels[app.level]);
+  const up = $derived(standing?.passesUp ?? s?.standing.passesUp ?? 0);
+  const passes = $derived(standing?.passes ?? 0);
   const stations = $derived(
     (s?.wordLevels ?? []).map((n, i) => ({ label: T.words(n), pick: i + 1 === app.level ? undefined : () => setLevel(i + 1) })),
   );
@@ -32,9 +35,18 @@
 </script>
 
 {#if s}
-  <Rail {stations} here={app.level - 1} run={standing ? standing.passes / standing.passesUp : 0} label={T.level.label} {quiet}>
+  <Rail
+    {stations}
+    here={app.level - 1}
+    run={standing ? standing.passes / standing.passesUp : 0}
+    label={T.level.label}
+    noteTip={nextWords ? T.toNext(Math.max(0, up - passes), T.words(nextWords)) : undefined}
+    {quiet}
+  >
     {#snippet note()}
-      {nextWords ? T.toNext(Math.max(0, (standing?.passesUp ?? s.standing.passesUp) - (standing?.passes ?? 0)), T.words(nextWords)) : T.stats.topLevel}
+      {#if nextWords}<span class="inline-flex h-5 items-center gap-1.5 align-middle"
+          >{#each { length: up } as _, i (i)}<i data-dot class="size-2 rounded-full {i < passes ? 'filled bg-accent' : 'ring-[1.5px] ring-faint ring-inset'}"></i>{/each}</span
+        >{:else}{T.stats.topLevel}{/if}
     {/snippet}
     {#snippet aside()}
       {#if stats}
