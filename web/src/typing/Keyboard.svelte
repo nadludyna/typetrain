@@ -125,7 +125,7 @@
     color: var(--c);
   }
   /* on paper a finger's colour is too pale for a legend: the same hue and as much colour, at one lightness that
-     reads on the key. Mixed with black instead, the colour went with the light and every key read near black */
+     reads on the key: mixed with black, the colour would go with the light and every key read near black */
   :global([data-theme="light"]) .lit {
     color: oklch(from var(--c) 0.48 c h);
   }
