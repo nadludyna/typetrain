@@ -47,6 +47,7 @@
   --paper: #0e0e10;
   --surface: #232327;
   --key-edge: #131316; /* a key's lower edge: it stands on the page */
+  --key-line: transparent; /* a key's outline: none on the dark page, where the key is lighter than it */
   --key-off: #6e6e77; /* the legend of a key not open yet: closed, and still read */
   --ink: #ececec;
   --sub: #a2a2aa;
@@ -71,15 +72,16 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --paper: #f6f5f1;
-  --surface: #e1dfd8;
-  --key-edge: #c9c7bf;
-  --key-off: #7a7a80;
-  --ink: #1b1b1b;
-  --sub: #55555c;
-  --faint: #5e5e65;
-  --ghost: #c9c7bf;
-  --muted: #6a6a70;
+  --paper: #eeeeec;
+  --surface: #ffffff;
+  --key-edge: #c8c8cd;
+  --key-line: #d9d9de; /* a white key's outline on the light page */
+  --key-off: #8c8c94;
+  --ink: #18181b;
+  --sub: #52525a;
+  --faint: #6b6b73;
+  --ghost: #d0d0d5;
+  --muted: #7c7c84;
   --accent-text: #6b4e00;
   --accent-edge: #c99c06;
   --day: #c99c06;

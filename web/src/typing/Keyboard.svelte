@@ -124,7 +124,9 @@
     gap: 2px;
     border-radius: 9px;
     background: var(--surface);
-    box-shadow: inset 0 -2px 0 var(--key-edge);
+    box-shadow:
+      inset 0 0 0 1px var(--key-line),
+      inset 0 -2px 0 var(--key-edge);
     color: var(--key-off);
     font-size: 15px;
     font-weight: 400;
@@ -138,7 +140,7 @@
   /* on paper a finger's colour is too pale for a legend: the same hue and as much colour, at one lightness that
      reads on the key: mixed with black, the colour would go with the light and every key read near black */
   :global([data-theme="light"]) .lit {
-    color: oklch(from var(--c) 0.45 c h);
+    color: oklch(from var(--c) 0.48 c h);
   }
   .bump::after {
     content: "";
