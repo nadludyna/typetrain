@@ -11,12 +11,11 @@
   // their finger's colour, so the board fills up as you go. Nothing here goes
   // into the stats.
   import { FIRST, line as freshLine, STEPS, WIDEST } from "../core/basics";
-  import { fingerColor, otherLayout } from "../core/keys";
+  import { fingerColor, letterOf } from "../core/keys";
   import { app, keep } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import Board from "../typing/Board.svelte";
-  import { toast } from "../ui/messages.svelte";
   import Rail from "../ui/Rail.svelte";
 
   const PAUSE = 300; // ms the tick shows before the next line: seen, and not waited for
@@ -86,11 +85,7 @@
     }
     if (finished || e.key.length !== 1) return;
     e.preventDefault(); // space is a key of the lesson, not a page scroll
-    if (otherLayout(e.key)) {
-      toast(T.warn.layout);
-      return;
-    }
-    const k = e.key.toLowerCase();
+    const k = letterOf(e).toLowerCase();
     if (ticked) {
       // a key during the tick goes on at once: the next line comes, and the key counts on it if it is its first
       onward();

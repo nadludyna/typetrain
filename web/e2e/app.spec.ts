@@ -350,6 +350,39 @@ test("Reinforce: Enter opens the round's result in the round's place, and the ne
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
 });
 
+// the Russian layout over QWERTY's letters: what each key gives when the system is set to it
+const RU: Record<string, string> = Object.fromEntries(
+  [..."qwertyuiopasdfghjklzxcvbnm"].map((c, i) => [c, "йцукенгшщзфывапролдячсмить"[i] ?? ""]),
+);
+/** pressOnRussian presses the key of the Latin letter c as a Russian layout gives it: another letter, the same key. */
+async function pressOnRussian(page: Page, c: string) {
+  await page.evaluate(
+    ([key, code]) => window.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true })),
+    [c === " " ? " " : (RU[c] ?? c), c === " " ? "Space" : `Key${c.toUpperCase()}`],
+  );
+}
+
+test("on a non-Latin layout a key types the Latin letter on it, with no warning, in the modes and in Basics", async ({
+  page,
+}) => {
+  await toLearn(page);
+  for (const c of (await untyped(page)).slice(0, 3)) await pressOnRussian(page, c);
+  await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(3);
+  await expect(page.getByText("Wrong keyboard layout")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Basics" }).click();
+  const line = (await page.locator("main p[aria-label]").getAttribute("aria-label")) ?? "";
+  for (const c of line) await pressOnRussian(page, c);
+  await expect(page.locator("[data-tick]")).toHaveClass(/opacity-100/); // the line is done
+  // a letter AltGr gives (ą on a Polish layout) is not the key's letter: it types nothing
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ą", code: "KeyA", ctrlKey: true, altKey: true, bubbles: true }),
+    ),
+  );
+  await expect(page.getByText("Wrong keyboard layout")).toHaveCount(0);
+});
+
 test("a wrong letter is marked, the caret moves on and Backspace takes it back", async ({ page }) => {
   await toLearn(page);
   const first = (await untyped(page))[0] ?? "";
@@ -509,27 +542,6 @@ test("the accent dot stands before the mode just opened, by click and by key", a
   }
   await page.keyboard.press("Alt+3");
   await expect.poll(dotted).toEqual(["Reinforce"]);
-});
-
-async function otherLayout(page: Page, n: number) {
-  for (let i = 0; i < n; i++) {
-    await page.evaluate(() => {
-      const key = { key: "ы", code: "KeyS", bubbles: true, cancelable: true };
-      document.body.dispatchEvent(new KeyboardEvent("keydown", key));
-      document.body.dispatchEvent(new KeyboardEvent("keyup", key));
-    });
-  }
-}
-
-test("another keyboard layout is named once, in Basics and in a mode, however many keys come", async ({ page }) => {
-  const warning = page.getByText("Wrong keyboard layout. Switch to English (US).");
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
-  await otherLayout(page, 3);
-  await expect(warning).toHaveCount(1);
-  await toLearn(page);
-  await otherLayout(page, 3);
-  await expect(warning).toHaveCount(1);
 });
 
 test("the text stands in one place with the keyboard, and in the middle of its room without it", async ({ page }) => {

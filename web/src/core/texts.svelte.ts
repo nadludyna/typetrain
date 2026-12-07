@@ -216,7 +216,7 @@ function build(lang: Lang) {
       start: s("welcome.start"),
       again: s("welcome.again"),
     },
-    warn: { caps: s("warn.caps"), layout: s("warn.layout") },
+    warn: { caps: s("warn.caps") },
     pause: { quiet: s("pause.quiet"), away: s("pause.away") },
     tired: s("tired"),
     save: { failed: s("save.failed"), again: s("save.again"), done: s("save.done"), saving: s("save.saving") },
