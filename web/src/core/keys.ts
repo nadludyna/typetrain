@@ -18,5 +18,15 @@ export function homeKey(rows: Key[][], ch: string): string {
   return (mine.find((k) => k.home) ?? mine[0])?.char ?? "";
 }
 
-/** otherLayout tells a letter that is not a-z: the keyboard is set to another language (Caps Lock gives A-Z). */
-export const otherLayout = (key: string) => /\p{L}/u.test(key) && !/^[a-z]$/i.test(key);
+/** letterOf is the character a key press types. A Latin layout (US, Polish, German...) gives its own letter. A
+ * layout of another script (Russian, Ukrainian, Greek...) gives the Latin letter of the key pressed, so the lessons
+ * go on without switching the system's layout; a capital stays a capital, as on a Latin layout. A letter AltGr
+ * gives (ą, ß) is no key's own letter: it stays as it is, and types nothing here. */
+export function letterOf(e: Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "altKey" | "getModifierState">): string {
+  const key = e.key;
+  const altGr = e.getModifierState?.("AltGraph") || (e.ctrlKey && e.altKey);
+  if (!/^\p{L}$/u.test(key) || /^\p{Script=Latin}$/u.test(key) || altGr) return key;
+  const latin = /^Key([A-Z])$/.exec(e.code)?.[1];
+  if (!latin) return key;
+  return key === key.toLowerCase() ? latin.toLowerCase() : latin;
+}
