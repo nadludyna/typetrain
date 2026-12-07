@@ -524,19 +524,22 @@ test("the modes' tips name the keys that open them, and the settings the key tha
   await expect(keyboard.locator("kbd")).toHaveText(["alt", "k"]);
 });
 
-test("Learn's rail note reads as a sentence, and the settings pick where a letter opens", async ({ page }) => {
+test("Learn's rail note shows the letter, its accuracy and the mark; its tip says what opens", async ({ page }) => {
   await toLearn(page);
   const note = page.locator("[data-rail-note]");
-  // the letter in focus, its accuracy, the mark picked in the settings (90 by default) and the letter it opens
-  await expect(note).toContainText(/^[a-z] \d+% → 90% opens k/);
-  await expect(note).toContainText("6 / 26");
+  // the letter in focus, its accuracy and the mark picked in the settings (90 by default): the rail shows the rest
+  await expect(note.locator("[aria-hidden=true]")).toHaveText(/^[a-z] \d+% → 90%$/);
+  await expect(note).not.toContainText("6 / 26");
+  await note.locator("[aria-hidden=true]").hover();
+  await expect(page.locator("#tip")).toContainText(/At 90% k opens/);
+  await expect(note).toContainText(/At 90% k opens/); // said to a screen reader too
+  await page.mouse.move(1, 1);
   await inSettings(page, () =>
     page.getByRole("group", { name: "New letter unlocks at" }).getByRole("button", { name: "95%" }).click(),
   );
   await expect(note).toContainText("→ 95%");
 });
 
-/** otherLayout sends keys as a Russian layout does: the letters on the keys asked for are Cyrillic. */
 test("Basics ends with the letters Learn starts with, however many are open by now", async ({ page }) => {
   await page.goto("/");
   const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
@@ -617,6 +620,28 @@ test("the text stands in one place with the keyboard, and in the middle of its r
   await expect.poll(still).toBe(0);
   await expect.poll(top).toBe(learn);
   expect((await block()).gap, "and the line still stands on the text").toBe(centred.gap);
+});
+
+test("a new letter's card shows the letter, its finger and where it reaches from, without sentences", async ({
+  page,
+}) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    body.newLetter = "e";
+    await route.fulfill({ response, json: body });
+  });
+  await toLearn(page);
+  await typeRound(page);
+  const card = page.getByRole("status");
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute("aria-label", /Reach up from D/); // the whole of it, to a screen reader
+  await expect(card).toContainText("left middle");
+  await expect(card).not.toContainText(/unlocked|Round starts|Reach/);
+  // the keyboard shows the reach: the key it starts from ringed, the letter's key lit
+  await expect(card.locator("[data-key=d].from")).toHaveCount(1);
+  await expect(card.locator("[data-key=e].now")).toHaveCount(1);
 });
 
 test("a new letter's card holds its words on a phone, in Polish: none spill out of their place", async ({ page }) => {

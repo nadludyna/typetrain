@@ -31,6 +31,7 @@
     label,
     note,
     aside,
+    noteTip,
     quiet = false,
   }: {
     stations: Station[];
@@ -40,6 +41,8 @@
     label: string;
     note?: Snippet;
     aside?: Snippet;
+    /** noteTip: the note said whole, as a tip over it and to a screen reader, where the note is only signs */
+    noteTip?: string;
     /** quiet: the note steps back while you type, as the page's edges do */
     quiet?: boolean;
   } = $props();
@@ -90,7 +93,10 @@
   </div>
   {#if note || aside}
     <div class="flex min-h-5 items-baseline justify-between gap-5 font-mono text-sm font-medium text-sub {quiet ? 'calm away' : 'calm'}" data-rail-note>
-      <span class="min-w-0">{@render note?.()}</span>
+      <span class="min-w-0"
+        >{#if noteTip}<span aria-hidden="true" use:tip={noteTip}>{@render note?.()}</span><span class="sr-only">{noteTip}</span
+          >{:else}{@render note?.()}{/if}</span
+      >
       <span class="flex shrink-0 items-center gap-2">{@render aside?.()}</span>
     </div>
   {/if}

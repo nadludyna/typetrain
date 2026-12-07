@@ -11,6 +11,7 @@
     layout,
     next = "",
     waiting = "",
+    from = "",
     pulse = false,
     open = null,
     heat = null,
@@ -23,6 +24,8 @@
     next?: string;
     /** waiting: the letter that opens next in Learn, ringed dashed */
     waiting?: string;
+    /** from: the key a finger reaches out from for the next one (a new letter's card), ringed dashed in its colour */
+    from?: string;
     /** pulse: the bumps on F and J pulse, to be felt for (Basics' first step, before its first key) */
     pulse?: boolean;
     /** open: the letters in their finger's colour; null, every letter */
@@ -88,6 +91,7 @@
       class:heat={value !== undefined}
       class:now={!heat && c.char === next}
       class:waiting={!heat && waiting !== "" && c.char === waiting}
+      class:from={!heat && from !== "" && c.char === from}
       class:marked={!!heat && mark !== "" && c.char === mark}
       data-key={c.char}
       data-lit={(lit && c.char !== " ") || undefined}
@@ -154,6 +158,10 @@
     to {
       opacity: 1;
     }
+  }
+  .from {
+    outline: 2px dashed var(--c);
+    outline-offset: -2px;
   }
   .waiting {
     outline: 2px dashed var(--color-accent);

@@ -2,8 +2,8 @@
   // Learn's rail over the text: its letters in the order they open, the ones open in their finger's colour, the
   // newest your station, the next one to open ringed in the accent. The run goes toward it as far as the letter the
   // round leans on is toward the mark. An open letter is a switch: a click makes the rounds lean on it (underlined),
-  // a click again gives the choice back to Learn. The note says it in one line: the letter, its accuracy (live while
-  // you type), the mark and what it opens; on the right how many letters are open.
+  // a click again gives the choice back to Learn. The note shows the letter, its accuracy (live while you type) and
+  // the mark; the rail shows what it opens and how many are open, and the note's tip says it in words.
   import { fingerColor } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
@@ -39,14 +39,14 @@
     here={learn.unlocked - 1}
     run={opens ? level / target.line : 0}
     label={T.letter.openOf(learn.unlocked, learn.letters.length)}
+    noteTip={opens ? T.letter.noteTip(target.letter.char, level, target.line, opens.char) : undefined}
     {quiet}
   >
     {#snippet note()}
       {#if !target.next}{T.stats.allOpen}. {T.stats.toReinforce}{:else}<span class="whitespace-nowrap tabular-nums"
         ><b class="finger-text font-semibold [--finger-deep:60%]" style:--finger={fingerColor(target.letter.char)}>{target.letter.char}</b>
-        <span class={level >= target.line ? "text-good-text" : "text-ink"}>{level}%</span> → {target.line}%{#if opens}{" "}{T.letter.opens} <b class="font-semibold text-ink">{opens.char}</b>{/if}</span
+        <span class={level >= target.line ? "text-good-text" : "text-ink"}>{level}%</span> → {target.line}%</span
       >{/if}
     {/snippet}
-    {#snippet aside()}<span class="tabular-nums">{learn.unlocked} / {learn.letters.length}</span>{/snippet}
   </Rail>
 {/if}
