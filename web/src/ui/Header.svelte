@@ -40,7 +40,7 @@
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}
-        use:tip={id === "welcome" ? undefined : T.what[id]}
+        use:tip={{ text: id === "welcome" ? undefined : T.what[id], keys: `alt ${i + 1}` }}
         onclick={() => app.go(id)}
       >
         <!-- the dot stands out of the word's box: the open mode moves no word -->

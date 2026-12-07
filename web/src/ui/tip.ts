@@ -3,18 +3,22 @@
 // click on a letter does). One bubble for the whole page, over the thing or
 // under it where there is no room over, never off the window. It comes after
 // a short rest of the pointer, or with the keyboard's focus, and goes with a
-// key, a click or the pointer.
+// key, a click or the pointer. A tip can name the keys that do the thing, as
+// the footer names its own: chips after the words.
 
 const REST = 350; // ms the pointer rests on a thing before its tip comes
 const GAP = 8; // px between the thing and its tip, and between the tip and the window's edge
 const LOOK =
   "pointer-events-none fixed top-0 left-0 z-[60] max-w-[340px] rounded-lg border border-line bg-raised px-3 py-2 font-ui text-[13px] leading-snug font-medium text-pretty text-ink shadow-[0_8px_24px_rgb(0_0_0/.45)] transition-opacity duration-100";
 
+/** Tip: a line about the thing, the keys that do it ("alt 2", each a chip), or both. */
+export type Tip = string | { text?: string; keys: string };
+
 let bubble: HTMLElement | undefined;
 let timer = 0;
 let owner: HTMLElement | undefined;
 
-function show(node: HTMLElement, text: string) {
+function show(node: HTMLElement, said: Tip) {
   if (!bubble) {
     bubble = document.createElement("div");
     bubble.id = "tip";
@@ -22,7 +26,21 @@ function show(node: HTMLElement, text: string) {
     document.body.append(bubble);
   }
   bubble.className = LOOK;
-  bubble.textContent = text;
+  const { text, keys } = typeof said === "string" ? { text: said, keys: "" } : said;
+  bubble.replaceChildren();
+  if (text) bubble.append(text);
+  if (keys) {
+    // spaces between the chips, so a screen reader says "alt 2", not "alt2"
+    const chips = document.createElement("span");
+    chips.className = `inline-flex gap-1 font-mono align-middle ${text ? "ml-2" : ""}`;
+    for (const k of keys.split(" ")) {
+      const chip = document.createElement("kbd");
+      chip.className = "kbd";
+      chip.textContent = k;
+      chips.append(chip, " ");
+    }
+    bubble.append(" ", chips);
+  }
   const at = node.getBoundingClientRect();
   const size = bubble.getBoundingClientRect();
   const over = at.top - GAP - size.height;
@@ -42,8 +60,8 @@ function hide(node?: HTMLElement) {
   if (bubble) bubble.style.opacity = "0";
 }
 
-/** tip shows text about the element it is on; no text, no tip. */
-export function tip(node: HTMLElement, text: string | undefined) {
+/** tip shows a tip about the element it is on; none, no tip. */
+export function tip(node: HTMLElement, text: Tip | undefined) {
   let now = text;
   const soon = () => {
     clearTimeout(timer);
@@ -61,7 +79,7 @@ export function tip(node: HTMLElement, text: string | undefined) {
   node.addEventListener("blur", gone);
   node.addEventListener("keydown", off);
   return {
-    update(text: string | undefined) {
+    update(text: Tip | undefined) {
       now = text;
       // the thing changed under the pointer (a picker stepped): its tip says the new thing
       if (owner === node) now ? show(node, now) : hide(node);
