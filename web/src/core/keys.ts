@@ -20,13 +20,21 @@ export function homeKey(rows: Key[][], ch: string): string {
 
 /** letterOf is the character a key press types. A Latin layout (US, Polish, German...) gives its own letter. A
  * layout of another script (Russian, Ukrainian, Greek...) gives the Latin letter of the key pressed, so the lessons
- * go on without switching the system's layout; a capital stays a capital, as on a Latin layout. A letter AltGr
- * gives (ą, ß) is no key's own letter: it stays as it is, and types nothing here. */
+ * go on without switching the system's layout; a capital stays a capital, as on a Latin layout. Such a layout
+ * may put a sign where QWERTY has a letter (Greek ; and Hebrew / on Q): once its letters have said the layout is
+ * another script's, that key gives its Latin letter too. On a Latin layout a sign stays a sign: AZERTY's comma,
+ * where QWERTY has M, is no m. A letter AltGr gives (ą, ß) is no key's own letter: it stays as it is, and types
+ * nothing here. */
 export function letterOf(e: Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "altKey" | "getModifierState">): string {
   const key = e.key;
   const altGr = e.getModifierState?.("AltGraph") || (e.ctrlKey && e.altKey);
-  if (!/^\p{L}$/u.test(key) || /^\p{Script=Latin}$/u.test(key) || altGr) return key;
   const latin = /^Key([A-Z])$/.exec(e.code)?.[1];
-  if (!latin) return key;
+  if (altGr || !latin || key.length !== 1) return key;
+  if (/^\p{L}$/u.test(key)) foreign = !/^\p{Script=Latin}$/u.test(key);
+  else if (/^\p{N}$/u.test(key)) return key;
+  if (!foreign) return key;
   return key === key.toLowerCase() ? latin.toLowerCase() : latin;
 }
+
+// the layout's script as its last letter said: a sign on a letter key is a letter only on another script's layout
+let foreign = false;

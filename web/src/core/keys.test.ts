@@ -36,4 +36,18 @@ describe("letterOf", () => {
     expect(press("ą", "KeyA", true)).toBe("ą");
     expect(press("é", "Digit2")).toBe("é"); // French: é on its own key
   });
+  it("is the letter key's Latin letter where a layout of another script puts a sign on it", () => {
+    press("α", "KeyA"); // Greek: its letters say the layout is another script's
+    expect(press(";", "KeyQ")).toBe("q");
+    press("ש", "KeyA"); // Hebrew
+    expect(press("/", "KeyQ")).toBe("q");
+    expect(press("'", "KeyW")).toBe("w");
+  });
+  it("leaves a sign on a letter key as it is on a Latin layout: AZERTY's comma is no m", () => {
+    press("a", "KeyQ"); // AZERTY
+    expect(press(",", "KeyM")).toBe(",");
+    press("ф", "KeyA");
+    press("q", "KeyQ"); // back on a Latin layout
+    expect(press(",", "KeyM")).toBe(",");
+  });
 });
