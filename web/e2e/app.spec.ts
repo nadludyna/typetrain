@@ -1195,6 +1195,12 @@ test("settings: an import over rounds you have asks before it replaces them", as
   await page.reload();
   await page.keyboard.press("Escape");
   const dialog = page.getByRole("dialog", { name: "Settings" });
+  // another app's JSON is no backup: said at once, nothing asked, nothing replaced
+  const foreign = { name: "package.json", mimeType: "application/json", buffer: Buffer.from('{"name":"my-app"}') };
+  await dialog.locator("input[type=file]").setInputFiles(foreign);
+  await expect(page.getByText("Wrong file format")).toBeVisible();
+  await expect(dialog.getByText(`${mine} rounds`, { exact: false })).toHaveCount(0);
+  expect(await rounds()).toBe(mine);
   const file = { name: "backup.json", mimeType: "application/json", buffer: Buffer.from(empty) };
   await dialog.locator("input[type=file]").setInputFiles(file);
   await expect(dialog.getByText(`${mine} rounds`, { exact: false })).toBeVisible();

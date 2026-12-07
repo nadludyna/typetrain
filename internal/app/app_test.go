@@ -629,3 +629,24 @@ func TestKeyTimeBeyondTypingRefused(t *testing.T) {
 		}
 	}
 }
+
+// A file that is no backup (another app's JSON, null, an empty object) is
+// refused: taken, it replaced the progress and every round with nothing.
+func TestImportRefusesAForeignFile(t *testing.T) {
+	h := newApp(t)
+	call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), ""))
+	for _, foreign := range []string{`{"name":"my-app","version":"1.0.0"}`, `null`, `{}`, `{"rounds":[]}`, `{"progress":null,"rounds":[]}`} {
+		if code, _ := call(t, h, "POST", "/api/import", foreign); code != 400 {
+			t.Errorf("%s: %d, want 400", foreign, code)
+		}
+	}
+	if _, st := call(t, h, "GET", "/api/learn/stats", ""); get(st, "history", "count") != 1.0 {
+		t.Fatalf("the round typed is gone: %v", get(st, "history"))
+	}
+	// a new typist's export, with no rounds yet, is still a backup
+	_, file := call(t, newApp(t), "GET", "/api/export", "")
+	body, _ := json.Marshal(file)
+	if code, out := call(t, newApp(t), "POST", "/api/import", string(body)); code != 200 {
+		t.Fatalf("an empty backup %s: %d %v", body, code, out)
+	}
+}
