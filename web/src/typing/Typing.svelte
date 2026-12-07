@@ -59,8 +59,8 @@
   let woke = 0; // when a key that typed nothing last ended a pause
   let busy = $state(false);
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
-  // the last round's result: one line under the next round's text, until that round
-  // is begun; where the mode has more to say of a round (Reinforce), Enter opens it as a screen in the round's place
+  // the last round's result, where the mode has one (Reinforce): one line under the next round's text, until that
+  // round is begun; Enter opens it as a screen in the round's place
   let shown = $state<RoundResult | null>(null);
   let opened = $state(false);
   const full = $derived(shown !== null && opened);
@@ -267,7 +267,9 @@
         clearTimeout(slow);
         saving = false;
       });
-      if (a.show === "strip") {
+      if (!a) {
+        // nothing to show: straight on
+      } else if (a.show === "strip") {
         shown = a.result;
         opened = false;
         app.speedGoalHit = reachedGoal(a.result);
@@ -312,7 +314,7 @@
       return;
     }
     // Enter opens the last round's result, while the next round is not begun
-    if (shown?.screen && e.key === "Enter" && !busy && !e.repeat && !(e.target instanceof HTMLButtonElement)) {
+    if (shown && e.key === "Enter" && !busy && !e.repeat && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
       opened = true;
       return;
@@ -561,24 +563,19 @@
     <span class="grid min-w-0 items-center">
       <span class="flex items-center gap-5 transition-opacity [grid-area:1/1] max-md:flex-wrap max-md:gap-y-2 {saving || pause ? 'opacity-0' : ''}">
         {#if shown && !started}
-          <!-- the round just typed, until the next one is begun: the mode's own measure with
-               its change against the round before; then the way to the whole result, or, where the line is all
-               there is, the letters mistyped -->
+          <!-- the round just typed, until the next one is begun: the mode's own measures with
+               their change against the round before; then the way to the whole result -->
           <span class="tick flex items-baseline gap-5 whitespace-nowrap tabular-nums max-md:flex-wrap max-md:gap-y-2" data-last-round>
-            {#each shown.measures.slice(0, shown.screen ? 2 : 1) as m (m.kind)}
+            {#each shown.measures.slice(0, 2) as m (m.kind)}
               {@const moved = deltaMark(m)}
               <span
                 ><b class="text-xl font-semibold text-ink">{Math.round(m.value)}{m.kind === "speed" ? "" : "%"}</b>
                 {m.kind === "speed" ? T.live.wpm : MEASURE[m.kind].label()}{#if moved}<span class="ml-1.5 text-sm {moved.color}">{moved.text}</span>{/if}</span
               >
             {/each}
-            {#if shown.screen}
-              <!-- what the round changed (a level, the goal, a mistake limit that ended it), said here too -->
-              {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center"><Chip chip={changeChip(c)} /></span>{/each}
-              <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">enter</kbd>{T.result.details}</span>
-            {:else if shown.missed.length}
-              <span data-missed><b class="mr-2 text-xl font-semibold text-bad">{shown.missed.map((c) => (c === " " ? "␣" : c)).join(" ")}</b>{T.result.mistakes}</span>
-            {/if}
+            <!-- what the round changed (a level, the goal, a mistake limit that ended it), said here too -->
+            {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center"><Chip chip={changeChip(c)} /></span>{/each}
+            <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">enter</kbd>{T.result.details}</span>
           </span>
         {/if}
       </span>

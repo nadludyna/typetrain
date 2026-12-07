@@ -120,7 +120,6 @@ const STATES: State[] = [
       await p.waitForTimeout(2600);
     },
   },
-  { name: "learn-round-done", kept: { screen: "learn", checkedIn: true }, demo: true, act: typeRound },
   {
     // the round opens a letter: its card, held with Esc so it stays for the photo
     name: "learn-new-letter",

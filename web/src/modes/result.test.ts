@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Round } from "../core/api-types";
-import { best, delta, measures, missed, previous, short } from "./result";
+import { best, delta, measures, previous, short } from "./result";
 
 const round = (wpm: number): Round => ({
   mode: "reinforce",
@@ -64,15 +64,6 @@ describe("short", () => {
     expect(short({ kind: "speed", value: 26.2, past: [], mark: 30 })).toBe(4);
     expect(short({ kind: "speed", value: 30, past: [], mark: 30 })).toBe(0);
     expect(short({ kind: "speed", value: 30, past: [] })).toBe(0);
-  });
-});
-
-describe("missed", () => {
-  it("names the letters mistyped, the most mistyped first, and no more than three", () => {
-    const at = (char: string, errors: number) => ({ char, errors, ms: 100 });
-    expect(missed([at("a", 0), at("c", 1), at("k", 2), at("c", 0), at("k", 1)])).toEqual(["k", "c"]);
-    expect(missed([at("a", 1), at("b", 2), at("c", 3), at("d", 4)])).toEqual(["d", "c", "b"]);
-    expect(missed([at("a", 0)])).toEqual([]);
   });
 });
 

@@ -6,7 +6,6 @@ import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
-import { measures, missed } from "./result";
 import type { Source } from "./source";
 
 export async function refreshLearn() {
@@ -78,23 +77,9 @@ export function learnSource(): Source {
       const res = await stream.send<LearnResult>(r, "words-30");
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshLearn().catch(() => toast(T.server));
-      const s = app.learn;
-      const values = { accuracy: r.accuracy(), speed: r.wpm(), steadiness: res.consistency };
-      return {
-        show: "strip",
-        result: {
-          measures: measures(["accuracy", "speed", "steadiness"], values, s?.history.rounds ?? [], s?.mastery),
-          changes: res.newLetter ? [{ kind: "letter", letter: res.newLetter }] : [],
-          tired: s?.tired ?? false,
-          words: r.wordSpeeds(),
-          pairs: [],
-          missed: missed(r.typedSamples()),
-          screen: false,
-        },
-        next: res.newLetter
-          ? { show: "letter", letter: res.newLetter, finish: s?.letters.every((l) => l.open) ?? false }
-          : null,
-      };
+      // nothing to read after a round: the rail's rings said how it went, as it was typed; a letter it opened is a card
+      if (!res.newLetter) return null;
+      return { show: "letter", letter: res.newLetter, finish: app.learn?.letters.every((l) => l.open) ?? false };
     },
   };
 }
