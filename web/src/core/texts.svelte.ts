@@ -59,7 +59,6 @@ function build(lang: Lang) {
     },
     footer: {
       rounds: (n: number) => s("footer.rounds", {}, n),
-      newRound: s("footer.newRound"),
       keyboard: s("footer.keyboard"),
       modes: s("footer.modes"),
       steps: s("footer.steps"),
@@ -146,6 +145,7 @@ function build(lang: Lang) {
     },
     result: {
       details: s("result.details"),
+      next: s("result.next"),
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
       steadiness: s("result.steadiness"),

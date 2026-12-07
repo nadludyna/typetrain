@@ -284,19 +284,22 @@
     if (id === generation) await load();
   }
 
-  // The opened result goes on any key that starts typing: back to the next round, already loaded under it, with
-  // a letter as its first one.
+  // A round's result goes only on Tab, to the next round already loaded under it: the typist still typing as the
+  // round ends (a sprint's time up mid-word) would skip it unread. Enter, Space or Esc close the opened screen back
+  // to its line; a letter does nothing, and the footer names the way on.
   function leave(e: KeyboardEvent) {
     if (busy || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
-    const ch = letterOf(e); // on any layout, as the typing takes it
-    const letter = /^[a-z]$/.test(ch);
-    if (e.key !== "Enter" && e.key !== "Tab" && e.key !== " " && e.key !== "Escape" && !letter) return;
-    e.preventDefault();
-    opened = false;
-    place();
-    if (letter) {
+    if (e.key === "Tab") {
+      e.preventDefault();
       forget();
-      press(ch, e.timeStamp || performance.now());
+      place();
+      return;
+    }
+    if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
+      e.preventDefault();
+      opened = false;
+      place();
+      return;
     }
   }
   /** forget drops the last round's result: the next round is begun. */
@@ -321,7 +324,10 @@
     }
     if (e.key === "Tab") {
       e.preventDefault();
-      if (!busy) load();
+      // under a result the next round is loaded already: Tab begins it; in a round, it starts the round again
+      if (busy) return;
+      if (shown) forget();
+      else load();
       return;
     }
     if (e.metaKey || ((e.altKey || e.ctrlKey) && e.key !== "Backspace")) return;
@@ -347,7 +353,8 @@
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
       document.activeElement.blur();
     }
-    if (shown) forget();
+    // under a result a key types nothing: only Tab begins the next round
+    if (shown) return;
     press(ch, e.timeStamp || performance.now());
   }
 
@@ -564,7 +571,7 @@
       <span class="flex items-center gap-5 transition-opacity [grid-area:1/1] max-md:flex-wrap max-md:gap-y-2 {saving || pause ? 'opacity-0' : ''}">
         {#if shown && !started}
           <!-- the round just typed, until the next one is begun: the mode's own measures with
-               their change against the round before; then the way to the whole result -->
+               their change against the round before; then the way to the whole result, and the way on -->
           <span class="tick flex items-baseline gap-5 whitespace-nowrap tabular-nums max-md:flex-wrap max-md:gap-y-2" data-last-round>
             {#each shown.measures.slice(0, 2) as m (m.kind)}
               {@const moved = deltaMark(m)}
@@ -576,6 +583,7 @@
             <!-- what the round changed (a level, the goal, a mistake limit that ended it), said here too -->
             {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center"><Chip chip={changeChip(c)} /></span>{/each}
             <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">enter</kbd>{T.result.details}</span>
+            <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">tab</kbd>{T.result.next}</span>
           </span>
         {/if}
       </span>

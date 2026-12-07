@@ -19,10 +19,9 @@
     label: string;
     apart?: boolean; // the first of the keys that lead away from the round: set apart from the round's own
   }
-  // Only the keys that work where you are, and only the ones worth a glance: a card takes every key and names its
-  // own, and Learn's first question has no round to start anew. The round's own key first, then the ways out of
-  // it (the stats, the settings); the modes are buttons in the header, the keyboard is hidden in the settings.
-  const typing = $derived(!(mode === "learn" && app.asking));
+  // The page's own keys, the ways out of the round (the stats, the settings): the round's own key (tab) is named on
+  // its result, where it is the way on. A card takes every key and names its own; the modes are buttons in the
+  // header, the keyboard is hidden in the settings.
   const hints: Hint[] = $derived(
     app.statsOpen
       ? // the stats take the keys while they are open: esc goes back to the round
@@ -31,8 +30,7 @@
         ? []
         : mode
           ? [
-              ...(typing ? [{ chip: "tab", label: T.footer.newRound }] : []),
-              { chip: "~", label: T.nav.stats, apart: typing },
+              { chip: "~", label: T.nav.stats },
               { chip: "esc", label: T.nav.settings },
             ]
           : [
