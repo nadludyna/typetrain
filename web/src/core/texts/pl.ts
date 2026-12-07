@@ -25,7 +25,6 @@ export const pl: Table = {
   "pause.away": "Halo, jesteś? Runda czeka cała — naciśnij dowolny klawisz.",
   tired: "Coś ciężko idzie. Może czas wyluzować?",
   "warn.caps": "Caps Lock włączony. NIE MUSISZ KRZYCZEĆ.",
-  "warn.layout": "Inny układ klawiatury. Przełącz na angielski (US).",
   "save.failed": "Sieć gdzieś poszła — runda się nie zapisała.",
   "save.again": "Spróbuj ponownie",
   "save.done": "Zapisano",
