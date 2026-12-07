@@ -261,6 +261,8 @@ test("a round's result fits a phone's width, in Russian", async ({ page }) => {
   await page.keyboard.press("Enter");
   const result = page.getByRole("region", { name: named("name.result") });
   await expect(result).toBeVisible();
+  // the rows come up into their places: measured where they stand, not on the way
+  await result.evaluate((s) => Promise.all(s.getAnimations({ subtree: true }).map((a) => a.finished)));
   const out = await result.evaluate((section) => {
     const frame = section.getBoundingClientRect();
     return [...section.querySelectorAll("b, span")]
