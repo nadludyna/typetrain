@@ -1563,3 +1563,25 @@ test("with the server gone, export, reset and Learn's first question say so inst
   await dialog.getByRole("button", { name: "Reset all" }).last().click();
   await expect(said).toBeVisible();
 });
+
+test("a round left while it saves is saved, and starts no next round in the mode no longer on screen", async ({
+  page,
+}) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await page.route("**/api/learn/results", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500)); // the save on its way as the typist leaves
+    await route.continue();
+  });
+  await toLearn(page);
+  await typeRound(page);
+  await page.keyboard.press("Alt+3");
+  let after = 0;
+  page.on("request", (r) => {
+    if (r.url().includes("/api/learn/portion")) after++;
+  });
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await page.waitForTimeout(2500);
+  expect(after, "Learn asked for a next round from behind Reinforce").toBe(0);
+  const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
+  expect(stats.history.count).toBe(1);
+});
