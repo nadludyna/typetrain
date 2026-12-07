@@ -5,6 +5,7 @@ package trainer
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"strconv"
 	"sync"
@@ -74,7 +75,7 @@ func Limited(rate config.Rate, h Handler) Handler {
 	l := newLimiter(rate)
 	return func(w http.ResponseWriter, r *http.Request, user string) {
 		if d := l.wait(user, time.Now()); d > 0 {
-			w.Header().Set("Retry-After", strconv.Itoa(int(d.Seconds())+1))
+			w.Header().Set("Retry-After", retryAfter(d))
 			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many requests: try again in a moment"})
 			return
 		}
@@ -97,8 +98,14 @@ func OneAtATime(n int, wait time.Duration, h Handler) Handler {
 			defer func() { <-turns }()
 			h(w, r, user)
 		case <-ctx.Done():
-			w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())))
+			w.Header().Set("Retry-After", retryAfter(wait))
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "busy: try again in a moment"})
 		}
 	}
+}
+
+// retryAfter is d in whole seconds, rounded up: asked to come back sooner, a
+// client would only be refused again.
+func retryAfter(d time.Duration) string {
+	return strconv.Itoa(int(math.Ceil(d.Seconds())))
 }
