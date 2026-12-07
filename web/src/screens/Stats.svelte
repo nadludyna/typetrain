@@ -378,11 +378,10 @@
               {bySpeed ? `${Math.round(usual * 0.92)} ${T.live.ms}` : "98%"}
             </span>
           </div>
-          <div class="h-[211px] w-[548px] max-md:hidden">
-            <div class="w-[609px] origin-top-left scale-[.9]"><Keyboard layout={app.layout} {heat} {labels} {mark} {slips} lettersOnly /></div>
-          </div>
-          <div class="hidden h-[125px] w-[326px] self-center max-md:block">
-            <div class="w-[609px] origin-top-left scale-[.535]"><Keyboard layout={app.layout} {heat} {mark} {slips} lettersOnly showPct={false} /></div>
+          <div class="self-center pt-2.5 max-md:hidden"><Keyboard layout={app.layout} {heat} {labels} {mark} {slips} /></div>
+          <!-- a phone's column is narrower than the board: drawn smaller, its values left out as too small to read -->
+          <div class="hidden h-[95px] w-[326px] self-center max-md:block">
+            <div class="origin-top-left scale-[.62]"><Keyboard layout={app.layout} {heat} {mark} {slips} showPct={false} /></div>
           </div>
           {#if mostSlips}
             <span class="flex items-center gap-2.5 self-center text-[15px] font-medium text-sub">

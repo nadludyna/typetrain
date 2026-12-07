@@ -31,15 +31,16 @@ async function scan(page: Page, state: string) {
 }
 
 /**
- * lowContrast lists the heatmap's keys whose letter or percentage reads under
- * 4.5:1 on the key. Axe skips text on a gradient, and a key's face is one: its
- * colour is the stop at 45 %. Runs in the page.
+ * lowContrast lists the heatmap's keys whose letter or value reads under
+ * 4.5:1 on the key. A key's colour is mixed in CSS (color-mix), which axe
+ * may leave unchecked. Runs in the page.
  */
 function lowContrast(): string[] {
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   if (!ctx) return ["no canvas"];
   const rgba = (css: string) => {
     ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = "transparent"; // a colour the canvas cannot read leaves nothing drawn, not the last one
     ctx.fillStyle = css;
     ctx.fillRect(0, 0, 1, 1);
     const [r = 0, g = 0, b = 0, a = 0] = ctx.getImageData(0, 0, 1, 1).data;
@@ -53,13 +54,15 @@ function lowContrast(): string[] {
   };
   const out: string[] = [];
   for (const key of document.querySelectorAll("section[aria-label] [data-key]")) {
-    const face = key.firstElementChild;
-    const pct = face?.querySelector(".font-mono");
-    if (!face || !pct) continue; // only the keys with a percentage are the heatmap's
-    const stop = /(color\([^)]*\)|rgba?\([^)]*\)) 45%/.exec(getComputedStyle(face).backgroundImage)?.[1];
-    if (!stop) continue;
-    const bg = rgba(stop);
-    for (const text of [face, pct]) {
+    const letter = key.firstElementChild;
+    const value = key.querySelector(":scope > [data-value]");
+    if (!letter || !value) continue; // only the keys with a value under the letter are the heatmap's
+    const bg = rgba(getComputedStyle(key).backgroundColor);
+    if (!bg[3]) {
+      out.push(`${key.getAttribute("data-key")}: its colour not read`);
+      continue;
+    }
+    for (const text of [letter, value]) {
       const s = getComputedStyle(text);
       const [r, g, b, a] = rgba(s.color);
       const k = a * Number(s.opacity);
@@ -67,7 +70,7 @@ function lowContrast(): string[] {
       const [hi, lo] = [lum(ink), lum(bg)].sort((x, y) => y - x);
       const ratio = ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
       if (ratio < 4.5)
-        out.push(`${key.getAttribute("data-key")} ${text === pct ? "%" : "letter"}: ${ratio.toFixed(1)}:1`);
+        out.push(`${key.getAttribute("data-key")} ${text === value ? "value" : "letter"}: ${ratio.toFixed(1)}:1`);
     }
   }
   return out;

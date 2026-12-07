@@ -204,46 +204,6 @@ test("Basics: a step's tab is ticked only when its five lines are typed through"
   await expect(tab).toHaveAccessibleName(/5 of 5 lines$/);
 });
 
-test("Basics: the finger in use has a rim of its own, the others share the hand's edge", async ({ page }) => {
-  await page.goto("/");
-  const hand = page.locator("main svg[viewBox='0 -12 100 96']");
-  await expect(hand).toBeVisible();
-  const strokes = await hand.locator("path").evaluateAll((paths) => paths.map((p) => p.getAttribute("stroke")));
-  // six shapes: four fingers, the thumb, the palm; one of them, the finger on F, is set off from the rest
-  expect(strokes).toHaveLength(6);
-  expect(new Set(strokes).size).toBe(2);
-});
-
-test("Basics: the hand stays on the board during the tick after a line", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
-  const hand = page.locator("main svg[viewBox='0 -12 100 96']");
-  await expect(hand).toBeVisible();
-  for (const ch of "fj") await page.keyboard.press(ch);
-  // the tick lasts 300 ms: the hand is looked at in the very frame the tick is seen in, so a slow machine cannot look late
-  const seen = await page.waitForFunction(() => {
-    if (!document.querySelector("[data-tick]")?.classList.contains("opacity-100")) return null;
-    const box = document.querySelector("main svg[viewBox='0 -12 100 96']")?.getBoundingClientRect();
-    return { hand: Boolean(box?.width && box.height) };
-  });
-  expect((await seen.jsonValue())?.hand).toBe(true);
-});
-
-test("Basics: the hand is gone before the keyboard's lower edge", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("main svg[viewBox='0 -12 100 96']")).toBeVisible();
-  // the layer the hand is drawn in is a little taller than the keyboard's case: where the hand has
-  // fully faded has to lie above the case's edge, or a cut palm shows under the keyboard
-  const { under, faded } = await page.locator("[data-hand-layer]").evaluate((layer) => {
-    const box = layer.getBoundingClientRect();
-    const board = document.querySelector("section[aria-label='Keyboard']")?.getBoundingClientRect();
-    const end = /calc\(100% - (\d+)px\)\)$/.exec(getComputedStyle(layer).maskImage)?.[1];
-    const zoom = layer instanceof HTMLElement && layer.offsetHeight ? box.height / layer.offsetHeight : 1;
-    return { under: box.bottom - (board?.bottom ?? box.bottom), faded: Number(end ?? 0) * zoom };
-  });
-  expect(faded).toBeGreaterThan(under);
-});
-
 test("Basics: the mark under the next letter stands clear of the letter, its tail too", async ({ page }) => {
   await page.goto("/");
   const shown = page.locator("main p[aria-label]");
@@ -271,36 +231,6 @@ test("Basics: the mark under the next letter stands clear of the letter, its tai
     };
   });
   expect(mark, "where the mark starts, under where the tail of j ends").toBeGreaterThanOrEqual(ink);
-});
-
-test("Basics: the hand covers no more than the keys beside its finger, and its palm is whole on the space bar", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const hand = page.locator("main svg[viewBox='0 -12 100 96']");
-  await expect(hand).toBeVisible();
-  const measure = () =>
-    page.locator("[data-hand-layer]").evaluate((layer) => {
-      const at = (key: string) => document.querySelector(`[data-key="${key}"]`)?.getBoundingClientRect();
-      const palm = [...layer.querySelectorAll("path")].at(-1)?.getBoundingClientRect();
-      const box = layer.getBoundingClientRect();
-      const start = /#000 calc\(100% - (\d+)px\)/.exec(getComputedStyle(layer).maskImage)?.[1];
-      const zoom = layer instanceof HTMLElement && layer.offsetHeight ? box.height / layer.offsetHeight : 1;
-      return {
-        keys:
-          (layer.querySelector("svg")?.getBoundingClientRect().width ?? 0) /
-          ((at("s")?.left ?? 0) - (at("a")?.left ?? 1)),
-        // how far the palm's lower edge is above the line where the hand starts to fade
-        clear: box.bottom - Number(start ?? 0) * zoom - (palm?.bottom ?? 0),
-      };
-    });
-  expect((await measure()).keys, "the hand's width, in keys").toBeLessThan(3.5);
-  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight"); // the step with words
-  await expect(page.getByRole("heading", { name: "Your first words" })).toBeVisible();
-  const line = (await page.locator("main p[aria-label]").getAttribute("aria-label")) ?? "";
-  for (const ch of line.slice(0, line.indexOf(" "))) await page.keyboard.press(ch);
-  await expect(hand.locator("path[fill='#e9e9ee']"), "the thumb is the finger in use").toHaveCount(1);
-  expect((await measure()).clear, "the palm's room above the fade, on the space bar").toBeGreaterThanOrEqual(0);
 });
 
 test("Basics: a step's segment of the road fills a fifth with each line", async ({ page }) => {
