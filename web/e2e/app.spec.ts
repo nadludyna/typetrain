@@ -142,19 +142,25 @@ for (const lang of ["en", "ru"]) {
   });
 }
 
-test("Basics: a step lights only the keys typed in it, not those of the step before", async ({ page }) => {
+test("Basics: a step lights its line's keys from the start, and step one's bumps pulse until the first key", async ({
+  page,
+}) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
   const lit = page.locator("[data-lit]");
-  for (const ch of "fj") await page.keyboard.press(ch);
-  await expect(lit).toHaveCount(2);
+  await expect(lit).toHaveCount(2); // f and j, before any key
+  // no sentence under the title: the keyboard shows it; a screen reader still hears it
+  await expect(page.getByText(/Feel the bumps/)).toHaveClass(/sr-only/);
+  const pulsing = page.locator(".bump.pulse");
+  await expect(pulsing).toHaveCount(2);
+  await page.keyboard.press("f");
+  await expect(pulsing).toHaveCount(0);
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("heading", { name: "Rest your fingers on the home row" })).toBeVisible();
-  await expect(lit).toHaveCount(0);
-  await page.keyboard.press("a");
-  await expect(lit).toHaveCount(1);
+  await expect(lit).toHaveCount(8); // a s d f j k l ;
+  await expect(pulsing).toHaveCount(0);
   await page.keyboard.press("ArrowLeft");
-  await expect(lit).toHaveCount(0);
+  await expect(lit).toHaveCount(2);
 });
 
 test("Basics: a key during the tick after a line goes on at once, and is not lost", async ({ page }) => {

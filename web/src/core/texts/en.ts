@@ -141,7 +141,7 @@ export const en = {
     "This will replace your {n} round with the file's data. You can't undo this. | This will replace your {n} rounds with the file's data. You can't undo this.",
   "settings.cancel": "Cancel",
   "welcome.title.0": "Index fingers on F and J",
-  "welcome.text.0": "Feel the bumps on F and J with your index fingers without looking. Press F, then J.",
+  "welcome.text.0": "Feel the bumps on F and J with your index fingers without looking.",
   "welcome.title.1": "Rest your fingers on the home row",
   "welcome.text.1":
     "Place your other fingers on A S D and K L ;, and your thumbs on Space. This is your base position.",

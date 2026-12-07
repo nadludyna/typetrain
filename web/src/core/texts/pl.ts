@@ -143,7 +143,7 @@ export const pl: Table = {
     "Zastąpi twoją {n} rundę danymi z pliku. Tego nie da się cofnąć. | Zastąpi twoje {n} rundy danymi z pliku. Tego nie da się cofnąć. | Zastąpi twoich {n} rund danymi z pliku. Tego nie da się cofnąć.",
   "settings.cancel": "Anuluj",
   "welcome.title.0": "Palce wskazujące na F i J",
-  "welcome.text.0": "Wyczuj palcami wskazującymi wypustki na F i J bez patrzenia. Naciśnij F, potem J.",
+  "welcome.text.0": "Wyczuj palcami wskazującymi wypustki na F i J bez patrzenia.",
   "welcome.title.1": "Pozostałe palce w rzędzie podstawowym",
   "welcome.text.1": "Połóż resztę palców na A S D i K L ;, a kciuki na spacji. To twoja pozycja wyjściowa.",
   "welcome.title.2": "Równy rytm na zmianę",

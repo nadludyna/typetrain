@@ -7,9 +7,11 @@
   // typed shows a tick and runs the rail a fifth of the way to the next step,
   // and after the fifth line the next step opens by itself. The arrow keys
   // (named in the footer) go a step back or on, and a click on a station opens
-  // that step again, so you can stay on one as long as you like. The keys typed in a step keep
-  // their finger's colour, so the board fills up as you go. Nothing here goes
-  // into the stats.
+  // that step again, so you can stay on one as long as you like. The keyboard
+  // shows the step instead of a sentence: its line's keys in their fingers'
+  // colours from the start, and in the first step the bumps on F and J pulse
+  // until the first key. The step's sentence goes to a screen reader. Nothing
+  // here goes into the stats.
   import { FIRST, line as freshLine, STEPS, WIDEST } from "../core/basics";
   import { fingerColor, letterOf } from "../core/keys";
   import { app, keep } from "../core/state.svelte";
@@ -27,7 +29,7 @@
   let miss = $state(false);
   let ticked = $state(false);
   let reps = $state(0); // lines typed through in this visit of the step
-  let typed = $state(new Set<string>()); // the keys typed in this visit of the step: the keyboard lights them
+  const keysOf = $derived(new Set(line.replace(/ /g, ""))); // the line's keys: the keyboard lights them
   let done = $state(new Set<number>()); // the steps whose five lines were typed through in one visit
   const opened = new Set<number>([0]); // the steps whose first line was shown
   let pending: ReturnType<typeof setTimeout> | undefined;
@@ -56,7 +58,6 @@
     miss = false;
     at = 0;
     reps = 0;
-    typed = new Set();
     stage = step;
     if (step >= STEPS) return;
     line = opened.has(step) ? freshLine(step) : (FIRST[step] ?? "");
@@ -96,7 +97,6 @@
       return;
     }
     miss = false;
-    if (k !== " ") typed = new Set([...typed, k]);
     if (at + 1 < line.length) {
       at++;
       return;
@@ -127,14 +127,14 @@
   </Rail>
 </div>
 
-<!-- the step in the middle, big: what it is, what to do, and the line it asks for -->
+<!-- the step in the middle of the room between the rail and the keyboard, big: what it is and the line it asks for -->
 <!-- a container: the line's size is counted from this width -->
-<section class="flex w-full flex-none flex-col items-center gap-3 text-center [container-type:inline-size]" aria-label={T.name.line}>
+<section class="flex w-full flex-1 flex-col items-center justify-center gap-3 text-center [container-type:inline-size]" aria-label={T.name.line}>
   {#key stage}<div class="enter flex flex-col items-center gap-1.5">
     <h1 class="text-[30px] leading-tight font-semibold tracking-[-0.01em] text-balance max-md:text-[22px]">{finished ? T.welcome.doneTitle : T.welcome.title[stage]}</h1>
-    <!-- room for two lines (three on a phone), taken or not: the line to type stands at one height in every step
-         and language -->
-    <p class="min-h-12 max-w-[540px] text-base font-medium text-balance text-sub max-md:min-h-18">{finished ? T.welcome.doneText(firstLetters.length) : T.welcome.text[stage]}</p>
+    <!-- the end says its words; a step shows itself on the keyboard, its sentence for a screen reader -->
+    {#if finished}<p class="max-w-[540px] text-base font-medium text-balance text-sub">{T.welcome.doneText(firstLetters.length)}</p
+      >{:else}<p class="sr-only">{T.welcome.text[stage]}</p>{/if}
   </div>{/key}
   <!-- the line is as big as the widest line of its step lets it be in the frame, the tick beside it included: a
        letter takes 0.67 em with its spacing -->
@@ -186,7 +186,7 @@
 </section>
 
 <!-- the keyboard, the same through the whole lesson -->
-<Board {next} open={typed} />
+<Board {next} open={finished ? new Set(firstLetters) : keysOf} pulse={stage === 0 && reps === 0 && at === 0 && !finished} />
 
 <style>
   .line {

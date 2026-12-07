@@ -4,11 +4,16 @@
   import { app } from "../core/state.svelte";
   import Keyboard from "./Keyboard.svelte";
 
-  let { next = "", open = null, waiting = "" }: { next?: string; open?: Set<string> | null; waiting?: string } = $props();
+  let {
+    next = "",
+    open = null,
+    waiting = "",
+    pulse = false,
+  }: { next?: string; open?: Set<string> | null; waiting?: string; pulse?: boolean } = $props();
 </script>
 
 {#if app.layout}
   <div class="mx-auto mt-auto w-fit max-md:hidden">
-    <Keyboard layout={app.layout} {next} {open} {waiting} />
+    <Keyboard layout={app.layout} {next} {open} {waiting} {pulse} />
   </div>
 {/if}
