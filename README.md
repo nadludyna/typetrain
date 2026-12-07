@@ -48,7 +48,7 @@ An adaptive touch-typing trainer that uses real words. It tracks which letters s
 ### // Good to know
 
 - **Where progress is stored.** On the site, the whole program runs in your browser (Go compiled to WebAssembly) and saves progress in browser storage: nothing is sent anywhere. Clearing the site's data resets your progress.
-- **Keyboard layout.** The words are English: switch your keyboard layout to English (US) while typing.
+- **Keyboard layout.** The words are English, and any Latin layout types them. On a layout of another script (Russian, Ukrainian, Greek) each key types the Latin letter in its place, so there is nothing to switch.
 
 ---
 

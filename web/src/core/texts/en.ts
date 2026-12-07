@@ -24,7 +24,6 @@ export const en = {
   "pause.away": "Still there? Your round is safe — press any key.",
   tired: "Getting heavy, huh? Maybe it's time to chill.",
   "warn.caps": "Caps Lock is on. NO NEED TO SHOUT.",
-  "warn.layout": "Wrong keyboard layout. Switch to English (US).",
   "save.failed": "The network wandered off — this round isn't saved.",
   "save.again": "Retry",
   "save.done": "Saved",

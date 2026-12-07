@@ -3,7 +3,7 @@
   // progress and the keyboard. Its words come from a Source (modes/); the
   // rules of a press are in core/round.ts.
   import { type Snippet, tick, untrack } from "svelte";
-  import { fingerColor, otherLayout } from "../core/keys";
+  import { fingerColor, letterOf } from "../core/keys";
   import { EASE, ms, reduced } from "../core/motion";
   import { type Pause, pauseAfter } from "../core/pause";
   import { ApiError } from "../core/api";
@@ -317,11 +317,8 @@
       toast(T.warn.caps);
       return;
     }
-    const ch = e.key;
-    if (ch !== " " && !/^[a-z]$/.test(ch)) {
-      if (otherLayout(ch)) toast(T.warn.layout);
-      return;
-    }
+    const ch = letterOf(e);
+    if (ch !== " " && !/^[a-z]$/.test(ch)) return;
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
       document.activeElement.blur();
     }
