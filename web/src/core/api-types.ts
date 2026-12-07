@@ -70,12 +70,14 @@ export interface Layout {
 export interface LayoutFinger {
   name: string;
   color: string;
+  light: string;
 }
 
 export interface LearnResult {
   unlocked: number;
   newLetter: string;
   consistency: number | null;
+  skilled: boolean;
 }
 
 export interface LearnStats {

@@ -1,10 +1,11 @@
 <script lang="ts">
   // The keyboard: the letters alone, flat, and on a typing screen the space bar under them and the semicolon beside
   // L, the right little finger's home, which Basics types. A letter open wears
-  // its finger's colour, one not open yet only a ghost of its legend, and the next key is lit in its finger's
+  // its finger's colour, one not open yet a plain grey legend, and the next key is lit in its finger's
   // colour. As a heatmap (stats) the letters wear the colour of their measure with the value small under the
   // letter, one key is marked, and the keys hit instead of it carry how many times.
   import type { Layout } from "../core/api-types";
+  import { tone } from "../core/keys";
   import { T } from "../core/texts.svelte";
 
   let {
@@ -55,7 +56,7 @@
       for (const k of row) {
         const units = k.width ?? 1;
         if (/^[a-z]$/.test(k.char) || (!heat && (k.char === " " || k.char === ";"))) {
-          const color = layout.fingers[k.finger]?.color ?? "#a3abb5";
+          const color = tone(layout.fingers[k.finger]);
           caps.push({ char: k.char, color, finger: k.finger, bump: !!k.home, x: x * PITCH, y, width: units * PITCH - GAP });
           kept = true;
         }
@@ -124,18 +125,18 @@
     gap: 2px;
     border-radius: 9px;
     background: var(--surface);
-    color: var(--ghost);
+    box-shadow:
+      inset 0 0 0 1px var(--key-line),
+      inset 0 -2px 0 var(--key-edge);
+    color: var(--key-off);
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 400;
     line-height: 1;
   }
+  /* an open letter in its colour and bold: open and closed differ in weight too, not in hue alone */
   .lit {
     color: var(--c);
-  }
-  /* on paper a finger's colour is too pale for a legend: the same hue and as much colour, at one lightness that
-     reads on the key: mixed with black, the colour would go with the light and every key read near black */
-  :global([data-theme="light"]) .lit {
-    color: oklch(from var(--c) 0.48 c h);
+    font-weight: 600;
   }
   .bump::after {
     content: "";
@@ -175,10 +176,6 @@
     background: color-mix(in srgb, var(--c) 22%, var(--surface));
     color: var(--c);
     box-shadow: inset 0 0 0 2px var(--c);
-  }
-  /* its face is tinted with the colour, so its legend a step darker to read on it */
-  :global([data-theme="light"]) .now {
-    color: oklch(from var(--c) 0.42 c h);
   }
   /* a heatmap's key: filled with its measure's colour, the legend dark on it in either theme */
   .heat {

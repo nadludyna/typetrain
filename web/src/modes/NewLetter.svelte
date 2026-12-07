@@ -53,7 +53,7 @@
   <div class="flex flex-1 flex-col items-center justify-center gap-3 text-center">
     <!-- the letter on its station: the dot it has on the rail, grown -->
     <span class="pop flex flex-col items-center gap-2">
-      <b class="finger-text font-mono text-[64px] [--finger-l:0.6] leading-none font-semibold" style:--finger={color}>{letter}</b>
+      <b class="finger-text font-mono text-[64px] leading-none font-semibold" style:--finger={color}>{letter}</b>
       <i class="size-3.5 rounded-full" style:background={color} style:box-shadow="0 0 0 4px var(--paper), 0 0 0 5px var(--color-accent)" aria-hidden="true"></i>
     </span>
     <span class="finger-text font-mono text-sm font-medium lowercase" style:--finger={color} aria-hidden="true">{finger}</span>

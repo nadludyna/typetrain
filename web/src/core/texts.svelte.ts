@@ -142,6 +142,11 @@ function build(lang: Lang) {
       start: s("finish.start"),
       stay: s("finish.stay"),
     },
+    skilled: {
+      title: s("skilled.title"),
+      rounds: (wpm: number, p: number) => s("skilled.rounds", { wpm, p }),
+      why: s("skilled.why"),
+    },
     result: {
       details: s("result.details"),
       next: s("result.next"),

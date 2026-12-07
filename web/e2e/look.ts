@@ -142,6 +142,20 @@ const STATES: State[] = [
       await p.getByRole("heading", { level: 2 }).waitFor();
     },
   },
+  {
+    // a typist who types already: the server says so after the round, and Learn points them to Reinforce, once
+    name: "learn-skilled",
+    kept: { screen: "learn", checkedIn: true },
+    act: async (p) => {
+      await p.route("**/api/learn/results", async (route) => {
+        const response = await route.fetch();
+        const body: LearnResult = await response.json();
+        body.skilled = true;
+        await route.fulfill({ response, json: body });
+      });
+      await typeRound(p, "h2");
+    },
+  },
   { name: "reinforce", kept: { screen: "reinforce", checkedIn: true }, demo: true },
   { name: "reinforce-round-done", kept: { screen: "reinforce", checkedIn: true }, demo: true, act: typeRound },
   {

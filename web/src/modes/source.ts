@@ -19,12 +19,8 @@ export interface Length {
   n: number;
 }
 
-/** A card the mode screen shows between rounds: a letter just opened. */
-export interface Card {
-  show: "letter";
-  letter: string;
-  finish: boolean;
-}
+/** A card the mode screen shows between rounds: a letter just opened, or, once, word that Learn has nothing to teach. */
+export type Card = { show: "letter"; letter: string; finish: boolean } | { show: "skilled" };
 
 /**
  * What the end of a round leads to: a card, or the result where the text

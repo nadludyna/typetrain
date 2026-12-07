@@ -45,12 +45,15 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing; core/motion.ts for script */
   color-scheme: dark;
   --paper: #0e0e10;
-  --surface: #17171a;
+  --surface: #232327;
+  --key-edge: #131316; /* a key's lower edge: it stands on the page */
+  --key-line: transparent; /* a key's outline: none on the dark page, where the key is lighter than it */
+  --key-off: #6e6e77; /* the legend of a key not open yet: closed, and still read */
   --ink: #ececec;
   --sub: #a2a2aa;
-  --faint: #7c7c84;
-  --ghost: #2a2a2f;
-  --muted: #6b6b73; /* between faint and sub: text not typed yet still reads */
+  --faint: #94949c;
+  --ghost: #3a3a41;
+  --muted: #8a8a93; /* text not typed yet: reads at 5.6:1, and the typed ink still stands out over it */
   /* the older names, on the same palette */
   --raised: var(--ghost);
   --dim: var(--sub);
@@ -69,13 +72,16 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --paper: #f6f5f1;
-  --surface: #ecebe6;
-  --ink: #1b1b1b;
-  --sub: #55555c;
-  --faint: #6e6e74;
-  --ghost: #dcdbd5;
-  --muted: #75757b;
+  --paper: #eeeeec;
+  --surface: #ffffff;
+  --key-edge: #c8c8cd;
+  --key-line: #d9d9de; /* a white key's outline on the light page */
+  --key-off: #8c8c94;
+  --ink: #18181b;
+  --sub: #52525a;
+  --faint: #6b6b73;
+  --ghost: #d0d0d5;
+  --muted: #7c7c84;
   --accent-text: #6b4e00;
   --accent-edge: #c99c06;
   --day: #c99c06;
@@ -171,14 +177,9 @@
   font-weight: 500;
 }
 
-/* text in a finger's colour (--finger): as it is on the dark page; on paper the same hue at the lightness the
-   lit keys' letters have, so it reads there and stays the colour, not the colour mixed with black. Large text
-   needs less contrast (3:1), so a big letter sets --finger-l lighter and keeps more of its colour */
+/* text in a finger's colour (--finger): the shade for the page it is on, from core/keys.ts */
 @utility finger-text {
   color: var(--finger);
-  :root[data-theme="light"] & {
-    color: oklch(from var(--finger) var(--finger-l, 0.48) c h);
-  }
 }
 
 /* The page coming in: after the intro, and on every later visit. */

@@ -13,7 +13,7 @@
   <a href="https://github.com/nadludyna/typetrain/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/nadludyna/typetrain/tests.yml?style=flat-square&label=tests&labelColor=101510" alt="Tests"></a>
   <img src="https://img.shields.io/badge/GO_%C2%B7_SVELTE_%C2%B7_POSTGRESQL-101510?style=flat-square" alt="Go, Svelte, PostgreSQL">
   <img src="https://img.shields.io/badge/EN_%C2%B7_PL_%C2%B7_RU-101510?style=flat-square" alt="English, Polish, Russian">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-101510?style=flat-square" alt="License: GPL-3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-101510?style=flat-square" alt="License: MIT"></a>
 </p>
 
 An adaptive touch-typing trainer that uses real words. It tracks which letters slow you down and picks the next words to practise them. Made for my engineering thesis at LUT, because I type a lot.
@@ -90,5 +90,5 @@ Built with Claude as the coding agent.
 ---
 
 <p align="center">
-  <a href="https://github.com/nadludyna"><b>nadludyna</b></a> · <a href="LICENSE">GPL-3.0</a>
+  <a href="https://github.com/nadludyna"><b>nadludyna</b></a> · <a href="LICENSE">MIT</a>
 </p>
