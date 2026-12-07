@@ -110,9 +110,7 @@ function build(lang: Lang) {
     letter: {
       newTitle: s("letter.newTitle"),
       hold: s("letter.hold"),
-      held: s("letter.held"),
       anyKey: s("letter.anyKey"),
-      soon: s("letter.soon"),
       start: s("letter.start"),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
       home: (l: string, bump: boolean) => s("letter.home", { L: up(l) }) + (bump ? ` ${s("letter.bump")}` : ""),
@@ -123,7 +121,7 @@ function build(lang: Lang) {
       pick: s("letter.pick"),
       unpick: s("letter.unpick"),
       toUnlock: (p: number) => s("letter.toUnlock", { p }),
-      opens: s("letter.opens"),
+      noteTip: (l: string, p: number, m: number, n: string) => s("letter.noteTip", { L: l, p, m, N: n }),
     },
     checkin: {
       title: s("checkin.title"),

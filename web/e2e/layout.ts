@@ -11,7 +11,8 @@ export function layoutProblems(fonts: string[]): string[] {
   const letters = new Map<string, Set<string>>(); // the letters each font is asked to draw
   // a weight each font is drawn in here: the browser has loaded that file, and may have loaded no other
   const weights = new Map<string, string>();
-  // seen: not hidden by itself or by a see-through parent (a parent at opacity 0 hides its text too)
+  // seen: not hidden by itself or by a see-through parent (a parent at opacity 0 hides its text too), nor meant
+  // for a screen reader alone
   const clear = (el: Element) => {
     for (let at: Element | null = el; at; at = at.parentElement)
       if (Number(getComputedStyle(at).opacity) === 0) return false;
@@ -24,7 +25,8 @@ export function layoutProblems(fonts: string[]): string[] {
       s.visibility !== "hidden" &&
       r.width > 0 &&
       r.height > 0 &&
-      !el.closest("[aria-hidden='true'], [inert]") &&
+      // a screen reader's own words (sr-only) stand in a 1 px box on purpose
+      !el.closest("[aria-hidden='true'], [inert], .sr-only") &&
       clear(el)
     );
   };
