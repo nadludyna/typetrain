@@ -553,6 +553,7 @@ test("on the light page an open key wears its finger's colour, not a dark shade 
       key: el.getAttribute("data-key"),
       ink: rgb(getComputedStyle(el).color),
       face: rgb(getComputedStyle(el).backgroundColor),
+      now: el.classList.contains("now"),
     }));
   });
   const lin = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
@@ -573,6 +574,10 @@ test("on the light page an open key wears its finger's colour, not a dark shade 
     // a dark shade had about 0.07; the teal at the lightness that reads has no more than 0.09 on a screen
     expect.soft(chroma(k.ink), `${k.key}'s colour`).toBeGreaterThan(0.085);
     expect.soft((lum(k.face) + 0.05) / (lum(k.ink) + 0.05), `${k.key} on its key`).toBeGreaterThanOrEqual(4.5);
+    // any open key may be the next one, whose face takes 22 % of its colour (Keyboard.svelte's .now): it must read there too,
+    // not only when the round happens to start with it
+    const next = k.now ? k.face : k.face.map((c, i) => c * 0.78 + (k.ink[i] ?? 0) * 0.22);
+    expect.soft((lum(next) + 0.05) / (lum(k.ink) + 0.05), `${k.key} as the next key`).toBeGreaterThanOrEqual(4.5);
   }
 });
 
@@ -599,7 +604,7 @@ test("the modes' tips name the keys that open them, and the settings the key tha
   await expect(keyboard.locator("kbd")).toHaveText(["alt", "k"]);
 });
 
-test("Learn's rail rings each open letter as far as it is toward the mark, closed into a dot once it is there", async ({
+test("Learn's rail rings only the letter in work, its steps lit as far as it has come; the others are dots", async ({
   page,
 }) => {
   await page.goto("/");
@@ -609,21 +614,18 @@ test("Learn's rail rings each open letter as far as it is toward the mark, close
   await page.reload();
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   const letters = page.locator("[data-mode-line]");
-  const rings = async (mark: number) => {
-    const s = await page.request.get("/api/learn/stats").then((r) => r.json());
-    const open: { char: string; level: number }[] = s.letters.slice(0, s.unlocked);
-    const below = open.filter((l) => Math.round(l.level) < mark);
-    expect(below.length, "the demo has letters on both sides of the mark").toBeGreaterThan(0);
-    expect(below.length).toBeLessThan(open.length);
-    for (const l of open) {
-      const ring = letters.getByRole("button", { name: l.char, exact: true }).locator("[data-ring]");
-      if (Math.round(l.level) >= mark) await expect(ring, `${l.char} at the mark: a dot`).toHaveCount(0);
-      else
-        await expect(ring, `${l.char} under the mark`).toHaveAttribute("data-ring", String(Math.round(l.level) / mark));
-    }
-  };
-  // the mark is one for everyone, not a setting
-  await rings(95);
+  const s = await page.request.get("/api/learn/stats").then((r) => r.json());
+  const steps: number[] = s.steps;
+  expect(steps.at(-1), "the last step is the mark, one for everyone").toBe(95);
+  // one ring on the rail: the letter the rounds lean on, short of the mark
+  const ring = letters.locator("[data-steps]");
+  await expect(ring).toHaveCount(1);
+  const button = letters.locator("button:has([data-steps])");
+  const char = (await button.locator("span").first().textContent()) ?? "";
+  const letter: { level: number } = s.letters.find((l: { char: string }) => l.char === char);
+  expect(Math.round(letter.level), `${char} is short of the mark`).toBeLessThan(95);
+  const lit = steps.filter((x) => Math.round(letter.level) >= x).length;
+  await expect(ring).toHaveAttribute("data-steps", `${lit}/${steps.length}`);
   await inSettings(page, () => expect(page.getByText("New letter unlocks at")).toHaveCount(0));
   // no words under the rail: the ring says it, and the station's tip says the number
   await expect(page.locator("[data-rail-note]")).not.toContainText("%");

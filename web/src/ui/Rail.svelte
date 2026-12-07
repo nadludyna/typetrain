@@ -12,17 +12,17 @@
     name?: string;
     /** typed: gone through to its end on this visit (a Basics step's five lines), green wherever it stands */
     typed?: boolean;
-    /** fill: 0 to 1, how far a reached station is toward its mark (a Learn letter's accuracy toward mastery): under
-     * 1 its dot is a ring in its colour, filled that far round; at 1 the ring closes into the dot */
-    fill?: number;
+    /** steps: a station in work toward a mark of its own (the Learn letter the rounds lean on): short of it, its dot
+     * is a bigger ring of `of` steps, `lit` of them lit in the accent; all lit, the ring closes into the dot */
+    steps?: { lit: number; of: number };
   }
 </script>
 
 <script lang="ts">
   // The rail: the site's signature, over the text and in the stats. A thin line with stations (Basics' steps,
   // Learn's letters, Reinforce's word levels): the ones behind you filled, in their finger's colour where they have
-  // one, or rings of it filling round where a station has a mark of its own to reach (Learn's letters); yours a
-  // bigger dot ringed in the accent; the next an accent ring; the rest grey rings. The yellow run goes along the
+  // one; yours a bigger dot ringed in the accent; one in work toward a mark (the Learn letter the rounds lean on) a
+  // ring of steps lighting one by one; the next an accent ring; the rest grey rings. The yellow run goes along the
   // line to your station and on toward the next, as far as you are toward opening it. Under it, one line: what
   // opens the next station, and on the right the count or the goal.
   import type { Snippet } from "svelte";
@@ -56,23 +56,26 @@
   } = $props();
 
   const at = (i: number) => (stations.length < 2 ? 0 : i / (stations.length - 1));
-  const ringed = (s: Station) => s.fill !== undefined && s.fill < 1;
+  const ringed = (s: Station) => !!s.steps && s.steps.lit < s.steps.of;
+  // a step's arc and the gap after it, of a ring 100 long: the gaps make the steps countable at a glance
+  const GAP = 6;
   const reach = $derived(here < 0 ? 0 : at(here) + (here + 1 < stations.length ? (at(here + 1) - at(here)) * Math.min(1, Math.max(0, run)) : 0));
 </script>
 
 {#snippet station(s: Station)}
   <span class={s.picked ? "underline decoration-accent decoration-2 underline-offset-[5px]" : ""}>{s.label}</span>
   <i aria-hidden="true"
-    >{#if ringed(s)}<svg viewBox="0 0 20 20" data-ring={s.fill}
-        ><circle cx="10" cy="10" r="8" class="track" /><circle
-          cx="10"
-          cy="10"
-          r="8"
-          class="arc"
-          pathLength="1"
-          stroke-dasharray="{s.fill} 1"
-          transform="rotate(-90 10 10)"
-        /></svg
+    >{#if s.steps && ringed(s)}{@const of = s.steps.of}<svg viewBox="0 0 24 24" data-steps="{s.steps.lit}/{of}"
+        >{#each { length: of } as _, k (k)}<circle
+            cx="12"
+            cy="12"
+            r="9.5"
+            class={k < s.steps.lit ? "lit" : "unlit"}
+            pathLength="100"
+            stroke-dasharray="{100 / of - GAP} 100"
+            stroke-dashoffset={-(k * 100) / of - GAP / 2}
+            transform="rotate(-90 12 12)"
+          />{/each}</svg
       >{/if}</i
   >
 {/snippet}
@@ -210,11 +213,13 @@
     background: var(--good);
     box-shadow: none;
   }
-  /* a station under its mark: a ring on the page's colour, its colour drawn round as far as it has come */
+  /* a station in work: a ring of steps, bigger than a dot and centred where the dot stands, on the page's colour; its
+     steps light in the accent, as the run along the line does: the one colour of how far you have come */
   .st.ringed i {
+    width: 26px;
+    height: 26px;
+    margin-top: -8px;
     background: var(--paper);
-  }
-  .st.ringed:not(.here) i {
     box-shadow: none;
   }
   .st i svg {
@@ -224,14 +229,25 @@
     fill: none;
     stroke-width: 4;
   }
-  /* the ring's way round in a faint tint of its colour: an open letter at 0 is its own, not a station not reached */
-  .track {
-    stroke: color-mix(in oklab, var(--finger, var(--color-accent)) 50%, var(--paper));
+  .lit {
+    stroke: var(--color-accent);
   }
-  .arc {
-    stroke: var(--finger, var(--color-accent));
+  /* on paper the accent is pale for a thin arc: its deeper shade, the one the light page draws edges in */
+  :global([data-theme="light"]) .lit {
+    stroke: var(--accent-edge);
+  }
+  /* a step not lit yet: a plain grey that reads on the page, so the ring's steps can be counted before any is lit */
+  .unlit {
+    stroke: var(--faint);
+    opacity: 0.55;
   }
   @media (max-width: 767px) {
+    /* a phone's stations stand close: the ring as big as your station's dot, so it keeps clear of its neighbours */
+    .st.ringed i {
+      width: 14px;
+      height: 14px;
+      margin-top: -2px;
+    }
     .st {
       gap: 6px;
       padding: 0 1px;
