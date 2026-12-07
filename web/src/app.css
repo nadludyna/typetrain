@@ -146,12 +146,6 @@
   transform: translateZ(0);
 }
 
-/* A card: the surface, flat. */
-@utility card {
-  border-radius: 20px;
-  background: var(--surface);
-}
-
 /* A label: small lowercase mono, quiet beside what it names. */
 @utility caption {
   font-family: var(--font-mono);

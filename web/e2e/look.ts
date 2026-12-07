@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "@playwright/test";
+import type { LearnResult, LearnStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
 
 const args: Record<string, string> = Object.fromEntries(
@@ -47,11 +48,11 @@ async function typeSome(page: Page, n: number) {
   }
 }
 
-/** typeRound types the text shown to its end, as it grows, until the round's result stands under the next one;
- * two of its letters are typed wrong, so the result has mistakes to show. */
-async function typeRound(page: Page) {
+/** typeRound types the text shown to its end, as it grows, until the round's result stands under the next one (or
+ * until: what else ends it, a card); two of its letters are typed wrong, so the result has mistakes to show. */
+async function typeRound(page: Page, until = "[data-last-round]") {
   let n = 0;
-  for (let tries = 0; tries < 40 && !(await page.locator("[data-last-round]").count()); tries++) {
+  for (let tries = 0; tries < 40 && !(await page.locator(until).count()); tries++) {
     const left = await page.$$eval("[data-text] > span[data-m='0']:not(.invisible)", (s) =>
       s.map((e) => e.textContent).join(""),
     );
@@ -63,6 +64,25 @@ async function typeRound(page: Page) {
     }
     await page.waitForTimeout(150);
   }
+}
+
+/** opensLetter makes the next round's end open a letter, as the server says it when a letter is mastered; last: the
+ * last one, every letter open after it. */
+async function opensLetter(page: Page, last = false) {
+  await page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    body.newLetter = "k";
+    await route.fulfill({ response, json: body });
+  });
+  if (!last) return;
+  await page.route("**/api/learn/stats", async (route) => {
+    const response = await route.fetch();
+    const body: LearnStats = await response.json();
+    for (const l of body.letters) l.open = true;
+    body.unlocked = body.letters.length;
+    await route.fulfill({ response, json: body });
+  });
 }
 
 interface State {
@@ -101,6 +121,28 @@ const STATES: State[] = [
     },
   },
   { name: "learn-round-done", kept: { screen: "learn", checkedIn: true }, demo: true, act: typeRound },
+  {
+    // the round opens a letter: its card, held with Esc so it stays for the photo
+    name: "learn-new-letter",
+    kept: { screen: "learn", checkedIn: true },
+    act: async (p) => {
+      await opensLetter(p);
+      // stop at the card: it closes by itself in a few seconds
+      await typeRound(p, "[role=status]");
+      await p.keyboard.press("Escape");
+    },
+  },
+  {
+    // the round opens the last letter: its card, then Learn's end
+    name: "learn-finish",
+    kept: { screen: "learn", checkedIn: true },
+    act: async (p) => {
+      await opensLetter(p, true);
+      await typeRound(p, "[role=status]");
+      await p.keyboard.press("Enter");
+      await p.getByRole("heading", { level: 2 }).waitFor();
+    },
+  },
   { name: "reinforce", kept: { screen: "reinforce", checkedIn: true }, demo: true },
   { name: "reinforce-round-done", kept: { screen: "reinforce", checkedIn: true }, demo: true, act: typeRound },
   {
