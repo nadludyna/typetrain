@@ -4,10 +4,10 @@
   "fingers": {
     "lp": { "name": "Left pinky",  "color": "#c084fc", "light": "#7e22ce" },
     "lr": { "name": "Left ring",   "color": "#60a5fa", "light": "#1d4ed8" },
-    "lm": { "name": "Left middle", "color": "#4ade80", "light": "#15803d" },
-    "li": { "name": "Left index",  "color": "#fb923c", "light": "#c2410c" },
-    "ri": { "name": "Right index", "color": "#fb923c", "light": "#c2410c" },
-    "rm": { "name": "Right middle","color": "#4ade80", "light": "#15803d" },
+    "lm": { "name": "Left middle", "color": "#4ade80", "light": "#166534" },
+    "li": { "name": "Left index",  "color": "#fb923c", "light": "#9a3412" },
+    "ri": { "name": "Right index", "color": "#fb923c", "light": "#9a3412" },
+    "rm": { "name": "Right middle","color": "#4ade80", "light": "#166534" },
     "rr": { "name": "Right ring",  "color": "#60a5fa", "light": "#1d4ed8" },
     "rp": { "name": "Right pinky", "color": "#c084fc", "light": "#7e22ce" },
     "th": { "name": "Thumb",       "color": "#a3abb5", "light": "#6b7280" }
