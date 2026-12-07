@@ -422,6 +422,28 @@ test("Settings dims the page and closes with a tap outside it, as a phone needs"
   await expect(dialog).toBeHidden();
 });
 
+test("Reinforce's rail has a dot a round on the way to the next level, which says what opens it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reinforce" }).click();
+  const said = page.locator("[data-rail-note] .sr-only");
+  await expect(said).toHaveText(/^(\d+) more rounds? at your goal speed opens? the top 500 words$/);
+  const left = Number(/^\d+/.exec((await said.textContent()) ?? "")?.[0]);
+  // the line from 200 to 500 has a dot for each round but the last, which is the station; none filled yet
+  const dots = page.locator("[data-dot]");
+  await expect(dots).toHaveCount(left - 1);
+  await expect(page.locator("[data-dot].filled")).toHaveCount(0);
+  const middle = (box: { x: number; width: number } | null) => (box ? box.x + box.width / 2 : 0);
+  const from = middle(await page.getByText("200", { exact: true }).boundingBox());
+  const next = page.getByRole("button", { name: "500", exact: true });
+  const to = middle(await next.boundingBox());
+  for (const box of await dots.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON())))
+    expect(middle(box) > from && middle(box) < to).toBe(true);
+  // no words under the rail: the next level says it
+  await expect(page.locator("[data-rail-note] [aria-hidden=true]").first()).toHaveText("");
+  await next.hover();
+  await expect(page.locator("#tip")).toHaveText(/at your goal speed/);
+});
+
 test("Learn: a click on an open letter makes the rounds lean on it, and a click on it again gives the choice back", async ({
   page,
 }) => {
