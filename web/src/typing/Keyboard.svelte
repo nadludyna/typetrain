@@ -12,6 +12,7 @@
     next = "",
     waiting = "",
     from = "",
+    pulse = false,
     open = null,
     heat = null,
     labels = null,
@@ -25,6 +26,8 @@
     waiting?: string;
     /** from: the key a finger reaches out from for the next one (a new letter's card), ringed dashed in its colour */
     from?: string;
+    /** pulse: the bumps on F and J pulse, to be felt for (Basics' first step, before its first key) */
+    pulse?: boolean;
     /** open: the letters in their finger's colour; null, every letter */
     open?: Set<string> | null;
     heat?: Record<string, number> | null;
@@ -84,6 +87,7 @@
       class="key sharp-layer"
       class:lit
       class:bump={c.bump && !heat}
+      class:pulse={pulse && c.bump && !heat}
       class:heat={value !== undefined}
       class:now={!heat && c.char === next}
       class:waiting={!heat && waiting !== "" && c.char === waiting}
@@ -142,6 +146,18 @@
     border-radius: 1px;
     background: currentColor;
     opacity: 0.6;
+  }
+  /* the bump pulses in opacity alone; none with reduced motion (app.css) */
+  .pulse::after {
+    animation: bump-pulse 1100ms var(--ease) infinite alternate;
+  }
+  @keyframes bump-pulse {
+    from {
+      opacity: 0.25;
+    }
+    to {
+      opacity: 1;
+    }
   }
   .from {
     outline: 2px dashed var(--c);

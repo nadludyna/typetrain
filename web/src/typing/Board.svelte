@@ -9,11 +9,12 @@
     open = null,
     waiting = "",
     from = "",
-  }: { next?: string; open?: Set<string> | null; waiting?: string; from?: string } = $props();
+    pulse = false,
+  }: { next?: string; open?: Set<string> | null; waiting?: string; from?: string; pulse?: boolean } = $props();
 </script>
 
 {#if app.layout}
   <div class="mx-auto mt-auto w-fit max-md:hidden">
-    <Keyboard layout={app.layout} {next} {open} {waiting} {from} />
+    <Keyboard layout={app.layout} {next} {open} {waiting} {from} {pulse} />
   </div>
 {/if}
