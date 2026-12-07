@@ -6,7 +6,7 @@
   import { keys } from "../core/route.svelte";
   import { post } from "../core/api";
   import type { Checkin } from "../core/api-types";
-  import { deep, fingerColor } from "../core/keys";
+  import { fingerColor } from "../core/keys";
   import { app, keep } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { refreshLearn } from "./learn";
@@ -36,34 +36,27 @@
 </script>
 
 
-<section class="enter flex w-full flex-col items-center gap-6 pt-6">
+<!-- three answers in a row, no boxes: each its key, its word and the letters it starts with, in their fingers' colours -->
+<section class="enter flex w-full flex-col items-center gap-10 pt-10 max-md:gap-8 max-md:pt-4">
   <div class="flex flex-col items-center gap-2 text-center">
-    <h2 class="text-[34px] font-bold text-balance">{T.checkin.title}</h2>
-    <p class="text-lg font-medium text-balance text-sub">{T.checkin.why}</p>
+    <h2 class="text-[30px] font-semibold tracking-[-0.01em] text-balance">{T.checkin.title}</h2>
+    <p class="text-[17px] font-medium text-balance text-sub">{T.checkin.why}</p>
   </div>
-  <div class="grid w-full grid-cols-3 gap-4 max-md:grid-cols-1">
+  <div class="grid w-full grid-cols-3 gap-6 max-md:grid-cols-1">
     {#each ANSWERS as a, i (a)}
       {@const letters = lettersFor(a)}
-      <button type="button" class="card flex flex-col items-center gap-3 px-5 py-6 text-center hover:-translate-y-0.5" onclick={() => answer(a)}>
+      <button type="button" class="group flex flex-col items-center gap-2.5 px-4 py-5 text-center" onclick={() => answer(a)}>
         <span class="flex items-center gap-3">
-          <span class="grid size-9 place-items-center rounded-[10px] bg-accent font-mono text-lg font-semibold text-on-accent shadow-[0_3px_0_var(--accent-edge)]"
-            >{i + 1}</span
-          >
-          <b class="text-2xl font-bold">{T.checkin[a]}</b>
+          <kbd class="kbd">{i + 1}</kbd>
+          <b class="text-2xl font-semibold group-hover:text-accent-text">{T.checkin[a]}</b>
         </span>
         {#if a === "yes"}
           <span class="text-[15px] font-semibold text-accent-text">{T.checkin.toReinforce}</span>
           <span class="text-[15px] font-medium text-sub">{T.what.reinforce}</span>
         {:else}
           <span class="text-[15px] font-medium text-sub">{T.checkin.start(letters.length)}</span>
-          <span class="flex flex-wrap justify-center gap-1">
-            {#each letters as l (l.char)}
-              <span
-                class="grid size-6 place-items-center rounded-md font-mono text-xs font-semibold text-[#f5f5f7] uppercase [text-shadow:0_1px_1px_rgb(0_0_0/.35)]"
-                style:background={deep(fingerColor(l.char))}
-                style:box-shadow="0 2px 0 color-mix(in srgb, {fingerColor(l.char)} 40%, #000)">{l.char}</span
-              >
-            {/each}
+          <span class="flex flex-wrap justify-center gap-x-2 font-mono text-lg font-semibold">
+            {#each letters as l (l.char)}<span class="finger-text [--finger-deep:60%]" style:--finger={fingerColor(l.char)}>{l.char}</span>{/each}
           </span>
         {/if}
       </button>

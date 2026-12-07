@@ -1,6 +1,6 @@
 // How a round's result reads on the page: each measure's name, colour and
 // unit, its change against the rounds before, and each change the round made
-// as a chip, on the result (Result.svelte).
+// as words in their colour, on the result (Result.svelte).
 
 import type { Move } from "../core/api-types";
 import { T } from "../core/texts.svelte";
@@ -18,11 +18,11 @@ export interface Chip {
 }
 
 const TONE = {
-  up: "bg-good/15 text-good-text",
-  down: "bg-bad-soft text-bad",
-  flat: "bg-raised text-sub",
-  gold: "bg-accent/15 text-accent-text",
-  steady: "bg-steady/15 text-steady",
+  up: "text-good-text",
+  down: "text-bad",
+  flat: "text-sub",
+  gold: "text-accent-text",
+  steady: "text-steady",
 };
 
 export interface Mark {

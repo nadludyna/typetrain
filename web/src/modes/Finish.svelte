@@ -32,38 +32,34 @@
   });
 </script>
 
-
-<!-- in the places of the typing screen: the title and the way on where the text stands, the keyboard where it stands -->
+<!-- in the places of the typing screen: the title and the way on where the text stands, the keyboard where it stands.
+     No box: the numbers Reinforce starts from stand in a row under the title, the keys to go on under them -->
 <section class="enter flex w-full flex-1 flex-col gap-7">
-  <!-- the card and its keys together are no taller than the text and its line: the keyboard stands where it always does -->
-  <div class="flex flex-none flex-col gap-2.5">
-  <!-- on a phone the card is as tall as its two rows -->
-  <div class="flex h-[140px] flex-none flex-col justify-between max-md:h-auto max-md:gap-4">
-    <div class="flex items-baseline gap-4 max-md:flex-col max-md:gap-1">
-      <h2 class="text-[28px] leading-tight font-bold">{T.finish.title}</h2>
+  <div class="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+    <div class="flex flex-col items-center gap-1.5">
+      <h2 class="text-[30px] leading-tight font-semibold tracking-[-0.01em]">{T.finish.title}</h2>
       <p class="font-mono text-sm text-sub">{T.finish.took(letters.length, days, app.learn?.history.count ?? 0)}</p>
     </div>
-    <div class="card grid w-full grid-cols-[auto_1fr_1fr_auto] items-center gap-8 px-5 py-2.5 max-md:grid-cols-2">
-      <div class="flex flex-col">
-        <span class="caption text-xs text-accent-text">{T.finish.next}</span>
-        <b class="text-xl font-bold">{T.nav.reinforce}</b>
+    <!-- three equal columns, so the gaps between them are equal whatever the labels' length -->
+    <div class="grid w-full max-w-[720px] grid-cols-3 items-start gap-6 max-md:grid-cols-1 max-md:gap-4">
+      <div class="flex flex-col gap-1">
+        <b class="text-xl font-semibold">{T.nav.reinforce}</b>
+        <span class="font-mono text-[13px] font-medium text-balance text-accent-text lowercase">{T.finish.next}</span>
       </div>
-      <div class="flex flex-col items-center text-center">
-        <b class="font-mono text-[22px] font-semibold">{words}</b>
-        <span class="text-sm font-medium text-balance text-sub">{T.finish.words}</span>
+      <div class="flex flex-col gap-1">
+        <b class="font-mono text-xl font-semibold">{words}</b>
+        <span class="font-mono text-[13px] font-medium text-balance text-sub lowercase">{T.finish.words}</span>
       </div>
-      <div class="flex flex-col items-center text-center">
-        <b class="font-mono text-[22px] font-semibold text-accent-text">{speed}<span class="ml-1 text-sm text-sub">{T.live.wpm}</span></b>
-        <span class="text-sm font-medium text-balance text-sub">{T.finish.speed}</span>
+      <div class="flex flex-col gap-1">
+        <b class="font-mono text-xl font-semibold text-accent-text">{speed}<span class="ml-1 text-sm font-medium text-sub">{T.live.wpm}</span></b>
+        <span class="font-mono text-[13px] font-medium text-balance text-sub lowercase">{T.finish.speed}</span>
       </div>
-      <button type="button" class="primary max-md:col-span-2" onclick={() => app.go("reinforce")}>{T.finish.start}</button>
     </div>
-  </div>
-
-  <span class="flex items-center gap-6 text-sm font-medium text-sub">
-    <span class="flex items-center gap-1.5"><kbd class="kbd">enter</kbd>{T.finish.start}</span>
-    <span class="flex items-center gap-1.5"><kbd class="kbd">esc</kbd>{T.finish.stay}</span>
-  </span>
+    <!-- the keys to go on are buttons too, for a mouse -->
+    <span class="mt-1 flex items-center gap-6 font-mono text-[13px] font-medium text-sub">
+      <button type="button" class="flex items-center gap-1.5 hover:text-ink" onclick={() => app.go("reinforce")}><kbd class="kbd">enter</kbd>{T.finish.start}</button>
+      <button type="button" class="flex items-center gap-1.5 hover:text-ink" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
+    </span>
   </div>
 
   <Board open={all} />
