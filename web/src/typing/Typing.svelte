@@ -416,6 +416,8 @@
 
   // leaving the screen with a round under way keeps it for when the mode opens again, its time stopped
   $effect(() => () => {
+    // what is on its way for this screen (a save's next round, words) lands nowhere: the save itself still goes
+    generation++;
     if (!round || round.startTime === null || round.done || busy || shown || fetching) return;
     round.pause(round.lastKey ?? performance.now());
     stash({
