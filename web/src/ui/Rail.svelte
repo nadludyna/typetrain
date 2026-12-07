@@ -12,15 +12,19 @@
     name?: string;
     /** typed: gone through to its end on this visit (a Basics step's five lines), green wherever it stands */
     typed?: boolean;
+    /** fill: 0 to 1, how far a reached station is toward its mark (a Learn letter's accuracy toward mastery): under
+     * 1 its dot is a ring in its colour, filled that far round; at 1 the ring closes into the dot */
+    fill?: number;
   }
 </script>
 
 <script lang="ts">
   // The rail: the site's signature, over the text and in the stats. A thin line with stations (Basics' steps,
   // Learn's letters, Reinforce's word levels): the ones behind you filled, in their finger's colour where they have
-  // one; yours a bigger dot ringed in the accent; the next an accent ring; the rest grey rings. The yellow run goes
-  // along the line to your station and on toward the next, as far as you are toward opening it. Under it, one line:
-  // what opens the next station, and on the right the count or the goal.
+  // one, or rings of it filling round where a station has a mark of its own to reach (Learn's letters); yours a
+  // bigger dot ringed in the accent; the next an accent ring; the rest grey rings. The yellow run goes along the
+  // line to your station and on toward the next, as far as you are toward opening it. Under it, one line: what
+  // opens the next station, and on the right the count or the goal.
   import type { Snippet } from "svelte";
   import { tip } from "./tip";
 
@@ -52,12 +56,25 @@
   } = $props();
 
   const at = (i: number) => (stations.length < 2 ? 0 : i / (stations.length - 1));
+  const ringed = (s: Station) => s.fill !== undefined && s.fill < 1;
   const reach = $derived(here < 0 ? 0 : at(here) + (here + 1 < stations.length ? (at(here + 1) - at(here)) * Math.min(1, Math.max(0, run)) : 0));
 </script>
 
 {#snippet station(s: Station)}
   <span class={s.picked ? "underline decoration-accent decoration-2 underline-offset-[5px]" : ""}>{s.label}</span>
-  <i aria-hidden="true"></i>
+  <i aria-hidden="true"
+    >{#if ringed(s)}<svg viewBox="0 0 20 20" data-ring={s.fill}
+        ><circle cx="10" cy="10" r="8" class="track" /><circle
+          cx="10"
+          cy="10"
+          r="8"
+          class="arc"
+          pathLength="1"
+          stroke-dasharray="{s.fill} 1"
+          transform="rotate(-90 10 10)"
+        /></svg
+      >{/if}</i
+  >
 {/snippet}
 
 <div class="flex w-full flex-col gap-2.5">
@@ -84,6 +101,7 @@
           class="st {kind}"
           class:finger={!!s.color && i <= here}
           class:typed={s.typed}
+          class:ringed={ringed(s)}
           style:left="{at(i) * 100}%"
           style:--finger={s.color}
           aria-label={s.name}
@@ -97,6 +115,7 @@
           class="st {kind}"
           class:finger={!!s.color && i <= here}
           class:typed={s.typed}
+          class:ringed={ringed(s)}
           style:left="{at(i) * 100}%"
           style:--finger={s.color}
           aria-label={s.name}
@@ -193,6 +212,27 @@
   .typed i {
     background: var(--good);
     box-shadow: none;
+  }
+  /* a station under its mark: a ring on the page's colour, its colour drawn round as far as it has come */
+  .st.ringed i {
+    background: var(--paper);
+  }
+  .st.ringed:not(.here) i {
+    box-shadow: none;
+  }
+  .st i svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke-width: 4;
+  }
+  /* the ring's way round in a faint tint of its colour: an open letter at 0 is its own, not a station not reached */
+  .track {
+    stroke: color-mix(in oklab, var(--finger, var(--color-accent)) 50%, var(--paper));
+  }
+  .arc {
+    stroke: var(--finger, var(--color-accent));
   }
   @media (max-width: 767px) {
     .st {
