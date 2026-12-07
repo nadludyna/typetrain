@@ -139,8 +139,12 @@ func TestLearnMarkIsFixed(t *testing.T) {
 	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["masteries"] != nil {
 		t.Fatalf("marks to pick from: %v", out["masteries"])
 	}
-	if code, _ := call(t, h, "POST", "/api/learn/mastery", `{"mastery":85}`); code != http.StatusNotFound {
-		t.Fatalf("picking a mark: %d, want 404", code)
+	// no way left to pick one: whatever answers the old address (the page, or that it is not built), the mark stays
+	if code, _ := call(t, h, "POST", "/api/learn/mastery", `{"mastery":85}`); code == http.StatusOK {
+		t.Fatal("picking a mark is still taken")
+	}
+	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
+		t.Fatalf("the mark after picking one: %v", out["mastery"])
 	}
 	// a backup from when the mark was a choice comes in, and its letters open at the one mark
 	if code, _ := call(t, h, "POST", "/api/import", `{"progress":{"letters":{},"mastery":85},"rounds":[]}`); code != 200 {
