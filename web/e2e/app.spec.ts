@@ -394,7 +394,8 @@ test("Reinforce: Enter opens the round's result in the round's place, and the ne
   await expect(page.locator("kbd").filter({ hasText: /^tab$/ })).toHaveCount(1); // the footer names the way on, once
   await expect(text).toBeHidden();
   expect(await text.boundingBox()).toEqual(place);
-  await page.keyboard.press((await untyped(page))[0] ?? "a");
+  // on a Russian layout too: the key's Latin letter puts the result away and is typed
+  await pressOnRussian(page, (await untyped(page))[0] ?? "a");
   await expect(result).toBeHidden();
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
 });
@@ -1584,4 +1585,27 @@ test("a round left while it saves is saved, and starts no next round in the mode
   expect(after, "Learn asked for a next round from behind Reinforce").toBe(0);
   const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
   expect(stats.history.count).toBe(1);
+});
+
+test("keys work alike everywhere: Option+Backspace takes back a word, a held key types once in Basics", async ({
+  page,
+}) => {
+  await toLearn(page);
+  const word = (await untyped(page)).join("").split(" ")[0] ?? "";
+  for (const c of word.slice(0, 3)) await page.keyboard.press(c);
+  await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(3);
+  await page.keyboard.press("Alt+Backspace"); // the Mac's word back, as Ctrl+Backspace is elsewhere
+  await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Basics" }).click();
+  const line = (await page.locator("main p[aria-label]").getAttribute("aria-label")) ?? "";
+  const typed = page.locator("main p[aria-label] > span.text-ink");
+  // a key held down repeats: only its first press counts, even where the line wants that letter again
+  await page.keyboard.press(line[0] ?? "f");
+  const again = line[1] === " " ? " " : (line[1] ?? "j");
+  await page.evaluate(
+    ([key, code]) => window.dispatchEvent(new KeyboardEvent("keydown", { key, code, repeat: true, bubbles: true })),
+    [again, again === " " ? "Space" : `Key${again.toUpperCase()}`],
+  );
+  await expect(typed).toHaveCount(1);
 });

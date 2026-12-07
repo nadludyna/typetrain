@@ -85,6 +85,10 @@
       return;
     }
     if (finished || e.key.length !== 1) return;
+    if (e.repeat) {
+      e.preventDefault(); // a key held down types once, as on the typing screen
+      return;
+    }
     e.preventDefault(); // space is a key of the lesson, not a page scroll
     const k = letterOf(e).toLowerCase();
     if (ticked) {
