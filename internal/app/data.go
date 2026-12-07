@@ -3,6 +3,7 @@
 package app
 
 import (
+	"math"
 	"net/http"
 	"slices"
 	"strings"
@@ -62,6 +63,8 @@ func registerData(mux *http.ServeMux, t *trainer.Trainer) {
 		}
 		t.Write.Lock()
 		defer t.Write.Unlock()
+		// a round in the file twice is kept once, as the stores keep it: the answer counts what was kept
+		f.Rounds = distinct(f.Rounds)
 		if err := t.Store.Import(user, f.Progress, f.Rounds); err != nil {
 			trainer.Fail(w, err)
 			return
@@ -88,6 +91,10 @@ func check(t *trainer.Trainer, f File) string {
 	if p.Unlocked < 0 || p.Unlocked > letters || p.Lap < 0 || p.Lap > laps {
 		return "progress: unlocked or lap out of range"
 	}
+	// counts, kept as the database's INTEGER: no one opens every letter or starts over two billion times
+	if p.Finished < 0 || p.Finished > math.MaxInt32 || p.Restarts < 0 || p.Restarts > math.MaxInt32 {
+		return "progress: finished or restarts out of range"
+	}
 	if p.Mastery != 0 && !t.ValidMastery(p.Mastery) {
 		return "progress: mastery is not one of the choices"
 	}
@@ -113,9 +120,11 @@ func check(t *trainer.Trainer, f File) string {
 		switch {
 		case r.Mode != storage.ModeLearn && r.Mode != storage.ModeReinforce && !freetype:
 			return "rounds: unknown mode " + r.Mode
-		case (r.Mode == storage.ModeReinforce) != (r.Level >= 1 && r.Level <= levels):
+		case r.Mode == storage.ModeReinforce && (r.Level < 1 || r.Level > levels), r.Mode != storage.ModeReinforce && r.Level != 0:
 			return "rounds: a Reinforce round has a word level, no other one"
-		case r.WPM < 0 || r.WPM > 400 || r.Accuracy < 0 || r.Accuracy > 100 || r.Chars < 0:
+		case !t.Cfg.HasDifficulty(r.Difficulty) || (r.Struck && r.Difficulty == ""):
+			return "rounds: unknown difficulty, or a round struck with none"
+		case r.WPM < 0 || r.WPM > 400 || r.Accuracy < 0 || r.Accuracy > 100 || r.Chars < 0 || r.Chars > t.Cfg.MaxRoundChars:
 			return "rounds: wpm, accuracy or chars out of range"
 		case r.Consistency != nil && (*r.Consistency < 0 || *r.Consistency > 100):
 			return "rounds: consistency out of range"
@@ -133,4 +142,17 @@ func check(t *trainer.Trainer, f File) string {
 		}
 	}
 	return ""
+}
+
+// distinct is rounds with each id once, the first of them; a round without an id is its own.
+func distinct(rounds []storage.Round) []storage.Round {
+	seen := make(map[string]bool, len(rounds))
+	return slices.DeleteFunc(rounds, func(r storage.Round) bool {
+		if r.ID == "" {
+			return false
+		}
+		dup := seen[r.ID]
+		seen[r.ID] = true
+		return dup
+	})
 }

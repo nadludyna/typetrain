@@ -679,3 +679,39 @@ func TestCrossOriginWritesRefused(t *testing.T) {
 		t.Fatalf("the page's own reset: %d, want 200", code)
 	}
 }
+
+// Every field of an imported file is checked as a typed round's is: what the
+// in-memory store took, PostgreSQL refused with a 500 (a NUL in text, a
+// number past its INTEGER), and nothing typed ever holds it.
+func TestImportChecksEveryField(t *testing.T) {
+	h := newApp(t)
+	call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), `,"id":"a"`))
+	_, file := call(t, h, "GET", "/api/export", "")
+	raw, _ := json.Marshal(file)
+	body := string(raw)
+	round := func(field string) string { return strings.Replace(body, `"finishedAt":`, field+`,"finishedAt":`, 1) }
+	for _, bad := range []string{
+		round(`"level":-7`),
+		round(`"level":2`),
+		round(`"difficulty":"\u0000bogus"`),
+		round(`"struck":true`),
+		round(`"chars":3000000000`),
+		strings.Replace(body, `"finished":0`, `"finished":-5`, 1),
+		strings.Replace(body, `"restarts":0`, `"restarts":4000000000`, 1),
+	} {
+		if bad == body {
+			t.Fatalf("the change did not apply to %.200s", body)
+		}
+		if code, _ := call(t, newApp(t), "POST", "/api/import", bad); code != 400 {
+			t.Errorf("taken: %.80s…", bad[strings.Index(bad, `"finishedAt"`)-40:])
+		}
+	}
+	// a round twice is kept once, and the answer counts it once
+	var f map[string]any
+	json.Unmarshal(raw, &f)
+	f["rounds"] = append(f["rounds"].([]any), f["rounds"].([]any)[0])
+	twice, _ := json.Marshal(f)
+	if code, out := call(t, newApp(t), "POST", "/api/import", string(twice)); code != 200 || out["rounds"] != 1.0 {
+		t.Fatalf("a round twice: %d %v, want 1 round", code, out)
+	}
+}
