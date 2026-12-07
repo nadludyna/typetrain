@@ -4,7 +4,6 @@
   // pressed sinks for a moment. As a heatmap (stats) the open letters wear
   // the colour of their accuracy, one key is marked, and the keys hit instead
   // of it carry how many times. lettersOnly keeps the three letter rows (a phone).
-  // Bare, the board is just there: no colours, nothing lit (the settings' choice).
   import type { Key, Layout } from "../core/api-types";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
@@ -20,7 +19,6 @@
     slips = {},
     lettersOnly = false,
     showPct = true,
-    bare = false,
   }: {
     layout: Layout;
     next?: string;
@@ -34,8 +32,6 @@
     slips?: Record<string, number>;
     lettersOnly?: boolean;
     showPct?: boolean;
-    /** bare: no finger colours and nothing lit */
-    bare?: boolean;
   } = $props();
 
 
@@ -95,15 +91,10 @@
 
   // A keycap seen from above: the top fills most of the key, the sides show as
   // a thin band all round, widest at the front, in the same colour a shade darker.
-  // what the board lights: nothing when it is plain
-  const lit = $derived(bare ? null : open);
-  const toType = $derived(bare ? "" : next);
-  const toOpen = $derived(bare ? "" : waiting);
-
   function look(c: Cap, next: boolean) {
     const color = heat ? heatColor(heat[c.char] ?? 100) : (layout.fingers[c.finger]?.color ?? "#a3abb5");
     const isNext = next;
-    const isLit = !c.mod && c.char !== " " && c.char !== "" && (heat ? heat[c.char] !== undefined : !!lit?.has(c.char));
+    const isLit = !c.mod && c.char !== " " && c.char !== "" && (heat ? heat[c.char] !== undefined : !!open?.has(c.char));
     const base = dark ? "#2d2e33" : "#8a8a8a";
     let top: string;
     let side: string;
@@ -125,7 +116,7 @@
     const ring =
       isNext || (mark !== "" && c.char === mark)
         ? "outline:2px solid #f2f2f2;outline-offset:2px;z-index:1;"
-        : toOpen !== "" && c.char === toOpen
+        : waiting !== "" && c.char === waiting
           ? "outline:2px dashed #e9c85e;outline-offset:2px;z-index:1;"
           : slips[c.char]
             ? "z-index:1;"
@@ -161,7 +152,7 @@
     {#each rows as row, r (r)}
       <div class="flex gap-[5px]" style:padding-left="{pads[r] ?? 0}px">
         {#each row as c (c.id)}
-          {@const l = !heat && c.char !== "" && c.char === toType ? look(c, true) : (looks.get(c.id) ?? look(c, false))}
+          {@const l = !heat && c.char !== "" && c.char === next ? look(c, true) : (looks.get(c.id) ?? look(c, false))}
           <div
             class="relative h-[52px] flex-none rounded-[7px] sharp-layer data-down:translate-y-[2px]"
             data-key={c.char || undefined}

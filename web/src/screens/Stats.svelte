@@ -9,7 +9,7 @@
   import type { Round } from "../core/api-types";
   import { fingerColor } from "../core/keys";
   import { app, type Mode } from "../core/state.svelte";
-  import { saved } from "../core/today";
+  import { roundsToday } from "../core/today";
   import { type Part, T } from "../core/texts.svelte";
   import { learnTarget } from "../modes/learn";
   import LetterTile from "../modes/LetterTile.svelte";
@@ -132,7 +132,7 @@
     return [
       of(main, true),
       of(other, false),
-      { label: T.footer.rounds(all), color: "var(--dim)", value: `${all}`, unit: "", note: `${saved().rounds} ${T.stats.today}`, tone: "text-sub" },
+      { label: T.footer.rounds(all), color: "var(--dim)", value: `${all}`, unit: "", note: `${roundsToday()} ${T.stats.today}`, tone: "text-sub" },
     ];
   });
 

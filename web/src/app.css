@@ -11,11 +11,13 @@
   --default-transition-timing-function: var(--ease); /* the one easing, also where a class names none */
   --color-*: initial;
   --color-paper: var(--paper);
-  --color-surface: var(--surface); /* cards */
-  --color-raised: var(--raised); /* chips and buttons on a card */
+  --color-surface: var(--surface); /* keys, the settings dialog, key chips */
+  --color-raised: var(--raised); /* chips and buttons on the surface */
   --color-ink: var(--ink);
-  --color-sub: var(--sub); /* labels and small text */
+  --color-sub: var(--sub); /* labels and notes */
   --color-dim: var(--dim); /* icons and quiet buttons */
+  --color-faint: var(--faint); /* quiet labels, the modes not open */
+  --color-ghost: var(--ghost); /* a track, a chosen segment */
   --color-muted: var(--muted); /* text not typed yet */
   --color-line: var(--line);
   --color-track: var(--track);
@@ -43,14 +45,17 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing; core/motion.ts for script */
   color-scheme: dark;
   --paper: #0e0e10;
-  --surface: #18181b;
-  --raised: #202024;
-  --ink: #ededed;
-  --sub: #c9c9cf;
-  --dim: #9a9aa0;
-  --muted: #92929a;
-  --line: rgb(255 255 255 / 0.07);
-  --track: #2a2a2f;
+  --surface: #17171a;
+  --ink: #ececec;
+  --sub: #a2a2aa;
+  --faint: #7c7c84;
+  --ghost: #2a2a2f;
+  --muted: #6b6b73; /* between faint and sub: text not typed yet still reads */
+  /* the older names, on the same palette */
+  --raised: var(--ghost);
+  --dim: var(--sub);
+  --line: var(--ghost);
+  --track: var(--ghost);
   --accent-text: #e9c85e;
   --accent-edge: #84702c;
   --day: #e9c85e; /* a day typed, on the stats' calendar: the accent, deeper on the light page so its pale shades still show */
@@ -60,33 +65,26 @@
   --good-text: #69c27e;
   --clean: #cd90e0;
   --steady: #5db2f7;
-  /* the one neon rim every card wears */
-  --rim: rgb(233 200 94 / 0.42);
-  --rim-glow: 0 0 0 1px rgb(233 200 94 / 0.06), 0 0 22px -4px rgb(233 200 94 / 0.3), inset 0 0 18px -6px rgb(233 200 94 / 0.14);
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
   --paper: #f6f5f1;
-  --surface: #ffffff;
-  --raised: #f1f0ec;
+  --surface: #ecebe6;
   --ink: #1b1b1b;
-  --sub: #4a4a52;
-  --dim: #5f5f66;
-  --muted: #6a6a71;
-  --line: rgb(0 0 0 / 0.08);
-  --track: #e6e5df;
-  --accent-text: #755400;
+  --sub: #55555c;
+  --faint: #6e6e74;
+  --ghost: #dcdbd5;
+  --muted: #75757b;
+  --accent-text: #6b4e00;
   --accent-edge: #c99c06;
   --day: #c99c06;
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
   --good: #2f9a44;
-  --good-text: #1f7032;
+  --good-text: #1a5e2a;
   --clean: #8e4aa6;
   --steady: #1f6fd6;
-  --rim: rgb(0 0 0 / 0.08);
-  --rim-glow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.12);
 }
 
 @font-face {
@@ -141,7 +139,6 @@
   font-display: swap;
 }
 
-/* A card: the surface with the accent rim. */
 /* A layer of its own, so what moves inside it repaints nothing else. Not will-change: the browser keeps such a
    layer as a picture at the size it first had and scales the picture when the screen grows to the window (ui/fit.ts),
    which blurs the keyboard and the text. A layer made this way is drawn anew at every size. */
@@ -149,20 +146,18 @@
   transform: translateZ(0);
 }
 
+/* A card: the surface, flat. */
 @utility card {
-  border: 1px solid var(--rim);
   border-radius: 20px;
   background: var(--surface);
-  box-shadow: var(--rim-glow);
 }
 
-/* A label: small mono capitals, bright enough to read, so it reads as a label. */
+/* A label: small lowercase mono, quiet beside what it names. */
 @utility caption {
   font-family: var(--font-mono);
   font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 500;
+  text-transform: lowercase;
   color: var(--sub);
 }
 
@@ -171,19 +166,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 7px;
-  border-radius: 6px;
-  background: var(--raised);
-  color: var(--ink);
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--sub);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
-  box-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
 }
 
-/* A quiet button: a key chip and its label, lit on hover. */
 /* text in a finger's colour (--finger): as it is on the dark page, deeper on paper, to read there;
    --finger-deep says how much of the colour stays (small text keeps less) */
 @utility finger-text {
@@ -193,47 +186,16 @@
   }
 }
 
-@utility ghost {
-  display: flex;
-  height: 28px;
-  align-items: center;
-  gap: 6px;
-  border-radius: 8px;
-  padding: 0 8px;
-  &:hover {
-    color: var(--ink);
-  }
-}
-
-/* A button on a card (settings). */
-@utility btn {
-  border-radius: 8px;
-  padding: 8px 12px;
-  background: var(--raised);
-  &:hover {
-    color: var(--accent-text);
-    background: color-mix(in srgb, var(--raised) 88%, var(--ink));
-  }
-}
-
-/* The one action of a screen: filled with the accent, breathing slowly so the eye finds it. */
+/* The one action of a screen: flat, in the accent. */
 @utility primary {
   height: 48px;
   padding: 0 28px;
   border-radius: 14px;
-  background: linear-gradient(180deg, #efd581, #e9c85e 45%, #dfbf58);
+  background: var(--color-accent);
   color: #141414;
   font-weight: 700;
   font-size: 18px;
   white-space: nowrap; /* its height is fixed: a second line would fall out of it */
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 4px 0 var(--accent-edge);
-  animation: breathe 2.4s ease-in-out infinite;
-}
-
-@keyframes breathe {
-  50% {
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 4px 0 var(--accent-edge), 0 0 22px 2px rgb(233 200 94 / 0.45);
-  }
 }
 
 /* The page coming in: after the intro, and on every later visit. */
@@ -241,16 +203,11 @@
   animation: rise 200ms var(--ease) backwards;
 }
 
-/* What stands round the text while you type: it fades out (slowly, so the eye is not pulled) and comes back quickly.
-   What you still want to glance at while typing (today's clock) only dims. */
+/* What stands round the text while you type: it fades out (slowly, so the eye is not pulled) and comes back quickly. */
 @utility calm {
   transition: opacity 120ms var(--ease);
   &.away {
     opacity: 0;
-    transition-duration: 150ms;
-  }
-  &.dim {
-    opacity: 0.7;
     transition-duration: 150ms;
   }
 }
@@ -331,14 +288,14 @@ html.vt-circle::view-transition-new(root) {
   /* a button answers the pointer: its colours ease in, and it gives a little under a press (transform only) */
   button,
   a,
-  label.btn {
+  label:has(> input[type="file"]) {
     transition:
       color 100ms var(--ease),
       background-color 100ms var(--ease),
       scale 100ms var(--ease);
   }
   button:not(:disabled):active,
-  label.btn:active {
+  label:has(> input[type="file"]):active {
     scale: 0.97;
   }
   :focus-visible {

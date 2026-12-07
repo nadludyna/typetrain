@@ -70,13 +70,7 @@ function build(lang: Lang) {
       theme: s("nav.theme"),
       language: s("nav.language"),
     },
-    goalDone: s("goalDone"),
     footer: {
-      today: s("footer.today"),
-      goal: s("footer.goal"),
-      goalOff: s("footer.goalOff"),
-      goalMin: (n: number) => s("footer.goalMin", { n }),
-      todayTip: s("footer.todayTip"),
       rounds: (n: number) => s("footer.rounds", {}, n),
       newRound: s("footer.newRound"),
       keyboard: s("footer.keyboard"),
@@ -117,7 +111,7 @@ function build(lang: Lang) {
     standing: (u: number, of: number) => s("standing", { up: u, of }),
     toNext: (left: number, w: string) => s("toNext", { left, words: w }, left),
     picker: { next: s("picker.next"), back: s("picker.back") },
-    keyboard: { hands: s("keyboard.hands"), colors: s("keyboard.colors"), shown: s("keyboard.shown") },
+    keyboard: { shown: s("keyboard.shown"), hidden: s("keyboard.hidden") },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
       text: s("name.text"),
@@ -221,11 +215,7 @@ function build(lang: Lang) {
     },
     settings: {
       title: s("settings.title"),
-      backup: s("settings.backup"),
-      all: s("settings.all"),
-      caret: s("settings.caret"),
-      glides: s("settings.glides"),
-      jumps: s("settings.jumps"),
+      progress: s("settings.progress"),
       export: s("settings.export"),
       import: s("settings.import"),
       restartLearn: s("settings.restartLearn"),
