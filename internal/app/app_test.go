@@ -650,3 +650,32 @@ func TestImportRefusesAForeignFile(t *testing.T) {
 		t.Fatalf("an empty backup %s: %d %v", body, code, out)
 	}
 }
+
+// A page of another origin may not write: every localhost port is one "site"
+// to a SameSite=Lax cookie, so a page on localhost:8080 could post a form to
+// /api/reset and wipe the typist's data. The page's own requests still write.
+func TestCrossOriginWritesRefused(t *testing.T) {
+	h := newApp(t)
+	call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), ""))
+	send := func(path, site, origin string) int {
+		req := httptest.NewRequest("POST", path, strings.NewReader("{}"))
+		req.Header.Set("Content-Type", "text/plain")
+		req.Header.Set("Sec-Fetch-Site", site)
+		req.Header.Set("Origin", origin)
+		req.AddCookie(&http.Cookie{Name: "tt_guest", Value: "guest-1"})
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	for _, path := range []string{"/api/reset", "/api/learn/reset", "/api/import"} {
+		if code := send(path, "same-site", "http://localhost:8080"); code != 403 {
+			t.Errorf("%s from another port: %d, want 403", path, code)
+		}
+	}
+	if _, st := call(t, h, "GET", "/api/learn/stats", ""); get(st, "history", "count") != 1.0 {
+		t.Fatal("a write from another origin took the round")
+	}
+	if code := send("/api/reset", "same-origin", "http://example.com"); code != 200 {
+		t.Fatalf("the page's own reset: %d, want 200", code)
+	}
+}

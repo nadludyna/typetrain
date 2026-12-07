@@ -38,7 +38,22 @@ func newWith(cfg config.Config, store storage.Store, guests bool) (http.Handler,
 		w.Write(words.Layout)
 	})
 	mux.Handle("/", page(web.Files()))
-	return secure(t.WithGuest(mux)), cfg, nil
+	return secure(sameOrigin(t.WithGuest(mux))), cfg, nil
+}
+
+// sameOrigin lets only the page itself write. The guest cookie is SameSite=Lax,
+// and to a cookie every localhost port is one site: without this a page on
+// another port could post a form to /api/reset. A browser always says where a
+// request comes from (Sec-Fetch-Site, Origin); a request without either is no
+// browser's, so it carries no typist's cookie by accident.
+func sameOrigin(next http.Handler) http.Handler {
+	p := http.NewCrossOriginProtection()
+	p.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		w.Write([]byte(`{"error":"only the page itself may change your data"}` + "\n"))
+	}))
+	return p.Handler(next)
 }
 
 // policy lets the page load scripts, styles, fonts, images and data only from
