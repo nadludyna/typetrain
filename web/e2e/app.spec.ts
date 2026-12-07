@@ -499,8 +499,6 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
 }) => {
   await toLearn(page);
   const letters = page.locator("[data-mode-line]");
-  // the rail's note names the letter the rounds lean on first
-  const note = page.locator("[data-rail-note]");
   const round = (focus: string) =>
     page.waitForResponse((r) => {
       const body = r.url().endsWith("/api/learn/portion") ? r.request().postDataJSON() : null;
@@ -510,7 +508,6 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
   await letters.getByRole("button", { name: "a", exact: true }).click();
   expect((await (await picked).json()).portions[0].focus).toBe("a");
   await expect(letters.getByRole("button", { name: "a", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(note).toContainText(/^a \d+%/);
   // the pick is kept: the next visit leans on the same letter
   const again = round("a");
   await page.reload();
@@ -590,20 +587,40 @@ test("the modes' tips name the keys that open them, and the settings the key tha
   await expect(keyboard.locator("kbd")).toHaveText(["alt", "k"]);
 });
 
-test("Learn's rail note shows the letter, its accuracy and the mark; its tip says what opens", async ({ page }) => {
-  await toLearn(page);
-  const note = page.locator("[data-rail-note]");
-  // the letter in focus, its accuracy and the mark picked in the settings (90 by default): the rail shows the rest
-  await expect(note.locator("[aria-hidden=true]")).toHaveText(/^[a-z] \d+% → 90%$/);
-  await expect(note).not.toContainText("6 / 26");
-  await note.locator("[aria-hidden=true]").hover();
-  await expect(page.locator("#tip")).toContainText(/At 90% k opens/);
-  await expect(note).toContainText(/At 90% k opens/); // said to a screen reader too
+test("Learn's rail rings each open letter as far as it is toward the mark, closed into a dot once it is there", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  await page.evaluate(() => localStorage.setItem("tt.checkedIn", "true"));
+  await page.reload();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  const letters = page.locator("[data-mode-line]");
+  const rings = async (mark: number) => {
+    const s = await page.request.get("/api/learn/stats").then((r) => r.json());
+    const open: { char: string; level: number }[] = s.letters.slice(0, s.unlocked);
+    const below = open.filter((l) => Math.round(l.level) < mark);
+    expect(below.length, "the demo has letters on both sides of the mark").toBeGreaterThan(0);
+    expect(below.length).toBeLessThan(open.length);
+    for (const l of open) {
+      const ring = letters.getByRole("button", { name: l.char, exact: true }).locator("[data-ring]");
+      if (Math.round(l.level) >= mark) await expect(ring, `${l.char} at the mark: a dot`).toHaveCount(0);
+      else
+        await expect(ring, `${l.char} under the mark`).toHaveAttribute("data-ring", String(Math.round(l.level) / mark));
+    }
+  };
+  await rings(90);
+  // no words under the rail: the ring says it, and the station's tip says the number
+  await expect(page.locator("[data-rail-note]")).not.toContainText("%");
+  await letters.getByRole("button", { name: "s", exact: true }).hover();
+  await expect(page.locator("#tip")).toContainText(/\d+% accuracy/);
   await page.mouse.move(1, 1);
+  // the mark picked in the settings is what the rings fill to
   await inSettings(page, () =>
     page.getByRole("group", { name: "New letter unlocks at" }).getByRole("button", { name: "95%" }).click(),
   );
-  await expect(note).toContainText("→ 95%");
+  await rings(95);
 });
 
 test("Basics ends with the letters Learn starts with, however many are open by now", async ({ page }) => {
