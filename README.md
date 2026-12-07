@@ -36,7 +36,7 @@ An adaptive touch-typing trainer that uses real words. It tracks which letters s
 
 ### // What it does
 
-- **Basics** is the first lesson, with a hand on the on-screen keyboard showing which finger to use.
+- **Basics** is the first lesson, with the key to press lit on the on-screen keyboard in its finger's colour.
 - **Learn** trains accuracy: letters unlock one at a time, starting from the home row.
 - **Reinforce** trains speed: common words, a rising speed goal, and a word difficulty level that adjusts automatically.
 - **Real words only.** The 25,000 most common English words, no random letter combinations.

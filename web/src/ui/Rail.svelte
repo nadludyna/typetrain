@@ -8,6 +8,10 @@
     /** picked: chosen by hand, underlined in the accent */
     picked?: boolean;
     tip?: string;
+    /** name: what a screen reader says for the station, when its label alone says too little (Basics' step numbers) */
+    name?: string;
+    /** typed: gone through to its end on this visit (a Basics step's five lines), green wherever it stands */
+    typed?: boolean;
   }
 </script>
 
@@ -61,8 +65,10 @@
           type="button"
           class="st {kind}"
           class:finger={!!s.color && i <= here}
+          class:typed={s.typed}
           style:left="{at(i) * 100}%"
           style:--finger={s.color}
+          aria-label={s.name}
           aria-pressed={!!s.picked}
           aria-current={i === here ? "step" : undefined}
           onclick={s.pick}
@@ -72,8 +78,10 @@
         <span
           class="st {kind}"
           class:finger={!!s.color && i <= here}
+          class:typed={s.typed}
           style:left="{at(i) * 100}%"
           style:--finger={s.color}
+          aria-label={s.name}
           aria-current={i === here ? "step" : undefined}
           use:tip={s.tip}>{@render station(s)}</span
         >
@@ -157,6 +165,13 @@
   }
   .here.finger i {
     background: var(--finger);
+  }
+  .typed {
+    color: var(--good-text);
+  }
+  .typed i {
+    background: var(--good);
+    box-shadow: none;
   }
   @media (max-width: 767px) {
     .st {
