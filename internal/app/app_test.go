@@ -726,21 +726,25 @@ func TestLearnSaysWhenTheTypistAlreadyTypes(t *testing.T) {
 		}
 		return out["skilled"] == true
 	}
-	// fast and right, but not yet for long enough to tell
-	if round(70, 99) || round(70, 99) {
-		t.Fatal("skilled before enough rounds")
+	// rounds sends the rounds in turn and says, for each, whether its answer called the typist skilled
+	rounds := func(rs ...[2]int) []bool {
+		t.Helper()
+		out := make([]bool, len(rs))
+		for i, r := range rs {
+			out[i] = round(r[0], r[1])
+		}
+		return out
 	}
-	if !round(70, 99) {
-		t.Fatal("three fast, right rounds in a row: not skilled")
+	fast, slow, careless := [2]int{70, 99}, [2]int{25, 99}, [2]int{70, 85}
+	// fast and right, but not yet for long enough to tell; the third tells
+	if got := rounds(fast, fast, fast); fmt.Sprint(got) != "[false false true]" {
+		t.Fatalf("three fast, right rounds: %v, want skilled at the third", got)
 	}
-	// one slow round, or one with mistakes, among the last ones: not yet
-	if round(25, 99) || round(70, 99) || round(70, 99) {
-		t.Fatal("skilled with a slow round among the last")
+	// one slow round, or one with mistakes, among the last three: not yet
+	if got := rounds(slow, fast, fast); fmt.Sprint(got) != "[false false false]" {
+		t.Fatalf("a slow round among the last: %v", got)
 	}
-	if round(70, 85) || round(70, 99) || round(70, 99) {
-		t.Fatal("skilled with a careless round among the last")
-	}
-	if !round(70, 99) {
-		t.Fatal("three fast, right rounds again: not skilled")
+	if got := rounds(careless, fast, fast, fast); fmt.Sprint(got) != "[false false false true]" {
+		t.Fatalf("a careless round among the last: %v, want skilled once it is three behind", got)
 	}
 }
