@@ -714,3 +714,37 @@ func TestImportChecksEveryField(t *testing.T) {
 		t.Fatalf("a round twice: %d %v, want 1 round", code, out)
 	}
 }
+
+func TestLearnSaysWhenTheTypistAlreadyTypes(t *testing.T) {
+	h := newApp(t)
+	round := func(wpm, accuracy int) bool {
+		t.Helper()
+		extra := fmt.Sprintf(`,"wpm":%d,"accuracy":%d`, wpm, accuracy)
+		code, out := call(t, h, "POST", "/api/learn/results", result(presses("asdf", 5), extra))
+		if code != 200 {
+			t.Fatalf("a round: %d %v", code, out)
+		}
+		return out["skilled"] == true
+	}
+	// rounds sends the rounds in turn and says, for each, whether its answer called the typist skilled
+	rounds := func(rs ...[2]int) []bool {
+		t.Helper()
+		out := make([]bool, len(rs))
+		for i, r := range rs {
+			out[i] = round(r[0], r[1])
+		}
+		return out
+	}
+	fast, slow, careless := [2]int{70, 99}, [2]int{25, 99}, [2]int{70, 85}
+	// fast and right, but not yet for long enough to tell; the third tells
+	if got := rounds(fast, fast, fast); fmt.Sprint(got) != "[false false true]" {
+		t.Fatalf("three fast, right rounds: %v, want skilled at the third", got)
+	}
+	// one slow round, or one with mistakes, among the last three: not yet
+	if got := rounds(slow, fast, fast); fmt.Sprint(got) != "[false false false]" {
+		t.Fatalf("a slow round among the last: %v", got)
+	}
+	if got := rounds(careless, fast, fast, fast); fmt.Sprint(got) != "[false false false true]" {
+		t.Fatalf("a careless round among the last: %v, want skilled once it is three behind", got)
+	}
+}

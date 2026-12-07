@@ -48,6 +48,7 @@ type Result struct {
 	Unlocked    int      `json:"unlocked"`
 	NewLetter   string   `json:"newLetter"` // the letter the round opened, "" for none
 	Consistency *float64 `json:"consistency"`
+	Skilled     bool     `json:"skilled"` // the typist types already: Learn has nothing to teach them (config.Skilled)
 }
 
 func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
@@ -85,7 +86,28 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	trainer.JSON(w, Result{Unlocked: done.Progress.Unlocked, NewLetter: done.NewLetter, Consistency: round.Consistency})
+	skilled, err := m.skilled(user)
+	if err != nil {
+		trainer.Fail(w, err)
+		return
+	}
+	trainer.JSON(w, Result{Unlocked: done.Progress.Unlocked, NewLetter: done.NewLetter, Consistency: round.Consistency, Skilled: skilled})
+}
+
+// skilled is whether the typist's last Learn rounds, the one just saved
+// among them, are each fast and right enough to say they type already.
+func (m mode) skilled(user string) (bool, error) {
+	c := m.t.Cfg.Skilled
+	rounds, err := m.t.Store.Rounds(user, storage.ModeLearn, c.Rounds)
+	if err != nil || len(rounds) < c.Rounds {
+		return false, err
+	}
+	for _, r := range rounds {
+		if r.WPM < c.WPM || r.Accuracy < c.Accuracy {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // Stats is Learn's stats and what the typing screen shows over the text.

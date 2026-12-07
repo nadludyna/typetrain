@@ -50,6 +50,7 @@ type Config struct {
 	Owned                 profile.WordParams // the words a typist owns
 	Time                  profile.TimeParams // forgetting, warm-up, tiredness
 	Checkin               Checkin
+	Skilled               Skilled
 	Difficulties          []Difficulty // Reinforce's difficulties above the normal one, the mildest first
 	SprintSeconds         []int        // how long a sprint may be: the picker's choices, the first by default; each is a "time-n" of Lengths
 }
@@ -92,6 +93,15 @@ type Rate struct {
 // Checkin is Learn's first visit: one question sets the first letters.
 type Checkin struct {
 	SomeLetters int // Learn's start for "a little" and "yes"
+}
+
+// Skilled is a typist Learn has nothing to teach: their last Rounds Learn
+// rounds each at WPM or faster and Accuracy % or more. The page offers them
+// Reinforce.
+type Skilled struct {
+	Rounds   int
+	WPM      float64
+	Accuracy float64
 }
 
 type Server struct {
@@ -145,6 +155,7 @@ func Default() Config {
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		SprintSeconds:         []int{15, 30, 60},
 		Checkin:               Checkin{SomeLetters: 10},
+		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
 		ConfusionShown:        6,
 		ConfusionRounds:       20,
 		GuestDays:             365,
