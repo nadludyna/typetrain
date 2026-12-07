@@ -193,12 +193,9 @@
   .next i {
     box-shadow: inset 0 0 0 2px var(--color-accent);
   }
-  /* a station reached wears its finger's colour; on paper the same hue at the lit keys' lightness, so a letter reads */
+  /* a station reached wears its finger's colour, the shade for the page it is on (core/keys.ts) */
   .finger {
     color: var(--finger);
-  }
-  :global([data-theme="light"]) .finger {
-    color: oklch(from var(--finger) 0.48 c h);
   }
   .finger i {
     background: var(--finger);

@@ -612,13 +612,10 @@
   </div>{/if}
 
 <style>
-  /* the letter in focus, wherever it comes, in its finger's colour until it is typed;
-     on paper the same hue at the lit keys' lightness, so it reads as text and stays the colour */
+  /* the letter in focus, wherever it comes, in its finger's colour and a step bolder until it is typed */
   .focus {
     color: var(--focus);
-  }
-  :global([data-theme="light"]) .focus {
-    color: oklch(from var(--focus) 0.48 c h);
+    font-weight: 600;
   }
   /* the caret blinks softly: lit, a slow fade almost out, back; opacity only, on the compositor */
   .caret {

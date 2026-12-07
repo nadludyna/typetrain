@@ -2,15 +2,15 @@
   "id": "qwerty-en",
   "name": "QWERTY (English)",
   "fingers": {
-    "lp": { "name": "Left pinky",  "color": "#cd90e0" },
-    "lr": { "name": "Left ring",   "color": "#5db2f7" },
-    "lm": { "name": "Left middle", "color": "#04c5b5" },
-    "li": { "name": "Left index",  "color": "#69c27e" },
-    "ri": { "name": "Right index", "color": "#e9c85e" },
-    "rm": { "name": "Right middle","color": "#e99355" },
-    "rr": { "name": "Right ring",  "color": "#ed86a4" },
-    "rp": { "name": "Right pinky", "color": "#a39ef9" },
-    "th": { "name": "Thumb",       "color": "#a3abb5" }
+    "lp": { "name": "Left pinky",  "color": "#c084fc", "light": "#7e22ce" },
+    "lr": { "name": "Left ring",   "color": "#60a5fa", "light": "#1d4ed8" },
+    "lm": { "name": "Left middle", "color": "#4ade80", "light": "#15803d" },
+    "li": { "name": "Left index",  "color": "#fb923c", "light": "#c2410c" },
+    "ri": { "name": "Right index", "color": "#fb923c", "light": "#c2410c" },
+    "rm": { "name": "Right middle","color": "#4ade80", "light": "#15803d" },
+    "rr": { "name": "Right ring",  "color": "#60a5fa", "light": "#1d4ed8" },
+    "rp": { "name": "Right pinky", "color": "#c084fc", "light": "#7e22ce" },
+    "th": { "name": "Thumb",       "color": "#a3abb5", "light": "#6b7280" }
   },
   "offsets": [0, 0.25, 0.75, 2.75],
   "rows": [
