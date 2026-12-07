@@ -822,7 +822,7 @@ test("the keyboard stands at the same height on a new letter's card and at Learn
   await expect.poll(top, { message: "Learn's end" }).toBe(typing);
 });
 
-test("a typist who types already is told once, in the text's place, and Enter takes them to Reinforce", async ({ page }) => {
+test("a typist who types already is told once, and Enter takes them to Reinforce", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.route("**/api/learn/results", async (route) => {
     const response = await route.fetch();
