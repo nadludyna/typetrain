@@ -88,7 +88,6 @@ export const ru: Table = {
   standing: "{up} из {of} раундов до следующего уровня",
   toNext:
     "Ещё {left} раунд на скорости цели — откроется топ-{words} слов | Ещё {left} раунда на скорости цели — откроется топ-{words} слов | Ещё {left} раундов на скорости цели — откроется топ-{words} слов",
-  "result.next": "Новый раунд",
   "result.details": "подробнее",
   "result.accuracy": "точность",
   "result.speed": "скорость",

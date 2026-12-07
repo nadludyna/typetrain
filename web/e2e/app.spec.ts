@@ -261,6 +261,8 @@ test("a round's result fits a phone's width, in Russian", async ({ page }) => {
   await page.keyboard.press("Enter");
   const result = page.getByRole("region", { name: named("name.result") });
   await expect(result).toBeVisible();
+  // the rows come up into their places: measured where they stand, not on the way
+  await result.evaluate((s) => Promise.all(s.getAnimations({ subtree: true }).map((a) => a.finished)));
   const out = await result.evaluate((section) => {
     const frame = section.getBoundingClientRect();
     return [...section.querySelectorAll("b, span")]
@@ -340,6 +342,7 @@ test("Reinforce: Enter opens the round's result in the round's place, and the ne
   // a screen of its own: the round is not seen under it, and keeps its place for the next round
   await expect(result.getByText("goal reached")).toBeVisible(); // said in words beside the number
   await expect(result.locator("svg path")).toHaveCount(2); // the round as a line, and the field under it
+  await expect(page.locator("kbd").filter({ hasText: /^tab$/ })).toHaveCount(1); // the footer names the way on, once
   await expect(text).toBeHidden();
   expect(await text.boundingBox()).toEqual(place);
   await page.keyboard.press((await untyped(page))[0] ?? "a");

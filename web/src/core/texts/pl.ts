@@ -88,7 +88,6 @@ export const pl: Table = {
   standing: "{up} z {of} rund do kolejnego poziomu",
   toNext:
     "Jeszcze {left} runda z prędkością celu, a otworzy się {words} najczęstszych słów | Jeszcze {left} rundy z prędkością celu, a otworzy się {words} najczęstszych słów | Jeszcze {left} rund z prędkością celu, a otworzy się {words} najczęstszych słów",
-  "result.next": "Nowa runda",
   "result.details": "szczegóły",
   "result.accuracy": "celność",
   "result.speed": "prędkość",
