@@ -1,7 +1,8 @@
 <script lang="ts">
   // Reinforce's rail over the text: the word levels, yours the station, the run as far as your rounds at the goal
   // have taken you toward the next level. A level is a button: a click picks it. The note says what opens the next
-  // level; on the right the speed goal, a picker, marked when the round on the page reached it.
+  // level; on the right the speed goal, a picker, marked when the round on the page reached it. In the stats the right
+  // says how much of the level is yours already: its words typed fast and right.
   import { post } from "../core/api";
   import type { Step } from "../core/api-types";
   import { app } from "../core/state.svelte";
@@ -12,7 +13,7 @@
   import { tip } from "../ui/tip";
   import { refreshReinforce, setLevel } from "./reinforce";
 
-  let { quiet = false }: { quiet?: boolean } = $props();
+  let { quiet = false, stats = false }: { quiet?: boolean; stats?: boolean } = $props();
 
   const s = $derived(app.reinforce);
   // the standing counts the last run of rounds at one level: toward the next level only while that is the one picked
@@ -36,11 +37,16 @@
       {nextWords ? T.toNext(Math.max(0, (standing?.passesUp ?? s.standing.passesUp) - (standing?.passes ?? 0)), T.words(nextWords)) : T.stats.topLevel}
     {/snippet}
     {#snippet aside()}
+      {#if stats}
+        {@const words = s.wordLevels[app.level - 1] ?? 0}
+        {#if words}<span class="tabular-nums"><b class="font-semibold text-ink">{s.owned[app.level - 1] ?? 0}</b> / {words} {T.stats.owned}</span>{/if}
+      {:else}
       <span class="lowercase">{T.goal.label}</span>
       <!-- the round on the page reached the goal: the goal turns green, so nothing comes and nothing moves -->
       <span class={app.speedGoalHit ? "[&_[role=spinbutton]]:text-good-text" : ""} use:tip={app.speedGoalHit ? T.result.goalReached : undefined}>
         <Picker quiet label={app.speedGoalHit ? `${T.goal.speed}: ${T.result.goalReached}` : T.goal.speed} value={s.step} pick={setStep} options={s.goals.map((g, i) => ({ value: i, label: T.goal.wpm(g) }))} />
       </span>
+      {/if}
     {/snippet}
   </Rail>
 {/if}

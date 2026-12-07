@@ -42,10 +42,10 @@
     {quiet}
   >
     {#snippet note()}
-      <span class="whitespace-nowrap tabular-nums"
+      {#if !target.next}{T.stats.allOpen}. {T.stats.toReinforce}{:else}<span class="whitespace-nowrap tabular-nums"
         ><b class="finger-text font-semibold [--finger-deep:60%]" style:--finger={fingerColor(target.letter.char)}>{target.letter.char}</b>
         <span class={level >= target.line ? "text-good-text" : "text-ink"}>{level}%</span> → {target.line}%{#if opens}{" "}{T.letter.opens} <b class="font-semibold text-ink">{opens.char}</b>{/if}</span
-      >
+      >{/if}
     {/snippet}
     {#snippet aside()}<span class="tabular-nums">{learn.unlocked} / {learn.letters.length}</span>{/snippet}
   </Rail>

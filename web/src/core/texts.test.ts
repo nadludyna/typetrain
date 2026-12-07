@@ -23,29 +23,10 @@ describe("texts", () => {
 
   it("fills the gaps, with letters in capitals", () => {
     useLang("en");
-    expect(T.stats.bring("e", 90, "k")).toBe("Raise E accuracy to 90% to unlock K");
     expect(T.letter.home("f", true)).toBe(
       "F is on the home row — keep your finger right here. Feel the bump on the key without looking.",
     );
     expect(T.letter.reach("up", "d")).toBe("Reach up from D, then return right back.");
-  });
-
-  it("gives the letters apart from the words, so each can stand in a tile", () => {
-    useLang("en");
-    expect(T.stats.tiled.bring("o", 90, "c")).toEqual([
-      { text: "Raise ", letter: false },
-      { text: "O", letter: true },
-      { text: " accuracy to 90% to unlock ", letter: false },
-      { text: "C", letter: true },
-    ]);
-    useLang("pl"); // a word starting with the same capital as the letter stays a word
-    expect(T.stats.tiled.bring("n", 90, "c")).toEqual([
-      { text: "Podnieś celność ", letter: false },
-      { text: "N", letter: true },
-      { text: " do 90%, by odblokować ", letter: false },
-      { text: "C", letter: true },
-    ]);
-    useLang("en");
   });
 
   it("puts every count in its own form, the rounds of Learn's finish too", () => {
