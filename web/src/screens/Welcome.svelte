@@ -1,6 +1,6 @@
 <script lang="ts">
   // Basics: one lesson in steps, ending in Learn's first letters. The
-  // keyboard and the hand stay put; only the step and its line change, and
+  // keyboard stays put; only the step and its line change, and
   // each step stands on the one before: find home (F and J), rest every
   // finger, keep a rhythm on the home row, reach up and come back, type the
   // first words. The lesson is one bar on top, a segment a step: each line
@@ -33,10 +33,8 @@
   let pending: ReturnType<typeof setTimeout> | undefined;
 
   const finished = $derived(stage >= STEPS);
-  // the hand stays on the line's last key through the tick, so it does not blink out between lines;
-  // only the key to press next goes dark, as there is none
-  const rest = $derived(finished ? "" : (line[at] ?? ""));
-  const next = $derived(ticked ? "" : rest);
+  // through the tick no key is lit: there is none to press until the next line
+  const next = $derived(finished || ticked ? "" : (line[at] ?? ""));
   // the letters Learn begins with, not the ones open by now: a typist far along who comes back to Basics has most of the alphabet open
   const firstLetters = $derived((app.learn?.letters ?? []).slice(0, app.learn?.start ?? 0).map((l) => l.char));
   const marker = (ch: string) => (ch === " " ? "#a3abb5" : fingerColor(ch));
@@ -208,8 +206,8 @@
   </div>
 </section>
 
-<!-- the keyboard and the hand, the same through the whole lesson -->
-<Board {next} target={rest} open={typed} lesson />
+<!-- the keyboard, the same through the whole lesson -->
+<Board {next} open={typed} />
 
 <style>
   .line {
