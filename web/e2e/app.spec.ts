@@ -1330,6 +1330,26 @@ test("a session that ends mid-round: the round is kept for a new guest, and the 
   await expect(page.getByText("Nothing here yet. Finish a round and the numbers show up.")).toBeVisible();
 });
 
+test("a round whose next words do not come ends with what is typed and is saved, not stuck at its text's end", async ({
+  page,
+}) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await toLearn(page);
+  // the round's first words came; every later portion fails
+  await page.route("**/api/learn/portion", (route) => route.abort());
+  // type to the end of the words there are
+  for (let n = 0; n < 400; n++) {
+    const next = (await untyped(page))[0];
+    if (!next) break;
+    await page.keyboard.press(next === " " ? "Space" : next, { delay: 0 });
+    await page.waitForTimeout(DELAY);
+  }
+  expect(await counter(page)).not.toMatch(/^30 \//);
+  // the round, shorter than its 30 words, is saved (the next round cannot come while the words do not)
+  const saved = async () => (await page.request.get("/api/learn/stats").then((r) => r.json())).history.count;
+  await expect.poll(saved).toBe(1);
+});
+
 test("a slow connection: a round's end says it is saving until its result comes", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.route("**/api/reinforce/results", async (route) => {

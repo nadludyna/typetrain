@@ -67,6 +67,7 @@
   let left = $state(0); // a time round's seconds left
   let queue: Promise<void> = Promise.resolve();
   let fetching = 0; // portions asked for and not in yet: a round is kept only without one on its way
+  let missed = -1; // a portion that did not come: asked again when the next one is done, instead of it
   let generation = 0;
 
   let box = $state<HTMLDivElement>();
@@ -100,6 +101,7 @@
 
   export async function load() {
     const id = ++generation;
+    missed = -1;
     busy = true;
     const l = source.length();
     round = new Round(draw, l.kind === "words" ? l.n : 0);
@@ -215,8 +217,11 @@
       const [right = 0, all = 0] = app.liveLetters[want] ?? [];
       app.liveLetters[want] = [right + (ok ? 1 : 0), all + 1]; // only what reads this letter redraws
     }
-    if (out.portionDone >= 0) more(out.portionDone);
-    if (out.roundDone || (source.maxMistakes && round.mistakes >= source.maxMistakes)) finish();
+    if (out.portionDone >= 0) more(missed >= 0 ? missed : out.portionDone);
+    // the text ran out before the round's end and no words are on their way: none will come (the server is
+    // gone), so the round ends with what is typed and is saved, or waits in the browser, instead of being stuck
+    const stuck = round.done && !fetching;
+    if (out.roundDone || stuck || (source.maxMistakes && round.mistakes >= source.maxMistakes)) finish();
     else place();
   }
 
@@ -227,6 +232,7 @@
       try {
         if (id !== generation) return;
         const pieces = await source.next(k, round);
+        if (id === generation) missed = -1;
         if (id === generation && pieces.length) {
           const from = chars.length;
           add(pieces);
@@ -234,8 +240,11 @@
         }
       } catch {
         toast(T.server);
+        if (id === generation) missed = k;
       } finally {
         fetching--;
+        // the typist got to the text's end while these words were on their way, and they did not come
+        if (id === generation && !fetching && round.done && !busy) finish();
       }
     });
   }
@@ -392,6 +401,7 @@
     const k = unstash(source);
     if (!k) return false;
     generation++;
+    missed = -1;
     round = k.round;
     round.redraw(draw);
     ({ chars, marks, extras, pos, typed, endAt, left } = k);
