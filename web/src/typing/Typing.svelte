@@ -56,6 +56,7 @@
   let typed = $state(0);
   let started = $state(false);
   let pause = $state<Pause>("");
+  let woke = 0; // when a key that typed nothing last ended a pause
   let busy = $state(false);
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
   // the last round's result: one line under the next round's text, until that round
@@ -194,6 +195,15 @@
     const at = pos;
     const want = chars[at] ?? "";
     const out = round.type(ch, now);
+    if (!out.taken) {
+      // a key that types nothing still says the typist is here: the pause's notice goes, and the still time
+      // counts from it; the page around stays, as nothing was typed
+      if (pause) {
+        pause = "";
+        woke = now;
+      }
+      return;
+    }
     started = round.startTime !== null;
     pause = "";
     if (!app.focus) app.focus = true; // typing: the page around the text steps back
@@ -340,7 +350,7 @@
       if (!round || round.startTime === null || round.lastKey === null || busy) return;
       const now = performance.now();
       // a sprint's clock runs through a still moment: it is a race against the time; leaving the page still stops it
-      const p = pause === "away" ? pause : length.kind === "time" ? "" : pauseAfter(now - round.lastKey);
+      const p = pause === "away" ? pause : length.kind === "time" ? "" : pauseAfter(now - Math.max(round.lastKey, woke));
       if (p) {
         if (!round.paused) {
           round.pause(round.lastKey);
