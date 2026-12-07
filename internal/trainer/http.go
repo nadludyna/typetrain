@@ -3,6 +3,7 @@
 package trainer
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -106,10 +107,18 @@ func Fail(w http.ResponseWriter, err error) {
 }
 
 // writeJSON answers with v. An answer is one guest's own data: no cache on
-// the way may keep it.
+// the way may keep it. v is encoded before the status goes out, so a value
+// JSON cannot carry is a 500 the log names, not a 200 with an empty body.
 func writeJSON(w http.ResponseWriter, status int, v any) {
+	var body bytes.Buffer
+	if err := json.NewEncoder(&body).Encode(v); err != nil {
+		log.Printf("encode answer: %v", err)
+		status = http.StatusInternalServerError
+		body.Reset()
+		body.WriteString(`{"error":"internal error"}` + "\n")
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+	w.Write(body.Bytes())
 }

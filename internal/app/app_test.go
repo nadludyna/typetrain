@@ -613,3 +613,19 @@ func TestLearnConfusionsRecent(t *testing.T) {
 		t.Fatalf("a slip of long ago is still shown: %v", st["confusions"])
 	}
 }
+
+// A key's time past any typing (1e308 ms) is refused: four of them add up to
+// +Inf, which JSON cannot carry, and the stats came back empty until 20 newer
+// rounds pushed the round out.
+func TestKeyTimeBeyondTypingRefused(t *testing.T) {
+	h := newApp(t)
+	huge := `[{"char":"a","errors":0,"ms":1e308},{"char":"a","errors":0,"ms":1e308},{"char":"a","errors":0,"ms":1e308},{"char":"a","errors":0,"ms":1e308}]`
+	if code, _ := call(t, h, "POST", "/api/learn/results", result(huge, "")); code != 400 {
+		t.Fatalf("a round of 1e308 ms keys: %d, want 400", code)
+	}
+	for _, path := range []string{"/api/learn/stats", "/api/reinforce/stats"} {
+		if code, out := call(t, h, "GET", path, ""); code != 200 || len(out) == 0 {
+			t.Fatalf("%s after it: %d %v, want 200 with the stats", path, code, out)
+		}
+	}
+}

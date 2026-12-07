@@ -86,7 +86,7 @@ func check(t *trainer.Trainer, f File) string {
 			return "progress: " + c + " is not a letter"
 		}
 		if k.Count < 0 || k.Mistakes < 0 || k.Mistakes > k.Count || k.TimedCount < 0 || k.TimedCount > k.Count ||
-			k.ErrEMA < 0 || k.ErrEMA > 1 || k.TimeEMA < 0 {
+			k.ErrEMA < 0 || k.ErrEMA > 1 || k.TimeEMA < 0 || k.TimeEMA > t.Cfg.MaxKeyMs {
 			return "progress: impossible numbers for " + c
 		}
 		// the recent presses the accuracy reads: 1 right, 0 wrong, no more of them than it looks at
