@@ -599,9 +599,11 @@
   .caret {
     animation: blink 1.1s ease-in-out infinite;
   }
-  /* the caret glides to the next letter before the next key of a fast typist; the text glides with it to a new line */
+  /* the caret glides to the next letter before the next key of a fast typist; the text glides with it to a new line.
+     Linear, not the page's easing: a key comes every 80-150 ms, so the glide restarts all the time, and an ease-out
+     makes each restart a lurch (most of the way in one frame, then a crawl) that reads as dropped frames */
   .glide {
-    transition: translate 100ms var(--ease);
+    transition: translate 100ms linear;
   }
   @keyframes blink {
     0%,
