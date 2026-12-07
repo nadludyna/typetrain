@@ -233,15 +233,18 @@ test("Basics: the mark under the next letter stands clear of the letter, its tai
   expect(mark, "where the mark starts, under where the tail of j ends").toBeGreaterThanOrEqual(ink);
 });
 
-test("Basics: a step's segment of the road fills a fifth with each line", async ({ page }) => {
+test("Basics: a step's station and the rail's note count the lines typed", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
   const shown = page.locator("main p[aria-label]");
-  const segment = page.getByRole("button", { name: "Index fingers on F and J" });
-  await expect(segment).toHaveAccessibleName("Index fingers on F and J: 0 of 5 lines");
+  const station = page.getByRole("button", { name: "Index fingers on F and J" });
+  const note = page.locator("[data-rail-note]");
+  await expect(station).toHaveAccessibleName("1. Index fingers on F and J: 0 of 5 lines");
+  await expect(note).toContainText("0 of 5 lines");
   for (const ch of "fj") await page.keyboard.press(ch);
   await expect(shown).not.toHaveAttribute("aria-label", "fj"); // the next line is up
-  await expect(segment).toHaveAccessibleName("Index fingers on F and J: 1 of 5 lines");
+  await expect(station).toHaveAccessibleName("1. Index fingers on F and J: 1 of 5 lines");
+  await expect(note).toContainText("1 of 5 lines");
 });
 
 test("a round's result fits a phone's width, in Russian", async ({ page }) => {

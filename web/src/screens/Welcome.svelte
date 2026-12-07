@@ -3,20 +3,21 @@
   // keyboard stays put; only the step and its line change, and
   // each step stands on the one before: find home (F and J), rest every
   // finger, keep a rhythm on the home row, reach up and come back, type the
-  // first words. The lesson is one bar on top, a segment a step: each line
-  // typed shows a tick and fills a fifth of its segment, and after the fifth
-  // line the next step opens by itself. The arrow keys (named in the footer)
-  // go a step back or on, and a click on a segment opens that step again, so
-  // you can stay on one as long as you like. The keys typed in a step keep
+  // first words. The lesson is the rail on top, a station a step: each line
+  // typed shows a tick and runs the rail a fifth of the way to the next step,
+  // and after the fifth line the next step opens by itself. The arrow keys
+  // (named in the footer) go a step back or on, and a click on a station opens
+  // that step again, so you can stay on one as long as you like. The keys typed in a step keep
   // their finger's colour, so the board fills up as you go. Nothing here goes
   // into the stats.
   import { FIRST, line as freshLine, STEPS, WIDEST } from "../core/basics";
-  import { deep, fingerColor, otherLayout } from "../core/keys";
+  import { fingerColor, otherLayout } from "../core/keys";
   import { app, keep } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import Board from "../typing/Board.svelte";
   import { toast } from "../ui/messages.svelte";
+  import Rail from "../ui/Rail.svelte";
 
   const PAUSE = 300; // ms the tick shows before the next line: seen, and not waited for
   const REPS = 5; // lines a step, then the next step opens
@@ -38,6 +39,16 @@
   // the letters Learn begins with, not the ones open by now: a typist far along who comes back to Basics has most of the alphabet open
   const firstLetters = $derived((app.learn?.letters ?? []).slice(0, app.learn?.start ?? 0).map((l) => l.char));
   const marker = (ch: string) => (ch === " " ? "#a3abb5" : fingerColor(ch));
+  // a step typed through on its last visit stays green, wherever you are now
+  const stations = $derived(
+    FIRST.map((_, i) => ({
+      label: String(i + 1),
+      name: `${i + 1}. ${T.welcome.title[i]}: ${T.welcome.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
+      tip: T.welcome.title[i],
+      typed: done.has(i) && i !== stage,
+      pick: () => go(i),
+    })),
+  );
 
   /** go opens a step (STEPS is the end): its first line the first time, a fresh one after. */
   function go(step: number) {
@@ -110,44 +121,22 @@
     at = 0;
     line = freshLine(stage);
   }
-  import { tip } from "../ui/tip";
 </script>
 
-
-<!-- the same places as a mode's screen: the lesson's road in the mode's line, the step and its line where a mode's text
-     stands, the keyboard below -->
-<div class="flex h-[60px] w-full flex-none items-center gap-5 max-md:h-auto">
-  <!-- the lesson as one bar: a segment a step, filling a fifth with each line typed; a done one green; each opens its step -->
-  <div class="flex flex-1 gap-1.5">
-    {#each FIRST as _, i (i)}
-      {@const shown = done.has(i) && i !== stage}
-      <button
-        type="button"
-        class="group flex h-6 flex-1 items-center"
-        aria-current={i === stage ? "step" : undefined}
-        aria-label="{T.welcome.title[i]}: {T.welcome.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}"
-        use:tip={T.welcome.title[i]}
-        onclick={() => go(i)}
-      >
-        <span class="relative h-1.5 w-full overflow-hidden rounded-full bg-track transition-colors group-hover:bg-raised">
-          <span
-            class="absolute inset-0 origin-left rounded-full transition-[scale] duration-200 {shown ? 'bg-good' : 'bg-accent'}"
-            style:scale="{finished || shown || i < stage ? 1 : i === stage ? reps / REPS : 0} 1"
-          ></span>
-        </span>
-      </button>
-    {/each}
-  </div>
-  <button type="button" class="text-sm font-semibold whitespace-nowrap text-sub hover:text-ink {finished ? 'hidden' : ''}" onclick={start}
-    >{T.welcome.skip}</button
-  >
+<!-- the same places as a mode's screen: the lesson's rail where a mode's rail stands, the step and its line where a mode's
+     text stands, the keyboard below -->
+<div class="flex-none max-md:px-3">
+  <Rail {stations} here={finished ? STEPS - 1 : stage} run={finished ? 1 : reps / REPS} label={T.footer.steps}>
+    {#snippet note()}{#if !finished}{T.welcome.lines(reps, REPS)}{/if}{/snippet}
+    {#snippet aside()}{#if !finished}<button type="button" class="hover:text-ink" onclick={start}>{T.welcome.skip}</button>{/if}{/snippet}
+  </Rail>
 </div>
 
 <!-- the step in the middle, big: what it is, what to do, and the line it asks for -->
 <!-- a container: the line's size is counted from this width -->
 <section class="flex w-full flex-none flex-col items-center gap-3 text-center [container-type:inline-size]" aria-label={T.name.line}>
   {#key stage}<div class="enter flex flex-col items-center gap-1.5">
-    <h1 class="text-[28px] leading-tight font-bold text-balance max-md:text-[22px]">{finished ? T.welcome.doneTitle : T.welcome.title[stage]}</h1>
+    <h1 class="text-[30px] leading-tight font-semibold tracking-[-0.01em] text-balance max-md:text-[22px]">{finished ? T.welcome.doneTitle : T.welcome.title[stage]}</h1>
     <!-- room for two lines (three on a phone), taken or not: the line to type stands at one height in every step
          and language -->
     <p class="min-h-12 max-w-[540px] text-base font-medium text-balance text-sub max-md:min-h-18">{finished ? T.welcome.doneText(firstLetters.length) : T.welcome.text[stage]}</p>
@@ -155,25 +144,20 @@
   <!-- the line is as big as the widest line of its step lets it be in the frame, the tick beside it included: a
        letter takes 0.67 em with its spacing -->
   <div
-    class="line flex h-16 w-full items-center justify-center font-mono leading-none tracking-[0.06em] max-md:h-auto max-md:min-h-16"
+    class="line flex h-20 w-full items-center justify-center font-mono leading-none tracking-[0.06em] max-md:h-auto max-md:min-h-16"
     style:--widest={WIDEST[stage] ?? 1}
   >
     {#if finished}
       <!-- the way into Learn, or round again -->
       <div class="flex items-center gap-6 font-ui tracking-normal max-md:flex-wrap max-md:justify-center max-md:gap-3">
-        <div class="flex gap-2">
-          {#each firstLetters as c (c)}
-            <span
-              class="grid size-11 place-items-center rounded-[10px] text-xl font-semibold text-[#f5f5f7] uppercase [text-shadow:0_1px_1px_rgb(0_0_0/.35)]"
-              style:background={deep(fingerColor(c))}
-              style:box-shadow="0 3px 0 color-mix(in srgb, {fingerColor(c)} 35%, #000)">{c}</span
-            >
-          {/each}
-        </div>
-        <span class="flex items-center gap-2.5"
-          ><button type="button" class="primary" onclick={start}>{T.welcome.start}</button><kbd class="kbd" aria-hidden="true">enter</kbd></span
-        >
-        <button type="button" class="text-sm font-semibold text-sub hover:text-ink" onclick={() => go(0)}>{T.welcome.again}</button>
+        <span class="flex gap-3 font-mono text-[34px] font-semibold">
+          {#each firstLetters as c (c)}<b class="finger-text [--finger-deep:60%]" style:--finger={fingerColor(c)}>{c}</b>{/each}
+        </span>
+        <!-- the key to go on is a button too, for a mouse -->
+        <span class="flex items-center gap-6 font-mono text-[13px] font-medium text-sub">
+          <button type="button" class="flex items-center gap-1.5 hover:text-ink" onclick={start}><kbd class="kbd">enter</kbd>{T.welcome.start}</button>
+          <button type="button" class="hover:text-ink" onclick={() => go(0)}>{T.welcome.again}</button>
+        </span>
       </div>
     {:else}
       <!-- the next letter's mark stands under the letter's box, a gap under it, clear of the tail of a g or a j:
@@ -211,7 +195,7 @@
 
 <style>
   .line {
-    --most: 46px;
+    --most: 64px;
     font-size: min(var(--most), calc((100cqw - 104px) / var(--widest) / 0.67));
   }
   @media (max-width: 767px) {
