@@ -12,6 +12,10 @@
   let { letter, done }: { letter: string; done: () => void } = $props();
 
   const SHOWN_MS = 4000;
+  // a key this soon after the card came was meant for the round before (the space after its last word), not
+  // for a card no one has read yet: it starts nothing
+  const SEEN_MS = 500;
+  const came = performance.now();
   const rows = $derived(app.layout?.rows ?? []);
   const key = $derived(rows.flat().find((k) => k.char === letter));
   const row = $derived(rows.findIndex((r) => r.some((k) => k.char === letter)));
@@ -38,6 +42,7 @@
       held = true;
     } else if (e.key.length === 1 || e.key === "Enter") {
       e.preventDefault();
+      if (e.repeat || e.timeStamp - came < SEEN_MS) return;
       done();
     }
   });

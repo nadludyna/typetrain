@@ -666,6 +666,28 @@ test("a new letter's card shows the letter, its finger and where it reaches from
   await expect(card.locator("[data-key=e].now")).toHaveCount(1);
 });
 
+test("a new letter's card waits to be seen: a key pressed as it comes does not put it away", async ({ page }) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    body.newLetter = "e";
+    await route.fulfill({ response, json: body });
+  });
+  await toLearn(page);
+  await typeRound(page);
+  const card = page.getByRole("status");
+  await expect(card).toBeVisible();
+  // the space a fast typist puts after the last word, there as the card comes
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(300);
+  await expect(card).toBeVisible();
+  // once it has been seen a key still starts the next round at once
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Space");
+  await expect(card).toHaveCount(0);
+});
+
 test("a new letter's card holds its words on a phone, in Polish: none spill out of their place", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.setViewportSize({ width: 390, height: 844 });
