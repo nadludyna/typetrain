@@ -63,8 +63,8 @@ func (t *Trainer) CheckSamples(samples []engine.Sample) string {
 		return "samples: too many"
 	}
 	for _, s := range samples {
-		if utf8.RuneCountInString(s.Char) != 1 || s.Ms < 0 || s.Errors < 0 {
-			return "samples: each needs exactly one char, errors >= 0 and ms >= 0"
+		if utf8.RuneCountInString(s.Char) != 1 || s.Ms < 0 || s.Ms > t.Cfg.MaxKeyMs || s.Errors < 0 {
+			return "samples: each needs exactly one char, errors >= 0 and ms from 0 to an hour"
 		}
 		if s.Typed != "" && (utf8.RuneCountInString(s.Typed) != 1 || s.Errors == 0 || !unicode.IsPrint([]rune(s.Typed)[0])) {
 			return "samples: typed is one printable char, and only with errors"

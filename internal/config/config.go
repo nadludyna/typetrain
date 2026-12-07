@@ -13,6 +13,9 @@ type Config struct {
 	Addr      string
 	Server    Server
 	MaxEvents int
+	// MaxKeyMs: the longest a key's time may be, an hour; anything past it is no typing, and enough
+	// of them add up to infinity, which JSON cannot carry
+	MaxKeyMs float64
 
 	PortionCacheTTL    time.Duration
 	PortionCacheRounds int
@@ -111,6 +114,7 @@ func Default() Config {
 			Shutdown:   20 * time.Second,
 		},
 		MaxEvents: 5000,
+		MaxKeyMs:  3_600_000,
 
 		PortionCacheTTL:    10 * time.Minute,
 		PortionCacheRounds: 256,
