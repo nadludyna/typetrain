@@ -592,12 +592,12 @@
 
 <style>
   /* the letter in focus, wherever it comes, in its finger's colour until it is typed;
-     on paper a deeper shade of it, so it reads as text */
+     on paper the same hue at the lit keys' lightness, so it reads as text and stays the colour */
   .focus {
     color: var(--focus);
   }
   :global([data-theme="light"]) .focus {
-    color: color-mix(in srgb, var(--focus) 65%, #000);
+    color: oklch(from var(--focus) 0.48 c h);
   }
   /* the caret blinks softly: lit, a slow fade almost out, back; opacity only, on the compositor */
   .caret {
