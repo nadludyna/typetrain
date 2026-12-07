@@ -146,7 +146,7 @@
       <!-- the way into Learn, or round again -->
       <div class="flex items-center gap-6 font-ui tracking-normal max-md:flex-wrap max-md:justify-center max-md:gap-3">
         <span class="flex gap-3 font-mono text-[34px] font-semibold">
-          {#each firstLetters as c (c)}<b class="finger-text [--finger-deep:60%]" style:--finger={fingerColor(c)}>{c}</b>{/each}
+          {#each firstLetters as c (c)}<b class="finger-text [--finger-l:0.6]" style:--finger={fingerColor(c)}>{c}</b>{/each}
         </span>
         <!-- the key to go on is a button too, for a mouse -->
         <span class="flex items-center gap-6 font-mono text-[13px] font-medium text-sub">
@@ -161,7 +161,7 @@
         {#each line as ch, i (i)}
           {@const now = i === at && !ticked}
           <span
-            class="rounded whitespace-pre {i < at || ticked ? 'text-ink' : now ? 'finger-text' : 'text-muted'} {now && miss ? 'bg-bad-soft' : ''}"
+            class="rounded whitespace-pre {i < at || ticked ? 'text-ink' : now ? 'finger-text [--finger-l:0.6]' : 'text-muted'} {now && miss ? 'bg-bad-soft' : ''}"
             style:--finger={now ? (miss ? "var(--bad)" : marker(ch)) : undefined}
             style:box-shadow={now ? `0 0.1em 0 var(--paper), 0 calc(0.1em + 5px) 0 ${miss ? "var(--bad)" : marker(ch)}` : undefined}
             >{ch}</span

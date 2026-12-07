@@ -171,12 +171,13 @@
   font-weight: 500;
 }
 
-/* text in a finger's colour (--finger): as it is on the dark page, deeper on paper, to read there;
-   --finger-deep says how much of the colour stays (small text keeps less) */
+/* text in a finger's colour (--finger): as it is on the dark page; on paper the same hue at the lightness the
+   lit keys' letters have, so it reads there and stays the colour, not the colour mixed with black. Large text
+   needs less contrast (3:1), so a big letter sets --finger-l lighter and keeps more of its colour */
 @utility finger-text {
   color: var(--finger);
   :root[data-theme="light"] & {
-    color: color-mix(in srgb, var(--finger) var(--finger-deep, 65%), #000);
+    color: oklch(from var(--finger) var(--finger-l, 0.48) c h);
   }
 }
 

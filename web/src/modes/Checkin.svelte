@@ -56,7 +56,7 @@
         {:else}
           <span class="text-[15px] font-medium text-sub">{T.checkin.start(letters.length)}</span>
           <span class="flex flex-wrap justify-center gap-x-2 font-mono text-lg font-semibold">
-            {#each letters as l (l.char)}<span class="finger-text [--finger-deep:60%]" style:--finger={fingerColor(l.char)}>{l.char}</span>{/each}
+            {#each letters as l (l.char)}<span class="finger-text" style:--finger={fingerColor(l.char)}>{l.char}</span>{/each}
           </span>
         {/if}
       </button>

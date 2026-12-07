@@ -44,7 +44,7 @@
   >
     {#snippet note()}
       {#if !target.next}{T.stats.allOpen}. {T.stats.toReinforce}{:else}<span class="whitespace-nowrap tabular-nums"
-        ><b class="finger-text font-semibold [--finger-deep:60%]" style:--finger={fingerColor(target.letter.char)}>{target.letter.char}</b>
+        ><b class="finger-text font-semibold" style:--finger={fingerColor(target.letter.char)}>{target.letter.char}</b>
         <span class={level >= target.line ? "text-good-text" : "text-ink"}>{level}%</span> → {target.line}%</span
       >{/if}
     {/snippet}
