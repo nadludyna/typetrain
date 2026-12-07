@@ -400,6 +400,49 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
   await expect(letters.getByRole("button", { name: "q", exact: true })).toHaveCount(0);
 });
 
+test("on the light page an open key wears its finger's colour, not a dark shade of it, and reads on its key", async ({
+  page,
+}) => {
+  await toLearn(page);
+  await page.getByRole("button", { name: "Switch theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  // each key's legend and face as the screen shows them: a colour drawn on a canvas reads back as sRGB, whatever the CSS says
+  const keys = await page.locator("[data-lit]").evaluateAll((els) => {
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    if (!ctx) return [];
+    const rgb = (css: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    return els.map((el) => ({
+      key: el.getAttribute("data-key"),
+      ink: rgb(getComputedStyle(el).color),
+      face: rgb(getComputedStyle(el).backgroundColor),
+    }));
+  });
+  const lin = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+  const lum = (c: number[]) => 0.2126 * lin(c[0] ?? 0) + 0.7152 * lin(c[1] ?? 0) + 0.0722 * lin(c[2] ?? 0);
+  // OKLCH's chroma: how much colour, apart from how light
+  const chroma = (c: number[]) => {
+    const [r, g, b] = c.map(lin) as [number, number, number];
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return Math.hypot(
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    );
+  };
+  expect(keys.length).toBeGreaterThan(0);
+  for (const k of keys) {
+    // a dark shade had about 0.07; the teal at the lightness that reads has no more than 0.09 on a screen
+    expect.soft(chroma(k.ink), `${k.key}'s colour`).toBeGreaterThan(0.085);
+    expect.soft((lum(k.face) + 0.05) / (lum(k.ink) + 0.05), `${k.key} on its key`).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test("Learn's rail note reads as a sentence, and the settings pick where a letter opens", async ({ page }) => {
   await toLearn(page);
   const note = page.locator("[data-rail-note]");

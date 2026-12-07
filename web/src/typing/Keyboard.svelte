@@ -124,9 +124,10 @@
   .lit {
     color: var(--c);
   }
-  /* on paper a finger's colour is too pale for a legend: a deeper shade of it */
+  /* on paper a finger's colour is too pale for a legend: the same hue and as much colour, at one lightness that
+     reads on the key. Mixed with black instead, the colour went with the light and every key read near black */
   :global([data-theme="light"]) .lit {
-    color: color-mix(in srgb, var(--c) 45%, #000);
+    color: oklch(from var(--c) 0.48 c h);
   }
   .bump::after {
     content: "";
@@ -151,8 +152,9 @@
     color: var(--c);
     box-shadow: inset 0 0 0 2px var(--c);
   }
+  /* its face is tinted with the colour, so its legend a step darker to read on it */
   :global([data-theme="light"]) .now {
-    color: color-mix(in srgb, var(--c) 45%, #000);
+    color: oklch(from var(--c) 0.42 c h);
   }
   /* a heatmap's key: filled with its measure's colour, the legend dark on it in either theme */
   .heat {
