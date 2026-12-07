@@ -14,7 +14,7 @@
 - Quote only output you have read.
 - Code that runs on every key press: measure against `main` (`node e2e/perf.ts --against main`). CI fails the typing screen over 15 % slow frames.
 - Word selection changes: `go run ./tools/sim` before and after; `go run ./tools/sim -write data/simulation.md` puts the new tables into the doc.
-- Any UI change: look at the changed screen yourself at 390, 1320×660 and 1920 (`node e2e/look.ts --only <state>`). In the PR: before/after photos and two lines, what you checked and what you found.
+- Any UI change: look at the changed screen yourself at 1320×660 and 1920 (`node e2e/look.ts --only <state>`). A phone types only with a keyboard attached, so it is not polished by hand: look.ts's layout check catches what breaks at 390, and you look at a phone only when the screen without a keyboard changes. In the PR: before/after photos and two lines, what you checked and what you found.
 
 ## Interface
 - Every element earns its place: it shows something the typist acts on, or it goes.
