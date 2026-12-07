@@ -86,3 +86,18 @@ func TestOneAtATime_WaitsThenSaysBusy(t *testing.T) {
 		t.Fatalf("once the first is done the next goes through: %d", rec.Code)
 	}
 }
+
+// Retry-After is the wait in whole seconds, rounded up: a wait of exactly a
+// minute is 60, not 61 (Windows' clock often gives exactly a minute).
+func TestRetryAfterRoundsUp(t *testing.T) {
+	for d, want := range map[time.Duration]string{
+		time.Minute:                        "60",
+		time.Minute - 500*time.Millisecond: "60",
+		time.Minute + time.Millisecond:     "61",
+		time.Millisecond:                   "1",
+	} {
+		if got := retryAfter(d); got != want {
+			t.Errorf("%v: %s, want %s", d, got, want)
+		}
+	}
+}
