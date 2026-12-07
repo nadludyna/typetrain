@@ -1,16 +1,15 @@
 <script lang="ts">
-  // One mode's screen: its bar, the text and, between rounds, a card (a new
+  // One mode's screen: its rail, the text and, between rounds, a card (a new
   // letter, the finish). Its source is built again whenever a choice it reads
   // (kind, level) changes, which starts a new round.
   import { app, type Mode } from "../core/state.svelte";
   import Checkin from "../modes/Checkin.svelte";
   import Finish from "../modes/Finish.svelte";
-  import LearnLetters from "../modes/LearnLetters.svelte";
-  import LearnProgress from "../modes/LearnProgress.svelte";
+  import LearnLine from "../modes/LearnLine.svelte";
   import { learnFocus } from "../modes/learn";
   import { learnSource } from "../modes/learn";
   import NewLetter from "../modes/NewLetter.svelte";
-  import ReinforceBar from "../modes/ReinforceBar.svelte";
+  import ReinforceLine from "../modes/ReinforceLine.svelte";
   import { reinforceSource } from "../modes/reinforce";
   import { sourceOf } from "../modes/kept";
   import type { Card, Source } from "../modes/source";
@@ -54,12 +53,12 @@
 {#if mode === "learn" && app.asking}
   <Checkin />
 {:else}
-  <!-- the mode's line (Learn's: its letters): the upper part of the text's block, of one height in every mode, so
-       the text under it stands at one height. Typing draws it on the text; over a card, which takes the text's
-       place, it is drawn here -->
+  <!-- the mode's rail and its note: the upper part of the text's block, of one height in every mode, so the text
+       under it stands at one height. Typing draws it over the text; over a card, which takes the text's place, it is
+       drawn here -->
   {#snippet line()}
-    <div class="calm -mx-4 flex h-[52px] flex-none items-center rounded-2xl bg-surface px-4 max-md:-mx-2 max-md:h-auto max-md:px-2 max-md:py-2.5 {app.calm ? 'away' : ''}" data-mode-line>
-      {#if mode === "reinforce"}<ReinforceBar />{:else}<LearnLetters />{/if}
+    <div class="flex-none" data-mode-line>
+      {#if mode === "reinforce"}<ReinforceLine quiet={app.calm} />{:else}<LearnLine quiet={app.calm} />{/if}
     </div>
   {/snippet}
   {#if card}{@render line()}{/if}
@@ -77,8 +76,6 @@
   {/if}
 
   <div class={card ? "hidden" : "contents"}>
-    <Typing {source} {open} {waiting} {focus} {after} top={line}>
-      {#snippet lead()}{#if mode === "learn"}<LearnProgress />{/if}{/snippet}
-    </Typing>
+    <Typing {source} {open} {waiting} {focus} {after} top={line} />
   </div>
 {/if}

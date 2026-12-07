@@ -39,6 +39,7 @@ export const en = {
   "letter.pick": "Click to practice this letter",
   "letter.unpick": "Click to return to Learn's own order",
   "letter.toUnlock": "of {p}% minimum",
+  "letter.opens": "opens",
   "letter.newTitle": "New letter",
   "letter.openOf": "{n} of {all} unlocked",
   "letter.home": "{L} is on the home row — keep your finger right here.",
@@ -179,7 +180,6 @@ export const en = {
   "name.text": "Text to type",
   "name.line": "Line to type",
   "name.result": "Result",
-  "name.progress": "{p}% of the round",
   "name.gauge": "{L}: {p}% of {mark}%",
   "name.space": "space",
 } as const;

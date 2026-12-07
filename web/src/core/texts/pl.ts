@@ -40,6 +40,7 @@ export const pl: Table = {
   "letter.pick": "Kliknij, aby ćwiczyć tę literę",
   "letter.unpick": "Kliknij, aby wrócić do kolejności nauki",
   "letter.toUnlock": "z wymaganych {p}%",
+  "letter.opens": "otworzy",
   "letter.newTitle": "Nowa litera",
   "letter.openOf": "odblokowano {n} z {all}",
   "letter.home": "{L} leży w rzędzie podstawowym — trzymaj palec właśnie na niej.",
@@ -179,7 +180,6 @@ export const pl: Table = {
   "name.text": "Tekst do przepisania",
   "name.line": "Linijka do przepisania",
   "name.result": "Wynik",
-  "name.progress": "{p}% rundy",
   "name.gauge": "{L}: {p}% z {mark}%",
   "name.space": "spacja",
 };

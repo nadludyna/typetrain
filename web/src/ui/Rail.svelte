@@ -1,0 +1,169 @@
+<script module lang="ts">
+  export interface Station {
+    label: string;
+    /** color: a finger's colour, worn once the station is reached */
+    color?: string;
+    /** pick: a station that is a button (an open letter, a word level) */
+    pick?: () => void;
+    /** picked: chosen by hand, underlined in the accent */
+    picked?: boolean;
+    tip?: string;
+  }
+</script>
+
+<script lang="ts">
+  // The rail: the site's signature, over the text and in the stats. A thin line with stations (Basics' steps,
+  // Learn's letters, Reinforce's word levels): the ones behind you filled, in their finger's colour where they have
+  // one; yours a bigger dot ringed in the accent; the next an accent ring; the rest grey rings. The yellow run goes
+  // along the line to your station and on toward the next, as far as you are toward opening it. Under it, one line:
+  // what opens the next station, and on the right the count or the goal.
+  import type { Snippet } from "svelte";
+  import { tip } from "./tip";
+
+  let {
+    stations,
+    here,
+    run = 0,
+    label,
+    note,
+    aside,
+    quiet = false,
+  }: {
+    stations: Station[];
+    here: number;
+    /** run: 0 to 1, how far you are from your station toward the next */
+    run?: number;
+    label: string;
+    note?: Snippet;
+    aside?: Snippet;
+    /** quiet: the note steps back while you type, as the page's edges do */
+    quiet?: boolean;
+  } = $props();
+
+  const at = (i: number) => (stations.length < 2 ? 0 : i / (stations.length - 1));
+  const reach = $derived(here < 0 ? 0 : at(here) + (here + 1 < stations.length ? (at(here + 1) - at(here)) * Math.min(1, Math.max(0, run)) : 0));
+</script>
+
+{#snippet station(s: Station)}
+  <span class={s.picked ? "underline decoration-accent decoration-2 underline-offset-[5px]" : ""}>{s.label}</span>
+  <i aria-hidden="true"></i>
+{/snippet}
+
+<div class="flex w-full flex-col gap-2.5">
+  <div class="relative h-[54px] max-md:h-[46px]" role="group" aria-label={label}>
+    <div class="absolute inset-x-0 top-[31px] h-0.5 rounded-full bg-ghost max-md:top-[25px]"></div>
+    <!-- scaled, not widened: the run moves on the compositor -->
+    <div class="run absolute inset-x-0 top-[31px] h-0.5 origin-left rounded-full bg-accent max-md:top-[25px]" style:scale="{reach} 1"></div>
+    {#each stations as s, i (s.label)}
+      {@const kind = i < here ? "done" : i === here ? "here" : i === here + 1 ? "next" : "ahead"}
+      {#if s.pick}
+        <button
+          type="button"
+          class="st {kind}"
+          class:finger={!!s.color && i <= here}
+          style:left="{at(i) * 100}%"
+          style:--finger={s.color}
+          aria-pressed={!!s.picked}
+          aria-current={i === here ? "step" : undefined}
+          onclick={s.pick}
+          use:tip={s.tip}>{@render station(s)}</button
+        >
+      {:else}
+        <span
+          class="st {kind}"
+          class:finger={!!s.color && i <= here}
+          style:left="{at(i) * 100}%"
+          style:--finger={s.color}
+          aria-current={i === here ? "step" : undefined}
+          use:tip={s.tip}>{@render station(s)}</span
+        >
+      {/if}
+    {/each}
+  </div>
+  {#if note || aside}
+    <div class="flex min-h-5 items-baseline justify-between gap-5 font-mono text-sm font-medium text-sub {quiet ? 'calm away' : 'calm'}" data-rail-note>
+      <span class="min-w-0">{@render note?.()}</span>
+      <span class="flex shrink-0 items-center gap-2">{@render aside?.()}</span>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .run {
+    transition: scale 150ms var(--ease);
+  }
+  .st {
+    position: absolute;
+    top: 0;
+    translate: -50% 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    padding: 0 3px;
+    font: 500 14px/18px var(--font-mono);
+    color: var(--faint);
+  }
+  button.st {
+    cursor: pointer;
+  }
+  button.st:hover > span:first-child {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  .st i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 2px var(--ghost);
+  }
+  .done {
+    color: var(--ink);
+  }
+  .done i {
+    background: var(--ink);
+    box-shadow: none;
+  }
+  .here {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .here i {
+    width: 14px;
+    height: 14px;
+    margin-top: -2px;
+    background: var(--color-accent);
+    box-shadow:
+      0 0 0 4px var(--paper),
+      0 0 0 5px var(--color-accent);
+  }
+  .next {
+    color: var(--sub);
+  }
+  .next i {
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
+  /* a station reached wears its finger's colour; on paper a deeper shade, so a letter reads */
+  .finger {
+    color: var(--finger);
+  }
+  :global([data-theme="light"]) .finger {
+    color: color-mix(in srgb, var(--finger) 60%, #000);
+  }
+  .finger i {
+    background: var(--finger);
+  }
+  .here.finger i {
+    background: var(--finger);
+  }
+  @media (max-width: 767px) {
+    .st {
+      gap: 6px;
+      padding: 0 1px;
+      font-size: 12px;
+      line-height: 15px;
+    }
+  }
+</style>

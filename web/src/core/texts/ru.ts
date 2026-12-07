@@ -41,6 +41,7 @@ export const ru: Table = {
   "letter.pick": "Нажми, чтобы тренировать эту букву",
   "letter.unpick": "Нажми, чтобы вернуть порядок обучения",
   "letter.toUnlock": "из нужных {p}%",
+  "letter.opens": "откроет",
   "letter.newTitle": "Новая буква",
   "letter.openOf": "открыто {n} из {all}",
   "letter.home": "{L} находится в основном ряду — держи палец прямо на ней.",
@@ -179,7 +180,6 @@ export const ru: Table = {
   "name.text": "Текст для набора",
   "name.line": "Строка для набора",
   "name.result": "Результат",
-  "name.progress": "{p}% раунда",
   "name.gauge": "{L}: {p}% из {mark}%",
   "name.space": "пробел",
 };

@@ -79,8 +79,8 @@ func TestLearnRound(t *testing.T) {
 	h := newApp(t)
 	code, out := call(t, h, "POST", "/api/learn/portion", `{"round":"r1","start":true}`)
 	portions := out["portions"].([]any)
-	if code != 200 || len(portions) != 3 || out["round"] != 5.0 {
-		t.Fatalf("a round starts with the portion and two waiting, of five: %d %v", code, out)
+	if code != 200 || len(portions) != 4 || out["round"] != 5.0 {
+		t.Fatalf("a round starts with the portion and three waiting (three lines of text), of five: %d %v", code, out)
 	}
 	for _, p := range portions {
 		words := p.(map[string]any)["words"].([]any)
@@ -189,7 +189,7 @@ func TestReinforce(t *testing.T) {
 		t.Fatal("a round kind Reinforce does not make")
 	}
 	code, out := call(t, h, "POST", "/api/reinforce/portion", `{"start":true,"level":1,"kind":"sprint"}`)
-	if code != 200 || len(out["portions"].([]any)) != 3 {
+	if code != 200 || len(out["portions"].([]any)) != 4 {
 		t.Fatalf("portions: %d %v", code, out)
 	}
 	pass := result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`)

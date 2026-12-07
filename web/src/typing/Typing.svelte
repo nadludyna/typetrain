@@ -27,7 +27,6 @@
     waiting = "",
     focus = "",
     after,
-    lead,
     top,
   }: {
     source: Source;
@@ -36,15 +35,14 @@
     /** focus: a letter the text colours wherever it comes (Learn's newest) */
     focus?: string;
     after: (c: Card) => Promise<void>;
-    /** lead: what stands under the text, before the round's count (Learn's ring) */
-    lead?: Snippet;
     /** top: the mode's line, the upper part of the text's block: it stands on the text and moves with it */
     top?: Snippet;
   } = $props();
 
-  // lines shown: two, with or without the keyboard, so the text and its bar stand in the same place in every
-  // mode; the words loaded ahead (two portions) always fill the second line
-  const lines = 2;
+  // lines shown: three, with or without the keyboard, so the text stands in the same place in every mode. Once the
+  // first line is typed the line you type is the middle one, the typed line over it, the next under it; the words
+  // loaded ahead (three portions) always fill the third
+  const lines = 3;
   const SAVING_MS = 400; // a round's save that takes longer says "saving": on a fast connection nothing flickers
   const WORDS_MS = 150; // a portion's words fading in at the end of the text
 
@@ -80,9 +78,6 @@
 
   const length = $derived(source.length());
   const next = $derived(chars[pos] ?? "");
-  const progress = $derived(
-    length.kind === "words" ? Math.min(1, typed / length.n) : started ? 1 - left / length.n : 0,
-  );
 
   // what the round marks is drawn here
   const draw: Draw = {
@@ -134,8 +129,8 @@
   }
 
   // place puts the caret before the letter to type and scrolls the text so
-  // its line is the first of the two, the next one under it: only the caret
-  // and the scroll move. Measured on the next frame, when the typed letters
+  // its line is the middle of the three (the first, at a round's start): only
+  // the caret and the scroll move. Measured on the next frame, when the typed letters
   // are in the page; the caret stands there in that same frame.
   function place() {
     requestAnimationFrame(measure);
@@ -178,7 +173,7 @@
     const end = pos >= spans.length;
     const { lineH, top, h } = m;
     const line = Math.round(s.offsetTop / lineH);
-    caret = { x: s.offsetLeft + (end ? s.offsetWidth : 0), y: s.offsetTop + top, h, scroll: line * lineH };
+    caret = { x: s.offsetLeft + (end ? s.offsetWidth : 0), y: s.offsetTop + top, h, scroll: Math.max(0, line - 1) * lineH };
     if (instant) requestAnimationFrame(() => (instant = false));
   }
   // a new round's caret and text stand in their place at once; while typing they glide there
@@ -502,15 +497,13 @@
 </script>
 
 
-<!-- The text's block: the mode's line, the text, a thin line for the round and
-     the row under it, on one surface, so they read as one thing. The surface
-     reaches past the column on both sides: the text keeps the column's width. -->
+<!-- The text's block: the mode's rail, the text and the row under it. -->
 <!-- an opened result is a screen of its own: the round's block and the keyboard keep their room under it, unseen, so
      the next round stands where this one stood; a narrow window, which flows, gives the result their place instead -->
 {#if shown && opened}<div class="py-3 md:absolute md:inset-0"><Result result={shown} /></div>{/if}
-<div bind:this={section} class="relative flex flex-col gap-4 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
+<div bind:this={section} class="relative flex flex-col gap-11 max-md:gap-6 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
 {@render top?.()}
-<section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
+<section class="relative flex w-full flex-col gap-3" aria-label={T.name.text} aria-busy={busy}>
   <div
     bind:this={box}
     class="relative overflow-hidden font-mono text-[34px] leading-[1.55] tracking-[0.01em] sharp-layer [contain:layout_paint] max-md:text-[26px] {pause
@@ -538,18 +531,12 @@
     </div>
   </div>
 
-  <div class="h-[3px] rounded-full bg-track {full ? 'invisible' : ''}" role="img" aria-label={T.name.progress(Math.round(progress * 100))}>
-    <!-- scaled, not widened: the bar moves on the compositor, nothing else is painted again -->
-    <div class="h-[3px] origin-left rounded-full bg-accent" style:scale="{progress} 1"></div>
-  </div>
-  <!-- of one height in every mode (Learn's ring is the tallest thing in it), so the text over it stands at one height.
-       On a phone the row wraps -->
-  <div class="flex items-center justify-between gap-5 font-mono text-lg text-dim md:h-10 max-md:flex-wrap max-md:gap-y-2 {full ? 'invisible' : ''}" aria-live="off">
-    <!-- a pause or the save takes the place of what stands still meanwhile, the lead and
-         the last round: one cell for both, so they never overlap and nothing moves -->
+  <!-- of one height in every mode, so the text over it stands at one height. On a phone the row wraps -->
+  <div class="flex items-center justify-between gap-5 font-mono text-lg text-dim md:h-[30px] max-md:flex-wrap max-md:gap-y-2 {full ? 'invisible' : ''}" aria-live="off">
+    <!-- a pause or the save takes the place of what stands still meanwhile, the last round:
+         one cell for both, so they never overlap and nothing moves -->
     <span class="grid min-w-0 items-center">
       <span class="flex items-center gap-5 transition-opacity [grid-area:1/1] max-md:flex-wrap max-md:gap-y-2 {saving || pause ? 'opacity-0' : ''}">
-        {@render lead?.()}
         {#if shown && !started}
           <!-- the round just typed, until the next one is begun: the mode's own measure with
                its change against the round before; then the way to the whole result, or, where the line is all
@@ -592,7 +579,7 @@
 </section>
 </div>
 
-{#if kbMounted}<div bind:this={kbEl} class="{kbShown ? 'mt-3 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}">
+{#if kbMounted}<div bind:this={kbEl} class="{kbShown ? 'mt-4 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}">
     <Board {next} {open} {waiting} />
   </div>{/if}
 
