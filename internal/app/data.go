@@ -42,10 +42,20 @@ func registerData(mux *http.ServeMux, t *trainer.Trainer) {
 	})
 	mux.HandleFunc("GET /api/export", t.Route(exports))
 	imports := trainer.OneAtATime(t.Cfg.Limits.ImportsAtOnce, t.Cfg.Limits.ImportWait, func(w http.ResponseWriter, r *http.Request, user string) {
-		var f File
-		if !trainer.Read(w, r, t.Cfg.MaxImportBytes, &f) {
+		// an export always holds a progress; a file without one is no backup, and taken it would
+		// replace everything with nothing
+		var in struct {
+			Progress *storage.Progress `json:"progress"`
+			Rounds   []storage.Round   `json:"rounds"`
+		}
+		if !trainer.Read(w, r, t.Cfg.MaxImportBytes, &in) {
 			return
 		}
+		if in.Progress == nil {
+			trainer.Bad(w, "not a typeTrain backup: no progress")
+			return
+		}
+		f := File{Progress: *in.Progress, Rounds: in.Rounds}
 		if msg := check(t, f); msg != "" {
 			trainer.Bad(w, msg)
 			return

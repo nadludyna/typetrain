@@ -81,6 +81,9 @@
     if (!f) return;
     try {
       const data: unknown = JSON.parse(await f.text());
+      // every export holds a progress: a file without one is no backup, and is not worth a question
+      if (typeof data !== "object" || data === null || !("progress" in data) || typeof data.progress !== "object" || data.progress === null)
+        throw new Error("not a backup");
       mine = (await get<File>("/api/export")).rounds.length;
       if (mine > 0) {
         pending = data;
