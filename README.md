@@ -21,7 +21,7 @@ An adaptive touch-typing trainer that uses real words. It tracks which letters s
 > *all fingers aboard!*
 
 <p align="center">
-  <img src="data/screenshot.png" width="640" alt="Learn mode before a round: the letters opened so far over real words made of them, and the keyboard with a key per finger's colour and a hand on the next key">
+  <img src="data/screenshot.png" width="640" alt="Learn mode before a round: the rail of letters with the open ones in their fingers' colours, real words made of them in three lines, and a flat keyboard with the next key lit">
 </p>
 
 ---
