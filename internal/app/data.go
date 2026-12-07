@@ -95,8 +95,9 @@ func check(t *trainer.Trainer, f File) string {
 	if p.Finished < 0 || p.Finished > math.MaxInt32 || p.Restarts < 0 || p.Restarts > math.MaxInt32 {
 		return "progress: finished or restarts out of range"
 	}
-	if p.Mastery != 0 && !t.ValidMastery(p.Mastery) {
-		return "progress: mastery is not one of the choices"
+	// the mark a backup's typist once picked: kept as it came, read no more
+	if p.Mastery < 0 || p.Mastery > 100 {
+		return "progress: mastery out of range"
 	}
 	for c, k := range p.Letters {
 		if utf8.RuneCountInString(c) != 1 || (c != " " && !strings.Contains(t.Cfg.Alphabet, c)) {

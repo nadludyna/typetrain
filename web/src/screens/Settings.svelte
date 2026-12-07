@@ -9,11 +9,10 @@
   import { layer, Rank } from "../core/route.svelte";
   import { app, HARDNESS, KINDS, type Kind, keep } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { refreshLearn, setMastery } from "../modes/learn";
+  import { refreshLearn } from "../modes/learn";
   import { refreshReinforce } from "../modes/reinforce";
   import { toast } from "../ui/messages.svelte";
   import { edge } from "../ui/fit";
-  import Picker from "../ui/Picker.svelte";
   import Segmented from "../ui/Segmented.svelte";
 
   let { close }: { close: () => void } = $props();
@@ -27,9 +26,6 @@
   // the rounds an import replaces: every kept round, whatever mode it was typed in, so counted from the export
   let mine = $state(0);
 
-  // a segmented control takes up to four options; more take a picker
-  const SEGMENTS = 4;
-  const masteries = $derived((app.learn?.masteries ?? []).map((m) => ({ value: m, label: `${m}%` })));
   // the difficulties the page has words for, each with the mistake limit the server gives it
   const difficulties = $derived(
     HARDNESS.flatMap((h) => {
@@ -143,14 +139,6 @@
   </div>
 {/snippet}
 
-{#snippet mark()}
-  {#if masteries.length <= SEGMENTS}
-    <Segmented label={T.letter.mastery} value={app.learn?.mastery ?? 0} pick={setMastery} options={masteries} />
-  {:else}
-    <Picker label={T.letter.mastery} value={app.learn?.mastery ?? 0} pick={setMastery} options={masteries} />
-  {/if}
-{/snippet}
-
 {#snippet kind()}
   <Segmented
     label={T.kind.label}
@@ -237,7 +225,6 @@
     </button>
   </div>
   <div class="flex flex-col gap-1">
-    {#if masteries.length}{@render row(T.letter.mastery, mark)}{/if}
     {@render row(`${T.nav.reinforce} · ${T.kind.label}`, kind)}
     {@render row(`${T.nav.reinforce} · ${T.difficulty.label}`, difficulty)}
     {#if mode}{@render row(T.footer.keyboard, board, "alt k")}{/if}

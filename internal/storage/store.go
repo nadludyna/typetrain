@@ -15,7 +15,7 @@ type Progress struct {
 	Letters  map[string]engine.KeyStat `json:"letters"`
 	Unlocked int                       `json:"unlocked"` // Learn's open letters
 	Lap      int                       `json:"lap"`      // Reinforce's speed goal step
-	Mastery  int                       `json:"mastery"`  // the accuracy in % a letter is mastered at, 0 for the usual
+	Mastery  int                       `json:"mastery"`  // the mark a typist once picked, in %; kept, no longer read: the mark is one for all
 	Finished int                       `json:"finished"` // how many times every letter of Learn was opened
 	Restarts int                       `json:"restarts"` // how many times Learn was started over
 }

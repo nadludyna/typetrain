@@ -36,7 +36,6 @@ export const ru: Table = {
   "keyboard.shown": "Видна",
   "letter.next": "Откроется следующей",
   "letter.accuracy": "{p}% точности",
-  "letter.mastery": "Новая буква открывается при",
   "letter.pick": "Нажми, чтобы тренировать эту букву",
   "letter.unpick": "Нажми, чтобы вернуть порядок обучения",
   "letter.toUnlock": "из нужных {p}%",

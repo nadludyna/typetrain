@@ -131,36 +131,35 @@ func TestLearnCheckin(t *testing.T) {
 	}
 }
 
-func TestLearnMastery(t *testing.T) {
+func TestLearnMarkIsFixed(t *testing.T) {
 	h := newApp(t)
-	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 90.0 {
-		t.Fatalf("the usual mastery: %v", out["mastery"])
+	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
+		t.Fatalf("the mark: %v", out["mastery"])
 	}
-	if code, _ := call(t, h, "POST", "/api/learn/mastery", `{"mastery":95}`); code != 200 {
-		t.Fatalf("mastery 95: %d", code)
+	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["masteries"] != nil {
+		t.Fatalf("marks to pick from: %v", out["masteries"])
+	}
+	// no way left to pick one: whatever answers the old address (the page, or that it is not built), the mark stays
+	if code, _ := call(t, h, "POST", "/api/learn/mastery", `{"mastery":85}`); code == http.StatusOK {
+		t.Fatal("picking a mark is still taken")
 	}
 	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
-		t.Fatalf("the picked mastery: %v", out["mastery"])
+		t.Fatalf("the mark after picking one: %v", out["mastery"])
 	}
-	for _, bad := range []string{`{"mastery":0}`, `{"mastery":42}`, `{}`} {
-		if code, _ := call(t, h, "POST", "/api/learn/mastery", bad); code != 400 {
-			t.Fatalf("%s: %d, want 400", bad, code)
-		}
+	// a backup from when the mark was a choice comes in, and its letters open at the one mark
+	if code, _ := call(t, h, "POST", "/api/import", `{"progress":{"letters":{},"mastery":85},"rounds":[]}`); code != 200 {
+		t.Fatalf("an old backup with its mark: %d", code)
 	}
-	// a mistake in 60 presses, about 94% with the prior: not mastered at 95, mastered at 85
+	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
+		t.Fatalf("the mark after an old backup: %v", out["mastery"])
+	}
+	// a mistake in ten presses of each letter: not mastered at 95
 	keys := presses("asdfjk", 60)
-	wrong := strings.Replace(keys, `"errors":0`, `"errors":1`, 6)
+	wrong := strings.Replace(keys, `"errors":0`, `"errors":1`, 36)
 	call(t, h, "POST", "/api/learn/results", result(wrong, ""))
-	mastered := func() bool {
-		_, out := call(t, h, "GET", "/api/learn/stats", "")
-		return get(out, "letters").([]any)[0].(map[string]any)["mastered"] == true
-	}
-	if mastered() {
-		t.Fatal("mastered at 95")
-	}
-	call(t, h, "POST", "/api/learn/mastery", `{"mastery":85}`)
-	if !mastered() {
-		t.Fatal("not mastered at 85")
+	_, out := call(t, h, "GET", "/api/learn/stats", "")
+	if get(out, "letters").([]any)[0].(map[string]any)["mastered"] == true {
+		t.Fatal("mastered with nine presses in ten right")
 	}
 }
 
