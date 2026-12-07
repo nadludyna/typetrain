@@ -203,6 +203,10 @@
   .finger i {
     background: var(--finger);
   }
+  /* on paper a finger's full colour is a pastel that fades into it: the dot a step deeper, as the letter over it */
+  :global([data-theme="light"]) .finger i {
+    background: oklch(from var(--finger) 0.62 c h);
+  }
   .here.finger i {
     background: var(--finger);
   }
