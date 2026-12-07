@@ -286,13 +286,15 @@
   // a letter as its first one.
   function leave(e: KeyboardEvent) {
     if (busy || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
-    if (e.key !== "Enter" && e.key !== "Tab" && e.key !== " " && e.key !== "Escape" && !/^[a-z]$/.test(e.key)) return;
+    const ch = letterOf(e); // on any layout, as the typing takes it
+    const letter = /^[a-z]$/.test(ch);
+    if (e.key !== "Enter" && e.key !== "Tab" && e.key !== " " && e.key !== "Escape" && !letter) return;
     e.preventDefault();
     opened = false;
     place();
-    if (/^[a-z]$/.test(e.key)) {
+    if (letter) {
       forget();
-      press(e.key, e.timeStamp || performance.now());
+      press(ch, e.timeStamp || performance.now());
     }
   }
   /** forget drops the last round's result: the next round is begun. */
@@ -320,11 +322,12 @@
       if (!busy) load();
       return;
     }
-    if (e.altKey || e.metaKey || (e.ctrlKey && e.key !== "Backspace")) return;
+    if (e.metaKey || ((e.altKey || e.ctrlKey) && e.key !== "Backspace")) return;
     if (e.key === "Backspace") {
       e.preventDefault();
       if (busy) return;
-      round.backspace(e.ctrlKey, e.timeStamp || performance.now());
+      // with Ctrl, or Option on a Mac, the whole word back
+      round.backspace(e.ctrlKey || e.altKey, e.timeStamp || performance.now());
       pause = "";
       pos = round.pos;
       typed = round.wordsTyped;
@@ -332,7 +335,7 @@
       return;
     }
     if (e.key.length !== 1 || e.repeat) return;
-    if (e.key === " " || (e.target instanceof HTMLButtonElement && e.key === "Enter")) e.preventDefault();
+    if (e.key === " ") e.preventDefault();
     if (e.getModifierState?.("CapsLock")) {
       toast(T.warn.caps);
       return;
