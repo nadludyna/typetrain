@@ -50,6 +50,7 @@ class State {
   sprint = $state<number>(kept("sprint", 0));
   checkedIn = $state<boolean>(kept("checkedIn", false)); // Learn's first question is answered
   welcomed = $state<boolean>(kept("welcomed", false));
+  offered = $state<boolean>(kept("offered", false)); // Learn has said once that the typist types already
   theme = $state<Theme>(kept("theme", "dark"));
   /** lang: the language of the site */
   lang = $state<Lang>(storedLang());

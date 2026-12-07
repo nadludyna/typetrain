@@ -3,6 +3,7 @@
 import { get } from "../core/api";
 import type { LearnResult, LearnStats, Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
+import { keep } from "../core/stored";
 import { T } from "../core/texts.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
@@ -68,8 +69,15 @@ export function learnSource(): Source {
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshLearn().catch(() => toast(T.server));
       // nothing to read after a round: the rail's rings said how it went, as it was typed; a letter it opened is a card
-      if (!res.newLetter) return null;
-      return { show: "letter", letter: res.newLetter, finish: app.learn?.letters.every((l) => l.open) ?? false };
+      const finish = app.learn?.letters.every((l) => l.open) ?? false;
+      if (res.newLetter) return { show: "letter", letter: res.newLetter, finish };
+      // a typist who types already hears once that Learn starts from zero, and where their speed is trained
+      if (res.skilled && !app.offered) {
+        app.offered = true;
+        keep("offered", true);
+        return { show: "skilled" };
+      }
+      return null;
     },
   };
 }

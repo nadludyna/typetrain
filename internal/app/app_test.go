@@ -714,3 +714,33 @@ func TestImportChecksEveryField(t *testing.T) {
 		t.Fatalf("a round twice: %d %v, want 1 round", code, out)
 	}
 }
+
+func TestLearnSaysWhenTheTypistAlreadyTypes(t *testing.T) {
+	h := newApp(t)
+	round := func(wpm, accuracy int) bool {
+		t.Helper()
+		extra := fmt.Sprintf(`,"wpm":%d,"accuracy":%d`, wpm, accuracy)
+		code, out := call(t, h, "POST", "/api/learn/results", result(presses("asdf", 5), extra))
+		if code != 200 {
+			t.Fatalf("a round: %d %v", code, out)
+		}
+		return out["skilled"] == true
+	}
+	// fast and right, but not yet for long enough to tell
+	if round(70, 99) || round(70, 99) {
+		t.Fatal("skilled before enough rounds")
+	}
+	if !round(70, 99) {
+		t.Fatal("three fast, right rounds in a row: not skilled")
+	}
+	// one slow round, or one with mistakes, among the last ones: not yet
+	if round(25, 99) || round(70, 99) || round(70, 99) {
+		t.Fatal("skilled with a slow round among the last")
+	}
+	if round(70, 85) || round(70, 99) || round(70, 99) {
+		t.Fatal("skilled with a careless round among the last")
+	}
+	if !round(70, 99) {
+		t.Fatal("three fast, right rounds again: not skilled")
+	}
+}
