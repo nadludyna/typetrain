@@ -350,6 +350,22 @@ test("Reinforce: Enter opens the round's result in the round's place, and the ne
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
 });
 
+test("on a pause a key that types nothing wakes the round, and the page does not blink", async ({ page }) => {
+  await toLearn(page);
+  const chars = await untyped(page);
+  for (const c of chars.slice(0, chars.indexOf(" ") + 1)) await page.keyboard.press(c === " " ? "Space" : c);
+  test.slow(); // the long pause comes after 8 s of nothing
+  const paused = page.getByText("Still there? Your round is safe — press any key.");
+  await expect(paused).toBeVisible({ timeout: 12_000 });
+  await page.keyboard.press("Space"); // at a word's start a space types nothing
+  // the notice goes and stays gone, as after any key; the page around stays, as nothing was typed
+  await expect(paused).toBeHidden();
+  await page.waitForTimeout(700);
+  await expect(paused).toBeHidden();
+  await expect(page.locator(".calm.away")).toHaveCount(0);
+  await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(chars.indexOf(" ") + 1);
+});
+
 // the Russian layout over QWERTY's letters: what each key gives when the system is set to it
 const RU: Record<string, string> = Object.fromEntries(
   [..."qwertyuiopasdfghjklzxcvbnm"].map((c, i) => [c, "йцукенгшщзфывапролдячсмить"[i] ?? ""]),
@@ -477,6 +493,29 @@ test("on the light page an open key wears its finger's colour, not a dark shade 
     expect.soft(chroma(k.ink), `${k.key}'s colour`).toBeGreaterThan(0.085);
     expect.soft((lum(k.face) + 0.05) / (lum(k.ink) + 0.05), `${k.key} on its key`).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+test("the modes' tips name the keys that open them, and the settings the key that hides the keyboard", async ({
+  page,
+}) => {
+  await toLearn(page);
+  const nav = page.getByRole("navigation", { name: "Modes" });
+  const tipped = page.locator("#tip");
+  for (const [mode, n] of [
+    ["Basics", 1],
+    ["Learn", 2],
+    ["Reinforce", 3],
+  ] as const) {
+    await nav.getByRole("button", { name: mode, exact: true }).hover();
+    await expect(tipped.locator("kbd")).toHaveText(["alt", String(n)]);
+    await page.mouse.move(1, 1);
+  }
+  await page.keyboard.press("Escape");
+  const keyboard = page
+    .getByRole("dialog", { name: "Settings" })
+    .locator("span", { hasText: /^Keyboard/ })
+    .first();
+  await expect(keyboard.locator("kbd")).toHaveText(["alt", "k"]);
 });
 
 test("Learn's rail note shows the letter, its accuracy and the mark; its tip says what opens", async ({ page }) => {

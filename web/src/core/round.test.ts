@@ -61,7 +61,7 @@ describe("Round", () => {
   it("ignores a space at the start of a word", () => {
     const { r } = newRound();
     r.append([["ab"]]);
-    expect(r.type(" ", 0)).toEqual({ wordDone: false, portionDone: -1, roundDone: false });
+    expect(r.type(" ", 0)).toEqual({ wordDone: false, portionDone: -1, roundDone: false, taken: false });
     expect(r.pos).toBe(0);
   });
 

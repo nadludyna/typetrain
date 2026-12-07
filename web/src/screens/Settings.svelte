@@ -117,9 +117,12 @@
 </script>
 
 <!-- one row a setting: its name on the left, the choice on the right -->
-{#snippet row(label: string, body: Snippet)}
+{#snippet row(label: string, body: Snippet, keys = "")}
   <div class="flex min-h-12 items-center justify-between gap-4 max-md:flex-col max-md:items-start max-md:gap-2.5 max-md:py-2.5">
-    <span class="text-[15px] text-sub">{label}</span>
+    <!-- the keys that do the same from anywhere, as the footer names its own; on the dialog's face a chip sinks in, as the choices do -->
+    <span class="flex items-center gap-2 text-[15px] text-sub"
+      >{label}{#if keys}<span class="flex gap-1 font-mono max-md:hidden">{#each keys.split(" ") as k (k)}<kbd class="kbd bg-paper!">{k}</kbd>{/each}</span>{/if}</span
+    >
     {@render body()}
   </div>
 {/snippet}
@@ -221,7 +224,7 @@
     {#if masteries.length}{@render row(T.letter.mastery, mark)}{/if}
     {@render row(`${T.nav.reinforce} · ${T.kind.label}`, kind)}
     {@render row(`${T.nav.reinforce} · ${T.difficulty.label}`, difficulty)}
-    {#if mode}{@render row(T.footer.keyboard, board)}{/if}
+    {#if mode}{@render row(T.footer.keyboard, board, "alt k")}{/if}
   </div>
   <!-- the progress data, set apart by space: of one height with a question in its place, so the dialog keeps its size -->
   <div class="mt-3 flex flex-col justify-end md:h-[84px]">
