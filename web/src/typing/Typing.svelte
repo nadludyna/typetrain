@@ -76,7 +76,8 @@
   let caret = $state({ x: 0, y: 0, h: 0, scroll: 0 });
   let caretEl = $state<HTMLSpanElement>();
   // the text's line height and font size: read once, not on every key
-  let metrics: { lineH: number; fs: number } | null = null;
+  // the caret's top and height from a letter's top, read from the font itself
+  let metrics: { lineH: number; top: number; h: number } | null = null;
 
   const length = $derived(source.length());
   const next = $derived(chars[pos] ?? "");
@@ -151,12 +152,28 @@
     for (let i = from; i < spans.length; i++)
       spans[i]?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WORDS_MS, easing: EASE });
   }
-  /** fit reads the text's sizes, once: its line and its font. */
+  /** fit reads the text's sizes, once: its line, and where the caret stands in it. The caret reaches as far over
+   * the tallest letters (b, d, l) as under the tails (g, p, y), read from the font's own shapes: symmetric round
+   * the letters, a little taller than them. */
   function fit() {
     const s = spans[0];
     if (metrics || !s || !box) return metrics;
     const cs = getComputedStyle(s);
-    metrics = { lineH: parseFloat(cs.lineHeight) || s.offsetHeight, fs: parseFloat(cs.fontSize) };
+    const fs = parseFloat(cs.fontSize);
+    const ctx = document.createElement("canvas").getContext("2d");
+    let top = fs * 0.1;
+    let h = fs * 1.15;
+    if (ctx) {
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const up = ctx.measureText("bdfhklt");
+      const down = ctx.measureText("gjpqy");
+      // a letter's box begins at the font's ascent over the baseline
+      const baseline = up.fontBoundingBoxAscent;
+      const pad = fs * 0.08;
+      top = baseline - up.actualBoundingBoxAscent - pad;
+      h = up.actualBoundingBoxAscent + down.actualBoundingBoxDescent + 2 * pad;
+    }
+    metrics = { lineH: parseFloat(cs.lineHeight) || s.offsetHeight, top, h };
     return metrics;
   }
   function measure() {
@@ -164,11 +181,9 @@
     const s = spans[Math.min(pos, spans.length - 1)];
     if (!s || !m) return;
     const end = pos >= spans.length;
-    const { lineH, fs } = m;
+    const { lineH, top, h } = m;
     const line = Math.round(s.offsetTop / lineH);
-    // a letter's box runs from the font's ascent to its descent; the caret
-    // stands taller than the letters, to be found at a glance: from well over the capitals to under the tails
-    caret = { x: s.offsetLeft + (end ? s.offsetWidth : 0), y: s.offsetTop + fs * 0.1, h: fs * 1.15, scroll: line * lineH };
+    caret = { x: s.offsetLeft + (end ? s.offsetWidth : 0), y: s.offsetTop + top, h, scroll: line * lineH };
     if (instant) requestAnimationFrame(() => (instant = false));
   }
   // a new round's caret and text stand in their place at once; while typing they glide there
@@ -473,7 +488,12 @@
       place();
     };
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    // the caret is fitted to the font's shapes: measured again once the font itself is in, not its fallback
+    document.fonts.addEventListener("loadingdone", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      document.fonts.removeEventListener("loadingdone", onResize);
+    };
   });
 
   function cls(i: number, m: Mark) {
@@ -599,9 +619,11 @@
   .caret {
     animation: blink 1.1s ease-in-out infinite;
   }
-  /* the caret glides to the next letter before the next key of a fast typist; the text glides with it to a new line */
+  /* the caret glides to the next letter before the next key of a fast typist; the text glides with it to a new line.
+     Linear, not the page's easing: a key comes every 80-150 ms, so the glide restarts all the time, and an ease-out
+     makes each restart a lurch (most of the way in one frame, then a crawl) that reads as dropped frames */
   .glide {
-    transition: translate 100ms var(--ease);
+    transition: translate 60ms linear;
   }
   @keyframes blink {
     0%,
