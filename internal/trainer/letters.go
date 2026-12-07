@@ -6,7 +6,6 @@ package trainer
 
 import (
 	"math"
-	"slices"
 
 	"typetrain/internal/engine"
 	"typetrain/internal/storage"
@@ -25,29 +24,11 @@ func (t *Trainer) Params(lap int) engine.Params {
 	return t.Cfg.Engine.ForLap(lap, t.Cfg.Laps)
 }
 
-// ParamsOf is the model's numbers for a typist: their speed goal step, and
-// the accuracy they picked for a mastered letter. The slip line moves with
-// it, the same distance under.
-func (t *Trainer) ParamsOf(p storage.Progress) engine.Params {
-	out := t.Params(p.Lap)
-	if p.Mastery > 0 {
-		gap := out.AccMaster - out.AccSlip
-		out.AccMaster = float64(p.Mastery) / 100
-		out.AccSlip = out.AccMaster - gap
-	}
-	return out
-}
+// ParamsOf is the model's numbers for a typist: those of their speed goal step.
+func (t *Trainer) ParamsOf(p storage.Progress) engine.Params { return t.Params(p.Lap) }
 
-// Mastery is the accuracy in % a typist's letters are mastered at.
-func (t *Trainer) Mastery(p storage.Progress) int {
-	if p.Mastery > 0 {
-		return p.Mastery
-	}
-	return int(math.Round(100 * t.Cfg.Engine.AccMaster))
-}
-
-// ValidMastery is whether a typist may pick this accuracy, in %, for a mastered letter.
-func (t *Trainer) ValidMastery(n int) bool { return slices.Contains(t.Cfg.Masteries, n) }
+// Mastery is the accuracy in % a letter is mastered at, one for every typist.
+func (t *Trainer) Mastery() int { return int(math.Round(100 * t.Cfg.Engine.AccMaster)) }
 
 func (t *Trainer) LastLap() int { return t.Cfg.Engine.LastLap(t.Cfg.Laps) }
 

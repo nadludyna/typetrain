@@ -35,7 +35,6 @@ export const en = {
   "keyboard.shown": "Shown",
   "letter.next": "Unlocks next",
   "letter.accuracy": "{p}% accuracy",
-  "letter.mastery": "New letter unlocks at",
   "letter.pick": "Click to practice this letter",
   "letter.unpick": "Click to return to Learn's own order",
   "letter.toUnlock": "of {p}% minimum",

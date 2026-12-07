@@ -4,7 +4,6 @@
 package learn
 
 import (
-	"fmt"
 	"net/http"
 
 	"typetrain/internal/history"
@@ -21,7 +20,6 @@ func Register(mux *http.ServeMux, t *trainer.Trainer) {
 	mux.HandleFunc("GET /api/learn/stats", t.Route(m.stats))
 	mux.HandleFunc("POST /api/learn/checkin", t.Route(m.checkin))
 	mux.HandleFunc("POST /api/learn/reset", t.Route(m.reset))
-	mux.HandleFunc("POST /api/learn/mastery", t.Route(m.mastery))
 }
 
 func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
@@ -94,10 +92,9 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 type Stats struct {
 	Letters    []trainer.Letter    `json:"letters"` // in the order they open
 	Unlocked   int                 `json:"unlocked"`
-	Start      int                 `json:"start"`     // how many letters Learn begins with
-	Focus      string              `json:"focus"`     // the letter the next round leans on, "" where each portion draws its own
-	Mastery    float64             `json:"mastery"`   // the accuracy a letter is mastered at, in %
-	Masteries  []int               `json:"masteries"` // the ones a typist may pick
+	Start      int                 `json:"start"`   // how many letters Learn begins with
+	Focus      string              `json:"focus"`   // the letter the next round leans on, "" where each portion draws its own
+	Mastery    float64             `json:"mastery"` // the accuracy a letter is mastered at, in %
 	History    trainer.History     `json:"history"`
 	Confusions []history.Confusion `json:"confusions"` // the keys typed instead of others
 	Tired      bool                `json:"tired"`
@@ -129,7 +126,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: m.t.Letters(p, open), Unlocked: open, Start: gen.Start(),
 		Focus:   gen.RoundFocus(p.Letters, open, m.t.ParamsOf(p).ForStage(open, len(gen.Order()))),
-		Mastery: float64(m.t.Mastery(p)), Masteries: c.Masteries, History: trainer.HistoryOf(rounds),
+		Mastery: float64(m.t.Mastery()), History: trainer.HistoryOf(rounds),
 		Confusions: history.Confusions(recent, c.ConfusionMin, c.ConfusionShown), Tired: m.t.Tired(rounds),
 		Finished: p.Finished, Restarts: p.Restarts,
 	})
@@ -187,34 +184,6 @@ func (m mode) reset(w http.ResponseWriter, r *http.Request, user string) {
 	m.t.Write.Lock()
 	defer m.t.Write.Unlock()
 	if err := m.t.Store.ResetLearn(user); err != nil {
-		trainer.Fail(w, err)
-		return
-	}
-	trainer.Done(w)
-}
-
-// mastery sets the accuracy a letter is mastered at. The letters open now
-// stay open; the next one opens at the new mark.
-func (m mode) mastery(w http.ResponseWriter, r *http.Request, user string) {
-	var req struct {
-		Mastery int `json:"mastery"` // in %, one of Cfg.Masteries
-	}
-	if !trainer.Read(w, r, m.t.Cfg.MaxSmallBodyBytes, &req) {
-		return
-	}
-	if !m.t.ValidMastery(req.Mastery) {
-		trainer.Bad(w, fmt.Sprintf("mastery: one of %v", m.t.Cfg.Masteries))
-		return
-	}
-	m.t.Write.Lock()
-	defer m.t.Write.Unlock()
-	p, err := m.t.Store.Progress(user)
-	if err != nil {
-		trainer.Fail(w, err)
-		return
-	}
-	p.Mastery = req.Mastery
-	if err := m.t.Store.Save(user, &p, nil); err != nil {
 		trainer.Fail(w, err)
 		return
 	}

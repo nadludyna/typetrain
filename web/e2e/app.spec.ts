@@ -605,17 +605,13 @@ test("Learn's rail rings each open letter as far as it is toward the mark, close
         await expect(ring, `${l.char} under the mark`).toHaveAttribute("data-ring", String(Math.round(l.level) / mark));
     }
   };
-  await rings(90);
+  // the mark is one for everyone, not a setting
+  await rings(95);
+  await inSettings(page, () => expect(page.getByText("New letter unlocks at")).toHaveCount(0));
   // no words under the rail: the ring says it, and the station's tip says the number
   await expect(page.locator("[data-rail-note]")).not.toContainText("%");
   await letters.getByRole("button", { name: "s", exact: true }).hover();
   await expect(page.locator("#tip")).toContainText(/\d+% accuracy/);
-  await page.mouse.move(1, 1);
-  // the mark picked in the settings is what the rings fill to
-  await inSettings(page, () =>
-    page.getByRole("group", { name: "New letter unlocks at" }).getByRole("button", { name: "95%" }).click(),
-  );
-  await rings(95);
 });
 
 test("Basics ends with the letters Learn starts with, however many are open by now", async ({ page }) => {
@@ -1174,11 +1170,6 @@ test("alt+k shows and hides the keyboard, as the settings do, and the wheel step
   await expect(board.getByRole("button", { pressed: true })).toHaveText("Shown");
   await board.getByRole("button", { name: "Hidden" }).click();
   await expect(board.getByRole("button", { pressed: true })).toHaveText("Hidden");
-  const mark = page.getByRole("group", { name: "New letter unlocks at" });
-  await expect(mark.getByRole("button", { pressed: true })).toHaveText("90%");
-  await mark.hover();
-  await page.mouse.wheel(0, -100);
-  await expect(mark.getByRole("button", { pressed: true })).toHaveText("95%");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("region", { name: "Keyboard" })).toBeHidden();
 });

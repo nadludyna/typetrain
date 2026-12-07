@@ -52,7 +52,6 @@ type Config struct {
 	Checkin               Checkin
 	Difficulties          []Difficulty // Reinforce's difficulties above the normal one, the mildest first
 	SprintSeconds         []int        // how long a sprint may be: the picker's choices, the first by default; each is a "time-n" of Lengths
-	Masteries             []int        // the accuracies, in %, a typist may pick for a mastered letter; 0 keeps Engine.AccMaster
 }
 
 // Difficulty ends a round of Reinforce at a number of mistakes; the normal
@@ -143,7 +142,6 @@ func Default() Config {
 		ConsistencyMinSeconds: 5,
 		ConfusionMin:          3,
 		Laps:                  engine.LapParams{StepWPM: 10, MaxWPM: 200, Rounds: 3},
-		Masteries:             []int{85, 90, 95},
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		SprintSeconds:         []int{15, 30, 60},
 		Checkin:               Checkin{SomeLetters: 10},
@@ -190,9 +188,9 @@ func Default() Config {
 			FingerShare: 0.3, FingerBoost: 2, OwnedPenalty: 0.3,
 
 			AccWindow: 100,
-			AccPrior:  3,
-			AccMaster: 0.90,
-			AccSlip:   0.85,
+			AccPrior:  1,
+			AccMaster: 0.95,
+			AccSlip:   0.90,
 		},
 		Words: engine.WordParams{
 			FloorWords:  10,

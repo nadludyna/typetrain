@@ -36,7 +36,6 @@ export const pl: Table = {
   "keyboard.shown": "Widoczna",
   "letter.next": "Otworzy się następna",
   "letter.accuracy": "{p}% celności",
-  "letter.mastery": "Nowa litera otwiera się przy",
   "letter.pick": "Kliknij, aby ćwiczyć tę literę",
   "letter.unpick": "Kliknij, aby wrócić do kolejności nauki",
   "letter.toUnlock": "z wymaganych {p}%",
