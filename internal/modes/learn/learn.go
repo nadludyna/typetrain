@@ -114,10 +114,10 @@ func (m mode) skilled(user string) (bool, error) {
 type Stats struct {
 	Letters    []trainer.Letter    `json:"letters"` // in the order they open
 	Unlocked   int                 `json:"unlocked"`
-	Start      int                 `json:"start"`   // how many letters Learn begins with
-	Focus      string              `json:"focus"`   // the letter the next round leans on, "" where each portion draws its own
-	Mastery    float64             `json:"mastery"` // the accuracy a letter is mastered at, in %
-	Steps      []int               `json:"steps"`   // the accuracies, in %, the rail's ring lights a step at; the last is the mark
+	Start      int                 `json:"start"`    // how many letters Learn begins with
+	Focus      string              `json:"focus"`    // the letter the next round leans on, "" where each portion draws its own
+	Mastery    float64             `json:"mastery"`  // the accuracy a letter is mastered at, in %
+	RingFrom   int                 `json:"ringFrom"` // the accuracy, in %, the rail's ring fills from toward the mark
 	History    trainer.History     `json:"history"`
 	Confusions []history.Confusion `json:"confusions"` // the keys typed instead of others
 	Tired      bool                `json:"tired"`
@@ -149,21 +149,10 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: m.t.Letters(p, open), Unlocked: open, Start: gen.Start(),
 		Focus:   gen.RoundFocus(p.Letters, open, m.t.ParamsOf(p).ForStage(open, len(gen.Order()))),
-		Mastery: float64(m.t.Mastery()), Steps: m.steps(), History: trainer.HistoryOf(rounds),
+		Mastery: float64(m.t.Mastery()), RingFrom: m.t.Cfg.Ring.From, History: trainer.HistoryOf(rounds),
 		Confusions: history.Confusions(recent, c.ConfusionMin, c.ConfusionShown), Tired: m.t.Tired(rounds),
 		Finished: p.Finished, Restarts: p.Restarts,
 	})
-}
-
-// steps is where each of the ring's steps lights: an even share of the way
-// from Steps.From to the mark, rounded, the last the mark itself.
-func (m mode) steps() []int {
-	c, mark := m.t.Cfg.Steps, m.t.Mastery()
-	out := make([]int, c.Count)
-	for i := range out {
-		out[i] = c.From + (mark-c.From)*(i+1)/c.Count
-	}
-	return out
 }
 
 // Checkin is the letters open after the answer.

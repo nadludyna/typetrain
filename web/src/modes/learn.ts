@@ -52,6 +52,13 @@ export function liveLevel(letter: Letter): number {
   return Math.round(letter.level * (1 - w) + (right / all) * 100 * w);
 }
 
+/** ringFill is how far the rail's ring of a letter at this accuracy is filled: empty at the ring's start, full at the
+ * mastery mark. */
+export function ringFill(level: number, s: Pick<LearnStats, "ringFrom" | "mastery">): number {
+  const way = s.mastery - s.ringFrom;
+  return way > 0 ? Math.min(1, Math.max(0, (level - s.ringFrom) / way)) : 1;
+}
+
 export function learnSource(): Source {
   const stream = new LetterStream("learn", "", 0, app.learnPick);
   return {
