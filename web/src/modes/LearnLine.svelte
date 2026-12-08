@@ -1,6 +1,6 @@
 <script lang="ts">
   // Learn's rail over the text: its letters in the order they open, the ones open in their finger's colour with their
-  // accuracy over them, the newest your station, the next one to open ringed in the accent. The letter the rounds lean
+  // accuracy over them (counted on as you type), the newest your station, the next one to open ringed in the accent. The letter the rounds lean
   // on (the newest, or an older one that slipped) is a ring filling from where the ring starts toward the mastery mark,
   // its number over it filling as the ring does (live while you type it); at the mark the ring closes into a dot and
   // the letter holds. The run along the line toward the next letter moves with the newest letter's ring. The tip of
@@ -24,7 +24,7 @@
   const stations = $derived(
     (learn?.letters ?? []).map((l) => {
       const mark = learn?.mastery ?? 95;
-      const level = l === target?.letter ? liveLevel(l) : Math.round(l.level);
+      const level = liveLevel(l);
       const said = T.letter.accuracy(level);
       const what =
         l === target?.letter && opens ? T.letter.noteTip(l.char, level, mark, opens.char) : `${l.char}: ${said}.`;

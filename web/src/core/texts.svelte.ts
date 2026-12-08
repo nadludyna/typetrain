@@ -118,6 +118,7 @@ function build(lang: Lang) {
       pick: s("letter.pick"),
       unpick: s("letter.unpick"),
       toUnlock: (p: number) => s("letter.toUnlock", { p }),
+      opens: (N: string) => s("letter.opens", { N }),
       noteTip: (l: string, p: number, m: number, n: string) => s("letter.noteTip", { L: l, p, m, N: n }),
     },
     checkin: {

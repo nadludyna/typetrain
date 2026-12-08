@@ -87,6 +87,8 @@ export interface LearnStats {
   focus: string;
   mastery: number;
   ringFrom: number;
+  accWindow: number;
+  accPrior: number;
   history: History;
   confusions: Confusion[];
   tired: boolean;
