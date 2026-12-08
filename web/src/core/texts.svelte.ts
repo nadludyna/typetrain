@@ -160,7 +160,6 @@ function build(lang: Lang) {
       mistake: s("result.mistake"),
       slowest: s("result.slowest"),
       mistakes: s("result.mistakes"),
-      time: s("result.time"),
       markReached: s("result.markReached"),
       goalReached: s("result.goalReached"),
       goalUp: (from: number, to: number) => s("result.goalUp", { from, to }),

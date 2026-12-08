@@ -99,7 +99,6 @@ export const pl: Table = {
   "result.mistake": "błąd",
   "result.slowest": "najwolniejsze słowa",
   "result.mistakes": "błędy",
-  "result.time": "czas",
   "result.markReached": "minimum osiągnięte",
   "result.goalReached": "cel osiągnięty",
   "result.goalUp": "cel {from} → {to} sł./min",

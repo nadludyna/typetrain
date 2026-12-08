@@ -25,8 +25,6 @@
   const change = $derived(main && deltaMark(main));
   const record = $derived(main && bestChip(main));
   const missed = $derived(result.words.filter((w) => w.acc < 100).length);
-  const seconds = $derived(Math.round(result.words.reduce((sum, w) => sum + w.ms, 0) / 1000));
-  const clock = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
 
   // what the round reached, said as words: Learn's letter at its mark, Reinforce's speed at its goal
   const reached = $derived.by(() => {
@@ -68,7 +66,6 @@
       {#if main}{@render number(MEASURE[main.kind].label(), String(Math.round(main.value)), MEASURE[main.kind].unit(), "text-accent-text", change)}{/if}
       {#each others as m (m.kind)}{@render number(MEASURE[m.kind].label(), String(Math.round(m.value)), MEASURE[m.kind].unit(), "text-ink", deltaMark(m))}{/each}
       {@render number(T.result.mistakes, String(missed), "", missed ? "text-bad" : "text-ink")}
-      {@render number(T.result.time, clock(seconds))}
     </div>
     <!-- what the round reached and changed, as words in their colours, in one line under the numbers -->
     {#if reached || record || result.changes.length || result.tired}

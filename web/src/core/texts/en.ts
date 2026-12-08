@@ -97,7 +97,6 @@ export const en = {
   "result.mistake": "mistake",
   "result.slowest": "slowest words",
   "result.mistakes": "mistakes",
-  "result.time": "time",
   "result.markReached": "minimum reached",
   "result.goalReached": "goal reached",
   "result.goalUp": "goal {from} → {to} wpm",

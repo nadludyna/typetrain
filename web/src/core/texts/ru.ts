@@ -99,7 +99,6 @@ export const ru: Table = {
   "result.mistake": "ошибка",
   "result.slowest": "самые медленные слова",
   "result.mistakes": "ошибки",
-  "result.time": "время",
   "result.markReached": "минимум взят",
   "result.goalReached": "цель взята",
   "result.goalUp": "цель {from} → {to} сл/мин",
