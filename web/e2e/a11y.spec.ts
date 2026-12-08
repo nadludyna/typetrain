@@ -100,10 +100,6 @@ for (const size of SIZES) {
           expect(await page.evaluate(lowContrast), `${screen}: the heatmap`).toEqual([]);
           await page.keyboard.press("Escape");
         }
-        await page.keyboard.press("Escape");
-        await expect(page.getByRole("dialog")).toBeVisible();
-        await scan(page, `${screen}: settings`);
-        await page.keyboard.press("Escape");
       }
     });
   }

@@ -53,7 +53,6 @@ function build(lang: Lang) {
       learn: s("nav.learn"),
       reinforce: s("nav.reinforce"),
       stats: s("nav.stats"),
-      settings: s("nav.settings"),
       theme: s("nav.theme"),
       language: s("nav.language"),
     },
@@ -97,7 +96,7 @@ function build(lang: Lang) {
     standing: (u: number, of: number) => s("standing", { up: u, of }),
     toNext: (left: number, w: string) => s("toNext", { left, words: w }, left),
     picker: { next: s("picker.next"), back: s("picker.back") },
-    keyboard: { shown: s("keyboard.shown"), hidden: s("keyboard.hidden") },
+    keyboard: { show: s("keyboard.show"), hide: s("keyboard.hide") },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
       text: s("name.text"),
@@ -195,7 +194,6 @@ function build(lang: Lang) {
       back: s("stats.back"),
     },
     settings: {
-      title: s("settings.title"),
       progress: s("settings.progress"),
       export: s("settings.export"),
       import: s("settings.import"),

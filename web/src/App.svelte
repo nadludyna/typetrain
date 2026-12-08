@@ -1,7 +1,7 @@
 <script lang="ts">
   // The page: the header with the modes, and the screen of the one you are in.
-  // ~ opens that mode's stats, alt+k shows or hides its keyboard, Esc the
-  // settings, alt+1 to alt+3 open the modes.
+  // ~ opens that mode's stats, alt+k shows or hides its keyboard, alt+1 to
+  // alt+3 open the modes.
   import { onMount } from "svelte";
   import { get, onNewGuest, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
@@ -13,7 +13,6 @@
   import { refreshLearn } from "./modes/learn";
   import { refreshReinforce } from "./modes/reinforce";
   import ModeScreen from "./screens/ModeScreen.svelte";
-  import Settings from "./screens/Settings.svelte";
   import Stats from "./screens/Stats.svelte";
   import Welcome from "./screens/Welcome.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
@@ -64,7 +63,7 @@
   });
 
 
-  // the page's own keys; a layer over the page (stats, settings, a card) takes them instead
+  // the page's own keys; a layer over the page (the stats, a card) takes them instead
   keys((e) => {
     const n = e.altKey && !e.ctrlKey && !e.metaKey ? /^Digit([1-9])$/.exec(e.code) : null;
     const to = n ? SCREENS[Number(n[1]) - 1] : undefined;
@@ -79,9 +78,6 @@
       // the key left of 1, whatever the system layout prints on it (` or ё)
       e.preventDefault();
       app.statsOpen = true;
-    } else if (e.key === "Escape") {
-      e.preventDefault(); // else the same Escape closes the dialog it opens
-      app.settingsOpen = true;
     }
   });
 </script>
@@ -106,7 +102,7 @@
      phone on its side, a laptop zoomed to 200 %. -->
 {#if noKeys()}
   <!-- a phone with no keyboard has nothing to type on: no round is started for it, and nothing of the page that
-       serves a round (the modes, the stats, the settings) is shown -->
+       serves a round (the modes, the stats) is shown -->
   <main class="grid min-h-dvh place-items-center px-5"><NoKeyboard /></main>
 {:else}
 <div class="flex h-dvh flex-col overflow-hidden max-md:h-auto max-md:min-h-dvh max-md:overflow-visible">
@@ -133,7 +129,4 @@
 </div>
 {/if}
 
-{#if app.settingsOpen}
-  <Settings close={() => (app.settingsOpen = false)} />
-{/if}
 <Toasts />

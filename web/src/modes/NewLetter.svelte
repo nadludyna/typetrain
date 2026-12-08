@@ -37,7 +37,7 @@
   });
   layer(Rank.card, (e) => {
     if (e.key === "Escape") {
-      // Esc holds the card here; it must not also open the settings
+      // Esc holds the card here
       e.preventDefault();
       held = true;
     } else if (e.key.length === 1 || e.key === "Enter") {

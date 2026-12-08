@@ -19,9 +19,9 @@
     label: string;
     apart?: boolean; // the first of the keys that lead away from the round: set apart from the round's own
   }
-  // The page's own keys, the ways out of the round (the stats, the settings); while a round's numbers stand over the
-  // next round, first the round's own keys: tab, the way on, and enter, its whole result. A card takes every key and names its own; the modes are buttons in the
-  // header, the keyboard is hidden in the settings.
+  // The page's own keys, the way out of the round (the stats); while a round's numbers stand over the next round,
+  // first the round's own keys: tab, the way on, and enter, its whole result. A card takes every key and names its
+  // own; the modes are buttons in the header, the keyboard a button in the corner.
   const hints: Hint[] = $derived(
     app.statsOpen
       ? // the stats take the keys while they are open: esc goes back to the round
@@ -38,12 +38,8 @@
                   ]
                 : []),
               { chip: "~", label: T.nav.stats, apart: app.lastRound },
-              { chip: "esc", label: T.nav.settings },
             ]
-          : [
-              { chip: "← →", label: T.footer.steps },
-              { chip: "esc", label: T.nav.settings, apart: true },
-            ],
+          : [{ chip: "← →", label: T.footer.steps }],
   );
 </script>
 
@@ -61,7 +57,7 @@
 
   <!-- the same 40 px box on the same right edge as the header's last button, so both corners line up; the negative margin keeps the footer as slim as its text -->
   <div class="calm flex items-center gap-0.5 justify-self-end max-md:col-start-2 {away}">
-    <span class="max-md:hidden"><PageControls /></span>
+    <span class="max-md:hidden"><PageControls board /></span>
     <a
       href="https://github.com/nadludyna/typetrain"
       target="_blank"
