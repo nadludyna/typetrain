@@ -6,8 +6,8 @@
   // round reached (the mark, the goal, a best) and changed. Then the round as a
   // line, a point a word, the mistakes and the slowest words marked and named; a
   // point pointed at shows its word. At the foot what the round did to the
-  // letters (Learn) or the weak pairs (Reinforce), and the way on: tab, the only
-  // key that takes the result away.
+  // letters (Learn) or the weak pairs (Reinforce), and under them their name
+  // with the way on beside it: tab, the only key that takes the result away.
   import { fingerColor } from "../core/keys";
   import type { WordSpeed } from "../core/round";
   import { T } from "../core/texts.svelte";
@@ -141,38 +141,38 @@
     </div>
   {/if}
 
-  <div class="enter flex flex-wrap items-end justify-between gap-x-6 gap-y-5 [animation-delay:120ms]">
+  <!-- at the foot what the round did, the letters (Learn) or the weak pairs (Reinforce), across the whole width; under
+       them their name, and on the same line the way on -->
+  <div class="enter flex flex-col gap-1.5 [animation-delay:120ms]">
     <!-- Learn: what the round did to each letter it typed, its accuracy now and the change -->
     {#if result.letters?.length}
-      <span class="flex flex-col gap-1.5" data-letters>
-        <span class="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-          {#each result.letters as l (l.char)}
-            {@const d = l.now - l.was}
-            <span class="flex items-baseline gap-1.5 font-mono"
-              ><b class="finger-text text-xl font-semibold" style:--finger={fingerColor(l.char)}>{l.char}</b><span class="text-sm text-ink tabular-nums">{l.now}%</span
-              >{#if d}<span class="text-sm font-semibold {d > 0 ? 'text-good-text' : 'text-bad'}">{d > 0 ? "▲" : "▼"}{Math.abs(d)}</span>{/if}</span
-            >
-          {/each}
-        </span>
-        <span class="font-mono text-[13px] font-medium text-sub lowercase">{T.result.letters}</span>
+      <span class="flex flex-wrap items-baseline gap-x-5 gap-y-1" data-letters>
+        {#each result.letters as l (l.char)}
+          {@const d = l.now - l.was}
+          <span class="flex items-baseline gap-1.5 font-mono"
+            ><b class="finger-text text-xl font-semibold" style:--finger={fingerColor(l.char)}>{l.char}</b><span class="text-sm text-ink tabular-nums">{l.now}%</span
+            >{#if d}<span class="text-sm font-semibold {d > 0 ? 'text-good-text' : 'text-bad'}">{d > 0 ? "▲" : "▼"}{Math.abs(d)}</span>{/if}</span
+          >
+        {/each}
+      </span>
+    {:else if result.pairs.length}
+      <!-- Reinforce: the weak pairs the round typed, each with its change against its time before -->
+      <span class="flex flex-wrap items-baseline gap-x-5 gap-y-1" use:about={T.result.against}>
+        {#each result.pairs as p (p.pair)}
+          {@const moved = pairMark(p)}
+          <span class="flex items-baseline gap-1.5 font-mono"
+            ><b class="text-xl font-semibold text-ink">{p.pair}</b><span class="text-sm text-sub tabular-nums">{Math.round(p.now)}</span
+            >{#if moved}<span class="text-sm font-semibold {moved.color}">{moved.text}</span>{/if}</span
+          >
+        {/each}
       </span>
     {/if}
-    <!-- Reinforce: the weak pairs the round typed, each with its change against its time before -->
-    {#if result.pairs.length}
-      <span class="flex flex-col gap-1.5" use:about={T.result.against}>
-        <span class="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-          {#each result.pairs as p (p.pair)}
-            {@const moved = pairMark(p)}
-            <span class="flex items-baseline gap-1.5 font-mono"
-              ><b class="text-xl font-semibold text-ink">{p.pair}</b><span class="text-sm text-sub tabular-nums">{Math.round(p.now)}</span
-              >{#if moved}<span class="text-sm font-semibold {moved.color}">{moved.text}</span>{/if}</span
-            >
-          {/each}
-        </span>
-        <span class="font-mono text-[13px] font-medium text-sub lowercase">{T.result.pairs}</span>
-      </span>
-    {/if}
-    <span class="ml-auto flex h-7 items-center gap-2 self-end font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">tab</kbd>{T.result.next}</span>
+    <div class="flex items-center justify-between gap-6">
+      <span class="font-mono text-[13px] font-medium text-sub lowercase"
+        >{result.letters?.length ? T.result.letters : result.pairs.length ? T.result.pairs : ""}</span
+      >
+      <span class="flex h-7 items-center gap-2 font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">tab</kbd>{T.result.next}</span>
+    </div>
   </div>
 </section>
 
