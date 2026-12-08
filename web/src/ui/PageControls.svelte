@@ -1,7 +1,6 @@
 <script lang="ts">
-  // The page's own buttons, in the footer's corner beside the GitHub link:
-  // language and theme. They concern the whole site, not a mode. A phone has
-  // no Escape to open the settings with, so there they get a button too.
+  // The page's own buttons, in the footer's corner beside the GitHub link: on a mode's screen its keyboard, shown or
+  // hidden (alt+k does the same); then the language and the theme, which concern the whole site.
   import { app } from "../core/state.svelte";
   import { LANGS, T } from "../core/texts.svelte";
   import { swap } from "./swap";
@@ -9,21 +8,35 @@
   const MOON = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z";
   const SUN =
     "M12 3v2M12 19v2M5 5l1.4 1.4M17.6 17.6 19 19M3 12h2M19 12h2M5 19l1.4-1.4M17.6 6.4 19 5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z";
-  const SLIDERS = "M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h11M19 17h1M17 15v4";
+  // a keyboard: its case, two rows of keys and the space bar
+  const KEYBOARD = "M3 6.5h18v11H3zM7 10h.01M11 10h.01M15 10h.01M19 10h.01M8 14h8";
   // the language goes round: en, pl, ru, en
   const nextLang = $derived(LANGS[(LANGS.indexOf(app.lang) + 1) % LANGS.length] ?? "en");
   const icon = "grid size-10 place-items-center rounded-[10px] text-faint hover:text-sub";
   import { tip } from "./tip";
 
-  let { settings = false }: { settings?: boolean } = $props();
+  let { board = false }: { board?: boolean } = $props();
+  const mode = $derived(app.screen === "welcome" ? null : app.screen);
 </script>
 
 <div class="-my-1.5 flex items-center gap-0.5">
-  {#if settings}<button type="button" class={icon} aria-label={T.nav.settings} onclick={() => (app.settingsOpen = true)}>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
-      ><path d={SLIDERS} /></svg
+  {#if board && mode}
+    {@const shown = app.keyboard[mode]}
+    <!-- lit while the keyboard is shown; the key that does the same is named in its tip -->
+    <button
+      type="button"
+      class="{icon} {shown ? 'text-sub' : ''}"
+      aria-label={T.footer.keyboard}
+      aria-pressed={shown}
+      aria-keyshortcuts="Alt+K"
+      use:tip={{ text: shown ? T.keyboard.hide : T.keyboard.show, keys: "alt k" }}
+      onclick={() => app.toggleKeyboard(mode)}
     >
-  </button>{/if}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+        ><path d={KEYBOARD} />{#if !shown}<path d="M4 4l16 16" />{/if}</svg
+      >
+    </button>
+  {/if}
   <button
     type="button"
     class="flex h-10 items-center rounded-[10px] px-2.5 font-mono text-[14px] font-medium text-faint lowercase hover:text-sub"

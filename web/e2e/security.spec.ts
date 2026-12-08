@@ -23,7 +23,7 @@ test.beforeEach(({ page }) =>
   }),
 );
 
-test("the first visit, every mode, its stats and the settings run under the policy", async ({ page }) => {
+test("the first visit, every mode and its stats run under the policy", async ({ page }) => {
   const res = await page.goto("/");
   expect(res?.headers()["content-security-policy"]).toContain("script-src 'self'");
 
@@ -34,9 +34,7 @@ test("the first visit, every mode, its stats and the settings run under the poli
     await page.keyboard.press("1"); // Learn's first question, if it is asked
     await page.keyboard.press("Backquote");
     await expect(page.getByRole("region", { name: `${mode} Stats` })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Progress" })).toBeVisible();
     await page.keyboard.press("Escape");
   }
   await page.getByRole("button", { name: "Switch theme" }).click();

@@ -1,8 +1,8 @@
 <script lang="ts">
   // The header: the logo on the left; on the right the modes, each a quiet word, the open one lit with an accent
   // dot before it. The page's own buttons (language, theme)
-  // stand in the footer's corner; on a phone, which has no ~ key, no Escape and no room in its footer, they,
-  // the settings and the stats stand here.
+  // stand in the footer's corner; on a phone, which has no ~ key and no room in its footer, they and the stats
+  // stand here.
   import { app, SCREENS } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Logo, { NAME } from "./Logo.svelte";
@@ -63,7 +63,7 @@
         >
       </button>
     {/if}
-    <PageControls settings />
+    <PageControls />
   </div>
   </div>
 </header>

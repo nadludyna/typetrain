@@ -34,7 +34,6 @@ class State {
   learnPick = $state<string>(kept("learnPick", ""));
   reinforce = $state<ReinforceStats | null>(null);
   statsOpen = $state(false);
-  settingsOpen = $state(false);
 
   /** hasKeys: a key was pressed in this visit, so there is a keyboard to type on (core/phone.svelte.ts) */
   hasKeys = $state(false);
@@ -80,7 +79,7 @@ class State {
 
   /** calm: the page around the text fades while you type and nothing else is open */
   get calm() {
-    return this.focus && !this.settingsOpen && !this.statsOpen;
+    return this.focus && !this.statsOpen;
   }
 
   setTheme(theme: Theme) {

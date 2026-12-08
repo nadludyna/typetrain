@@ -206,7 +206,8 @@ const STATES: State[] = [
     demo: true,
     act: (p) => p.keyboard.press("Backquote"),
   },
-  { name: "settings", kept: { screen: "learn", checkedIn: true }, act: (p) => p.keyboard.press("Escape") },
+  // the stats before any round: what there is to say, and the progress data at their foot
+  { name: "stats-empty", kept: { screen: "learn", checkedIn: true }, act: (p) => p.keyboard.press("Backquote") },
   { name: "phone-no-keyboard", kept: { screen: "learn", checkedIn: true }, noKeys: true },
 ].filter(
   (s) =>

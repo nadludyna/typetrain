@@ -150,11 +150,6 @@ for (const size of SIZES) {
               }
               await page.keyboard.press("Escape");
             }
-            await page.keyboard.press("Escape");
-            await expect(page.getByRole("dialog")).toBeVisible();
-            await check(page, `${screen}: settings`);
-            await page.keyboard.press("Escape");
-            await expect(page.getByRole("dialog")).toHaveCount(0);
           }
 
           // the stats at the longest words their tiles have: the demo's "none yet" above, here "personal best"

@@ -1,5 +1,5 @@
 // The page's keys go one way. A layer over the page (a
-// card, the stats, the settings) takes every key while it is open, and only
+// card, the stats) takes every key while it is open, and only
 // the top one does: the one of the highest rank, and of those the newest, so
 // a card that changes under an open dialog never takes the dialog's keys.
 // With no layer open, the page's own handlers get the key, the newest first,
@@ -13,8 +13,8 @@ import { untrack } from "svelte";
 /** A handler says it took the key by returning true or by preventing its default. */
 type Handler = (e: KeyboardEvent) => unknown;
 
-/** How high a layer stands: a card under the stats, the stats under the settings, the first visit over all. */
-export const Rank = { card: 0, stats: 1, settings: 2, first: 3 } as const;
+/** How high a layer stands: a card under the stats, the first visit over all. */
+export const Rank = { card: 0, stats: 1, first: 2 } as const;
 
 const layers: { handler: Handler; rank: number }[] = [];
 let cards = $state(0);

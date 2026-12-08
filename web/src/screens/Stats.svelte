@@ -2,8 +2,8 @@
   // The stats of the mode you are in, over the typing screen, read top down as three questions and no more. Where
   // am I: the mode's rail, as over the text. Am I getting better: three numbers, then the mode's own measure round
   // by round against the line to reach. What holds me back: the letter keys coloured by how right or how fast each
-  // is. No cards: groups stand apart by space. Nothing to press: Esc, ~ or Tab goes back to the round; a round on
-  // the line says more when pointed at.
+  // is. No cards: groups stand apart by space. Esc, ~ or Tab goes back to the round; a round on the line says more
+  // when pointed at. At the foot, quietly, the progress data: export, import, start over.
   import { fit } from "../ui/fit";
   import { layer, Rank } from "../core/route.svelte";
   import type { Round } from "../core/api-types";
@@ -15,6 +15,7 @@
   import LearnLine from "../modes/LearnLine.svelte";
   import ReinforceLine from "../modes/ReinforceLine.svelte";
   import Keyboard from "../typing/Keyboard.svelte";
+  import Data from "./Data.svelte";
   import { trendChart } from "./trend";
 
   let { mode }: { mode: Mode } = $props();
@@ -167,6 +168,7 @@
       <p class="text-lg font-medium text-balance text-sub">{T.stats.none}</p>
       {@render times()}
     </div>
+    <Data center />
   {:else}
     <!-- 1. Where I am: the rail, as over the text; on a phone in from the edges, where its end stations would be cut -->
     <div class="flex flex-col gap-3 max-md:px-3">
@@ -287,6 +289,7 @@
         </div>
       {:else}<span></span>{/if}
     </div>
+    <Data />
   {/if}
 </section>
 </div>
