@@ -31,6 +31,8 @@ export interface RoundResult {
   tired: boolean;
   words: WordSpeed[]; // the round's words, in the order typed
   pairs: Move[]; // the weak letter pairs the round typed: what each cost before, and in the round
+  /** letters: Learn's letters the round typed, in the order they open, with their accuracy before it and after */
+  letters?: { char: string; was: number; now: number }[];
 }
 
 /** previous is the rounds before this one, oldest first, from a history that holds this round first. */
