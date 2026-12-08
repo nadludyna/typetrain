@@ -472,6 +472,42 @@ test("a wrong letter is marked, the caret moves on and Backspace takes it back",
   await expect(marked).toHaveCount(0);
 });
 
+test("the caret stands at the letter to type, past an extra letter and on a new line", async ({ page }) => {
+  await toLearn(page);
+  // the caret's left edge against the next letter's, once its glide is over
+  const gap = () =>
+    page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 200));
+      const caret = document.querySelector("[data-caret]")?.getBoundingClientRect();
+      const next = document.querySelector("[data-text] > span[data-m='0']")?.getBoundingClientRect();
+      return caret && next
+        ? { x: Math.abs(caret.left + caret.width / 2 - next.left), y: Math.abs(caret.top - next.top) }
+        : null;
+    });
+  const press = (c = "") => page.keyboard.press(c === " " ? "Space" : c);
+  const letters = await untyped(page);
+  const space = letters.indexOf(" ");
+  for (const c of letters.slice(0, space)) await press(c);
+  await press("x"); // past the word's end: a letter more, drawn before the space
+  const at = await gap();
+  expect(at?.x).toBeLessThan(2);
+  expect(at?.y).toBeLessThan(12);
+  await page.keyboard.press("Backspace");
+  // on to the second line: the text slides up, the caret stays with its letter
+  const top = await page
+    .locator("[data-text] > span[data-m]")
+    .first()
+    .evaluate((el) => el.offsetTop);
+  for (const c of (await untyped(page)).slice(0, 80)) {
+    await press(c);
+    const el = page.locator("[data-text] > span[data-m='0']").first();
+    if ((await el.evaluate((e) => e.offsetTop)) > top + 60) break;
+  }
+  const below = await gap();
+  expect(below?.x).toBeLessThan(2);
+  expect(below?.y).toBeLessThan(12);
+});
+
 test("Settings dims the page and closes with a tap outside it, as a phone needs", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -973,7 +1009,7 @@ test("the text shows three lines and the caret one line tall", async ({ page }) 
     const text = document.querySelector("[data-text]")?.parentElement as HTMLElement;
     const letter = document.querySelector("[data-text] > span[data-m]") as HTMLElement;
     const lineH = parseFloat(getComputedStyle(letter).lineHeight);
-    const caretEl = document.querySelector("[data-text] > span[aria-hidden]") as HTMLElement;
+    const caretEl = document.querySelector("[data-caret]") as HTMLElement;
     return { lines: text.clientHeight / lineH, caret: caretEl.offsetHeight, line: lineH };
   });
   expect(Math.round(lines)).toBe(3);
@@ -988,7 +1024,7 @@ test("the caret holds still while you type and blinks once you stop", async ({ p
   await page.evaluate(() => {
     const note = document.documentElement.dataset;
     const opacity = () => {
-      const el = document.querySelector("[data-text] .caret");
+      const el = document.querySelector("[data-caret]");
       return el ? Number(getComputedStyle(el).opacity) : 1;
     };
     const lit: number[] = [];
@@ -1243,19 +1279,23 @@ test("the wheel steps every switch: the kind of round and Reinforce's goal", asy
   await expect(goal).toHaveAttribute("aria-valuetext", "40 wpm");
 });
 
-test("the caret glides along its line, and the text glides with it", async ({ page }) => {
+test("the caret glides along its line, and a new line slides the text up under it", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
-  const caret = page.locator("[data-text] .caret");
-  const glide = () => caret.evaluate((el) => getComputedStyle(el).transitionDuration);
+  const caret = page.locator("[data-caret]");
+  const motion = (el: Element) => {
+    const s = getComputedStyle(el);
+    return { property: s.transitionProperty, duration: s.transitionDuration, easing: s.transitionTimingFunction };
+  };
   await expect(caret).toBeVisible();
-  // a new round's caret stands in its place at once; from the next frame on it glides
-  await expect.poll(glide).not.toBe("0s");
-  expect(await caret.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("translate");
-  // the text glides to a new line with the caret, so the caret stays on its line
-  expect(await page.locator("[data-text]").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe(
-    await glide(),
-  );
+  // a new round's caret stands in its place at once; from the next frame on it glides, linear and quick
+  await expect.poll(() => caret.evaluate((el) => getComputedStyle(el).transitionDuration)).not.toBe("0s");
+  expect(await caret.evaluate(motion)).toEqual({ property: "translate", duration: "0.045s", easing: "linear" });
+  // the text moves only a line at a time, in the page's easing, and the caret is not carried with it
+  const text = await page.locator("[data-text]").evaluate(motion);
+  expect(text.property).toBe("translate");
+  expect(text.easing).toMatch(/^cubic-bezier/);
+  expect(await page.locator("[data-text] [data-caret]").count()).toBe(0);
 });
 
 test("stats open on the key left of 1, whatever the layout, and Escape closes them", async ({ page }) => {

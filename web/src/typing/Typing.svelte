@@ -77,6 +77,11 @@
   // the text's line height and font size: read once, not on every key
   // the caret's top and height from a letter's top, read from the font itself
   let metrics: { lineH: number; top: number; h: number } | null = null;
+  // where each letter stands in the text, read in one pass when the text changes (new words, a letter typed past a
+  // word, a new size), not on every key: a key only looks its letter up, so it costs the page no layout
+  let spots: { x: number; y: number; w: number }[] | null = null;
+  // the caret's blink: a script's animation, so a key starts it over without the page working out its style first
+  let blink: Animation | undefined;
 
   const length = $derived(source.length());
   const next = $derived(chars[pos] ?? "");
@@ -88,6 +93,7 @@
     },
     extras: (at, letters) => {
       extras[at] = letters;
+      spots = null; // a wrong letter typed past the word moves the letters after it
     },
   };
 
@@ -97,6 +103,7 @@
     chars.push(...round.text.slice(from));
     marks.push(...round.marks.slice(from));
     endAt = round.endAt;
+    spots = null;
   }
 
   export async function load() {
@@ -133,10 +140,10 @@
 
   // place puts the caret before the letter to type and scrolls the text so
   // its line is the middle of the three (the first, at a round's start): only
-  // the caret and the scroll move. Measured on the next frame, when the typed letters
-  // are in the page; the caret stands there in that same frame.
+  // the caret and the scroll move. It runs once the key's letters are drawn into the page, before the frame is
+  // painted: the caret sets off in the very frame its letter turns, never a frame behind it.
   function place() {
-    requestAnimationFrame(measure);
+    void tick().then(measure);
   }
   /** fadeIn fades in the letters from this one on, once they are in the page: a portion that came while typing. */
   async function fadeIn(from: number) {
@@ -171,12 +178,19 @@
   }
   function measure() {
     const m = fit();
-    const s = spans[Math.min(pos, spans.length - 1)];
-    if (!s || !m) return;
-    const end = pos >= spans.length;
+    if (!m) return;
+    if (!spots || spots.length !== chars.length) {
+      const drawn = spans.slice(0, chars.length);
+      if (drawn.length < chars.length || drawn.some((el) => !el)) return; // not in the page yet
+      spots = drawn.map((el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth }));
+    }
+    const s = spots[Math.min(pos, spots.length - 1)];
+    if (!s) return;
+    const end = pos >= spots.length;
     const { lineH, top, h } = m;
-    const line = Math.round(s.offsetTop / lineH);
-    caret = { x: s.offsetLeft + (end ? s.offsetWidth : 0), y: s.offsetTop + top, h, scroll: Math.max(0, line - 1) * lineH };
+    const scroll = Math.max(0, Math.round(s.y / lineH) - 1) * lineH;
+    // the caret stands in the box, not in the text that scrolls: a new line slides the text up under it
+    caret = { x: s.x + (end ? s.w : 0), y: s.y - scroll + top, h, scroll };
     if (instant) requestAnimationFrame(() => (instant = false));
   }
   // a new round's caret and text stand in their place at once; while typing they glide there
@@ -185,8 +199,23 @@
   // each key starts the caret's blink over from its lit part: it holds still
   // while you type and blinks once you stop
   function awake() {
-    for (const a of caretEl?.getAnimations() ?? []) if (a instanceof CSSAnimation) a.currentTime = 0;
+    if (blink) blink.currentTime = 0;
   }
+  // lit, a slow fade almost out, back; opacity only, on the compositor
+  $effect(() => {
+    if (!caretEl || reduced()) return;
+    const soft = "ease-in-out";
+    blink = caretEl.animate(
+      [
+        { opacity: 1, easing: soft },
+        { opacity: 1, offset: 0.45, easing: soft },
+        { opacity: 0.12, offset: 0.75, easing: soft },
+        { opacity: 1 },
+      ],
+      { duration: 1100, iterations: Number.POSITIVE_INFINITY },
+    );
+    return () => blink?.cancel();
+  });
 
   function press(ch: string, now: number) {
     if (busy || round.done) return;
@@ -417,6 +446,7 @@
     round = k.round;
     round.redraw(draw);
     ({ chars, marks, extras, pos, typed, endAt, left } = k);
+    spots = null;
     app.liveLetters = k.letters;
     started = true;
     pause = "away"; // "your round is kept": any key goes on
@@ -502,6 +532,7 @@
   $effect(() => {
     const onResize = () => {
       metrics = null; // the font size changes on a phone
+      spots = null;
       place();
     };
     window.addEventListener("resize", onResize);
@@ -544,23 +575,24 @@
     style:height="{lines * 1.55}em"
     style:--focus={focus ? fingerColor(focus) : undefined}
   >
-    <!-- the text slides up a line and the caret slides down one together, so a new line moves the text, not the caret -->
-    <div class="relative" class:glide={!instant} style:translate="0 {-caret.scroll}px" data-text>
+    <!-- a new line slides the text up a line under the caret, which stays on its line -->
+    <div class="relative" class:scroll={!instant} style:translate="0 {-caret.scroll}px" data-text>
       {#each chars as ch, i (i)}{#if extras[i]?.length}<span class="text-bad opacity-60">{extras[i]?.join("")}</span
           >{/if}<span
           bind:this={spans[i]}
           class={cls(i, marks[i] ?? Mark.Untyped)}
           data-m={marks[i]}>{ch}</span
         >{/each}
-      <span
-        bind:this={caretEl}
-        aria-hidden="true"
-        class="caret absolute top-0 left-0 w-[3px] rounded-full bg-accent-text will-change-transform"
-        class:glide={!instant}
-        style:height="{caret.h}px"
-        style:translate="{caret.x - 1.5}px {caret.y}px"
-      ></span>
     </div>
+    <span
+      bind:this={caretEl}
+      aria-hidden="true"
+      data-caret
+      class="caret absolute top-0 left-0 w-[3px] rounded-full bg-accent-text will-change-transform"
+      class:glide={!instant}
+      style:height="{caret.h}px"
+      style:translate="{caret.x - 1.5}px {caret.y}px"
+    ></span>
   </div>
 
   <!-- of one height in every mode, so the text over it stands at one height. On a phone the row wraps -->
@@ -617,23 +649,14 @@
     color: var(--focus);
     font-weight: 600;
   }
-  /* the caret blinks softly: lit, a slow fade almost out, back; opacity only, on the compositor */
-  .caret {
-    animation: blink 1.1s ease-in-out infinite;
-  }
-  /* the caret glides to the next letter before the next key of a fast typist; the text glides with it to a new line.
-     Linear, not the page's easing: a key comes every 80-150 ms, so the glide restarts all the time, and an ease-out
-     makes each restart a lurch (most of the way in one frame, then a crawl) that reads as dropped frames */
+  /* the caret glides to the next letter in under three frames, well before the next key of a fast typist (one every
+     80 ms at 150 wpm): it keeps up with the letters turning, and still moves rather than jumps. Linear, not the page's
+     easing: the glide restarts with every key, and an ease-out makes each restart a lurch that reads as dropped frames */
   .glide {
-    transition: translate 60ms linear;
+    transition: translate 45ms linear;
   }
-  @keyframes blink {
-    0%,
-    45% {
-      opacity: 1;
-    }
-    75% {
-      opacity: 0.12;
-    }
+  /* a new line: the text slides up under the caret once a line, so it takes the page's easing and a little longer */
+  .scroll {
+    transition: translate 140ms var(--ease);
   }
 </style>
