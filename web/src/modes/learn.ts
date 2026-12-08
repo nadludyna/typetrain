@@ -88,6 +88,9 @@ export function learnSource(): Source {
       const res = await stream.send<LearnResult>(r, "words-30");
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshLearn().catch(() => toast(T.server));
+      // the saved levels hold the round's presses now: counted on again, a card that holds the next round back would
+      // show every letter the round typed higher than it is
+      app.liveLetters = {};
       // the round's numbers over the next round's text, until its first key; a letter it opened is a card
       const s = app.learn;
       const result = {
