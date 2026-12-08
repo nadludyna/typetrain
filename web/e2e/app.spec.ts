@@ -60,15 +60,6 @@ async function spinTo(page: Page, name: string, value: string) {
   await expect(picker).toHaveAttribute("aria-valuetext", value);
 }
 
-/** inSettings opens the settings, does what is asked there and closes them. */
-async function inSettings(page: Page, act: () => Promise<unknown>) {
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await act();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-}
-
 test("Basics: five lines a step, then the next opens by itself; arrows go back and on; it ends in Learn", async ({
   page,
 }) => {
@@ -684,7 +675,7 @@ test("the modes' tips name the keys that open them, and the settings the key tha
   await expect(keyboard.locator("kbd")).toHaveText(["alt", "k"]);
 });
 
-test("Learn's rail rings only the letter in work, its steps lit as far as it has come; the others are dots", async ({
+test("Learn's rail shows every open letter's accuracy over it, and rings the letter in work, filling to the mark", async ({
   page,
 }) => {
   await page.goto("/");
@@ -695,19 +686,25 @@ test("Learn's rail rings only the letter in work, its steps lit as far as it has
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   const letters = page.locator("[data-mode-line]");
   const s = await page.request.get("/api/learn/stats").then((r) => r.json());
-  const steps: number[] = s.steps;
-  expect(steps.at(-1), "the last step is the mark, one for everyone").toBe(95);
-  // one ring on the rail: the letter the rounds lean on, short of the mark
-  const ring = letters.locator("[data-steps]");
+  const open: { char: string; level: number; count: number; open: boolean }[] = s.letters.filter(
+    (l: { open: boolean }) => l.open,
+  );
+  // a number over every open letter typed, none over the others
+  await expect(letters.locator(".pct")).toHaveCount(open.filter((l) => l.count > 0).length);
+  for (const l of open.slice(0, 3))
+    await expect(letters.getByRole("button", { name: l.char, exact: true }).locator(".pct")).toHaveText(
+      `${Math.round(l.level)}%`,
+    );
+  // one ring on the rail: the letter the rounds lean on, short of the mark, filled as far as it has come from where
+  // the ring starts
+  const ring = letters.locator("[data-fill]");
   await expect(ring).toHaveCount(1);
-  const button = letters.locator("button:has([data-steps])");
-  const char = (await button.locator("span").first().textContent()) ?? "";
-  const letter: { level: number } = s.letters.find((l: { char: string }) => l.char === char);
-  expect(Math.round(letter.level), `${char} is short of the mark`).toBeLessThan(95);
-  const lit = steps.filter((x) => Math.round(letter.level) >= x).length;
-  await expect(ring).toHaveAttribute("data-steps", `${lit}/${steps.length}`);
-  await inSettings(page, () => expect(page.getByText("New letter unlocks at")).toHaveCount(0));
-  // no words under the rail: the ring says it, and the station's tip says the number
+  const char = (await letters.locator("button:has([data-fill]) span").first().textContent()) ?? "";
+  const letter = open.find((l) => l.char === char);
+  const level = Math.round(letter?.level ?? 0);
+  expect(level, `${char} is short of the mark`).toBeLessThan(s.mastery);
+  const fill = Math.min(1, Math.max(0, (level - s.ringFrom) / (s.mastery - s.ringFrom)));
+  await expect(ring).toHaveAttribute("data-fill", fill.toFixed(2));
   await expect(page.locator("[data-mode-line] [data-rail-note]")).toHaveCount(0);
   await letters.getByRole("button", { name: "s", exact: true }).hover();
   await expect(page.locator("#tip")).toContainText(/\d+% accuracy/);

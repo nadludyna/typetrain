@@ -12,9 +12,11 @@
     name?: string;
     /** typed: gone through to its end on this visit (a Basics step's five lines), green wherever it stands */
     typed?: boolean;
-    /** steps: a station in work toward a mark of its own (the Learn letter the rounds lean on): short of it, its dot
-     * is a bigger ring of `of` steps, `lit` of them lit in the accent; all lit, the ring closes into the dot */
-    steps?: { lit: number; of: number };
+    /** pct: a number in % over the station (a Learn letter's accuracy) */
+    pct?: number;
+    /** fill: a station in work toward a mark of its own (the Learn letter the rounds lean on), 0 to 1: short of the
+     * mark its dot is a bigger ring filling in the accent, its number filling with it; at 1 the ring closes into the dot */
+    fill?: number;
   }
 </script>
 
@@ -22,7 +24,7 @@
   // The rail: the site's signature, over the text and in the stats. A thin line with stations (Basics' steps,
   // Learn's letters, Reinforce's word levels): the ones behind you filled, in their finger's colour where they have
   // one; yours a bigger dot ringed in the accent; one in work toward a mark (the Learn letter the rounds lean on) a
-  // ring of steps lighting one by one; the next an accent ring; the rest grey rings. The yellow run goes along the
+  // ring filling toward it, its number over it filling as the ring does; the next an accent ring; the rest grey rings. The yellow run goes along the
   // line to your station and on toward the next, as far as you are toward opening it. Under it, where it has one,
   // a line: what the station asks for, and on the right what goes with it. While a round is typed the rail steps
   // back: dim, all but a station in work, or away.
@@ -49,37 +51,38 @@
     /** rounds: the steps from your station to the next (Reinforce's rounds at the goal): a dot on the line for each
      * but the last, which is the station itself; the run fills them as it reaches them */
     rounds?: number;
-    /** typing: a round is typed: the rail goes dim but for a station in work, whose steps still light ("dim"), or
+    /** typing: a round is typed: the rail goes dim but for a station in work, whose ring still fills ("dim"), or
      * goes, as nothing of it changes in a round ("away") */
     typing?: "" | "dim" | "away";
   } = $props();
 
   const at = (i: number) => (stations.length < 2 ? 0 : i / (stations.length - 1));
-  const ringed = (s: Station) => !!s.steps && s.steps.lit < s.steps.of;
-  // a step's arc and the gap after it, of a ring 100 long: the gaps make the steps countable at a glance
-  const GAP = 6;
+  const ringed = (s: Station) => s.fill !== undefined && s.fill < 1;
+  // numbers over the stations: the rail makes room for them over its letters
+  const numbered = $derived(stations.some((s) => s.pct !== undefined));
   const reach = $derived(here < 0 ? 0 : at(here) + (here + 1 < stations.length ? (at(here + 1) - at(here)) * Math.min(1, Math.max(0, run)) : 0));
 </script>
 
 {#snippet station(s: Station)}
+  <!-- the number stands over the letter, out of the flow, so every station's dot stays on the line -->
+  {#if s.pct !== undefined}<b class="pct" aria-hidden="true" style:--fill={ringed(s) ? s.fill : undefined}>{s.pct}%</b>{/if}
   <span class={s.picked ? "underline decoration-accent decoration-2 underline-offset-[5px]" : ""}>{s.label}</span>
   <i aria-hidden="true"
-    >{#if s.steps && ringed(s)}{@const of = s.steps.of}<svg viewBox="0 0 24 24" data-steps="{s.steps.lit}/{of}"
-        >{#each { length: of } as _, k (k)}<circle
-            cx="12"
-            cy="12"
-            r="9.5"
-            class={k < s.steps.lit ? "lit" : "unlit"}
-            pathLength="100"
-            stroke-dasharray="{100 / of - GAP} 100"
-            stroke-dashoffset={-(k * 100) / of - GAP / 2}
-            transform="rotate(-90 12 12)"
-          />{/each}</svg
+    >{#if s.fill !== undefined && ringed(s)}<svg viewBox="0 0 24 24" data-fill={s.fill.toFixed(2)}
+        ><circle cx="12" cy="12" r="9.5" class="unlit" /><circle
+          cx="12"
+          cy="12"
+          r="9.5"
+          class="lit"
+          pathLength="100"
+          stroke-dasharray="{s.fill * 100} 100"
+          transform="rotate(-90 12 12)"
+        /></svg
       >{/if}</i
   >
 {/snippet}
 
-<div class="rail flex w-full flex-col gap-2.5 {typing}">
+<div class="rail flex w-full flex-col gap-2.5 {typing} {numbered ? 'pt-4' : ''}">
   <div class="relative h-[54px] max-md:h-[46px]" role="group" aria-label={label}>
     <div class="track absolute inset-x-0 top-[31px] h-0.5 rounded-full bg-ghost max-md:top-[25px]"></div>
     <!-- scaled, not widened: the run moves on the compositor -->
@@ -233,6 +236,30 @@
     background: var(--paper);
     box-shadow: none;
   }
+  /* a station's number: small, quiet, over its letter */
+  .pct {
+    position: absolute;
+    bottom: 100%;
+    margin-bottom: 3px;
+    font: 500 10px/12px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+  /* the station in work: its number a step bigger, filled from below in the accent as far as its ring is */
+  .ringed .pct {
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 14px;
+    color: transparent;
+    background: linear-gradient(to top, var(--fill-color) calc(var(--fill) * 100%), var(--sub) 0);
+    background-clip: text;
+    --fill-color: var(--color-accent);
+  }
+  :global([data-theme="light"]) .ringed .pct {
+    --fill-color: var(--accent-edge);
+  }
   .st i svg {
     display: block;
     width: 100%;
@@ -247,10 +274,10 @@
   :global([data-theme="light"]) .lit {
     stroke: var(--accent-edge);
   }
-  /* a step not lit yet: a plain grey that reads on the page, so the ring's steps can be counted before any is lit */
+  /* the ring's way not come yet: a plain grey that reads on the page */
   .unlit {
     stroke: var(--faint);
-    opacity: 0.55;
+    opacity: 0.35;
   }
   @media (max-width: 767px) {
     /* a phone's stations stand close: the ring as big as your station's dot, so it keeps clear of its neighbours */
@@ -264,6 +291,10 @@
       padding: 0 1px;
       font-size: 12px;
       line-height: 15px;
+    }
+    /* no room for a number over every letter: only the one in work keeps its own */
+    .st:not(.ringed) .pct {
+      display: none;
     }
   }
 </style>
