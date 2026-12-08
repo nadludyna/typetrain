@@ -579,7 +579,6 @@
      the next round stands where this one stood; a narrow window, which flows, gives the result their place instead -->
 {#if shown && opened}<div class="py-3 md:absolute md:inset-0"><Result result={shown} /></div>{/if}
 <div bind:this={section} class="relative flex flex-col gap-7 max-md:gap-5 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
-{@render top?.()}
 <section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
   <!-- the round's numbers, over the middle of the text: until the next round's first key the last round's speed and
        accuracy, each with its change against the round before, and what the round changed; then how far the round is,
@@ -652,6 +651,9 @@
     </span>
   </div>
 </section>
+<!-- the mode's rail under the text and what goes with it, over the keyboard: where you are stands between what you
+     type and the keys you type it on -->
+{@render top?.()}
 </div>
 
 {#if kbMounted}<div bind:this={kbEl} class="{kbShown ? 'mt-4 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}">
