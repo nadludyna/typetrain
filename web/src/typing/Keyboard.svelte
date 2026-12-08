@@ -1,11 +1,13 @@
 <script lang="ts">
-  // The keyboard: the letters alone, flat, and on a typing screen the space bar under them and the semicolon beside
-  // L, the right little finger's home, which Basics types. A letter open wears
-  // its finger's colour, one not open yet a plain grey legend, and the next key is lit in its finger's
-  // colour. As a heatmap (stats) the letters wear the colour of their measure with the value small under the
-  // letter, one key is marked, and the keys hit instead of it carry how many times.
+  // The keyboard. On a typing screen the whole main block of a real board, even at both ends: the letters, the signs
+  // beside them in a quiet grey, and the keys around them (tab, caps, the shifts, enter, the ones by the space bar)
+  // drawn blank, so it reads as one keyboard and not as letters cut out of one. A letter open wears its finger's
+  // colour, one not open yet a plain grey legend, and the next key lights in its finger's colour, fading in; a key
+  // pressed dips. As a heatmap (stats) the letters alone wear the colour of their measure with the value small under
+  // the letter, one key is marked, and the keys hit instead of it carry how many times.
   import type { Layout } from "../core/api-types";
-  import { tone } from "../core/keys";
+  import { letterOf, tone } from "../core/keys";
+  import { EASE, reduced } from "../core/motion";
   import { T } from "../core/texts.svelte";
 
   let {
@@ -43,25 +45,42 @@
   const GAP = 7;
   const PITCH = KEY + GAP;
 
-  type Cap = { char: string; color: string; finger: string; bump: boolean; x: number; y: number; width: number };
+  type Cap = { id: string; char: string; color: string; finger: string; bump: boolean; x: number; y: number; width: number };
 
-  // Where each key stands comes from the layout: its row's offset and the widths of the keys before it, the keys
-  // that are not letters counted and left out, so the letters keep the stagger of the real board.
+  // a standard board's main block, in keys: the width of every row, the keys left of the letters on each, and the
+  // space bar with the modifiers beside it
+  const ROW = 15;
+  const BEFORE = [1.5, 1.75, 2.25];
+  const SPACE = 6.25;
+  const MODS = 1.25;
+
+  // Where each key stands comes from the layout: its row's offset and the widths of the keys before it. A heatmap
+  // keeps the letters alone, in the stagger of the real board; a typing screen draws every key of the main block.
   const board = $derived.by(() => {
     const caps: Cap[] = [];
+    const blank = (id: string, x: number, y: number, units: number) =>
+      caps.push({ id, char: "", color: "", finger: "", bump: false, x: x * PITCH, y, width: units * PITCH - GAP });
     let y = 0;
     layout.rows.forEach((row, r) => {
-      let x = layout.offsets[r] ?? 0;
+      const whole = !heat;
+      const space = row.length === 1 && row[0]?.char === " ";
+      let x = whole ? (space ? 0 : (BEFORE[r] ?? 0)) : (layout.offsets[r] ?? 0);
+      if (whole && space) {
+        for (let i = 0; i < 3; i++) blank(`mod-${r}-l${i}`, i * MODS, y, MODS);
+        x = 3 * MODS;
+      } else if (whole) blank(`mod-${r}-l`, 0, y, x);
       let kept = false;
       for (const k of row) {
-        const units = k.width ?? 1;
-        if (/^[a-z]$/.test(k.char) || (!heat && (k.char === " " || k.char === ";"))) {
+        const units = whole && space ? SPACE : (k.width ?? 1);
+        if (whole || /^[a-z]$/.test(k.char)) {
           const color = tone(layout.fingers[k.finger]);
-          caps.push({ char: k.char, color, finger: k.finger, bump: !!k.home, x: x * PITCH, y, width: units * PITCH - GAP });
+          caps.push({ id: k.char, char: k.char, color, finger: k.finger, bump: !!k.home, x: x * PITCH, y, width: units * PITCH - GAP });
           kept = true;
         }
         x += units;
       }
+      if (whole && space) for (let i = 0; i < 4; i++) blank(`mod-${r}-r${i}`, x + i * MODS, y, MODS);
+      else if (whole && ROW - x >= 0.75) blank(`mod-${r}-r`, x, y, ROW - x);
       if (kept) y += PITCH;
     });
     const left = Math.min(...caps.map((c) => c.x));
@@ -69,21 +88,39 @@
     return { caps, width: Math.max(0, ...caps.map((c) => c.x + c.width)), height: Math.max(0, y - GAP) };
   });
 
+  // a key pressed dips and comes back: scale and a pixel down, on the compositor (each key is a layer of its own)
+  let section: HTMLElement | undefined = $state();
+  function dip(e: KeyboardEvent) {
+    if (heat || e.repeat || e.altKey || e.ctrlKey || e.metaKey || !section || reduced()) return;
+    const ch = e.key === " " ? " " : letterOf(e).toLowerCase();
+    const cap = [...section.querySelectorAll<HTMLElement>("[data-key]")].find((k) => k.dataset.key === ch);
+    cap?.animate([{ scale: "1", translate: "0 0" }, { scale: "0.93", translate: "0 1px", offset: 0.3 }, { scale: "1", translate: "0 0" }], {
+      duration: 180,
+      easing: EASE,
+    });
+  }
+
   const heatColor = (p: number) => (p >= 96 ? "#69c27e" : p >= 93 ? "#98b958" : p >= 89 ? "#e9c85e" : p >= 80 ? "#e99355" : "#f28885");
 </script>
 
 <!-- a heatmap's padding, taken back by the margin, is room for the badges past the outer keys: the board's paint stops
      at its box. Each key is a layer of its own (sharp-layer): a key that lights is drawn again alone, not with a strip
      of the board (measured on the old board: 175 ms against 710 ms of the graphics card's work for 60 keys). -->
+<svelte:window onkeydown={dip} />
+
 <section
+  bind:this={section}
   aria-label={T.footer.keyboard}
   class="relative box-content font-mono [contain:layout_paint] {heat ? '-m-3 p-3' : ''}"
   style:width="{board.width}px"
   style:height="{board.height}px"
 >
-  {#each board.caps as c (c.char)}
+  {#each board.caps as c (c.id)}
+    {#if c.char === ""}
+      <div class="key mod sharp-layer" aria-hidden="true" style:left="{c.x}px" style:top="{c.y}px" style:width="{c.width}px" style:height="{KEY}px"></div>
+    {:else}
     {@const value = heat ? heat[c.char] : undefined}
-    {@const lit = heat ? value !== undefined : c.char === " " || !open || open.has(c.char)}
+    {@const lit = heat ? value !== undefined : c.char === " " || ((!open || open.has(c.char)) && /^[a-z;]$/.test(c.char))}
     <div
       class="key sharp-layer"
       class:lit
@@ -112,6 +149,7 @@
         >
       {/if}
     </div>
+    {/if}
   {/each}
 </section>
 
@@ -171,11 +209,30 @@
   :global([data-theme="light"]) .waiting {
     outline-color: var(--accent-edge);
   }
-  /* the next key: no transition, it jumps, so a key press redraws two keys once and moves nothing */
-  .now {
-    background: color-mix(in srgb, var(--c) 22%, var(--surface));
-    color: var(--c);
+  /* the keys around the letters: there, so the board is whole, and quiet, as nothing is typed on them */
+  .mod {
+    opacity: 0.5;
+  }
+  /* the next key: its light is a layer over the key that fades in and out, opacity alone, so a key press repaints
+     nothing and moves nothing; the legend stays over it */
+  .key::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--c) 22%, transparent);
     box-shadow: inset 0 0 0 2px var(--c);
+    opacity: 0;
+    transition: opacity 120ms var(--ease);
+  }
+  .key > span {
+    position: relative;
+  }
+  .now {
+    color: var(--c);
+  }
+  .now::before {
+    opacity: 1;
   }
   /* a heatmap's key: filled with its measure's colour, the legend dark on it in either theme */
   .heat {
