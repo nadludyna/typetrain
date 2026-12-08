@@ -533,7 +533,8 @@ test("while you type only the text and its count stay: Reinforce's rail and swit
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  // the count stands over the middle of the text; the round's switches under it. Read once the screen has come in
+  // one row over the text: the count on the text's left edge, the round's switches at its right. Read once the screen
+  // has come in
   await page.waitForFunction(
     () =>
       !document
@@ -544,10 +545,15 @@ test("while you type only the text and its count stay: Reinforce's rail and swit
   );
   const count = await page.locator("[data-count]").boundingBox();
   const text = await page.locator("[data-text]").locator("..").boundingBox(); // the window the text shows in
-  expect(count && text && Math.abs(count.x + count.width / 2 - (text.x + text.width / 2))).toBeLessThan(2);
+  expect(count && text && Math.abs(count.x - text.x)).toBeLessThan(2);
   expect(count && text && count.y + count.height <= text.y).toBe(true);
   const goal = page.getByRole("spinbutton", { name: "Speed goal" });
-  expect((await goal.boundingBox())?.y ?? 0).toBeGreaterThan((text?.y ?? 0) + (text?.height ?? 0));
+  const switches = await page.locator("[data-under]").boundingBox();
+  expect(switches && text && Math.abs(switches.x + switches.width - (text.x + text.width))).toBeLessThan(2);
+  expect(switches && text && switches.y + switches.height <= text.y).toBe(true);
+  expect(switches && count && Math.abs(switches.y + switches.height / 2 - (count.y + count.height / 2))).toBeLessThan(
+    3,
+  );
   await page.mouse.move(1, 1);
   for (const c of (await untyped(page)).slice(0, 4)) await page.keyboard.press(c === " " ? "Space" : c);
   await expect.poll(() => opacity("[data-mode-line] .rail")).toBe(0);
