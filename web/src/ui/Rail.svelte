@@ -204,6 +204,18 @@
       0 0 0 4px var(--paper),
       0 0 0 5px var(--color-accent);
   }
+  /* the station you reach, or that comes into work, grows into its place: as the screen comes and each time you get
+     to a new one */
+  .here i,
+  .st.ringed i {
+    animation: land 280ms var(--ease) backwards;
+  }
+  @keyframes land {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
+  }
   .next {
     color: var(--sub);
   }

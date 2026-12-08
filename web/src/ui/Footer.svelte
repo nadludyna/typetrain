@@ -49,7 +49,8 @@
   <!-- as tall with no keys to name as with them: the footer does not shrink when a card comes -->
   <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 max-md:hidden {away}" data-keys>
     {#each hints as h, i (h.label)}
-      <span class="flex h-7 items-center gap-1.5 px-2 whitespace-nowrap lowercase {i > 0 ? '@max-[960px]:hidden' : ''} {h.apart ? 'ml-5' : ''}">
+      <!-- a key that comes (a round's tab and enter) slides in as a changed value does -->
+      <span class="tick flex h-7 items-center gap-1.5 px-2 whitespace-nowrap lowercase {i > 0 ? '@max-[960px]:hidden' : ''} {h.apart ? 'ml-5' : ''}">
         <kbd class="kbd">{h.chip}</kbd>{h.label}
       </span>
     {/each}

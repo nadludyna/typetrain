@@ -604,7 +604,7 @@
           {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center font-ui text-sm"><Chip chip={changeChip(c)} /></span>{/each}
         </span>
       {:else}<!-- a sprint's length, a word with room for its chip under the mouse, stands on the text's edge as the count does -->
-        <span class="flex items-center {length.kind === 'time' && !started && source.seconds ? '-ml-1.5' : ''}" data-count
+        <span class="tick flex items-center {length.kind === 'time' && !started && source.seconds ? '-ml-1.5' : ''}" data-count
           >{#if length.kind === "time" && !started && source.seconds}<Picker
           quiet
           label={T.kind.seconds}

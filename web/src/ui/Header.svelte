@@ -11,6 +11,40 @@
 
   const BARS = "M5 20v-8M12 20V5M19 20v-5";
   const icon = "grid size-10 place-items-center rounded-[10px] text-faint hover:text-sub";
+
+  // the open mode's dot is one dot that slides to the word it marks, out of the words' boxes so it moves no word.
+  // It slides only when the mode changes; read again for any other reason (the fonts come, the language or the
+  // window changes) it stands in its new place at once
+  let nav: HTMLElement | undefined = $state();
+  let words: HTMLElement[] = $state([]);
+  let dot = $state<number | null>(null);
+  let sliding = $state(false);
+  function measure() {
+    const word = words[SCREENS.indexOf(app.screen)];
+    if (!nav || !word) return;
+    // in the layout's own px (the nav is the word's offset parent): the page's zoom (ui/fit.ts) scales what the screen
+    // measures, not what a translate moves
+    dot = word.offsetLeft - 12;
+  }
+  let shown: string | null = null;
+  $effect(() => {
+    const screen = app.screen;
+    void T.nav;
+    sliding = shown !== null && shown !== screen;
+    shown = screen;
+    measure();
+  });
+  $effect(() => {
+    if (!nav) return;
+    const settle = () => {
+      sliding = false;
+      measure();
+    };
+    const seen = new ResizeObserver(settle);
+    seen.observe(nav);
+    document.fonts?.ready.then(settle);
+    return () => seen.disconnect();
+  });
 </script>
 
 <!-- under 768 px the modes drop to a line of their own (their names do not fit beside the logo in every language); a short screen keeps one slim line -->
@@ -29,7 +63,14 @@
   </a>
 
   <div class="flex items-center gap-4 justify-self-end max-md:contents">
-  <nav aria-label={T.footer.modes} class="flex items-center gap-1 max-md:order-last max-md:col-span-full">
+  <nav bind:this={nav} aria-label={T.footer.modes} class="relative flex items-center gap-1 max-md:order-last max-md:col-span-full">
+    {#if dot !== null}<span
+        aria-hidden="true"
+        class="pointer-events-none absolute top-[calc(50%-2.5px)] left-0 size-[5px] rounded-full bg-accent-text"
+        class:slide={sliding}
+        ontransitionend={() => (sliding = false)}
+        style:translate="{dot}px 0"
+      ></span>{/if}
     {#each SCREENS as id, i (id)}
       {@const on = app.screen === id}
       <button
@@ -43,13 +84,7 @@
         use:tip={{ text: id === "welcome" ? undefined : T.what[id], keys: `alt ${i + 1}` }}
         onclick={() => app.go(id)}
       >
-        <!-- the dot stands out of the word's box: the open mode moves no word -->
-        <span
-          aria-hidden="true"
-          class="relative {on
-            ? 'before:absolute before:top-1/2 before:-left-3 before:size-[5px] before:-translate-y-1/2 before:rounded-full before:bg-accent-text'
-            : ''}">{T.nav[id]}</span
-        >
+        <span bind:this={words[i]} aria-hidden="true">{T.nav[id]}</span>
       </button>
     {/each}
   </nav>
@@ -67,3 +102,9 @@
   </div>
   </div>
 </header>
+
+<style>
+  .slide {
+    transition: translate 280ms var(--ease);
+  }
+</style>

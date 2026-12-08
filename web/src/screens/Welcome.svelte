@@ -193,7 +193,7 @@
 <div class="flex-none px-8">
   <!-- a dot on the rail for each line of the step but the last, which is the next station: the five lines to see -->
   <Rail {stations} here={stage} {run} rounds={finished ? 0 : REPS} label={T.footer.steps}>
-    {#snippet note()}{#if !finished}{T.welcome.lines(reps, REPS)}{/if}{/snippet}
+    {#snippet note()}{#if !finished}{#key reps}<span class="tick inline-block">{T.welcome.lines(reps, REPS)}</span>{/key}{/if}{/snippet}
     {#snippet aside()}{#if !finished}<button type="button" class="hover:text-ink" onclick={start}>{T.welcome.skip}</button>{/if}{/snippet}
   </Rail>
 </div>

@@ -737,20 +737,21 @@ test("Basics ends with the letters Learn starts with, however many are open by n
   expect(frame && again && again.x + again.width <= frame.x + frame.width + 1).toBe(true);
 });
 
-test("the accent dot stands before the mode just opened, by click and by key", async ({ page }) => {
+test("the accent dot slides to the mode just opened, by click and by key", async ({ page }) => {
   await page.goto("/");
   const nav = page.locator("header nav");
-  // the modes whose word has the dot before it
+  // the modes whose word has the dot just before it (the one dot slides there): between the dot and the word less
+  // than a letter's room, read once the slide is over
   const dotted = () =>
-    nav.evaluate((el) =>
-      [...el.querySelectorAll("button")]
+    nav.evaluate((el) => {
+      const dot = el.querySelector(":scope > span")?.getBoundingClientRect();
+      return [...el.querySelectorAll("button")]
         .filter((b) => {
-          const word = b.querySelector("span");
-          const dot = word && getComputedStyle(word, "::before");
-          return dot && dot.content !== "none" && dot.content !== "normal";
+          const word = b.querySelector("span")?.getBoundingClientRect();
+          return dot && word && word.left > dot.right && word.left - dot.right < word.height;
         })
-        .map((b) => b.getAttribute("aria-label")),
-    );
+        .map((b) => b.getAttribute("aria-label"));
+    });
   await expect.poll(dotted).toEqual(["Basics"]);
   for (const name of ["Learn", "Reinforce", "Basics"]) {
     await nav.getByRole("button", { name }).click();
