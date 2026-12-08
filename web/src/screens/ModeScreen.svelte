@@ -5,7 +5,6 @@
   import { app, type Mode } from "../core/state.svelte";
   import Checkin from "../modes/Checkin.svelte";
   import Finish from "../modes/Finish.svelte";
-  import LearnGoal from "../modes/LearnGoal.svelte";
   import LearnLine from "../modes/LearnLine.svelte";
   import { learnFocus } from "../modes/learn";
   import { learnSource } from "../modes/learn";
@@ -66,12 +65,10 @@
     </div>
   {/snippet}
   {#if card}{@render line()}{/if}
-  <!-- under the text until a round's first key: Reinforce's switches for the round; Learn's letter in work and its mark,
-       or its way on, once every letter is open -->
+  <!-- under the text until a round's first key: Reinforce's switches for the round; Learn's way on, once every letter is open -->
   {#snippet under()}
     {#if mode === "reinforce"}<RoundSwitches
-      />{:else if app.learn && app.learn.unlocked >= app.learn.letters.length}<span class="font-ui">{T.stats.allOpen}. {T.stats.toReinforce}</span
-      >{:else}<LearnGoal />{/if}
+      />{:else if app.learn && app.learn.unlocked >= app.learn.letters.length}<span class="font-ui">{T.stats.allOpen}. {T.stats.toReinforce}</span>{/if}
   {/snippet}
 
   {#if card?.show === "letter"}

@@ -38,7 +38,6 @@ export const ru: Table = {
   "letter.pick": "Нажми, чтобы тренировать эту букву",
   "letter.unpick": "Нажми, чтобы вернуть порядок обучения",
   "letter.toUnlock": "из нужных {p}%",
-  "letter.opens": "потом откроется {N}",
   "letter.noteTip": "{L}: точность {p}%. На {m}% откроется {N}.",
   "letter.newTitle": "Новая буква",
   "letter.openOf": "открыто {n} из {all}",

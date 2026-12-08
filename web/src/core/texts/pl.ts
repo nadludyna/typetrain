@@ -37,7 +37,6 @@ export const pl: Table = {
   "letter.pick": "Kliknij, aby ćwiczyć tę literę",
   "letter.unpick": "Kliknij, aby wrócić do kolejności nauki",
   "letter.toUnlock": "z wymaganych {p}%",
-  "letter.opens": "potem otworzy się {N}",
   "letter.noteTip": "{L}: celność {p}%. Przy {m}% otworzy się {N}.",
   "letter.newTitle": "Nowa litera",
   "letter.openOf": "odblokowano {n} z {all}",
