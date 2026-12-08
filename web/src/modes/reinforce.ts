@@ -43,6 +43,7 @@ export function reinforceSource(): Source {
   const stream = new LetterStream("reinforce", kind, level);
   return {
     mode: "reinforce",
+    holds: true,
     get maxMistakes() {
       return limit();
     },
