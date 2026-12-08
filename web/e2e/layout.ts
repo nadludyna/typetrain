@@ -84,9 +84,11 @@ export function layoutProblems(fonts: string[]): string[] {
       out.push(`hole: ${Math.round(w.bottom - last)} px of empty lines under the text`);
     const controls = document.querySelector("[data-mode-line]");
     if (controls && shown(controls)) {
-      // the mode's rail and the text are one block: the rail's note stands 44 px over the text, at the page's scale
+      // the mode's rail and the text are one block: the rail stands 28 px over the round's count, which stands on the
+      // text, at the page's scale
       const zoom = pane instanceof HTMLElement && pane.offsetHeight ? w.height / pane.offsetHeight : 1;
-      const gap = w.top - controls.getBoundingClientRect().bottom;
+      const head = (pane.closest("section") ?? pane).getBoundingClientRect();
+      const gap = head.top - controls.getBoundingClientRect().bottom;
       if (gap > 48 * zoom) out.push(`hole: ${Math.round(gap)} px between the mode's rail and the text`);
       // with the keyboard hidden (and a window wide enough to draw one) that block stands in the middle of its room:
       // the room over it and the room under it are the same

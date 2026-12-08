@@ -28,6 +28,7 @@
     focus = "",
     after,
     top,
+    under,
   }: {
     source: Source;
     open?: Set<string> | null;
@@ -37,6 +38,8 @@
     after: (c: Card) => Promise<void>;
     /** top: the mode's line, the upper part of the text's block: it stands on the text and moves with it */
     top?: Snippet;
+    /** under: what the mode sets for a round (Reinforce's goal, kind, difficulty), under the text until its first key */
+    under?: Snippet;
   } = $props();
 
   // lines shown: three, with or without the keyboard, so the text stands in the same place in every mode. Once the
@@ -560,13 +563,26 @@
 </script>
 
 
-<!-- The text's block: the mode's rail, the text and the row under it. -->
+<!-- The text's block: the mode's rail, the count over the text, the text and the row under it. -->
 <!-- an opened result is a screen of its own: the round's block and the keyboard keep their room under it, unseen, so
      the next round stands where this one stood; a narrow window, which flows, gives the result their place instead -->
 {#if shown && opened}<div class="py-3 md:absolute md:inset-0"><Result result={shown} /></div>{/if}
-<div bind:this={section} class="relative flex flex-col gap-11 max-md:gap-6 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
+<div bind:this={section} class="relative flex flex-col gap-7 max-md:gap-5 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
 {@render top?.()}
-<section class="relative flex w-full flex-col gap-3" aria-label={T.name.text} aria-busy={busy}>
+<section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
+  <!-- how far the round is, over the middle of the text: the one thing besides the text that stays while you type.
+       A sprint's length is a choice until its first letter: then the same place counts its seconds down -->
+  <div class="flex h-7 items-center justify-center font-mono text-lg text-sub tabular-nums {full ? 'invisible' : ''}" data-count>
+    {#if length.kind === "time" && !started && source.seconds}
+      <Picker
+        quiet
+        label={T.kind.seconds}
+        value={length.n}
+        pick={source.seconds.pick}
+        options={source.seconds.options.map((n) => ({ value: n, label: `${n} ${T.live.seconds}` }))}
+      />
+    {:else if length.kind === "time"}{started ? left : length.n} {T.live.seconds}{:else}{typed} / {length.n}{/if}
+  </div>
   <div
     bind:this={box}
     class="relative overflow-hidden font-mono text-[34px] leading-[1.55] tracking-[0.01em] sharp-layer [contain:layout_paint] max-md:text-[26px] {pause
@@ -595,45 +611,32 @@
     ></span>
   </div>
 
-  <!-- of one height in every mode, so the text over it stands at one height. On a phone the row wraps -->
-  <div class="flex items-center justify-between gap-5 font-mono text-lg text-dim md:h-[30px] max-md:flex-wrap max-md:gap-y-2 {full ? 'invisible' : ''}" aria-live="off">
-    <!-- a pause or the save takes the place of what stands still meanwhile, the last round:
-         one cell for both, so they never overlap and nothing moves -->
-    <span class="grid min-w-0 items-center">
-      <span class="flex items-center gap-5 transition-opacity [grid-area:1/1] max-md:flex-wrap max-md:gap-y-2 {saving || pause ? 'opacity-0' : ''}">
-        {#if shown && !started}
-          <!-- the round just typed, until the next one is begun: the mode's own measures with
-               their change against the round before; then the way to the whole result, and the way on -->
-          <span class="tick flex items-baseline gap-5 whitespace-nowrap tabular-nums max-md:flex-wrap max-md:gap-y-2" data-last-round>
-            {#each shown.measures.slice(0, 2) as m (m.kind)}
-              {@const moved = deltaMark(m)}
-              <span
-                ><b class="text-xl font-semibold text-ink">{Math.round(m.value)}{m.kind === "speed" ? "" : "%"}</b>
-                {m.kind === "speed" ? T.live.wpm : MEASURE[m.kind].label()}{#if moved}<span class="ml-1.5 text-sm {moved.color}">{moved.text}</span>{/if}</span
-              >
-            {/each}
-            <!-- what the round changed (a level, the goal, a mistake limit that ended it), said here too -->
-            {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center"><Chip chip={changeChip(c)} /></span>{/each}
-            <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">enter</kbd>{T.result.details}</span>
-            <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">tab</kbd>{T.result.next}</span>
-          </span>
-        {/if}
-      </span>
-      <span class="pointer-events-none min-w-0 font-ui text-sub [grid-area:1/1]" aria-live="polite">
-        {#if saving}<span class="tick block truncate">{T.save.saving}</span
-          >{:else}{#key pause}{#if pause}<span class="tick block truncate">{T.pause[pause]}</span>{/if}{/key}{/if}
-      </span>
+  <!-- under the text, of one height in every mode, one thing at a time: a pause or the save; else the round just
+       typed, until the next one is begun; else, until the round's first key, what the mode sets for it. While you
+       type it is empty. On a phone the row wraps -->
+  <div class="grid min-h-[30px] items-center justify-items-center font-mono text-sm font-medium text-sub {full ? 'invisible' : ''}" aria-live="off">
+    <span class="flex items-center justify-center transition-opacity duration-150 [grid-area:1/1] {saving || pause || started ? 'pointer-events-none opacity-0' : ''}" data-under>
+      {#if shown}
+        <!-- the mode's own measures with their change against the round before; then the way to the whole result,
+             and the way on -->
+        <span class="tick flex items-baseline gap-5 whitespace-nowrap tabular-nums max-md:flex-wrap max-md:justify-center max-md:gap-y-2" data-last-round>
+          {#each shown.measures.slice(0, 2) as m (m.kind)}
+            {@const moved = deltaMark(m)}
+            <span
+              ><b class="text-xl font-semibold text-ink">{Math.round(m.value)}{m.kind === "speed" ? "" : "%"}</b>
+              {m.kind === "speed" ? T.live.wpm : MEASURE[m.kind].label()}{#if moved}<span class="ml-1.5 text-sm {moved.color}">{moved.text}</span>{/if}</span
+            >
+          {/each}
+          <!-- what the round changed (a level, the goal, a mistake limit that ended it), said here too -->
+          {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center"><Chip chip={changeChip(c)} /></span>{/each}
+          <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">enter</kbd>{T.result.details}</span>
+          <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">tab</kbd>{T.result.next}</span>
+        </span>
+      {:else}{@render under?.()}{/if}
     </span>
-    <!-- a sprint's length is a choice until its first letter: then the same place counts its seconds down -->
-    <span class="flex h-[30px] shrink-0 items-center tabular-nums" data-count>
-      {#if length.kind === "time" && !started && source.seconds}
-        <Picker
-          label={T.kind.seconds}
-          value={length.n}
-          pick={source.seconds.pick}
-          options={source.seconds.options.map((n) => ({ value: n, label: `${n} ${T.live.seconds}` }))}
-        />
-      {:else if length.kind === "time"}{started ? left : length.n} {T.live.seconds}{:else}{typed} / {length.n}{/if}
+    <span class="pointer-events-none min-w-0 font-ui text-sub [grid-area:1/1]" aria-live="polite">
+      {#if saving}<span class="tick block truncate">{T.save.saving}</span
+        >{:else}{#key pause}{#if pause}<span class="tick block truncate">{T.pause[pause]}</span>{/if}{/key}{/if}
     </span>
   </div>
 </section>

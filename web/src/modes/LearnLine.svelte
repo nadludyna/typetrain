@@ -5,7 +5,8 @@
   // type it); the last lit, the ring closes into a dot and the letter holds. Only that one: the others are dots, and
   // nothing else stands between you and the next letter. The run along the line toward it moves with the newest
   // letter's steps. The numbers are in each letter's tip, and the tip of the letter in work says what it opens. An open letter is a switch: a click makes the rounds lean on it
-  // (underlined), a click again gives the choice back to Learn. Under the rail words only once every letter is open.
+  // (underlined), a click again gives the choice back to Learn. While you type it steps back, all but the letter in
+  // work, whose ring moves as you type it.
   import { fingerColor } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
@@ -51,8 +52,6 @@
     here={learn.unlocked - 1}
     run={working && steps.length ? lit(liveLevel(working)) / steps.length : 0}
     label={T.letter.openOf(learn.unlocked, learn.letters.length)}
-    {quiet}
-  >
-    {#snippet note()}{#if !target.next}{T.stats.allOpen}. {T.stats.toReinforce}{/if}{/snippet}
-  </Rail>
+    typing={quiet ? "dim" : ""}
+  />
 {/if}

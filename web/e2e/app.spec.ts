@@ -520,10 +520,57 @@ test("Settings dims the page and closes with a tap outside it, as a phone needs"
   await expect(dialog).toBeHidden();
 });
 
+test("while you type only the text and its count stay: Reinforce's rail and switches go, Learn's rail dims but its letter in work", async ({
+  page,
+}) => {
+  const opacity = (sel: string) =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((el) => Number(getComputedStyle(el).opacity));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reinforce" }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  // the count stands over the middle of the text; the round's switches under it. Read once the screen has come in
+  await page.waitForFunction(
+    () =>
+      !document
+        .getAnimations()
+        .some(
+          (a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
+        ),
+  );
+  const count = await page.locator("[data-count]").boundingBox();
+  const text = await page.locator("[data-text]").locator("..").boundingBox(); // the window the text shows in
+  expect(count && text && Math.abs(count.x + count.width / 2 - (text.x + text.width / 2))).toBeLessThan(2);
+  expect(count && text && count.y + count.height <= text.y).toBe(true);
+  const goal = page.getByRole("spinbutton", { name: "Speed goal" });
+  expect((await goal.boundingBox())?.y ?? 0).toBeGreaterThan((text?.y ?? 0) + (text?.height ?? 0));
+  await page.mouse.move(1, 1);
+  for (const c of (await untyped(page)).slice(0, 4)) await page.keyboard.press(c === " " ? "Space" : c);
+  await expect.poll(() => opacity("[data-mode-line] .rail")).toBe(0);
+  await expect
+    .poll(() => goal.evaluate((el) => Number(getComputedStyle(el.closest("[data-under]") ?? el).opacity)))
+    .toBe(0);
+  expect(await opacity("[data-count]")).toBe(1);
+
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
+  await page.keyboard.press("1");
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await page.mouse.move(1, 1);
+  for (const c of (await untyped(page)).slice(0, 4)) await page.keyboard.press(c === " " ? "Space" : c);
+  await expect.poll(() => opacity("[data-mode-line] .st:not(.ringed)")).toBeLessThan(0.5);
+  expect(await opacity("[data-mode-line] .st.ringed")).toBe(1);
+});
+
 test("Reinforce's rail has a dot a round on the way to the next level, which says what opens it", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
-  const said = page.locator("[data-rail-note] .sr-only");
+  // the next level's tip says what opens it
+  const next = page.getByRole("button", { name: "500", exact: true });
+  await next.hover();
+  const said = page.locator("#tip");
   await expect(said).toHaveText(/^(\d+) more rounds? at your goal speed opens? the top 500 words$/);
   const left = Number(/^\d+/.exec((await said.textContent()) ?? "")?.[0]);
   // the line from 200 to 500 has a dot for each round but the last, which is the station; none filled yet
@@ -532,14 +579,11 @@ test("Reinforce's rail has a dot a round on the way to the next level, which say
   await expect(page.locator("[data-dot].filled")).toHaveCount(0);
   const middle = (box: { x: number; width: number } | null) => (box ? box.x + box.width / 2 : 0);
   const from = middle(await page.getByText("200", { exact: true }).boundingBox());
-  const next = page.getByRole("button", { name: "500", exact: true });
   const to = middle(await next.boundingBox());
   for (const box of await dots.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON())))
     expect(middle(box) > from && middle(box) < to).toBe(true);
-  // no words under the rail: the next level says it
-  await expect(page.locator("[data-rail-note] [aria-hidden=true]").first()).toHaveText("");
-  await next.hover();
-  await expect(page.locator("#tip")).toHaveText(/at your goal speed/);
+  // no line of words under the rail: the next level says it
+  await expect(page.locator("[data-mode-line] [data-rail-note]")).toHaveCount(0);
 });
 
 test("Learn: a click on an open letter makes the rounds lean on it, and a click on it again gives the choice back", async ({
@@ -664,7 +708,7 @@ test("Learn's rail rings only the letter in work, its steps lit as far as it has
   await expect(ring).toHaveAttribute("data-steps", `${lit}/${steps.length}`);
   await inSettings(page, () => expect(page.getByText("New letter unlocks at")).toHaveCount(0));
   // no words under the rail: the ring says it, and the station's tip says the number
-  await expect(page.locator("[data-rail-note]")).not.toContainText("%");
+  await expect(page.locator("[data-mode-line] [data-rail-note]")).toHaveCount(0);
   await letters.getByRole("button", { name: "s", exact: true }).hover();
   await expect(page.locator("#tip")).toContainText(/\d+% accuracy/);
 });
@@ -732,7 +776,7 @@ test("the text stands in one place with the keyboard, and in the middle of its r
       while (holder && holder.getBoundingClientRect().height === 0) holder = holder.parentElement;
       const [box, room] = [el.getBoundingClientRect(), holder?.getBoundingClientRect()];
       const line = el.querySelector("[data-mode-line]")?.getBoundingClientRect();
-      const text = el.querySelector("[data-text]")?.getBoundingClientRect();
+      const text = el.querySelector("[data-count]")?.getBoundingClientRect();
       // the frame is drawn at the window's scale: the gap is read at the frame's own
       const zoom = Number(getComputedStyle(document.querySelector("[data-frame]") ?? el).zoom) || 1;
       return {
@@ -742,7 +786,7 @@ test("the text stands in one place with the keyboard, and in the middle of its r
     });
   const centred = await block();
   expect(Math.abs(centred.off), "how far the block's middle is from the room's middle").toBeLessThanOrEqual(2);
-  expect(centred.gap, "the rail's note stands 44 px over the text").toBeLessThanOrEqual(48);
+  expect(centred.gap, "the rail stands 28 px over the round's count, which stands on the text").toBeLessThanOrEqual(32);
   // with its keyboard shown, Reinforce's text stands where Learn's does
   await page.keyboard.press("Alt+k");
   await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
@@ -1090,24 +1134,25 @@ test("Reinforce: a word level is picked, and a difficulty ends the round at its 
 
   // a word level is a station of the rail
   await page.locator("[data-mode-line]").getByRole("button", { name: "500", exact: true }).click();
-  // the difficulty is a choice of the settings, and names its rule on itself
-  await inSettings(page, async () => {
-    await expect(difficulty.getByRole("button", { pressed: true })).toHaveText("Normal");
-    await pickDifficulty("Expert");
-    await expect(difficulty.getByRole("button", { pressed: true })).toHaveText("Expert");
-    // what the difficulty means is said by the page's own tooltip, when the pointer rests on it
-    await page.mouse.move(0, 0);
-    await difficulty.getByRole("button", { name: "Expert", exact: true }).hover();
-    await expect(page.getByRole("tooltip")).toHaveText(/Mistake limit: 3/);
-    await page.mouse.move(0, 0);
-  });
+  // the difficulty is a switch under the text, and names its rule on itself
+  await onPage();
+  await expect(difficulty.getByRole("button", { pressed: true })).toHaveText("Normal");
+  await pickDifficulty("Expert");
+  await expect(difficulty.getByRole("button", { pressed: true })).toHaveText("Expert");
+  // what the difficulty means is said by the page's own tooltip, when the pointer rests on it
+  await page.mouse.move(0, 0);
+  await difficulty.getByRole("button", { name: "Expert", exact: true }).hover();
+  await expect(page.getByRole("tooltip")).toHaveText(/Mistake limit: 3/);
+  await page.mouse.move(0, 0);
   await onPage();
   // under the limit the round goes on
   await miss();
   await miss();
   await expect(result).toHaveCount(0);
   // Master: the first mistake ends the round, says so, and saves it as a round its difficulty ended
-  await inSettings(page, () => pickDifficulty("Master"));
+  // the switches stand only until a round's first key: Tab starts the round again, and they are back
+  await page.keyboard.press("Tab");
+  await pickDifficulty("Master");
   await onPage();
   await miss();
   await expect(page.locator("[data-last-round]").getByText("Oops, mistake limit. One more go?")).toBeVisible();
@@ -1120,7 +1165,7 @@ test("Reinforce: a sprint ends when its time is up", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
-  await inSettings(page, () => page.getByRole("button", { name: "Sprint" }).click());
+  await page.getByRole("group", { name: "Round" }).getByRole("button", { name: "Sprint" }).click();
   await expect.poll(() => counter(page)).toMatch(/^15\b/);
   // typing stops short of the end: a key pressed as the result shows would put it away and start the next round
   while (Number.parseInt(await counter(page), 10) > 2) {
@@ -1133,7 +1178,7 @@ test("Reinforce: a sprint ends when its time is up", async ({ page }) => {
 test("Reinforce: a sprint's length is a choice, kept, and the round runs that long", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
-  await inSettings(page, () => page.getByRole("button", { name: "Sprint" }).click());
+  await page.getByRole("group", { name: "Round" }).getByRole("button", { name: "Sprint" }).click();
   await expect.poll(() => counter(page)).toMatch(/^15 s/);
   await spinTo(page, "Sprint length", "30 s");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
@@ -1149,7 +1194,7 @@ test("Reinforce: a sprint's seconds are written in the page's language", async (
   await page.addInitScript(() => localStorage.setItem("tt.lang", JSON.stringify("ru")));
   await page.goto("/");
   await page.getByRole("button", { name: "Отработка" }).click();
-  await inSettings(page, () => page.getByRole("button", { name: "Спринт" }).click());
+  await page.getByRole("button", { name: "Спринт" }).click();
   await expect.poll(() => counter(page)).toBe("15 с");
 });
 
@@ -1195,7 +1240,7 @@ test("a quiet pause: the clock stops soon after the last key, and any key goes o
 test("a sprint's clock runs through a still moment: it is a race against the time", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
-  await inSettings(page, () => page.getByRole("button", { name: "Sprint" }).click());
+  await page.getByRole("group", { name: "Round" }).getByRole("button", { name: "Sprint" }).click();
   await expect.poll(() => counter(page)).toMatch(/^15\b/);
   for (let i = 0; i < 3; i++) await page.keyboard.press((await untyped(page))[0] ?? "a");
   await page.waitForTimeout(3500);
@@ -1207,7 +1252,7 @@ test("a sprint left for another window goes on from where it stood, not ended by
   test.slow(); // longer away than the sprint
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
-  await inSettings(page, () => page.getByRole("button", { name: "Sprint" }).click());
+  await page.getByRole("group", { name: "Round" }).getByRole("button", { name: "Sprint" }).click();
   await expect.poll(() => counter(page)).toMatch(/^15\b/);
   for (let i = 0; i < 3; i++) await page.keyboard.press((await untyped(page))[0] ?? "a");
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
@@ -1265,12 +1310,10 @@ test("the wheel steps every switch: the kind of round and Reinforce's goal", asy
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   const kinds = page.getByRole("group", { name: "Round" });
-  await inSettings(page, async () => {
-    await expect(kinds.getByRole("button", { pressed: true })).toHaveText("Standard");
-    await kinds.hover();
-    await page.mouse.wheel(0, -100);
-    await expect(kinds.getByRole("button", { pressed: true })).toHaveText("Sprint");
-  });
+  await expect(kinds.getByRole("button", { pressed: true })).toHaveText("Standard");
+  await kinds.hover();
+  await page.mouse.wheel(0, -100);
+  await expect(kinds.getByRole("button", { pressed: true })).toHaveText("Sprint");
   // the goal is a picker, as every other number on the page
   const goal = page.getByRole("spinbutton", { name: "Speed goal" });
   await expect(goal).toHaveAttribute("aria-valuetext", "30 wpm");
