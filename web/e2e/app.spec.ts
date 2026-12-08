@@ -908,6 +908,35 @@ test("the keyboard stands at the same height on a new letter's card and at Learn
   await expect.poll(top, { message: "Learn's end" }).toBe(typing);
 });
 
+test("after a round, while a card holds the next one, the rail's numbers are the saved ones, counted once", async ({
+  page,
+}) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    body.skilled = true; // a card that holds the next round back
+    await route.fulfill({ response, json: body });
+  });
+  await toLearn(page);
+  await typeRound(page);
+  await expect(page.getByRole("heading", { name: "You already type well" })).toBeVisible();
+  const stats: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
+  const saved = stats.letters.filter((l) => l.open && l.count > 0).map((l) => `${l.char} ${Math.floor(l.level)}%`);
+  const shown = () =>
+    page
+      .locator(".rail")
+      .first()
+      .locator(".st")
+      .evaluateAll((sts) =>
+        sts.flatMap((st) => {
+          const pct = st.querySelector(".pct")?.textContent;
+          return pct ? [`${st.querySelector("span")?.textContent} ${pct}`] : [];
+        }),
+      );
+  await expect.poll(shown).toEqual(saved);
+});
+
 test("a typist who types already is told once, and Enter takes them to Reinforce", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.route("**/api/learn/results", async (route) => {

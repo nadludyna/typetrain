@@ -43,14 +43,26 @@ export function learnTarget(
   return { letter, line: s.mastery, next: s.letters[s.unlocked], holding };
 }
 
-/** liveLevel is a letter's accuracy while a round is typed: the round's own presses of it weigh in more the more it is
- * pressed; the saved level replaces it when the round is in. Whole percents, so what shows it is drawn again only when
- * the number changes. */
-export function liveLevel(letter: Letter): number {
+/** liveLevel is a letter's accuracy while a round is typed, counted on as the server counts it (its last presses, a
+ * few misses added) with the round's presses after the saved ones; the saved level replaces it when the round is in.
+ * A letter never typed starts from its first presses, not from a 0. Whole percents, rounded down as the server's are,
+ * so what shows it is drawn again only when the number changes, and a letter short of the mark never shows it. */
+export function liveLevel(letter: Letter, s: Pick<LearnStats, "accWindow" | "accPrior"> | null = app.learn): number {
   const [right = 0, all = 0] = app.liveLetters[letter.char] ?? [];
-  if (!all) return Math.round(letter.level);
-  const w = all / (all + 20);
-  return Math.round(letter.level * (1 - w) + (right / all) * 100 * w);
+  const accuracy = !!s && s.accWindow > 0;
+  if (!all) return accuracy ? Math.floor(letter.level) : Math.round(letter.level);
+  if (!accuracy) {
+    // the level is no accuracy (every letter open): the round's presses weigh in more the more there are
+    const w = all / (all + 20);
+    return Math.round(letter.level * (1 - w) + (right / all) * 100 * w);
+  }
+  const before = Math.min(letter.count, s.accWindow);
+  const hits = (letter.level / 100) * (before + s.accPrior);
+  // the window keeps the last presses: the round's push the oldest saved ones out
+  const kept = Math.max(0, Math.min(before, s.accWindow - all));
+  const fresh = Math.min(all, s.accWindow);
+  const typed = before > 0 ? hits * (kept / before) : 0;
+  return Math.floor(((typed + right * (fresh / all)) / (kept + fresh + s.accPrior)) * 100);
 }
 
 /** ringFill is how far the rail's ring of a letter at this accuracy is filled: empty at the ring's start, full at the
@@ -76,6 +88,9 @@ export function learnSource(): Source {
       const res = await stream.send<LearnResult>(r, "words-30");
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshLearn().catch(() => toast(T.server));
+      // the saved levels hold the round's presses now: counted on again, a card that holds the next round back would
+      // show every letter the round typed higher than it is
+      app.liveLetters = {};
       // the round's numbers over the next round's text, until its first key; a letter it opened is a card
       const s = app.learn;
       const result = {
