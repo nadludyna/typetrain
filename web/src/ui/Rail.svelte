@@ -23,8 +23,9 @@
   // Learn's letters, Reinforce's word levels): the ones behind you filled, in their finger's colour where they have
   // one; yours a bigger dot ringed in the accent; one in work toward a mark (the Learn letter the rounds lean on) a
   // ring of steps lighting one by one; the next an accent ring; the rest grey rings. The yellow run goes along the
-  // line to your station and on toward the next, as far as you are toward opening it. Under it, one line: what
-  // opens the next station, and on the right the count or the goal.
+  // line to your station and on toward the next, as far as you are toward opening it. Under it, where it has one,
+  // a line: what the station asks for, and on the right what goes with it. While a round is typed the rail steps
+  // back: dim, all but a station in work, or away.
   import type { Snippet } from "svelte";
   import { tip } from "./tip";
 
@@ -35,9 +36,8 @@
     label,
     note,
     aside,
-    noteTip,
     rounds = 0,
-    quiet = false,
+    typing = "",
   }: {
     stations: Station[];
     here: number;
@@ -46,13 +46,12 @@
     label: string;
     note?: Snippet;
     aside?: Snippet;
-    /** noteTip: the note said whole, as a tip over it and to a screen reader, where the note is only signs */
-    noteTip?: string;
     /** rounds: the steps from your station to the next (Reinforce's rounds at the goal): a dot on the line for each
      * but the last, which is the station itself; the run fills them as it reaches them */
     rounds?: number;
-    /** quiet: the note steps back while you type, as the page's edges do */
-    quiet?: boolean;
+    /** typing: a round is typed: the rail goes dim but for a station in work, whose steps still light ("dim"), or
+     * goes, as nothing of it changes in a round ("away") */
+    typing?: "" | "dim" | "away";
   } = $props();
 
   const at = (i: number) => (stations.length < 2 ? 0 : i / (stations.length - 1));
@@ -80,9 +79,9 @@
   >
 {/snippet}
 
-<div class="flex w-full flex-col gap-2.5">
+<div class="rail flex w-full flex-col gap-2.5 {typing}">
   <div class="relative h-[54px] max-md:h-[46px]" role="group" aria-label={label}>
-    <div class="absolute inset-x-0 top-[31px] h-0.5 rounded-full bg-ghost max-md:top-[25px]"></div>
+    <div class="track absolute inset-x-0 top-[31px] h-0.5 rounded-full bg-ghost max-md:top-[25px]"></div>
     <!-- scaled, not widened: the run moves on the compositor -->
     <div class="run absolute inset-x-0 top-[31px] h-0.5 origin-left rounded-full bg-accent max-md:top-[25px]" style:scale="{reach} 1"></div>
     {#if rounds > 1 && here >= 0 && here + 1 < stations.length}
@@ -129,19 +128,31 @@
     {/each}
   </div>
   {#if note || aside}
-    <div class="flex min-h-5 items-baseline justify-between gap-5 font-mono text-sm font-medium text-sub {quiet ? 'calm away' : 'calm'}" data-rail-note>
-      <span class="min-w-0"
-        >{#if noteTip}<span aria-hidden="true" use:tip={noteTip}>{@render note?.()}</span><span class="sr-only">{noteTip}</span
-          >{:else}{@render note?.()}{/if}</span
-      >
+    <div class="flex min-h-5 items-baseline justify-between gap-5 font-mono text-sm font-medium text-sub" data-rail-note>
+      <span class="min-w-0">{@render note?.()}</span>
       <span class="flex shrink-0 items-center gap-2">{@render aside?.()}</span>
     </div>
   {/if}
 </div>
 
 <style>
-  .run {
-    transition: scale 150ms var(--ease);
+  /* stepping back while you type: slowly, so the eye is not pulled; back quickly, as the page's edges do */
+  .rail,
+  .rail .track,
+  .rail .run,
+  .rail [data-dot],
+  .rail .st {
+    transition-property: opacity, scale;
+    transition-duration: 120ms;
+    transition-timing-function: var(--ease);
+  }
+  .rail.away {
+    opacity: 0;
+    transition-duration: 150ms;
+  }
+  .rail.dim :is(.track, .run, [data-dot], .st:not(.ringed)) {
+    opacity: 0.3;
+    transition-duration: 150ms;
   }
   .st {
     position: absolute;

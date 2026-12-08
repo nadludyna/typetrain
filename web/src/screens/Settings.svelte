@@ -1,13 +1,12 @@
 <script lang="ts">
-  // Every choice of the page, as one list, so nothing to set stands among what is read while typing: the accuracy
-  // a letter must reach in Learn, Reinforce's kind of round and its difficulty, the keyboard of the mode open;
-  // then, set apart by space, the progress data (export, import, start Learn over, reset). The language and the
-  // theme are in the footer.
+  // The page's settings: the keyboard of the mode open; then, set apart by space, the progress data (export,
+  // import, start Learn over, reset). The language and the theme are in the footer; what a Reinforce round is (its
+  // goal, kind and difficulty) stands under its text.
   import { get, post } from "../core/api";
   import type { Snippet } from "svelte";
   import type { File, Imported } from "../core/api-types";
   import { layer, Rank } from "../core/route.svelte";
-  import { app, HARDNESS, KINDS, type Kind, keep } from "../core/state.svelte";
+  import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { refreshLearn } from "../modes/learn";
   import { refreshReinforce } from "../modes/reinforce";
@@ -26,14 +25,6 @@
   // the rounds an import replaces: every kept round, whatever mode it was typed in, so counted from the export
   let mine = $state(0);
 
-  // the difficulties the page has words for, each with the mistake limit the server gives it
-  const difficulties = $derived(
-    HARDNESS.flatMap((h) => {
-      const limit = app.reinforce?.difficulties.find((d) => d.name === h)?.mistakes;
-      if (h !== "" && !limit) return [];
-      return [{ value: h, label: T.difficulty[h], tip: limit ? T.difficulty.tip.limit(limit) : T.difficulty.tip.none }];
-    }),
-  );
   // a quiet text button of the progress row
   const act = "rounded-md px-1.5 py-1 font-mono text-[14px] font-medium whitespace-nowrap lowercase";
 
@@ -54,11 +45,6 @@
   async function refresh() {
     await Promise.all([refreshLearn(), refreshReinforce()]);
     app.replaced++;
-  }
-
-  function setKind(k: Kind) {
-    app.kind.reinforce = k;
-    keep("kind", app.kind);
   }
 
   async function exportFile() {
@@ -139,27 +125,6 @@
   </div>
 {/snippet}
 
-{#snippet kind()}
-  <Segmented
-    label={T.kind.label}
-    value={app.kind.reinforce}
-    pick={setKind}
-    options={KINDS.map((k) => ({ value: k, label: T.kind[k], tip: T.kind.tip[k] }))}
-  />
-{/snippet}
-
-{#snippet difficulty()}
-  <Segmented
-    label={T.difficulty.label}
-    value={app.difficulty}
-    pick={(d) => {
-      app.difficulty = d;
-      keep("difficulty", d);
-    }}
-    options={difficulties}
-  />
-{/snippet}
-
 {#snippet board()}
   {#if mode}
     <Segmented
@@ -225,8 +190,6 @@
     </button>
   </div>
   <div class="flex flex-col gap-1">
-    {@render row(`${T.nav.reinforce} · ${T.kind.label}`, kind)}
-    {@render row(`${T.nav.reinforce} · ${T.difficulty.label}`, difficulty)}
     {#if mode}{@render row(T.footer.keyboard, board, "alt k")}{/if}
   </div>
   <!-- the progress data, set apart by space: of one height with a question in its place, so the dialog keeps its size -->

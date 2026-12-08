@@ -11,6 +11,8 @@
   import NewLetter from "../modes/NewLetter.svelte";
   import Skilled from "../modes/Skilled.svelte";
   import ReinforceLine from "../modes/ReinforceLine.svelte";
+  import RoundSwitches from "../modes/RoundSwitches.svelte";
+  import { T } from "../core/texts.svelte";
   import { reinforceSource } from "../modes/reinforce";
   import { sourceOf } from "../modes/kept";
   import type { Card, Source } from "../modes/source";
@@ -63,6 +65,11 @@
     </div>
   {/snippet}
   {#if card}{@render line()}{/if}
+  <!-- under the text until a round's first key: Reinforce's switches for the round; Learn's way on, once every letter is open -->
+  {#snippet under()}
+    {#if mode === "reinforce"}<RoundSwitches
+      />{:else if app.learn && app.learn.unlocked >= app.learn.letters.length}<span class="font-ui">{T.stats.allOpen}. {T.stats.toReinforce}</span>{/if}
+  {/snippet}
 
   {#if card?.show === "letter"}
     <NewLetter
@@ -79,6 +86,6 @@
   {/if}
 
   <div class={card ? "hidden" : "contents"}>
-    <Typing {source} {open} {waiting} {focus} {after} top={line} />
+    <Typing {source} {open} {waiting} {focus} {after} top={line} {under} />
   </div>
 {/if}
