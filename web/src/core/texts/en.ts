@@ -126,6 +126,7 @@ export const en = {
   "stats.mark": "minimum",
   "stats.byKeySpeed": "Speed by key",
   "stats.today": "today",
+  "stats.lettersOpen": "letters open",
   "stats.owned": "words you own",
   "stats.back": "Back",
   "settings.progress": "Progress",

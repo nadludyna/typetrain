@@ -117,6 +117,16 @@
       { label: main.label, value: main.now, unit: main.unit, note: main.note, tone: main.tone },
       { label: other.label, value: other.now, unit: other.unit, note: other.note, tone: other.tone },
       { label: T.footer.rounds(all), value: all, unit: "", note: `${roundsToday()} ${T.stats.today}`, tone: "" },
+      // where the mode stands: Learn's letters open, Reinforce's words owned of its level's
+      mode === "learn"
+        ? { label: T.stats.lettersOpen, value: learn?.unlocked ?? 0, unit: `/ ${learn?.letters.length ?? 0}`, note: "", tone: "" }
+        : {
+            label: T.stats.owned,
+            value: app.reinforce?.owned[app.level - 1] ?? 0,
+            unit: `/ ${app.reinforce?.wordLevels[app.level - 1] ?? 0}`,
+            note: "",
+            tone: "",
+          },
     ];
   });
 
@@ -176,14 +186,15 @@
       {@render times()}
     </div>
 
-    <!-- 2. Three numbers in one row: the mode's own measure in the accent, then the other one and the rounds typed -->
-    <div class="flex items-end gap-16 max-md:flex-wrap max-md:gap-x-10 max-md:gap-y-6" data-numbers>
+    <!-- 2. Four numbers across the whole row: the mode's own measure in the accent, the other one, the rounds typed and
+         where the mode stands (letters open, words owned) -->
+    <div class="flex items-end justify-between gap-10 max-md:flex-wrap max-md:justify-start max-md:gap-x-10 max-md:gap-y-6" data-numbers>
       {#each numbers as n, i (n.label)}
         <div class="flex flex-col gap-1.5">
           <b class="font-mono text-[52px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap max-md:text-[40px] {i ? 'text-ink' : 'text-accent-text'}"
             >{n.value}{#if n.unit}<small class="ml-1 text-lg font-medium tracking-normal text-sub">{n.unit}</small>{/if}</b
           >
-          <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{n.label} · <span class={n.tone}>{n.note}</span></span>
+          <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{n.label}{#if n.note}{" · "}<span class={n.tone}>{n.note}</span>{/if}</span>
         </div>
       {/each}
     </div>

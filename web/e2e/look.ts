@@ -194,6 +194,16 @@ const STATES: State[] = [
   },
   // a typist some way in: the letter in work partly there, its ring part lit
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
+  // a Learn round's whole result: its numbers, its line and what it did to the letters it typed
+  {
+    name: "learn-result",
+    kept: { screen: "learn", checkedIn: true },
+    demo: true,
+    act: async (p) => {
+      await typeRound(p);
+      await p.keyboard.press("Enter");
+    },
+  },
   {
     name: "learn-stats",
     kept: { screen: "learn", checkedIn: true },

@@ -192,6 +192,7 @@ function build(lang: Lang) {
       byKeySpeed: s("stats.byKeySpeed"),
       today: s("stats.today"),
       owned: s("stats.owned"),
+      lettersOpen: s("stats.lettersOpen"),
       back: s("stats.back"),
     },
     settings: {

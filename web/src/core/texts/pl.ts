@@ -128,6 +128,7 @@ export const pl: Table = {
   "stats.mark": "minimum",
   "stats.byKeySpeed": "Prędkość klawiszy",
   "stats.today": "dziś",
+  "stats.lettersOpen": "otwarte litery",
   "stats.owned": "opanowane słowa",
   "stats.back": "Wstecz",
   "settings.progress": "Postępy",

@@ -29,12 +29,6 @@
 
 <!-- in the stats only: the top level reached, and how much of the level is yours -->
 {#snippet top()}{#if !nextWords}{T.stats.topLevel}{/if}{/snippet}
-{#snippet owned()}
-  {#if s}
-    {@const words = s.wordLevels[app.level - 1] ?? 0}
-    {#if words}<span class="tabular-nums"><b class="font-semibold text-ink">{s.owned[app.level - 1] ?? 0}</b> / {words} {T.stats.owned}</span>{/if}
-  {/if}
-{/snippet}
 
 {#if s}
   <Rail
@@ -45,6 +39,5 @@
     rounds={nextWords ? up : 0}
     typing={quiet ? "away" : ""}
     note={stats ? top : undefined}
-    aside={stats ? owned : undefined}
   />
 {/if}

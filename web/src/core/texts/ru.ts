@@ -128,6 +128,7 @@ export const ru: Table = {
   "stats.mark": "минимум",
   "stats.byKeySpeed": "Скорость клавиш",
   "stats.today": "сегодня",
+  "stats.lettersOpen": "открытые буквы",
   "stats.owned": "освоенные слова",
   "stats.back": "Назад",
   "settings.progress": "Прогресс",
