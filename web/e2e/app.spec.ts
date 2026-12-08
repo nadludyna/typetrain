@@ -245,6 +245,27 @@ test("Basics: a step's station and the rail's note count the lines typed", async
   await expect(note).toContainText("1 of 5 lines");
 });
 
+test("Basics: the rail runs on with every letter typed, and is full only at the end", async ({ page }) => {
+  await page.goto("/");
+  const shown = page.locator("main p[aria-label]");
+  // how far the yellow run reaches along the rail, 0 to 1
+  const reach = () =>
+    page
+      .locator(".rail .run")
+      .evaluate((el) => (el instanceof HTMLElement ? Number.parseFloat(el.style.scale) : Number.NaN));
+  await page.getByRole("button", { name: "Your first words without looking" }).click();
+  await expect(shown).toHaveAttribute("aria-label", "sad lad fed led all fall sale deal");
+  // the last step is a way to go, not the end of the rail
+  const before = await reach();
+  expect(before, "the run at the last step's start").toBeLessThan(1);
+  for (const ch of "sad ") await page.keyboard.press(ch === " " ? "Space" : ch);
+  await expect.poll(reach, { message: "the run as the line is typed" }).toBeGreaterThan(before);
+  expect(await reach()).toBeLessThan(1);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Basics in the bag" })).toBeVisible();
+  await expect.poll(reach, { message: "the run at the end" }).toBe(1);
+});
+
 test("a round's result fits a phone's width, in Russian", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1530,7 +1551,7 @@ test("the language button goes round the languages and the choice stays", async 
   await lang.click();
   await expect(page.locator("html")).toHaveAttribute("lang", "pl");
   // the page speaks Polish now, without being drawn again, and still after a reload
-  await expect(page.getByRole("button", { name: "Podstawy" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Podstawy", exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Zmień język" })).toHaveText("pl");
   await expect(page.getByRole("heading", { name: "Palce wskazujące na F i J" })).toBeVisible();

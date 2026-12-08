@@ -3,9 +3,10 @@
   // keyboard stays put; only the step and its line change, and
   // each step stands on the one before: find home (F and J), rest every
   // finger, keep a rhythm on the home row, reach up and come back, type the
-  // first words. The lesson is the rail on top, a station a step: each line
-  // typed shows a tick and runs the rail a fifth of the way to the next step,
-  // and after the fifth line the next step opens by itself. The arrow keys
+  // first words. The lesson is the rail on top, a station a step and the last
+  // one Learn: each letter typed runs the rail on toward the next station, a
+  // line a fifth of the way, and after the fifth line the next step opens by
+  // itself. The arrow keys
   // (named in the footer) go a step back or on, and a click on a station opens
   // that step again, so you can stay on one as long as you like. The keyboard
   // shows the step instead of a sentence: its line's keys in their fingers'
@@ -41,15 +42,19 @@
   const firstLetters = $derived((app.learn?.letters ?? []).slice(0, app.learn?.start ?? 0).map((l) => l.char));
   const marker = (ch: string) => (ch === " " ? tone() : fingerColor(ch));
   // a step typed through on its last visit stays green, wherever you are now
-  const stations = $derived(
-    FIRST.map((_, i) => ({
+  // the lesson ends in Learn: the last station, so the last step has a way to go too
+  const stations = $derived([
+    ...FIRST.map((_, i) => ({
       label: String(i + 1),
       name: `${i + 1}. ${T.welcome.title[i]}: ${T.welcome.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
       tip: T.welcome.title[i],
       typed: done.has(i) && i !== stage,
       pick: () => go(i),
     })),
-  );
+    { label: T.nav.learn, name: `${T.nav.learn}. ${T.welcome.doneTitle}`, tip: T.welcome.doneTitle, pick: () => go(STEPS) },
+  ]);
+  // how far toward the next station: the lines typed, and the letters of the line in front of you
+  const run = $derived(finished ? 0 : (reps + (ticked ? 0 : at / line.length)) / REPS);
 
   /** go opens a step (STEPS is the end): its first line the first time, a fresh one after. */
   function go(step: number) {
@@ -124,8 +129,10 @@
 
 <!-- the same places as a mode's screen: the lesson's rail where a mode's rail stands, the step and its line where a mode's
      text stands, the keyboard below -->
-<div class="flex-none max-md:px-3">
-  <Rail {stations} here={finished ? STEPS - 1 : stage} run={finished ? 1 : reps / REPS} label={T.footer.steps}>
+<!-- in from the edges by half the last station's word, which stands centred over the rail's end -->
+<div class="flex-none px-8">
+  <!-- a dot on the rail for each line of the step but the last, which is the next station: the five lines to see -->
+  <Rail {stations} here={stage} {run} rounds={finished ? 0 : REPS} label={T.footer.steps}>
     {#snippet note()}{#if !finished}{T.welcome.lines(reps, REPS)}{/if}{/snippet}
     {#snippet aside()}{#if !finished}<button type="button" class="hover:text-ink" onclick={start}>{T.welcome.skip}</button>{/if}{/snippet}
   </Rail>
