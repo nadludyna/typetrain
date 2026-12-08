@@ -659,10 +659,11 @@
   </div>{/if}
 
 <style>
-  /* the letter in focus, wherever it comes, in its finger's colour and a step bolder until it is typed */
+  /* the letter in focus, wherever it comes, in its finger's colour taken toward the text's grey and a half step bolder
+     until it is typed: found at a glance, not shouted over the words it stands in */
   .focus {
-    color: var(--focus);
-    font-weight: 600;
+    color: color-mix(in srgb, var(--focus) 68%, var(--muted));
+    font-weight: 500;
   }
   /* the caret glides to the next letter in under three frames, well before the next key of a fast typist (one every
      80 ms at 150 wpm): it keeps up with the letters turning, and still moves rather than jumps. Linear, not the page's
