@@ -2,12 +2,13 @@
   // Learn's last letter is open: the whole board lit, how long it took, and
   // Reinforce as the next step with the numbers it starts from. Enter goes on;
   // Esc stays in Learn.
+  import type { Snippet } from "svelte";
   import { layer, Rank } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Board from "../typing/Board.svelte";
 
-  let { done }: { done: () => void } = $props();
+  let { done, rail }: { done: () => void; rail?: Snippet } = $props();
 
   const letters = $derived(app.learn?.letters ?? []);
   const all = $derived(new Set(letters.map((l) => l.char)));
@@ -35,7 +36,10 @@
 <!-- in the places of the typing screen: the title and the way on where the text stands, the keyboard where it stands.
      No box: the numbers Reinforce starts from stand in a row under the title, the keys to go on under them -->
 <section class="enter flex w-full flex-1 flex-col gap-7">
-  <div class="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+  <!-- the card and the mode's rail under it, one group in the middle of the room over the keyboard, as a round's text
+       and its rail stand -->
+  <div class="flex flex-1 flex-col justify-center gap-14 max-md:gap-8">
+  <div class="flex flex-col items-center justify-center gap-5 text-center">
     <div class="flex flex-col items-center gap-1.5">
       <h2 class="text-[30px] leading-tight font-semibold tracking-[-0.01em]">{T.finish.title}</h2>
       <p class="font-mono text-sm text-sub">{T.finish.took(letters.length, days, app.learn?.history.count ?? 0)}</p>
@@ -60,6 +64,8 @@
       <button type="button" class="flex items-center gap-1.5 hover:text-ink" onclick={() => app.go("reinforce")}><kbd class="kbd">enter</kbd>{T.finish.start}</button>
       <button type="button" class="flex items-center gap-1.5 hover:text-ink" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
     </span>
+  </div>
+  {@render rail?.()}
   </div>
 
   <Board open={all} />
