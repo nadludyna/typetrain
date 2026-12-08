@@ -31,7 +31,8 @@ async function typeRound(page: Page, wrongAt = -1) {
     }
     if (
       (await page.getByRole("status").count()) ||
-      (await page.getByRole("region", { name: named("name.result") }).count())
+      (await page.getByRole("region", { name: named("name.result") }).count()) ||
+      (await page.locator("[data-last-round]").count())
     )
       break;
     if ((await counter(page)).startsWith("0 /")) break;
@@ -275,24 +276,24 @@ test("a round's result fits a phone's width, in Russian", async ({ page }) => {
   expect(out, "nothing of the result sticks out of it").toEqual([]);
 });
 
-test("a Learn round is typed and saved, and the next one stands at once with nothing under it to read", async ({
-  page,
-}) => {
+test("a Learn round is typed and saved, its numbers over the next one until that one's first key", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await toLearn(page);
   await expect(page.getByLabel("Keyboard")).toBeVisible();
   await typeRound(page, 3);
-  // the next round stands at once, with the keyboard: how the round went is in the rail's rings, said as it was typed
-  await expect.poll(() => counter(page)).toBe("0 / 30");
+  // the next round stands at once, with the keyboard, the round's speed and accuracy over it in the count's place,
+  // numbers alone; the footer names the way on
+  const line = page.locator("[data-last-round]");
+  await expect(line).toHaveText(/^\d+wpm.*\d+%/);
+  await expect(page.getByRole("contentinfo").locator("kbd").filter({ hasText: /^tab$/ })).toHaveCount(1);
   const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
   expect(stats.history.count).toBe(1);
   await expect(page.getByLabel("Keyboard")).toBeVisible();
-  await expect(page.locator("[data-last-round]")).toHaveCount(0);
-  // Enter opens nothing, and the next round's first letter is its first letter
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("region", { name: "Result" })).toHaveCount(0);
+  // the next round's first letter is its first letter, and the count takes the numbers' place
   await page.keyboard.press((await untyped(page))[0] ?? "a");
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
+  await expect(line).toHaveCount(0);
+  await expect.poll(() => counter(page)).toBe("0 / 30");
 });
 
 test("a round whose save the connection drops is saved when the browser is online again", async ({ page, context }) => {
@@ -369,13 +370,13 @@ test("Reinforce: a round's result stays until Tab, whatever else is pressed; Ent
   const typed = page.locator("[data-text] > span[data-m='1']");
   const line = page.locator("[data-last-round]");
   await typeRound(page);
-  // first a line under the next round, which says how to see the rest and the way on; the footer names neither
+  // first the round's numbers over the next round, alone; the footer names the way on and the way to the rest
   const result = page.getByRole("region", { name: "Result" });
-  await expect(line.locator("kbd")).toHaveText(["enter", "tab"]);
-  await expect(line.getByText("next round")).toBeVisible();
-  await expect(page.getByRole("contentinfo").locator("kbd").filter({ hasText: /^tab$/ })).toHaveCount(0);
+  await expect(line.locator("kbd")).toHaveCount(0);
+  const footer = page.getByRole("contentinfo").locator("[data-keys] kbd");
+  await expect(footer.first()).toHaveText("tab");
+  await expect(footer.nth(1)).toHaveText("enter");
   await expect(result).toHaveCount(0);
-  await expect.poll(() => counter(page)).toBe("0 / 30");
   // a letter or a space pressed on from the round types nothing and leaves the line, which names the way on
   const first = (await untyped(page))[0] ?? "a";
   await page.keyboard.press(first);
@@ -399,6 +400,7 @@ test("Reinforce: a round's result stays until Tab, whatever else is pressed; Ent
   await expect(result).toBeHidden();
   await expect(line).toHaveCount(0);
   await expect.poll(() => counter(page)).toBe("0 / 30");
+  await expect(footer.filter({ hasText: /^tab$/ })).toHaveCount(0);
   await page.keyboard.press((await untyped(page))[0] ?? "a");
   await expect(typed).toHaveCount(1);
 });

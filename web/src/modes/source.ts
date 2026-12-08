@@ -38,6 +38,9 @@ export interface Source {
   /** next is the words after portion k is typed; none when the round has all it needs. */
   next(k: number, r: Round): Promise<Piece[]>;
   finish(r: Round): Promise<After>;
+  /** holds: the round's result stays until Tab, and a letter types nothing under it: a key pressed as the round ends
+   * (a sprint's time up mid-word) would put it away unread. Without it the next round's first key puts it away. */
+  holds?: boolean;
   /** A round against the time whose length is a choice (a sprint): the seconds to choose from, and the choosing. */
   seconds?: { options: number[]; pick(n: number): void };
 }

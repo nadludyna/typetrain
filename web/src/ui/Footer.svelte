@@ -19,8 +19,8 @@
     label: string;
     apart?: boolean; // the first of the keys that lead away from the round: set apart from the round's own
   }
-  // The page's own keys, the ways out of the round (the stats, the settings): the round's own key (tab) is named on
-  // its result, where it is the way on. A card takes every key and names its own; the modes are buttons in the
+  // The page's own keys, the ways out of the round (the stats, the settings); while a round's numbers stand over the
+  // next round, first the round's own keys: tab, the way on, and enter, its whole result. A card takes every key and names its own; the modes are buttons in the
   // header, the keyboard is hidden in the settings.
   const hints: Hint[] = $derived(
     app.statsOpen
@@ -30,7 +30,14 @@
         ? []
         : mode
           ? [
-              { chip: "~", label: T.nav.stats },
+              // a round's numbers over the next round: the way on, and the way to the whole result
+              ...(app.lastRound
+                ? [
+                    { chip: "tab", label: T.result.next },
+                    { chip: "enter", label: T.result.details },
+                  ]
+                : []),
+              { chip: "~", label: T.nav.stats, apart: app.lastRound },
               { chip: "esc", label: T.nav.settings },
             ]
           : [

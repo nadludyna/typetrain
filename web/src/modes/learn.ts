@@ -7,6 +7,7 @@ import { keep } from "../core/stored";
 import { T } from "../core/texts.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
+import { measures } from "./result";
 import type { Source } from "./source";
 
 export async function refreshLearn() {
@@ -75,16 +76,29 @@ export function learnSource(): Source {
       const res = await stream.send<LearnResult>(r, "words-30");
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshLearn().catch(() => toast(T.server));
-      // nothing to read after a round: the rail's rings said how it went, as it was typed; a letter it opened is a card
-      const finish = app.learn?.letters.every((l) => l.open) ?? false;
-      if (res.newLetter) return { show: "letter", letter: res.newLetter, finish };
+      // the round's numbers over the next round's text, until its first key; a letter it opened is a card
+      const s = app.learn;
+      const result = {
+        measures: measures(
+          ["accuracy", "speed"],
+          { accuracy: r.accuracy(), speed: r.wpm(), steadiness: null },
+          s?.history.rounds ?? [],
+          s?.mastery,
+        ),
+        changes: [],
+        tired: s?.tired ?? false,
+        words: r.wordSpeeds(),
+        pairs: [],
+      };
+      const finish = s?.letters.every((l) => l.open) ?? false;
+      if (res.newLetter) return { show: "strip", result, next: { show: "letter", letter: res.newLetter, finish } };
       // a typist who types already hears once that Learn starts from zero, and where their speed is trained
       if (res.skilled && !app.offered) {
         app.offered = true;
         keep("offered", true);
-        return { show: "skilled" };
+        return { show: "strip", result, next: { show: "skilled" } };
       }
-      return null;
+      return { show: "strip", result, next: null };
     },
   };
 }

@@ -48,6 +48,7 @@
   const lines = 3;
   const SAVING_MS = 400; // a round's save that takes longer says "saving": on a fast connection nothing flickers
   const WORDS_MS = 150; // a portion's words fading in at the end of the text
+  const NEW_MS = 180; // a new round's text coming in
 
   let round: Round;
   let chars = $state<string[]>([]);
@@ -139,7 +140,12 @@
     await tick();
     instant = true;
     place();
+    // a new round in place of one on the page (Tab, or the round's end) comes in as new text, so it reads as new and
+    // not as the same words standing still; the screen's own first round comes in with the screen
+    if (id === generation && rounds++ > 0 && box && !reduced())
+      box.animate([{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], { duration: NEW_MS, easing: EASE });
   }
+  let rounds = 0;
 
   // place puts the caret before the letter to type and scrolls the text so
   // its line is the middle of the three (the first, at a round's start): only
@@ -385,8 +391,9 @@
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
       document.activeElement.blur();
     }
-    // under a result a key types nothing: only Tab begins the next round
-    if (shown) return;
+    // under a result that holds a key types nothing, only Tab begins the next round; else the key begins it
+    if (shown && source.holds) return;
+    if (shown) forget();
     press(ch, e.timeStamp || performance.now());
   }
 
@@ -530,6 +537,10 @@
   // leaving the screen ends the focus too
   $effect(() => () => {
     app.focus = false;
+    app.lastRound = false;
+  });
+  $effect(() => {
+    app.lastRound = shown !== null && !opened; // an opened result names its own way on
   });
 
   $effect(() => {
@@ -570,18 +581,36 @@
 <div bind:this={section} class="relative flex flex-col gap-7 max-md:gap-5 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
 {@render top?.()}
 <section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
-  <!-- how far the round is, over the middle of the text: the one thing besides the text that stays while you type.
-       A sprint's length is a choice until its first letter: then the same place counts its seconds down -->
-  <div class="flex h-7 items-center justify-center font-mono text-lg text-sub tabular-nums {full ? 'invisible' : ''}" data-count>
-    {#if length.kind === "time" && !started && source.seconds}
-      <Picker
+  <!-- the round's numbers, over the middle of the text: until the next round's first key the last round's speed and
+       accuracy, each with its change against the round before, and what the round changed; then how far the round is,
+       the one thing besides the text that stays while you type. A sprint's length is a choice until its first letter:
+       then the same place counts its seconds down -->
+  <div class="flex h-7 items-center justify-center font-mono text-lg text-sub tabular-nums {full ? 'invisible' : ''}">
+    {#if shown && !started}
+      <span class="tick flex items-baseline gap-6 whitespace-nowrap" data-last-round>
+        {#each ["speed", "accuracy"] as kind (kind)}
+          {@const m = shown.measures.find((x) => x.kind === kind)}
+          {#if m}
+            {@const moved = deltaMark(m)}
+            <span
+              ><b class="text-xl font-semibold text-ink">{Math.round(m.value)}</b><span class="text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
+              >{#if moved}<span class="ml-1.5 text-xs {moved.color}">{moved.text}</span>{/if}</span
+            >
+          {/if}
+        {/each}
+        <!-- what the round changed (a level, the goal, a mistake limit that ended it), said here too -->
+        {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center font-ui text-sm"><Chip chip={changeChip(c)} /></span>{/each}
+      </span>
+    {:else}<span class="flex items-center" data-count
+        >{#if length.kind === "time" && !started && source.seconds}<Picker
         quiet
         label={T.kind.seconds}
         value={length.n}
         pick={source.seconds.pick}
         options={source.seconds.options.map((n) => ({ value: n, label: `${n} ${T.live.seconds}` }))}
       />
-    {:else if length.kind === "time"}{started ? left : length.n} {T.live.seconds}{:else}{typed} / {length.n}{/if}
+{:else if length.kind === "time"}{started ? left : length.n} {T.live.seconds}{:else}{typed} / {length.n}{/if}</span
+      >{/if}
   </div>
   <div
     bind:this={box}
@@ -611,28 +640,11 @@
     ></span>
   </div>
 
-  <!-- under the text, of one height in every mode, one thing at a time: a pause or the save; else the round just
-       typed, until the next one is begun; else, until the round's first key, what the mode sets for it. While you
-       type it is empty. On a phone the row wraps -->
+  <!-- under the text, of one height in every mode: until the round's first key what the mode sets for it; a pause or
+       the save in its place. While you type it is empty. On a phone the row wraps -->
   <div class="grid min-h-[30px] items-center justify-items-center font-mono text-sm font-medium text-sub {full ? 'invisible' : ''}" aria-live="off">
     <span class="flex items-center justify-center transition-opacity duration-150 [grid-area:1/1] {saving || pause || started ? 'pointer-events-none opacity-0' : ''}" data-under>
-      {#if shown}
-        <!-- the mode's own measures with their change against the round before; then the way to the whole result,
-             and the way on -->
-        <span class="tick flex items-baseline gap-5 whitespace-nowrap tabular-nums max-md:flex-wrap max-md:justify-center max-md:gap-y-2" data-last-round>
-          {#each shown.measures.slice(0, 2) as m (m.kind)}
-            {@const moved = deltaMark(m)}
-            <span
-              ><b class="text-xl font-semibold text-ink">{Math.round(m.value)}{m.kind === "speed" ? "" : "%"}</b>
-              {m.kind === "speed" ? T.live.wpm : MEASURE[m.kind].label()}{#if moved}<span class="ml-1.5 text-sm {moved.color}">{moved.text}</span>{/if}</span
-            >
-          {/each}
-          <!-- what the round changed (a level, the goal, a mistake limit that ended it), said here too -->
-          {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center"><Chip chip={changeChip(c)} /></span>{/each}
-          <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">enter</kbd>{T.result.details}</span>
-          <span class="flex items-center gap-2 self-center font-ui text-sm text-dim"><kbd class="kbd" aria-hidden="true">tab</kbd>{T.result.next}</span>
-        </span>
-      {:else}{@render under?.()}{/if}
+      {@render under?.()}
     </span>
     <span class="pointer-events-none min-w-0 font-ui text-sub [grid-area:1/1]" aria-live="polite">
       {#if saving}<span class="tick block truncate">{T.save.saving}</span
