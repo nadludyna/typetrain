@@ -154,6 +154,7 @@ function build(lang: Lang) {
       steadiness: s("result.steadiness"),
       against: s("result.against"),
       pairs: s("result.pairs"),
+      letters: s("result.letters"),
       best: (n: number) => s("result.best", { n }),
       byWord: s("result.byWord"),
       mistake: s("result.mistake"),

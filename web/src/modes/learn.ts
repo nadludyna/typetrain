@@ -86,6 +86,7 @@ export function learnSource(): Source {
     next: (k, r) => stream.next(k, r, ROUND_WORDS),
     async finish(r) {
       const res = await stream.send<LearnResult>(r, "words-30");
+      const before = app.learn?.letters ?? [];
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshLearn().catch(() => toast(T.server));
       // the saved levels hold the round's presses now: counted on again, a card that holds the next round back would
@@ -104,6 +105,13 @@ export function learnSource(): Source {
         tired: s?.tired ?? false,
         words: r.wordSpeeds(),
         pairs: [],
+        // what the round did to each letter it typed: the whole result shows it
+        letters: (s?.letters ?? []).flatMap((l) => {
+          const was = before.find((b) => b.char === l.char);
+          return was && l.count > was.count
+            ? [{ char: l.char, was: Math.floor(was.level), now: Math.floor(l.level) }]
+            : [];
+        }),
       };
       const finish = s?.letters.every((l) => l.open) ?? false;
       if (res.newLetter) return { show: "strip", result, next: { show: "letter", letter: res.newLetter, finish } };

@@ -91,6 +91,7 @@ export const en = {
   "result.steadiness": "steadiness",
   "result.against": "vs. last round",
   "result.pairs": "weak pairs, ms",
+  "result.letters": "letters, accuracy",
   "result.best": "Best of the last {n}",
   "result.byWord": "Speed, word by word",
   "result.mistake": "mistake",

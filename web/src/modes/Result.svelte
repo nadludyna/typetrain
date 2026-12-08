@@ -6,6 +6,7 @@
   // word, with a scale, the mistakes and the slowest words marked and named; a
   // point pointed at shows its word. Then the round's other numbers in one row,
   // and at its end the way on: tab, the only key that takes the result away.
+  import { fingerColor } from "../core/keys";
   import type { WordSpeed } from "../core/round";
   import { T } from "../core/texts.svelte";
   import { tip as about } from "../ui/tip";
@@ -70,6 +71,21 @@
       {#if record}<Chip chip={record} />{/if}
       {#each result.changes as c (c.kind)}<Chip chip={changeChip(c)} />{/each}
       {#if result.tired}<span class="max-w-[300px] text-right text-sm font-medium text-sub max-md:text-left">{T.tired}</span>{/if}
+      <!-- Learn: what the round did to each letter it typed, its accuracy now and the change -->
+      {#if result.letters?.length}
+        <span class="flex flex-col items-end gap-1 max-md:items-start" data-letters>
+          <span class="flex flex-wrap items-baseline justify-end gap-x-4 gap-y-1 max-md:justify-start">
+            {#each result.letters as l (l.char)}
+              {@const d = l.now - l.was}
+              <span class="flex items-baseline gap-1.5 font-mono"
+                ><b class="finger-text text-xl font-semibold" style:--finger={fingerColor(l.char)}>{l.char}</b><span class="text-sm text-ink tabular-nums">{l.now}%</span
+                >{#if d}<span class="text-sm font-semibold {d > 0 ? 'text-good-text' : 'text-bad'}">{d > 0 ? "▲" : "▼"}{Math.abs(d)}</span>{/if}</span
+              >
+            {/each}
+          </span>
+          <span class="font-mono text-[13px] font-medium text-sub lowercase">{T.result.letters}</span>
+        </span>
+      {/if}
     </div>
   </div>
 

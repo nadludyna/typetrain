@@ -93,6 +93,7 @@ export const pl: Table = {
   "result.steadiness": "stabilność",
   "result.against": "względem ostatniej rundy",
   "result.pairs": "słabe pary, ms",
+  "result.letters": "litery, celność",
   "result.best": "Najlepsza z ostatnich {n}",
   "result.byWord": "Prędkość, słowo po słowie",
   "result.mistake": "błąd",
