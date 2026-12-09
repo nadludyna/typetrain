@@ -3,8 +3,7 @@
 // rounded out to tens. It takes in a speed goal over the round, the way
 // still to go, and one just under it; a goal far under the round is left
 // off the scale, as it would press the round's own ups and downs into a
-// strip; its value is kept, for a mark at the field's floor that says it is
-// there, far behind.
+// strip.
 
 import type { WordSpeed } from "../core/round";
 
@@ -35,7 +34,6 @@ interface Chart {
   area: string; // the same, closed along the bottom
   ticks: { value: number; y: number }[]; // the scale: top, middle, bottom
   goal: number | null; // the goal's height on the line's scale; null with no goal, or one far under the round
-  under: number | null; // a goal left off the scale for being far under the round: its value, for a mark at the floor
 }
 
 /** roundChart draws the words that were timed on a width × height field; null when there are too few for a line. */
@@ -82,6 +80,5 @@ export function roundChart(words: WordSpeed[], width: number, height: number, go
     area: `${line} L${width - SIDE} ${height} L${SIDE} ${height} Z`,
     ticks: [top, Math.round((top + bottom) / 2), bottom].map((value) => ({ value, y: y(value) })),
     goal: near === undefined ? null : y(near),
-    under: goal !== undefined && near === undefined ? goal : null,
   };
 }

@@ -87,7 +87,7 @@ function build(lang: Lang) {
       tip: { none: s("difficulty.tip.none"), limit: (n: number) => s("difficulty.tip.limit", { n }) },
     },
     words: (n: number) => (n >= 1000 ? `${n / 1000}k` : `${n}`),
-    level: { label: s("level.label"), note: s("level.note") },
+    level: { label: s("level.label") },
     goal: {
       label: s("goal.label"),
       speed: s("goal.speed"),
@@ -152,7 +152,6 @@ function build(lang: Lang) {
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
       steadiness: s("result.steadiness"),
-      against: s("result.against"),
       pairs: s("result.pairs"),
       letters: s("result.letters"),
       best: (n: number) => s("result.best", { n }),
@@ -191,7 +190,6 @@ function build(lang: Lang) {
       byKeySpeed: s("stats.byKeySpeed"),
       today: s("stats.today"),
       owned: s("stats.owned"),
-      lettersOpen: s("stats.lettersOpen"),
       back: s("stats.back"),
     },
     settings: {

@@ -590,8 +590,8 @@ test("Reinforce's rail has a dot a round on the way to the next level, which say
   const to = middle(await next.boundingBox());
   for (const box of await dots.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON())))
     expect(middle(box) > from && middle(box) < to).toBe(true);
-  // under the rail, what its numbers count: the most common words, so many of them
-  await expect(page.locator("[data-mode-line] [data-rail-note]")).toHaveText("most common words");
+  // its numbers need no caption: the one who types here knows what 200 words are
+  await expect(page.locator("[data-mode-line] [data-rail-note]")).toHaveCount(0);
 });
 
 test("Learn: a click on an open letter makes the rounds lean on it, and a click on it again gives the choice back", async ({
@@ -1399,6 +1399,9 @@ test("the stats' foot: export, and restarting Learn, which Learn's stats count",
   await toLearn(page);
   await typeRound(page);
   await page.keyboard.press("Backquote");
+  // the letters open are on the rail at the top already: the numbers don't count them again
+  await expect(page.locator("[data-numbers]")).toBeVisible();
+  await expect(page.locator("[data-numbers]").getByText("letters open")).toHaveCount(0);
   const data = page.getByRole("group", { name: "Progress" });
   const [download] = await Promise.all([
     page.waitForEvent("download"),

@@ -24,8 +24,7 @@ test("a goal far under the round stays off its scale, so the round's ups and dow
   const words = [word("a", 200), word("b", 137), word("c", 214)];
   const c = roundChart(words, 200, 100, 30);
   expect(c?.goal).toBeNull();
-  expect(c?.under).toBe(30);
-  expect(roundChart(words, 200, 100)?.under).toBeNull();
+  expect(c).not.toHaveProperty("under"); // off the scale is off the page: no mark at the floor stands for it
   expect(c?.ticks.map((t) => t.value)).toEqual(roundChart(words, 200, 100)?.ticks.map((t) => t.value));
   expect(roundChart(words, 200, 100, 100)?.goal).not.toBeNull();
 });

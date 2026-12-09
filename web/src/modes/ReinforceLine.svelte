@@ -27,40 +27,17 @@
   );
 </script>
 
-<!-- the stats keep a line under the rail: there the caption stands in it, or, at the top level, that there is
-     nowhere higher -->
-{#snippet top()}<span class="block text-center {nextWords ? 'text-faint' : ''}"
-    >{nextWords ? T.level.note : T.stats.topLevel}</span
-  >{/snippet}
+<!-- in the stats only: the top level reached, and how much of the level is yours -->
+{#snippet top()}{#if !nextWords}{T.stats.topLevel}{/if}{/snippet}
 
 {#if s}
-  <!-- under the line's middle, as an axis is named, what its numbers count: out of the flow, in the room under the
-       rail, so the text stands where Learn's does; it goes with the rail while a round is typed -->
-  <div class="relative">
-    <Rail
-      {stations}
-      here={app.level - 1}
-      run={standing ? standing.passes / standing.passesUp : 0}
-      label={T.level.label}
-      rounds={nextWords ? up : 0}
-      typing={quiet ? "away" : ""}
-      note={stats ? top : undefined}
-    />
-    {#if !stats}<span
-        class="caption pointer-events-none absolute inset-x-0 top-full mt-3 text-center font-mono text-sm font-medium text-faint"
-        class:away={quiet}
-        data-rail-note>{T.level.note}</span
-      >{/if}
-  </div>
+  <Rail
+    {stations}
+    here={app.level - 1}
+    run={standing ? standing.passes / standing.passesUp : 0}
+    label={T.level.label}
+    rounds={nextWords ? up : 0}
+    typing={quiet ? "away" : ""}
+    note={stats ? top : undefined}
+  />
 {/if}
-
-<style>
-  /* steps back with the rail while you type: the same pace, transform and opacity only */
-  .caption {
-    transition: opacity 120ms var(--ease);
-  }
-  .caption.away {
-    opacity: 0;
-    transition-duration: 150ms;
-  }
-</style>

@@ -116,16 +116,18 @@
       { label: main.label, value: main.now, unit: main.unit, note: main.note, tone: main.tone },
       { label: other.label, value: other.now, unit: other.unit, note: other.note, tone: other.tone },
       { label: T.footer.rounds(all), value: all, unit: "", note: `${roundsToday()} ${T.stats.today}`, tone: "" },
-      // where the mode stands: Learn's letters open, Reinforce's words owned of its level's
-      mode === "learn"
-        ? { label: T.stats.lettersOpen, value: learn?.unlocked ?? 0, unit: `/ ${learn?.letters.length ?? 0}`, note: "", tone: "" }
-        : {
-            label: T.stats.owned,
-            value: app.reinforce?.owned[app.level - 1] ?? 0,
-            unit: `/ ${app.reinforce?.wordLevels[app.level - 1] ?? 0}`,
-            note: "",
-            tone: "",
-          },
+      // Reinforce's words owned of its level's: said nowhere else. Learn's letters open are its rail already
+      ...(mode === "reinforce"
+        ? [
+            {
+              label: T.stats.owned,
+              value: app.reinforce?.owned[app.level - 1] ?? 0,
+              unit: `/ ${app.reinforce?.wordLevels[app.level - 1] ?? 0}`,
+              note: "",
+              tone: "",
+            },
+          ]
+        : []),
     ];
   });
 
@@ -185,8 +187,8 @@
       {@render times()}
     </div>
 
-    <!-- 2. Four numbers across the whole row: the mode's own measure in the accent, the other one, the rounds typed and
-         where the mode stands (letters open, words owned) -->
+    <!-- 2. The numbers across the whole row: the mode's own measure in the accent, the other one, the rounds typed and,
+         in Reinforce, the words of its level owned -->
     <div class="flex items-end justify-between gap-10 max-md:flex-wrap max-md:justify-start max-md:gap-x-10 max-md:gap-y-6" data-numbers>
       {#each numbers as n, i (n.label)}
         <div class="flex flex-col gap-1.5">

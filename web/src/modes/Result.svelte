@@ -28,8 +28,6 @@
   const costly = $derived(
     (main?.kind === "accuracy" && main.mark !== undefined && main.value < main.mark) || result.changes.some((c) => c.kind === "struck"),
   );
-  // every ▲▼ on the page is against the last round: said once, in sight, as a chart's legend is
-  const moved = $derived(result.measures.some((m) => deltaMark(m)) || result.pairs.some((p) => pairMark(p)) || result.letters?.some((l) => l.now !== l.was));
 
   // what the round reached, said as words: Learn's letter at its mark, Reinforce's speed at its goal
   const reached = $derived.by(() => {
@@ -72,13 +70,12 @@
       {@render number(T.result.mistakes, String(missed), "", costly ? "text-bad" : "text-ink")}
     </div>
     <!-- what the round reached and changed, as words in their colours, in one line under the numbers -->
-    {#if reached || record || result.changes.length || result.tired || moved}
+    {#if reached || record || result.changes.length || result.tired}
       <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
         {#if reached}<span class="inline-flex gap-1.5 font-mono text-sm font-semibold text-good-text"><span aria-hidden="true">✓</span>{reached}</span>{/if}
         {#if record}<Chip chip={record} />{/if}
         {#each result.changes as c (c.kind)}<Chip chip={changeChip(c)} />{/each}
         {#if result.tired}<span class="text-sm font-medium text-sub">{T.tired}</span>{/if}
-        {#if moved}<span class="font-mono text-sm font-medium whitespace-nowrap text-sub" data-against>▲▼ {T.result.against}</span>{/if}
       </div>
     {/if}
   </div>
@@ -109,10 +106,6 @@
               <path d={chart.line} fill="none" stroke="var(--accent-text)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
             </g>
           </svg>
-          <!-- a goal far under the round stays off its scale: a mark at the floor says it is there, far behind -->
-          {#if chart.under !== null}<span class="pointer-events-none absolute right-0 bottom-1.5 font-mono text-xs leading-none text-faint lowercase" data-goal-under
-              >{T.goal.label} {T.goal.wpm(chart.under)} ↓</span
-            >{/if}
           <!-- a narrow window has nothing to point with: its marks are small enough to stay inside the field at its ends -->
           {#each chart.points as p (p.x)}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
