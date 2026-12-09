@@ -10,8 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-101510?style=flat-square" alt="License: MIT"></a>
 </p>
 
-In development: things change, and so does what it does.
-
+In active development.
 ---
 
 ### // How it was made
