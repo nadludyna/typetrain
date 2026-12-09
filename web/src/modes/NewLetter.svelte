@@ -3,13 +3,14 @@
   // its finger named in a word; the keyboard shows the rest, its key lit and, for a reach, the key the finger rests
   // on ringed. The sentences of it go to a screen reader. A thin line runs out in a few seconds before the next
   // round; any key starts at once, Esc holds it (the line stops, empty).
+  import type { Snippet } from "svelte";
   import { layer, Rank } from "../core/route.svelte";
   import { fingerColor, homeKey } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Board from "../typing/Board.svelte";
 
-  let { letter, done }: { letter: string; done: () => void } = $props();
+  let { letter, done, rail }: { letter: string; done: () => void; rail?: Snippet } = $props();
 
   const SHOWN_MS = 4000;
   // a key this soon after the card came was meant for the round before (the space after its last word), not
@@ -50,7 +51,10 @@
 
 <!-- in the places of the typing screen: the letter where the text stands, the keyboard where it stands -->
 <div class="enter flex w-full flex-1 flex-col gap-7" role="status" aria-label="{T.letter.newTitle}: {letter}. {finger}. {where}">
-  <div class="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+  <!-- the card and the mode's rail under it, one group in the middle of the room over the keyboard, as a round's text
+       and its rail stand -->
+  <div class="flex flex-1 flex-col justify-center gap-14 max-md:gap-8">
+  <div class="flex flex-col items-center justify-center gap-3 text-center">
     <!-- the letter on its station: the dot it has on the rail, grown -->
     <span class="pop flex flex-col items-center gap-2">
       <b class="finger-text font-mono text-[64px] leading-none font-semibold" style:--finger={color}>{letter}</b>
@@ -65,6 +69,8 @@
       <span class="flex items-center gap-1.5"><kbd class="kbd">{T.letter.anyKey}</kbd>{T.letter.start}</span>
       {#if !held}<span class="flex items-center gap-1.5"><kbd class="kbd">esc</kbd>{T.letter.hold}</span>{/if}
     </span>
+  </div>
+  {@render rail?.()}
   </div>
 
   <Board next={letter} {open} from={row === 1 ? "" : home} />

@@ -56,15 +56,12 @@
 {#if mode === "learn" && app.asking}
   <Checkin />
 {:else}
-  <!-- the mode's rail and its note: the upper part of the text's block, of one height in every mode, so the text
-       under it stands at one height. Typing draws it over the text; over a card, which takes the text's place, it is
-       drawn here -->
+  <!-- the mode's rail: under the text, over the keyboard; a card, which takes the text's place, draws it under itself -->
   {#snippet line()}
     <div class="flex-none" data-mode-line>
       {#if mode === "reinforce"}<ReinforceLine quiet={app.calm} />{:else}<LearnLine quiet={app.calm} />{/if}
     </div>
   {/snippet}
-  {#if card}{@render line()}{/if}
   <!-- under the text until a round's first key: Reinforce's switches for the round; Learn's way on, once every letter is open -->
   {#snippet under()}
     {#if mode === "reinforce"}<RoundSwitches
@@ -74,15 +71,16 @@
   {#if card?.show === "letter"}
     <NewLetter
       letter={card.letter}
+      rail={line}
       done={() => {
         if (card?.show === "letter" && card.finish) card = { show: "finish" };
         else release();
       }}
     />
   {:else if card?.show === "skilled"}
-    <Skilled done={release} />
+    <Skilled done={release} rail={line} />
   {:else if card}
-    <Finish done={release} />
+    <Finish done={release} rail={line} />
   {/if}
 
   <div class={card ? "hidden" : "contents"}>

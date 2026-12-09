@@ -60,6 +60,8 @@ class State {
   }
   /** lastRound: a round's numbers stand over the next round's text (not opened), so the footer names the keys that go on from them */
   lastRound = $state(false);
+  /** resultOpen: a round's whole result is open in its place, so the footer names the keys that leave it */
+  resultOpen = $state(false);
   /** speedGoalHit: the result on the page is of a round at Reinforce's speed goal or faster (its line marks the goal) */
   speedGoalHit = $state(false);
   /** firstText: a mode's first round has come (or failed to): until then its screen stays out of sight, so it comes

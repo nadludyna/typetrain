@@ -152,7 +152,6 @@ function build(lang: Lang) {
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
       steadiness: s("result.steadiness"),
-      against: s("result.against"),
       pairs: s("result.pairs"),
       letters: s("result.letters"),
       best: (n: number) => s("result.best", { n }),
@@ -160,7 +159,6 @@ function build(lang: Lang) {
       mistake: s("result.mistake"),
       slowest: s("result.slowest"),
       mistakes: s("result.mistakes"),
-      time: s("result.time"),
       markReached: s("result.markReached"),
       goalReached: s("result.goalReached"),
       goalUp: (from: number, to: number) => s("result.goalUp", { from, to }),
@@ -192,7 +190,6 @@ function build(lang: Lang) {
       byKeySpeed: s("stats.byKeySpeed"),
       today: s("stats.today"),
       owned: s("stats.owned"),
-      lettersOpen: s("stats.lettersOpen"),
       back: s("stats.back"),
     },
     settings: {

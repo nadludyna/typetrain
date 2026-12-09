@@ -410,7 +410,7 @@ test("Reinforce: a round's result stays until Tab, whatever else is pressed; Ent
   await expect(result.getByText("goal reached")).toBeVisible(); // said in words beside the number
   await expect(result.locator("svg path")).toHaveCount(2); // the round as a line, and the field under it
   await expect(page.locator("kbd:visible").filter({ hasText: /^tab$/ })).toHaveCount(1); // the screen names the way on, once
-  await expect(result.locator("kbd")).toHaveText("tab");
+  await expect(result.locator("kbd")).toHaveCount(0); // in the footer, as every screen's keys are
   await expect(text).toBeHidden();
   expect(await text.boundingBox()).toEqual(place);
   // on a Russian layout too, a letter leaves it standing
@@ -533,7 +533,8 @@ test("while you type only the text and its count stay: Reinforce's rail and swit
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  // the count stands over the middle of the text; the round's switches under it. Read once the screen has come in
+  // one row over the text: the count on the text's left edge, the round's switches at its right. Read once the screen
+  // has come in
   await page.waitForFunction(
     () =>
       !document
@@ -544,10 +545,15 @@ test("while you type only the text and its count stay: Reinforce's rail and swit
   );
   const count = await page.locator("[data-count]").boundingBox();
   const text = await page.locator("[data-text]").locator("..").boundingBox(); // the window the text shows in
-  expect(count && text && Math.abs(count.x + count.width / 2 - (text.x + text.width / 2))).toBeLessThan(2);
+  expect(count && text && Math.abs(count.x - text.x)).toBeLessThan(2);
   expect(count && text && count.y + count.height <= text.y).toBe(true);
   const goal = page.getByRole("spinbutton", { name: "Speed goal" });
-  expect((await goal.boundingBox())?.y ?? 0).toBeGreaterThan((text?.y ?? 0) + (text?.height ?? 0));
+  const switches = await page.locator("[data-under]").boundingBox();
+  expect(switches && text && Math.abs(switches.x + switches.width - (text.x + text.width))).toBeLessThan(2);
+  expect(switches && text && switches.y + switches.height <= text.y).toBe(true);
+  expect(switches && count && Math.abs(switches.y + switches.height / 2 - (count.y + count.height / 2))).toBeLessThan(
+    3,
+  );
   await page.mouse.move(1, 1);
   for (const c of (await untyped(page)).slice(0, 4)) await page.keyboard.press(c === " " ? "Space" : c);
   await expect.poll(() => opacity("[data-mode-line] .rail")).toBe(0);
@@ -584,7 +590,7 @@ test("Reinforce's rail has a dot a round on the way to the next level, which say
   const to = middle(await next.boundingBox());
   for (const box of await dots.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON())))
     expect(middle(box) > from && middle(box) < to).toBe(true);
-  // no line of words under the rail: the next level says it
+  // its numbers need no caption: the one who types here knows what 200 words are
   await expect(page.locator("[data-mode-line] [data-rail-note]")).toHaveCount(0);
 });
 
@@ -731,20 +737,21 @@ test("Basics ends with the letters Learn starts with, however many are open by n
   expect(frame && again && again.x + again.width <= frame.x + frame.width + 1).toBe(true);
 });
 
-test("the accent dot stands before the mode just opened, by click and by key", async ({ page }) => {
+test("the accent dot slides to the mode just opened, by click and by key", async ({ page }) => {
   await page.goto("/");
   const nav = page.locator("header nav");
-  // the modes whose word has the dot before it
+  // the modes whose word has the dot just before it (the one dot slides there): between the dot and the word less
+  // than a letter's room, read once the slide is over
   const dotted = () =>
-    nav.evaluate((el) =>
-      [...el.querySelectorAll("button")]
+    nav.evaluate((el) => {
+      const dot = el.querySelector(":scope > span")?.getBoundingClientRect();
+      return [...el.querySelectorAll("button")]
         .filter((b) => {
-          const word = b.querySelector("span");
-          const dot = word && getComputedStyle(word, "::before");
-          return dot && dot.content !== "none" && dot.content !== "normal";
+          const word = b.querySelector("span")?.getBoundingClientRect();
+          return dot && word && word.left > dot.right && word.left - dot.right < word.height;
         })
-        .map((b) => b.getAttribute("aria-label")),
-    );
+        .map((b) => b.getAttribute("aria-label"));
+    });
   await expect.poll(dotted).toEqual(["Basics"]);
   for (const name of ["Learn", "Reinforce", "Basics"]) {
     await nav.getByRole("button", { name }).click();
@@ -1392,6 +1399,9 @@ test("the stats' foot: export, and restarting Learn, which Learn's stats count",
   await toLearn(page);
   await typeRound(page);
   await page.keyboard.press("Backquote");
+  // the letters open are on the rail at the top already: the numbers don't count them again
+  await expect(page.locator("[data-numbers]")).toBeVisible();
+  await expect(page.locator("[data-numbers]").getByText("letters open")).toHaveCount(0);
   const data = page.getByRole("group", { name: "Progress" });
   const [download] = await Promise.all([
     page.waitForEvent("download"),

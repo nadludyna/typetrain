@@ -127,20 +127,11 @@
   }
 </script>
 
-<!-- the same places as a mode's screen: the lesson's rail where a mode's rail stands, the step and its line where a mode's
-     text stands, the keyboard below -->
-<!-- in from the edges by half the last station's word, which stands centred over the rail's end -->
-<div class="flex-none px-8">
-  <!-- a dot on the rail for each line of the step but the last, which is the next station: the five lines to see -->
-  <Rail {stations} here={stage} {run} rounds={finished ? 0 : REPS} label={T.footer.steps}>
-    {#snippet note()}{#if !finished}{T.welcome.lines(reps, REPS)}{/if}{/snippet}
-    {#snippet aside()}{#if !finished}<button type="button" class="hover:text-ink" onclick={start}>{T.welcome.skip}</button>{/if}{/snippet}
-  </Rail>
-</div>
-
-<!-- the step in the middle of the room between the rail and the keyboard, big: what it is and the line it asks for -->
+<!-- the step and the rail under it, one group in the middle of the room over the keyboard -->
+<div class="flex w-full flex-1 flex-col justify-center gap-14 max-md:gap-8">
+<!-- the step, big: what it is and the line it asks for -->
 <!-- a container: the line's size is counted from this width -->
-<section class="flex w-full flex-1 flex-col items-center justify-center gap-3 text-center [container-type:inline-size]" aria-label={T.name.line}>
+<section class="flex w-full flex-col items-center justify-center gap-3 text-center [container-type:inline-size]" aria-label={T.name.line}>
   {#key stage}<div class="enter flex flex-col items-center gap-1.5">
     <h1 class="text-[30px] leading-tight font-semibold tracking-[-0.01em] text-balance max-md:text-[22px]">{finished ? T.welcome.doneTitle : T.welcome.title[stage]}</h1>
     <!-- the end says its words; a step shows itself on the keyboard, its sentence for a screen reader -->
@@ -195,6 +186,18 @@
     {/if}
   </div>
 </section>
+
+<!-- the same places as a mode's screen: the step and its line where a mode's text stands, the lesson's rail under it
+     where a mode's rail stands, the keyboard below -->
+<!-- in from the edges by half the last station's word, which stands centred over the rail's end -->
+<div class="flex-none px-8">
+  <!-- a dot on the rail for each line of the step but the last, which is the next station: the five lines to see -->
+  <Rail {stations} here={stage} {run} rounds={finished ? 0 : REPS} label={T.footer.steps}>
+    {#snippet note()}{#if !finished}{#key reps}<span class="tick inline-block">{T.welcome.lines(reps, REPS)}</span>{/key}{/if}{/snippet}
+    {#snippet aside()}{#if !finished}<button type="button" class="hover:text-ink" onclick={start}>{T.welcome.skip}</button>{/if}{/snippet}
+  </Rail>
+</div>
+</div>
 
 <!-- the keyboard, the same through the whole lesson -->
 <Board {next} open={finished ? new Set(firstLetters) : keysOf} pulse={stage === 0 && reps === 0 && at === 0 && !finished} />

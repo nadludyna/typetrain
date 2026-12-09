@@ -132,8 +132,8 @@
   </div>
   {#if note || aside}
     <div class="flex min-h-5 items-baseline justify-between gap-5 font-mono text-sm font-medium text-sub" data-rail-note>
-      <span class="min-w-0">{@render note?.()}</span>
-      <span class="flex shrink-0 items-center gap-2">{@render aside?.()}</span>
+      <span class="min-w-0 flex-1">{@render note?.()}</span>
+      {#if aside}<span class="flex shrink-0 items-center gap-2">{@render aside()}</span>{/if}
     </div>
   {/if}
 </div>
@@ -203,6 +203,18 @@
     box-shadow:
       0 0 0 4px var(--paper),
       0 0 0 5px var(--color-accent);
+  }
+  /* the station you reach, or that comes into work, grows into its place: as the screen comes and each time you get
+     to a new one */
+  .here i,
+  .st.ringed i {
+    animation: land 280ms var(--ease) backwards;
+  }
+  @keyframes land {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
   }
   .next {
     color: var(--sub);
