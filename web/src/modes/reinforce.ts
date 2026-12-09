@@ -77,7 +77,12 @@ export function reinforceSource(): Source {
       return {
         show: "strip",
         result: {
-          measures: measures(["speed", "accuracy", "steadiness"], values, s?.history.rounds ?? [], measuring ? undefined : goal),
+          measures: measures(
+            ["speed", "accuracy", "steadiness"],
+            values,
+            s?.history.rounds ?? [],
+            measuring ? undefined : goal,
+          ),
           changes,
           tired: s?.tired ?? false,
           words: r.wordSpeeds(),
