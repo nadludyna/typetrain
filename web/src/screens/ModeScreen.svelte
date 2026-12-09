@@ -3,13 +3,13 @@
   // letter, the finish). Its source is built again whenever a choice it reads
   // (kind, level) changes, which starts a new round.
   import { app, type Mode } from "../core/state.svelte";
-  import Checkin from "../modes/Checkin.svelte";
   import Finish from "../modes/Finish.svelte";
   import LearnLine from "../modes/LearnLine.svelte";
   import { learnFocus } from "../modes/learn";
   import { learnSource } from "../modes/learn";
   import NewLetter from "../modes/NewLetter.svelte";
   import Skilled from "../modes/Skilled.svelte";
+  import ToLearn from "../modes/ToLearn.svelte";
   import ReinforceLine from "../modes/ReinforceLine.svelte";
   import RoundSwitches from "../modes/RoundSwitches.svelte";
   import { T } from "../core/texts.svelte";
@@ -53,37 +53,35 @@
   );
 </script>
 
-{#if mode === "learn" && app.asking}
-  <Checkin />
-{:else}
-  <!-- the mode's rail: under the text, over the keyboard; a card, which takes the text's place, draws it under itself -->
-  {#snippet line()}
-    <div class="flex-none" data-mode-line>
-      {#if mode === "reinforce"}<ReinforceLine quiet={app.calm} />{:else}<LearnLine quiet={app.calm} />{/if}
-    </div>
-  {/snippet}
-  <!-- under the text until a round's first key: Reinforce's switches for the round; Learn's way on, once every letter is open -->
-  {#snippet under()}
-    {#if mode === "reinforce"}<RoundSwitches
-      />{:else if app.learn && app.learn.unlocked >= app.learn.letters.length}<span class="font-ui">{T.stats.allOpen}. {T.stats.toReinforce}</span>{/if}
-  {/snippet}
-
-  {#if card?.show === "letter"}
-    <NewLetter
-      letter={card.letter}
-      rail={line}
-      done={() => {
-        if (card?.show === "letter" && card.finish) card = { show: "finish" };
-        else release();
-      }}
-    />
-  {:else if card?.show === "skilled"}
-    <Skilled done={release} rail={line} />
-  {:else if card}
-    <Finish done={release} rail={line} />
-  {/if}
-
-  <div class={card ? "hidden" : "contents"}>
-    <Typing {source} {open} {waiting} {focus} {after} top={line} {under} />
+<!-- the mode's rail: under the text, over the keyboard; a card, which takes the text's place, draws it under itself -->
+{#snippet line()}
+  <div class="flex-none" data-mode-line>
+    {#if mode === "reinforce"}<ReinforceLine quiet={app.calm} />{:else}<LearnLine quiet={app.calm} />{/if}
   </div>
+{/snippet}
+<!-- under the text until a round's first key: Reinforce's switches for the round; Learn's way on, once every letter is open -->
+{#snippet under()}
+  {#if mode === "reinforce"}<RoundSwitches
+    />{:else if app.learn && app.learn.unlocked >= app.learn.letters.length}<span class="font-ui">{T.stats.allOpen}. {T.stats.toReinforce}</span>{/if}
+{/snippet}
+
+{#if card?.show === "letter"}
+  <NewLetter
+    letter={card.letter}
+    rail={line}
+    done={() => {
+      if (card?.show === "letter" && card.finish) card = { show: "finish" };
+      else release();
+    }}
+  />
+{:else if card?.show === "skilled"}
+  <Skilled done={release} rail={line} />
+{:else if card?.show === "toLearn"}
+  <ToLearn done={release} rail={line} />
+{:else if card}
+  <Finish done={release} rail={line} />
 {/if}
+
+<div class={card ? "hidden" : "contents"}>
+  <Typing {source} {open} {waiting} {focus} {after} top={line} {under} />
+</div>

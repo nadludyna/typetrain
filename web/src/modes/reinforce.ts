@@ -61,22 +61,35 @@ export function reinforceSource(): Source {
       await refreshReinforce().catch(() => toast(T.server));
       const s = app.reinforce;
       const changes: Change[] = [];
+      // the first rounds measure where the typist is, and then set the goal there: until they are through, the old
+      // goal is no bar to reach
+      const of = s?.calibrate ?? 0;
+      const n = s?.history.count ?? 0;
+      const measuring = of > 0 && n <= of;
       if (struck) changes.push({ kind: "struck" });
       else if (difficulty) changes.push({ kind: "passed", difficulty });
       if (res.newGoal) changes.push({ kind: "goal", from: goal, to: res.newGoal });
       const moved = struck ? null : followLevel(level, kind);
       if (moved) changes.push(moved);
+      // after what the round itself did, which the line over the next round says first
+      if (measuring) changes.push({ kind: "measuring", n, of });
       const values = { speed: r.wpm(), accuracy: r.accuracy(), steadiness: res.consistency };
       return {
         show: "strip",
         result: {
-          measures: measures(["speed", "accuracy", "steadiness"], values, s?.history.rounds ?? [], goal),
+          measures: measures(
+            ["speed", "accuracy", "steadiness"],
+            values,
+            s?.history.rounds ?? [],
+            measuring ? undefined : goal,
+          ),
           changes,
           tired: s?.tired ?? false,
           words: r.wordSpeeds(),
           pairs: res.pairs,
         },
-        next: null,
+        // first rounds that came hard: Learn may suit the typist better, said once, as the server says it once
+        next: res.toLearn ? { show: "toLearn" } : null,
       };
     },
   };

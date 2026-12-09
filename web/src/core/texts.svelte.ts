@@ -63,7 +63,7 @@ function build(lang: Lang) {
       steps: s("footer.steps"),
       github: s("footer.github"),
     },
-    what: { learn: s("what.learn"), reinforce: s("what.reinforce") },
+    what: { basics: s("what.basics"), learn: s("what.learn"), reinforce: s("what.reinforce") },
     live: {
       wpm: s("live.wpm"),
       seconds: s("live.seconds"),
@@ -126,6 +126,7 @@ function build(lang: Lang) {
       little: s("checkin.little"),
       yes: s("checkin.yes"),
       why: s("checkin.why"),
+      toBasics: s("checkin.toBasics"),
       start: (n: number) => s("checkin.start", { n }, n),
       toReinforce: s("checkin.toReinforce"),
       calm: s("checkin.calm"),
@@ -145,6 +146,12 @@ function build(lang: Lang) {
       title: s("skilled.title"),
       rounds: (wpm: number, p: number) => s("skilled.rounds", { wpm, p }),
       why: s("skilled.why"),
+    },
+    toLearn: {
+      title: s("toLearn.title"),
+      rounds: (wpm: number, p: number) => s("toLearn.rounds", { wpm, p }),
+      why: s("toLearn.why"),
+      go: s("toLearn.go"),
     },
     result: {
       details: s("result.details"),
@@ -167,6 +174,7 @@ function build(lang: Lang) {
       levelDown: (n: number) => s("result.levelDown", { n }),
       struck: s("result.struck"),
       passed: (name: string) => s("result.passed", { name }),
+      measuring: (n: number, of: number) => s("result.measuring", { n, of }),
       correct: s("result.correct"),
       wrong: s("result.wrong"),
       extra: s("result.extra"),

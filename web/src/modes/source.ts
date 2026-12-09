@@ -20,7 +20,7 @@ export interface Length {
 }
 
 /** A card the mode screen shows between rounds: a letter just opened, or, once, word that Learn has nothing to teach. */
-export type Card = { show: "letter"; letter: string; finish: boolean } | { show: "skilled" };
+export type Card = { show: "letter"; letter: string; finish: boolean } | { show: "skilled" } | { show: "toLearn" };
 
 /**
  * What the end of a round leads to: a card, or the result where the text

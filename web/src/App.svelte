@@ -12,6 +12,7 @@
 
   import { refreshLearn } from "./modes/learn";
   import { refreshReinforce } from "./modes/reinforce";
+  import Checkin from "./modes/Checkin.svelte";
   import ModeScreen from "./screens/ModeScreen.svelte";
   import Stats from "./screens/Stats.svelte";
   import Welcome from "./screens/Welcome.svelte";
@@ -23,8 +24,8 @@
   import { toast } from "./ui/messages.svelte";
 
   const mode = $derived<Mode | null>(app.screen === "welcome" ? null : app.screen);
-  // a mode's screen comes in whole, once its first text (or Learn's first question) is there: not its frame first
-  const whole = $derived(!mode || app.firstText || (mode === "learn" && app.asking));
+  // a screen comes in whole, once its first text (or the first visit's question) is there: not its frame first
+  const whole = $derived(!app.unsure && (!mode || app.firstText || app.asking));
 
   const refreshAll = () => Promise.all([refreshLearn(), refreshReinforce()]);
 
@@ -115,7 +116,7 @@
           <!-- a new screen comes in at once, the old one simply goes: switching fast never waits on a motion -->
           {#key app.screen}
             <div class="relative flex min-h-0 w-full flex-1 flex-col gap-7 {whole ? 'enter' : 'invisible'}">
-              {#if app.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={app.screen} />{/if}
+              {#if app.asking}<Checkin />{:else if app.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={app.screen} />{/if}
             </div>
           {/key}
         </div>

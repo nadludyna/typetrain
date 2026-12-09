@@ -42,6 +42,7 @@ type Config struct {
 	GuestDays             int  // how long a guest cookie lasts
 	Engine                engine.Params
 	Laps                  engine.LapParams
+	Calibrate             int // Reinforce's first rounds: after this many the speed goal starts where the typist is
 	Words                 engine.WordParams
 	WordLevels            []int // Reinforce's word levels: each takes the n most common words
 	Levels                levels.Params
@@ -52,6 +53,7 @@ type Config struct {
 	Checkin               Checkin
 	Ring                  Ring
 	Skilled               Skilled
+	ToLearn               ToLearn
 	Difficulties          []Difficulty // Reinforce's difficulties above the normal one, the mildest first
 	SprintSeconds         []int        // how long a sprint may be: the picker's choices, the first by default; each is a "time-n" of Lengths
 }
@@ -101,6 +103,14 @@ type Ring struct {
 // Checkin is Learn's first visit: one question sets the first letters.
 type Checkin struct {
 	SomeLetters int // Learn's start for "a little" and "yes"
+}
+
+// ToLearn is a typist Reinforce comes too early for: the middle of their
+// first Calibrate Reinforce rounds under WPM or under Accuracy %. The page
+// offers them Learn, once; Skilled the other way.
+type ToLearn struct {
+	WPM      float64
+	Accuracy float64
 }
 
 // Skilled is a typist Learn has nothing to teach: their last Rounds Learn
@@ -160,11 +170,13 @@ func Default() Config {
 		ConsistencyMinSeconds: 5,
 		ConfusionMin:          3,
 		Laps:                  engine.LapParams{StepWPM: 10, MaxWPM: 200, Rounds: 3},
+		Calibrate:             3,
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		SprintSeconds:         []int{15, 30, 60},
 		Checkin:               Checkin{SomeLetters: 10},
 		Ring:                  Ring{From: 80},
 		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
+		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},
 		ConfusionShown:        6,
 		ConfusionRounds:       20,
 		GuestDays:             365,

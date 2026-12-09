@@ -166,6 +166,7 @@ export interface Progress {
 
 export interface ReinforceResult {
   newGoal: number;
+  toLearn: boolean;
   consistency: number | null;
   pairs: Move[];
 }
@@ -173,6 +174,7 @@ export interface ReinforceResult {
 export interface ReinforceStats {
   letters: Letter[];
   goal: number;
+  calibrate: number;
   step: number;
   lastStep: number;
   goals: number[];
