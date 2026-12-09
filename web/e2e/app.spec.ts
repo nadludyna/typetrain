@@ -43,11 +43,17 @@ async function typeRound(page: Page, wrongAt = -1) {
 const counter = async (page: Page) =>
   ((await page.locator("section[aria-busy] [data-count]").textContent()) ?? "").replace(/\s+/g, " ").trim();
 
+/** answered: the first visit's question is behind the typist, as it is for anyone but a first visitor. */
+async function answered(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("tt.checkedIn", "true"));
+}
+
 async function toLearn(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
-  await page.keyboard.press("1"); // the first question: No
+  await page.keyboard.press("1"); // the first visit's question: not yet, so Basics, and Learn from its first letters
+  await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
 }
 
@@ -61,11 +67,42 @@ async function spinTo(page: Page, name: string, value: string) {
   await expect(picker).toHaveAttribute("aria-valuetext", value);
 }
 
+test("the first visit asks first, before any mode: not yet goes to Basics, a little to Learn, yes to Reinforce; once", async ({
+  browser,
+}) => {
+  const modes = (p: Page) => p.getByRole("navigation", { name: "Modes" });
+  for (const [key, mode, landed] of [
+    ["1", "Basics", "Index fingers on F and J"],
+    ["2", "Learn", ""],
+    ["3", "Reinforce", ""],
+  ] as const) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
+    await page.keyboard.press(key);
+    await expect(modes(page).getByRole("button", { name: mode, exact: true })).toHaveAttribute("aria-current", "page");
+    if (landed) await expect(page.getByRole("heading", { name: landed })).toBeVisible();
+    else await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+    // answered once: a reload, and Learn opened by hand, ask nothing
+    await page.reload();
+    await modes(page).getByRole("button", { name: "Learn", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toHaveCount(0);
+    // Learn starts where the answer put it: past its first letters for a typist who types a little or blind already
+    const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
+    expect(stats.unlocked).toBe(key === "1" ? 6 : 10);
+    await context.close();
+  }
+});
+
 test("Basics: five lines a step, then the next opens by itself; arrows go back and on; it ends in Learn", async ({
   page,
 }) => {
   await page.goto("/");
   const step = (name: string) => expect(page.getByRole("heading", { name })).toBeVisible();
+  await step("Can you touch type already?");
+  await page.keyboard.press("1"); // not yet: Basics
   await step("Index fingers on F and J");
   await page.keyboard.press("j"); // wrong: F comes first
   await step("Index fingers on F and J");
@@ -89,20 +126,18 @@ test("Basics: five lines a step, then the next opens by itself; arrows go back a
   await page.keyboard.press("Enter");
   await step("Basics in the bag");
   await page.keyboard.press("Enter");
-  await step("Can you touch type already?");
-  await page.keyboard.press("3"); // Yes: you type blind already, so Reinforce takes you from here
+  // Learn, with no question: it was asked on the first visit
   await expect(
-    page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: "Reinforce" }),
+    page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: "Learn", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.locator("[data-text]")).toBeVisible();
-  // and Learn, if you go back to it, starts past its first letters
-  const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
-  expect(stats.unlocked).toBe(10);
+  await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toHaveCount(0);
 });
 
 for (const lang of ["en", "ru"]) {
   test(`Basics: every step's line fits the frame and stands at one height, ${lang}`, async ({ page }) => {
     await page.addInitScript((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
+    await answered(page); // not the first visit: its question is answered
     await page.goto("/");
     const section = page.getByRole("region", { name: named("name.line") });
     const line = section.locator("p[aria-label]");
@@ -137,6 +172,7 @@ for (const lang of ["en", "ru"]) {
 test("Basics: a step lights its line's keys from the start, and step one's bumps pulse until the first key", async ({
   page,
 }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
   const lit = page.locator("[data-lit]");
@@ -156,6 +192,7 @@ test("Basics: a step lights its line's keys from the start, and step one's bumps
 });
 
 test("Basics: a key during the tick after a line goes on at once, and is not lost", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
   const shown = page.locator("main p[aria-label]");
@@ -171,6 +208,7 @@ test("Basics: a key during the tick after a line goes on at once, and is not los
 });
 
 test("Basics: the space to type is marked in its own cell, with no sign drawn over the letters", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reaching up to the top row" }).click();
   const shown = page.locator("main p[aria-label]");
@@ -183,6 +221,7 @@ test("Basics: the space to type is marked in its own cell, with no sign drawn ov
 });
 
 test("Basics: a step's tab is ticked only when its five lines are typed through", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
   const shown = page.locator("main p[aria-label]");
@@ -203,6 +242,7 @@ test("Basics: a step's tab is ticked only when its five lines are typed through"
 });
 
 test("Basics: the mark under the next letter stands clear of the letter, its tail too", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   const shown = page.locator("main p[aria-label]");
   await expect(shown).toHaveAttribute("aria-label", "fj");
@@ -232,6 +272,7 @@ test("Basics: the mark under the next letter stands clear of the letter, its tai
 });
 
 test("Basics: a step's station and the rail's note count the lines typed", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
   const shown = page.locator("main p[aria-label]");
@@ -246,6 +287,7 @@ test("Basics: a step's station and the rail's note count the lines typed", async
 });
 
 test("Basics: the rail runs on with every letter typed, and is full only at the end", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   const shown = page.locator("main p[aria-label]");
   // how far the yellow run reaches along the rail, 0 to 1
@@ -384,6 +426,7 @@ test("Reinforce: a round's result stays until Tab, whatever else is pressed; Ent
   page,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
@@ -531,7 +574,8 @@ test("while you type only the text and its count stay: Reinforce's rail and swit
       .first()
       .evaluate((el) => Number(getComputedStyle(el).opacity));
   await page.goto("/");
-  await page.getByRole("button", { name: "Reinforce" }).click();
+  await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
+  await page.keyboard.press("3"); // the first visit's question: yes, so Reinforce
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   // one row over the text: the count on the text's left edge, the round's switches at its right. Read once the screen
   // has come in
@@ -563,8 +607,6 @@ test("while you type only the text and its count stay: Reinforce's rail and swit
   expect(await opacity("[data-count]")).toBe(1);
 
   await page.getByRole("button", { name: "Learn", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
-  await page.keyboard.press("1");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.mouse.move(1, 1);
   for (const c of (await untyped(page)).slice(0, 4)) await page.keyboard.press(c === " " ? "Space" : c);
@@ -573,6 +615,7 @@ test("while you type only the text and its count stay: Reinforce's rail and swit
 });
 
 test("Reinforce's rail has a dot a round on the way to the next level, which says what opens it", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   // the next level's tip says what opens it
@@ -691,6 +734,7 @@ test("the modes' tips name the keys that open them, and the keyboard's button th
 test("Learn's rail shows every open letter's accuracy over it, and rings the letter in work, filling to the mark", async ({
   page,
 }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
@@ -724,6 +768,7 @@ test("Learn's rail shows every open letter's accuracy over it, and rings the let
 });
 
 test("Basics ends with the letters Learn starts with, however many are open by now", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
@@ -738,6 +783,7 @@ test("Basics ends with the letters Learn starts with, however many are open by n
 });
 
 test("the accent dot slides to the mode just opened, by click and by key", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   const nav = page.locator("header nav");
   // the modes whose word has the dot just before it (the one dot slides there): between the dot and the word less
@@ -863,6 +909,7 @@ test("a new letter's card holds its words on a phone, in Polish: none spill out 
     body.newLetter = "k";
     await route.fulfill({ response, json: body });
   });
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await expect(page.getByRole("region", { name: named("name.text") })).toHaveAttribute("aria-busy", "false");
   await typeRound(page);
@@ -1053,11 +1100,11 @@ test("the footer names the page's own keys, the same in a round and at Learn's f
     await route.fulfill({ response, json: body });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
+  // the question names its own keys, by its answers: the footer names none
   const hints = page.getByRole("contentinfo").locator("[data-keys] kbd");
-  await expect(hints).toHaveText(["~"]);
-  await page.keyboard.press("1");
+  await expect(hints).toHaveCount(0);
+  await page.keyboard.press("2"); // a little: Learn
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   // a round's own key (tab) is named on its result, where it is the way on
   await expect(hints).toHaveText(["~"]);
@@ -1146,6 +1193,7 @@ test("the caret holds still while you type and blinks once you stop", async ({ p
 });
 
 test("Reinforce: a word level is picked, and a difficulty ends the round at its mistake limit", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   // each choice starts a new round (a picker may step through others on its way): go on only once the last one
@@ -1204,6 +1252,7 @@ test("Reinforce: a word level is picked, and a difficulty ends the round at its 
 
 test("Reinforce: a sprint ends when its time is up", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   await page.getByRole("group", { name: "Round" }).getByRole("button", { name: "Sprint" }).click();
@@ -1217,6 +1266,7 @@ test("Reinforce: a sprint ends when its time is up", async ({ page }) => {
 });
 
 test("Reinforce: a sprint's length is a choice, kept, and the round runs that long", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   await page.getByRole("group", { name: "Round" }).getByRole("button", { name: "Sprint" }).click();
@@ -1233,6 +1283,7 @@ test("Reinforce: a sprint's length is a choice, kept, and the round runs that lo
 
 test("Reinforce: a sprint's seconds are written in the page's language", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("tt.lang", JSON.stringify("ru")));
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Отработка" }).click();
   await page.getByRole("button", { name: "Спринт" }).click();
@@ -1265,6 +1316,7 @@ test("a mode's screen comes in whole: nothing of it shows before its text is the
 
 test("a quiet pause: the clock stops soon after the last key, and any key goes on", async ({ page }) => {
   test.slow(); // it waits for the pause and for its second line
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
@@ -1279,6 +1331,7 @@ test("a quiet pause: the clock stops soon after the last key, and any key goes o
 });
 
 test("a sprint's clock runs through a still moment: it is a race against the time", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   await page.getByRole("group", { name: "Round" }).getByRole("button", { name: "Sprint" }).click();
@@ -1291,6 +1344,7 @@ test("a sprint's clock runs through a still moment: it is a race against the tim
 
 test("a sprint left for another window goes on from where it stood, not ended by the time away", async ({ page }) => {
   test.slow(); // longer away than the sprint
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   await page.getByRole("group", { name: "Round" }).getByRole("button", { name: "Sprint" }).click();
@@ -1323,6 +1377,7 @@ test("with reduced motion the keyboard and a new round change at once", async ({
 });
 
 test("a hover's transition uses the page's one easing", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   const easing = await page
     .getByRole("button", { name: "Learn", exact: true })
@@ -1348,6 +1403,7 @@ test("alt+k shows and hides the keyboard, as its button in the footer's corner d
 });
 
 test("the wheel steps every switch: the kind of round and Reinforce's goal", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   const kinds = page.getByRole("group", { name: "Round" });
@@ -1364,6 +1420,7 @@ test("the wheel steps every switch: the kind of round and Reinforce's goal", asy
 });
 
 test("the caret glides along its line, and a new line slides the text up under it", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   const caret = page.locator("[data-caret]");
@@ -1383,6 +1440,7 @@ test("the caret glides along its line, and a new line slides the text up under i
 });
 
 test("stats open on the key left of 1, whatever the layout, and Escape closes them", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "ё", code: "Backquote" })));
@@ -1420,6 +1478,7 @@ test("the stats' foot: export, and restarting Learn, which Learn's stats count",
 });
 
 test("replacing the data (Restart Learn) starts a new round from it", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
@@ -1450,6 +1509,7 @@ test("an import over rounds you have asks before it replaces them", async ({ pag
   const fresh = await browser.newContext();
   const empty = await (await fresh.request.get(`${test.info().project.use.baseURL}/api/export`)).text();
   await fresh.close();
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
@@ -1491,6 +1551,7 @@ test("a session that ends mid-round: the round is kept for a new guest, and the 
   context,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
@@ -1538,6 +1599,7 @@ test("a slow connection: a round's end says it is saving until its result comes"
     await new Promise((r) => setTimeout(r, 2000)); // the answer two seconds away
     await route.continue();
   });
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce" }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
@@ -1555,6 +1617,7 @@ test("a slow connection: a round's end says it is saving until its result comes"
 
 test("the stats open from the header on a phone, which has no ~ key", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Stats", exact: true })).toBeHidden(); // Basics has no stats
   await page.getByRole("button", { name: "Reinforce" }).click();
@@ -1584,6 +1647,7 @@ test("alt+1 to alt+3 open the modes from anywhere, the typing screen too, with n
 });
 
 test("the language button goes round the languages and the choice stays", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   const lang = page.getByRole("button", { name: "Switch language" });
   await expect(lang).toHaveText("en");
@@ -1612,6 +1676,7 @@ test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   test("the page says typing needs a keyboard and shows no key chips", async ({ page }) => {
+    await answered(page); // not the first visit: its question is answered
     await page.goto("/");
     await expect(
       page.getByText("typeTrain doesn't leave the station without real keys.", { exact: false }),
@@ -1653,6 +1718,7 @@ test.describe("on a phone", () => {
 });
 
 test("on a computer the page says nothing about a keyboard and names the keys", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await expect(page.getByText("typeTrain doesn't leave the station without real keys.", { exact: false })).toBeHidden();
   await expect(page.locator(".kbd:visible").first()).toBeVisible();
@@ -1721,7 +1787,6 @@ test("with the server gone, export, reset and Learn's first question say so inst
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
   await page.route("**/api/**", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
   const said = page.getByText("The server is daydreaming — try again in a moment.");
@@ -1731,7 +1796,7 @@ test("with the server gone, export, reset and Learn's first question say so inst
   await expect(said).toHaveCount(0, { timeout: 10_000 });
   // the server back for a moment: the question answered, the stats and their foot open, then gone again
   await page.unroute("**/api/**");
-  await page.keyboard.press("1");
+  await page.keyboard.press("2");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.keyboard.press("Backquote");
   const dialog = page.getByRole("group", { name: "Progress" });

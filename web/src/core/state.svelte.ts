@@ -47,7 +47,7 @@ class State {
   level = $state<number>(kept("level", 1)); // Reinforce's word level, 1..
   /** sprint: how many seconds a sprint is; 0 until picked: the first the server offers */
   sprint = $state<number>(kept("sprint", 0));
-  checkedIn = $state<boolean>(kept("checkedIn", false)); // Learn's first question is answered
+  checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
   welcomed = $state<boolean>(kept("welcomed", false));
   offered = $state<boolean>(kept("offered", false)); // Learn has said once that the typist types already
   theme = $state<Theme>(kept("theme", "dark"));
@@ -74,9 +74,15 @@ class State {
   /** liveLetters: this round's presses of each letter, [right, all] */
   liveLetters = $state<Record<string, [number, number]>>({});
 
-  /** asking: Learn's first question stands where the text will, so there is no round and no keyboard yet */
+  /** asking: the first visit's question, before any mode, sends the typist to their own stretch: it stands in the
+   * screen's place while nothing is typed yet in Learn or Reinforce and it is not answered */
   get asking() {
-    return !this.checkedIn && this.learn?.history.count === 0;
+    return !this.checkedIn && this.learn?.history.count === 0 && this.reinforce?.history.count === 0;
+  }
+
+  /** unsure: not answered, and the stats that say whether to ask are not here yet: no screen is shown meanwhile */
+  get unsure() {
+    return !this.checkedIn && (!this.learn || !this.reinforce);
   }
 
   /** calm: the page around the text fades while you type and nothing else is open */

@@ -63,7 +63,7 @@ function build(lang: Lang) {
       steps: s("footer.steps"),
       github: s("footer.github"),
     },
-    what: { learn: s("what.learn"), reinforce: s("what.reinforce") },
+    what: { basics: s("what.basics"), learn: s("what.learn"), reinforce: s("what.reinforce") },
     live: {
       wpm: s("live.wpm"),
       seconds: s("live.seconds"),
@@ -126,6 +126,7 @@ function build(lang: Lang) {
       little: s("checkin.little"),
       yes: s("checkin.yes"),
       why: s("checkin.why"),
+      toBasics: s("checkin.toBasics"),
       start: (n: number) => s("checkin.start", { n }, n),
       toReinforce: s("checkin.toReinforce"),
       calm: s("checkin.calm"),

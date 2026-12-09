@@ -26,7 +26,7 @@
     app.statsOpen
       ? // the stats take the keys while they are open: esc goes back to the round
         [{ chip: "esc", label: T.stats.back }]
-      : cardUp()
+      : cardUp() || app.asking
         ? []
         : mode
           ? [
