@@ -12,5 +12,5 @@ export default defineConfig(({ mode }) => ({
   define: { __PAGES__: JSON.stringify(mode === "pages") },
   server: { proxy: { "/api": "http://localhost:3000" } },
   build: { outDir: "dist/page", emptyOutDir: true, target: "es2023" }, // dist/.keep stays for go:embed
-  test: { environment: "node", include: ["src/**/*.test.ts"] },
+  test: { environment: "node", include: ["src/**/*.test.ts", "e2e/**/*.test.ts"] },
 }));
