@@ -447,6 +447,26 @@ test("Reinforce's first rounds coming hard offer Learn, at once after the third;
   );
 });
 
+test("a round's result says its numbers without arrows against the round before", async ({ page }) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  // a round behind the typist, so there is one before to set this one against
+  const keys = Array.from({ length: 9 }, (_, i) => ({ char: "sad"[i % 3], errors: 0, ms: 200 }));
+  const data = { keys, wpm: 40, accuracy: 90, length: "words-30", perSecond: [5, 5, 5], level: 1 };
+  expect((await page.request.post("/api/reinforce/results", { data })).ok()).toBe(true);
+  await page.getByRole("button", { name: "Reinforce" }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await typeRound(page);
+  const line = page.locator("[data-last-round]");
+  await expect(line).toBeVisible();
+  await expect(line).not.toContainText(/[▲▼]/);
+  await page.keyboard.press("Enter");
+  const result = page.getByRole("region", { name: "Result" });
+  await expect(result.getByText("speed", { exact: true })).toBeVisible();
+  await expect(result).not.toContainText(/[▲▼]/);
+});
+
 test("Reinforce: a round's result stays until Tab, whatever else is pressed; Enter opens it in the round's place", async ({
   page,
 }) => {

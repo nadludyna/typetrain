@@ -14,7 +14,7 @@
   import { type RoundResult, reachedGoal } from "../modes/result";
   import Result from "../modes/Result.svelte";
   import Chip from "../modes/Chip.svelte";
-  import { changeChip, deltaMark, MEASURE } from "../modes/look";
+  import { changeChip, MEASURE } from "../modes/look";
   import { stash, unstash } from "../modes/kept";
   import type { Card, Piece, Source } from "../modes/source";
   import { toast } from "../ui/messages.svelte";
@@ -583,8 +583,8 @@
 <div bind:this={section} class="relative flex flex-col gap-7 max-md:gap-5 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
 <section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
   <!-- over the text, one row of one height in every mode, everything the round says before you type it. On the left
-       the round's numbers: until the next round's first key the last round's speed and accuracy, each with its change
-       against the round before, and what the round changed; then how far the round is, the one thing besides the text
+       the round's numbers: until the next round's first key the last round's speed and accuracy, and what the round
+       changed; then how far the round is, the one thing besides the text
        that stays while you type. A sprint's length is a choice until its first letter: then the same place counts its
        seconds down. On the right what the mode sets for the round, until its first key; a pause or the save in its
        place. On a phone the row wraps -->
@@ -595,10 +595,9 @@
           {#each ["speed", "accuracy"] as kind (kind)}
             {@const m = shown.measures.find((x) => x.kind === kind)}
             {#if m}
-              {@const moved = deltaMark(m)}
               <span
                 ><b class="text-xl font-semibold text-ink">{Math.round(m.value)}</b><span class="text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
-                >{#if moved}<span class="ml-1.5 text-xs {moved.color}">{moved.text}</span>{/if}</span
+                ></span
               >
             {/if}
           {/each}

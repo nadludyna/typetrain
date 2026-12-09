@@ -1,10 +1,11 @@
 // How a round's result reads on the page: each measure's name, colour and
-// unit, its change against the rounds before, and each change the round made
-// as words in their colour, on the result (Result.svelte).
+// unit, and each change the round made as words in their colour, on the
+// result (Result.svelte). A round is not set against the one before it: a
+// round's speed wanders by itself from one to the next, so an arrow against
+// one round mostly says that wander. The rounds' way is in the stats.
 
-import type { Move } from "../core/api-types";
 import { T } from "../core/texts.svelte";
-import { best, type Change, delta, type Measure, type MeasureKind } from "./result";
+import { best, type Change, type Measure, type MeasureKind } from "./result";
 
 export const MEASURE: Record<MeasureKind, { color: string; label: () => string; unit: () => string }> = {
   accuracy: { color: "text-good-text", label: () => T.result.accuracy, unit: () => "%" },
@@ -24,18 +25,6 @@ const TONE = {
   gold: "text-accent-text",
   steady: "text-steady",
 };
-
-export interface Mark {
-  text: string;
-  color: string;
-}
-
-/** deltaMark is a measure against the round before it: which way and by how much; null for a first round or no change. */
-export function deltaMark(m: Measure): Mark | null {
-  const d = delta(m);
-  if (!d) return null;
-  return { text: `${d > 0 ? "▲" : "▼"}${Math.abs(d)}`, color: d > 0 ? "text-good-text" : "text-bad" };
-}
 
 /** bestChip marks a round that beat every round before it that the result compares it with; null for any other. */
 export function bestChip(m: Measure): Chip | null {
@@ -59,11 +48,4 @@ export function changeChip(c: Change): Chip {
     case "measuring":
       return { text: T.result.measuring(c.n, c.of), tone: TONE.flat };
   }
-}
-
-/** pairMark is a weak pair's time in the round against its time before: down is faster, and good; null for no change. */
-export function pairMark(m: Move): Mark | null {
-  const d = Math.round(m.now) - Math.round(m.was);
-  if (!d) return null;
-  return { text: `${d < 0 ? "▼" : "▲"}${Math.abs(d)}`, color: d < 0 ? "text-good-text" : "text-bad" };
 }

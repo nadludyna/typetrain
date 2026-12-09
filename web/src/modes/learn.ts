@@ -108,9 +108,7 @@ export function learnSource(): Source {
         // what the round did to each letter it typed: the whole result shows it
         letters: (s?.letters ?? []).flatMap((l) => {
           const was = before.find((b) => b.char === l.char);
-          return was && l.count > was.count
-            ? [{ char: l.char, was: Math.floor(was.level), now: Math.floor(l.level) }]
-            : [];
+          return was && l.count > was.count ? [{ char: l.char, now: Math.floor(l.level) }] : [];
         }),
       };
       const finish = s?.letters.every((l) => l.open) ?? false;
