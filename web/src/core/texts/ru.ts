@@ -108,6 +108,7 @@ export const ru: Table = {
   "result.levelDown": "уровень ниже: топ-{n} слов",
   "result.struck": "Упс, лимит ошибок. Ещё разок?",
   "result.passed": "{name}: пройдено",
+  "result.measuring": "замеряем твою скорость: {n} из {of}",
   "result.correct": "верные",
   "result.wrong": "ошибочные",
   "result.extra": "лишние",

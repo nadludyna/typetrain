@@ -109,8 +109,9 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 
 // Stats is Reinforce's stats and what its bar over the text shows.
 type Stats struct {
-	Letters      []trainer.Letter    `json:"letters"` // every letter, at the current goal
-	Goal         float64             `json:"goal"`    // the speed goal, wpm
+	Letters      []trainer.Letter    `json:"letters"`   // every letter, at the current goal
+	Goal         float64             `json:"goal"`      // the speed goal, wpm
+	Calibrate    int                 `json:"calibrate"` // the first rounds that set the goal where the typist is (config.Calibrate)
 	Step         int                 `json:"step"`
 	LastStep     int                 `json:"lastStep"`
 	Goals        []float64           `json:"goals"`        // the goal at each step, 0 to LastStep: the picker's choices
@@ -159,7 +160,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	sizes := m.t.Cfg.WordLevels[:len(m.t.Words.Levels)]
 	trainer.JSON(w, Stats{
-		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order())), Goal: m.t.Params(lap).TargetWPM, Step: lap, LastStep: m.t.LastLap(), Goals: goals,
+		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order())), Goal: m.t.Params(lap).TargetWPM, Calibrate: m.t.Cfg.Calibrate, Step: lap, LastStep: m.t.LastLap(), Goals: goals,
 		WordLevels: sizes, Standing: m.standing(rounds), Pairs: m.t.Pairs(recent),
 		Owned: m.t.OwnedPerList(v, sizes), Difficulties: m.t.Cfg.Difficulties, Sprints: m.t.Cfg.SprintSeconds,
 		History: trainer.HistoryOf(rounds), Profile: m.t.Profile(learning), Tired: m.t.Tired(rounds),

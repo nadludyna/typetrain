@@ -266,6 +266,9 @@ func TestReinforceGoalStartsWhereTheTypistIs(t *testing.T) {
 		return st["goal"].(float64)
 	}
 	fast := newApp(t)
+	if _, st := call(t, fast, "GET", "/api/reinforce/stats", ""); st["calibrate"] != float64(3) {
+		t.Fatalf("the stats say how many first rounds set the goal, for the result to say it measures: %v", st["calibrate"])
+	}
 	for i, wpm := range []int{80, 92, 85} {
 		got := round(fast, wpm)
 		if last := i == 2; last && got != 80 || !last && got != 0 {

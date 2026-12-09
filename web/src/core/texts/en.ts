@@ -106,6 +106,7 @@ export const en = {
   "result.levelDown": "level down: top {n} words",
   "result.struck": "Oops, mistake limit. One more go?",
   "result.passed": "{name} passed",
+  "result.measuring": "measuring your speed: {n} of {of}",
   "result.correct": "correct",
   "result.wrong": "wrong",
   "result.extra": "extra",

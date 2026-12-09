@@ -173,6 +173,7 @@ export interface ReinforceResult {
 export interface ReinforceStats {
   letters: Letter[];
   goal: number;
+  calibrate: number;
   step: number;
   lastStep: number;
   goals: number[];

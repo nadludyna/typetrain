@@ -108,6 +108,7 @@ export const pl: Table = {
   "result.levelDown": "poziom niżej: {n} najczęstszych słów",
   "result.struck": "Ups, limit błędów. Jeszcze raz?",
   "result.passed": "{name}: zaliczone",
+  "result.measuring": "mierzymy twoją prędkość: {n} z {of}",
   "result.correct": "poprawne",
   "result.wrong": "błędne",
   "result.extra": "zbędne",

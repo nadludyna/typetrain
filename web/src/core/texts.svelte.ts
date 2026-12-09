@@ -168,6 +168,7 @@ function build(lang: Lang) {
       levelDown: (n: number) => s("result.levelDown", { n }),
       struck: s("result.struck"),
       passed: (name: string) => s("result.passed", { name }),
+      measuring: (n: number, of: number) => s("result.measuring", { n, of }),
       correct: s("result.correct"),
       wrong: s("result.wrong"),
       extra: s("result.extra"),
