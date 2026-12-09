@@ -1,29 +1,20 @@
-# typetrain
+<h1 align="center">typetrain</h1>
 
-A touch-typing trainer that builds the next words from your weak spots.
+<p align="center">
+  <b>Touch typing that hunts your weak spots.</b><br><br>
+  <a href="https://nadludyna.github.io/typetrain/"><b>Start typing →</b></a>
+</p>
 
-**[Start typing →](https://nadludyna.github.io/typetrain/)**
+<p align="center">
+  <img src="https://img.shields.io/badge/GO_%C2%B7_SVELTE_%C2%B7_POSTGRESQL_%C2%B7_WEBASSEMBLY-101510?style=flat-square" alt="Go · Svelte · PostgreSQL · WebAssembly">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-101510?style=flat-square" alt="License: MIT"></a>
+</p>
 
-![Learn mode: a rail of letters, three lines of real words made of the open ones, and a keyboard with the next key lit](data/screenshot.png)
+In development: things change, and so does what it does.
 
-- **Basics**: the first lesson, from the home row to the first words.
-- **Learn**: accuracy. Letters open one at a time as you get them right.
-- **Reinforce**: speed. Common words and a goal that rises with you.
+---
 
-Real words only: the 25,000 most common in English. The interface is in English, Polish and Russian. Everything runs in your browser, and your progress stays there.
-
-## Run from source
-
-Needs [Go](https://go.dev/dl/) 1.27.4+ and [Node](https://nodejs.org/) 24+.
-
-```sh
-cd web && npm ci && npm run build && cd ..
-go run ./cmd/typetrain
-```
-
-Open <http://localhost:3000>. Set `DATABASE_URL` to keep progress in PostgreSQL. The rules for changing the code are in `AGENTS.md`.
-
-## Credits
+### // How it was made
 
 Made for my engineering thesis at LUT, with Claude as the coding agent.
 
@@ -31,4 +22,8 @@ Made for my engineering thesis at LUT, with Claude as the coding agent.
 - Word filters: [SCOWL](http://wordlist.aspell.net/) en_US and [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), CC BY 4.0.
 - Fonts: [Space Grotesk](https://github.com/floriankarsten/space-grotesk), [Geist Mono](https://github.com/vercel/geist-font), [Manrope](https://github.com/sharanda/manrope), SIL OFL 1.1.
 
-[MIT](LICENSE)
+---
+
+<p align="center">
+  <a href="https://github.com/nadludyna"><b>nadludyna</b></a> · <a href="LICENSE">MIT</a>
+</p>
