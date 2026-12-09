@@ -577,6 +577,41 @@ test("a wrong letter is marked, the caret moves on and Backspace takes it back",
   await expect(marked).toHaveCount(0);
 });
 
+test("the caret stands in the middle of the gap between two letters, at any size", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 }); // the page scales up: whole pixels would show here
+  await toLearn(page);
+  // how far the caret reaches over the ink of the letter typed and of the letter to type, read from the font's
+  // shapes, once its glide is over
+  const reach = () =>
+    page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 160));
+      const caret = document.querySelector("[data-caret]")?.getBoundingClientRect();
+      const text = document.querySelector("[data-text]") as HTMLElement;
+      const scale = text.getBoundingClientRect().width / text.offsetWidth;
+      const spans = [...document.querySelectorAll<HTMLElement>("[data-text] > span[data-m]")];
+      const i = spans.findIndex((s) => s.dataset.m === "0");
+      const [p, t] = [spans[i - 1], spans[i]];
+      if (!caret || !p || !t || !p.textContent?.trim() || !t.textContent?.trim()) return null;
+      const g = document.createElement("canvas").getContext("2d");
+      if (!g) return null;
+      const cs = getComputedStyle(t);
+      g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const before = t.getBoundingClientRect().left - g.measureText(t.textContent).actualBoundingBoxLeft * scale;
+      const after = p.getBoundingClientRect().left + g.measureText(p.textContent).actualBoundingBoxRight * scale;
+      return { next: caret.right - before, prev: after - caret.left };
+    });
+  const letters = await untyped(page);
+  const seen: { next: number; prev: number }[] = [];
+  for (const c of letters.slice(0, 30)) {
+    await page.keyboard.press(c === " " ? "Space" : c);
+    const r = await reach();
+    if (r) seen.push(r);
+  }
+  expect(seen.length).toBeGreaterThan(10);
+  // as near the one as the other: not on the edge of a letter's box, half over the letter to type
+  for (const r of seen) expect(Math.abs(r.next - r.prev)).toBeLessThan(0.6);
+});
+
 test("the caret stands at the letter to type, past an extra letter and on a new line", async ({ page }) => {
   await toLearn(page);
   // the caret's left edge against the next letter's, once its glide is over
@@ -1196,11 +1231,12 @@ test("the text shows three lines and the caret one line tall", async ({ page }) 
   expect(caret).toBeLessThanOrEqual(line);
 });
 
-test("the caret holds still while you type and blinks once you stop", async ({ page }) => {
+test("the caret blinks until the first key, stays lit while you type and after, and blinks again once the mouse moves", async ({
+  page,
+}) => {
   await toLearn(page);
   // The page itself notes how lit the caret is: in the frame after each key, and at its dimmest since the last
-  // one. Asked from here, the answer comes as late as the machine is busy: a caret that has rightly begun to blink
-  // by then reads as one that dimmed, and the short moment it is dim is missed.
+  // reset. Asked from here, the answer comes as late as the machine is busy, and the short moment it is dim is missed.
   await page.evaluate(() => {
     const note = document.documentElement.dataset;
     const opacity = () => {
@@ -1216,6 +1252,9 @@ test("the caret holds still while you type and blinks once you stop", async ({ p
         low = 1;
       }),
     );
+    addEventListener("caret-reset", () => {
+      low = 1;
+    });
     const watch = () => {
       low = Math.min(low, opacity());
       note.caretLow = String(low);
@@ -1223,21 +1262,27 @@ test("the caret holds still while you type and blinks once you stop", async ({ p
     };
     watch();
   });
+  const low = () => page.evaluate(() => Number(document.documentElement.dataset.caretLow));
+  const reset = () => page.evaluate(() => dispatchEvent(new Event("caret-reset")));
   const afterKeys = async () =>
     ((await page.evaluate(() => document.documentElement.dataset.caretLit)) ?? "").split(" ").map(Number);
   const keys = await untyped(page);
   const press = (c = "") => page.keyboard.press(c === " " ? "Space" : c);
 
-  // every key lights it again, however fast they come
+  // before the first key it blinks, all the way out
+  await expect.poll(low).toBeLessThan(0.05);
+  // from the first key on it is lit, however fast the keys come
   for (const c of keys.slice(0, 9)) await press(c);
   await expect.poll(async () => (await afterKeys()).length).toBe(9);
   expect(Math.min(...(await afterKeys()))).toBeGreaterThan(0.95);
-  // left alone, it blinks: it fades almost out
-  await expect.poll(() => page.evaluate(() => Number(document.documentElement.dataset.caretLow))).toBeLessThan(0.3);
-  // and a key pressed while it is dim lights it at once
-  await press(keys[9]);
-  await expect.poll(async () => (await afterKeys()).length).toBe(10);
-  expect((await afterKeys()).at(-1)).toBeGreaterThan(0.95);
+  // and stays lit once the keys stop: the round is still being typed
+  await reset();
+  await page.waitForTimeout(1500);
+  expect(await low()).toBeGreaterThan(0.95);
+  // the mouse brings the page back, and the caret blinks again
+  await page.mouse.move(400, 300);
+  await page.mouse.move(420, 320);
+  await expect.poll(low).toBeLessThan(0.05);
 });
 
 test("Reinforce: a word level is picked, and a difficulty ends the round at its mistake limit", async ({ page }) => {
@@ -1477,9 +1522,13 @@ test("the caret glides along its line, and a new line slides the text up under i
     return { property: s.transitionProperty, duration: s.transitionDuration, easing: s.transitionTimingFunction };
   };
   await expect(caret).toBeVisible();
-  // a new round's caret stands in its place at once; from the next frame on it glides, linear and quick
+  // a new round's caret stands in its place at once; from the next frame on it glides
   await expect.poll(() => caret.evaluate((el) => getComputedStyle(el).transitionDuration)).not.toBe("0s");
-  expect(await caret.evaluate(motion)).toEqual({ property: "translate", duration: "0.1s", easing: "linear" });
+  // the glide is Monkeytype's fast smooth caret: 85 ms, a gentle in-out (anime.js inOut(1.25)), restarting from where it stands
+  const glide = await caret.evaluate(motion);
+  expect(glide.property).toBe("translate");
+  expect(glide.duration).toBe("0.085s");
+  expect(glide.easing).toMatch(/^linear\(0 0%, 0\.0281 5%, .*, 0\.5 50%, .*, 0\.9719 95%, 1 100%\)$/);
   // the text moves only a line at a time, in the page's easing, and the caret is not carried with it
   const text = await page.locator("[data-text]").evaluate(motion);
   expect(text.property).toBe("translate");

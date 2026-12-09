@@ -21,6 +21,11 @@
   import Picker from "../ui/Picker.svelte";
   import Board from "./Board.svelte";
 
+  /** a letter's box in the text */
+  type Spot = { x: number; y: number; w: number; h: number };
+  /** where a letter's ink begins and ends from its box's left edge; none for a space */
+  type Ink = { l: number; r: number } | null;
+
   let {
     source,
     open = null,
@@ -75,17 +80,16 @@
   let generation = 0;
 
   let box = $state<HTMLDivElement>();
+  let textEl = $state<HTMLDivElement>();
   let spans: HTMLSpanElement[] = $state([]);
-  let caret = $state({ x: 0, y: 0, h: 0, scroll: 0 });
+  let caret = $state({ x: 0, y: 0, scroll: 0 });
   let caretEl = $state<HTMLSpanElement>();
-  // the text's line height and font size: read once, not on every key
-  // the caret's top and height from a letter's top, read from the font itself
-  let metrics: { lineH: number; top: number; h: number } | null = null;
+  // the text's line height, the caret's size and where each letter's ink stands in its box: read once, not on
+  // every key
+  let metrics: { lineH: number; h: number; w: number; gap: number; ink: (ch: string) => Ink } | null = null;
   // where each letter stands in the text, read in one pass when the text changes (new words, a letter typed past a
   // word, a new size), not on every key: a key only looks its letter up, so it costs the page no layout
-  let spots: { x: number; y: number; w: number }[] | null = null;
-  // the caret's blink: a script's animation, so a key starts it over without the page working out its style first
-  let blink: Animation | undefined;
+  let spots: Spot[] | null = null;
 
   const length = $derived(source.length());
   const next = $derived(chars[pos] ?? "");
@@ -161,29 +165,51 @@
     for (let i = from; i < spans.length; i++)
       spans[i]?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WORDS_MS, easing: EASE });
   }
-  /** fit reads the text's sizes, once: its line, and where the caret stands in it. The caret reaches as far over
-   * the tallest letters (b, d, l) as under the tails (g, p, y), read from the font's own shapes: symmetric round
-   * the letters, a little taller than them. */
+  /** fit reads the text's sizes, once: its line, the caret's size (Monkeytype's: 0.1 of the letters' size wide,
+   * 1.2 tall), and a letter's ink in its box, read from the font's own shapes. */
   function fit() {
     const s = spans[0];
-    if (metrics || !s || !box) return metrics;
+    if (metrics || !s || !caretEl) return metrics;
     const cs = getComputedStyle(s);
     const fs = parseFloat(cs.fontSize);
     const ctx = document.createElement("canvas").getContext("2d");
-    let top = fs * 0.1;
-    let h = fs * 1.15;
-    if (ctx) {
-      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      const up = ctx.measureText("bdfhklt");
-      const down = ctx.measureText("gjpqy");
-      // a letter's box begins at the font's ascent over the baseline
-      const baseline = up.fontBoundingBoxAscent;
-      const pad = fs * 0.08;
-      top = baseline - up.actualBoundingBoxAscent - pad;
-      h = up.actualBoundingBoxAscent + down.actualBoundingBoxDescent + 2 * pad;
-    }
-    metrics = { lineH: parseFloat(cs.lineHeight) || s.offsetHeight, top, h };
+    if (ctx) ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const inks = new Map<string, Ink>();
+    const ink = (ch: string) => {
+      let k = inks.get(ch);
+      if (!k) {
+        const m = ctx?.measureText(ch);
+        k = m && ch.trim() ? { l: -m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight } : null;
+        inks.set(ch, k);
+      }
+      return k;
+    };
+    metrics = {
+      lineH: parseFloat(cs.lineHeight) || s.offsetHeight,
+      h: caretEl.offsetHeight,
+      w: caretEl.offsetWidth,
+      gap: fs * 0.04,
+      ink,
+    };
     return metrics;
+  }
+  /** caretX is where the caret's middle stands before letter i (after the last one at the end): in the gap between
+   * the ink of the letters either side, not on the edge of the letter's box, where it would cover the letter's
+   * left side; beside a space, clear of the ink of the letter it stands at. */
+  function caretX(m: NonNullable<typeof metrics>, sp: Spot[], i: number) {
+    const t = sp[i];
+    const prev = i > 0 && !extras[i]?.length ? sp[i - 1] : undefined; // letters typed past a word stand between
+    const p = prev && (!t || Math.abs(prev.y - t.y) < 1) ? prev : undefined; // the line before ends here
+    const pi = p && m.ink(chars[i - 1] ?? "");
+    const ti = t && m.ink(chars[i] ?? "");
+    const after = p && pi ? p.x + pi.r : undefined;
+    const before = t && ti ? t.x + ti.l : undefined;
+    if (after !== undefined && before !== undefined) return (after + before) / 2;
+    if (before !== undefined) return before - m.gap - m.w / 2;
+    if (after !== undefined) return after + m.gap + m.w / 2;
+    if (t) return extras[i]?.length ? t.x + m.w / 2 : t.x;
+    const last = sp[sp.length - 1];
+    return last ? last.x + last.w : 0;
   }
   function measure() {
     const m = fit();
@@ -191,39 +217,39 @@
     if (!spots || spots.length !== chars.length) {
       const drawn = spans.slice(0, chars.length);
       if (drawn.length < chars.length || drawn.some((el) => !el)) return; // not in the page yet
-      spots = drawn.map((el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth }));
+      // read to the fraction of a pixel, in the text's own units: offsetLeft rounds every letter to a whole pixel, and
+      // the page scaled up to a big window makes that up to ¾ of a pixel, the caret now on a letter's ink, now off
+      if (!textEl) return;
+      const base = textEl.getBoundingClientRect();
+      const k = base.width ? textEl.offsetWidth / base.width : 1;
+      spots = drawn.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: (r.left - base.left) * k, y: (r.top - base.top) * k, w: r.width * k, h: r.height * k };
+      });
     }
     const s = spots[Math.min(pos, spots.length - 1)];
     if (!s) return;
-    const end = pos >= spots.length;
-    const { lineH, top, h } = m;
+    const { lineH, h } = m;
     const scroll = Math.max(0, Math.round(s.y / lineH) - 1) * lineH;
-    // the caret stands in the box, not in the text that scrolls: a new line slides the text up under it
-    caret = { x: s.x + (end ? s.w : 0), y: s.y - scroll + top, h, scroll };
+    // the caret stands in the box, not in the text that scrolls: a new line slides the text up under it. It is
+    // centred on its letter's height, as Monkeytype's
+    caret = { x: caretX(m, spots, pos), y: s.y - scroll + (s.h - h) / 2, scroll };
     if (instant) requestAnimationFrame(() => (instant = false));
   }
   // a new round's caret and text stand in their place at once; while typing they glide there
   let instant = $state(true);
 
-  // each key starts the caret's blink over from its lit part: it holds still
-  // while you type and blinks once you stop
-  function awake() {
-    if (blink) blink.currentTime = 0;
-  }
-  // lit, a slow fade almost out, back; opacity only, on the compositor
+  // Monkeytype's blink: a soft fade out and in, once a second. It blinks while the round waits for its first key,
+  // is lit from that key on while the round is typed, and blinks again once the page comes back (the mouse, a pause
+  // away, the round's end, a new round): typing, it does not draw the eye from the letters
   $effect(() => {
-    if (!caretEl || reduced()) return;
-    const soft = "ease-in-out";
-    blink = caretEl.animate(
-      [
-        { opacity: 1, easing: soft },
-        { opacity: 1, offset: 0.45, easing: soft },
-        { opacity: 0.12, offset: 0.75, easing: soft },
-        { opacity: 1 },
-      ],
-      { duration: 1100, iterations: Number.POSITIVE_INFINITY },
+    if (!caretEl || reduced() || app.focus) return;
+    // each half eases as a CSS keyframe does by default
+    const blink = caretEl.animate(
+      [{ opacity: 0, easing: "ease" }, { opacity: 1, offset: 0.5, easing: "ease" }, { opacity: 0 }],
+      { duration: 1000, iterations: Number.POSITIVE_INFINITY },
     );
-    return () => blink?.cancel();
+    return () => blink.cancel();
   });
 
   function press(ch: string, now: number) {
@@ -248,7 +274,6 @@
     pause = "";
     if (!app.focus) app.focus = true; // typing: the page around the text steps back
     pos = round.pos;
-    awake();
     if (out.wordDone) typed = round.wordsTyped;
     if (want !== " " && want !== "") {
       const ok = marks[at] === Mark.Right;
@@ -552,7 +577,7 @@
       place();
     };
     window.addEventListener("resize", onResize);
-    // the caret is fitted to the font's shapes: measured again once the font itself is in, not its fallback
+    // the letters stand where the font itself puts them: measured again once it is in, not its fallback
     document.fonts.addEventListener("loadingdone", onResize);
     return () => {
       window.removeEventListener("resize", onResize);
@@ -634,8 +659,18 @@
     style:height="{lines * 1.55}em"
     style:--focus={focus ? fingerColor(focus) : undefined}
   >
+    <!-- the caret goes under the letters: where it is wider than the gap between two of them (i and d), their ink
+         stays whole over it -->
+    <span
+      bind:this={caretEl}
+      aria-hidden="true"
+      data-caret
+      class="caret absolute top-0 left-0 h-[1.2em] w-[0.1em] rounded-full bg-accent-text will-change-transform"
+      class:glide={!instant}
+      style:translate="calc({caret.x}px - 0.05em) {caret.y}px"
+    ></span>
     <!-- a new line slides the text up a line under the caret, which stays on its line -->
-    <div class="relative" class:scroll={!instant} style:translate="0 {-caret.scroll}px" data-text>
+    <div bind:this={textEl} class="relative" class:scroll={!instant} style:translate="0 {-caret.scroll}px" data-text>
       {#each chars as ch, i (i)}{#if extras[i]?.length}<span class="text-bad opacity-60">{extras[i]?.join("")}</span
           >{/if}<span
           bind:this={spans[i]}
@@ -643,15 +678,6 @@
           data-m={marks[i]}>{ch}</span
         >{/each}
     </div>
-    <span
-      bind:this={caretEl}
-      aria-hidden="true"
-      data-caret
-      class="caret absolute top-0 left-0 w-[3px] rounded-full bg-accent-text will-change-transform"
-      class:glide={!instant}
-      style:height="{caret.h}px"
-      style:translate="{caret.x - 1.5}px {caret.y}px"
-    ></span>
   </div>
 </section>
 <!-- the mode's rail under the text and what goes with it, over the keyboard: where you are stands between what you
@@ -670,12 +696,12 @@
     color: color-mix(in srgb, var(--focus) 68%, var(--muted));
     font-weight: 500;
   }
-  /* the caret sets off in the frame its letter turns and glides there over six frames, a little longer than a fast
-     typist's key (one every 80 ms at 150 wpm): at speed it never stops between keys and slides on, where a shorter glide
-     crosses a letter in two steps and stands, a stop-go that reads as jerks. Linear, not the page's easing: the glide
-     restarts with every key, and an ease-out makes each restart a lurch that reads as dropped frames */
+  /* Monkeytype's fast smooth caret: 85 ms in anime.js's inOut(1.25), a gentle in-out, written out point by point.
+     It sets off in the frame its letter turns; a key while it glides starts the glide again from where it stands */
   .glide {
-    transition: translate 100ms linear;
+    transition: translate 85ms
+      linear(0, 0.0281, 0.0669, 0.111, 0.1591, 0.2102, 0.264, 0.3201, 0.3783, 0.4383, 0.5, 0.5617, 0.6217, 0.6799,
+        0.736, 0.7898, 0.8409, 0.889, 0.9331, 0.9719, 1);
   }
   /* a new line: the text slides up under the caret once a line, so it takes the page's easing and a little longer */
   .scroll {

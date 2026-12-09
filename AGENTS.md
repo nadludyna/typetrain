@@ -23,7 +23,7 @@
 - No dropdowns: a scroll picker for many options, a segmented control for two to four.
 - Dark theme stays dark. Space separates groups, not divider lines.
 - A key press moves only the caret, and the text a line at a time.
-- Motion: only `transform` and `opacity`, the one easing `EASE` (`core/motion.ts`), none with reduced motion. The caret's glide is linear: an easing on a motion every key restarts reads as dropped frames.
+- Motion: only `transform` and `opacity`, the one easing `EASE` (`core/motion.ts`), none with reduced motion. The caret is Monkeytype's: its fast smooth caret (85 ms, a gentle in-out), its blink, its size.
 - UI text is final in en/pl/ru (`web/src/core/texts/`), no placeholders.
 
 ## Code
