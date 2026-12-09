@@ -31,9 +31,9 @@ export interface RoundResult {
   changes: Change[];
   tired: boolean;
   words: WordSpeed[]; // the round's words, in the order typed
-  pairs: Move[]; // the weak letter pairs the round typed: what each cost before, and in the round
-  /** letters: Learn's letters the round typed, in the order they open, with their accuracy before it and after */
-  letters?: { char: string; was: number; now: number }[];
+  pairs: Move[]; // the weak letter pairs the round typed, with what each cost in the round
+  /** letters: Learn's letters the round typed, in the order they open, with their accuracy after it */
+  letters?: { char: string; now: number }[];
 }
 
 /** previous is the rounds before this one, oldest first, from a history that holds this round first. */
@@ -68,12 +68,6 @@ export function measures(
     out.push(out.length === 0 && mark ? { kind, value, past, mark } : { kind, value, past });
   }
   return out;
-}
-
-/** delta is the measure against the round before, rounded; null for a first round. */
-export function delta(m: Measure): number | null {
-  const last = m.past.at(-1);
-  return last === undefined ? null : Math.round(m.value) - Math.round(last);
 }
 
 /** How many rounds a round must have behind it before it can be called the best of them. */

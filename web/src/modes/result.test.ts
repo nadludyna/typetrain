@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Round } from "../core/api-types";
-import { best, delta, measures, previous, short } from "./result";
+import { best, measures, previous, short } from "./result";
 
 const round = (wpm: number): Round => ({
   mode: "reinforce",
@@ -64,12 +64,5 @@ describe("short", () => {
     expect(short({ kind: "speed", value: 26.2, past: [], mark: 30 })).toBe(4);
     expect(short({ kind: "speed", value: 30, past: [], mark: 30 })).toBe(0);
     expect(short({ kind: "speed", value: 30, past: [] })).toBe(0);
-  });
-});
-
-describe("delta", () => {
-  it("is the round against the one before it, none for the first round", () => {
-    expect(delta({ kind: "speed", value: 70, past: [40, 50] })).toBe(20);
-    expect(delta({ kind: "speed", value: 70, past: [] })).toBeNull();
   });
 });

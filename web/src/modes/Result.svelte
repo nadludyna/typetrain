@@ -1,8 +1,8 @@
 <script lang="ts">
   // A Learn or Reinforce round's result: a screen of its own, in the place of
   // the round, one block as the stats are. At the top the round's numbers in one
-  // row at the stats' size, the mode's own measure first in the accent, each
-  // with its change against the round before; under them, as words, what the
+  // row at the stats' size, the mode's own measure first in the accent; under
+  // them, as words, what the
   // round reached (the mark, the goal, a best) and changed. Reinforce's weak
   // pairs stand in the row as one more number; Learn's letters, too many for
   // it, are its second line. Then the round as a line, a point a word, the
@@ -13,14 +13,13 @@
   import { roundChart } from "./chart";
   import Chip from "./Chip.svelte";
   import { learnTarget } from "./learn";
-  import { bestChip, changeChip, deltaMark, MEASURE, pairMark } from "./look";
+  import { bestChip, changeChip, MEASURE } from "./look";
   import type { RoundResult } from "./result";
 
   let { result }: { result: RoundResult } = $props();
 
   const main = $derived(result.measures[0]);
   const others = $derived(result.measures.slice(1));
-  const change = $derived(main && deltaMark(main));
   const record = $derived(main && bestChip(main));
   const missed = $derived(result.words.filter((w) => w.acc < 100).length);
   // the mistakes are red only where they cost the round something: Learn's accuracy under its mark, or Reinforce's
@@ -48,12 +47,11 @@
   let shown = $state<{ w: WordSpeed; x: number; y: number } | null>(null);
 </script>
 
-{#snippet number(label: string, value: string, unit = "", tone = "text-ink", change: { text: string; color: string } | null = null)}
-  <!-- every number at the stats' size, its unit and its change beside it, its name under it -->
+{#snippet number(label: string, value: string, unit = "", tone = "text-ink")}
+  <!-- every number at the stats' size, its unit beside it, its name under it -->
   <span class="flex flex-col gap-1.5">
     <b class="font-mono text-[52px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums max-md:text-[40px] {tone}"
-      >{value}{#if unit}<small class="ml-1 text-lg font-medium tracking-normal text-sub">{unit}</small>{/if}{#if change}<span class="ml-2 text-base font-semibold tracking-normal {change.color}">{change.text}</span
-        >{/if}</b
+      >{value}{#if unit}<small class="ml-1 text-lg font-medium tracking-normal text-sub">{unit}</small>{/if}</b
     >
     <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{label}</span>
   </span>
@@ -65,8 +63,8 @@
 <section class="flex h-full w-full flex-col justify-center gap-12 font-ui max-md:justify-start max-md:gap-9" aria-label={T.name.result}>
   <div class="enter flex flex-col gap-5">
     <div class="flex items-end justify-between gap-x-10 gap-y-6 max-md:flex-wrap max-md:justify-start" data-numbers>
-      {#if main}{@render number(MEASURE[main.kind].label(), String(Math.round(main.value)), MEASURE[main.kind].unit(), "text-accent-text", change)}{/if}
-      {#each others as m (m.kind)}{@render number(MEASURE[m.kind].label(), String(Math.round(m.value)), MEASURE[m.kind].unit(), "text-ink", deltaMark(m))}{/each}
+      {#if main}{@render number(MEASURE[main.kind].label(), String(Math.round(main.value)), MEASURE[main.kind].unit(), "text-accent-text")}{/if}
+      {#each others as m (m.kind)}{@render number(MEASURE[m.kind].label(), String(Math.round(m.value)), MEASURE[m.kind].unit(), "text-ink")}{/each}
       {@render number(T.result.mistakes, String(missed), "", costly ? "text-bad" : "text-ink")}
     </div>
     <!-- what the round reached and changed, as words in their colours, in one line under the numbers -->
@@ -145,18 +143,16 @@
     </div>
   {/if}
     <!-- beside the line, its name on the line's name's level: Learn's letters the round typed, a grid of them, each with
-         its accuracy now and the change; Reinforce's weak pairs, one under another, each with its time now and the change
-         against its time before -->
+         its accuracy now; Reinforce's weak pairs, one under another, each with its time in the round -->
     {#if result.letters?.length}
       <div class="flex flex-col gap-3">
         <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{T.result.letters}</span>
         <div class="grid grid-cols-3 gap-x-7 gap-y-2.5 max-md:grid-cols-4" data-letters>
           {#each result.letters as l (l.char)}
-            {@const d = l.now - l.was}
             <span class="flex items-baseline gap-1.5 font-mono whitespace-nowrap"
               ><b class="w-4 text-xl font-semibold text-ink">{l.char}</b><span class="text-sm text-ink tabular-nums"
                 >{l.now}%</span
-              >{#if d}<span class="text-xs font-semibold {d > 0 ? 'text-good-text' : 'text-bad'}">{d > 0 ? "▲" : "▼"}{Math.abs(d)}</span>{/if}</span
+              ></span
             >
           {/each}
         </div>
@@ -166,10 +162,9 @@
         <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{T.result.pairs}</span>
         <div class="flex flex-col gap-2.5">
           {#each result.pairs as p (p.pair)}
-            {@const pm = pairMark(p)}
             <span class="flex items-baseline gap-2 font-mono whitespace-nowrap"
               ><b class="w-8 text-xl font-semibold text-ink">{p.pair}</b><span class="text-sm text-ink tabular-nums">{Math.round(p.now)}</span
-              >{#if pm}<span class="text-xs font-semibold {pm.color}">{pm.text}</span>{/if}</span
+              ></span
             >
           {/each}
         </div>
