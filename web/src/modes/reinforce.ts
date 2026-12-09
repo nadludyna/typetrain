@@ -83,7 +83,8 @@ export function reinforceSource(): Source {
           words: r.wordSpeeds(),
           pairs: res.pairs,
         },
-        next: null,
+        // first rounds that came hard: Learn may suit the typist better, said once, as the server says it once
+        next: res.toLearn ? { show: "toLearn" } : null,
       };
     },
   };

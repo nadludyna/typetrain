@@ -53,6 +53,7 @@ type Config struct {
 	Checkin               Checkin
 	Ring                  Ring
 	Skilled               Skilled
+	ToLearn               ToLearn
 	Difficulties          []Difficulty // Reinforce's difficulties above the normal one, the mildest first
 	SprintSeconds         []int        // how long a sprint may be: the picker's choices, the first by default; each is a "time-n" of Lengths
 }
@@ -102,6 +103,14 @@ type Ring struct {
 // Checkin is Learn's first visit: one question sets the first letters.
 type Checkin struct {
 	SomeLetters int // Learn's start for "a little" and "yes"
+}
+
+// ToLearn is a typist Reinforce comes too early for: the middle of their
+// first Calibrate Reinforce rounds under WPM or under Accuracy %. The page
+// offers them Learn, once; Skilled the other way.
+type ToLearn struct {
+	WPM      float64
+	Accuracy float64
 }
 
 // Skilled is a typist Learn has nothing to teach: their last Rounds Learn
@@ -167,6 +176,7 @@ func Default() Config {
 		Checkin:               Checkin{SomeLetters: 10},
 		Ring:                  Ring{From: 80},
 		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
+		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},
 		ConfusionShown:        6,
 		ConfusionRounds:       20,
 		GuestDays:             365,

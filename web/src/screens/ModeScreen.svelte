@@ -9,6 +9,7 @@
   import { learnSource } from "../modes/learn";
   import NewLetter from "../modes/NewLetter.svelte";
   import Skilled from "../modes/Skilled.svelte";
+  import ToLearn from "../modes/ToLearn.svelte";
   import ReinforceLine from "../modes/ReinforceLine.svelte";
   import RoundSwitches from "../modes/RoundSwitches.svelte";
   import { T } from "../core/texts.svelte";
@@ -75,6 +76,8 @@
   />
 {:else if card?.show === "skilled"}
   <Skilled done={release} rail={line} />
+{:else if card?.show === "toLearn"}
+  <ToLearn done={release} rail={line} />
 {:else if card}
   <Finish done={release} rail={line} />
 {/if}

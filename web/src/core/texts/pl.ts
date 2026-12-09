@@ -69,6 +69,11 @@ export const pl: Table = {
   "skilled.title": "Już dobrze piszesz",
   "skilled.rounds": "Ostatnie rundy: {wpm} sł./min, celność {p}%",
   "skilled.why": "Nauka otwiera klawisze po jednym, od zera. Utrwalanie rozwija prędkość, którą już masz.",
+  "toLearn.title": "Nauka może pasować ci lepiej",
+  "toLearn.rounds": "Pierwsze rundy: {wpm} sł./min, celność {p}%",
+  "toLearn.why":
+    "Utrwalanie rozpędza klawisze, które już znajdujesz bez patrzenia. Nauka otwiera je po jednym, na prawdziwych słowach.",
+  "toLearn.go": "Do Nauki",
   "kind.label": "Runda",
   "kind.usual": "Zwykła",
   "kind.sprint": "Sprint",

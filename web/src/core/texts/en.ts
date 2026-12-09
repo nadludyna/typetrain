@@ -67,6 +67,11 @@ export const en = {
   "skilled.title": "You already type well",
   "skilled.rounds": "Last rounds: {wpm} wpm, {p}% accuracy",
   "skilled.why": "Learn opens the keys one at a time, from zero. Reinforce builds the speed you already have.",
+  "toLearn.title": "Learn may suit you better",
+  "toLearn.rounds": "First rounds: {wpm} wpm, {p}% accuracy",
+  "toLearn.why":
+    "Reinforce builds speed on keys you already find without looking. Learn opens them one at a time, on real words.",
+  "toLearn.go": "Go to Learn",
   "kind.label": "Round",
   "kind.usual": "Standard",
   "kind.sprint": "Sprint",

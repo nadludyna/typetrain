@@ -422,6 +422,31 @@ test("a saved round whose stats then do not come is not called lost", async ({ p
   expect(stats.history.count).toBe(1);
 });
 
+test("Reinforce's first rounds coming hard offer Learn, at once after the third; Enter goes there", async ({
+  page,
+}) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  // two slow rounds the typist has behind them already
+  const keys = Array.from({ length: 9 }, (_, i) => ({ char: "sad"[i % 3], errors: 0, ms: 200 }));
+  for (const wpm of [12, 14]) {
+    const data = { keys, wpm, accuracy: 96, length: "words-30", perSecond: [5, 5, 5], level: 1 };
+    expect((await page.request.post("/api/reinforce/results", { data })).ok()).toBe(true);
+  }
+  await page.getByRole("button", { name: "Reinforce" }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await typeRound(page);
+  await expect(page.getByRole("heading", { name: "Learn may suit you better" })).toBeVisible();
+  // the middle of the three, as the server judges: one fast round among slow ones is not a fast typist
+  await expect(page.getByText("First rounds: 14 wpm, 96% accuracy")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: "Learn" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});
+
 test("Reinforce: a round's result stays until Tab, whatever else is pressed; Enter opens it in the round's place", async ({
   page,
 }) => {

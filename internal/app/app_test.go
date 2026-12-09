@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -289,6 +290,37 @@ func TestReinforceGoalStartsWhereTheTypistIs(t *testing.T) {
 	}
 	if got := goal(slow); got != 30 {
 		t.Fatalf("the first goal: %v", got)
+	}
+}
+
+func TestReinforceOffersLearnToWhomItsFirstRoundsAreHard(t *testing.T) {
+	few := presses("sad", 3)
+	offers := func(rounds [][2]int) []bool {
+		t.Helper()
+		h := newApp(t)
+		var got []bool
+		for _, r := range rounds {
+			code, out := call(t, h, "POST", "/api/reinforce/results", result(few, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":%d`, r[0], r[1])))
+			if code != 200 {
+				t.Fatalf("round: %d %v", code, out)
+			}
+			b, _ := out["toLearn"].(bool)
+			got = append(got, b)
+		}
+		return got
+	}
+	for _, c := range []struct {
+		name   string
+		rounds [][2]int
+		want   []bool
+	}{
+		{"slow: their middle speed under 20 wpm", [][2]int{{15, 97}, {18, 95}, {40, 98}, {12, 96}}, []bool{false, false, true, false}},
+		{"inaccurate: their middle accuracy under 90 %", [][2]int{{45, 85}, {50, 88}, {48, 96}}, []bool{false, false, true}},
+		{"at ease: neither", [][2]int{{19, 99}, {25, 89}, {30, 92}}, []bool{false, false, false}},
+	} {
+		if got := offers(c.rounds); !slices.Equal(got, c.want) {
+			t.Errorf("%s: Learn offered after the rounds %v, want %v (once, on the third round)", c.name, got, c.want)
+		}
 	}
 }
 

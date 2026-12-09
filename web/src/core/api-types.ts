@@ -166,6 +166,7 @@ export interface Progress {
 
 export interface ReinforceResult {
   newGoal: number;
+  toLearn: boolean;
   consistency: number | null;
   pairs: Move[];
 }

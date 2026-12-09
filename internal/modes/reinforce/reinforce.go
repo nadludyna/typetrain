@@ -52,6 +52,7 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 // Result is what a finished round changed.
 type Result struct {
 	NewGoal     float64       `json:"newGoal"` // the speed goal of the step the round reached, 0 for none
+	ToLearn     bool          `json:"toLearn"` // the first rounds came hard: Learn may suit the typist better (config.ToLearn)
 	Consistency *float64      `json:"consistency"`
 	Pairs       []levels.Move `json:"pairs"` // the weak pairs the round typed: what each cost before, and in the round
 }
@@ -92,8 +93,9 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
+	toLearn := false
 	if !again {
-		if err := m.calibrate(user, &done, res.WPM); err != nil {
+		if toLearn, err = m.calibrate(user, &done, res); err != nil {
 			trainer.Fail(w, err)
 			return
 		}
@@ -104,7 +106,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	trainer.JSON(w, Result{NewGoal: done.NewGoal, Consistency: round.Consistency, Pairs: pairs})
+	trainer.JSON(w, Result{NewGoal: done.NewGoal, ToLearn: toLearn, Consistency: round.Consistency, Pairs: pairs})
 }
 
 // Stats is Reinforce's stats and what its bar over the text shows.
@@ -212,39 +214,48 @@ func (m mode) step(w http.ResponseWriter, r *http.Request, user string) {
 }
 
 // calibrate sets the speed goal where the typist is, once: on their
-// Calibrate-th Reinforce round, wpm's, to the highest step at or under the
+// Calibrate-th Reinforce round, res, to the highest step at or under the
 // middle of those rounds' speeds. It only ever raises the goal, so a goal
 // Learn's laps already reached stays; a typist under the first goal keeps it.
-func (m mode) calibrate(user string, done *trainer.Learned, wpm float64) error {
+// It says, on that round alone, whether those rounds came too hard for
+// Reinforce (config.ToLearn).
+func (m mode) calibrate(user string, done *trainer.Learned, res trainer.Result) (toLearn bool, err error) {
 	n := m.t.Cfg.Calibrate
 	if n <= 0 {
-		return nil
+		return false, nil
 	}
 	before, err := m.t.Store.Rounds(user, storage.ModeReinforce, n)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if len(before) != n-1 {
-		return nil
+		return false, nil
 	}
-	speeds := []float64{wpm}
+	speeds, accuracies := []float64{res.WPM}, []float64{res.Accuracy}
 	for _, r := range before {
-		speeds = append(speeds, r.WPM)
+		speeds, accuracies = append(speeds, r.WPM), append(accuracies, r.Accuracy)
 	}
-	slices.Sort(speeds)
-	middle := speeds[len(speeds)/2]
-	if len(speeds)%2 == 0 {
-		middle = (speeds[len(speeds)/2-1] + middle) / 2
-	}
+	middle := median(speeds)
+	toLearn = middle < m.t.Cfg.ToLearn.WPM || median(accuracies) < m.t.Cfg.ToLearn.Accuracy
 	step := 0
 	for step < m.t.LastLap() && m.t.Params(step+1).TargetWPM <= middle {
 		step++
 	}
 	if step <= done.Progress.Lap {
-		return nil
+		return toLearn, nil
 	}
 	// the round itself was typed at the step before (done.Lap): the rounds at the new step count from the next
 	done.Progress.Letters, done.Progress.Lap = engine.StartLap(done.Progress.Letters), step
 	done.NewGoal = m.t.Params(step).TargetWPM
-	return nil
+	return toLearn, nil
+}
+
+// median is the middle of vs, which it sorts; of an even count, the mean of the two middle ones.
+func median(vs []float64) float64 {
+	slices.Sort(vs)
+	mid := vs[len(vs)/2]
+	if len(vs)%2 == 0 {
+		mid = (vs[len(vs)/2-1] + mid) / 2
+	}
+	return mid
 }

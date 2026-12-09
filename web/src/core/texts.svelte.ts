@@ -147,6 +147,12 @@ function build(lang: Lang) {
       rounds: (wpm: number, p: number) => s("skilled.rounds", { wpm, p }),
       why: s("skilled.why"),
     },
+    toLearn: {
+      title: s("toLearn.title"),
+      rounds: (wpm: number, p: number) => s("toLearn.rounds", { wpm, p }),
+      why: s("toLearn.why"),
+      go: s("toLearn.go"),
+    },
     result: {
       details: s("result.details"),
       next: s("result.next"),
