@@ -30,14 +30,12 @@
         ? []
         : mode
           ? [
-              // a round's numbers over the next round: the way on, and the way to the whole result
-              ...(app.lastRound
-                ? [
-                    { chip: "tab", label: T.result.next },
-                    { chip: "enter", label: T.result.details },
-                  ]
-                : []),
-              { chip: "~", label: T.nav.stats, apart: app.lastRound },
+              // a round's numbers over the next round: the way on, and the way to the whole result; that result open:
+              // the way on, and back to the numbers
+              ...(app.lastRound || app.resultOpen ? [{ chip: "tab", label: T.result.next }] : []),
+              ...(app.lastRound ? [{ chip: "enter", label: T.result.details }] : []),
+              ...(app.resultOpen ? [{ chip: "esc", label: T.stats.back }] : []),
+              { chip: "~", label: T.nav.stats, apart: app.lastRound || app.resultOpen },
             ]
           : [{ chip: "← →", label: T.footer.steps }],
   );

@@ -538,9 +538,11 @@
   $effect(() => () => {
     app.focus = false;
     app.lastRound = false;
+    app.resultOpen = false;
   });
   $effect(() => {
-    app.lastRound = shown !== null && !opened; // an opened result names its own way on
+    app.lastRound = shown !== null && !opened;
+    app.resultOpen = shown !== null && opened;
   });
 
   $effect(() => {
