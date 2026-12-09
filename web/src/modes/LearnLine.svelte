@@ -13,7 +13,9 @@
   import Rail from "../ui/Rail.svelte";
   import { learnTarget, liveLevel, ringFill } from "./learn";
 
-  let { quiet = false }: { quiet?: boolean } = $props();
+  // plain: no finger colours, where no keyboard in them stands by to say what they mean (the stats colour their keys
+  // by accuracy)
+  let { quiet = false, plain = false }: { quiet?: boolean; plain?: boolean } = $props();
 
   const learn = $derived(app.learn);
   const target = $derived(learnTarget());
@@ -30,7 +32,7 @@
         l === target?.letter && opens ? T.letter.noteTip(l.char, level, mark, opens.char) : `${l.char}: ${said}.`;
       return {
         label: l.char,
-        color: fingerColor(l.char),
+        color: plain ? undefined : fingerColor(l.char),
         picked: l.char === app.learnPick,
         pick: l.open ? () => app.pickLetter(l.char) : undefined,
         // a letter never typed has no accuracy yet: no number, not a 0

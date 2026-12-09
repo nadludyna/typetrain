@@ -8,10 +8,8 @@
   // it, are its second line. Then the round as a line, a point a word, the
   // mistakes and the slowest words marked and named; a point pointed at shows
   // its word. The keys that leave it (tab, esc) are named in the footer.
-  import { fingerColor } from "../core/keys";
   import type { WordSpeed } from "../core/round";
   import { T } from "../core/texts.svelte";
-  import { tip as about } from "../ui/tip";
   import { roundChart } from "./chart";
   import Chip from "./Chip.svelte";
   import { learnTarget } from "./learn";
@@ -25,6 +23,13 @@
   const change = $derived(main && deltaMark(main));
   const record = $derived(main && bestChip(main));
   const missed = $derived(result.words.filter((w) => w.acc < 100).length);
+  // the mistakes are red only where they cost the round something: Learn's accuracy under its mark, or Reinforce's
+  // mistake limit struck. A mistake or two in a good round is said, not shouted
+  const costly = $derived(
+    (main?.kind === "accuracy" && main.mark !== undefined && main.value < main.mark) || result.changes.some((c) => c.kind === "struck"),
+  );
+  // every ▲▼ on the page is against the last round: said once, in sight, as a chart's legend is
+  const moved = $derived(result.measures.some((m) => deltaMark(m)) || result.pairs.some((p) => pairMark(p)) || result.letters?.some((l) => l.now !== l.was));
 
   // what the round reached, said as words: Learn's letter at its mark, Reinforce's speed at its goal
   const reached = $derived.by(() => {
@@ -45,13 +50,11 @@
   let shown = $state<{ w: WordSpeed; x: number; y: number } | null>(null);
 </script>
 
-{#snippet number(label: string, value: string, unit = "", tone = "text-ink", moved: { text: string; color: string } | null = null)}
+{#snippet number(label: string, value: string, unit = "", tone = "text-ink", change: { text: string; color: string } | null = null)}
   <!-- every number at the stats' size, its unit and its change beside it, its name under it -->
   <span class="flex flex-col gap-1.5">
     <b class="font-mono text-[52px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums max-md:text-[40px] {tone}"
-      >{value}{#if unit}<small class="ml-1 text-lg font-medium tracking-normal text-sub">{unit}</small>{/if}{#if moved}<span
-          class="ml-2 text-base font-semibold tracking-normal {moved.color}"
-          use:about={T.result.against}>{moved.text}</span
+      >{value}{#if unit}<small class="ml-1 text-lg font-medium tracking-normal text-sub">{unit}</small>{/if}{#if change}<span class="ml-2 text-base font-semibold tracking-normal {change.color}">{change.text}</span
         >{/if}</b
     >
     <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{label}</span>
@@ -66,22 +69,24 @@
     <div class="flex items-end justify-between gap-x-10 gap-y-6 max-md:flex-wrap max-md:justify-start" data-numbers>
       {#if main}{@render number(MEASURE[main.kind].label(), String(Math.round(main.value)), MEASURE[main.kind].unit(), "text-accent-text", change)}{/if}
       {#each others as m (m.kind)}{@render number(MEASURE[m.kind].label(), String(Math.round(m.value)), MEASURE[m.kind].unit(), "text-ink", deltaMark(m))}{/each}
-      {@render number(T.result.mistakes, String(missed), "", missed ? "text-bad" : "text-ink")}
+      {@render number(T.result.mistakes, String(missed), "", costly ? "text-bad" : "text-ink")}
     </div>
     <!-- what the round reached and changed, as words in their colours, in one line under the numbers -->
-    {#if reached || record || result.changes.length || result.tired}
+    {#if reached || record || result.changes.length || result.tired || moved}
       <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
-        {#if reached}<span class="font-mono text-sm font-semibold text-good-text"><span aria-hidden="true">✓ </span>{reached}</span>{/if}
+        {#if reached}<span class="inline-flex gap-1.5 font-mono text-sm font-semibold text-good-text"><span aria-hidden="true">✓</span>{reached}</span>{/if}
         {#if record}<Chip chip={record} />{/if}
         {#each result.changes as c (c.kind)}<Chip chip={changeChip(c)} />{/each}
         {#if result.tired}<span class="text-sm font-medium text-sub">{T.tired}</span>{/if}
+        {#if moved}<span class="font-mono text-sm font-medium whitespace-nowrap text-sub" data-against>▲▼ {T.result.against}</span>{/if}
       </div>
     {/if}
   </div>
 
   <div class="enter grid grid-cols-[minmax(0,1fr)_auto] items-start gap-14 [animation-delay:60ms] max-md:grid-cols-1 max-md:gap-9">
   {#if chart}
-    <div class="flex min-w-0 flex-col gap-2">
+    <!-- in a narrow window no names stand under the line: room under it keeps its floor's number inside -->
+    <div class="flex min-w-0 flex-col gap-2 max-md:pb-2">
       <!-- in a narrow window the legend goes under the name, whole, instead of breaking both -->
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{T.result.byWord}</span>
@@ -104,6 +109,10 @@
               <path d={chart.line} fill="none" stroke="var(--accent-text)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
             </g>
           </svg>
+          <!-- a goal far under the round stays off its scale: a mark at the floor says it is there, far behind -->
+          {#if chart.under !== null}<span class="pointer-events-none absolute right-0 bottom-1.5 font-mono text-xs leading-none text-faint lowercase" data-goal-under
+              >{T.goal.label} {T.goal.wpm(chart.under)} ↓</span
+            >{/if}
           <!-- a narrow window has nothing to point with: its marks are small enough to stay inside the field at its ends -->
           {#each chart.points as p (p.x)}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -134,7 +143,7 @@
         <div class="relative col-start-2 mt-2 h-4 font-mono text-[13px] leading-none max-md:hidden">
           {#each chart.points.filter((p) => p.named) as p (p.x)}
             <span
-              class="absolute whitespace-nowrap {p.x < 60 ? '' : p.x > W - 60 ? '-translate-x-full' : '-translate-x-1/2'}"
+              class="absolute whitespace-nowrap {p.anchor === 'start' ? '' : p.anchor === 'end' ? '-translate-x-full' : '-translate-x-1/2'}"
               style:left="{(p.x / W) * 100}%"><b class="font-semibold text-ink">{p.word.word}</b> <span class="text-sub">{p.wpm}</span></span
             >
           {/each}
@@ -152,7 +161,7 @@
           {#each result.letters as l (l.char)}
             {@const d = l.now - l.was}
             <span class="flex items-baseline gap-1.5 font-mono whitespace-nowrap"
-              ><b class="finger-text w-4 text-xl font-semibold" style:--finger={fingerColor(l.char)}>{l.char}</b><span class="text-sm text-ink tabular-nums"
+              ><b class="w-4 text-xl font-semibold text-ink">{l.char}</b><span class="text-sm text-ink tabular-nums"
                 >{l.now}%</span
               >{#if d}<span class="text-xs font-semibold {d > 0 ? 'text-good-text' : 'text-bad'}">{d > 0 ? "▲" : "▼"}{Math.abs(d)}</span>{/if}</span
             >
@@ -160,14 +169,14 @@
         </div>
       </div>
     {:else if result.pairs.length}
-      <div class="flex flex-col gap-3" use:about={T.result.against}>
+      <div class="flex flex-col gap-3">
         <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{T.result.pairs}</span>
         <div class="flex flex-col gap-2.5">
           {#each result.pairs as p (p.pair)}
-            {@const moved = pairMark(p)}
+            {@const pm = pairMark(p)}
             <span class="flex items-baseline gap-2 font-mono whitespace-nowrap"
               ><b class="w-8 text-xl font-semibold text-ink">{p.pair}</b><span class="text-sm text-ink tabular-nums">{Math.round(p.now)}</span
-              >{#if moved}<span class="text-xs font-semibold {moved.color}">{moved.text}</span>{/if}</span
+              >{#if pm}<span class="text-xs font-semibold {pm.color}">{pm.text}</span>{/if}</span
             >
           {/each}
         </div>

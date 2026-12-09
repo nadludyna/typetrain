@@ -87,7 +87,7 @@ function build(lang: Lang) {
       tip: { none: s("difficulty.tip.none"), limit: (n: number) => s("difficulty.tip.limit", { n }) },
     },
     words: (n: number) => (n >= 1000 ? `${n / 1000}k` : `${n}`),
-    level: { label: s("level.label") },
+    level: { label: s("level.label"), note: s("level.note") },
     goal: {
       label: s("goal.label"),
       speed: s("goal.speed"),

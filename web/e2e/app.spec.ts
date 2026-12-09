@@ -410,7 +410,7 @@ test("Reinforce: a round's result stays until Tab, whatever else is pressed; Ent
   await expect(result.getByText("goal reached")).toBeVisible(); // said in words beside the number
   await expect(result.locator("svg path")).toHaveCount(2); // the round as a line, and the field under it
   await expect(page.locator("kbd:visible").filter({ hasText: /^tab$/ })).toHaveCount(1); // the screen names the way on, once
-  await expect(result.locator("kbd")).toHaveText("tab");
+  await expect(result.locator("kbd")).toHaveCount(0); // in the footer, as every screen's keys are
   await expect(text).toBeHidden();
   expect(await text.boundingBox()).toEqual(place);
   // on a Russian layout too, a letter leaves it standing
@@ -590,8 +590,8 @@ test("Reinforce's rail has a dot a round on the way to the next level, which say
   const to = middle(await next.boundingBox());
   for (const box of await dots.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON())))
     expect(middle(box) > from && middle(box) < to).toBe(true);
-  // no line of words under the rail: the next level says it
-  await expect(page.locator("[data-mode-line] [data-rail-note]")).toHaveCount(0);
+  // under the rail, what its numbers count: the most common words, so many of them
+  await expect(page.locator("[data-mode-line] [data-rail-note]")).toHaveText("most common words");
 });
 
 test("Learn: a click on an open letter makes the rounds lean on it, and a click on it again gives the choice back", async ({

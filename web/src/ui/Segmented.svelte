@@ -1,6 +1,7 @@
 <script lang="ts" generics="V extends string | number | boolean">
   // A choice of two to four, all in sight: the options side by side on a track of the page's paper, the chosen
-  // one on a ghost segment; quiet, the words alone in a line of text, the chosen one in ink. The mouse wheel over it
+  // one on a ghost segment; quiet, the words alone in a line of text, the chosen one in ink and underlined in the accent, as a picked letter
+  // on a rail is: brightness alone is easy to miss. The mouse wheel over it
   // steps through them (more options take a Picker).
   import { tip } from "./tip";
   import { wheel } from "./wheel";
@@ -32,7 +33,7 @@
     <button
       type="button"
       class="rounded-[7px] font-mono text-[14px] font-medium whitespace-nowrap lowercase {quiet
-        ? `h-7 px-1.5 ${on ? 'text-ink' : 'text-faint hover:text-sub'}`
+        ? `h-7 px-1.5 ${on ? 'text-ink underline decoration-accent decoration-2 underline-offset-[5px]' : 'text-faint hover:text-sub'}`
         : `h-[30px] px-3 ${on ? 'bg-ghost text-ink' : 'text-sub hover:text-ink'}`}"
       aria-pressed={on}
       use:tip={o.tip}

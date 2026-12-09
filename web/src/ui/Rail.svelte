@@ -132,8 +132,8 @@
   </div>
   {#if note || aside}
     <div class="flex min-h-5 items-baseline justify-between gap-5 font-mono text-sm font-medium text-sub" data-rail-note>
-      <span class="min-w-0">{@render note?.()}</span>
-      <span class="flex shrink-0 items-center gap-2">{@render aside?.()}</span>
+      <span class="min-w-0 flex-1">{@render note?.()}</span>
+      {#if aside}<span class="flex shrink-0 items-center gap-2">{@render aside()}</span>{/if}
     </div>
   {/if}
 </div>

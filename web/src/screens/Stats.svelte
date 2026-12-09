@@ -7,7 +7,6 @@
   import { fit } from "../ui/fit";
   import { layer, Rank } from "../core/route.svelte";
   import type { Round } from "../core/api-types";
-  import { fingerColor } from "../core/keys";
   import { app, type Mode } from "../core/state.svelte";
   import { roundsToday } from "../core/today";
   import { T } from "../core/texts.svelte";
@@ -182,7 +181,7 @@
   {:else}
     <!-- 1. Where I am: the rail, as over the text; on a phone in from the edges, where its end stations would be cut -->
     <div class="flex flex-col gap-3 max-md:px-3">
-      {#if mode === "learn"}<LearnLine />{:else}<ReinforceLine stats />{/if}
+      {#if mode === "learn"}<LearnLine plain />{:else}<ReinforceLine stats />{/if}
       {@render times()}
     </div>
 
@@ -237,13 +236,12 @@
                 </g>
                 {#if shown}<line x1={shown.x} x2={shown.x} y1="0" y2={H} stroke="var(--faint)" vector-effect="non-scaling-stroke" />{/if}
               </svg>
-              <!-- Learn: the round a letter opened in, the letter in its finger's colour over it -->
+              <!-- Learn: the round a letter opened in, the letter over it: in grey, as the keys under it colour by accuracy -->
               {#each opens as o (o.char)}
                 {@const p = trend.points[o.round]}
                 {#if p}<span
-                    class="finger-text pointer-events-none absolute -top-6 -translate-x-1/2 font-mono text-xs font-semibold max-md:hidden"
-                    style:left="{(p.x / W) * 100}%"
-                    style:--finger={fingerColor(o.char)}>{o.char}</span
+                    class="pointer-events-none absolute -top-6 -translate-x-1/2 font-mono text-xs font-semibold text-sub max-md:hidden"
+                    style:left="{(p.x / W) * 100}%">{o.char}</span
                   >{/if}
               {/each}
               <!-- the marked rounds are dots of the page, not of the drawing: they stay round where the line is stretched -->
