@@ -670,11 +670,12 @@
     color: color-mix(in srgb, var(--focus) 68%, var(--muted));
     font-weight: 500;
   }
-  /* the caret glides to the next letter in under three frames, well before the next key of a fast typist (one every
-     80 ms at 150 wpm): it keeps up with the letters turning, and still moves rather than jumps. Linear, not the page's
-     easing: the glide restarts with every key, and an ease-out makes each restart a lurch that reads as dropped frames */
+  /* the caret sets off in the frame its letter turns and glides there over six frames, a little longer than a fast
+     typist's key (one every 80 ms at 150 wpm): at speed it never stops between keys and slides on, where a shorter glide
+     crosses a letter in two steps and stands, a stop-go that reads as jerks. Linear, not the page's easing: the glide
+     restarts with every key, and an ease-out makes each restart a lurch that reads as dropped frames */
   .glide {
-    transition: translate 45ms linear;
+    transition: translate 100ms linear;
   }
   /* a new line: the text slides up under the caret once a line, so it takes the page's easing and a little longer */
   .scroll {

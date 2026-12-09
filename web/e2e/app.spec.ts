@@ -1479,7 +1479,7 @@ test("the caret glides along its line, and a new line slides the text up under i
   await expect(caret).toBeVisible();
   // a new round's caret stands in its place at once; from the next frame on it glides, linear and quick
   await expect.poll(() => caret.evaluate((el) => getComputedStyle(el).transitionDuration)).not.toBe("0s");
-  expect(await caret.evaluate(motion)).toEqual({ property: "translate", duration: "0.045s", easing: "linear" });
+  expect(await caret.evaluate(motion)).toEqual({ property: "translate", duration: "0.1s", easing: "linear" });
   // the text moves only a line at a time, in the page's easing, and the caret is not carried with it
   const text = await page.locator("[data-text]").evaluate(motion);
   expect(text.property).toBe("translate");
