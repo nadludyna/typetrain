@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "@playwright/test";
 import type { LearnResult, LearnStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
+import { stale } from "./ref.ts";
 
 const args: Record<string, string> = Object.fromEntries(
   process.argv
@@ -311,6 +312,11 @@ async function serve(tree: string, run: () => Promise<void>) {
 const sides: { name: string; tree: string }[] = [{ name: "this code", tree: repo }];
 let base = "";
 if (args.against) {
+  const old = stale(args.against, repo);
+  if (old) {
+    console.error(`look: ${old}.`);
+    process.exit(1);
+  }
   base = join(mkdtempSync(join(tmpdir(), "tt-look-")), "base");
   execFileSync("git", ["worktree", "add", "--detach", base, args.against], { cwd: repo, stdio: "ignore" });
   sides.unshift({ name: args.against, tree: base });

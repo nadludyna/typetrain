@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Browser, chromium } from "@playwright/test";
+import { stale } from "./ref.ts";
 
 const args: Record<string, string> = Object.fromEntries(
   process.argv
@@ -118,6 +119,13 @@ async function oneRun(browser: Browser, cpu: number) {
 
 type Runs = { fast: Awaited<ReturnType<typeof oneRun>>[]; slow: Awaited<ReturnType<typeof oneRun>>[] };
 
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const old = opt.against ? stale(opt.against, repo) : undefined;
+if (old) {
+  console.error(`perf: ${old}.`);
+  process.exit(1);
+}
+
 const browser = await chromium.launch({
   channel: process.env.TT_BROWSER || undefined,
   executablePath: process.env.TT_CHROMIUM || undefined,
@@ -169,7 +177,6 @@ if (!opt.against) {
     console.error("perf: something already serves :3000. Stop it and run again: a busy machine reads slow.");
     process.exit(1);
   }
-  const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
   const dir = mkdtempSync(join(tmpdir(), "tt-perf-"));
   const exe = process.platform === "win32" ? ".exe" : "";
   const npm = process.platform === "win32" ? "npm.cmd" : "npm";
