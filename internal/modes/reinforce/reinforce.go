@@ -6,6 +6,7 @@ package reinforce
 
 import (
 	"net/http"
+	"slices"
 
 	"typetrain/internal/config"
 	"typetrain/internal/engine"
@@ -90,6 +91,12 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if err != nil {
 		trainer.Fail(w, err)
 		return
+	}
+	if !again {
+		if err := m.calibrate(user, &done, res.WPM); err != nil {
+			trainer.Fail(w, err)
+			return
+		}
 	}
 	round := m.t.Round(res, storage.ModeReinforce)
 	round.Level, round.Lap, round.Unlocked = res.Level, done.Lap, done.Progress.Unlocked
@@ -201,4 +208,42 @@ func (m mode) step(w http.ResponseWriter, r *http.Request, user string) {
 		}
 	}
 	trainer.JSON(w, Step{Step: req.Step, Goal: m.t.Params(req.Step).TargetWPM})
+}
+
+// calibrate sets the speed goal where the typist is, once: on their
+// Calibrate-th Reinforce round, wpm's, to the highest step at or under the
+// middle of those rounds' speeds. It only ever raises the goal, so a goal
+// Learn's laps already reached stays; a typist under the first goal keeps it.
+func (m mode) calibrate(user string, done *trainer.Learned, wpm float64) error {
+	n := m.t.Cfg.Calibrate
+	if n <= 0 {
+		return nil
+	}
+	before, err := m.t.Store.Rounds(user, storage.ModeReinforce, n)
+	if err != nil {
+		return err
+	}
+	if len(before) != n-1 {
+		return nil
+	}
+	speeds := []float64{wpm}
+	for _, r := range before {
+		speeds = append(speeds, r.WPM)
+	}
+	slices.Sort(speeds)
+	middle := speeds[len(speeds)/2]
+	if len(speeds)%2 == 0 {
+		middle = (speeds[len(speeds)/2-1] + middle) / 2
+	}
+	step := 0
+	for step < m.t.LastLap() && m.t.Params(step+1).TargetWPM <= middle {
+		step++
+	}
+	if step <= done.Progress.Lap {
+		return nil
+	}
+	// the round itself was typed at the step before (done.Lap): the rounds at the new step count from the next
+	done.Progress.Letters, done.Progress.Lap = engine.StartLap(done.Progress.Letters), step
+	done.NewGoal = m.t.Params(step).TargetWPM
+	return nil
 }

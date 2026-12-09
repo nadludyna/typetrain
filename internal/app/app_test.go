@@ -202,7 +202,8 @@ func TestReinforce(t *testing.T) {
 		}
 	}
 	_, st := call(t, h, "GET", "/api/reinforce/stats", "")
-	if get(st, "standing", "level") != 2.0 || get(st, "standing", "moved") != 1.0 || st["goal"] != 30.0 {
+	// and, the typist's first three, set the goal where they are: 40, the step under 45 wpm
+	if get(st, "standing", "level") != 2.0 || get(st, "standing", "moved") != 1.0 || st["goal"] != 40.0 {
 		t.Fatalf("three rounds over the goal move the level up: %v, goal %v", st["standing"], st["goal"])
 	}
 	if code, out := call(t, h, "POST", "/api/reinforce/step", `{"step":2}`); code != 200 || out["goal"] != 50.0 {
@@ -243,6 +244,48 @@ func TestReinforceGoalWaitsForTheRounds(t *testing.T) {
 	}
 	if got := round(36); got != 40 {
 		t.Fatalf("three rounds at 90 %% of the next goal step it up to 40 wpm, got %v", got)
+	}
+}
+
+// A typist's first Reinforce rounds set the speed goal where they are: the
+// highest step at or under the middle of their speeds, never under the
+// first; it is not set again, and a slow typist's stays the first.
+func TestReinforceGoalStartsWhereTheTypistIs(t *testing.T) {
+	few := presses("sad", 3) // too few presses for any letter to be mastered: the laps' own step up stays out
+	round := func(h http.Handler, wpm int) float64 {
+		t.Helper()
+		code, out := call(t, h, "POST", "/api/reinforce/results", result(few, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":100`, wpm)))
+		if code != 200 {
+			t.Fatalf("round: %d %v", code, out)
+		}
+		goal, _ := out["newGoal"].(float64)
+		return goal
+	}
+	goal := func(h http.Handler) float64 {
+		_, st := call(t, h, "GET", "/api/reinforce/stats", "")
+		return st["goal"].(float64)
+	}
+	fast := newApp(t)
+	for i, wpm := range []int{80, 92, 85} {
+		got := round(fast, wpm)
+		if last := i == 2; last && got != 80 || !last && got != 0 {
+			t.Fatalf("round %d at %d wpm: the goal is set after the third round, to the step under their middle speed, 80; got %v", i+1, wpm, got)
+		}
+	}
+	if got := goal(fast); got != 80 {
+		t.Fatalf("the goal the first rounds set stays: %v", got)
+	}
+	if got := round(fast, 150); got != 0 || goal(fast) != 80 {
+		t.Fatalf("a fourth round does not set the goal again: new %v, goal %v", got, goal(fast))
+	}
+	slow := newApp(t)
+	for _, wpm := range []int{18, 22, 25} {
+		if got := round(slow, wpm); got != 0 {
+			t.Fatalf("a typist under the first goal keeps it: got %v", got)
+		}
+	}
+	if got := goal(slow); got != 30 {
+		t.Fatalf("the first goal: %v", got)
 	}
 }
 

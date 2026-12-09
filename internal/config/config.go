@@ -42,6 +42,7 @@ type Config struct {
 	GuestDays             int  // how long a guest cookie lasts
 	Engine                engine.Params
 	Laps                  engine.LapParams
+	Calibrate             int // Reinforce's first rounds: after this many the speed goal starts where the typist is
 	Words                 engine.WordParams
 	WordLevels            []int // Reinforce's word levels: each takes the n most common words
 	Levels                levels.Params
@@ -160,6 +161,7 @@ func Default() Config {
 		ConsistencyMinSeconds: 5,
 		ConfusionMin:          3,
 		Laps:                  engine.LapParams{StepWPM: 10, MaxWPM: 200, Rounds: 3},
+		Calibrate:             3,
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		SprintSeconds:         []int{15, 30, 60},
 		Checkin:               Checkin{SomeLetters: 10},
