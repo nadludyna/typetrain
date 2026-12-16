@@ -652,13 +652,16 @@ test("the caret stands at the letter to type, past an extra letter and on a new 
         ? { x: Math.abs(caret.left + caret.width / 2 - next.left), y: Math.abs(caret.top - next.top) }
         : null;
     });
+  // the caret keeps a gap from the ink of the letter beside it, so for some letters its middle stands up to 2.1 px
+  // from the next letter's box; a caret at the wrong letter would be a letter's width (~20 px) off
+  const near = 2.5;
   const press = (c = "") => page.keyboard.press(c === " " ? "Space" : c);
   const letters = await untyped(page);
   const space = letters.indexOf(" ");
   for (const c of letters.slice(0, space)) await press(c);
   await press("x"); // past the word's end: a letter more, drawn before the space
   const at = await gap();
-  expect(at?.x).toBeLessThan(2);
+  expect(at?.x).toBeLessThan(near);
   expect(at?.y).toBeLessThan(12);
   await page.keyboard.press("Backspace");
   // on to the second line: the text slides up, the caret stays with its letter
@@ -672,7 +675,7 @@ test("the caret stands at the letter to type, past an extra letter and on a new 
     if ((await el.evaluate((e) => e.offsetTop)) > top + 60) break;
   }
   const below = await gap();
-  expect(below?.x).toBeLessThan(2);
+  expect(below?.x).toBeLessThan(near);
   expect(below?.y).toBeLessThan(12);
 });
 
