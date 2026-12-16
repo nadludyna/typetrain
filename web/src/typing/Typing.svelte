@@ -86,7 +86,7 @@
   let caretEl = $state<HTMLSpanElement>();
   // the text's line height, the caret's size and where each letter's ink stands in its box: read once, not on
   // every key
-  let metrics: { lineH: number; h: number; w: number; gap: number; ink: (ch: string) => Ink } | null = null;
+  let metrics: { lineH: number; h: number; w: number; gap: number; ink: (el: HTMLElement | undefined, ch: string) => Ink } | null = null;
   // where each letter stands in the text, read in one pass when the text changes (new words, a letter typed past a
   // word, a new size), not on every key: a key only looks its letter up, so it costs the page no layout
   let spots: Spot[] | null = null;
@@ -173,14 +173,20 @@
     const cs = getComputedStyle(s);
     const fs = parseFloat(cs.fontSize);
     const ctx = document.createElement("canvas").getContext("2d");
-    if (ctx) ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    // cached by the letter's classes and the letter: Learn's letter in focus is drawn bolder than the rest, and its
+    // ink differs. The classes, not the computed font, are the key: reading the font on every key would force a
+    // style recalc before the frame
     const inks = new Map<string, Ink>();
-    const ink = (ch: string) => {
-      let k = inks.get(ch);
+    const ink = (el: HTMLElement | undefined, ch: string) => {
+      if (!ctx || !el || !ch.trim()) return null;
+      const key = `${el.className}\n${ch}`;
+      let k = inks.get(key);
       if (!k) {
-        const m = ctx?.measureText(ch);
-        k = m && ch.trim() ? { l: -m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight } : null;
-        inks.set(ch, k);
+        const st = getComputedStyle(el);
+        ctx.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+        const m = ctx.measureText(ch);
+        k = { l: -m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight };
+        inks.set(key, k);
       }
       return k;
     };
@@ -200,8 +206,8 @@
     const t = sp[i];
     const prev = i > 0 && !extras[i]?.length ? sp[i - 1] : undefined; // letters typed past a word stand between
     const p = prev && (!t || Math.abs(prev.y - t.y) < 1) ? prev : undefined; // the line before ends here
-    const pi = p && m.ink(chars[i - 1] ?? "");
-    const ti = t && m.ink(chars[i] ?? "");
+    const pi = p && m.ink(spans[i - 1], chars[i - 1] ?? "");
+    const ti = t && m.ink(spans[i], chars[i] ?? "");
     const after = p && pi ? p.x + pi.r : undefined;
     const before = t && ti ? t.x + ti.l : undefined;
     if (after !== undefined && before !== undefined) return (after + before) / 2;
