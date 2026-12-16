@@ -577,11 +577,11 @@ test("a wrong letter is marked, the caret moves on and Backspace takes it back",
   await expect(marked).toHaveCount(0);
 });
 
-test("the caret stands in the middle of the gap between two letters, at any size", async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 1080 }); // the page scales up: whole pixels would show here
-  await toLearn(page);
-  // how far the caret reaches over the ink of the letter typed and of the letter to type, read from the font's
-  // shapes, once its glide is over
+/** expectCaretCentred types the first 30 letters and checks that after each one the caret stands as far over the
+ * ink of the letter typed as over the ink of the letter to type: not on the edge of a letter's box, half over it. */
+async function expectCaretCentred(page: Page) {
+  // how far the caret reaches over each letter's ink, read from the font's shapes once its glide is over. Each
+  // letter is measured in its own font: Learn's letter in focus is drawn bolder than the rest
   const reach = () =>
     page.evaluate(async () => {
       await new Promise((r) => setTimeout(r, 160));
@@ -594,10 +594,13 @@ test("the caret stands in the middle of the gap between two letters, at any size
       if (!caret || !p || !t || !p.textContent?.trim() || !t.textContent?.trim()) return null;
       const g = document.createElement("canvas").getContext("2d");
       if (!g) return null;
-      const cs = getComputedStyle(t);
-      g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      const before = t.getBoundingClientRect().left - g.measureText(t.textContent).actualBoundingBoxLeft * scale;
-      const after = p.getBoundingClientRect().left + g.measureText(p.textContent).actualBoundingBoxRight * scale;
+      const ink = (el: HTMLElement) => {
+        const cs = getComputedStyle(el);
+        g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        return g.measureText(el.textContent ?? "");
+      };
+      const before = t.getBoundingClientRect().left - ink(t).actualBoundingBoxLeft * scale;
+      const after = p.getBoundingClientRect().left + ink(p).actualBoundingBoxRight * scale;
       return { next: caret.right - before, prev: after - caret.left };
     });
   const letters = await untyped(page);
@@ -608,8 +611,33 @@ test("the caret stands in the middle of the gap between two letters, at any size
     if (r) seen.push(r);
   }
   expect(seen.length).toBeGreaterThan(10);
-  // as near the one as the other: not on the edge of a letter's box, half over the letter to type
   for (const r of seen) expect(Math.abs(r.next - r.prev)).toBeLessThan(0.6);
+}
+
+test("the caret stands in the middle of the gap between two letters, at any size", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 }); // the page scales up: whole pixels would show here
+  await toLearn(page);
+  await expectCaretCentred(page);
+});
+
+test("the caret stays centred when the text starts with the letter in focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  // the bolder letter in focus first: the page must not measure every other letter in its weight
+  let first = true;
+  await page.route("**/api/learn/portion", async (route) => {
+    const res = await route.fetch();
+    const body = (await res.json()) as { portions: { words: string[]; focus: string }[] };
+    const portion = body.portions[0];
+    if (first && portion?.focus) {
+      portion.words.unshift(portion.focus);
+      first = false;
+    }
+    await route.fulfill({ response: res, json: body });
+  });
+  await toLearn(page);
+  expect(first).toBe(false);
+  await expect(page.locator("[data-text] > span[data-m]").first()).toHaveClass(/\bfocus\b/);
+  await expectCaretCentred(page);
 });
 
 test("the caret stands at the letter to type, past an extra letter and on a new line", async ({ page }) => {
