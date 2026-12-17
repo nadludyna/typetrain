@@ -223,6 +223,35 @@ func TestReinforce(t *testing.T) {
 	}
 }
 
+// slowPair is n rounds' worth of "the", each h slow after its t: th the one weak pair.
+func slowPair(n int) string {
+	var keys []string
+	for range n {
+		keys = append(keys, `{"char":"t","errors":0,"ms":200}`, `{"char":"h","errors":0,"ms":600}`, `{"char":"e","errors":0,"ms":200}`)
+	}
+	return "[" + strings.Join(keys, ",") + "]"
+}
+
+func TestReinforceResultNamesThePairsTheNextRoundLeansOn(t *testing.T) {
+	h := newApp(t)
+	code, out := call(t, h, "POST", "/api/reinforce/results", result(slowPair(20), `,"level":1`))
+	if code != 200 {
+		t.Fatalf("results: %d %v", code, out)
+	}
+	if next, _ := out["next"].([]any); len(next) != 1 || next[0] != "th" {
+		t.Fatalf("the next round leans on th: %v", out["next"])
+	}
+	// and it does: the next portion's words that came for a pair came for th, no other
+	_, p := call(t, h, "POST", "/api/reinforce/portion", `{"start":true,"level":1}`)
+	for _, portion := range p["portions"].([]any) {
+		for _, why := range portion.(map[string]any)["why"].([]any) {
+			if s, _ := why.(string); strings.HasPrefix(s, "pair:") && s != "pair:th" {
+				t.Fatalf("a word of the next portion came for a pair the result did not name: %s", s)
+			}
+		}
+	}
+}
+
 func TestReinforceGoalWaitsForTheRounds(t *testing.T) {
 	h := newApp(t)
 	mastered := presses("abcdefghijklmnopqrstuvwxyz", 40)

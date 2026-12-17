@@ -87,6 +87,7 @@ export function reinforceSource(): Source {
           tired: s?.tired ?? false,
           words: r.wordSpeeds(),
           pairs: res.pairs,
+          next: res.next,
         },
         // first rounds that came hard: Learn may suit the typist better, said once, as the server says it once
         next: res.toLearn ? { show: "toLearn" } : null,

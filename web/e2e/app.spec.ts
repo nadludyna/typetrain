@@ -3,7 +3,7 @@
 
 import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
-import type { LearnResult, LearnStats, Portions } from "../src/core/api-types.ts";
+import type { LearnResult, LearnStats, Portions, ReinforceResult } from "../src/core/api-types.ts";
 import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
@@ -1750,6 +1750,26 @@ test("a round whose next words do not come ends with what is typed and is saved,
   // the round, shorter than its 30 words, is saved (the next round cannot come while the words do not)
   const saved = async () => (await page.request.get("/api/learn/stats").then((r) => r.json())).history.count;
   await expect.poll(saved).toBe(1);
+});
+
+test("Reinforce's result says which pairs the next round brings more of, as the server names them", async ({
+  page,
+}) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await page.route("**/api/reinforce/results", async (route) => {
+    const response = await route.fetch();
+    const body: ReinforceResult = await response.json();
+    body.next = ["th", "er"];
+    await route.fulfill({ response, json: body });
+  });
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reinforce" }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await typeRound(page);
+  await expect(page.locator("[data-last-round]")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-more]")).toHaveText("next round, more of th · er");
 });
 
 test("a slow connection: a round's end says it is saving until its result comes", async ({ page }) => {

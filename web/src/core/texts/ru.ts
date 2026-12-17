@@ -99,6 +99,7 @@ export const ru: Table = {
   "result.speed": "скорость",
   "result.steadiness": "стабильность",
   "result.pairs": "слабые пары, мс",
+  "result.more": "в следующем раунде больше",
   "result.letters": "буквы, освоение",
   "result.best": "лучший из последних {n}",
   "result.byWord": "Скорость, слово за словом",
