@@ -95,17 +95,18 @@ interface State {
   act?: (page: Page) => Promise<void>;
 }
 const STATES: State[] = [
-  { name: "basics", kept: {} },
+  { name: "first-visit", kept: {} }, // the question before any mode
+  { name: "basics", kept: { checkedIn: true } },
   {
     name: "basics-line-typed",
-    kept: {},
+    kept: { checkedIn: true },
     act: async (p) => {
       for (const k of "fjf") await p.keyboard.press(k); // a line done, and one key of the next
     },
   },
   {
     name: "basics-done",
-    kept: {},
+    kept: { checkedIn: true },
     act: async (p) => {
       for (let i = 0; i < 5; i++) await p.keyboard.press("ArrowRight");
     },

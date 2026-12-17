@@ -134,8 +134,12 @@ test("Basics: five lines a step, then the next opens by itself; arrows go back a
   await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toHaveCount(0);
 });
 
+const HOW: Key[] = ["welcome.text.0", "welcome.text.1", "welcome.text.2", "welcome.text.3", "welcome.text.4"];
+
 for (const lang of ["en", "ru"]) {
-  test(`Basics: every step's line fits the frame and stands at one height, ${lang}`, async ({ page }) => {
+  test(`Basics: every step says how on the screen, and its line fits the frame and stands at one height, ${lang}`, async ({
+    page,
+  }) => {
     await page.addInitScript((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
     await answered(page); // not the first visit: its question is answered
     await page.goto("/");
@@ -154,6 +158,9 @@ for (const lang of ["en", "ru"]) {
             .map((a) => a.finished.catch(() => undefined)),
         ).then(() => undefined),
       );
+      // how to do the step, read on the screen, not only by a screen reader
+      const how = await section.getByText((lang === "en" ? en : ru)[HOW[step] ?? "welcome.text.0"]).boundingBox();
+      expect(how?.height ?? 0, `step ${step + 1} says how`).toBeGreaterThan(16);
       const [frame, box] = [await section.boundingBox(), await line.boundingBox()];
       expect(box?.x, `step ${step + 1} starts in the frame`).toBeGreaterThanOrEqual(frame?.x ?? 0);
       expect((box?.x ?? 0) + (box?.width ?? 0), `step ${step + 1} ends in the frame`).toBeLessThanOrEqual(
@@ -177,8 +184,6 @@ test("Basics: a step lights its line's keys from the start, and step one's bumps
   await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
   const lit = page.locator("[data-lit]");
   await expect(lit).toHaveCount(2); // f and j, before any key
-  // no sentence under the title: the keyboard shows it; a screen reader still hears it
-  await expect(page.getByText(/Feel the bumps/)).toHaveClass(/sr-only/);
   const pulsing = page.locator(".bump.pulse");
   await expect(pulsing).toHaveCount(2);
   await page.keyboard.press("f");
