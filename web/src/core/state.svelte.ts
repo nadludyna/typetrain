@@ -119,6 +119,14 @@ class State {
     this.statsOpen = false;
     keep("screen", screen);
   }
+
+  /** choose is the typist picking a mode at the top: the first visit's question, which asks where to start, gives
+   * way to it unanswered, so Learn keeps its first letters */
+  choose(screen: Screen) {
+    this.checkedIn = true;
+    keep("checkedIn", true);
+    this.go(screen);
+  }
 }
 
 export const app = new State();

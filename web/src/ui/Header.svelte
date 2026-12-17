@@ -82,7 +82,7 @@
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}
         use:tip={{ text: id === "welcome" ? undefined : T.what[id], keys: `alt ${i + 1}` }}
-        onclick={() => app.go(id)}
+        onclick={() => app.choose(id)}
       >
         <span bind:this={words[i]} aria-hidden="true">{T.nav[id]}</span>
       </button>
