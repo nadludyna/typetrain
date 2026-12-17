@@ -1995,9 +1995,10 @@ test("keys work alike everywhere: Option+Backspace takes back a word, a held key
   page,
 }) => {
   await toLearn(page);
-  const word = (await untyped(page)).join("").split(" ")[0] ?? "";
-  for (const c of word.slice(0, 3)) await page.keyboard.press(c);
-  await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(3);
+  // up to three letters of the first word: it may be a shorter one, as "as"
+  const word = ((await untyped(page)).join("").split(" ")[0] ?? "").slice(0, 3);
+  for (const c of word) await page.keyboard.press(c);
+  await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(word.length);
   await page.keyboard.press("Alt+Backspace"); // the Mac's word back, as Ctrl+Backspace is elsewhere
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(0);
 
