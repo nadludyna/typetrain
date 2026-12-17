@@ -81,7 +81,7 @@ export const ru: Table = {
   "kind.tip.sprint": "Короткий забег по знакомым словам.",
   "kind.seconds": "Длина спринта",
   "difficulty.label": "Сложность",
-  "difficulty.normal": "Обычная",
+  "difficulty.normal": "Без лимита",
   "difficulty.expert": "Эксперт",
   "difficulty.master": "Мастер",
   "difficulty.tip.none": "Ошибки не обрывают раунд.",

@@ -9,6 +9,21 @@ describe("texts", () => {
     for (const table of [pl, ru]) expect(Object.keys(table).sort()).toEqual(Object.keys(en).sort());
   });
 
+  it("gives Reinforce's switches, which stand in one row, names that differ in more than an ending", () => {
+    // "Обычный" beside "Обычная" reads as one choice made twice
+    const stem = (w = "") => w.toLowerCase().slice(0, 5);
+    for (const t of [en, pl, ru]) {
+      const names = [
+        t["kind.usual"],
+        t["kind.sprint"],
+        t["difficulty.normal"],
+        t["difficulty.expert"],
+        t["difficulty.master"],
+      ];
+      expect(new Set(names.map(stem)).size, names.join(" · ")).toBe(names.length);
+    }
+  });
+
   it("picks the form for a number by the language's rules", () => {
     useLang("en");
     expect([1, 2, 5].map(T.footer.rounds)).toEqual(["round", "rounds", "rounds"]);

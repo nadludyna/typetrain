@@ -79,7 +79,7 @@ export const en = {
   "kind.tip.sprint": "A short burst on words you already know.",
   "kind.seconds": "Sprint length",
   "difficulty.label": "Difficulty",
-  "difficulty.normal": "Normal",
+  "difficulty.normal": "No limit",
   "difficulty.expert": "Expert",
   "difficulty.master": "Master",
   "difficulty.tip.none": "Mistakes don't end the round.",

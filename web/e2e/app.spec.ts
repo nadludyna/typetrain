@@ -1375,7 +1375,7 @@ test("Reinforce: a word level is picked, and a difficulty ends the round at its 
   await page.locator("[data-mode-line]").getByRole("button", { name: "500", exact: true }).click();
   // the difficulty is a switch under the text, and names its rule on itself
   await onPage();
-  await expect(difficulty.getByRole("button", { pressed: true })).toHaveText("Normal");
+  await expect(difficulty.getByRole("button", { pressed: true })).toHaveText("No limit");
   await pickDifficulty("Expert");
   await expect(difficulty.getByRole("button", { pressed: true })).toHaveText("Expert");
   // what the difficulty means is said by the page's own tooltip, when the pointer rests on it

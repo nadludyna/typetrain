@@ -81,7 +81,7 @@ export const pl: Table = {
   "kind.tip.sprint": "Krótki bieg ze słowami, które już znasz.",
   "kind.seconds": "Długość sprintu",
   "difficulty.label": "Trudność",
-  "difficulty.normal": "Zwykła",
+  "difficulty.normal": "Bez limitu",
   "difficulty.expert": "Ekspert",
   "difficulty.master": "Mistrz",
   "difficulty.tip.none": "Błędy nie kończą rundy.",
