@@ -1105,6 +1105,32 @@ test("after a round, while a card holds the next one, the rail's numbers are the
   await expect.poll(shown).toEqual(saved);
 });
 
+test("the stats' rail and keyboard give a letter the same whole percent", async ({ page }) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  // a level with a fraction over one half: rounded it would read one more than rounded down
+  await page.route("**/api/learn/stats", async (route) => {
+    const response = await route.fetch();
+    const body: LearnStats = await response.json();
+    for (const l of body.letters) if (l.open && l.count > 0) l.level = Math.min(Math.floor(l.level), 90) + 0.6;
+    await route.fulfill({ response, json: body });
+  });
+  await toLearn(page);
+  await typeRound(page);
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Learn Stats" });
+  await expect(stats.locator("[data-value]").first()).toBeVisible();
+  const rail = await stats.locator(".rail .st").evaluateAll((sts) =>
+    sts.flatMap((st) => {
+      const pct = st.querySelector(".pct")?.textContent;
+      return pct ? [{ char: st.querySelector("span")?.textContent ?? "", pct }] : [];
+    }),
+  );
+  expect(rail.length).toBeGreaterThan(0);
+  for (const { char, pct } of rail) {
+    await expect(stats.locator(`[data-key="${char}"] [data-value]`), char).toHaveText(pct);
+  }
+});
+
 test("a typist who types already is told once, and Enter takes them to Reinforce", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.route("**/api/learn/results", async (route) => {

@@ -10,7 +10,7 @@
   import { app, type Mode } from "../core/state.svelte";
   import { roundsToday } from "../core/today";
   import { T } from "../core/texts.svelte";
-  import { learnTarget } from "../modes/learn";
+  import { learnTarget, liveLevel } from "../modes/learn";
   import LearnLine from "../modes/LearnLine.svelte";
   import ReinforceLine from "../modes/ReinforceLine.svelte";
   import Keyboard from "../typing/Keyboard.svelte";
@@ -53,7 +53,8 @@
     Object.fromEntries(
       bySpeed
         ? timed.map((l) => [l.char, PACE.find((p) => l.avgMs / usual <= p.upTo)?.shade ?? 70])
-        : letters.map((l) => [l.char, Math.round(l.level)]),
+        : // Learn's by the rail's own count, so a letter reads the same on both
+          letters.map((l) => [l.char, mode === "learn" ? liveLevel(l, learn) : Math.round(l.level)]),
     ),
   );
   const labels = $derived(bySpeed ? Object.fromEntries(timed.map((l) => [l.char, `${Math.round(l.avgMs)}`])) : null);
