@@ -114,7 +114,7 @@ function build(lang: Lang) {
       home: (l: string, bump: boolean) => s("letter.home", { L: up(l) }) + (bump ? ` ${s("letter.bump")}` : ""),
       reach: (dir: "up" | "down", home: string) => s("letter.reach", { dir: s(`letter.${dir}`), home: up(home) }),
       next: s("letter.next"),
-      accuracy: (p: number) => s("letter.accuracy", { p }),
+      mastered: (p: number) => s("letter.mastered", { p }),
       pick: s("letter.pick"),
       unpick: s("letter.unpick"),
       toUnlock: (p: number) => s("letter.toUnlock", { p }),

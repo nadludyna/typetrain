@@ -27,7 +27,7 @@
     (learn?.letters ?? []).map((l) => {
       const mark = learn?.mastery ?? 95;
       const level = liveLevel(l);
-      const said = T.letter.accuracy(level);
+      const said = T.letter.mastered(level);
       const what =
         l === target?.letter && opens ? T.letter.noteTip(l.char, level, mark, opens.char) : `${l.char}: ${said}.`;
       return {
