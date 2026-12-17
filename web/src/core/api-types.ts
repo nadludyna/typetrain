@@ -169,6 +169,7 @@ export interface ReinforceResult {
   toLearn: boolean;
   consistency: number | null;
   pairs: Move[];
+  next: string[];
 }
 
 export interface ReinforceStats {

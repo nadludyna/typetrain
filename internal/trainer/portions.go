@@ -140,6 +140,15 @@ func (t *Trainer) letterSpots(user string, returning []string) (Spots, error) {
 	return s, nil
 }
 
+// NextPairs is the slow pairs the typist's next portion leans on, as letterSpots reads them.
+func (t *Trainer) NextPairs(user string) ([]string, error) {
+	s, err := t.letterSpots(user, nil)
+	if s.Pairs == nil {
+		s.Pairs = []string{} // the page gets [], not null
+	}
+	return s.Pairs, err
+}
+
 // ---------- a portion answer kept for a request sent twice ----------
 
 // portionCache keeps each answer by (typist, round, index), so a request a

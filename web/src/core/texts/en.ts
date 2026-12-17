@@ -97,6 +97,7 @@ export const en = {
   "result.speed": "speed",
   "result.steadiness": "steadiness",
   "result.pairs": "weak pairs, ms",
+  "result.more": "next round, more of",
   "result.letters": "letters, mastered",
   "result.best": "best of the last {n}",
   "result.byWord": "Speed, word by word",

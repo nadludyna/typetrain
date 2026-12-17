@@ -160,6 +160,7 @@ function build(lang: Lang) {
       speed: s("result.speed"),
       steadiness: s("result.steadiness"),
       pairs: s("result.pairs"),
+      more: s("result.more"),
       letters: s("result.letters"),
       best: (n: number) => s("result.best", { n }),
       byWord: s("result.byWord"),

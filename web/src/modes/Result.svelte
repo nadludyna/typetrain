@@ -157,17 +157,24 @@
           {/each}
         </div>
       </div>
-    {:else if result.pairs.length}
+    {:else if result.pairs.length || result.next?.length}
       <div class="flex flex-col gap-3">
-        <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{T.result.pairs}</span>
-        <div class="flex flex-col gap-2.5">
-          {#each result.pairs as p (p.pair)}
-            <span class="flex items-baseline gap-2 font-mono whitespace-nowrap"
-              ><b class="w-8 text-xl font-semibold text-ink">{p.pair}</b><span class="text-sm text-ink tabular-nums">{Math.round(p.now)}</span
-              ></span
-            >
-          {/each}
-        </div>
+        {#if result.pairs.length}
+          <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{T.result.pairs}</span>
+          <div class="flex flex-col gap-2.5">
+            {#each result.pairs as p (p.pair)}
+              <span class="flex items-baseline gap-2 font-mono whitespace-nowrap"
+                ><b class="w-8 text-xl font-semibold text-ink">{p.pair}</b><span class="text-sm text-ink tabular-nums">{Math.round(p.now)}</span
+                ></span
+              >
+            {/each}
+          </div>
+        {/if}
+        <!-- what the round's pairs change: the next round's words lean on the pairs still slow; it wraps in the
+             column's width, not widens it into the line beside -->
+        {#if result.next?.length}<p class="w-0 min-w-full font-mono text-[13px] font-medium text-sub lowercase" data-more>
+            <span class="block">{T.result.more}</span> <span class="block whitespace-nowrap text-ink">{result.next.join(" · ")}</span>
+          </p>{/if}
       </div>
     {/if}
   </div>

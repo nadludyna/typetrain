@@ -55,6 +55,7 @@ type Result struct {
 	ToLearn     bool          `json:"toLearn"` // the first rounds came hard: Learn may suit the typist better (config.ToLearn)
 	Consistency *float64      `json:"consistency"`
 	Pairs       []levels.Move `json:"pairs"` // the weak pairs the round typed: what each cost before, and in the round
+	Next        []string      `json:"next"`  // the weak pairs the next round leans on, this one counted
 }
 
 func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
@@ -81,8 +82,9 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if again {
 		learnt = nil
 	}
-	// the pairs that were weak as the round's words were picked: read before the round is saved
-	before, err := m.t.Store.Rounds(user, storage.ModeReinforce, m.t.Cfg.Levels.WeakRounds)
+	// the pairs that were weak as the round's words were picked, from the rounds the portions read them from: read
+	// before the round is saved
+	before, err := m.t.Rounds(user, trainer.Learning, m.t.Cfg.Levels.WeakRounds)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -106,7 +108,12 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	trainer.JSON(w, Result{NewGoal: done.NewGoal, ToLearn: toLearn, Consistency: round.Consistency, Pairs: pairs})
+	next, err := m.t.NextPairs(user)
+	if err != nil {
+		trainer.Fail(w, err)
+		return
+	}
+	trainer.JSON(w, Result{NewGoal: done.NewGoal, ToLearn: toLearn, Consistency: round.Consistency, Pairs: pairs, Next: next})
 }
 
 // Stats is Reinforce's stats and what its bar over the text shows.

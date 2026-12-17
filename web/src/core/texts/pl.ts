@@ -99,6 +99,7 @@ export const pl: Table = {
   "result.speed": "prędkość",
   "result.steadiness": "stabilność",
   "result.pairs": "słabe pary, ms",
+  "result.more": "w następnej rundzie więcej",
   "result.letters": "litery, opanowanie",
   "result.best": "najlepsza z ostatnich {n}",
   "result.byWord": "Prędkość, słowo po słowie",

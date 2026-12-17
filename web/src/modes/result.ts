@@ -32,6 +32,7 @@ export interface RoundResult {
   tired: boolean;
   words: WordSpeed[]; // the round's words, in the order typed
   pairs: Move[]; // the weak letter pairs the round typed, with what each cost in the round
+  next?: string[]; // Reinforce's weak pairs the next round leans on
   /** letters: Learn's letters the round typed, in the order they open, with their accuracy after it */
   letters?: { char: string; now: number }[];
 }
