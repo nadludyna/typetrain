@@ -134,9 +134,10 @@
 <section class="flex w-full flex-col items-center justify-center gap-3 text-center [container-type:inline-size]" aria-label={T.name.line}>
   {#key stage}<div class="enter flex flex-col items-center gap-1.5">
     <h1 class="text-[30px] leading-tight font-semibold tracking-[-0.01em] text-balance max-md:text-[22px]">{finished ? T.welcome.doneTitle : T.welcome.title[stage]}</h1>
-    <!-- the end says its words; a step shows itself on the keyboard, its sentence for a screen reader -->
-    {#if finished}<p class="max-w-[540px] text-base font-medium text-balance text-sub">{T.welcome.doneText(firstLetters.length)}</p
-      >{:else}<p class="sr-only">{T.welcome.text[stage]}</p>{/if}
+    <!-- how to do the step, or at the end what comes next: two lines kept for it, so a shorter one moves no line -->
+    <p class="min-h-[2lh] max-w-[540px] text-base font-medium text-balance text-sub">
+      {finished ? T.welcome.doneText(firstLetters.length) : T.welcome.text[stage]}
+    </p>
   </div>{/key}
   <!-- the line is as big as the widest line of its step lets it be in the frame, the tick beside it included: a
        letter takes 0.67 em with its spacing -->
