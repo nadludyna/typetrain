@@ -1,7 +1,7 @@
 // The API: JSON over HTTP to the Go server, or on GitHub Pages to the same Go
 // program running in the page (pages.ts). The shapes are api-types.ts.
 
-import { pagesCall } from "./pages";
+import { onPagesChange, pagesCall } from "./pages";
 import { keep, kept } from "./stored";
 
 declare const __PAGES__: boolean;
@@ -30,6 +30,12 @@ let newGuest = () => {};
 /** onNewGuest sets what the page does when an answer says the guest cookie went and a new guest began. */
 export function onNewGuest(run: () => void) {
   newGuest = run;
+}
+
+/** onChangedElsewhere sets what the page does when the data changed in another tab: on GitHub Pages each tab keeps
+ * its own copy and takes in another's when it comes back to the front; a server holds one copy for every tab. */
+export function onChangedElsewhere(run: () => void) {
+  if (__PAGES__) onPagesChange(run);
 }
 
 async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {

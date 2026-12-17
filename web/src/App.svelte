@@ -3,7 +3,7 @@
   // ~ opens that mode's stats, alt+k shows or hides its keyboard, alt+1 to
   // alt+3 open the modes.
   import { onMount } from "svelte";
-  import { get, onNewGuest, sendUnsaved } from "./core/api";
+  import { get, onChangedElsewhere, onNewGuest, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
   import { app, type Mode, SCREENS } from "./core/state.svelte";
@@ -48,6 +48,9 @@
     toast(T.session.new);
     refreshAll().catch(() => toast(T.server));
   });
+
+  // on GitHub Pages, back to a tab after rounds in another: it shows them
+  onChangedElsewhere(() => refreshAll().catch(() => toast(T.server)));
 
   onMount(() => {
     (async () => {
