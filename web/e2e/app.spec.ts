@@ -850,7 +850,7 @@ test("the modes' tips name the keys that open them, and the keyboard's button th
   await expect(tipped.locator("kbd")).toHaveText(["alt", "k"]);
 });
 
-test("Learn's rail shows every open letter's accuracy over it, and rings the letter in work, filling to the mark", async ({
+test("Learn's rail shows how far every open letter is mastered over it, and rings the letter in work, filling to the mark", async ({
   page,
 }) => {
   await answered(page); // not the first visit: its question is answered
@@ -883,7 +883,7 @@ test("Learn's rail shows every open letter's accuracy over it, and rings the let
   await expect(ring).toHaveAttribute("data-fill", fill.toFixed(2));
   await expect(page.locator("[data-mode-line] [data-rail-note]")).toHaveCount(0);
   await letters.getByRole("button", { name: "s", exact: true }).hover();
-  await expect(page.locator("#tip")).toContainText(/\d+% accuracy/);
+  await expect(page.locator("#tip")).toContainText(/\d+% mastered/);
 });
 
 test("Basics ends with the letters Learn starts with, however many are open by now", async ({ page }) => {
