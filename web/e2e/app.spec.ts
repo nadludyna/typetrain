@@ -67,6 +67,30 @@ async function spinTo(page: Page, name: string, value: string) {
   await expect(picker).toHaveAttribute("aria-valuetext", value);
 }
 
+test("the first visit's question gives way to a mode picked at the top, by click or alt and its number", async ({
+  browser,
+}) => {
+  for (const pick of ["click", "alt"] as const) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto("/");
+    const question = page.getByRole("heading", { name: "Can you touch type already?" });
+    await expect(question).toBeVisible();
+    const modes = page.getByRole("navigation", { name: "Modes" });
+    if (pick === "click") await modes.getByRole("button", { name: "Reinforce", exact: true }).click();
+    else await page.keyboard.press("Alt+3");
+    await expect(modes.getByRole("button", { name: "Reinforce", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(question).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+    // no answer was given: Learn keeps its first letters, and the question is not asked again
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+    await expect(question).toHaveCount(0);
+    expect((await page.request.get("/api/learn/stats").then((r) => r.json())).unlocked).toBe(6);
+    await context.close();
+  }
+});
+
 test("the first visit asks first, before any mode: not yet goes to Basics, a little to Learn, yes to Reinforce; once", async ({
   browser,
 }) => {

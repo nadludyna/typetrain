@@ -74,7 +74,7 @@
     if (to) {
       // the modes from the keyboard alone: Tab is the typing screen's new round
       e.preventDefault();
-      app.go(to);
+      app.choose(to);
     } else if (mode && e.altKey && e.code === "KeyK") {
       e.preventDefault();
       app.toggleKeyboard(mode);

@@ -33,6 +33,8 @@
     app.go(a === "no" ? "welcome" : a === "little" ? "learn" : "reinforce");
   }
   keys((e) => {
+    // alt and a number picks a mode at the top, which is no answer
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const i = ["1", "2", "3"].indexOf(e.key);
     const a = ANSWERS[i];
     if (a) {
