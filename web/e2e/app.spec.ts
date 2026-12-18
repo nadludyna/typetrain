@@ -1060,15 +1060,17 @@ test("a new letter's card holds its words on a phone, in Polish: none spill out 
   await typeRound(page);
   const card = page.getByRole("status");
   await expect(card).toBeVisible();
-  // no block of the card is too small for its words: they would spill over what stands under it
-  const over = await card.evaluate((el) =>
-    [...el.querySelectorAll("div")]
-      .filter(
-        (e) => e.scrollHeight > e.clientHeight + 1 && e.clientHeight > 0 && getComputedStyle(e).display !== "inline",
-      )
-      .map((e) => `${e.className.slice(0, 30)}: ${e.scrollHeight} in ${e.clientHeight}`),
-  );
-  expect(over).toEqual([]);
+  // no block of the card is too small for its words: they would spill over what stands under it. Polled: while the
+  // card comes in (the letter grows out of the rail) a block can overflow for a moment; a real spill stays
+  const over = () =>
+    card.evaluate((el) =>
+      [...el.querySelectorAll("div")]
+        .filter(
+          (e) => e.scrollHeight > e.clientHeight + 1 && e.clientHeight > 0 && getComputedStyle(e).display !== "inline",
+        )
+        .map((e) => `${e.className.slice(0, 30)}: ${e.scrollHeight} in ${e.clientHeight}`),
+    );
+  await expect.poll(over).toEqual([]);
 });
 
 test("the keyboard stands at the same height on a new letter's card and at Learn's end", async ({ page }) => {
