@@ -2001,6 +2001,11 @@ test("with the server gone, export, reset and Learn's first question say so inst
   await page.unroute("**/api/**");
   await page.keyboard.press("2");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  // rounds to export and reset: the progress data offers neither before any round
+  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.keyboard.press("Backquote");
   const dialog = page.getByRole("group", { name: "Progress" });
   await expect(dialog).toBeVisible();
@@ -2057,4 +2062,174 @@ test("keys work alike everywhere: Option+Backspace takes back a word, a held key
     [again, again === " " ? "Space" : `Key${again.toUpperCase()}`],
   );
   await expect(typed).toHaveCount(1);
+});
+
+test("the first visit's question marks no mode open at the top: none is chosen yet", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
+  const modes = page.getByRole("navigation", { name: "Modes" });
+  await expect(modes.locator("[aria-current]")).toHaveCount(0);
+  await expect(modes.locator("[data-open-dot]")).toHaveCount(0);
+});
+
+/** demoLearn opens Learn on the demo's rounds: letters typed, one of them in work, a ring on the rail. */
+async function demoLearn(page: Page) {
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+}
+
+test("Learn's rail underlines an open letter under the mouse, a letter with its number over it too", async ({
+  page,
+}) => {
+  await demoLearn(page);
+  const station = page.locator("[data-mode-line] button.st:has(.pct)").first();
+  await station.hover();
+  const line = await station.locator("> span").evaluate((el) => getComputedStyle(el).textDecorationLine);
+  expect(line).toBe("underline");
+});
+
+test("on the light page the rail's marks are drawn in the accent's deeper shade, as its ring is", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("tt.theme", JSON.stringify("light")));
+  await demoLearn(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const rail = page.locator("[data-mode-line]");
+  const deep = await rail
+    .locator(".lit")
+    .first()
+    .evaluate((el) => getComputedStyle(el).stroke);
+  const marks = await rail.evaluate((el) => ({
+    run: getComputedStyle(el.querySelector(".run") as Element).backgroundColor,
+    next: getComputedStyle(el.querySelector(".next i") as Element).boxShadow,
+  }));
+  expect(marks.run).toBe(deep);
+  expect(marks.next).toContain(deep);
+});
+
+test("a new letter's card comes in over the keyboard and the rail, which stand still", async ({ page }) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    body.newLetter = "k";
+    await route.fulfill({ response, json: body });
+  });
+  await answered(page);
+  await page.addInitScript(() => localStorage.setItem("tt.screen", JSON.stringify("learn")));
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await typeRound(page);
+  const card = page.getByRole("status");
+  await expect(card).toBeVisible();
+  // nothing that moves as the card comes holds the keyboard or the rail
+  const moving = await card.evaluate((el) => {
+    const parts = [el.querySelector("section[aria-label='Keyboard']"), el.querySelector(".rail")];
+    return document
+      .getAnimations()
+      .map((a) => (a.effect as KeyframeEffect | null)?.target)
+      .filter((t): t is Element => !!t && parts.some((p) => p && t.contains(p)))
+      .map((t) => t.className.slice(0, 40));
+  });
+  expect(moving).toEqual([]);
+});
+
+test("the keyboard's button shows only where a keyboard is: not on the first question, a result or the stats", async ({
+  page,
+}) => {
+  const button = page.getByRole("contentinfo").getByRole("button", { name: "Keyboard" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
+  await expect(button).toHaveCount(0);
+  await page.keyboard.press("3");
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await expect(button).toBeVisible();
+  await page.keyboard.press("Backquote");
+  await expect(page.getByRole("region", { name: /Stats/ })).toBeVisible();
+  await expect(button).toHaveCount(0);
+});
+
+test("Learn's rail rings one letter in the accent: the current station's halo is grey while another is in work", async ({
+  page,
+}) => {
+  await demoLearn(page);
+  const rail = page.locator("[data-mode-line]");
+  await expect(rail.locator("[data-fill]")).toHaveCount(1);
+  const [halo, accent] = await rail.evaluate((el) => [
+    getComputedStyle(el.querySelector(".here i") as Element).boxShadow,
+    getComputedStyle(el.querySelector(".lit") as Element).stroke,
+  ]);
+  expect(halo).not.toContain(accent);
+});
+
+test("the progress data offers only what applies: no export or reset before any round, and reset is not red at rest", async ({
+  page,
+}) => {
+  await answered(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await page.keyboard.press("Backquote");
+  const data = page.getByRole("group", { name: "Progress" });
+  await expect(data.getByText("Import")).toBeVisible();
+  await expect(data.getByRole("button", { name: "Reset all" })).toHaveCount(0);
+  await expect(data.getByRole("button", { name: "Export" })).toHaveCount(0);
+  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  await page.reload();
+  await page.keyboard.press("Backquote");
+  const reset = data.getByRole("button", { name: "Reset all" });
+  const [color, sub] = await reset.evaluate((el) => [
+    getComputedStyle(el).color,
+    getComputedStyle(el.parentElement as Element).color,
+  ]);
+  expect(color).toBe(sub);
+});
+
+test("a sprint's length keeps its size when the countdown starts", async ({ page }) => {
+  await answered(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reinforce" }).click();
+  await page.getByRole("group", { name: "Round" }).getByRole("button", { name: "Sprint" }).click();
+  const size = () =>
+    page
+      .locator("[data-count] .tick, [data-count]")
+      .last()
+      .evaluate((el) => getComputedStyle(el).fontSize);
+  const before = await size();
+  await page.keyboard.press((await untyped(page))[0] ?? "a");
+  await expect.poll(size).toBe(before);
+});
+
+test("a round's chart names the word nearest the pointer, between the marks too", async ({ page }) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await answered(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reinforce" }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await typeRound(page);
+  await page.keyboard.press("Enter");
+  const result = page.getByRole("region", { name: "Result" });
+  const chart = result.locator("svg").first().locator("..");
+  const box = await chart.boundingBox();
+  if (!box) throw new Error("no chart");
+  // a third of the way in and low down: on no mark
+  await page.mouse.move(box.x + box.width / 3, box.y + box.height - 2);
+  await expect(result.getByRole("tooltip")).toBeVisible();
+  // at the right end the name keeps inside the chart
+  // the chart is measured on each try: once the round is saved, the column beside it can grow and narrow it
+  await expect
+    .poll(async () => {
+      const now = await chart.boundingBox();
+      if (!now) return "no chart";
+      await page.mouse.move(now.x + now.width - 1, now.y + now.height - 2);
+      const tip = await result
+        .getByRole("tooltip")
+        .boundingBox({ timeout: 1000 })
+        .catch(() => null);
+      return tip ? tip.x + tip.width - (now.x + now.width) : "no tooltip";
+    })
+    .toBeLessThanOrEqual(1);
 });

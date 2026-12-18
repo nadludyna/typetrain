@@ -54,7 +54,7 @@ export const en = {
   "checkin.yes": "Yes",
   "checkin.why": "We'll pick the right starting point for you.",
   "checkin.toBasics": "Start with Basics",
-  "checkin.start": "Start with {n} letters",
+  "checkin.start": "Start Learn with {n} letters",
   "checkin.toReinforce": "Straight to Reinforce",
   "checkin.calm": "There's no wrong pick here: you can change the mode at the top any time.",
   "finish.title": "Every letter is yours!",

@@ -8,8 +8,8 @@
   // it, are its second line. Then the round as a line, a point a word, the
   // mistakes and the slowest words marked and named; a point pointed at shows
   // its word. The keys that leave it (tab, esc) are named in the footer.
-  import type { WordSpeed } from "../core/round";
   import { T } from "../core/texts.svelte";
+  import { edge, nearest } from "../ui/nearest";
   import { roundChart } from "./chart";
   import Chip from "./Chip.svelte";
   import { learnTarget } from "./learn";
@@ -44,14 +44,16 @@
   const chart = $derived(roundChart(result.words, W, H, main?.kind === "speed" ? main.mark : undefined));
 
   // the word pointed at, over its point
-  let shown = $state<{ w: WordSpeed; x: number; y: number } | null>(null);
+  // index of the word nearest the pointer along x (ui/nearest.ts); null when the pointer is off the chart
+  let pointed = $state<number | null>(null);
+  const shown = $derived(pointed === null ? null : chart?.points[pointed]);
 </script>
 
 {#snippet number(label: string, value: string, unit = "", tone = "text-ink")}
   <!-- every number at the stats' size, its unit beside it, its name under it -->
   <span class="flex flex-col gap-1.5">
     <b class="font-mono text-[52px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums max-md:text-[40px] {tone}"
-      >{value}{#if unit}<small class="ml-1 text-lg font-medium tracking-normal text-sub">{unit}</small>{/if}</b
+      >{value}{#if unit}<small class="{unit === '%' ? '' : 'ml-1'} text-lg font-medium tracking-normal text-sub">{unit}</small>{/if}</b
     >
     <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{label}</span>
   </span>
@@ -95,7 +97,7 @@
         <div class="relative font-mono text-xs text-faint" aria-hidden="true">
           {#each chart.ticks as t (t.value)}<span class="absolute right-0 -translate-y-1/2 leading-none" style:top="{(t.y / H) * 100}%">{t.value}</span>{/each}
         </div>
-        <div class="relative" style:aspect-ratio="{W} / {H}">
+        <div class="relative" style:aspect-ratio="{W} / {H}" use:nearest={{ xs: chart.points.map((p) => p.x), width: W, pick: (i) => (pointed = i) }}>
           <svg viewBox="0 0 {W} {H}" class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
             {#each chart.ticks as t (t.value)}<line x1="0" x2={W} y1={t.y} y2={t.y} stroke="var(--ghost)" />{/each}
             {#if chart.goal !== null}<line x1="0" x2={W} y1={chart.goal} y2={chart.goal} stroke="var(--faint)" stroke-dasharray="4 5" />{/if}
@@ -103,30 +105,29 @@
               <path d={chart.area} fill="var(--accent-text)" fill-opacity="0.07" />
               <path d={chart.line} fill="none" stroke="var(--accent-text)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
             </g>
+            {#if shown}<line x1={shown.x} x2={shown.x} y1="0" y2={H} stroke="var(--faint)" />{/if}
           </svg>
           <!-- a narrow window has nothing to point with: its marks are small enough to stay inside the field at its ends -->
           {#each chart.points as p (p.x)}
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
             <span
-              class="absolute grid size-4 -translate-x-1/2 -translate-y-1/2 cursor-default place-items-center max-md:size-1.5"
+              class="pointer-events-none absolute grid size-4 -translate-x-1/2 -translate-y-1/2 place-items-center max-md:size-1.5"
               style:left="{(p.x / W) * 100}%"
               style:top="{(p.y / H) * 100}%"
-              onmouseenter={() => (shown = { w: p.word, x: (p.x / W) * 100, y: (p.y / H) * 100 })}
-              onmouseleave={() => (shown = null)}
-              >{#if p.word.acc < 100}<span class="size-2.5 rounded-full bg-bad max-md:size-1.5"></span>{:else if p.slow}<span class="size-2 rounded-full bg-ink max-md:size-1.5"></span>{/if}</span
+              >{#if p.word.acc < 100}<span class="size-2.5 rounded-full bg-bad shadow-[0_0_0_2px_var(--paper)] max-md:size-1.5"></span
+                >{:else if p.slow || p === shown}<span class="size-2 rounded-full bg-ink shadow-[0_0_0_2px_var(--paper)] max-md:size-1.5"></span>{/if}</span
             >
           {/each}
           {#if shown}
             <span
-              class="pointer-events-none absolute z-10 flex -translate-x-1/2 -translate-y-full gap-4 rounded-lg bg-surface px-3 py-2 font-mono text-sm whitespace-nowrap"
-              style:left="{shown.x}%"
-              style:top="calc({shown.y}% - 10px)"
+              class="pointer-events-none absolute z-10 flex -translate-y-full gap-4 rounded-lg bg-surface px-3 py-2 font-mono text-sm whitespace-nowrap {edge(shown.x / W)}"
+              style:left="{(shown.x / W) * 100}%"
+              style:top="calc({(shown.y / H) * 100}% - 10px)"
               role="tooltip"
             >
-              <b class="text-ink">{shown.w.word}</b>
-              <span><b class="text-ink">{shown.w.wpm ?? "–"}</b> <span class="text-sub">{T.live.wpm}</span></span>
-              <b class={shown.w.acc < 100 ? "text-bad" : "text-good-text"}>{shown.w.acc}%</b>
-              <span><b class="text-ink">{(shown.w.ms / 1000).toFixed(2)}</b> <span class="text-sub">{T.live.seconds}</span></span>
+              <b class="text-ink">{shown.word.word}</b>
+              <span><b class="text-ink">{shown.word.wpm ?? "–"}</b> <span class="text-sub">{T.live.wpm}</span></span>
+              <b class={shown.word.acc < 100 ? "text-bad" : "text-good-text"}>{shown.word.acc}%</b>
+              <span><b class="text-ink">{(shown.word.ms / 1000).toFixed(2)}</b> <span class="text-sub">{T.live.seconds}</span></span>
             </span>
           {/if}
         </div>

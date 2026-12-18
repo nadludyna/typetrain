@@ -60,6 +60,8 @@
   const ringed = (s: Station) => s.fill !== undefined && s.fill < 1;
   // numbers over the stations: the rail makes room for them over its letters
   const numbered = $derived(stations.some((s) => s.pct !== undefined));
+  // another station than the current one has a progress ring (an older letter back in work)
+  const elsewhere = $derived(stations.some((s, i) => i !== here && ringed(s)));
   const reach = $derived(here < 0 ? 0 : at(here) + (here + 1 < stations.length ? (at(here + 1) - at(here)) * Math.min(1, Math.max(0, run)) : 0));
 </script>
 
@@ -82,18 +84,18 @@
   >
 {/snippet}
 
-<div class="rail flex w-full flex-col gap-2.5 {typing} {numbered ? 'pt-4' : ''}">
+<div class="rail flex w-full flex-col gap-2.5 {typing} {numbered ? 'pt-4' : ''}" class:elsewhere>
   <div class="relative h-[54px] max-md:h-[46px]" role="group" aria-label={label}>
     <div class="track absolute inset-x-0 top-[31px] h-0.5 rounded-full bg-ghost max-md:top-[25px]"></div>
     <!-- scaled, not widened: the run moves on the compositor -->
-    <div class="run absolute inset-x-0 top-[31px] h-0.5 origin-left rounded-full bg-accent max-md:top-[25px]" style:scale="{reach} 1"></div>
+    <div class="run absolute inset-x-0 top-[31px] h-0.5 origin-left rounded-full max-md:top-[25px]" style:scale="{reach} 1"></div>
     {#if rounds > 1 && here >= 0 && here + 1 < stations.length}
       {#each { length: rounds - 1 } as _, k (k)}
         {@const part = (k + 1) / rounds}
         <i
           data-dot
           aria-hidden="true"
-          class="absolute top-[32px] size-1.5 -translate-1/2 rounded-full max-md:top-[26px] {run >= part ? 'filled bg-accent' : 'bg-faint'}"
+          class="absolute top-[32px] size-1.5 -translate-1/2 rounded-full max-md:top-[26px] {run >= part ? 'filled' : 'bg-faint'}"
           style:left="{(at(here) + (at(here + 1) - at(here)) * part) * 100}%"
         ></i>
       {/each}
@@ -172,10 +174,22 @@
   button.st {
     cursor: pointer;
   }
-  button.st:hover > span:first-child {
+  button.st:hover > span {
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 5px;
+  }
+  /* Accent colour of the rail's marks (run, dots, rings). On the light theme the accent is too pale for thin marks,
+     so they use --accent-edge, as key outlines do */
+  .rail {
+    --mark: var(--color-accent);
+  }
+  :global([data-theme="light"]) .rail {
+    --mark: var(--accent-edge);
+  }
+  .run,
+  [data-dot].filled {
+    background: var(--mark);
   }
   .st i {
     width: 10px;
@@ -199,10 +213,10 @@
     width: 14px;
     height: 14px;
     margin-top: -2px;
-    background: var(--color-accent);
+    background: var(--mark);
     box-shadow:
       0 0 0 4px var(--paper),
-      0 0 0 5px var(--color-accent);
+      0 0 0 5px var(--mark);
   }
   /* the station you reach, or that comes into work, grows into its place: as the screen comes and each time you get
      to a new one */
@@ -220,7 +234,13 @@
     color: var(--sub);
   }
   .next i {
-    box-shadow: inset 0 0 0 2px var(--color-accent);
+    box-shadow: inset 0 0 0 2px var(--mark);
+  }
+  /* Grey halo for the current station while another letter is in work, so only one ring is in the accent */
+  .elsewhere .here i {
+    box-shadow:
+      0 0 0 4px var(--paper),
+      0 0 0 5px var(--ghost);
   }
   /* a station reached wears its finger's colour, the shade for the page it is on (core/keys.ts) */
   .finger {
@@ -267,10 +287,7 @@
     color: transparent;
     background: linear-gradient(to top, var(--fill-color) calc(var(--fill) * 100%), var(--sub) 0);
     background-clip: text;
-    --fill-color: var(--color-accent);
-  }
-  :global([data-theme="light"]) .ringed .pct {
-    --fill-color: var(--accent-edge);
+    --fill-color: var(--mark);
   }
   .st i svg {
     display: block;
@@ -280,11 +297,7 @@
     stroke-width: 4;
   }
   .lit {
-    stroke: var(--color-accent);
-  }
-  /* on paper the accent is pale for a thin arc: its deeper shade, the one the light page draws edges in */
-  :global([data-theme="light"]) .lit {
-    stroke: var(--accent-edge);
+    stroke: var(--mark);
   }
   /* the ring's way not come yet: a plain grey that reads on the page */
   .unlit {
