@@ -1,7 +1,7 @@
 <script lang="ts">
   // The keyboard. On a typing screen the whole main block of a real board, even at both ends: the letters, the signs
   // beside them in a quiet grey, and the keys around them (tab, caps, the shifts, enter, the ones by the space bar)
-  // drawn blank, so it reads as one keyboard and not as letters cut out of one. A letter open wears its finger's
+  // drawn as outlines, so it reads as one keyboard and not as letters cut out of one. A letter open wears its finger's
   // colour, one not open yet a plain grey legend, and the next key lights in its finger's colour, fading in; a key
   // pressed dips. As a heatmap (stats) the letters alone wear the colour of their measure with the value small under
   // the letter, one key is marked, and the keys hit instead of it carry how many times.
@@ -165,11 +165,13 @@
     gap: 2px;
     border-radius: 9px;
     background: var(--surface);
+    /* a keycap: its top, a rim of light over it and its side under it, 3px, so it reads as a key standing on the page */
     box-shadow:
       inset 0 0 0 1px var(--key-line),
-      inset 0 -2px 0 var(--key-edge);
+      inset 0 1px 0 var(--key-top),
+      inset 0 -3px 0 var(--key-edge);
     color: var(--key-off);
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 400;
     line-height: 1;
   }
@@ -204,16 +206,23 @@
     outline: 2px dashed var(--c);
     outline-offset: -2px;
   }
+  /* the letter that opens next: a hollow ring in the accent, as the rail's next station is */
   .waiting {
-    outline: 2px dashed var(--color-accent);
-    outline-offset: -2px;
+    box-shadow:
+      inset 0 0 0 2px var(--color-accent),
+      inset 0 -3px 0 var(--key-edge);
   }
   :global([data-theme="light"]) .waiting {
-    outline-color: var(--accent-edge);
+    box-shadow:
+      inset 0 0 0 2px var(--accent-edge),
+      inset 0 -3px 0 var(--key-edge);
   }
-  /* the keys around the letters: there, so the board is whole, and quiet, as nothing is typed on them */
+  /* the keys around the letters: only their outline, so the board reads whole while nothing is typed on them draws
+     the eye from the letters */
   .mod {
-    opacity: 0.5;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--ghost);
+    opacity: 0.6;
   }
   /* the next key: its light is a layer over the key that fades in and out, opacity alone, so a key press repaints
      nothing and moves nothing; the legend stays over it */
