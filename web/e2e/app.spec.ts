@@ -2233,3 +2233,23 @@ test("a round's chart names the word nearest the pointer, between the marks too"
     })
     .toBeLessThanOrEqual(1);
 });
+
+test("every quiet control lights the same way under the mouse: its text to ink on the same fill", async ({ page }) => {
+  await answered(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reinforce" }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  const look = async (loc: ReturnType<Page["locator"]>) => {
+    await loc.hover();
+    await page.waitForTimeout(200); // the colours ease in
+    return loc.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor].join(" / "));
+  };
+  const modes = page.getByRole("navigation", { name: "Modes" });
+  const seen = [
+    await look(modes.getByRole("button", { name: "Learn", exact: true })),
+    await look(page.getByRole("group", { name: "Round" }).getByRole("button", { name: "Sprint" })),
+    await look(page.getByRole("contentinfo").getByRole("button", { name: /language/i })),
+  ];
+  expect(new Set(seen).size, seen.join(" | ")).toBe(1);
+  expect(seen[0]).not.toContain("rgba(0, 0, 0, 0)");
+});

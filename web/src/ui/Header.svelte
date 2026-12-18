@@ -10,7 +10,7 @@
   import { tip } from "./tip";
 
   const BARS = "M5 20v-8M12 20V5M19 20v-5";
-  const icon = "grid size-10 place-items-center rounded-[10px] text-faint hover:text-sub";
+  const icon = "grid size-10 place-items-center rounded-[10px] text-faint hover:text-ink";
 
   // the open mode's dot is one dot that slides to the word it marks, out of the words' boxes so it moves no word.
   // It slides only when the mode changes; read again for any other reason (the fonts come, the language or the
@@ -77,9 +77,9 @@
       {@const on = !app.asking && app.screen === id}
       <button
         type="button"
-        class="flex h-11 items-center px-3 font-mono text-[15px] font-medium whitespace-nowrap lowercase max-md:h-10 max-md:flex-auto max-md:justify-center {on
+        class="my-1.5 flex h-8 items-center px-3 font-mono max-md:my-0 text-[15px] font-medium whitespace-nowrap lowercase max-md:h-10 max-md:flex-auto max-md:justify-center {on
           ? 'text-ink'
-          : 'text-faint hover:text-sub'}"
+          : 'text-faint'} ctl rounded-lg"
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}

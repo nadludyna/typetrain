@@ -153,8 +153,8 @@
         </span>
         <!-- the key to go on is a button too, for a mouse -->
         <span class="flex items-center gap-6 font-mono text-[13px] font-medium text-sub">
-          <button type="button" class="flex items-center gap-1.5 hover:text-ink" onclick={start}><kbd class="kbd">enter</kbd>{T.welcome.start}</button>
-          <button type="button" class="hover:text-ink" onclick={() => go(0)}>{T.welcome.again}</button>
+          <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={start}><kbd class="kbd">enter</kbd>{T.welcome.start}</button>
+          <button type="button" class="ctl -mx-1.5 -my-1 rounded-md px-1.5 py-1" onclick={() => go(0)}>{T.welcome.again}</button>
         </span>
       </div>
     {:else}
@@ -195,7 +195,7 @@
   <!-- a dot on the rail for each line of the step but the last, which is the next station: the five lines to see -->
   <Rail {stations} here={stage} {run} rounds={finished ? 0 : REPS} label={T.footer.steps}>
     {#snippet note()}{#if !finished}{#key reps}<span class="tick inline-block">{T.welcome.lines(reps, REPS)}</span>{/key}{/if}{/snippet}
-    {#snippet aside()}{#if !finished}<button type="button" class="hover:text-ink" onclick={start}>{T.welcome.skip}</button>{/if}{/snippet}
+    {#snippet aside()}{#if !finished}<button type="button" class="ctl -mx-1.5 -my-1 rounded-md px-1.5 py-1" onclick={start}>{T.welcome.skip}</button>{/if}{/snippet}
   </Rail>
 </div>
 </div>

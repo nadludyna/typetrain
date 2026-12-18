@@ -55,10 +55,10 @@
   </div>
   <div class="grid w-full grid-cols-3 gap-6 max-md:grid-cols-1">
     {#each ANSWERS as a, i (a)}
-      <button type="button" class="group flex flex-col items-center gap-2.5 px-4 py-5 text-center" onclick={() => answer(a)}>
+      <button type="button" class="ctl flex flex-col items-center gap-2.5 rounded-2xl px-4 py-5 text-center" onclick={() => answer(a)}>
         <span class="flex items-center gap-3">
           <kbd class="kbd">{i + 1}</kbd>
-          <b class="text-2xl font-semibold group-hover:text-accent-text">{T.checkin[a]}</b>
+          <b class="text-2xl font-semibold">{T.checkin[a]}</b>
         </span>
         {#if a === "yes"}
           <span class="text-[15px] font-semibold text-accent-text">{T.checkin.toReinforce}</span>

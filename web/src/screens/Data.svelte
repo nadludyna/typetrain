@@ -22,7 +22,7 @@
   const learnRounds = $derived((app.learn?.history.count ?? 0) > 0);
   const anyRounds = $derived(learnRounds || (app.reinforce?.history.count ?? 0) > 0);
 
-  const act = "rounded-md px-1.5 py-1 font-mono text-[13px] font-medium whitespace-nowrap lowercase";
+  const act = "ctl rounded-md px-1.5 py-1 font-mono text-[13px] font-medium whitespace-nowrap lowercase";
 
   // the data changed under the page: every mode's stats again, and a new round from them
   async function refresh() {
@@ -101,7 +101,7 @@
     <span class="mr-3 font-ui text-sm text-ink">{asking === "learn" ? T.settings.confirmLearn : asking === "import" ? T.settings.confirmImport(mine) : T.settings.confirmReset}</span>
     <button
       type="button"
-      class="{act} hover:text-ink"
+      class="{act}"
       onclick={() => {
         asking = null;
         pending = null;
@@ -112,12 +112,12 @@
     >
   {:else}
     <!-- Export and reset only when there are rounds; import always -->
-    {#if anyRounds}<button type="button" class="{act} hover:text-ink" onclick={exportFile}>{T.settings.export}</button>{/if}
-    <label class="{act} cursor-pointer hover:text-ink"
+    {#if anyRounds}<button type="button" class="{act}" onclick={exportFile}>{T.settings.export}</button>{/if}
+    <label class="{act} cursor-pointer"
       >{T.settings.import}<input type="file" accept="application/json" class="hidden" onchange={importFile} /></label
     >
-    {#if learnRounds}<button type="button" class="{act} hover:text-ink" onclick={() => (asking = "learn")}>{T.settings.restartLearn}</button>{/if}
+    {#if learnRounds}<button type="button" class="{act}" onclick={() => (asking = "learn")}>{T.settings.restartLearn}</button>{/if}
     <!-- Reset is grey at rest and red on hover; the confirmation step stays red -->
-    {#if anyRounds}<button type="button" class="{act} hover:text-bad" onclick={() => (asking = "all")}>{T.settings.reset}</button>{/if}
+    {#if anyRounds}<button type="button" class="{act} [--ctl-hover:var(--bad)]" onclick={() => (asking = "all")}>{T.settings.reset}</button>{/if}
   {/if}
 </div>

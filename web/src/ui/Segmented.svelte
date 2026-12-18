@@ -32,8 +32,8 @@
     <button
       type="button"
       class="rounded-[7px] font-mono text-[14px] font-medium whitespace-nowrap lowercase {quiet
-        ? `h-7 px-1.5 ${on ? 'text-ink' : 'text-faint hover:text-sub'}`
-        : `h-[30px] px-3 ${on ? 'bg-ghost text-ink' : 'text-sub hover:text-ink'}`}"
+        ? `h-7 px-1.5 ${on ? 'text-ink' : 'ctl text-faint'}`
+        : `h-[30px] px-3 ${on ? 'bg-ghost text-ink' : 'ctl text-sub'}`}"
       aria-pressed={on}
       use:tip={o.tip}
       onclick={() => pick(o.value)}>{o.label}</button

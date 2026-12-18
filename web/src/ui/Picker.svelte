@@ -59,7 +59,7 @@
   use:tip={options[at]?.tip}
   class="inline-flex cursor-ns-resize items-center gap-1 {children
     ? ''
-    : `rounded-lg pr-1 font-mono font-semibold whitespace-nowrap text-ink hover:text-accent-text ${quiet ? `relative -my-1 h-7 px-1.5 ${count ? 'text-lg' : 'text-[14px]'} hover:bg-raised focus-visible:bg-raised [&>span:last-child]:absolute [&>span:last-child]:left-full [&>span:last-child]:opacity-0 hover:[&>span:last-child]:opacity-100 focus-visible:[&>span:last-child]:opacity-100` : big ? 'h-10 bg-raised pl-3 text-[17px] max-md:h-[30px] max-md:pl-2.5 max-md:text-[14px]' : 'h-[30px] bg-raised pl-2.5 text-[14px]'}`}"
+    : `rounded-lg pr-1 font-mono font-semibold whitespace-nowrap text-ink ${quiet ? `ctl relative -my-1 h-7 px-1.5 ${count ? 'text-lg' : 'text-[14px]'} focus-visible:bg-surface [&>span:last-child]:absolute [&>span:last-child]:left-full [&>span:last-child]:opacity-0 hover:[&>span:last-child]:opacity-100 focus-visible:[&>span:last-child]:opacity-100` : big ? 'h-10 bg-raised pl-3 text-[17px] max-md:h-[30px] max-md:pl-2.5 max-md:text-[14px]' : 'h-[30px] bg-raised pl-2.5 text-[14px]'}`}"
   onkeydown={(e) => {
     if (e.key === "ArrowUp" || e.key === "ArrowRight") step(1);
     else if (e.key === "ArrowDown" || e.key === "ArrowLeft") step(-1);

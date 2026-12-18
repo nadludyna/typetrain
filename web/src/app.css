@@ -220,6 +220,21 @@
   }
 }
 
+/* Hover of every quiet word control (modes, switches, card and data actions): text to ink on a soft fill. One hover
+   for the whole page, so anything that lights up this way can be clicked. Icons only brighten (hover:text-ink).
+   --ctl-hover changes the text colour, e.g. red for a destructive action. Give each control its own rounded-*. */
+@utility ctl {
+  &:hover:not(:disabled) {
+    color: var(--ctl-hover, var(--ink));
+    background-color: var(--surface);
+  }
+  /* a key chip is drawn in the fill's own colour: one step up, so it stays a chip on the fill, and its key lights */
+  &:hover:not(:disabled) .kbd {
+    background-color: var(--raised);
+    color: var(--ink);
+  }
+}
+
 /* A screen coming in when you switch to it: short, so switching fast never feels held. */
 @utility enter {
   animation: enter 140ms var(--ease) backwards;
@@ -274,9 +289,9 @@ html.vt-circle::view-transition-new(root) {
   a,
   label:has(> input[type="file"]) {
     transition:
-      color 100ms var(--ease),
-      background-color 100ms var(--ease),
-      scale 100ms var(--ease);
+      color 120ms var(--ease),
+      background-color 120ms var(--ease),
+      scale 120ms var(--ease);
   }
   button:not(:disabled):active,
   label:has(> input[type="file"]):active {
