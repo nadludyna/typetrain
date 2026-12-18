@@ -157,7 +157,8 @@
 <!-- scaled, whole, to the room between the header and the footer, as a typing screen is: a short laptop sees all of it;
      as wide as the typing screen's column, so the rail stands where it stands over the text -->
 <div class="flex w-full justify-center md:h-full md:min-h-0">
-<section use:fit={true} class="enter flex w-full max-w-[960px] flex-col gap-11 max-md:gap-9 {empty ? 'self-center' : 'self-start'}" aria-label="{T.nav[mode]} {T.nav.stats}">
+<!-- fades in, not scaled: fit measures this section, and a scale would make it measure too small -->
+<section use:fit={true} class="appear flex w-full max-w-[960px] flex-col gap-11 max-md:gap-9 {empty ? 'self-center' : 'self-start'}" aria-label="{T.nav[mode]} {T.nav.stats}">
   {#if empty}
     <!-- nothing typed yet: one sentence, in the middle of the room -->
     <div class="flex flex-col items-center gap-5 py-16 text-center">
