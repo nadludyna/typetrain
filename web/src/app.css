@@ -62,7 +62,7 @@
   --key-edge: #19191d; /* a key's lower edge, the keycap's side: darker than its top, lighter than the page */
   --key-top: rgb(255 255 255 / 0.05); /* light on a keycap's upper rim */
   --key-line: transparent; /* a key's outline: none on the dark page, where the key is lighter than it */
-  --key-off: #6e6e77; /* the legend of a key not open yet: closed, and still read */
+  --key-off: #86868f; /* the legend of a key not open yet: closed, and still read (4.3:1 on its key) */
   --key-mod: #1b1b1f; /* a key round the letters (tab, shift, the ones by the space bar): a step darker than a letter's */
   --case: #151518; /* the keyboard's case, low and matte, a step off the page */
   --case-line: rgb(255 255 255 / 0.04);
@@ -70,7 +70,7 @@
   --sub: #a2a2aa;
   --faint: #94949c;
   --ghost: #3a3a41;
-  --muted: #8a8a93; /* text not typed yet: reads at 5.6:1, and the typed ink still stands out over it */
+  --muted: #98989f; /* text not typed yet: reads at 6.7:1, and the typed ink still stands out over it */
   /* the older names, on the same palette */
   --raised: var(--ghost);
   --dim: var(--sub);
@@ -113,7 +113,7 @@
   --key-edge: #c8c8cd;
   --key-top: transparent;
   --key-line: #d9d9de; /* a white key's outline on the light page */
-  --key-off: #8c8c94;
+  --key-off: #6a6a72;
   --key-mod: #f1f1f3;
   --case: #e0e0e3;
   --case-line: #d2d2d7;
@@ -121,7 +121,7 @@
   --sub: #52525a;
   --faint: #6b6b73;
   --ghost: #d0d0d5;
-  --muted: #7c7c84;
+  --muted: #62626a; /* 5.2:1 on the light page */
   --accent-text: #6b4e00;
   --accent-edge: #c99c06;
   --day: #c99c06;

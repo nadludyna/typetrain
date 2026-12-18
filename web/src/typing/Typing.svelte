@@ -37,7 +37,7 @@
   }: {
     source: Source;
     open?: Set<string> | null;
-    /** focus: a letter the text colours wherever it comes (Learn's newest) */
+    /** focus: a letter the text draws bolder wherever it comes (Learn's newest) */
     focus?: string;
     after: (c: Card) => Promise<void>;
     /** top: the mode's line, the upper part of the text's block: it stands on the text and moves with it */
@@ -84,7 +84,7 @@
   let box = $state<HTMLDivElement>();
   let textEl = $state<HTMLDivElement>();
   let spans: HTMLSpanElement[] = $state([]);
-  let caret = $state({ x: 0, y: 0, scroll: 0 });
+  let caret = $state({ x: 0, y: 0, scroll: 0, w: 0 });
   let caretEl = $state<HTMLSpanElement>();
   // the text's line height, the caret's size and where each letter's ink stands in its box: read once, not on
   // every key
@@ -95,6 +95,11 @@
 
   const length = $derived(source.length());
   const next = $derived(chars[pos] ?? "");
+  // Learn teaches where a letter is typed: in place of the caret a bar under the letter to type, in the colour of the
+  // finger that types it, the colour its key and that finger have on the keyboard under the text. Reinforce, typed
+  // for speed, keeps the caret
+  const bar = $derived(source.mode === "learn");
+  const barColor = $derived(next ? fingerColor(next) : "transparent");
 
   // what the round marks is drawn here
   const draw: Draw = {
@@ -242,8 +247,11 @@
     // the line typed over the line you type, where there are three; with fewer, the line you type is the first
     const scroll = Math.max(0, Math.round(s.y / lineH) - (lines >= 3 ? 1 : 0)) * lineH;
     // the caret stands in the box, not in the text that scrolls: a new line slides the text up under it. It is
-    // centred on its letter's height, as Monkeytype's
-    caret = { x: caretX(m, spots, pos), y: s.y - scroll + (s.h - h) / 2, scroll };
+    // centred on its letter's height, as Monkeytype's; the bar stands under its letter's box, a gap under it, clear of
+    // the tail of a g or a j
+    caret = bar
+      ? { x: s.x, y: s.y - scroll + s.h + m.gap * 2, scroll, w: s.w }
+      : { x: caretX(m, spots, pos), y: s.y - scroll + (s.h - h) / 2, scroll, w: 0 };
     if (instant) requestAnimationFrame(() => (instant = false));
   }
   // a new round's caret and text stand in their place at once; while typing they glide there
@@ -253,7 +261,7 @@
   // is lit from that key on while the round is typed, and blinks again once the page comes back (the mouse, a pause
   // away, the round's end, a new round): typing, it does not draw the eye from the letters
   $effect(() => {
-    if (!caretEl || reduced() || app.focus) return;
+    if (!caretEl || bar || reduced() || app.focus) return;
     // each half eases as a CSS keyframe does by default
     const blink = caretEl.animate(
       [{ opacity: 0, easing: "ease" }, { opacity: 1, offset: 0.5, easing: "ease" }, { opacity: 0 }],
@@ -571,6 +579,19 @@
     });
   });
 
+  // the letter to type takes its finger's colour: set on that one letter, not through every letter's class, so a key
+  // touches two letters, not the whole text
+  let nowEl: HTMLElement | undefined;
+  $effect(() => {
+    const el = bar ? spans[pos] : undefined;
+    const color = barColor;
+    if (nowEl && nowEl !== el) nowEl.removeAttribute("data-now");
+    nowEl = el;
+    if (!el) return;
+    el.style.setProperty("--finger", color);
+    el.setAttribute("data-now", "");
+  });
+
   // leaving the screen ends the focus too
   $effect(() => () => {
     app.focus = false;
@@ -603,7 +624,8 @@
       case Mark.Right:
         return "text-ink";
       case Mark.Wrong:
-        return chars[i] === " " ? "bg-bad-soft" : "text-bad";
+        // struck through as well as red: a mistake reads without its colour too
+        return chars[i] === " " ? "bg-bad-soft" : "text-bad line-through decoration-2";
       case Mark.Skipped:
         return "text-muted underline decoration-bad decoration-2 underline-offset-4";
       default:
@@ -671,18 +693,27 @@
       ? 'opacity-60'
       : ''}"
     style:height="calc(var(--lines) * 1.55em)"
-    style:--focus={focus ? fingerColor(focus) : undefined}
   >
     <!-- the caret goes under the letters: where it is wider than the gap between two of them (i and d), their ink
-         stays whole over it -->
-    <span
-      bind:this={caretEl}
-      aria-hidden="true"
-      data-caret
-      class="caret absolute top-0 left-0 h-[1.2em] w-[0.1em] rounded-full bg-accent-text will-change-transform"
-      class:glide={!instant}
-      style:translate="calc({caret.x}px - 0.05em) {caret.y}px"
-    ></span>
+         stays whole over it. Learn's bar is a letter wide: the text's font gives every letter, and a space, one width,
+         so a key moves it and never stretches it -->
+    {#if bar}<span
+        bind:this={caretEl}
+        aria-hidden="true"
+        data-bar
+        class="absolute top-0 left-0 h-[0.12em] rounded-full will-change-transform"
+        class:glide={!instant}
+        style:width="{caret.w}px"
+        style:background={barColor}
+        style:translate="{caret.x}px {caret.y}px"
+      ></span>{:else}<span
+        bind:this={caretEl}
+        aria-hidden="true"
+        data-caret
+        class="caret absolute top-0 left-0 h-[1.2em] w-[0.1em] rounded-full bg-accent-text will-change-transform"
+        class:glide={!instant}
+        style:translate="calc({caret.x}px - 0.05em) {caret.y}px"
+      ></span>{/if}
     <!-- a new line slides the text up a line under the caret, which stays on its line -->
     <div bind:this={textEl} class="relative" class:scroll={!instant} style:translate="0 {-caret.scroll}px" data-text>
       {#each chars as ch, i (i)}{#if extras[i]?.length}<span class="text-bad opacity-60">{extras[i]?.join("")}</span
@@ -704,11 +735,14 @@
   </div>{/if}
 
 <style>
-  /* the letter in focus, wherever it comes, in its finger's colour taken toward the text's grey and a half step bolder
-     until it is typed: found at a glance, not shouted over the words it stands in */
+  /* the letter in focus, wherever it comes, a step bolder until it is typed: found at a glance, and in the text's own
+     grey, so the one colour in the text is the bar's under the letter to type */
   .focus {
-    color: color-mix(in srgb, var(--focus) 45%, var(--muted));
-    font-weight: 500;
+    font-weight: 600;
+  }
+  /* the letter to type, in its finger's colour over the bar */
+  [data-text] > span:global([data-now]) {
+    color: var(--finger);
   }
   /* Monkeytype's fast smooth caret: 85 ms in anime.js's inOut(1.25), a gentle in-out, written out point by point.
      It sets off in the frame its letter turns; a key while it glides starts the glide again from where it stands */

@@ -52,8 +52,9 @@ function setupProbes() {
   const W: Probe = { keys: [], moves: [], frames: [] };
   (window as unknown as { __perf: Probe }).__perf = W;
   addEventListener("keydown", (e) => W.keys.push(e.timeStamp), true);
-  // the caret, where this code or an older one (inside the text) puts it
-  const caret = document.querySelector("[data-caret]") ?? document.querySelector("[data-text] > span[aria-hidden]");
+  // the caret (Learn's bar), where this code or an older one (inside the text) puts it
+  const caret =
+    document.querySelector("[data-caret], [data-bar]") ?? document.querySelector("[data-text] > span[aria-hidden]");
   if (caret) new MutationObserver(() => W.moves.push(performance.now())).observe(caret, { attributes: true });
   let last = 0;
   const frame = (t: number) => {

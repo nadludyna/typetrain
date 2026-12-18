@@ -57,6 +57,14 @@ async function toLearn(page: Page) {
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
 }
 
+/** toReinforce opens Reinforce, the mode with the caret (Learn marks the letter to type with a bar instead). */
+async function toReinforce(page: Page) {
+  await answered(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reinforce" }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+}
+
 /** spinTo steps a picker with the arrow keys until it shows the wanted value. */
 async function spinTo(page: Page, name: string, value: string) {
   const picker = page.getByRole("spinbutton", { name });
@@ -611,8 +619,8 @@ test("a wrong letter is marked, the caret moves on and Backspace takes it back",
 /** expectCaretCentred types the first 30 letters and checks that after each one the caret stands as far over the
  * ink of the letter typed as over the ink of the letter to type: not on the edge of a letter's box, half over it. */
 async function expectCaretCentred(page: Page) {
-  // how far the caret reaches over each letter's ink, read from the font's shapes once its glide is over. Each
-  // letter is measured in its own font: Learn's letter in focus is drawn bolder than the rest
+  // how far the caret reaches over each letter's ink, read from the font's shapes once its glide is over, each letter
+  // in its own font
   const reach = () =>
     page.evaluate(async () => {
       await new Promise((r) => setTimeout(r, 160));
@@ -647,32 +655,51 @@ async function expectCaretCentred(page: Page) {
 
 test("the caret stands in the middle of the gap between two letters, at any size", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 }); // the page scales up: whole pixels would show here
-  await toLearn(page);
+  await toReinforce(page);
   await expectCaretCentred(page);
 });
 
-test("the caret stays centred when the text starts with the letter in focus", async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  // the bolder letter in focus first: the page must not measure every other letter in its weight
-  let first = true;
-  await page.route("**/api/learn/portion", async (route) => {
-    const res = await route.fetch();
-    const body = (await res.json()) as { portions: { words: string[]; focus: string }[] };
-    const portion = body.portions[0];
-    if (first && portion?.focus) {
-      portion.words.unshift(portion.focus);
-      first = false;
-    }
-    await route.fulfill({ response: res, json: body });
-  });
+test("Learn has no caret: a bar under the letter to type, a letter wide, in the letter's own colour", async ({
+  page,
+}) => {
   await toLearn(page);
-  expect(first).toBe(false);
-  await expect(page.locator("[data-text] > span[data-m]").first()).toHaveClass(/\bfocus\b/);
-  await expectCaretCentred(page);
+  await expect(page.locator("[data-caret]")).toHaveCount(0);
+  const bar = page.locator("[data-bar]");
+  const read = () =>
+    page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 200)); // the bar's glide is over
+      const bar = document.querySelector("[data-bar]") as HTMLElement;
+      const now = document.querySelectorAll<HTMLElement>("[data-text] > span[data-now]");
+      const next = document.querySelector<HTMLElement>("[data-text] > span[data-m='0']");
+      const b = bar.getBoundingClientRect();
+      const n = next?.getBoundingClientRect();
+      return {
+        count: now.length,
+        same: now[0] === next,
+        dx: n ? Math.abs(b.left - n.left) : 99,
+        dw: n ? Math.abs(b.width - n.width) : 99,
+        under: n ? b.top - n.bottom : -1,
+        bar: getComputedStyle(bar).backgroundColor,
+        letter: next && next.textContent !== " " ? getComputedStyle(next).color : getComputedStyle(bar).backgroundColor,
+      };
+    });
+  const letters = await untyped(page);
+  for (const c of letters.slice(0, 12)) {
+    await page.keyboard.press(c === " " ? "Space" : c);
+    const r = await read();
+    expect(r.count).toBe(1);
+    expect(r.same).toBe(true);
+    expect(r.dx).toBeLessThan(1);
+    expect(r.dw).toBeLessThan(1);
+    expect(r.under).toBeGreaterThanOrEqual(0);
+    expect(r.under).toBeLessThan(10);
+    expect(r.letter).toBe(r.bar);
+  }
+  await expect(bar).toBeVisible();
 });
 
 test("the caret stands at the letter to type, past an extra letter and on a new line", async ({ page }) => {
-  await toLearn(page);
+  await toReinforce(page);
   // the caret's left edge against the next letter's, once its glide is over
   const gap = () =>
     page.evaluate(async () => {
@@ -1300,7 +1327,7 @@ test("while you type the footer steps back", async ({ page }) => {
 });
 
 test("the text shows three lines and the caret one line tall", async ({ page }) => {
-  await toLearn(page);
+  await toReinforce(page);
   const { lines, caret, line } = await page.evaluate(() => {
     const text = document.querySelector("[data-text]")?.parentElement as HTMLElement;
     const letter = document.querySelector("[data-text] > span[data-m]") as HTMLElement;
@@ -1315,7 +1342,7 @@ test("the text shows three lines and the caret one line tall", async ({ page }) 
 test("the caret blinks until the first key, stays lit while you type and after, and blinks again once the mouse moves", async ({
   page,
 }) => {
-  await toLearn(page);
+  await toReinforce(page);
   // The page itself notes how lit the caret is: in the frame after each key, and at its dimmest since the last
   // reset. Asked from here, the answer comes as late as the machine is busy, and the short moment it is dim is missed.
   await page.evaluate(() => {
@@ -1955,10 +1982,14 @@ test("browser zoom makes the text bigger on the screen, and the keyboard stays",
     await page.goto("/");
     await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
     await page.waitForTimeout(400);
+    // the letter's size as set, times any CSS zoom over it, not its box: the box is the font's, and the fallback shown
+    // while the font loads has another one
     const size = await page.evaluate(() => {
-      const letter = document.querySelector("[data-text] > span[data-m]")?.getBoundingClientRect();
+      const text = document.querySelector<HTMLElement>("[data-text]");
+      const letter = text?.querySelector("span[data-m]");
       const nav = document.querySelector("header nav button")?.getBoundingClientRect();
-      return { letter: letter?.height ?? 0, nav: nav?.height ?? 0 };
+      const zoomed = text ? text.getBoundingClientRect().width / text.offsetWidth : 0;
+      return { letter: letter ? parseFloat(getComputedStyle(letter).fontSize) * zoomed : 0, nav: nav?.height ?? 0 };
     });
     // the keyboard is still there on a computer's narrow, zoomed window
     await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
