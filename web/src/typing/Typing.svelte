@@ -34,6 +34,7 @@
     after,
     top,
     under,
+    brief,
   }: {
     source: Source;
     open?: Set<string> | null;
@@ -45,12 +46,15 @@
     top?: Snippet;
     /** under: what the mode sets for a round (Reinforce's goal, kind, difficulty), over the text until its first key */
     under?: Snippet;
+    /** brief: the mode's rail summed up in a line beside the count, where a tiny window has no room for the rail */
+    brief?: Snippet;
   } = $props();
 
-  // lines shown: three, with or without the keyboard, so the text stands in the same place in every mode. Once the
-  // first line is typed the line you type is the middle one, the typed line over it, the next under it; the words
-  // loaded ahead (three portions) always fill the third
-  const lines = 3;
+  // lines shown: as many as the window's height has room for beside the keyboard, three, two or one (app.css,
+  // --lines), with or without the keyboard, so the text stands in the same place in every mode. With three, once the
+  // first line is typed the line you type is the middle one, the typed line over it, the next under it; with fewer,
+  // the line you type is the first. The words loaded ahead (three portions) always fill the third
+  let lines = 3;
   const SAVING_MS = 400; // a round's save that takes longer says "saving": on a fast connection nothing flickers
   const WORDS_MS = 150; // a portion's words fading in at the end of the text
   const NEW_MS = 180; // a new round's text coming in
@@ -190,6 +194,7 @@
       }
       return k;
     };
+    if (box) lines = Number(getComputedStyle(box).getPropertyValue("--lines")) || 3;
     metrics = {
       lineH: parseFloat(cs.lineHeight) || s.offsetHeight,
       h: caretEl.offsetHeight,
@@ -236,7 +241,8 @@
     const s = spots[Math.min(pos, spots.length - 1)];
     if (!s) return;
     const { lineH, h } = m;
-    const scroll = Math.max(0, Math.round(s.y / lineH) - 1) * lineH;
+    // the line typed over the line you type, where there are three; with fewer, the line you type is the first
+    const scroll = Math.max(0, Math.round(s.y / lineH) - (lines >= 3 ? 1 : 0)) * lineH;
     // the caret stands in the box, not in the text that scrolls: a new line slides the text up under it. It is
     // centred on its letter's height, as Monkeytype's
     caret = { x: caretX(m, spots, pos), y: s.y - scroll + (s.h - h) / 2, scroll };
@@ -534,10 +540,12 @@
   let kbEl = $state<HTMLElement>();
   let kbAnim: Animation | undefined;
   let stoodAt = -1;
+  let kbHeight = $state(0); // the keyboard's room as it leaves: it keeps its size while it fades
   $effect.pre(() => {
     const show = kbShown;
     untrack(() => {
       if (section) stoodAt = section.offsetTop;
+      if (!show && kbEl) kbHeight = kbEl.offsetHeight;
       if (show) kbMounted = true;
     });
   });
@@ -611,7 +619,7 @@
 <!-- an opened result is a screen of its own: the round's block and the keyboard keep their room under it, unseen, so
      the next round stands where this one stood; a narrow window, which flows, gives the result their place instead -->
 {#if shown && opened}<div class="py-3 md:absolute md:inset-0"><Result result={shown} /></div>{/if}
-<div bind:this={section} class="relative flex flex-col gap-7 max-md:gap-5 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
+<div bind:this={section} class="relative flex flex-col gap-7 max-md:gap-5 short:gap-4 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
 <section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
   <!-- over the text, one row of one height in every mode, everything the round says before you type it. On the left
        the round's numbers: until the next round's first key the last round's speed and accuracy, and what the round
@@ -647,6 +655,7 @@
         />
 {:else if length.kind === "time"}{started ? left : length.n} {T.live.seconds}{:else}{typed} / {length.n}{/if}</span
         >{/if}
+      {#if brief}<span class="ml-6 hidden font-mono text-sub tiny:flex">{@render brief()}</span>{/if}
     </div>
     <div class="grid min-w-0 items-center text-sm font-medium" aria-live="off">
       <span class="flex items-center justify-end transition-opacity duration-150 [grid-area:1/1] max-md:justify-start {saving || pause || started ? 'pointer-events-none opacity-0' : ''}" data-under>
@@ -660,10 +669,10 @@
   </div>
   <div
     bind:this={box}
-    class="relative overflow-hidden font-mono text-[34px] leading-[1.55] tracking-[0.01em] sharp-layer transition-opacity duration-150 [contain:layout_paint] max-md:text-[26px] {pause
+    class="relative overflow-hidden font-mono text-[34px] leading-[1.55] tracking-[0.01em] sharp-layer transition-opacity duration-150 [contain:layout_paint] phone:text-[26px] {pause
       ? 'opacity-60'
       : ''}"
-    style:height="{lines * 1.55}em"
+    style:height="calc(var(--lines) * 1.55em)"
     style:--focus={focus ? fingerColor(focus) : undefined}
   >
     <!-- the caret goes under the letters: where it is wider than the gap between two of them (i and d), their ink
@@ -692,7 +701,7 @@
 {@render top?.()}
 </div>
 
-{#if kbMounted}<div bind:this={kbEl} class="{kbShown ? 'mt-4 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}">
+{#if kbMounted}<div bind:this={kbEl} class="flex flex-col {kbShown ? 'mt-4 short:mt-0 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}" style:height={kbShown ? undefined : `${kbHeight}px`}>
     <Board {next} {open} {waiting} />
   </div>{/if}
 

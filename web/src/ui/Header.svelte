@@ -47,8 +47,8 @@
   });
 </script>
 
-<!-- under 768 px the modes drop to a line of their own (their names do not fit beside the logo in every language); a short screen keeps one slim line -->
-<header class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto] items-center gap-6 px-8 pt-7 pb-3 max-md:grid-cols-[auto_1fr] max-md:gap-3 max-md:px-4 max-md:py-3">
+<!-- under 640 px the modes drop to a line of their own (their names do not fit beside the logo in every language); a short screen keeps one slim line -->
+<header class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto] items-center gap-6 px-8 pt-7 pb-3 short:pt-3 short:pb-1 max-sm:grid-cols-[auto_1fr] max-sm:gap-3 max-sm:px-4 max-sm:py-3">
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typeTrain/; a click goes home (Basics) without a reload -->
   <a
     href={import.meta.env.BASE_URL}
@@ -62,8 +62,8 @@
     <Logo />
   </a>
 
-  <div class="flex items-center gap-4 justify-self-end max-md:contents">
-  <nav bind:this={nav} aria-label={T.footer.modes} class="relative flex items-center gap-1 max-md:order-last max-md:col-span-full">
+  <div class="flex items-center gap-4 justify-self-end max-sm:contents">
+  <nav bind:this={nav} aria-label={T.footer.modes} class="relative flex items-center gap-1 max-sm:order-last max-sm:col-span-full">
     <!-- Highlight no mode while the first-visit question is shown: none is chosen yet -->
     {#if dot !== null && !app.asking}<span
         aria-hidden="true"
@@ -77,7 +77,7 @@
       {@const on = !app.asking && app.screen === id}
       <button
         type="button"
-        class="my-1.5 flex h-8 items-center px-3 font-mono max-md:my-0 text-[15px] font-medium whitespace-nowrap lowercase max-md:h-10 max-md:flex-auto max-md:justify-center {on
+        class="my-1.5 flex h-8 items-center px-3 font-mono max-sm:my-0 text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-10 max-sm:flex-auto max-sm:justify-center {on
           ? 'text-ink'
           : 'text-faint'} ctl rounded-lg"
         aria-current={on ? "page" : undefined}
@@ -91,8 +91,8 @@
     {/each}
   </nav>
 
-  <!-- a phone has no ~ key, and its footer no room: the stats and the page's buttons stand here -->
-  <div class="flex items-center justify-self-end md:hidden">
+  <!-- a phone has no ~ key, and a narrow footer no room: the stats and the page's buttons stand here -->
+  <div class="hidden items-center justify-self-end max-sm:flex phone:flex">
     {#if app.screen !== "welcome"}
       <button type="button" class={icon} aria-label={T.nav.stats} onclick={() => (app.statsOpen = true)}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"

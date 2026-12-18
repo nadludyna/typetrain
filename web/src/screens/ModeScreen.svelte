@@ -5,8 +5,8 @@
   import { app, type Mode } from "../core/state.svelte";
   import Finish from "../modes/Finish.svelte";
   import LearnLine from "../modes/LearnLine.svelte";
-  import { learnFocus } from "../modes/learn";
-  import { learnSource } from "../modes/learn";
+  import { fingerColor } from "../core/keys";
+  import { learnFocus, learnSource, learnTarget, liveLevel } from "../modes/learn";
   import NewLetter from "../modes/NewLetter.svelte";
   import Skilled from "../modes/Skilled.svelte";
   import ToLearn from "../modes/ToLearn.svelte";
@@ -53,11 +53,27 @@
   );
 </script>
 
-<!-- the mode's rail: under the text, over the keyboard; a card, which takes the text's place, draws it under itself -->
+<!-- the mode's rail: under the text, over the keyboard; a card, which takes the text's place, draws it under itself.
+     A tiny window (a laptop zoomed to 200 %) has no room for it beside the text and the keyboard: Learn says it in a
+     line beside the round's count instead (brief), and the stats show it whole -->
 {#snippet line()}
-  <div class="flex-none" data-mode-line>
+  <div class="flex-none tiny:hidden" data-mode-line>
     {#if mode === "reinforce"}<ReinforceLine quiet={app.calm} />{:else}<LearnLine quiet={app.calm} />{/if}
   </div>
+{/snippet}
+{#snippet brief()}
+  {#if mode === "learn" && app.learn}
+    {@const t = learnTarget()}
+    <button
+      type="button"
+      class="ctl -my-1 flex items-center gap-2 rounded-md px-2 py-1 text-base whitespace-nowrap"
+      aria-label="{T.letter.openOf(app.learn.unlocked, app.learn.letters.length)}. {T.nav.stats}"
+      onclick={() => (app.statsOpen = true)}
+    >
+      {#if t}<b class="finger-text font-semibold" style:--finger={fingerColor(t.letter.char)}>{t.letter.char}</b
+        ><span>{liveLevel(t.letter)}%</span><span aria-hidden="true">·</span>{/if}<span>{T.letter.openOf(app.learn.unlocked, app.learn.letters.length)}</span>
+    </button>
+  {/if}
 {/snippet}
 <!-- under the text until a round's first key: Reinforce's switches for the round; Learn's way on, once every letter is open -->
 {#snippet under()}
@@ -83,5 +99,5 @@
 {/if}
 
 <div class={card ? "hidden" : "contents"}>
-  <Typing {source} {open} {waiting} {focus} {after} top={line} {under} />
+  <Typing {source} {open} {waiting} {focus} {after} top={line} {under} {brief} />
 </div>

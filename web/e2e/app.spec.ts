@@ -1939,45 +1939,40 @@ test("a round in progress waits in its mode while another mode is open", async (
   await expect.poll(typedHere).toBe(9);
 });
 
-test("browser zoom keeps the header, the footer and the screen in one proportion", async ({ page }) => {
-  // a laptop's window at 100 %, then the same window zoomed to 125 % and to 150 %: fewer CSS pixels, the same glass
-  const share = async (width: number, height: number) => {
-    await page.setViewportSize({ width, height });
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
-    // the frame is scaled to its room a frame or more after the window changes: measured once it fits
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const room = document.querySelector("main > div");
-          const frame = room?.firstElementChild;
-          return !!room && !!frame && frame.getBoundingClientRect().height <= room.clientHeight + 1;
-        }),
-      )
-      .toBe(true);
-    return page.evaluate(() => {
-      const h = (q: string) => document.querySelector(q)?.getBoundingClientRect().height ?? 0;
-      return {
-        header: h("header") / innerHeight,
-        footer: h("footer") / innerHeight,
-        line: h("[data-mode-line]") / innerHeight,
-      };
+test("browser zoom makes the text bigger on the screen, and the keyboard stays", async ({ browser }) => {
+  // a laptop's window at 100 %, then the same window zoomed: fewer CSS pixels, each drawn bigger. A letter's size on
+  // the glass is its CSS size times the zoom; it must grow with the zoom, not be scaled back to the same glass
+  const glass = async (zoom: number) => {
+    const context = await browser.newContext({
+      viewport: { width: Math.round(1366 / zoom), height: Math.round(620 / zoom) },
+      deviceScaleFactor: zoom,
     });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      for (const [k, v] of Object.entries({ screen: "learn", checkedIn: true }))
+        localStorage.setItem(`tt.${k}`, JSON.stringify(v));
+    });
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+    await page.waitForTimeout(400);
+    const size = await page.evaluate(() => {
+      const letter = document.querySelector("[data-text] > span[data-m]")?.getBoundingClientRect();
+      const nav = document.querySelector("header nav button")?.getBoundingClientRect();
+      return { letter: letter?.height ?? 0, nav: nav?.height ?? 0 };
+    });
+    // the keyboard is still there on a computer's narrow, zoomed window
+    await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
+    await context.close();
+    return { letter: size.letter * zoom, nav: size.nav * zoom };
   };
-  await page.addInitScript(() => {
-    for (const [k, v] of Object.entries({ screen: "reinforce", checkedIn: true }))
-      localStorage.setItem(`tt.${k}`, JSON.stringify(v));
-  });
-  await page.goto("/");
-  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  const full = await share(1366, 658);
-  for (const [w, h] of [
-    [1093, 526],
-    [911, 439],
+  const full = await glass(1);
+  for (const [zoom, least] of [
+    [1.5, 1.4],
+    [2, 1.8],
   ] as const) {
-    const zoomed = await share(w, h);
-    expect(zoomed.header / full.header, `the header's share of a ${w} px window`).toBeLessThan(1.1);
-    expect(zoomed.footer / full.footer, `the footer's share of a ${w} px window`).toBeLessThan(1.1);
-    expect(zoomed.line / full.line, `the mode line's share of a ${w} px window`).toBeGreaterThan(0.9);
+    const zoomed = await glass(zoom);
+    expect(zoomed.letter / full.letter, `a letter of the text at ${zoom * 100} %`).toBeGreaterThanOrEqual(least);
+    expect(zoomed.nav / full.nav, `a mode's button at ${zoom * 100} %`).toBeGreaterThanOrEqual(least);
   }
 });
 
