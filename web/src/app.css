@@ -8,7 +8,7 @@
 /* a short window, a laptop's or one zoomed in: the page draws closer together; a tiny one sums Learn's rail up in a
    line. In em, so the browser's zoom and its font size count (the same heights as --lines) */
 @custom-variant short (@media (max-height: 43.74em));
-@custom-variant tiny (@media (max-height: 29.99em));
+@custom-variant tiny (@media (max-height: 34.99em));
 
 @theme inline {
   --default-transition-duration: 100ms; /* a hover or press */
@@ -95,7 +95,7 @@
   }
 }
 /* the rail goes from the typing screen (screens/ModeScreen.svelte, brief) */
-@media (max-height: 29.99em) {
+@media (max-height: 34.99em) {
   :root {
     --rail-room: 0px;
   }

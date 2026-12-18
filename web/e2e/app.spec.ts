@@ -710,9 +710,10 @@ test("the caret stands at the letter to type, past an extra letter and on a new 
         ? { x: Math.abs(caret.left + caret.width / 2 - next.left), y: Math.abs(caret.top - next.top) }
         : null;
     });
-  // the caret keeps a gap from the ink of the letter beside it, so for some letters its middle stands up to 2.1 px
-  // from the next letter's box; a caret at the wrong letter would be a letter's width (~20 px) off
-  const near = 2.5;
+  // the caret keeps a gap from the ink of the letter beside it, so for some letters (Reinforce's words have every
+  // letter) its middle stands up to 3 px from the next letter's box; a caret at the wrong letter would be a letter's
+  // width (~20 px) off
+  const near = 4;
   const press = (c = "") => page.keyboard.press(c === " " ? "Space" : c);
   const letters = await untyped(page);
   const space = letters.indexOf(" ");
