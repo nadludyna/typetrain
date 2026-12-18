@@ -58,7 +58,8 @@
      (Reinforce). The keys that go on are named in the footer, as everywhere -->
 <section class="flex h-full w-full flex-col justify-center gap-12 font-ui max-md:justify-start max-md:gap-9" aria-label={T.name.result}>
   <div class="enter flex flex-col gap-5">
-    <div class="flex items-end justify-between gap-x-10 gap-y-6 max-md:flex-wrap max-md:justify-start" data-numbers>
+    <!-- side by side from the left, not spread to the edges: two or three numbers read as one group -->
+    <div class="flex items-end gap-x-16 gap-y-6 max-md:flex-wrap max-md:gap-x-10" data-numbers>
       {#if main}{@render number(MEASURE[main.kind].label(), String(Math.round(main.value)), MEASURE[main.kind].unit(), "text-accent-text")}{/if}
       {#each others as m (m.kind)}{@render number(MEASURE[m.kind].label(), String(Math.round(m.value)), MEASURE[m.kind].unit(), "text-ink")}{/each}
     </div>
