@@ -46,7 +46,8 @@
   color-scheme: dark;
   --paper: #0e0e10;
   --surface: #232327;
-  --key-edge: #131316; /* a key's lower edge: it stands on the page */
+  --key-edge: #19191d; /* a key's lower edge, the keycap's side: darker than its top, lighter than the page */
+  --key-top: rgb(255 255 255 / 0.05); /* light on a keycap's upper rim */
   --key-line: transparent; /* a key's outline: none on the dark page, where the key is lighter than it */
   --key-off: #6e6e77; /* the legend of a key not open yet: closed, and still read */
   --ink: #ececec;
@@ -75,6 +76,7 @@
   --paper: #eeeeec;
   --surface: #ffffff;
   --key-edge: #c8c8cd;
+  --key-top: transparent;
   --key-line: #d9d9de; /* a white key's outline on the light page */
   --key-off: #8c8c94;
   --ink: #18181b;
