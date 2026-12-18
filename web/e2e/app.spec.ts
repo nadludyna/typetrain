@@ -2225,7 +2225,10 @@ test("a round's chart names the word nearest the pointer, between the marks too"
       const now = await chart.boundingBox();
       if (!now) return "no chart";
       await page.mouse.move(now.x + now.width - 1, now.y + now.height - 2);
-      const tip = await result.getByRole("tooltip").boundingBox({ timeout: 1000 }).catch(() => null);
+      const tip = await result
+        .getByRole("tooltip")
+        .boundingBox({ timeout: 1000 })
+        .catch(() => null);
       return tip ? tip.x + tip.width - (now.x + now.width) : "no tooltip";
     })
     .toBeLessThanOrEqual(1);
