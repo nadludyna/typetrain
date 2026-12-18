@@ -177,9 +177,9 @@
       {@render times()}
     </div>
 
-    <!-- 2. The numbers across the whole row: the mode's own measure in the accent, the other one, the rounds typed and,
-         in Reinforce, the words of its level owned -->
-    <div class="flex items-end justify-between gap-10 max-md:flex-wrap max-md:justify-start max-md:gap-x-10 max-md:gap-y-6" data-numbers>
+    <!-- 2. The numbers, side by side from the left as on a round's result: the mode's own measure in the accent, the
+         other one, the rounds typed and, in Reinforce, the words of its level owned -->
+    <div class="flex items-end gap-x-16 max-md:flex-wrap max-md:gap-x-10 max-md:gap-y-6" data-numbers>
       {#each numbers as n, i (n.label)}
         <div class="flex flex-col gap-1.5">
           <b class="font-mono text-[52px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap max-md:text-[40px] {i ? 'text-ink' : 'text-accent-text'}"
