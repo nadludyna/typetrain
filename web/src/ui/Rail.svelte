@@ -278,6 +278,12 @@
     color: var(--faint);
     white-space: nowrap;
   }
+  /* while a round is typed only the station in work keeps its number: the others' do not change, and a moving one
+     is the round's own */
+  .dim .st:not(.ringed) .pct,
+  .away .st:not(.ringed) .pct {
+    opacity: 0;
+  }
   /* the station in work: its number a step bigger, filled from below in the accent as far as its ring is */
   .ringed .pct {
     margin-bottom: 2px;

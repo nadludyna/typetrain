@@ -5,9 +5,9 @@
   // them, as words, what the
   // round reached (the mark, the goal, a best) and changed. Reinforce's weak
   // pairs stand in the row as one more number; Learn's letters, too many for
-  // it, are its second line. Then the round as a line, a point a word, the
-  // mistakes and the slowest words marked and named; a point pointed at shows
-  // its word. The keys that leave it (tab, esc) are named in the footer.
+  // it, are its second line. Then the round as a line, a point a word: a red
+  // dot a word with a mistake, the slowest words named under it; a point
+  // pointed at shows its word. The keys that leave it (tab, esc) are named in the footer.
   import { T } from "../core/texts.svelte";
   import { edge, nearest } from "../ui/nearest";
   import { roundChart } from "./chart";
@@ -21,12 +21,6 @@
   const main = $derived(result.measures[0]);
   const others = $derived(result.measures.slice(1));
   const record = $derived(main && bestChip(main));
-  const missed = $derived(result.words.filter((w) => w.acc < 100).length);
-  // the mistakes are red only where they cost the round something: Learn's accuracy under its mark, or Reinforce's
-  // mistake limit struck. A mistake or two in a good round is said, not shouted
-  const costly = $derived(
-    (main?.kind === "accuracy" && main.mark !== undefined && main.value < main.mark) || result.changes.some((c) => c.kind === "struck"),
-  );
 
   // what the round reached, said as words: Learn's letter at its mark, Reinforce's speed at its goal
   const reached = $derived.by(() => {
@@ -64,10 +58,10 @@
      (Reinforce). The keys that go on are named in the footer, as everywhere -->
 <section class="flex h-full w-full flex-col justify-center gap-12 font-ui max-md:justify-start max-md:gap-9" aria-label={T.name.result}>
   <div class="enter flex flex-col gap-5">
-    <div class="flex items-end justify-between gap-x-10 gap-y-6 max-md:flex-wrap max-md:justify-start" data-numbers>
+    <!-- side by side from the left, not spread to the edges: two or three numbers read as one group -->
+    <div class="flex items-end gap-x-16 gap-y-6 max-md:flex-wrap max-md:gap-x-10" data-numbers>
       {#if main}{@render number(MEASURE[main.kind].label(), String(Math.round(main.value)), MEASURE[main.kind].unit(), "text-accent-text")}{/if}
       {#each others as m (m.kind)}{@render number(MEASURE[m.kind].label(), String(Math.round(m.value)), MEASURE[m.kind].unit(), "text-ink")}{/each}
-      {@render number(T.result.mistakes, String(missed), "", costly ? "text-bad" : "text-ink")}
     </div>
     <!-- what the round reached and changed, as words in their colours, in one line under the numbers -->
     {#if reached || record || result.changes.length || result.tired}
@@ -88,8 +82,6 @@
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{T.result.byWord}</span>
         <span class="flex items-center gap-5 font-mono text-[13px] font-medium whitespace-nowrap text-sub">
-          {#if missed}<span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-bad"></span>{T.result.mistake}</span>{/if}
-          <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-ink"></span>{T.result.slowest}</span>
           {#if chart.goal !== null}<span class="flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-faint"></span><span class="lowercase">{T.goal.label}</span></span>{/if}
         </span>
       </div>
@@ -151,9 +143,8 @@
         <div class="grid grid-cols-3 gap-x-7 gap-y-2.5 max-md:grid-cols-4" data-letters>
           {#each result.letters as l (l.char)}
             <span class="flex items-baseline gap-1.5 font-mono whitespace-nowrap"
-              ><b class="w-4 text-xl font-semibold text-ink">{l.char}</b><span class="text-sm text-ink tabular-nums"
-                >{l.now}%</span
-              ></span
+              ><b class="w-4 text-xl font-semibold text-ink">{l.char}</b><span class="text-sm text-ink tabular-nums">{l.now}%</span
+              ><span class="text-sm tabular-nums {l.d > 0 ? 'text-good-text' : 'text-bad'}">{l.d > 0 ? "+" : "−"}{Math.abs(l.d)}</span></span
             >
           {/each}
         </div>

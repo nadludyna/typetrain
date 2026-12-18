@@ -203,7 +203,16 @@ const STATES: State[] = [
     demo: true,
     act: async (p) => {
       await typeRound(p);
+      // a round that opens a letter shows its card first: it waits for a key, and takes none in its first half second
+      await p.waitForTimeout(1200);
+      const card = p.getByRole("status");
+      if (await card.isVisible()) {
+        await p.keyboard.press("Space");
+        await card.waitFor({ state: "detached" });
+        await p.waitForTimeout(500); // the next round's text loads behind the card: keys wait for it
+      }
       await p.keyboard.press("Enter");
+      await p.getByRole("region", { name: "Result" }).waitFor();
     },
   },
   {
