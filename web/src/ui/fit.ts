@@ -41,7 +41,7 @@ export function zoomer(max: number, min = 0) {
 
 // the keyboard drawn at most this much bigger than its own size, and at least this big
 const MAX = 1.15;
-const MIN = 0.5;
+const MIN = 0.45;
 
 /** fit scales node to its room, as zoomer says: its parent's box, or the box room gives (in the screen's pixels) and
  * the elements it is read from, watched for a change. */

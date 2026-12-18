@@ -115,7 +115,7 @@
 <div class="page flex min-h-dvh flex-col">
   <div class="tier calm {app.calm ? 'away' : ''}"><Header /></div>
 
-  <main class="flex flex-1 flex-col items-center px-8 pt-1 pb-2 max-md:px-4 rise">
+  <main class="flex flex-1 flex-col items-center px-8 pt-1 pb-2 max-md:px-4 tiny:py-0 rise">
     <!-- a phone has no keyboard drawn and room to spare below: the screen starts at the top there, under the modes -->
     <!-- back from the stats, the screen under them fades back in (display: none to shown restarts the animation) -->
     <div class="flex w-full flex-1 flex-col items-center justify-center phone:justify-start phone:pt-6 {app.statsOpen ? 'hidden' : backFromStats ? 'appear' : ''}">

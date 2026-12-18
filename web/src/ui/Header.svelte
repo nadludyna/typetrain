@@ -48,7 +48,7 @@
 </script>
 
 <!-- under 640 px the modes drop to a line of their own (their names do not fit beside the logo in every language); a short screen keeps one slim line -->
-<header class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto] items-center gap-6 px-8 pt-7 pb-3 short:pt-3 short:pb-1 max-sm:grid-cols-[auto_1fr] max-sm:gap-3 max-sm:px-4 max-sm:py-3">
+<header class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto] items-center gap-6 px-8 pt-7 pb-3 short:pt-3 short:pb-1 tiny:pt-1 tiny:pb-0 max-sm:grid-cols-[auto_1fr] max-sm:gap-3 max-sm:px-4 max-sm:py-3">
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typeTrain/; a click goes home (Basics) without a reload -->
   <a
     href={import.meta.env.BASE_URL}
@@ -77,7 +77,7 @@
       {@const on = !app.asking && app.screen === id}
       <button
         type="button"
-        class="my-1.5 flex h-8 items-center px-3 font-mono max-sm:my-0 text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-10 max-sm:flex-auto max-sm:justify-center {on
+        class="my-1.5 flex h-8 items-center px-3 font-mono tiny:my-0 max-sm:my-0 text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-10 max-sm:flex-auto max-sm:justify-center {on
           ? 'text-ink'
           : 'text-faint'} ctl rounded-lg"
         aria-current={on ? "page" : undefined}

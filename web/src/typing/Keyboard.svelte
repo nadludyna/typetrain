@@ -1,7 +1,8 @@
 <script lang="ts">
   // The keyboard. On a typing screen the whole main block of a real board, even at both ends: the letters, the signs
   // beside them in a quiet grey, and the keys around them (tab, caps, the shifts, enter, the ones by the space bar)
-  // drawn as outlines, so it reads as one keyboard and not as letters cut out of one. A letter open wears its finger's
+  // blank and a step darker, all in one case, so it reads as one keyboard and not as letters cut out of one. The next
+  // key is the one key lit: a letter that opens later is the rail's to show. A letter open wears its finger's
   // colour, one not open yet a plain grey legend, and the next key lights in its finger's colour, fading in; a key
   // pressed dips. As a heatmap (stats) the letters alone wear the colour of their measure with the value small under
   // the letter, one key is marked, and the keys hit instead of it carry how many times.
@@ -14,7 +15,6 @@
   let {
     layout,
     next = "",
-    waiting = "",
     from = "",
     pulse = false,
     open = null,
@@ -26,8 +26,6 @@
   }: {
     layout: Layout;
     next?: string;
-    /** waiting: the letter that opens next in Learn, ringed dashed */
-    waiting?: string;
     /** from: the key a finger reaches out from for the next one (a new letter's card), ringed dashed in its colour */
     from?: string;
     /** pulse: the bumps on F and J pulse, to be felt for (Basics' first step, before its first key) */
@@ -112,7 +110,7 @@
 <section
   bind:this={section}
   aria-label={T.footer.keyboard}
-  class="relative box-content font-mono [contain:layout_paint] {heat ? '-m-3 p-3' : ''}"
+  class="relative box-content font-mono [contain:layout_paint] {heat ? '-m-3 p-3' : 'case'}"
   style:width="{board.width}px"
   style:height="{board.height}px"
 >
@@ -129,7 +127,6 @@
       class:pulse={pulse && c.bump && !heat}
       class:heat={value !== undefined}
       class:now={!heat && c.char === next}
-      class:waiting={!heat && waiting !== "" && c.char === waiting}
       class:from={!heat && from !== "" && c.char === from}
       class:marked={!!heat && mark !== "" && c.char === mark}
       data-key={c.char}
@@ -206,23 +203,19 @@
     outline: 2px dashed var(--c);
     outline-offset: -2px;
   }
-  /* the letter that opens next: a hollow ring in the accent, as the rail's next station is */
-  .waiting {
+  /* a typing screen's keyboard stands in one low case, its keys in even gaps: one thing, not keys cut out of the page */
+  .case {
+    padding: 10px;
+    border-radius: 16px;
+    background: var(--case);
     box-shadow:
-      inset 0 0 0 2px var(--color-accent),
-      inset 0 -3px 0 var(--key-edge);
+      inset 0 1px 0 var(--key-top),
+      inset 0 0 0 1px var(--case-line);
   }
-  :global([data-theme="light"]) .waiting {
-    box-shadow:
-      inset 0 0 0 2px var(--accent-edge),
-      inset 0 -3px 0 var(--key-edge);
-  }
-  /* the keys around the letters: only their outline, so the board reads whole while nothing is typed on them draws
-     the eye from the letters */
+  /* the keys around the letters: keys of the same case, a step darker than the letters, with nothing on them, so the
+     board reads whole and the letters stay what the eye finds */
   .mod {
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--ghost);
-    opacity: 0.6;
+    background: var(--key-mod);
   }
   /* the next key: its light is a layer over the key that fades in and out, opacity alone, so a key press repaints
      nothing and moves nothing; the legend stays over it */

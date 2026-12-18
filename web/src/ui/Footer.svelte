@@ -41,7 +41,7 @@
   );
 </script>
 
-<footer class="@container mx-auto grid w-full max-w-[1284px] grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-6 px-8 pt-3 pb-6 short:pt-1 short:pb-2 font-mono text-[14px] text-faint phone:grid-cols-[1fr_auto] phone:gap-4 phone:px-4 phone:py-3">
+<footer class="@container mx-auto grid w-full max-w-[1284px] grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-6 px-8 pt-3 pb-6 short:pt-1 short:pb-2 tiny:pt-0 tiny:pb-1 font-mono text-[14px] text-faint phone:grid-cols-[1fr_auto] phone:gap-4 phone:px-4 phone:py-3">
   <div aria-hidden="true" class="phone:hidden"></div>
 
   <!-- as tall with no keys to name as with them: the footer does not shrink when a card comes -->

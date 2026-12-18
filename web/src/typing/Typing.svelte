@@ -29,7 +29,6 @@
   let {
     source,
     open = null,
-    waiting = "",
     focus = "",
     after,
     top,
@@ -38,7 +37,6 @@
   }: {
     source: Source;
     open?: Set<string> | null;
-    waiting?: string;
     /** focus: a letter the text colours wherever it comes (Learn's newest) */
     focus?: string;
     after: (c: Card) => Promise<void>;
@@ -702,7 +700,7 @@
 </div>
 
 {#if kbMounted}<div bind:this={kbEl} class="flex flex-col {kbShown ? 'mt-4 short:mt-0 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}" style:height={kbShown ? undefined : `${kbHeight}px`}>
-    <Board {next} {open} {waiting} />
+    <Board {next} {open} />
   </div>{/if}
 
 <style>

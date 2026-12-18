@@ -63,6 +63,9 @@
   --key-top: rgb(255 255 255 / 0.05); /* light on a keycap's upper rim */
   --key-line: transparent; /* a key's outline: none on the dark page, where the key is lighter than it */
   --key-off: #6e6e77; /* the legend of a key not open yet: closed, and still read */
+  --key-mod: #1b1b1f; /* a key round the letters (tab, shift, the ones by the space bar): a step darker than a letter's */
+  --case: #151518; /* the keyboard's case, low and matte, a step off the page */
+  --case-line: rgb(255 255 255 / 0.04);
   --ink: #ececec;
   --sub: #a2a2aa;
   --faint: #94949c;
@@ -111,6 +114,9 @@
   --key-top: transparent;
   --key-line: #d9d9de; /* a white key's outline on the light page */
   --key-off: #8c8c94;
+  --key-mod: #f1f1f3;
+  --case: #e0e0e3;
+  --case-line: #d2d2d7;
   --ink: #18181b;
   --sub: #52525a;
   --faint: #6b6b73;

@@ -45,7 +45,6 @@
     });
   }
 
-  const waiting = $derived(mode === "learn" && app.learn ? (app.learn.letters[app.learn.unlocked]?.char ?? "") : "");
   // the letter Learn's words lean on this round (the newest, or one that slipped back): the text marks it wherever it comes
   const focus = $derived(mode === "learn" ? learnFocus() : "");
   const open = $derived(
@@ -99,5 +98,5 @@
 {/if}
 
 <div class={card ? "hidden" : "contents"}>
-  <Typing {source} {open} {waiting} {focus} {after} top={line} {under} {brief} />
+  <Typing {source} {open} {focus} {after} top={line} {under} {brief} />
 </div>

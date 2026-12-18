@@ -30,7 +30,7 @@
 <section class="flex w-full flex-1 flex-col gap-7">
   <!-- the card and the mode's rail under it, one group in the middle of the room over the keyboard, as a round's text
        and its rail stand -->
-  <div class="flex flex-1 flex-col justify-center gap-14 max-md:gap-8">
+  <div class="flex flex-1 flex-col justify-center gap-10 max-md:gap-8 short:gap-4">
   <!-- Animate only the card: the rail and keyboard must not move when it appears -->
   <div class="enter flex flex-col items-center justify-center gap-5 text-center">
     <div class="flex flex-col items-center gap-1.5">
