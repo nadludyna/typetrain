@@ -5,7 +5,7 @@
     color?: string;
     /** pick: a station that is a button (an open letter, a word level) */
     pick?: () => void;
-    /** picked: chosen by hand, underlined in the accent */
+    /** picked: chosen by hand, its letter on a fill */
     picked?: boolean;
     tip?: string;
     /** name: what a screen reader says for the station, when its label alone says too little (Basics' step numbers) */
@@ -68,7 +68,7 @@
 {#snippet station(s: Station)}
   <!-- the number stands over the letter, out of the flow, so every station's dot stays on the line -->
   {#if s.pct !== undefined}<b class="pct" aria-hidden="true" style:--fill={ringed(s) ? s.fill : undefined}>{s.pct}%</b>{/if}
-  <span class={s.picked ? "underline decoration-accent decoration-2 underline-offset-[5px]" : ""}>{s.label}</span>
+  <span class:picked={s.picked}>{s.label}</span>
   <i aria-hidden="true"
     >{#if s.fill !== undefined && ringed(s)}<svg viewBox="0 0 24 24" data-fill={s.fill.toFixed(2)}
         ><circle cx="12" cy="12" r="9.5" class="unlit" /><circle
@@ -174,10 +174,25 @@
   button.st {
     cursor: pointer;
   }
+  /* A letter's switch, as every quiet control: under the mouse a soft fill, chosen a firmer one, the letter in ink.
+     The fill is a box-shadow spread around the letter, so no station moves on the rail. Not an underline: that
+     marks a link */
+  button.st > span {
+    border-radius: 4px;
+    transition:
+      background-color 120ms var(--ease),
+      box-shadow 120ms var(--ease),
+      color 120ms var(--ease);
+  }
   button.st:hover > span {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 5px;
+    color: var(--ink);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--surface);
+  }
+  button.st > span.picked {
+    color: var(--ink);
+    background: var(--raised);
+    box-shadow: 0 0 0 3px var(--raised);
   }
   /* Accent colour of the rail's marks (run, dots, rings). On the light theme the accent is too pale for thin marks,
      so they use --accent-edge, as key outlines do */

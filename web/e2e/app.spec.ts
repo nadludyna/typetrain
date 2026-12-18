@@ -796,6 +796,11 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
   await letters.getByRole("button", { name: "a", exact: true }).click();
   expect((await (await picked).json()).portions[0].focus).toBe("a");
   await expect(letters.getByRole("button", { name: "a", exact: true })).toHaveAttribute("aria-pressed", "true");
+  // the pick is shown as a fill under the letter, not as an underline (an underline marks a link)
+  await page.mouse.move(0, 0);
+  const label = letters.getByRole("button", { name: "a", exact: true }).locator("> span");
+  await expect(label).toHaveClass(/picked/);
+  expect(await label.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe("none");
   // the pick is kept: the next visit leans on the same letter
   const again = round("a");
   await page.reload();
@@ -2073,14 +2078,20 @@ async function demoLearn(page: Page) {
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
 }
 
-test("Learn's rail underlines an open letter under the mouse, a letter with its number over it too", async ({
+test("Learn's rail fills an open letter under the mouse, with no underline, a letter with its number over it too", async ({
   page,
 }) => {
   await demoLearn(page);
   const station = page.locator("[data-mode-line] button.st:has(.pct)").first();
+  const look = () =>
+    station.locator("> span").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { line: s.textDecorationLine, fill: s.backgroundColor };
+    });
+  const rest = await look();
   await station.hover();
-  const line = await station.locator("> span").evaluate((el) => getComputedStyle(el).textDecorationLine);
-  expect(line).toBe("underline");
+  await expect.poll(async () => (await look()).fill).not.toBe(rest.fill);
+  expect((await look()).line).toBe("none");
 });
 
 test("on the light page the rail's marks are drawn in the accent's deeper shade, as its ring is", async ({ page }) => {
