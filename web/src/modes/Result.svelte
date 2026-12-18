@@ -51,7 +51,7 @@
   <!-- every number at the stats' size, its unit beside it, its name under it -->
   <span class="flex flex-col gap-1.5">
     <b class="font-mono text-[52px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums max-md:text-[40px] {tone}"
-      >{value}{#if unit}<small class="ml-1 text-lg font-medium tracking-normal text-sub">{unit}</small>{/if}</b
+      >{value}{#if unit}<small class="{unit === '%' ? '' : 'ml-1'} text-lg font-medium tracking-normal text-sub">{unit}</small>{/if}</b
     >
     <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{label}</span>
   </span>

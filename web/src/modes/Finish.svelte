@@ -35,11 +35,12 @@
 
 <!-- in the places of the typing screen: the title and the way on where the text stands, the keyboard where it stands.
      No box: the numbers Reinforce starts from stand in a row under the title, the keys to go on under them -->
-<section class="enter flex w-full flex-1 flex-col gap-7">
+<section class="flex w-full flex-1 flex-col gap-7">
   <!-- the card and the mode's rail under it, one group in the middle of the room over the keyboard, as a round's text
        and its rail stand -->
   <div class="flex flex-1 flex-col justify-center gap-14 max-md:gap-8">
-  <div class="flex flex-col items-center justify-center gap-5 text-center">
+  <!-- Animate only the card: the rail and keyboard must not move when it appears -->
+  <div class="enter flex flex-col items-center justify-center gap-5 text-center">
     <div class="flex flex-col items-center gap-1.5">
       <h2 class="text-[30px] leading-tight font-semibold tracking-[-0.01em]">{T.finish.title}</h2>
       <p class="font-mono text-sm text-sub">{T.finish.took(letters.length, days, app.learn?.history.count ?? 0)}</p>

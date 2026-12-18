@@ -64,15 +64,17 @@
 
   <div class="flex items-center gap-4 justify-self-end max-md:contents">
   <nav bind:this={nav} aria-label={T.footer.modes} class="relative flex items-center gap-1 max-md:order-last max-md:col-span-full">
-    {#if dot !== null}<span
+    <!-- Highlight no mode while the first-visit question is shown: none is chosen yet -->
+    {#if dot !== null && !app.asking}<span
         aria-hidden="true"
+        data-open-dot
         class="pointer-events-none absolute top-[calc(50%-2.5px)] left-0 size-[5px] rounded-full bg-accent-text"
         class:slide={sliding}
         ontransitionend={() => (sliding = false)}
         style:translate="{dot}px 0"
       ></span>{/if}
     {#each SCREENS as id, i (id)}
-      {@const on = app.screen === id}
+      {@const on = !app.asking && app.screen === id}
       <button
         type="button"
         class="flex h-11 items-center px-3 font-mono text-[15px] font-medium whitespace-nowrap lowercase max-md:h-10 max-md:flex-auto max-md:justify-center {on

@@ -659,8 +659,8 @@
   </div>
   <div
     bind:this={box}
-    class="relative overflow-hidden font-mono text-[34px] leading-[1.55] tracking-[0.01em] sharp-layer [contain:layout_paint] max-md:text-[26px] {pause
-      ? 'opacity-60 transition-opacity duration-150'
+    class="relative overflow-hidden font-mono text-[34px] leading-[1.55] tracking-[0.01em] sharp-layer transition-opacity duration-150 [contain:layout_paint] max-md:text-[26px] {pause
+      ? 'opacity-60'
       : ''}"
     style:height="{lines * 1.55}em"
     style:--focus={focus ? fingerColor(focus) : undefined}

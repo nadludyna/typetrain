@@ -2058,3 +2058,79 @@ test("keys work alike everywhere: Option+Backspace takes back a word, a held key
   );
   await expect(typed).toHaveCount(1);
 });
+
+test("the first visit's question marks no mode open at the top: none is chosen yet", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
+  const modes = page.getByRole("navigation", { name: "Modes" });
+  await expect(modes.locator("[aria-current]")).toHaveCount(0);
+  await expect(modes.locator("[data-open-dot]")).toHaveCount(0);
+});
+
+/** demoLearn opens Learn on the demo's rounds: letters typed, one of them in work, a ring on the rail. */
+async function demoLearn(page: Page) {
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+}
+
+test("Learn's rail underlines an open letter under the mouse, a letter with its number over it too", async ({
+  page,
+}) => {
+  await demoLearn(page);
+  const station = page.locator("[data-mode-line] button.st:has(.pct)").first();
+  await station.hover();
+  const line = await station.locator("> span").evaluate((el) => getComputedStyle(el).textDecorationLine);
+  expect(line).toBe("underline");
+});
+
+test("on the light page the rail's marks are drawn in the accent's deeper shade, as its ring is", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("tt.theme", JSON.stringify("light")));
+  await demoLearn(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const rail = page.locator("[data-mode-line]");
+  const deep = await rail
+    .locator(".lit")
+    .first()
+    .evaluate((el) => getComputedStyle(el).stroke);
+  const marks = await rail.evaluate((el) => ({
+    run: getComputedStyle(el.querySelector(".run") as Element).backgroundColor,
+    // the station you are at wears its finger's colour inside the accent's halo
+    here: getComputedStyle(el.querySelector(".here i") as Element).boxShadow,
+    next: getComputedStyle(el.querySelector(".next i") as Element).boxShadow,
+  }));
+  expect(marks.run).toBe(deep);
+  expect(marks.here).toContain(deep);
+  expect(marks.next).toContain(deep);
+});
+
+test("a new letter's card comes in over the keyboard and the rail, which stand still", async ({ page }) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    body.newLetter = "k";
+    await route.fulfill({ response, json: body });
+  });
+  await answered(page);
+  await page.addInitScript(() => localStorage.setItem("tt.screen", JSON.stringify("learn")));
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await typeRound(page);
+  const card = page.getByRole("status");
+  await expect(card).toBeVisible();
+  // nothing that moves as the card comes holds the keyboard or the rail
+  const moving = await card.evaluate((el) => {
+    const parts = [el.querySelector("section[aria-label='Keyboard']"), el.querySelector(".rail")];
+    return document
+      .getAnimations()
+      .map((a) => (a.effect as KeyframeEffect | null)?.target)
+      .filter((t): t is Element => !!t && parts.some((p) => p && t.contains(p)))
+      .map((t) => t.className.slice(0, 40));
+  });
+  expect(moving).toEqual([]);
+});

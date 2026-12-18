@@ -50,21 +50,22 @@
 </script>
 
 <!-- in the places of the typing screen: the letter where the text stands, the keyboard where it stands -->
-<div class="enter flex w-full flex-1 flex-col gap-7" role="status" aria-label="{T.letter.newTitle}: {letter}. {finger}. {where}">
+<div class="flex w-full flex-1 flex-col gap-7" role="status" aria-label="{T.letter.newTitle}: {letter}. {finger}. {where}">
   <!-- the card and the mode's rail under it, one group in the middle of the room over the keyboard, as a round's text
        and its rail stand -->
   <div class="flex flex-1 flex-col justify-center gap-14 max-md:gap-8">
-  <div class="flex flex-col items-center justify-center gap-3 text-center">
+  <!-- Animate only the card: the rail and keyboard must not move when it appears -->
+  <div class="enter flex flex-col items-center justify-center gap-3 text-center">
     <!-- the letter on its station: the dot it has on the rail, grown -->
     <span class="pop flex flex-col items-center gap-2">
       <b class="finger-text font-mono text-[64px] leading-none font-semibold" style:--finger={color}>{letter}</b>
-      <i class="size-3.5 rounded-full" style:background={color} style:box-shadow="0 0 0 4px var(--paper), 0 0 0 5px var(--color-accent)" aria-hidden="true"></i>
+      <i class="halo size-3.5 rounded-full" style:background={color} aria-hidden="true"></i>
     </span>
     <span class="finger-text font-mono text-sm font-medium lowercase" style:--finger={color} aria-hidden="true">{finger}</span>
     <span class="mt-3 flex items-center gap-5 font-mono text-[13px] font-medium text-sub max-md:flex-wrap max-md:justify-center">
       <!-- the time left before the round: a line that runs out, scaled on the compositor; held, it stands empty -->
       <span class="h-0.5 w-24 overflow-hidden rounded-full bg-ghost">
-        {#if !held}<span class="block h-full origin-left rounded-full bg-accent" style:animation="tt-run {SHOWN_MS}ms linear forwards"></span>{/if}
+        {#if !held}<span class="run block h-full origin-left rounded-full" style:animation="tt-run {SHOWN_MS}ms linear forwards"></span>{/if}
       </span>
       <span class="flex items-center gap-1.5"><kbd class="kbd">{T.letter.anyKey}</kbd>{T.letter.start}</span>
       {#if !held}<span class="flex items-center gap-1.5"><kbd class="kbd">esc</kbd>{T.letter.hold}</span>{/if}
@@ -77,6 +78,23 @@
 </div>
 
 <style>
+  /* Same accent marks as the rail (ui/Rail.svelte): --accent-edge on the light theme */
+  .halo {
+    box-shadow:
+      0 0 0 4px var(--paper),
+      0 0 0 5px var(--color-accent);
+  }
+  .run {
+    background: var(--color-accent);
+  }
+  :global([data-theme="light"]) .halo {
+    box-shadow:
+      0 0 0 4px var(--paper),
+      0 0 0 5px var(--accent-edge);
+  }
+  :global([data-theme="light"]) .run {
+    background: var(--accent-edge);
+  }
   @keyframes -global-tt-run {
     from {
       scale: 1 1;

@@ -29,9 +29,10 @@
 </script>
 
 <!-- in the places of the typing screen, as Skilled's card: the words where the text stands, the keyboard where it stands -->
-<section class="enter flex w-full flex-1 flex-col gap-7">
+<section class="flex w-full flex-1 flex-col gap-7">
   <div class="flex flex-1 flex-col justify-center gap-14 max-md:gap-8">
-    <div class="flex flex-col items-center justify-center gap-5 text-center">
+    <!-- Animate only the card: the rail and keyboard must not move when it appears -->
+    <div class="enter flex flex-col items-center justify-center gap-5 text-center">
       <div class="flex flex-col items-center gap-1.5">
         <h2 class="text-[30px] leading-tight font-semibold tracking-[-0.01em]">{T.toLearn.title}</h2>
         <p class="font-mono text-sm text-sub">{T.toLearn.rounds(middle((r) => r.wpm), middle((r) => r.accuracy))}</p>

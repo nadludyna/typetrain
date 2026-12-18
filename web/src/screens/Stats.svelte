@@ -194,7 +194,7 @@
       {#each numbers as n, i (n.label)}
         <div class="flex flex-col gap-1.5">
           <b class="font-mono text-[52px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap max-md:text-[40px] {i ? 'text-ink' : 'text-accent-text'}"
-            >{n.value}{#if n.unit}<small class="ml-1 text-lg font-medium tracking-normal text-sub">{n.unit}</small>{/if}</b
+            >{n.value}{#if n.unit}<small class="{n.unit === '%' ? '' : 'ml-1'} text-lg font-medium tracking-normal text-sub">{n.unit}</small>{/if}</b
           >
           <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{n.label}{#if n.note}{" · "}<span class={n.tone}>{n.note}</span>{/if}</span>
         </div>
@@ -261,7 +261,7 @@
                   class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-surface px-2.5 py-1 font-mono text-[13px] font-semibold whitespace-nowrap"
                   style:left="{(shown.x / W) * 100}%"
                   style:top="calc({(shown.y / H) * 100}% - 10px)"
-                  >{Math.round(shown.value)}<span class="ml-1 text-sub">{main.unit}</span><span class="ml-2 font-normal text-sub">{shown.day}</span></span
+                  >{Math.round(shown.value)}<span class="{main.unit === '%' ? '' : 'ml-1'} text-sub">{main.unit}</span><span class="ml-2 font-normal text-sub">{shown.day}</span></span
                 >
               {/if}
             </div>
