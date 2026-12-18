@@ -1100,6 +1100,7 @@ test("the keyboard stands at the same height on a new letter's card and at Learn
   await typeRound(page);
   await expect(page.getByRole("status")).toBeVisible();
   await expect.poll(top, { message: "a new letter's card" }).toBe(typing);
+  await page.waitForTimeout(600); // the card takes no key in its first half second: it waits to be seen
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Every letter is yours!" })).toBeVisible();
   await expect.poll(top, { message: "Learn's end" }).toBe(typing);
@@ -2341,4 +2342,26 @@ test("a new letter grows out of its station on the rail", async ({ page }) => {
     return Math.abs((a?.y ?? 0) - (b?.y ?? 0));
   });
   expect(apart, "then grows into the card's place").toBeGreaterThan(100);
+});
+
+test("a new letter's card waits for a key: no countdown starts the round by itself", async ({ page }) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    body.newLetter = "k";
+    await route.fulfill({ response, json: body });
+  });
+  await answered(page);
+  await page.addInitScript(() => localStorage.setItem("tt.screen", JSON.stringify("learn")));
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await typeRound(page);
+  const card = page.getByRole("status");
+  await expect(card).toBeVisible();
+  await expect(card.locator("kbd", { hasText: "esc" })).toHaveCount(0);
+  await page.waitForTimeout(5000); // longer than the countdown the card had
+  await expect(card).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(card).toHaveCount(0);
 });

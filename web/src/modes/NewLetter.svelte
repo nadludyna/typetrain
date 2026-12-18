@@ -1,8 +1,8 @@
 <script lang="ts">
   // A new letter opened: in the text's place the letter, big in its finger's colour on a station of the rail, and
   // its finger named in a word; the keyboard shows the rest, its key lit and, for a reach, the key the finger rests
-  // on ringed. The sentences of it go to a screen reader. A thin line runs out in a few seconds before the next
-  // round; any key starts at once, Esc holds it (the line stops, empty).
+  // on ringed. The sentences of it go to a screen reader. It waits for a key: the next round starts when the typist
+  // is ready, not on a timer.
   import { onMount, type Snippet } from "svelte";
   import { EASE, reduced } from "../core/motion";
   import { layer, Rank } from "../core/route.svelte";
@@ -13,7 +13,6 @@
 
   let { letter, done, rail }: { letter: string; done: () => void; rail?: Snippet } = $props();
 
-  const SHOWN_MS = 4000;
   // a key this soon after the card came was meant for the round before (the space after its last word), not
   // for a card no one has read yet: it starts nothing
   const SEEN_MS = 500;
@@ -30,7 +29,6 @@
       ? T.letter.home(letter, letter === "f" || letter === "j")
       : T.letter.reach(row === 0 ? "up" : "down", home),
   );
-  let held = $state(false);
 
   // The letter grows out of its station on the rail: the card's letter and dot start at the station's dot, as small
   // as the station's letter, and grow into place (FLIP: measured at both ends, played as a transform)
@@ -65,17 +63,8 @@
     );
   });
 
-  $effect(() => {
-    if (held) return;
-    const t = setTimeout(done, SHOWN_MS);
-    return () => clearTimeout(t);
-  });
   layer(Rank.card, (e) => {
-    if (e.key === "Escape") {
-      // Esc holds the card here
-      e.preventDefault();
-      held = true;
-    } else if (e.key.length === 1 || e.key === "Enter") {
+    if (e.key.length === 1 || e.key === "Enter") {
       e.preventDefault();
       if (e.repeat || e.timeStamp - came < SEEN_MS) return;
       done();
@@ -97,12 +86,7 @@
     </span>
     <span class="appear finger-text font-mono [animation-delay:280ms] text-sm font-medium lowercase" style:--finger={color} aria-hidden="true">{finger}</span>
     <span class="appear mt-3 flex items-center gap-5 [animation-delay:280ms] font-mono text-[13px] font-medium text-sub max-md:flex-wrap max-md:justify-center">
-      <!-- Countdown to the round: a line that runs out, scaled on the compositor. Removed once Esc holds the card -->
-      {#if !held}<span class="h-0.5 w-24 overflow-hidden rounded-full bg-ghost">
-          <span class="run block h-full origin-left rounded-full" style:animation="tt-run {SHOWN_MS}ms linear forwards"></span>
-        </span>{/if}
       <span class="flex items-center gap-1.5"><kbd class="kbd">{T.letter.anyKey}</kbd>{T.letter.start}</span>
-      {#if !held}<span class="flex items-center gap-1.5"><kbd class="kbd">esc</kbd>{T.letter.hold}</span>{/if}
     </span>
   </div>
   {@render rail?.()}
@@ -118,23 +102,9 @@
       0 0 0 4px var(--paper),
       0 0 0 5px var(--color-accent);
   }
-  .run {
-    background: var(--color-accent);
-  }
   :global([data-theme="light"]) .halo {
     box-shadow:
       0 0 0 4px var(--paper),
       0 0 0 5px var(--accent-edge);
-  }
-  :global([data-theme="light"]) .run {
-    background: var(--accent-edge);
-  }
-  @keyframes -global-tt-run {
-    from {
-      scale: 1 1;
-    }
-    to {
-      scale: 0 1;
-    }
   }
 </style>

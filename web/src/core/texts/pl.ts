@@ -48,7 +48,6 @@ export const pl: Table = {
   "letter.down": "w dół",
   "letter.start": "Start",
   "letter.anyKey": "dowolny klawisz",
-  "letter.hold": "Pauza",
   "checkin.title": "Umiesz już pisać bezwzrokowo?",
   "checkin.no": "Jeszcze nie",
   "checkin.little": "Trochę",
@@ -61,7 +60,6 @@ export const pl: Table = {
   "finish.title": "Wszystkie litery są twoje!",
   "finish.took":
     "Wszystkie {n} liter w {days} dzień | Wszystkie {n} liter w {days} dni | Wszystkie {n} liter w {days} dni",
-  "finish.next": "Dalej",
   "finish.words": "najczęstszych słów na start",
   "finish.speed": "twoja obecna prędkość i pierwszy cel",
   "finish.start": "Do Utrwalania",

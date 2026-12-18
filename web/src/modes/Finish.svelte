@@ -45,12 +45,9 @@
       <h2 class="text-[30px] leading-tight font-semibold tracking-[-0.01em]">{T.finish.title}</h2>
       <p class="font-mono text-sm text-sub">{T.finish.took(letters.length, days, app.learn?.history.count ?? 0)}</p>
     </div>
-    <!-- three equal columns, so the gaps between them are equal whatever the labels' length -->
-    <div class="grid w-full max-w-[720px] grid-cols-3 items-start gap-6 max-md:grid-cols-1 max-md:gap-4">
-      <div class="flex flex-col gap-1">
-        <b class="text-xl font-semibold">{T.nav.reinforce}</b>
-        <span class="font-mono text-[13px] font-medium text-balance text-accent-text lowercase">{T.finish.next}</span>
-      </div>
+    <!-- two equal columns, so the gap between them is even whatever the labels' length. Where to go next is the
+         enter button under them, not a column of its own -->
+    <div class="grid w-full max-w-[480px] grid-cols-2 items-start gap-6 max-md:grid-cols-1 max-md:gap-4">
       <div class="flex flex-col gap-1">
         <b class="font-mono text-xl font-semibold">{words}</b>
         <span class="font-mono text-[13px] font-medium text-balance text-sub lowercase">{T.finish.words}</span>

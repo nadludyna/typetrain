@@ -107,7 +107,6 @@ function build(lang: Lang) {
     },
     letter: {
       newTitle: s("letter.newTitle"),
-      hold: s("letter.hold"),
       anyKey: s("letter.anyKey"),
       start: s("letter.start"),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
@@ -136,7 +135,6 @@ function build(lang: Lang) {
       // two counts, each in its own form: the days in the sentence, the rounds after it
       took: (n: number, days: number, rounds: number) =>
         `${s("finish.took", { n, days }, days)} · ${rounds} ${s("footer.rounds", {}, rounds)}`,
-      next: s("finish.next"),
       words: s("finish.words"),
       speed: s("finish.speed"),
       start: s("finish.start"),
