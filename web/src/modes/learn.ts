@@ -105,10 +105,11 @@ export function learnSource(): Source {
         tired: s?.tired ?? false,
         words: r.wordSpeeds(),
         pairs: [],
-        // what the round did to each letter it typed: the whole result shows it
+        // the letters whose mastery the round moved, with the change: a letter it left where it was says nothing new
         letters: (s?.letters ?? []).flatMap((l) => {
           const was = before.find((b) => b.char === l.char);
-          return was && l.count > was.count ? [{ char: l.char, now: Math.floor(l.level) }] : [];
+          const d = was && l.count > was.count ? Math.floor(l.level) - Math.floor(was.level) : 0;
+          return d ? [{ char: l.char, now: Math.floor(l.level), d }] : [];
         }),
       };
       const finish = s?.letters.every((l) => l.open) ?? false;

@@ -9,6 +9,7 @@
   import { letterOf, tone } from "../core/keys";
   import { EASE, reduced } from "../core/motion";
   import { T } from "../core/texts.svelte";
+  import { tip } from "../ui/tip";
 
   let {
     layout,
@@ -140,6 +141,7 @@
       style:width="{c.width}px"
       style:height="{KEY}px"
       style:--c={value === undefined ? c.color : heatColor(value)}
+      use:tip={value !== undefined && !showPct ? `${c.char}: ${labels?.[c.char] ? `${labels[c.char]} ${T.live.ms}` : `${value}%`}` : undefined}
     >
       {#if c.char !== " "}<span>{c.char}</span>{/if}
       {#if value !== undefined && showPct}<span class="text-[10px] font-normal" data-value>{labels?.[c.char] ?? `${value}%`}</span>{/if}

@@ -10,7 +10,7 @@
   import { app, type Mode } from "../core/state.svelte";
   import { roundsToday } from "../core/today";
   import { T } from "../core/texts.svelte";
-  import { learnTarget, liveLevel } from "../modes/learn";
+  import { learnTarget } from "../modes/learn";
   import LearnLine from "../modes/LearnLine.svelte";
   import ReinforceLine from "../modes/ReinforceLine.svelte";
   import Keyboard from "../typing/Keyboard.svelte";
@@ -50,13 +50,16 @@
   const timed = $derived(letters.filter((l) => l.avgMs > 0));
   const usual = $derived(timed.reduce((s, l) => s + l.avgMs * l.count, 0) / Math.max(1, timed.reduce((s, l) => s + l.count, 0)));
   const bySpeed = $derived(mode === "reinforce" && usual > 0);
+  // Learn's board has no colours: the rail over the stats already gives every letter's mastery. It shows only where
+  // the letter in work gets missed, so it is drawn only when there are such slips
   const heat = $derived(
-    Object.fromEntries(
-      bySpeed
-        ? timed.map((l) => [l.char, PACE.find((p) => l.avgMs / usual <= p.upTo)?.shade ?? 70])
-        : // Learn's by the rail's own count, so a letter reads the same on both
-          letters.map((l) => [l.char, mode === "learn" ? liveLevel(l, learn) : Math.round(l.level)]),
-    ),
+    mode === "learn"
+      ? {}
+      : Object.fromEntries(
+          bySpeed
+            ? timed.map((l) => [l.char, PACE.find((p) => l.avgMs / usual <= p.upTo)?.shade ?? 70])
+            : letters.map((l) => [l.char, Math.round(l.level)]),
+        ),
   );
   const labels = $derived(bySpeed ? Object.fromEntries(timed.map((l) => [l.char, `${Math.round(l.avgMs)}`])) : null);
   const mark = $derived(target?.letter.char ?? "");
@@ -64,6 +67,7 @@
     Object.fromEntries((mode === "learn" ? (learn?.confusions ?? []) : []).filter((c) => c.want === mark).map((c) => [c.typed, c.n])),
   );
   const mostSlips = $derived(Math.max(0, ...Object.values(slips)));
+  const board = $derived(mode !== "learn" || mostSlips > 0);
 
   const avg = (vs: number[]) => (vs.length ? vs.reduce((s, v) => s + v, 0) / vs.length : 0);
   /** measure is one number over the rounds: what it is lately and how that changed. */
@@ -165,7 +169,7 @@
       <p class="text-lg font-medium text-balance text-sub">{T.stats.none}</p>
       {@render times()}
     </div>
-    <Data center />
+    <Data center {mode} />
   {:else}
     <!-- 1. Where I am: the rail, as over the text; on a phone in from the edges, where its end stations would be cut -->
     <div class="flex flex-col gap-3 max-md:px-3">
@@ -260,9 +264,9 @@
           </div>
         </div>
       {:else}<span></span>{/if}
-      {#if app.layout}
+      {#if app.layout && board}
         <div class="flex flex-col gap-3">
-          <div class="flex items-center justify-between gap-6 font-mono text-[13px] font-medium whitespace-nowrap text-sub">
+          {#if mode !== "learn"}<div class="flex items-center justify-between gap-6 font-mono text-[13px] font-medium whitespace-nowrap text-sub">
             <span class="lowercase">{bySpeed ? T.stats.byKeySpeed : T.stats.byKey}</span>
             <!-- the five colours, worst to best: five dots, not a gradient -->
             <span class="flex items-center gap-2 text-xs">
@@ -270,9 +274,9 @@
               <span class="flex gap-1">{#each SCALE as c (c)}<span class="size-2 rounded-full" style:background={c}></span>{/each}</span>
               {bySpeed ? `${Math.round(usual * 0.92)} ${T.live.ms}` : "98%"}
             </span>
-          </div>
+          </div>{/if}
           <!-- drawn smaller than over the text: here it shares the row with the line -->
-          <div class="self-center pt-1 max-md:hidden" style:zoom="0.8"><Keyboard layout={app.layout} {heat} {labels} {mark} {slips} /></div>
+          <div class="self-center pt-1 max-md:hidden" style:zoom="0.8"><Keyboard layout={app.layout} {heat} {labels} {mark} {slips} showPct={false} /></div>
           <!-- a phone's column is narrower than the board: drawn smaller, its values left out as too small to read -->
           <div class="hidden h-[95px] w-[326px] self-center max-md:block">
             <div class="origin-top-left scale-[.62]"><Keyboard layout={app.layout} {heat} {mark} {slips} showPct={false} /></div>
@@ -286,7 +290,7 @@
         </div>
       {:else}<span></span>{/if}
     </div>
-    <Data />
+    <Data {mode} />
   {/if}
 </section>
 </div>

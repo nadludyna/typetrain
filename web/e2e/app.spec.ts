@@ -300,7 +300,9 @@ test("Basics: the mark under the next letter stands clear of the letter, its tai
   expect(mark, "where the mark starts, under where the tail of j ends").toBeGreaterThanOrEqual(ink);
 });
 
-test("Basics: a step's station and the rail's note count the lines typed", async ({ page }) => {
+test("Basics: a step's station counts the lines typed; the rail's dots show them, with no count beside", async ({
+  page,
+}) => {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
@@ -308,11 +310,11 @@ test("Basics: a step's station and the rail's note count the lines typed", async
   const station = page.getByRole("button", { name: "Index fingers on F and J" });
   const note = page.locator("[data-rail-note]");
   await expect(station).toHaveAccessibleName("1. Index fingers on F and J: 0 of 5 lines");
-  await expect(note).toContainText("0 of 5 lines");
+  await expect(note).not.toContainText("lines");
   for (const ch of "fj") await page.keyboard.press(ch);
   await expect(shown).not.toHaveAttribute("aria-label", "fj"); // the next line is up
   await expect(station).toHaveAccessibleName("1. Index fingers on F and J: 1 of 5 lines");
-  await expect(note).toContainText("1 of 5 lines");
+  await expect(note).not.toContainText("lines");
 });
 
 test("Basics: the rail runs on with every letter typed, and is full only at the end", async ({ page }) => {
@@ -1135,30 +1137,15 @@ test("after a round, while a card holds the next one, the rail's numbers are the
   await expect.poll(shown).toEqual(saved);
 });
 
-test("the stats' rail and keyboard give a letter the same whole percent", async ({ page }) => {
+test("Learn's stats give a letter's mastery once, on the rail: the keyboard prints no percent", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  // a level with a fraction over one half: rounded it would read one more than rounded down
-  await page.route("**/api/learn/stats", async (route) => {
-    const response = await route.fetch();
-    const body: LearnStats = await response.json();
-    for (const l of body.letters) if (l.open && l.count > 0) l.level = Math.min(Math.floor(l.level), 90) + 0.6;
-    await route.fulfill({ response, json: body });
-  });
   await toLearn(page);
   await typeRound(page);
   await page.keyboard.press("Backquote");
   const stats = page.getByRole("region", { name: "Learn Stats" });
-  await expect(stats.locator("[data-value]").first()).toBeVisible();
-  const rail = await stats.locator(".rail .st").evaluateAll((sts) =>
-    sts.flatMap((st) => {
-      const pct = st.querySelector(".pct")?.textContent;
-      return pct ? [{ char: st.querySelector("span")?.textContent ?? "", pct }] : [];
-    }),
-  );
-  expect(rail.length).toBeGreaterThan(0);
-  for (const { char, pct } of rail) {
-    await expect(stats.locator(`[data-key="${char}"] [data-value]`), char).toHaveText(pct);
-  }
+  await expect(stats.locator(".rail .pct").first()).toBeVisible();
+  await expect(stats.locator("[data-value]")).toHaveCount(0);
+  await expect(stats.getByRole("button", { name: "restart learn" })).toBeVisible();
 });
 
 test("a typist who types already is told once, and Enter takes them to Reinforce", async ({ page }) => {

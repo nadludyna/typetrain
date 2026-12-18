@@ -33,8 +33,8 @@ export interface RoundResult {
   words: WordSpeed[]; // the round's words, in the order typed
   pairs: Move[]; // the weak letter pairs the round typed, with what each cost in the round
   next?: string[]; // Reinforce's weak pairs the next round leans on
-  /** letters: Learn's letters the round typed, in the order they open, with their accuracy after it */
-  letters?: { char: string; now: number }[];
+  /** letters: Learn's letters whose mastery the round changed, in the order they open: mastery after it and the change */
+  letters?: { char: string; now: number; d: number }[];
 }
 
 /** previous is the rounds before this one, oldest first, from a history that holds this round first. */

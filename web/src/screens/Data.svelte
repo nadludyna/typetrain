@@ -10,8 +10,9 @@
   import { refreshReinforce } from "../modes/reinforce";
   import { toast } from "../ui/messages.svelte";
 
-  // centred under the one sentence of empty stats; otherwise at the right of their foot
-  let { center = false }: { center?: boolean } = $props();
+  // centred under the one sentence of empty stats; otherwise at the right of their foot. Restart Learn only on Learn's
+  // stats: it is an action on that mode
+  let { center = false, mode }: { center?: boolean; mode: "learn" | "reinforce" } = $props();
 
   let asking = $state<"learn" | "all" | "import" | null>(null);
   // a backup read and waiting for a yes: an import replaces every round you have
@@ -116,7 +117,7 @@
     <label class="{act} cursor-pointer"
       >{T.settings.import}<input type="file" accept="application/json" class="hidden" onchange={importFile} /></label
     >
-    {#if learnRounds}<button type="button" class="{act}" onclick={() => (asking = "learn")}>{T.settings.restartLearn}</button>{/if}
+    {#if learnRounds && mode === "learn"}<button type="button" class="{act}" onclick={() => (asking = "learn")}>{T.settings.restartLearn}</button>{/if}
     <!-- Reset is grey at rest and red on hover; the confirmation step stays red -->
     {#if anyRounds}<button type="button" class="{act} [--ctl-hover:var(--bad)]" onclick={() => (asking = "all")}>{T.settings.reset}</button>{/if}
   {/if}
