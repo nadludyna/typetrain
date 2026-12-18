@@ -253,6 +253,15 @@
   }
 }
 
+/* Screen motion shows how two screens relate: what both share stays still, what changes comes from where it belongs. */
+
+/* A screen in the place of another (one mode for another): it only fades in, so the places both share (the header,
+   the text's and the keyboard's) do not move. */
+@utility appear {
+  animation: fade 180ms var(--ease) backwards;
+}
+
+
 @keyframes rise {
   from {
     opacity: 0;

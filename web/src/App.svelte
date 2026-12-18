@@ -27,6 +27,12 @@
   // a screen comes in whole, once its first text (or the first visit's question) is there: not its frame first
   const whole = $derived(!app.unsure && (!mode || app.firstText || app.asking));
 
+  // the stats were open once: from then on the screen fades back in each time they close
+  let backFromStats = $state(false);
+  $effect(() => {
+    if (app.statsOpen) backFromStats = true;
+  });
+
   const refreshAll = () => Promise.all([refreshLearn(), refreshReinforce()]);
 
   // rounds that did not get through to the server go when the page opens and
@@ -114,11 +120,13 @@
 
   <main class="flex min-h-0 flex-1 flex-col items-center px-8 pt-1 pb-2 max-md:px-4 rise">
     <!-- a phone has no keyboard drawn and room to spare below: the screen starts at the top there, under the modes -->
-    <div class="flex min-h-0 w-full flex-1 items-center justify-center max-md:items-start max-md:pt-6 {app.statsOpen ? 'hidden' : ''}">
+    <!-- back from the stats, the screen under them fades back in (display: none to shown restarts the animation) -->
+    <div class="flex min-h-0 w-full flex-1 items-center justify-center max-md:items-start max-md:pt-6 {app.statsOpen ? 'hidden' : backFromStats ? 'appear' : ''}">
         <div use:fit data-frame class="flex h-[580px] w-[894px] flex-col max-md:h-auto max-md:w-full">
-          <!-- a new screen comes in at once, the old one simply goes: switching fast never waits on a motion -->
+          <!-- a new screen comes in at once, the old one simply goes: switching fast never waits on a motion. It only
+               fades in: the header, the text's place and the keyboard's stay where they were -->
           {#key app.screen}
-            <div class="relative flex min-h-0 w-full flex-1 flex-col gap-7 {whole ? 'enter' : 'invisible'}">
+            <div class="relative flex min-h-0 w-full flex-1 flex-col gap-7 {whole ? 'appear' : 'invisible'}">
               {#if app.asking}<Checkin />{:else if app.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={app.screen} />{/if}
             </div>
           {/key}

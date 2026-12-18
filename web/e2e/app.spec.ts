@@ -2253,3 +2253,92 @@ test("every quiet control lights the same way under the mouse: its text to ink o
   expect(new Set(seen).size, seen.join(" | ")).toBe(1);
   expect(seen[0]).not.toContain("rgba(0, 0, 0, 0)");
 });
+
+test("switching modes fades the new screen in where the old one stood: the keyboard does not move", async ({
+  page,
+}) => {
+  await toLearn(page);
+  const keyboard = page.locator("section[aria-label='Keyboard']");
+  const before = await keyboard.boundingBox();
+  // read in the frames right after the switch, while the new screen comes in
+  const tops = await page.evaluate(async () => {
+    (document.querySelector("nav[aria-label='Modes'] button") as HTMLElement).click(); // Basics
+    const seen: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const k = document.querySelector("section[aria-label='Keyboard']");
+      if (k) seen.push(Math.round(k.getBoundingClientRect().top));
+    }
+    return seen;
+  });
+  expect(new Set(tops).size, tops.join(" ")).toBe(1);
+  expect(tops[0]).toBe(Math.round(before?.y ?? 0));
+});
+
+test("the stats fade in over the mode, and the mode fades back in when they close", async ({ page }) => {
+  await toLearn(page);
+  const running = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .map((a) => (a as CSSAnimation).animationName)
+        .filter(Boolean),
+    );
+  await page.keyboard.press("Backquote");
+  expect(await running()).toContain("fade");
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("region", { name: "Text to type" })).toBeVisible();
+  expect(await running()).toContain("fade");
+});
+
+test("a new letter grows out of its station on the rail", async ({ page }) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    body.newLetter = "k";
+    await route.fulfill({ response, json: body });
+  });
+  await answered(page);
+  await page.addInitScript(() => localStorage.setItem("tt.screen", JSON.stringify("learn")));
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  // the card's first frame: where its letter's dot starts against the station's dot
+  const first = page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        const look = () => {
+          const card = document.querySelector("[role=status]");
+          const station = [...(card?.querySelectorAll(".rail .st") ?? [])].find(
+            (st) => st.querySelector(":scope > span")?.textContent === "k",
+          );
+          const dot = card?.querySelector(".halo");
+          if (!station || !dot) return requestAnimationFrame(look);
+          const [a, b] = [station.querySelector("i")?.getBoundingClientRect(), dot.getBoundingClientRect()];
+          done(
+            Math.hypot(
+              (a?.x ?? 0) + (a?.width ?? 0) / 2 - b.x - b.width / 2,
+              (a?.y ?? 0) + (a?.height ?? 0) / 2 - b.y - b.height / 2,
+            ),
+          );
+        };
+        look();
+      }),
+  );
+  await typeRound(page);
+  expect(await first, "the letter's dot starts at its station's").toBeLessThan(12);
+  await page.waitForTimeout(600);
+  const apart = await page.evaluate(() => {
+    const card = document.querySelector("[role=status]");
+    const station = [...(card?.querySelectorAll(".rail .st") ?? [])].find(
+      (st) => st.querySelector(":scope > span")?.textContent === "k",
+    );
+    const [a, b] = [
+      station?.querySelector("i")?.getBoundingClientRect(),
+      card?.querySelector(".halo")?.getBoundingClientRect(),
+    ];
+    return Math.abs((a?.y ?? 0) - (b?.y ?? 0));
+  });
+  expect(apart, "then grows into the card's place").toBeGreaterThan(100);
+});

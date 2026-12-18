@@ -3,7 +3,8 @@
   // its finger named in a word; the keyboard shows the rest, its key lit and, for a reach, the key the finger rests
   // on ringed. The sentences of it go to a screen reader. A thin line runs out in a few seconds before the next
   // round; any key starts at once, Esc holds it (the line stops, empty).
-  import type { Snippet } from "svelte";
+  import { onMount, type Snippet } from "svelte";
+  import { EASE, reduced } from "../core/motion";
   import { layer, Rank } from "../core/route.svelte";
   import { fingerColor, homeKey } from "../core/keys";
   import { app } from "../core/state.svelte";
@@ -31,6 +32,39 @@
   );
   let held = $state(false);
 
+  // The letter grows out of its station on the rail: the card's letter and dot start at the station's dot, as small
+  // as the station's letter, and grow into place (FLIP: measured at both ends, played as a transform)
+  const GROW_MS = 460;
+  let grown: HTMLElement | undefined = $state();
+  let dot: HTMLElement | undefined = $state();
+  onMount(() => {
+    const card = grown?.closest("[role=status]");
+    const station = [...(card?.querySelectorAll<HTMLElement>(".rail .st") ?? [])].find(
+      (st) => st.querySelector(":scope > span")?.textContent === letter,
+    );
+    const from = station?.querySelector("i")?.getBoundingClientRect();
+    const label = station?.querySelector(":scope > span");
+    const to = dot?.getBoundingClientRect();
+    const big = grown?.querySelector("b");
+    if (reduced() || !grown || !from || !to || !label || !big) return;
+    const box = grown.getBoundingClientRect();
+    // measured on the screen, moved in the frame's own px: the frame is zoomed to the window (ui/fit.ts)
+    const zoom = Number(getComputedStyle(grown.closest("[data-frame]") ?? grown).zoom) || 1;
+    // the dot's middle is the point that travels, so the motion is scaled around it
+    const [ox, oy] = [(to.left + to.width / 2 - box.left) / zoom, (to.top + to.height / 2 - box.top) / zoom];
+    const dx = (from.left + from.width / 2 - (to.left + to.width / 2)) / zoom;
+    const dy = (from.top + from.height / 2 - (to.top + to.height / 2)) / zoom;
+    const s = parseFloat(getComputedStyle(label).fontSize) / parseFloat(getComputedStyle(big).fontSize);
+    grown.style.transformOrigin = `${ox}px ${oy}px`;
+    grown.animate(
+      [
+        { translate: `${dx}px ${dy}px`, scale: s },
+        { translate: "0 0", scale: 1 },
+      ],
+      { duration: GROW_MS, easing: EASE },
+    );
+  });
+
   $effect(() => {
     if (held) return;
     const t = setTimeout(done, SHOWN_MS);
@@ -54,15 +88,15 @@
   <!-- the card and the mode's rail under it, one group in the middle of the room over the keyboard, as a round's text
        and its rail stand -->
   <div class="flex flex-1 flex-col justify-center gap-14 max-md:gap-8">
-  <!-- Animate only the card: the rail and keyboard must not move when it appears -->
-  <div class="enter flex flex-col items-center justify-center gap-3 text-center">
+  <!-- The letter grows from the rail; the card's words fade in once it has passed them. The rail and keyboard do not move -->
+  <div class="flex flex-col items-center justify-center gap-3 text-center">
     <!-- the letter on its station: the dot it has on the rail, grown -->
-    <span class="pop flex flex-col items-center gap-2">
+    <span bind:this={grown} class="flex flex-col items-center gap-2">
       <b class="finger-text font-mono text-[64px] leading-none font-semibold" style:--finger={color}>{letter}</b>
-      <i class="halo size-3.5 rounded-full" style:background={color} aria-hidden="true"></i>
+      <i bind:this={dot} class="halo size-3.5 rounded-full" style:background={color} aria-hidden="true"></i>
     </span>
-    <span class="finger-text font-mono text-sm font-medium lowercase" style:--finger={color} aria-hidden="true">{finger}</span>
-    <span class="mt-3 flex items-center gap-5 font-mono text-[13px] font-medium text-sub max-md:flex-wrap max-md:justify-center">
+    <span class="appear finger-text font-mono [animation-delay:280ms] text-sm font-medium lowercase" style:--finger={color} aria-hidden="true">{finger}</span>
+    <span class="appear mt-3 flex items-center gap-5 [animation-delay:280ms] font-mono text-[13px] font-medium text-sub max-md:flex-wrap max-md:justify-center">
       <!-- Countdown to the round: a line that runs out, scaled on the compositor. Removed once Esc holds the card -->
       {#if !held}<span class="h-0.5 w-24 overflow-hidden rounded-full bg-ghost">
           <span class="run block h-full origin-left rounded-full" style:animation="tt-run {SHOWN_MS}ms linear forwards"></span>
