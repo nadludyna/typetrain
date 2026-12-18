@@ -3,13 +3,11 @@
   // nothing else. A key pressed on a connected keyboard brings the page (core/phone.svelte.ts).
   import { T } from "../core/texts.svelte";
   import { NAME } from "../ui/Logo.svelte";
-
-  const SPLIT = NAME.indexOf("Train");
 </script>
 
 <section class="flex w-full flex-col items-center gap-4 text-center">
   <h1 class="mb-4 font-mono text-[33px] leading-none font-semibold tracking-[-0.02em] text-ink"
-    >{NAME.slice(0, SPLIT).toLowerCase()}<span class="text-accent [[data-theme=light]_&]:text-[#a98613]">{NAME.slice(SPLIT).toLowerCase()}</span></h1
+    >{NAME.toLowerCase()}</h1
   >
   <svg
     width="40"

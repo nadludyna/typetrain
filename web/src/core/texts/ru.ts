@@ -56,7 +56,7 @@ export const ru: Table = {
   "checkin.yes": "Да",
   "checkin.why": "Подберём подходящий старт под твой уровень.",
   "checkin.toBasics": "Начать с Основ",
-  "checkin.start": "Начнёшь с {n} букв",
+  "checkin.start": "Начать Обучение с {n} букв",
   "checkin.toReinforce": "Сразу в Отработку",
   "checkin.calm": "Промахнуться с выбором тут нельзя: режим можно сменить вверху в любой момент.",
   "finish.title": "Все буквы твои!",

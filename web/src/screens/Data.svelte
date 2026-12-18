@@ -19,6 +19,9 @@
   // the rounds an import replaces: every kept round, whatever mode it was typed in, so counted from the export
   let mine = $state(0);
 
+  const learnRounds = $derived((app.learn?.history.count ?? 0) > 0);
+  const anyRounds = $derived(learnRounds || (app.reinforce?.history.count ?? 0) > 0);
+
   const act = "rounded-md px-1.5 py-1 font-mono text-[13px] font-medium whitespace-nowrap lowercase";
 
   // the data changed under the page: every mode's stats again, and a new round from them
@@ -108,11 +111,13 @@
       >{asking === "learn" ? T.settings.restartLearn : asking === "import" ? T.settings.import : T.settings.reset}</button
     >
   {:else}
-    <button type="button" class="{act} hover:text-ink" onclick={exportFile}>{T.settings.export}</button>
+    <!-- Export and reset only when there are rounds; import always -->
+    {#if anyRounds}<button type="button" class="{act} hover:text-ink" onclick={exportFile}>{T.settings.export}</button>{/if}
     <label class="{act} cursor-pointer hover:text-ink"
       >{T.settings.import}<input type="file" accept="application/json" class="hidden" onchange={importFile} /></label
     >
-    <button type="button" class="{act} hover:text-ink" onclick={() => (asking = "learn")}>{T.settings.restartLearn}</button>
-    <button type="button" class="{act} text-bad" onclick={() => (asking = "all")}>{T.settings.reset}</button>
+    {#if learnRounds}<button type="button" class="{act} hover:text-ink" onclick={() => (asking = "learn")}>{T.settings.restartLearn}</button>{/if}
+    <!-- Reset is grey at rest and red on hover; the confirmation step stays red -->
+    {#if anyRounds}<button type="button" class="{act} hover:text-bad" onclick={() => (asking = "all")}>{T.settings.reset}</button>{/if}
   {/if}
 </div>

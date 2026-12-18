@@ -17,10 +17,12 @@
 
   let { board = false }: { board?: boolean } = $props();
   const mode = $derived(app.screen === "welcome" ? null : app.screen);
+  // Show the keyboard button only where a keyboard is on screen: not on stats, a round's result or the first-visit question
+  const keyboardHere = $derived(board && mode && !app.statsOpen && !app.resultOpen && !app.asking);
 </script>
 
 <div class="-my-1.5 flex items-center gap-0.5">
-  {#if board && mode}
+  {#if keyboardHere && mode}
     {@const shown = app.keyboard[mode]}
     <!-- lit while the keyboard is shown; the key that does the same is named in its tip -->
     <button

@@ -63,10 +63,10 @@
     </span>
     <span class="finger-text font-mono text-sm font-medium lowercase" style:--finger={color} aria-hidden="true">{finger}</span>
     <span class="mt-3 flex items-center gap-5 font-mono text-[13px] font-medium text-sub max-md:flex-wrap max-md:justify-center">
-      <!-- the time left before the round: a line that runs out, scaled on the compositor; held, it stands empty -->
-      <span class="h-0.5 w-24 overflow-hidden rounded-full bg-ghost">
-        {#if !held}<span class="run block h-full origin-left rounded-full" style:animation="tt-run {SHOWN_MS}ms linear forwards"></span>{/if}
-      </span>
+      <!-- Countdown to the round: a line that runs out, scaled on the compositor. Removed once Esc holds the card -->
+      {#if !held}<span class="h-0.5 w-24 overflow-hidden rounded-full bg-ghost">
+          <span class="run block h-full origin-left rounded-full" style:animation="tt-run {SHOWN_MS}ms linear forwards"></span>
+        </span>{/if}
       <span class="flex items-center gap-1.5"><kbd class="kbd">{T.letter.anyKey}</kbd>{T.letter.start}</span>
       {#if !held}<span class="flex items-center gap-1.5"><kbd class="kbd">esc</kbd>{T.letter.hold}</span>{/if}
     </span>

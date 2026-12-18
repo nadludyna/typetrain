@@ -639,6 +639,7 @@
         <span class="tick flex items-center {length.kind === 'time' && !started && source.seconds ? '-ml-1.5' : ''}" data-count
           >{#if length.kind === "time" && !started && source.seconds}<Picker
           quiet
+          count
           label={T.kind.seconds}
           value={length.n}
           pick={source.seconds.pick}
@@ -699,7 +700,7 @@
   /* the letter in focus, wherever it comes, in its finger's colour taken toward the text's grey and a half step bolder
      until it is typed: found at a glance, not shouted over the words it stands in */
   .focus {
-    color: color-mix(in srgb, var(--focus) 68%, var(--muted));
+    color: color-mix(in srgb, var(--focus) 45%, var(--muted));
     font-weight: 500;
   }
   /* Monkeytype's fast smooth caret: 85 ms in anime.js's inOut(1.25), a gentle in-out, written out point by point.

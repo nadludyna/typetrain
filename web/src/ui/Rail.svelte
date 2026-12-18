@@ -60,6 +60,8 @@
   const ringed = (s: Station) => s.fill !== undefined && s.fill < 1;
   // numbers over the stations: the rail makes room for them over its letters
   const numbered = $derived(stations.some((s) => s.pct !== undefined));
+  // another station than the current one has a progress ring (an older letter back in work)
+  const elsewhere = $derived(stations.some((s, i) => i !== here && ringed(s)));
   const reach = $derived(here < 0 ? 0 : at(here) + (here + 1 < stations.length ? (at(here + 1) - at(here)) * Math.min(1, Math.max(0, run)) : 0));
 </script>
 
@@ -82,7 +84,7 @@
   >
 {/snippet}
 
-<div class="rail flex w-full flex-col gap-2.5 {typing} {numbered ? 'pt-4' : ''}">
+<div class="rail flex w-full flex-col gap-2.5 {typing} {numbered ? 'pt-4' : ''}" class:elsewhere>
   <div class="relative h-[54px] max-md:h-[46px]" role="group" aria-label={label}>
     <div class="track absolute inset-x-0 top-[31px] h-0.5 rounded-full bg-ghost max-md:top-[25px]"></div>
     <!-- scaled, not widened: the run moves on the compositor -->
@@ -233,6 +235,12 @@
   }
   .next i {
     box-shadow: inset 0 0 0 2px var(--mark);
+  }
+  /* Grey halo for the current station while another letter is in work, so only one ring is in the accent */
+  .elsewhere .here i {
+    box-shadow:
+      0 0 0 4px var(--paper),
+      0 0 0 5px var(--ghost);
   }
   /* a station reached wears its finger's colour, the shade for the page it is on (core/keys.ts) */
   .finger {

@@ -55,7 +55,7 @@ export const pl: Table = {
   "checkin.yes": "Tak",
   "checkin.why": "Dobierzemy odpowiedni start do twojego poziomu.",
   "checkin.toBasics": "Zacznij od Podstaw",
-  "checkin.start": "Zaczniesz od {n} liter",
+  "checkin.start": "Zacznij Naukę od {n} liter",
   "checkin.toReinforce": "Od razu do Utrwalania",
   "checkin.calm": "Tu nie ma złego wyboru: tryb zmienisz u góry w każdej chwili.",
   "finish.title": "Wszystkie litery są twoje!",

@@ -14,6 +14,7 @@
   import LearnLine from "../modes/LearnLine.svelte";
   import ReinforceLine from "../modes/ReinforceLine.svelte";
   import Keyboard from "../typing/Keyboard.svelte";
+  import { edge, nearest } from "../ui/nearest";
   import Data from "./Data.svelte";
   import { trendChart } from "./trend";
 
@@ -135,23 +136,6 @@
   // the round of the line the pointer is over: its number and its day stand by its point
   let pointed = $state<number | null>(null);
   const shown = $derived(pointed === null ? null : trend?.points[pointed]);
-  function point(node: HTMLElement) {
-    const over = (e: PointerEvent) => {
-      const box = node.getBoundingClientRect();
-      const x = ((e.clientX - box.left) / box.width) * W;
-      const points = trend?.points ?? [];
-      pointed = points.length ? points.reduce((near, p, n) => (Math.abs(p.x - x) < Math.abs((points[near]?.x ?? 0) - x) ? n : near), 0) : null;
-    };
-    const gone = () => (pointed = null);
-    node.addEventListener("pointermove", over);
-    node.addEventListener("pointerleave", gone);
-    return {
-      destroy() {
-        node.removeEventListener("pointermove", over);
-        node.removeEventListener("pointerleave", gone);
-      },
-    };
-  }
 
   layer(Rank.stats, (e) => {
     if (e.key === "Escape" || e.code === "Backquote" || e.key === "Tab") {
@@ -220,7 +204,7 @@
             <div class="relative font-mono text-xs text-faint" aria-hidden="true">
               {#each trend.ticks as t (t.value)}<span class="absolute right-0 -translate-y-1/2 leading-none" style:top="{(t.y / H) * 100}%">{t.value}</span>{/each}
             </div>
-            <div class="relative max-md:!aspect-[5/2]" style:aspect-ratio="{W} / {H}" use:point data-trend>
+            <div class="relative max-md:!aspect-[5/2]" style:aspect-ratio="{W} / {H}" use:nearest={{ xs: trend.points.map((p) => p.x), width: W, pick: (i) => (pointed = i) }} data-trend>
               <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
                 {#each trend.ticks as t (t.value)}<line x1="0" x2={W} y1={t.y} y2={t.y} stroke="var(--ghost)" vector-effect="non-scaling-stroke" />{/each}
                 {#if trend.mark !== null}<line
@@ -258,7 +242,7 @@
               {/each}
               {#if shown}
                 <span
-                  class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-surface px-2.5 py-1 font-mono text-[13px] font-semibold whitespace-nowrap"
+                  class="pointer-events-none absolute z-10 -translate-y-full rounded-lg {edge(shown.x / W)} bg-surface px-2.5 py-1 font-mono text-[13px] font-semibold whitespace-nowrap"
                   style:left="{(shown.x / W) * 100}%"
                   style:top="calc({(shown.y / H) * 100}% - 10px)"
                   >{Math.round(shown.value)}<span class="{main.unit === '%' ? '' : 'ml-1'} text-sub">{main.unit}</span><span class="ml-2 font-normal text-sub">{shown.day}</span></span

@@ -67,7 +67,7 @@
           <span class="text-[15px] font-semibold text-accent-text">{T.checkin.toBasics}</span>
           <span class="text-[15px] font-medium text-sub">{T.what.basics}</span>
         {:else}
-          <span class="text-[15px] font-medium text-sub">{T.checkin.start(some.length)}</span>
+          <span class="text-[15px] font-semibold text-accent-text">{T.checkin.start(some.length)}</span>
           <span class="flex flex-wrap justify-center gap-x-2 font-mono text-lg font-semibold">
             {#each some as l (l.char)}<span class="finger-text" style:--finger={fingerColor(l.char)}>{l.char}</span>{/each}
           </span>
