@@ -62,7 +62,7 @@
       target="_blank"
       rel="noreferrer"
       aria-label={T.footer.github}
-      class="-my-1.5 grid size-10 place-items-center rounded-[10px] hover:text-sub"
+      class="-my-1.5 grid size-10 place-items-center rounded-[10px] hover:text-ink"
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
         ><path

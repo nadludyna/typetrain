@@ -39,8 +39,8 @@
     </div>
     <p class="max-w-[520px] text-base text-balance text-sub">{T.skilled.why}</p>
     <span class="mt-1 flex items-center gap-6 font-mono text-[13px] font-medium text-sub">
-      <button type="button" class="flex items-center gap-1.5 hover:text-ink" onclick={() => app.go("reinforce")}><kbd class="kbd">enter</kbd>{T.finish.start}</button>
-      <button type="button" class="flex items-center gap-1.5 hover:text-ink" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
+      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={() => app.go("reinforce")}><kbd class="kbd">enter</kbd>{T.finish.start}</button>
+      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
     </span>
   </div>
   {@render rail?.()}

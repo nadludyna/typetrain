@@ -12,7 +12,7 @@
   const KEYBOARD = "M3 6.5h18v11H3zM7 10h.01M11 10h.01M15 10h.01M19 10h.01M8 14h8";
   // the language goes round: en, pl, ru, en
   const nextLang = $derived(LANGS[(LANGS.indexOf(app.lang) + 1) % LANGS.length] ?? "en");
-  const icon = "grid size-10 place-items-center rounded-[10px] text-faint hover:text-sub";
+  const icon = "grid size-10 place-items-center rounded-[10px] text-faint hover:text-ink";
   import { tip } from "./tip";
 
   let { board = false }: { board?: boolean } = $props();
@@ -41,7 +41,7 @@
   {/if}
   <button
     type="button"
-    class="flex h-10 items-center rounded-[10px] px-2.5 font-mono text-[14px] font-medium text-faint lowercase hover:text-sub"
+    class="ctl flex h-10 items-center rounded-[10px] px-2.5 font-mono text-[14px] font-medium text-faint lowercase"
     aria-label="{app.lang} {T.nav.language}"
     use:tip={T.nav.language}
     onclick={() => swap(() => app.setLang(nextLang))}
