@@ -3,7 +3,7 @@
   // its finger named in a word; the keyboard shows the rest, its key lit and, for a reach, the key the finger rests
   // on ringed. The sentences of it go to a screen reader. It waits for a key: the next round starts when the typist
   // is ready, not on a timer.
-  import { onMount, type Snippet } from "svelte";
+  import { onMount, type Snippet, tick } from "svelte";
   import { EASE, reduced } from "../core/motion";
   import { layer, Rank } from "../core/route.svelte";
   import { fingerColor, homeKey } from "../core/keys";
@@ -35,7 +35,9 @@
   const GROW_MS = 460;
   let grown: HTMLElement | undefined = $state();
   let dot: HTMLElement | undefined = $state();
-  onMount(() => {
+  onMount(async () => {
+    // the rail stands under the keyboard, which is drawn and fitted a moment after the card: measure it where it rests
+    await tick();
     const card = grown?.closest("[role=status]");
     const station = [...(card?.querySelectorAll<HTMLElement>(".rail .st") ?? [])].find(
       (st) => st.querySelector(":scope > span")?.textContent === letter,
@@ -74,9 +76,9 @@
 
 <!-- in the places of the typing screen: the letter where the text stands, the keyboard where it stands -->
 <div class="flex w-full flex-1 flex-col gap-7" role="status" aria-label="{T.letter.newTitle}: {letter}. {finger}. {where}">
-  <!-- the card and the mode's rail under it, one group in the middle of the room over the keyboard, as a round's text
-       and its rail stand -->
-  <div class="flex flex-1 flex-col justify-center gap-14 max-md:gap-8">
+  <!-- the card in the middle of the room over the keyboard, where a round's text stands; the mode's rail under the
+       keys -->
+  <div class="flex flex-1 flex-col justify-center gap-10 max-md:gap-8 short:gap-4">
   <!-- The letter grows from the rail; the card's words fade in once it has passed them. The rail and keyboard do not move -->
   <div class="flex flex-col items-center justify-center gap-3 text-center">
     <!-- the letter on its station: the dot it has on the rail, grown -->
@@ -89,10 +91,9 @@
       <span class="flex items-center gap-1.5"><kbd class="kbd">{T.letter.anyKey}</kbd>{T.letter.start}</span>
     </span>
   </div>
-  {@render rail?.()}
   </div>
 
-  <Board next={letter} {open} from={row === 1 ? "" : home} />
+  <Board next={letter} {open} from={row === 1 ? "" : home} below={rail} />
 </div>
 
 <style>

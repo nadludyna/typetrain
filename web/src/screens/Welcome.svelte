@@ -128,21 +128,22 @@
 </script>
 
 <!-- the step and the rail under it, one group in the middle of the room over the keyboard -->
-<div class="flex w-full flex-1 flex-col justify-center gap-14 max-md:gap-8">
+<div class="flex w-full flex-1 flex-col justify-center gap-10 max-md:gap-8 short:gap-4">
 <!-- the step, big: what it is and the line it asks for -->
 <!-- a container: the line's size is counted from this width -->
-<section class="flex w-full flex-col items-center justify-center gap-3 text-center [container-type:inline-size]" aria-label={T.name.line}>
+<section class="flex w-full flex-col items-center justify-center gap-3 text-center [container-type:inline-size] tiny:gap-1" aria-label={T.name.line}>
   {#key stage}<div class="enter flex flex-col items-center gap-1.5">
-    <h1 class="text-[30px] leading-tight font-semibold tracking-[-0.01em] text-balance max-md:text-[22px]">{finished ? T.welcome.doneTitle : T.welcome.title[stage]}</h1>
+    <h1 class="text-[30px] leading-tight font-semibold tracking-[-0.01em] text-balance max-md:text-[22px] tiny:text-[24px]">{finished ? T.welcome.doneTitle : T.welcome.title[stage]}</h1>
     <!-- how to do the step, or at the end what comes next: two lines kept for it, so a shorter one moves no line -->
-    <p class="min-h-[2lh] max-w-[540px] text-base font-medium text-balance text-sub">
+    <!-- a tiny window keeps the step's name and its line: how to do it goes to a screen reader alone there -->
+    <p class="min-h-[2lh] max-w-[540px] text-base font-medium text-balance text-sub short:min-h-0 tiny:sr-only">
       {finished ? T.welcome.doneText(firstLetters.length) : T.welcome.text[stage]}
     </p>
   </div>{/key}
   <!-- the line is as big as the widest line of its step lets it be in the frame, the tick beside it included: a
        letter takes 0.67 em with its spacing -->
   <div
-    class="line flex h-20 w-full items-center justify-center font-mono leading-none tracking-[0.06em] max-md:h-auto max-md:min-h-16"
+    class="line flex h-20 w-full items-center short:h-12 tiny:h-10 justify-center font-mono leading-none tracking-[0.06em] max-md:h-auto max-md:min-h-16"
     style:--widest={WIDEST[stage] ?? 1}
   >
     {#if finished}
@@ -187,25 +188,33 @@
     {/if}
   </div>
 </section>
+</div>
 
-<!-- the same places as a mode's screen: the step and its line where a mode's text stands, the lesson's rail under it
-     where a mode's rail stands, the keyboard below -->
-<!-- in from the edges by half the last station's word, which stands centred over the rail's end -->
-<div class="flex-none px-8">
+<!-- the same places as a mode's screen: the step and its line where a mode's text stands, the keyboard under it and
+     the lesson's rail under that, where a mode's rail stands. In from the edges by half the last station's word, which
+     stands centred over the rail's end -->
+{#snippet steps()}
+<div class="w-full flex-none px-8">
   <!-- a dot on the rail for each line of the step but the last, which is the next station: the five lines to see -->
   <Rail {stations} here={stage} {run} rounds={finished ? 0 : REPS} label={T.footer.steps}>
     {#snippet aside()}{#if !finished}<button type="button" class="ctl -mx-1.5 -my-1 rounded-md px-1.5 py-1" onclick={start}>{T.welcome.skip}</button>{/if}{/snippet}
   </Rail>
 </div>
-</div>
+{/snippet}
 
 <!-- the keyboard, the same through the whole lesson -->
-<Board {next} open={finished ? new Set(firstLetters) : keysOf} pulse={stage === 0 && reps === 0 && at === 0 && !finished} />
+<Board below={steps} {next} open={finished ? new Set(firstLetters) : keysOf} pulse={stage === 0 && reps === 0 && at === 0 && !finished} />
 
 <style>
   .line {
     --most: 64px;
     font-size: min(var(--most), calc((100cqw - 104px) / var(--widest) / 0.67));
+  }
+  /* a short window keeps the line a size smaller, and the keyboard on the screen */
+  @media (max-height: 43.74em) {
+    .line {
+      --most: 48px;
+    }
   }
   @media (max-width: 767px) {
     .line {

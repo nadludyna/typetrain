@@ -29,28 +29,30 @@
   let {
     source,
     open = null,
-    waiting = "",
     focus = "",
     after,
     top,
     under,
+    brief,
   }: {
     source: Source;
     open?: Set<string> | null;
-    waiting?: string;
-    /** focus: a letter the text colours wherever it comes (Learn's newest) */
+    /** focus: a letter the text draws bolder wherever it comes (Learn's newest) */
     focus?: string;
     after: (c: Card) => Promise<void>;
     /** top: the mode's line, the upper part of the text's block: it stands on the text and moves with it */
     top?: Snippet;
     /** under: what the mode sets for a round (Reinforce's goal, kind, difficulty), over the text until its first key */
     under?: Snippet;
+    /** brief: the mode's rail summed up in a line beside the count, where a tiny window has no room for the rail */
+    brief?: Snippet;
   } = $props();
 
-  // lines shown: three, with or without the keyboard, so the text stands in the same place in every mode. Once the
-  // first line is typed the line you type is the middle one, the typed line over it, the next under it; the words
-  // loaded ahead (three portions) always fill the third
-  const lines = 3;
+  // lines shown: as many as the window's height has room for beside the keyboard, three, two or one (app.css,
+  // --lines), with or without the keyboard, so the text stands in the same place in every mode. With three, once the
+  // first line is typed the line you type is the middle one, the typed line over it, the next under it; with fewer,
+  // the line you type is the first. The words loaded ahead (three portions) always fill the third
+  let lines = 3;
   const SAVING_MS = 400; // a round's save that takes longer says "saving": on a fast connection nothing flickers
   const WORDS_MS = 150; // a portion's words fading in at the end of the text
   const NEW_MS = 180; // a new round's text coming in
@@ -82,7 +84,7 @@
   let box = $state<HTMLDivElement>();
   let textEl = $state<HTMLDivElement>();
   let spans: HTMLSpanElement[] = $state([]);
-  let caret = $state({ x: 0, y: 0, scroll: 0 });
+  let caret = $state({ x: 0, y: 0, scroll: 0, w: 0 });
   let caretEl = $state<HTMLSpanElement>();
   // the text's line height, the caret's size and where each letter's ink stands in its box: read once, not on
   // every key
@@ -93,6 +95,11 @@
 
   const length = $derived(source.length());
   const next = $derived(chars[pos] ?? "");
+  // Learn teaches where a letter is typed: in place of the caret a bar under the letter to type, in the colour of the
+  // finger that types it, the colour its key and that finger have on the keyboard under the text. Reinforce, typed
+  // for speed, keeps the caret
+  const bar = $derived(source.mode === "learn");
+  const barColor = $derived(next ? fingerColor(next) : "transparent");
 
   // what the round marks is drawn here
   const draw: Draw = {
@@ -190,6 +197,7 @@
       }
       return k;
     };
+    if (box) lines = Number(getComputedStyle(box).getPropertyValue("--lines")) || 3;
     metrics = {
       lineH: parseFloat(cs.lineHeight) || s.offsetHeight,
       h: caretEl.offsetHeight,
@@ -236,10 +244,14 @@
     const s = spots[Math.min(pos, spots.length - 1)];
     if (!s) return;
     const { lineH, h } = m;
-    const scroll = Math.max(0, Math.round(s.y / lineH) - 1) * lineH;
+    // the line typed over the line you type, where there are three; with fewer, the line you type is the first
+    const scroll = Math.max(0, Math.round(s.y / lineH) - (lines >= 3 ? 1 : 0)) * lineH;
     // the caret stands in the box, not in the text that scrolls: a new line slides the text up under it. It is
-    // centred on its letter's height, as Monkeytype's
-    caret = { x: caretX(m, spots, pos), y: s.y - scroll + (s.h - h) / 2, scroll };
+    // centred on its letter's height, as Monkeytype's; the bar stands under its letter's box, a gap under it, clear of
+    // the tail of a g or a j
+    caret = bar
+      ? { x: s.x, y: s.y - scroll + s.h + m.gap * 2, scroll, w: s.w }
+      : { x: caretX(m, spots, pos), y: s.y - scroll + (s.h - h) / 2, scroll, w: 0 };
     if (instant) requestAnimationFrame(() => (instant = false));
   }
   // a new round's caret and text stand in their place at once; while typing they glide there
@@ -249,7 +261,7 @@
   // is lit from that key on while the round is typed, and blinks again once the page comes back (the mouse, a pause
   // away, the round's end, a new round): typing, it does not draw the eye from the letters
   $effect(() => {
-    if (!caretEl || reduced() || app.focus) return;
+    if (!caretEl || bar || reduced() || app.focus) return;
     // each half eases as a CSS keyframe does by default
     const blink = caretEl.animate(
       [{ opacity: 0, easing: "ease" }, { opacity: 1, offset: 0.5, easing: "ease" }, { opacity: 0 }],
@@ -534,10 +546,12 @@
   let kbEl = $state<HTMLElement>();
   let kbAnim: Animation | undefined;
   let stoodAt = -1;
+  let kbHeight = $state(0); // the keyboard's room as it leaves: it keeps its size while it fades
   $effect.pre(() => {
     const show = kbShown;
     untrack(() => {
       if (section) stoodAt = section.offsetTop;
+      if (!show && kbEl) kbHeight = kbEl.offsetHeight;
       if (show) kbMounted = true;
     });
   });
@@ -563,6 +577,19 @@
           () => {},
         );
     });
+  });
+
+  // the letter to type takes its finger's colour: set on that one letter, not through every letter's class, so a key
+  // touches two letters, not the whole text
+  let nowEl: HTMLElement | undefined;
+  $effect(() => {
+    const el = bar ? spans[pos] : undefined;
+    const color = barColor;
+    if (nowEl && nowEl !== el) nowEl.removeAttribute("data-now");
+    nowEl = el;
+    if (!el) return;
+    el.style.setProperty("--finger", color);
+    el.setAttribute("data-now", "");
   });
 
   // leaving the screen ends the focus too
@@ -597,7 +624,8 @@
       case Mark.Right:
         return "text-ink";
       case Mark.Wrong:
-        return chars[i] === " " ? "bg-bad-soft" : "text-bad";
+        // struck through as well as red: a mistake reads without its colour too
+        return chars[i] === " " ? "bg-bad-soft" : "text-bad line-through decoration-2";
       case Mark.Skipped:
         return "text-muted underline decoration-bad decoration-2 underline-offset-4";
       default:
@@ -611,7 +639,7 @@
 <!-- an opened result is a screen of its own: the round's block and the keyboard keep their room under it, unseen, so
      the next round stands where this one stood; a narrow window, which flows, gives the result their place instead -->
 {#if shown && opened}<div class="py-3 md:absolute md:inset-0"><Result result={shown} /></div>{/if}
-<div bind:this={section} class="relative flex flex-col gap-7 max-md:gap-5 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
+<div bind:this={section} class="relative flex flex-col gap-7 max-md:gap-5 short:gap-4 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
 <section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
   <!-- over the text, one row of one height in every mode, everything the round says before you type it. On the left
        the round's numbers: until the next round's first key the last round's speed and accuracy, and what the round
@@ -647,6 +675,7 @@
         />
 {:else if length.kind === "time"}{started ? left : length.n} {T.live.seconds}{:else}{typed} / {length.n}{/if}</span
         >{/if}
+      {#if brief}<span class="ml-6 hidden font-mono text-sub tiny:flex">{@render brief()}</span>{/if}
     </div>
     <div class="grid min-w-0 items-center text-sm font-medium" aria-live="off">
       <span class="flex items-center justify-end transition-opacity duration-150 [grid-area:1/1] max-md:justify-start {saving || pause || started ? 'pointer-events-none opacity-0' : ''}" data-under>
@@ -660,22 +689,31 @@
   </div>
   <div
     bind:this={box}
-    class="relative overflow-hidden font-mono text-[34px] leading-[1.55] tracking-[0.01em] sharp-layer transition-opacity duration-150 [contain:layout_paint] max-md:text-[26px] {pause
+    class="relative overflow-hidden font-mono text-[34px] leading-[1.55] tracking-[0.01em] sharp-layer transition-opacity duration-150 [contain:layout_paint] phone:text-[26px] {pause
       ? 'opacity-60'
       : ''}"
-    style:height="{lines * 1.55}em"
-    style:--focus={focus ? fingerColor(focus) : undefined}
+    style:height="calc(var(--lines) * 1.55em)"
   >
     <!-- the caret goes under the letters: where it is wider than the gap between two of them (i and d), their ink
-         stays whole over it -->
-    <span
-      bind:this={caretEl}
-      aria-hidden="true"
-      data-caret
-      class="caret absolute top-0 left-0 h-[1.2em] w-[0.1em] rounded-full bg-accent-text will-change-transform"
-      class:glide={!instant}
-      style:translate="calc({caret.x}px - 0.05em) {caret.y}px"
-    ></span>
+         stays whole over it. Learn's bar is a letter wide: the text's font gives every letter, and a space, one width,
+         so a key moves it and never stretches it -->
+    {#if bar}<span
+        bind:this={caretEl}
+        aria-hidden="true"
+        data-bar
+        class="absolute top-0 left-0 h-[0.12em] rounded-full will-change-transform"
+        class:glide={!instant}
+        style:width="{caret.w}px"
+        style:background={barColor}
+        style:translate="{caret.x}px {caret.y}px"
+      ></span>{:else}<span
+        bind:this={caretEl}
+        aria-hidden="true"
+        data-caret
+        class="caret absolute top-0 left-0 h-[1.2em] w-[0.1em] rounded-full bg-accent-text will-change-transform"
+        class:glide={!instant}
+        style:translate="calc({caret.x}px - 0.05em) {caret.y}px"
+      ></span>{/if}
     <!-- a new line slides the text up a line under the caret, which stays on its line -->
     <div bind:this={textEl} class="relative" class:scroll={!instant} style:translate="0 {-caret.scroll}px" data-text>
       {#each chars as ch, i (i)}{#if extras[i]?.length}<span class="text-bad opacity-60">{extras[i]?.join("")}</span
@@ -687,21 +725,24 @@
     </div>
   </div>
 </section>
-<!-- the mode's rail under the text and what goes with it, over the keyboard: where you are stands between what you
-     type and the keys you type it on -->
-{@render top?.()}
+<!-- the mode's rail: under the keyboard where it shows, so the letters stand right over the keys they are typed on;
+     under the text where it does not -->
+{#if !kbShown}{@render top?.()}{/if}
 </div>
 
-{#if kbMounted}<div bind:this={kbEl} class="{kbShown ? 'mt-4 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}">
-    <Board {next} {open} {waiting} />
+{#if kbMounted}<div bind:this={kbEl} class="flex flex-col {kbShown ? 'mt-4 short:mt-0 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}" style:height={kbShown ? undefined : `${kbHeight}px`}>
+    <Board {next} {open} below={kbShown ? top : undefined} />
   </div>{/if}
 
 <style>
-  /* the letter in focus, wherever it comes, in its finger's colour taken toward the text's grey and a half step bolder
-     until it is typed: found at a glance, not shouted over the words it stands in */
+  /* the letter in focus, wherever it comes, a step bolder until it is typed: found at a glance, and in the text's own
+     grey, so the one colour in the text is the bar's under the letter to type */
   .focus {
-    color: color-mix(in srgb, var(--focus) 45%, var(--muted));
-    font-weight: 500;
+    font-weight: 600;
+  }
+  /* the letter to type, in its finger's colour over the bar */
+  [data-text] > span:global([data-now]) {
+    color: var(--finger);
   }
   /* Monkeytype's fast smooth caret: 85 ms in anime.js's inOut(1.25), a gentle in-out, written out point by point.
      It sets off in the frame its letter turns; a key while it glides starts the glide again from where it stands */

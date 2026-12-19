@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { edgeZoom, type Size, zoomer } from "./fit";
+import { type Size, zoomer } from "./fit";
 
 /** page is content at full scale (its size at a zoom: a line may wrap at one zoom and not at another) under a
  * zoomer, as fit runs it: settle measures it at the zoom set last, a frame each, until the zoom stays, and returns
@@ -61,21 +61,10 @@ describe("zoomer", () => {
     expect(1136 * narrow).toBeLessThanOrEqual(900);
     expect(page(() => ({ width: 500, height: 300 })).settle({ width: 1900, height: 1000 })).toBe(1.35);
   });
-});
 
-describe("edgeZoom", () => {
-  it("a dialog shrinks in a small window and never grows", () => {
-    expect(edgeZoom({ width: 911, height: 439 }, false)).toBeCloseTo(439 / 650);
-    expect(edgeZoom({ width: 1920, height: 1080 }, false)).toBe(1);
-  });
-  it("the header and the footer follow the window up to their most", () => {
-    expect(edgeZoom({ width: 1320, height: 660 }, true)).toBe(1);
-    expect(edgeZoom({ width: 2560, height: 1440 }, true)).toBe(1.47);
-    expect(edgeZoom({ width: 1366, height: 650 }, true)).toBeCloseTo(650 / 660);
-  });
-  it("the browser's zoom leaves them the same size on the screen", () => {
-    // a 1920×950 window: zoomed, it is smaller in the page's pixels and each pixel is bigger by as much
-    const onScreen = (zoom: number) => edgeZoom({ width: 1920 / zoom, height: 950 / zoom }, true) * zoom;
-    for (const zoom of [1.1, 1.25, 1.5, 1.75, 2]) expect(onScreen(zoom)).toBeCloseTo(onScreen(1));
+  it("stops at its smallest zoom however small the room", () => {
+    const fit = zoomer(1.15, 0.5);
+    expect(fit.next({ width: 800, height: 200 }, { width: 800, height: 40 })).toBe(0.5);
+    expect(fit.next({ width: 400, height: 100 }, { width: 800, height: 40 })).toBeNull();
   });
 });

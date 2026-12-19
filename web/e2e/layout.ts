@@ -25,8 +25,9 @@ export function layoutProblems(fonts: string[]): string[] {
       s.visibility !== "hidden" &&
       r.width > 0 &&
       r.height > 0 &&
-      // a screen reader's own words (sr-only) stand in a 1 px box on purpose
+      // a screen reader's own words (sr-only, also where a variant makes them so) stand in a 1 px box on purpose
       !el.closest("[aria-hidden='true'], [inert], .sr-only") &&
+      s.clipPath !== "inset(50%)" &&
       clear(el)
     );
   };

@@ -41,11 +41,11 @@
   );
 </script>
 
-<footer class="@container mx-auto grid w-full max-w-[1284px] grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-6 px-8 pt-3 pb-6 font-mono text-[14px] text-faint max-md:grid-cols-[1fr_auto] max-md:gap-4 max-md:px-4 max-md:py-3">
-  <div aria-hidden="true" class="max-md:hidden"></div>
+<footer class="@container mx-auto grid w-full max-w-[1284px] grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-6 px-8 pt-3 pb-6 short:pt-1 short:pb-2 tiny:pt-0 tiny:pb-1.5 font-mono text-[14px] text-faint phone:grid-cols-[1fr_auto] phone:gap-4 phone:px-4 phone:py-3">
+  <div aria-hidden="true" class="phone:hidden"></div>
 
   <!-- as tall with no keys to name as with them: the footer does not shrink when a card comes -->
-  <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 max-md:hidden {away}" data-keys>
+  <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 phone:hidden {away}" data-keys>
     {#each hints as h, i (h.label)}
       <!-- a key that comes (a round's tab and enter) slides in as a changed value does -->
       <span class="tick flex h-7 items-center gap-1.5 px-2 whitespace-nowrap lowercase {i > 0 ? '@max-[960px]:hidden' : ''} {h.apart ? 'ml-5' : ''}">
@@ -55,8 +55,8 @@
   </div>
 
   <!-- the same 40 px box on the same right edge as the header's last button, so both corners line up; the negative margin keeps the footer as slim as its text -->
-  <div class="calm flex items-center gap-0.5 justify-self-end max-md:col-start-2 {away}">
-    <span class="max-md:hidden"><PageControls board /></span>
+  <div class="calm flex items-center gap-0.5 justify-self-end phone:col-start-2 {away}">
+    <span class="max-sm:hidden phone:hidden"><PageControls board /></span>
     <a
       href="https://github.com/nadludyna/typetrain"
       target="_blank"

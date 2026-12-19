@@ -33,7 +33,7 @@ test("the first visit, every mode and its stats run under the policy", async ({ 
 
   const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
-  for (const mode of ["Learn", "Reinforce"]) {
+  for (const mode of ["Learn", "Practice"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
     await page.keyboard.press("Backquote");
     await expect(page.getByRole("region", { name: `${mode} Stats` })).toBeVisible();

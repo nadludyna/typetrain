@@ -36,9 +36,9 @@
 <!-- in the places of the typing screen: the title and the way on where the text stands, the keyboard where it stands.
      No box: the numbers Reinforce starts from stand in a row under the title, the keys to go on under them -->
 <section class="flex w-full flex-1 flex-col gap-7">
-  <!-- the card and the mode's rail under it, one group in the middle of the room over the keyboard, as a round's text
-       and its rail stand -->
-  <div class="flex flex-1 flex-col justify-center gap-14 max-md:gap-8">
+  <!-- the card in the middle of the room over the keyboard, where a round's text stands; the mode's rail under the
+       keys -->
+  <div class="flex flex-1 flex-col justify-center gap-10 max-md:gap-8 short:gap-4">
   <!-- Animate only the card: the rail and keyboard must not move when it appears -->
   <div class="enter flex flex-col items-center justify-center gap-5 text-center">
     <div class="flex flex-col items-center gap-1.5">
@@ -63,8 +63,7 @@
       <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
     </span>
   </div>
-  {@render rail?.()}
   </div>
 
-  <Board open={all} />
+  <Board open={all} below={rail} />
 </section>

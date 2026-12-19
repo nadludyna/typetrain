@@ -4,7 +4,6 @@
   // by round against the line to reach. What holds me back: the letter keys coloured by how right or how fast each
   // is. No cards: groups stand apart by space. Esc, ~ or Tab goes back to the round; a round on the line says more
   // when pointed at. At the foot, quietly, the progress data: export, import, start over.
-  import { fit } from "../ui/fit";
   import { layer, Rank } from "../core/route.svelte";
   import type { Round } from "../core/api-types";
   import { app, type Mode } from "../core/state.svelte";
@@ -158,11 +157,10 @@
   {/if}
 {/snippet}
 
-<!-- scaled, whole, to the room between the header and the footer, as a typing screen is: a short laptop sees all of it;
-     as wide as the typing screen's column, so the rail stands where it stands over the text -->
-<div class="flex w-full justify-center md:h-full md:min-h-0">
-<!-- fades in, not scaled: fit measures this section, and a scale would make it measure too small -->
-<section use:fit={true} class="appear flex w-full max-w-[960px] flex-col gap-11 max-md:gap-9 {empty ? 'self-center' : 'self-start'}" aria-label="{T.nav[mode]} {T.nav.stats}">
+<!-- as wide as the typing screen's column, so the rail stands where it stands over the text; drawn at its own size,
+     so the browser's zoom makes it bigger, and a window too short for it scrolls -->
+<div class="flex w-full justify-center">
+<section class="appear flex w-full max-w-[960px] flex-col gap-11 max-md:gap-9 {empty ? 'self-center' : 'self-start'}" aria-label="{T.nav[mode]} {T.nav.stats}">
   {#if empty}
     <!-- nothing typed yet: one sentence, in the middle of the room -->
     <div class="flex flex-col items-center gap-5 py-16 text-center">
