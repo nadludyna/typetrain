@@ -1,7 +1,8 @@
 <script lang="ts">
-  // Reinforce's switches, under the text until the round's first key: the speed goal, the kind of round and the
-  // difficulty, quiet words in one line, so what a round is stands beside the round it changes. The goal is a picker,
-  // marked when the round on the page reached it; a change of kind or difficulty starts a new round.
+  // Reinforce's switches, over the text until the round's first key: the speed goal, the kind of round and the
+  // difficulty, in one line and drawn as the header's modes, so what a round is stands beside the round it changes.
+  // The goal is a picker, marked when the round on the page reached it; a change of kind or difficulty starts a new
+  // round.
   import { post } from "../core/api";
   import type { Step } from "../core/api-types";
   import { app, HARDNESS, KINDS, type Kind, keep } from "../core/state.svelte";
@@ -37,13 +38,12 @@
 </script>
 
 {#if s}
-  <span class="flex items-center gap-7 max-md:flex-wrap max-md:justify-center max-md:gap-x-5 max-md:gap-y-1">
-    <span class="flex items-center gap-1.5">
+  <span class="flex items-center gap-5 max-md:flex-wrap max-md:justify-center max-md:gap-x-3 max-md:gap-y-1">
+    <span class="flex items-center gap-2 max-md:gap-1.5">
       <span class="lowercase">{T.goal.label}</span>
       <!-- the round on the page reached the goal: the goal turns green, so nothing comes and nothing moves -->
       <span class={app.speedGoalHit ? "[&_[role=spinbutton]]:text-good-text" : ""} use:tip={app.speedGoalHit ? T.result.goalReached : undefined}>
         <Picker
-          quiet
           label={app.speedGoalHit ? `${T.goal.speed}: ${T.result.goalReached}` : T.goal.speed}
           value={s.step}
           pick={setStep}
@@ -52,14 +52,12 @@
       </span>
     </span>
     <Segmented
-      quiet
       label={T.kind.label}
       value={app.kind.reinforce}
       pick={setKind}
       options={KINDS.map((k) => ({ value: k, label: T.kind[k], tip: T.kind.tip[k] }))}
     />
     <Segmented
-      quiet
       label={T.difficulty.label}
       value={app.difficulty}
       pick={(d) => {

@@ -605,7 +605,7 @@
        seconds down. On the right what the mode sets for the round, until its first key; a pause or the save in its
        place, cut short where the row is too narrow for it: the row keeps one line, so the text under it stays in its
        place. On a phone the row wraps -->
-  <div class="flex min-h-[30px] items-center justify-between gap-x-10 gap-y-2 font-mono text-sub phone:flex-wrap {full ? 'invisible' : ''}">
+  <div class="flex min-h-[30px] items-center justify-between gap-x-10 gap-y-2 font-mono max-md:gap-x-6 text-sub phone:flex-wrap {full ? 'invisible' : ''}">
     <div class="flex h-7 shrink-0 items-center text-lg whitespace-nowrap tabular-nums">
       {#if shown && !started}
         <span class="tick flex items-baseline gap-6 whitespace-nowrap" data-last-round>
@@ -624,7 +624,6 @@
       {:else}<!-- a sprint's length, a word with room for its chip under the mouse, stands on the text's edge as the count does -->
         <span class="tick flex items-center {length.kind === 'time' && !started && source.seconds ? '-ml-1.5' : ''}" data-count
           >{#if length.kind === "time" && !started && source.seconds}<Picker
-          quiet
           count
           label={T.kind.seconds}
           value={length.n}
