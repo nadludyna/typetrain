@@ -2,11 +2,11 @@
   // The keyboard of a typing screen, at the bottom of the frame, the same on every screen: as big as the frame lets it
   // be under the room every screen keeps for the text and the rail over it (app.css, --above), within bounds. So it
   // stands at one size and in one place on a round, its cards and Basics, and the text is what grows with the
-  // browser's zoom: the keyboard makes way. Where the page teaches the keys (Basics, Learn and its cards) a hand lies
-  // on the board with its finger on the next key. A phone has no keys to show where they are.
+  // browser's zoom: the keyboard makes way. Where the page teaches the keys (Basics, Learn and its cards) the two hands
+  // stand beside it, the finger for the next key lit. A phone has no keys to show where they are.
   import { app } from "../core/state.svelte";
   import { fit } from "../ui/fit";
-  import HandOnKeys from "./HandOnKeys.svelte";
+  import Hand from "./Hand.svelte";
   import Keyboard from "./Keyboard.svelte";
 
   let {
@@ -18,7 +18,8 @@
   }: { next?: string; open?: Set<string> | null; from?: string; pulse?: boolean; hand?: boolean } = $props();
 
   let probe: HTMLElement | undefined = $state();
-  let board = $state<HTMLElement>();
+  // the finger that types the next key, lit on its hand: the space bar's is the thumb
+  const finger = $derived(next === " " ? "th" : (app.layout?.rows.flat().find((k) => k.char === next)?.finger ?? ""));
 
   /** room: the frame under the room kept for the text, in the screen's pixels (the page round it may be zoomed); as
    * wide as the column the frame stands in */
@@ -33,7 +34,8 @@
         const most = Number.parseFloat(getComputedStyle(frame).maxHeight);
         // the page's zoom round the frame, as the browser keeps it: a box over its whole-pixel offsetHeight is a fraction off
         const scale = frame.currentCSSZoom || (frame instanceof HTMLElement && frame.offsetHeight ? f.height / frame.offsetHeight : 1);
-        const over = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        // scrollHeight is whole pixels, rounded up: a page a fraction of a pixel past the window reads one over
+        const over = Math.max(0, document.documentElement.scrollHeight - window.innerHeight - 1);
         const height = Math.min(f.height - over, Number.isFinite(most) ? most * scale : Number.POSITIVE_INFINITY);
         // a text taller than the room kept for it (a card's, at a big zoom) takes what it needs: the keyboard makes
         // way rather than push the page past the window
@@ -46,7 +48,8 @@
           ? prev.getBoundingClientRect().top - f.top + Math.max(...held.map((r) => r.bottom)) - Math.min(...held.map((r) => r.top)) + gap * scale
           : 0;
         return {
-          width: column.getBoundingClientRect().width,
+          // the hands stand out beside the column the text stands in, within the window's edges
+          width: Math.max(column.getBoundingClientRect().width, document.documentElement.clientWidth - 64),
           height: Math.max(0, height - Math.max(above.getBoundingClientRect().height, taken)),
         };
       },
@@ -63,9 +66,12 @@
       {@const frame = probe.closest("[data-frame]")}
       {#if frame}
         <div use:fit={room(frame, probe)} class="w-fit flex-none">
-          <div bind:this={board} class="relative">
+          <div class="flex items-center gap-10">
+            <!-- the hands keep their room where they are not shown (Practice), so the keyboard stands at one size and in
+                 one place on every screen -->
+            <div class="w-[150px] flex-none" class:invisible={!hand}><Hand side="left" {finger} /></div>
             <Keyboard layout={app.layout} {next} {open} {from} {pulse} />
-            {#if hand}<HandOnKeys {board} target={next} />{/if}
+            <div class="w-[150px] flex-none" class:invisible={!hand}><Hand side="right" {finger} /></div>
           </div>
         </div>
       {/if}

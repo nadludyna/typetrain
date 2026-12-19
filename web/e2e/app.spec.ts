@@ -2398,3 +2398,28 @@ test("a new letter's card waits for a key: no countdown starts the round by itse
   await page.keyboard.press("Space");
   await expect(card).toHaveCount(0);
 });
+
+test("the hands stand beside the keyboard, the finger for the next key lit, and the keyboard where it stood in Basics", async ({
+  page,
+}) => {
+  await toLearn(page);
+  const lit = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("[data-hand]")].map(
+        (h) => `${h.getAttribute("data-hand")}:${h.querySelectorAll("[fill^='url(']").length}`,
+      ),
+    );
+  const board = await page.locator("section[aria-label='Keyboard']").boundingBox();
+  const left = await page.locator("[data-hand=left]").boundingBox();
+  const right = await page.locator("[data-hand=right]").boundingBox();
+  // beside it, not on it: wholly left and right of the keys
+  expect(left && board && left.x + left.width <= board.x).toBe(true);
+  expect(right && board && right.x >= board.x + board.width).toBe(true);
+  // one finger lit, on one hand
+  expect((await lit()).sort()).toEqual(
+    expect.arrayContaining([expect.stringMatching(/:1$/), expect.stringMatching(/:0$/)]),
+  );
+  await page.keyboard.press("Alt+1");
+  await expect(page.locator("[data-hand=left]")).toBeVisible();
+  await expect.poll(async () => (await page.locator("section[aria-label='Keyboard']").boundingBox())?.x).toBe(board?.x);
+});
