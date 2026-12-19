@@ -188,22 +188,22 @@
     {/if}
   </div>
 </section>
+</div>
 
-<!-- the same places as a mode's screen: the step and its line where a mode's text stands, the lesson's rail under it
-     where a mode's rail stands, the keyboard below -->
-<!-- in from the edges by half the last station's word, which stands centred over the rail's end -->
-<!-- a tiny window (a laptop zoomed to 200 %) keeps the step, its line and the keyboard: the arrow keys and the modes
-     still lead on -->
-<div class="flex-none px-8 tiny:hidden">
+<!-- the same places as a mode's screen: the step and its line where a mode's text stands, the keyboard under it and
+     the lesson's rail under that, where a mode's rail stands. In from the edges by half the last station's word, which
+     stands centred over the rail's end -->
+{#snippet steps()}
+<div class="w-full flex-none px-8">
   <!-- a dot on the rail for each line of the step but the last, which is the next station: the five lines to see -->
   <Rail {stations} here={stage} {run} rounds={finished ? 0 : REPS} label={T.footer.steps}>
     {#snippet aside()}{#if !finished}<button type="button" class="ctl -mx-1.5 -my-1 rounded-md px-1.5 py-1" onclick={start}>{T.welcome.skip}</button>{/if}{/snippet}
   </Rail>
 </div>
-</div>
+{/snippet}
 
 <!-- the keyboard, the same through the whole lesson -->
-<Board {next} open={finished ? new Set(firstLetters) : keysOf} pulse={stage === 0 && reps === 0 && at === 0 && !finished} />
+<Board below={steps} {next} open={finished ? new Set(firstLetters) : keysOf} pulse={stage === 0 && reps === 0 && at === 0 && !finished} />
 
 <style>
   .line {

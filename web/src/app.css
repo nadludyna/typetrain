@@ -50,12 +50,12 @@
   /* the lines of text a typing screen shows: fewer in a short window (a laptop zoomed in), which keeps the text's
      size and the keyboard on the screen; in em, so the browser's zoom and its font size count */
   --lines: 3;
-  /* the room every screen keeps over the keyboard, whatever it shows there: a round's count, its lines of text, the
-     rail and the gaps between (typing/Typing.svelte), so the keyboard stands at one size and in one place on every
-     screen (typing/Board.svelte) */
+  /* the room every screen keeps over the keyboard, whatever it shows there: a round's count, its lines of text and the
+     gap to the keys (typing/Typing.svelte); and under it, for the rail, so the keyboard stands at one size and in one
+     place on every screen (typing/Board.svelte) */
   --rail-room: 98px; /* the rail with the numbers over its letters, and the gap over it */
   --kb-gap: 44px;
-  --above: calc(40px + var(--lines) * 34px * 1.55 + var(--rail-room) + var(--kb-gap));
+  --above: calc(40px + var(--lines) * 34px * 1.55 + var(--kb-gap));
   color-scheme: dark;
   --paper: #0e0e10;
   --surface: #232327;

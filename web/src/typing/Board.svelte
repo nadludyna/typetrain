@@ -1,9 +1,11 @@
 <script lang="ts">
   // The keyboard of a typing screen, at the bottom of the frame, the same on every screen: as big as the frame lets it
-  // be under the room every screen keeps for the text and the rail over it (app.css, --above), within bounds. So it
+  // be between the room every screen keeps for the text over it (app.css, --above) and for the rail under it
+  // (--rail-room), within bounds. So it
   // stands at one size and in one place on a round, its cards and Basics, and the text is what grows with the
   // browser's zoom: the keyboard makes way. Where the page teaches the keys (Basics, Learn and its cards) the two hands
   // stand beside it, the finger for the next key lit. A phone has no keys to show where they are.
+  import type { Snippet } from "svelte";
   import { app } from "../core/state.svelte";
   import { fit } from "../ui/fit";
   import Hand from "./Hand.svelte";
@@ -15,7 +17,8 @@
     from = "",
     pulse = false,
     hand = true,
-  }: { next?: string; open?: Set<string> | null; from?: string; pulse?: boolean; hand?: boolean } = $props();
+    below,
+  }: { next?: string; open?: Set<string> | null; from?: string; pulse?: boolean; hand?: boolean; below?: Snippet } = $props();
 
   let probe: HTMLElement | undefined = $state();
   // the finger that types the next key, lit on its hand: the space bar's is the thumb
@@ -50,7 +53,7 @@
         return {
           // the hands stand out beside the column the text stands in, within the window's edges
           width: Math.max(column.getBoundingClientRect().width, document.documentElement.clientWidth - 64),
-          height: Math.max(0, height - Math.max(above.getBoundingClientRect().height, taken)),
+          height: Math.max(0, height - Math.max(above.getBoundingClientRect().height, taken) - (wrap?.querySelector("[data-under-board]")?.getBoundingClientRect().height ?? 0)),
         };
       },
       from: [frame, column, above],
@@ -59,13 +62,13 @@
 </script>
 
 {#if app.layout}
-  <div class="relative mt-auto flex w-full flex-none justify-center phone:hidden" data-board>
+  <div class="relative mt-auto flex w-full flex-none flex-col items-center" data-board>
     <!-- the room kept over the keyboard, measured where its numbers are resolved: in this frame, at its zoom -->
     <span bind:this={probe} aria-hidden="true" class="pointer-events-none invisible absolute top-0 left-0 h-(--above) w-0"></span>
     {#if probe}
       {@const frame = probe.closest("[data-frame]")}
       {#if frame}
-        <div use:fit={room(frame, probe)} class="w-fit flex-none">
+        <div use:fit={room(frame, probe)} class="w-fit flex-none phone:hidden">
           <div class="flex items-center gap-10">
             <!-- the hands keep their room where they are not shown (Practice), so the keyboard stands at one size and in
                  one place on every screen -->
@@ -76,5 +79,10 @@
         </div>
       {/if}
     {/if}
+    <!-- under the keys, where you are: the mode's rail, Basics' steps. The same room on every screen, shown or not, so
+         the keyboard stands in one place; under the text where a phone has no keys -->
+    <div data-under-board class="flex w-full flex-none flex-col justify-end tiny:hidden phone:h-auto! phone:pt-6" style:height="var(--rail-room)">
+      {@render below?.()}
+    </div>
   </div>
 {/if}

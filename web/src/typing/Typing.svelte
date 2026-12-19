@@ -725,13 +725,13 @@
     </div>
   </div>
 </section>
-<!-- the mode's rail under the text and what goes with it, over the keyboard: where you are stands between what you
-     type and the keys you type it on -->
-{@render top?.()}
+<!-- the mode's rail: under the keyboard where it shows, so the letters stand right over the keys they are typed on;
+     under the text where it does not -->
+{#if !kbShown}{@render top?.()}{/if}
 </div>
 
 {#if kbMounted}<div bind:this={kbEl} class="flex flex-col {kbShown ? 'mt-4 short:mt-0 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}" style:height={kbShown ? undefined : `${kbHeight}px`}>
-    <Board {next} {open} hand={source.mode === "learn"} />
+    <Board {next} {open} hand={source.mode === "learn"} below={kbShown ? top : undefined} />
   </div>{/if}
 
 <style>

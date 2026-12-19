@@ -1033,7 +1033,13 @@ test("the text stands in one place with the keyboard, and in the middle of its r
   await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
   await expect.poll(still).toBe(0);
   await expect.poll(top).toBe(learn);
-  expect((await block()).gap, "and the line still stands on the text").toBe(centred.gap);
+  // and the line goes under the keys, where Learn's stands
+  const under = await page.evaluate(() => {
+    const keys = document.querySelector("section[aria-label='Keyboard']")?.getBoundingClientRect();
+    const line = document.querySelector("[data-mode-line]")?.getBoundingClientRect();
+    return keys && line ? line.top - keys.bottom : -1;
+  });
+  expect(under, "the line stands under the keyboard").toBeGreaterThan(0);
 });
 
 test("a new letter's card shows the letter, its finger and where it reaches from, without sentences", async ({
