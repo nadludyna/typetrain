@@ -72,9 +72,9 @@
           <div class="flex items-center gap-10">
             <!-- the hands keep their room where they are not shown (Practice), so the keyboard stands at one size and in
                  one place on every screen -->
-            <div class="w-[150px] flex-none" class:invisible={!hand}><Hand side="left" {finger} /></div>
+            <div class="w-[170px] flex-none" class:invisible={!hand}><Hand side="left" {finger} /></div>
             <Keyboard layout={app.layout} {next} {open} {from} {pulse} />
-            <div class="w-[150px] flex-none" class:invisible={!hand}><Hand side="right" {finger} /></div>
+            <div class="w-[170px] flex-none" class:invisible={!hand}><Hand side="right" {finger} /></div>
           </div>
         </div>
       {/if}

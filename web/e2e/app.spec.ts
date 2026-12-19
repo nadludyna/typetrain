@@ -2412,7 +2412,7 @@ test("the hands stand beside the keyboard, the finger for the next key lit, and 
   const lit = () =>
     page.evaluate(() =>
       [...document.querySelectorAll("[data-hand]")].map(
-        (h) => `${h.getAttribute("data-hand")}:${h.querySelectorAll("[fill^='url(']").length}`,
+        (h) => `${h.getAttribute("data-hand")}:${h.querySelectorAll("[data-finger-lit]").length}`,
       ),
     );
   const board = await page.locator("section[aria-label='Keyboard']").boundingBox();
