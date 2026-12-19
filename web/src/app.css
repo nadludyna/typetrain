@@ -332,6 +332,12 @@
 html.vt-fade::view-transition-old(root),
 html.vt-fade::view-transition-new(root) {
   animation-duration: 140ms;
+  animation-timing-function: var(--ease);
+}
+/* the new picture is the page as it now is: nothing in it eases from the old look on its own (a button's colour) */
+html.vt-fade *,
+html.vt-circle * {
+  transition: none !important;
 }
 html.vt-circle::view-transition-old(root),
 html.vt-circle::view-transition-new(root) {

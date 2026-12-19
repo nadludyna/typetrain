@@ -75,6 +75,13 @@
   let shown = $state<RoundResult | null>(null);
   let opened = $state(false);
   const full = $derived(shown !== null && opened);
+  // the result was open once: from then on the round fades back in each time it closes, as the screen under the
+  // stats does
+  let backFromResult = $state(false);
+  $effect(() => {
+    if (full) backFromResult = true;
+  });
+  const away = $derived(full ? "max-md:hidden md:invisible" : backFromResult ? "appear" : "");
   let left = $state(0); // a time round's seconds left
   let queue: Promise<void> = Promise.resolve();
   let fetching = 0; // portions asked for and not in yet: a round is kept only without one on its way
@@ -596,7 +603,7 @@
      the next round stands where this one stood; a narrow window, which flows, gives the result their place instead -->
 {#if shown && opened}<div class="py-3 md:absolute md:inset-0"><Result result={shown} /></div>{/if}
 <!-- the text's room, the frame's top place: the same height on every screen, whatever the round shows in it -->
-<div class="relative flex flex-none flex-col h-(--text-room) phone:h-auto {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
+<div class="relative flex flex-none flex-col h-(--text-room) phone:h-auto {away}" data-text-block>
 <section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
   <!-- over the text, one row of one height in every mode, everything the round says before you type it. On the left
        the round's numbers: until the next round's first key the last round's speed and accuracy, and what the round
@@ -605,7 +612,7 @@
        seconds down. On the right what the mode sets for the round, until its first key; a pause or the save in its
        place, cut short where the row is too narrow for it: the row keeps one line, so the text under it stays in its
        place. On a phone the row wraps -->
-  <div class="flex min-h-[30px] items-center justify-between gap-x-10 gap-y-2 font-mono text-sub phone:flex-wrap {full ? 'invisible' : ''}">
+  <div class="flex min-h-[30px] items-center justify-between gap-x-10 gap-y-2 font-mono max-md:gap-x-6 text-sub phone:flex-wrap {full ? 'invisible' : ''}">
     <div class="flex h-7 shrink-0 items-center text-lg whitespace-nowrap tabular-nums">
       {#if shown && !started}
         <span class="tick flex items-baseline gap-6 whitespace-nowrap" data-last-round>
@@ -624,7 +631,6 @@
       {:else}<!-- a sprint's length, a word with room for its chip under the mouse, stands on the text's edge as the count does -->
         <span class="tick flex items-center {length.kind === 'time' && !started && source.seconds ? '-ml-1.5' : ''}" data-count
           >{#if length.kind === "time" && !started && source.seconds}<Picker
-          quiet
           count
           label={T.kind.seconds}
           value={length.n}
@@ -687,7 +693,7 @@
 
 <!-- the keyboard and, under it, the mode's rail, so the letters stand right over the keys they are typed on. Hidden,
      the keyboard fades and keeps its place: the text and the rail stay where they stood -->
-<div class="flex min-h-0 flex-1 flex-col {full ? 'max-md:hidden md:invisible' : ''}">
+<div class="flex min-h-0 flex-1 flex-col {away}">
   <Board {next} {open} shown={kbShown} below={top} />
 </div>
 

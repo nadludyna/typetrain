@@ -1,9 +1,8 @@
 <script lang="ts" generics="T extends string | number">
   // A choice from many, in place: the value shown as a chip and stepped through
   // with the mouse wheel over it, the arrows beside it or the arrow keys. No list
-  // drops open over the page. With children it shows them instead of the
-  // label chip (Learn's ring), keeping the arrows beside them.
-  import type { Snippet } from "svelte";
+  // drops open over the page. The chip is a chosen segment, as the header's modes
+  // and every Segmented draw theirs, with its arrows inside.
   import { T } from "../core/texts.svelte";
   import { wheel } from "./wheel";
 
@@ -18,21 +17,14 @@
     options,
     value,
     pick,
-    children,
-    big = false,
-    quiet = false,
     count = false,
   }: {
     label: string;
     options: Option[];
     value: T;
     pick: (v: T) => void;
-    children?: Snippet;
-    big?: boolean;
-    /** quiet: words in a line of text, the chip showing only under the mouse */
-    quiet?: boolean;
-    /** count: a quiet picker in the round's count slot, at the count's size, so the digits keep their size when it
-     * turns into the countdown */
+    /** count: in the round's count slot, plain digits at the count's size, so they keep their size when it turns into
+     * the countdown; the chip and its arrows show only under the mouse */
     count?: boolean;
   } = $props();
 
@@ -57,9 +49,9 @@
   aria-valuemax={options.length - 1}
   aria-valuetext={options[at]?.label}
   use:tip={options[at]?.tip}
-  class="inline-flex cursor-ns-resize items-center gap-1 {children
-    ? ''
-    : `rounded-lg pr-1 font-mono font-semibold whitespace-nowrap text-ink ${quiet ? `ctl relative -my-1 h-7 px-1.5 ${count ? 'text-lg' : 'text-[14px]'} focus-visible:bg-surface [&>span:last-child]:absolute [&>span:last-child]:left-full [&>span:last-child]:opacity-0 hover:[&>span:last-child]:opacity-100 focus-visible:[&>span:last-child]:opacity-100` : big ? 'h-10 bg-raised pl-3 text-[17px] max-md:h-[30px] max-md:pl-2.5 max-md:text-[14px]' : 'h-[30px] bg-raised pl-2.5 text-[14px]'}`}"
+  class="inline-flex cursor-ns-resize items-center gap-1 rounded-lg pr-1 font-mono whitespace-nowrap text-ink {count
+    ? `ctl relative -my-1 h-7 px-1.5 text-lg font-semibold focus-visible:bg-surface [&>span:last-child]:absolute [&>span:last-child]:left-full [&>span:last-child]:opacity-0 hover:[&>span:last-child]:opacity-100 focus-visible:[&>span:last-child]:opacity-100`
+    : 'h-7 bg-ghost pl-2.5 text-[14px] font-medium max-md:pl-1.5'}"
   onkeydown={(e) => {
     if (e.key === "ArrowUp" || e.key === "ArrowRight") step(1);
     else if (e.key === "ArrowDown" || e.key === "ArrowLeft") step(-1);
@@ -67,7 +59,7 @@
     e.preventDefault();
   }}
 >
-  {#if children}{@render children()}{:else}{#key at}<span class="tick">{options[at]?.label}</span>{/key}{/if}
+  {#key at}<span class="tick">{options[at]?.label}</span>{/key}
   <span class="flex flex-col">
     <button type="button" tabindex="-1" aria-label={T.picker.next} class={arrow} disabled={at >= options.length - 1} onclick={() => step(1)}
       ><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"
