@@ -1,6 +1,7 @@
 <script lang="ts">
   // The keyboard. On a typing screen a whole 60 % board in a brushed case, its keycaps standing up: a letter open
   // wears its finger's colour on its cap, the next key is a shade brighter, raised and ringed, and a key pressed dips.
+  // As a map of the fingers every cap, the modifiers too, wears its finger's colour.
   // As a heatmap (stats) the letters alone, flat, wear the colour of their measure with the value small under the
   // letter, one key is marked, and the keys hit instead of it carry how many times.
   import type { Layout } from "../core/api-types";

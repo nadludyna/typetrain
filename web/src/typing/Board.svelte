@@ -1,9 +1,8 @@
 <script lang="ts">
   // The keyboard of a typing screen, at the bottom of the frame, the same on every screen: as big as the frame lets it
   // be between the room every screen keeps for the text over it (app.css, --above) and for the rail under it
-  // (--rail-room), within bounds. So it
-  // stands at one size and in one place on a round, its cards and Basics, and the text is what grows with the
-  // browser's zoom: the keyboard makes way. Which finger types which key is there when asked, not always: a button on
+  // (--rail-room), within bounds. So it stands at one size and in one place on a round, its cards and Basics, and the
+  // text is what grows with the browser's zoom: the keyboard makes way. Which finger types which key is there when asked, not always: a button on
   // the case's corner, held under the mouse or the focus, turns the keys into a map of the fingers. A phone has no keys
   // to show where they are.
   import type { Snippet } from "svelte";
