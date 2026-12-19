@@ -960,31 +960,27 @@ test("Basics ends with the letters Learn starts with, however many are open by n
   expect(frame && again && again.x + again.width <= frame.x + frame.width + 1).toBe(true);
 });
 
-test("the open mode's accent line slides under its word, by click and by key", async ({ page }) => {
+test("the open mode stands on a segment of its own, and only it, by click and by key", async ({ page }) => {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   const nav = page.locator("header nav");
-  // the modes whose word the line stands under, as wide as the word, read once the slide is over
-  const lined = () =>
-    nav.evaluate((el) => {
-      const line = el.querySelector("[data-open-line]")?.getBoundingClientRect();
-      return [...el.querySelectorAll("button")]
-        .filter((b) => {
-          const word = b.querySelector("span")?.getBoundingClientRect();
-          if (!line || !word) return false;
-          const under = line.top >= word.bottom && line.top - word.bottom < 8;
-          return under && Math.abs(line.left - word.left) < 1 && Math.abs(line.width - word.width) < 1;
-        })
-        .map((b) => b.getAttribute("aria-label"));
-    });
-  await expect.poll(lined).toEqual(["Basics"]);
+  // the modes drawn on a fill of their own, the mouse away from them
+  const filled = () =>
+    nav.evaluate((el) =>
+      [...el.querySelectorAll("button")]
+        .filter((b) => getComputedStyle(b).backgroundColor !== "rgba(0, 0, 0, 0)")
+        .map((b) => b.getAttribute("aria-label")),
+    );
+  await page.mouse.move(0, 400);
+  await expect.poll(filled).toEqual(["Basics"]);
   for (const name of ["Learn", "Practice", "Basics"]) {
     await nav.getByRole("button", { name }).click();
+    await page.mouse.move(0, 400);
     await expect(nav.getByRole("button", { name })).toHaveAttribute("aria-current", "page");
-    await expect.poll(lined).toEqual([name]);
+    await expect.poll(filled).toEqual([name]);
   }
   await page.keyboard.press("Alt+3");
-  await expect.poll(lined).toEqual(["Practice"]);
+  await expect.poll(filled).toEqual(["Practice"]);
 });
 
 test("the text stands in one place with the keyboard, and in the middle of its room without it", async ({ page }) => {
@@ -2092,7 +2088,7 @@ test("the first visit's question marks no mode open at the top: none is chosen y
   await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
   const modes = page.getByRole("navigation", { name: "Modes" });
   await expect(modes.locator("[aria-current]")).toHaveCount(0);
-  await expect(modes.locator("[data-open-line]")).toHaveCount(0);
+  await expect(modes.locator("button.bg-ghost")).toHaveCount(0);
 });
 
 /** demoLearn opens Learn on the demo's rounds: letters typed, one of them in work, a ring on the rail. */
