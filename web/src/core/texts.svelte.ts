@@ -96,7 +96,12 @@ function build(lang: Lang) {
     standing: (u: number, of: number) => s("standing", { up: u, of }),
     toNext: (left: number, w: string) => s("toNext", { left, words: w }, left),
     picker: { next: s("picker.next"), back: s("picker.back") },
-    keyboard: { show: s("keyboard.show"), hide: s("keyboard.hide") },
+    keyboard: {
+      show: s("keyboard.show"),
+      hide: s("keyboard.hide"),
+      fingers: s("keyboard.fingers"),
+      thumbs: s("keyboard.thumbs"),
+    },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
       text: s("name.text"),

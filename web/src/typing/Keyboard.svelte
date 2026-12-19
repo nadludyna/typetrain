@@ -21,6 +21,7 @@
     mark = "",
     slips = {},
     showPct = true,
+    map = false,
   }: {
     layout: Layout;
     next?: string;
@@ -36,6 +37,8 @@
     mark?: string;
     slips?: Record<string, number>;
     showPct?: boolean;
+    /** map: every key in its finger's colour, open or not: which finger types which key (Board's help button) */
+    map?: boolean;
   } = $props();
 
   const KEY = 46;
@@ -108,21 +111,27 @@
   };
   type Key3 = { id: string; char: string; label: string; width: number; mod: boolean; finger: string; bump: boolean };
   const typed = (char: string, finger: string, bump = false): Key3 => ({ id: char, char, label: char === " " ? "" : char, width: 52, mod: false, finger, bump });
-  const plain = (char: string): Key3 => typed(char, "");
-  const modKey = (label: string, n: number, id = label): Key3 => ({ id, char: "", label, width: units(n), mod: true, finger: "", bump: false });
+  // the keys out of the layout's rows, with the finger a touch typist gives them: the number row by column, the
+  // backslash and the modifiers to the pinky of their side, the alts to the thumbs
+  const REACH: Record<string, string> = {
+    "`": "lp", "1": "lp", "2": "lr", "3": "lm", "4": "li", "5": "li", "6": "ri", "7": "ri", "8": "rm", "9": "rr", "0": "rp",
+    "-": "rp", "=": "rp", "\\": "rp",
+  };
+  const plain = (char: string): Key3 => typed(char, REACH[char] ?? "");
+  const modKey = (label: string, n: number, finger: string, id = label): Key3 => ({ id, char: "", label, width: units(n), mod: true, finger, bump: false });
   const rows = $derived.by((): Key3[][] => {
     const [top = [], home = [], bottom = []] = layout.rows;
     const of = (r: typeof top) => r.map((k) => typed(k.char, k.finger, !!k.home));
     const space = layout.rows[3]?.find((k) => k.char === " ");
     const full = [
-      [..."`1234567890-="].map(plain).concat(modKey("backspace", 2)),
-      [modKey("tab", 1.5), ...of(top), { ...plain("\\"), width: units(1.5) }],
-      [modKey("caps", 1.75), ...of(home), modKey("enter", 2.25)],
-      [modKey("shift", 2.25, "lshift"), ...of(bottom), modKey("shift", 2.75, "rshift")],
+      [..."`1234567890-="].map(plain).concat(modKey("backspace", 2, "rp")),
+      [modKey("tab", 1.5, "lp"), ...of(top), { ...plain("\\"), width: units(1.5) }],
+      [modKey("caps", 1.75, "lp"), ...of(home), modKey("enter", 2.25, "rp")],
+      [modKey("shift", 2.25, "lp", "lshift"), ...of(bottom), modKey("shift", 2.75, "rp", "rshift")],
       [
-        modKey("ctrl", 1.25, "lctrl"), modKey("win", 1.25, "lwin"), modKey("alt", 1.25, "lalt"),
+        modKey("ctrl", 1.25, "lp", "lctrl"), modKey("win", 1.25, "lp", "lwin"), modKey("alt", 1.25, "th", "lalt"),
         { ...typed(" ", space?.finger ?? "th"), width: units(6.25) },
-        modKey("alt", 1.25, "ralt"), modKey("win", 1.25, "rwin"), modKey("menu", 1.25), modKey("ctrl", 1.25, "rctrl"),
+        modKey("alt", 1.25, "th", "ralt"), modKey("win", 1.25, "rp", "rwin"), modKey("menu", 1.25, "rp"), modKey("ctrl", 1.25, "rp", "rctrl"),
       ],
     ];
     // rounding can leave a row a pixel off: its last cap takes up the difference, so all rows end flush
@@ -239,7 +248,7 @@
     {#each rows as row, r (r)}
       <div class="flex gap-[5px]">
         {#each row as c (c.id)}
-          {@const lit = isOpen(c)}
+          {@const lit = map ? c.finger !== "" : isOpen(c)}
           <div
             class="cap sharp-layer"
             class:mod={c.mod}
@@ -248,12 +257,12 @@
             class:pulse={pulse && c.bump}
             class:from={from !== "" && c.char === from}
             data-key={c.char || undefined}
-            data-lit={(lit && c.char !== " ") || undefined}
+            data-lit={(lit && c.char !== " " && c.char !== "") || undefined}
             aria-disabled={(c.char !== "" && !lit) || undefined}
             aria-hidden={c.char === "" || undefined}
             aria-label={c.char !== "" && c.char === next ? `${c.char === " " ? T.name.space : c.char}: ${T.fingers[c.finger] ?? ""}` : undefined}
             style:width="{c.width}px"
-            style={vars(lookOf(c, lit && c.char !== " ", false), lookOf(c, true, true))}
+            style={vars(lookOf(c, lit && (map || c.char !== " "), false), lookOf(c, true, true))}
           >
             {#if c.label}<span class="legend">
                 {#if !c.mod && SHIFTED[c.char]}<span class="text-xs opacity-75">{SHIFTED[c.char]}</span>{/if}

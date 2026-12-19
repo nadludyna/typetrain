@@ -2405,27 +2405,34 @@ test("a new letter's card waits for a key: no countdown starts the round by itse
   await expect(card).toHaveCount(0);
 });
 
-test("the hands stand beside the keyboard, the finger for the next key lit, and the keyboard where it stood in Basics", async ({
+test("the help button on the keyboard shows which finger types which key while it is hovered or focused, and only then", async ({
   page,
 }) => {
   await toLearn(page);
-  const lit = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll("[data-hand]")].map(
-        (h) => `${h.getAttribute("data-hand")}:${h.querySelectorAll("[data-finger-lit]").length}`,
-      ),
-    );
-  const board = await page.locator("section[aria-label='Keyboard']").boundingBox();
-  const left = await page.locator("[data-hand=left]").boundingBox();
-  const right = await page.locator("[data-hand=right]").boundingBox();
-  // beside it, not on it: wholly left and right of the keys
-  expect(left && board && left.x + left.width <= board.x).toBe(true);
-  expect(right && board && right.x >= board.x + board.width).toBe(true);
-  // one finger lit, on one hand
-  expect((await lit()).sort()).toEqual(
-    expect.arrayContaining([expect.stringMatching(/:1$/), expect.stringMatching(/:0$/)]),
-  );
-  await page.keyboard.press("Alt+1");
-  await expect(page.locator("[data-hand=left]")).toBeVisible();
-  await expect.poll(async () => (await page.locator("section[aria-label='Keyboard']").boundingBox())?.x).toBe(board?.x);
+  const help = page.locator("[data-finger-help]");
+  const keys = page.locator("section[aria-label='Keyboard'] [data-key]");
+  const lit = page.locator("section[aria-label='Keyboard'] [data-lit]");
+  const resting = await lit.count();
+  // at rest: no map, and only Learn's open letters lit
+  await expect(page.locator("#finger-map")).toHaveCount(0);
+  expect(resting).toBeLessThan((await keys.count()) - 1);
+  await help.hover();
+  await expect(page.locator("#finger-map")).toBeVisible();
+  // every key that types a character, the number row and the backslash too, in a finger's colour; the space bar is the thumb's
+  await expect(lit).toHaveCount((await keys.count()) - 1);
+  // every cap, the modifiers too: a key with no finger would be grey, a colour no letter and not the space bar has
+  const grey = await page.evaluate(() => {
+    const caps = [...document.querySelectorAll<HTMLElement>("section[aria-label='Keyboard'] .cap")];
+    const top = (k: HTMLElement) => k.style.getPropertyValue("--top");
+    const fingers = new Set(caps.filter((k) => /^[a-z ]$/.test(k.dataset.key ?? "")).map(top));
+    return caps.filter((k) => !fingers.has(top(k))).map((k) => k.dataset.key ?? k.textContent?.trim());
+  });
+  expect(grey).toEqual([]);
+  await page.mouse.move(0, 0);
+  await expect(page.locator("#finger-map")).toHaveCount(0);
+  await expect(lit).toHaveCount(resting);
+  await help.focus();
+  await expect(page.locator("#finger-map")).toBeVisible();
+  await help.blur();
+  await expect(page.locator("#finger-map")).toHaveCount(0);
 });

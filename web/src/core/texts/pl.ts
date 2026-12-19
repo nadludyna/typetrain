@@ -33,6 +33,8 @@ export const pl: Table = {
   "session.new": "Zaczęła się nowa sesja, więc nie ma tu wcześniejszych rund. Zaimportuj plik kopii, by je przywrócić.",
   "keyboard.hide": "Ukryj klawiaturę",
   "keyboard.show": "Pokaż klawiaturę",
+  "keyboard.fingers": "Który palec do którego klawisza",
+  "keyboard.thumbs": "kciuki",
   "letter.next": "Otworzy się następna",
   "letter.mastered": "opanowana w {p}%",
   "letter.pick": "Kliknij, aby ćwiczyć tę literę",

@@ -32,6 +32,8 @@ export const en = {
   "session.new": "New session started, so earlier rounds aren't here. Import a backup file to restore them.",
   "keyboard.hide": "Hide the keyboard",
   "keyboard.show": "Show the keyboard",
+  "keyboard.fingers": "Which finger types which key",
+  "keyboard.thumbs": "thumbs",
   "letter.next": "Unlocks next",
   "letter.mastered": "{p}% mastered",
   "letter.pick": "Click to practice this letter",
