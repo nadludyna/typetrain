@@ -23,7 +23,10 @@ export function zoomer(max: number, min = 0) {
       const width = size.width / zoom;
       const height = size.height / zoom;
       if (!width || !height) return null;
-      if (room.width !== roomWas.width || room.height !== roomWas.height) {
+      // a new room takes the zoom that fits it, however near the last: else where the keyboard stands would depend on
+      // the rooms it passed through on the way, and two screens with the same room would draw it a pixel apart
+      const moved = room.width !== roomWas.width || room.height !== roomWas.height;
+      if (moved) {
         roomWas = { width: room.width, height: room.height };
         over = Number.POSITIVE_INFINITY;
       }
@@ -32,7 +35,7 @@ export function zoomer(max: number, min = 0) {
       const fits = Math.max(min, Math.min(max, room.width / width, room.height / height, over - STEP));
       // rounded down, as the page sets it: a zoom rounded up could leave the content a fraction too big
       const z = Math.floor(fits * 1000) / 1000;
-      if (z === zoom || (tooBig ? z > zoom : z < zoom + STEP && z > zoom - STEP && z >= min)) return null;
+      if (z === zoom || (tooBig ? z > zoom : !moved && z < zoom + STEP && z > zoom - STEP && z >= min)) return null;
       zoom = z;
       return z;
     },
@@ -41,7 +44,7 @@ export function zoomer(max: number, min = 0) {
 
 // the keyboard drawn at most this much bigger than its own size, and at least this big
 const MAX = 1.15;
-const MIN = 0.45;
+const MIN = 0.35;
 
 /** fit scales node to its room, as zoomer says: its parent's box, or the box room gives (in the screen's pixels) and
  * the elements it is read from, watched for a change. */
@@ -55,7 +58,18 @@ export function fit(node: HTMLElement, room?: { box: () => Size; from: Element[]
     // its size at full scale, from the size it has now: no reset, so no extra layout. Both as the screen draws them,
     // so a zoom of the page round them (app.css, tier) counts in both
     const box = node.getBoundingClientRect();
-    const z = zoomed.next(box, room ? room.box() : parent.getBoundingClientRect());
+    // read from the drawing's own size where it has one: its layout, in whole pixels, is the same at every zoom, so a
+    // room gets the same zoom whatever zoom the drawing came from, where its drawn box, rounded at each zoom, would
+    // tell each a slightly different size
+    const drawing = node.firstElementChild;
+    const zoom = Number.parseFloat(node.style.zoom) || 1;
+    const page =
+      parent.currentCSSZoom || (parent.offsetWidth ? parent.getBoundingClientRect().width / parent.offsetWidth : 1);
+    const size =
+      drawing instanceof HTMLElement && drawing.offsetWidth
+        ? { width: drawing.offsetWidth * page * zoom, height: drawing.offsetHeight * page * zoom }
+        : box;
+    const z = zoomed.next(size, room ? room.box() : parent.getBoundingClientRect());
     if (z !== null) node.style.zoom = z === 1 ? "" : `${z}`;
   };
   const soon = () => {

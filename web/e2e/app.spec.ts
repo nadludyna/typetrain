@@ -842,31 +842,37 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
   await expect(letters.getByRole("button", { name: "q", exact: true })).toHaveCount(0);
 });
 
-test("on the light page an open key wears its finger's colour, not a dark shade of it, and reads on its key", async ({
+test("an open key wears its finger's colour, and its letter reads on it, on both pages and as the next key", async ({
   page,
 }) => {
   await toLearn(page);
-  await page.getByRole("button", { name: "Switch theme" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  // each key's legend and face as the screen shows them: a colour drawn on a canvas reads back as sRGB, whatever the CSS says
-  const keys = await page.locator("[data-lit]").evaluateAll((els) => {
-    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    if (!ctx) return [];
-    const rgb = (css: string) => {
-      ctx.clearRect(0, 0, 1, 1);
-      ctx.fillStyle = css;
-      ctx.fillRect(0, 0, 1, 1);
-      return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
-    };
-    return els.map((el) => ({
-      key: el.getAttribute("data-key"),
-      ink: rgb(getComputedStyle(el).color),
-      face: rgb(getComputedStyle(el).backgroundColor),
-      now: el.classList.contains("now"),
-    }));
-  });
+  // each key's face and legend as the screen shows them, at rest and as the next key: a colour drawn on a canvas reads back
+  // as sRGB, whatever the CSS says
+  const read = () =>
+    page.locator("[data-lit]").evaluateAll((els) => {
+      const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      if (!ctx) return [];
+      const rgb = (css: string) => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = css;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+      };
+      return els.map((el) => {
+        const css = getComputedStyle(el);
+        const v = (name: string) => rgb(css.getPropertyValue(name).trim());
+        return {
+          key: el.getAttribute("data-key"),
+          face: v("--top"),
+          ink: v("--ink"),
+          nowFace: v("--top-now"),
+          nowInk: v("--ink-now"),
+        };
+      });
+    });
   const lin = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
   const lum = (c: number[]) => 0.2126 * lin(c[0] ?? 0) + 0.7152 * lin(c[1] ?? 0) + 0.0722 * lin(c[2] ?? 0);
+  const ratio = (a: number[], b: number[]) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
   // OKLCH's chroma: how much colour, apart from how light
   const chroma = (c: number[]) => {
     const [r, g, b] = [lin(c[0] ?? 0), lin(c[1] ?? 0), lin(c[2] ?? 0)];
@@ -878,15 +884,18 @@ test("on the light page an open key wears its finger's colour, not a dark shade 
       0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
     );
   };
-  expect(keys.length).toBeGreaterThan(0);
-  for (const k of keys) {
-    // a dark shade had about 0.07; the teal at the lightness that reads has no more than 0.09 on a screen
-    expect.soft(chroma(k.ink), `${k.key}'s colour`).toBeGreaterThan(0.085);
-    expect.soft((lum(k.face) + 0.05) / (lum(k.ink) + 0.05), `${k.key} on its key`).toBeGreaterThanOrEqual(4.5);
-    // any open key may be the next one, whose face takes 22 % of its colour (Keyboard.svelte's .now): it must read there too,
-    // not only when the round happens to start with it
-    const next = k.now ? k.face : k.face.map((c, i) => c * 0.78 + (k.ink[i] ?? 0) * 0.22);
-    expect.soft((lum(next) + 0.05) / (lum(k.ink) + 0.05), `${k.key} as the next key`).toBeGreaterThanOrEqual(4.5);
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") await page.getByRole("button", { name: "Switch theme" }).click();
+    if (theme === "light") await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    const keys = await read();
+    expect(keys.length).toBeGreaterThan(0);
+    for (const k of keys) {
+      // the finger's colour on the key itself, not a grey with a coloured letter
+      expect.soft(chroma(k.face), `${theme}: ${k.key}'s colour`).toBeGreaterThan(0.05);
+      expect.soft(ratio(k.face, k.ink), `${theme}: ${k.key} on its key`).toBeGreaterThanOrEqual(4.5);
+      // any open key may be the next one: it must read then too, not only when the round happens to start with it
+      expect.soft(ratio(k.nowFace, k.nowInk), `${theme}: ${k.key} as the next key`).toBeGreaterThanOrEqual(4.5);
+    }
   }
 });
 

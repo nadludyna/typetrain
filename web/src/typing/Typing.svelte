@@ -731,7 +731,7 @@
 </div>
 
 {#if kbMounted}<div bind:this={kbEl} class="flex flex-col {kbShown ? 'mt-4 short:mt-0 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}" style:height={kbShown ? undefined : `${kbHeight}px`}>
-    <Board {next} {open} />
+    <Board {next} {open} hand={source.mode === "learn"} />
   </div>{/if}
 
 <style>
