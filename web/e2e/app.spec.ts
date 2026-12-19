@@ -2328,6 +2328,93 @@ test("the stats fade in over the mode, and the mode fades back in when they clos
   expect(await running()).toContain("fade");
 });
 
+test("a round's result closes as the stats do: the round under it fades back in", async ({ page }) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await toReinforce(page);
+  await typeRound(page);
+  await expect(page.locator("[data-last-round]")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("speed, word by word")).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Escape");
+  const fading = await page
+    .locator("[data-text-block]")
+    .evaluate((el) => el.getAnimations().map((a) => (a as CSSAnimation).animationName));
+  expect(fading).toContain("fade");
+});
+
+test("the first tip fades in as every later one does", async ({ page }) => {
+  await answered(page);
+  await page.goto("/");
+  // the tip's opacity turns 1 when it shows: then it must be on its way there, not there at once
+  await page.evaluate(() => {
+    const w = window as unknown as { fades: number[] };
+    w.fades = [];
+    new MutationObserver(() => {
+      const tip = document.getElementById("tip");
+      if (tip?.style.opacity === "1") w.fades.push(tip.getAnimations().length);
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] });
+  });
+  const modes = page.getByRole("navigation", { name: "Modes" });
+  for (const name of ["Practice", "Learn"]) {
+    await modes.getByRole("button", { name, exact: true }).hover();
+    await expect(page.getByRole("tooltip")).toHaveCSS("opacity", "1");
+    await page.mouse.move(5, 5);
+    await expect(page.getByRole("tooltip")).toHaveCSS("opacity", "0");
+  }
+  const fades = await page.evaluate(() => (window as unknown as { fades: number[] }).fades);
+  expect(fades.length).toBeGreaterThanOrEqual(2);
+  expect(
+    fades.every((n) => n > 0),
+    fades.join(" "),
+  ).toBe(true);
+});
+
+test("a new theme opens as one picture: nothing in it eases from the old colours; a language cross-fades on the page's easing", async ({
+  page,
+}) => {
+  await answered(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await page.mouse.move(5, 5);
+  // from the keyboard, so no hover or press has a colour or a size of its own on its way
+  const transitions = () =>
+    page.evaluate(async () => {
+      const seen = new Set<string>();
+      for (let i = 0; i < 10; i++) {
+        for (const a of document.getAnimations())
+          if (a instanceof CSSTransition)
+            seen.add(`${a.transitionProperty} on ${(a.effect as KeyframeEffect).target?.nodeName}`);
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return [...seen];
+    });
+  await page.getByRole("button", { name: "Switch theme" }).focus();
+  await page.waitForTimeout(400); // the focus's tip done coming
+  await page.keyboard.press("Enter");
+  expect(await transitions()).toEqual([]);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.waitForTimeout(400);
+  await page.getByRole("button", { name: /Switch language/ }).focus();
+  await page.keyboard.press("Enter");
+  const easing = await page.evaluate(async () => {
+    for (let i = 0; i < 10; i++) {
+      const a = document
+        .getAnimations()
+        .find(
+          (x) =>
+            (x.effect as KeyframeEffect).pseudoElement === "::view-transition-new(root)" &&
+            (x as CSSAnimation).animationName?.includes("fade"),
+        );
+      if (a) return (a.effect as KeyframeEffect).getKeyframes()[0]?.easing;
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    return "no cross-fade";
+  });
+  expect(easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+});
+
 test("a new letter grows out of its station on the rail", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.route("**/api/learn/results", async (route) => {

@@ -23,6 +23,8 @@ function show(node: HTMLElement, said: Tip) {
     bubble = document.createElement("div");
     bubble.id = "tip";
     bubble.setAttribute("role", "tooltip");
+    // drawn first unseen, so its first showing fades in as every later one does
+    bubble.style.opacity = "0";
     document.body.append(bubble);
   }
   bubble.className = LOOK;
