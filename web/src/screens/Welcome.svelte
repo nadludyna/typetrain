@@ -127,8 +127,10 @@
   }
 </script>
 
-<!-- the step and the rail under it, one group in the middle of the room over the keyboard -->
-<div class="flex w-full flex-1 flex-col justify-center gap-10 max-md:gap-8 short:gap-4">
+<!-- the step, in the middle of the text's room: where a mode's count and text stand. A window too short for the step
+     (a laptop at 200 %) has it start at the room's top and run on into the gap over the keyboard, never into the
+     header: the keyboard stays where it stands -->
+<div class="flex w-full flex-none flex-col justify-center-safe h-(--text-room) phone:h-auto">
 <!-- the step, big: what it is and the line it asks for -->
 <!-- a container: the line's size is counted from this width -->
 <section class="flex w-full flex-col items-center justify-center gap-3 text-center [container-type:inline-size] tiny:gap-1" aria-label={T.name.line}>

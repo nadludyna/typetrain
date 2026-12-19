@@ -531,53 +531,9 @@
   });
 
 
-  // The keyboard comes and goes (alt+k): it slides and fades under the text's block (the mode's line
-  // and the text, one thing). With it the block stands on the keyboard, which keeps its place at the
-  // bottom on every screen; without it the block takes the
-  // middle of the room the keyboard left, so the lower half of the screen is not an empty hole (a
-  // phone draws no keyboard and keeps the block on top).
-  // Both move on the compositor: the block by a transform from where it stood, the keyboard by
-  // opacity and a transform. A leaving keyboard is out of the flow at once, so the text moves
-  // with it, and stays on the page until it has faded.
-  const MOVE_MS = 150;
+  // The keyboard comes and goes (alt+k): it fades in its own place (typing/Board.svelte), so the text and the rail
+  // stay where they stood, with it or without it.
   const kbShown = $derived(app.keyboard[source.mode]);
-  let kbMounted = $state(untrack(() => app.keyboard[source.mode]));
-  let section = $state<HTMLElement>();
-  let kbEl = $state<HTMLElement>();
-  let kbAnim: Animation | undefined;
-  let stoodAt = -1;
-  let kbHeight = $state(0); // the keyboard's room as it leaves: it keeps its size while it fades
-  $effect.pre(() => {
-    const show = kbShown;
-    untrack(() => {
-      if (section) stoodAt = section.offsetTop;
-      if (!show && kbEl) kbHeight = kbEl.offsetHeight;
-      if (show) kbMounted = true;
-    });
-  });
-  $effect(() => {
-    const show = kbShown;
-    untrack(() => {
-      const el = section;
-      if (!el || stoodAt < 0) return; // the first drawing: nothing moves
-      const dy = stoodAt - el.offsetTop;
-      if (Math.abs(dy) > 1) el.animate([{ translate: `0 ${dy}px` }, { translate: "0 0" }], { duration: ms(MOVE_MS), easing: EASE });
-      place(); // the text moved with the keyboard: the caret goes with it
-      const k = kbEl;
-      if (!k) return;
-      kbAnim?.cancel();
-      const away = { opacity: 0, translate: "0 16px" };
-      const here = { opacity: 1, translate: "0 0" };
-      kbAnim = k.animate(show ? [away, here] : [here, away], { duration: ms(show ? MOVE_MS : MOVE_MS * 0.75), easing: EASE, fill: show ? "none" : "forwards" });
-      if (!show)
-        kbAnim.finished.then(
-          () => {
-            if (!app.keyboard[source.mode]) kbMounted = false;
-          },
-          () => {},
-        );
-    });
-  });
 
   // the letter to type takes its finger's colour: set on that one letter, not through every letter's class, so a key
   // touches two letters, not the whole text
@@ -639,16 +595,18 @@
 <!-- an opened result is a screen of its own: the round's block and the keyboard keep their room under it, unseen, so
      the next round stands where this one stood; a narrow window, which flows, gives the result their place instead -->
 {#if shown && opened}<div class="py-3 md:absolute md:inset-0"><Result result={shown} /></div>{/if}
-<div bind:this={section} class="relative flex flex-col gap-7 max-md:gap-5 short:gap-4 {kbShown ? 'md:mt-auto' : 'md:my-auto'} {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
+<!-- the text's room, the frame's top place: the same height on every screen, whatever the round shows in it -->
+<div class="relative flex flex-none flex-col h-(--text-room) phone:h-auto {full ? 'max-md:hidden md:invisible' : ''}" data-text-block>
 <section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
   <!-- over the text, one row of one height in every mode, everything the round says before you type it. On the left
        the round's numbers: until the next round's first key the last round's speed and accuracy, and what the round
        changed; then how far the round is, the one thing besides the text
        that stays while you type. A sprint's length is a choice until its first letter: then the same place counts its
        seconds down. On the right what the mode sets for the round, until its first key; a pause or the save in its
+       place, cut short where the row is too narrow for it: the row keeps one line, so the text under it stays in its
        place. On a phone the row wraps -->
-  <div class="flex min-h-[30px] flex-wrap items-center justify-between gap-x-10 gap-y-2 font-mono text-sub {full ? 'invisible' : ''}">
-    <div class="flex h-7 items-center text-lg tabular-nums">
+  <div class="flex min-h-[30px] items-center justify-between gap-x-10 gap-y-2 font-mono text-sub phone:flex-wrap {full ? 'invisible' : ''}">
+    <div class="flex h-7 shrink-0 items-center text-lg whitespace-nowrap tabular-nums">
       {#if shown && !started}
         <span class="tick flex items-baseline gap-6 whitespace-nowrap" data-last-round>
           {#each ["speed", "accuracy"] as kind (kind)}
@@ -677,11 +635,11 @@
         >{/if}
       {#if brief}<span class="ml-6 hidden font-mono text-sub tiny:flex">{@render brief()}</span>{/if}
     </div>
-    <div class="grid min-w-0 items-center text-sm font-medium" aria-live="off">
+    <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-center text-sm font-medium" aria-live="off">
       <span class="flex items-center justify-end transition-opacity duration-150 [grid-area:1/1] max-md:justify-start {saving || pause || started ? 'pointer-events-none opacity-0' : ''}" data-under>
         {@render under?.()}
       </span>
-      <span class="pointer-events-none min-w-0 justify-self-end font-ui text-sub [grid-area:1/1] max-md:justify-self-start" aria-live="polite">
+      <span class="pointer-events-none max-w-full min-w-0 justify-self-end font-ui text-sub [grid-area:1/1] max-md:justify-self-start" aria-live="polite">
         {#if saving}<span class="tick block truncate">{T.save.saving}</span
           >{:else}{#key pause}{#if pause}<span class="tick block truncate">{T.pause[pause]}</span>{/if}{/key}{/if}
       </span>
@@ -725,14 +683,13 @@
     </div>
   </div>
 </section>
-<!-- the mode's rail: under the keyboard where it shows, so the letters stand right over the keys they are typed on;
-     under the text where it does not -->
-{#if !kbShown}{@render top?.()}{/if}
 </div>
 
-{#if kbMounted}<div bind:this={kbEl} class="flex flex-col {kbShown ? 'mt-4 short:mt-0 max-md:mt-auto' : 'pointer-events-none absolute inset-x-0 bottom-0'} {full ? 'max-md:hidden md:invisible' : ''}" style:height={kbShown ? undefined : `${kbHeight}px`}>
-    <Board {next} {open} below={kbShown ? top : undefined} />
-  </div>{/if}
+<!-- the keyboard and, under it, the mode's rail, so the letters stand right over the keys they are typed on. Hidden,
+     the keyboard fades and keeps its place: the text and the rail stay where they stood -->
+<div class="flex min-h-0 flex-1 flex-col {full ? 'max-md:hidden md:invisible' : ''}">
+  <Board {next} {open} shown={kbShown} below={top} />
+</div>
 
 <style>
   /* the letter in focus, wherever it comes, a step bolder until it is typed: found at a glance, and in the text's own

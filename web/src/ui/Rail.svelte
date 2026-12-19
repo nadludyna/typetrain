@@ -84,7 +84,7 @@
   >
 {/snippet}
 
-<div class="rail flex w-full flex-col gap-2.5 {typing} {numbered ? 'pt-4' : ''}" class:elsewhere>
+<div class="rail flex w-full flex-col gap-2.5 {typing} {numbered ? 'pt-4' : ''}" class:elsewhere class:numbered>
   <div class="relative h-[54px] max-md:h-[46px]" role="group" aria-label={label}>
     <div class="track absolute inset-x-0 top-[31px] h-0.5 rounded-full bg-ghost max-md:top-[25px]"></div>
     <!-- scaled, not widened: the run moves on the compositor -->
@@ -134,7 +134,8 @@
   </div>
   {#if note || aside}
     <div class="flex min-h-5 items-baseline justify-between gap-5 font-mono text-sm font-medium text-sub" data-rail-note>
-      <span class="min-w-0 flex-1">{@render note?.()}</span>
+      <!-- one line, whatever the language: the rail's place is fixed; the letter's tip says it whole -->
+      <span class="min-w-0 flex-1 truncate">{@render note?.()}</span>
       {#if aside}<span class="flex shrink-0 items-center gap-2">{@render aside()}</span>{/if}
     </div>
   {/if}
@@ -146,7 +147,8 @@
   .rail .track,
   .rail .run,
   .rail [data-dot],
-  .rail .st {
+  .rail .st,
+  .rail [data-rail-note] {
     transition-property: opacity, scale;
     transition-duration: 120ms;
     transition-timing-function: var(--ease);
@@ -157,6 +159,11 @@
   }
   .rail.dim :is(.track, .run, [data-dot], .st:not(.ringed)) {
     opacity: 0.3;
+    transition-duration: 150ms;
+  }
+  /* the words under the rail are read before a round, not in it: they go while you type */
+  .rail.dim [data-rail-note] {
+    opacity: 0;
     transition-duration: 150ms;
   }
   .st {

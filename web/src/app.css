@@ -50,12 +50,18 @@
   /* the lines of text a typing screen shows: fewer in a short window (a laptop zoomed in), which keeps the text's
      size and the keyboard on the screen; in em, so the browser's zoom and its font size count */
   --lines: 3;
-  /* the room every screen keeps over the keyboard, whatever it shows there: a round's count, its lines of text and the
-     gap to the keys (typing/Typing.svelte); and under it, for the rail, so the keyboard stands at one size and in one
-     place on every screen (typing/Board.svelte) */
-  --rail-room: 98px; /* the rail with the numbers over its letters, and the gap over it */
-  --kb-gap: 44px;
-  --above: calc(40px + var(--lines) * 34px * 1.55 + var(--kb-gap));
+  /* A typing screen's three places, the same on every screen whatever it shows, so nothing stands anywhere else from
+     one screen to the next: the text's room on top (a round's count and its lines of text, typing/Typing.svelte; a
+     step of Basics, a card), the keyboard under it, as big as its room lets it be up to --kb-most, and the rail's room
+     under that (typing/Board.svelte). Their heights come from the window alone, never from what they hold */
+  --text-room: calc(40px + var(--lines) * 34px * 1.55);
+  --kb-gap: 48px; /* between the text and the keyboard */
+  --kb-most: 250px; /* the keyboard at its biggest, about three quarters of its own size: the text leads, the keys follow */
+  /* the rail's room: the gap over it, the numbers over its letters, the stations, and a line under them */
+  --rail-gap: 36px;
+  --rail-room: calc(var(--rail-gap) + 100px);
+  /* the frame at most: its places at their fullest; a bigger window leaves the rest round it, top and bottom alike */
+  --frame-most: calc(var(--text-room) + var(--kb-gap) + var(--kb-most) + var(--rail-room));
   color-scheme: dark;
   --paper: #0e0e10;
   --surface: #232327;
@@ -90,13 +96,14 @@
 @media (max-height: 43.74em) {
   :root {
     --lines: 2;
-    --rail-room: 86px;
-    --kb-gap: 12px;
+    --kb-gap: 32px;
+    --rail-gap: 24px;
   }
 }
 /* the rail goes from the typing screen (screens/ModeScreen.svelte, brief) */
 @media (max-height: 34.99em) {
   :root {
+    --kb-gap: 20px;
     --rail-room: 0px;
   }
 }
