@@ -2418,6 +2418,13 @@ test("the help button on the keyboard shows which finger types which key while i
   expect(resting).toBeLessThan((await keys.count()) - 1);
   await help.hover();
   await expect(page.locator("#finger-map")).toBeVisible();
+  // under the keys, clear of the text being typed
+  const legend = await page.locator("#finger-map").boundingBox();
+  const board = await page.locator("section[aria-label='Keyboard']").boundingBox();
+  const text = await page.getByRole("region", { name: "Text to type" }).boundingBox();
+  expect(legend && board && legend.y >= board.y + board.height).toBe(true);
+  expect(legend && text && legend.y >= text.y + text.height).toBe(true);
+  expect(legend && legend.y + legend.height <= (page.viewportSize()?.height ?? 0)).toBe(true);
   // every key that types a character, the number row and the backslash too, in a finger's colour; the space bar is the thumb's
   await expect(lit).toHaveCount((await keys.count()) - 1);
   // every cap, the modifiers too: a key with no finger would be grey, a colour no letter and not the space bar has

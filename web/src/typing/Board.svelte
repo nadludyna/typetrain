@@ -22,6 +22,12 @@
   let probe: HTMLElement | undefined = $state();
   // the map of the fingers, while its button is under the mouse or holds the focus
   let map = $state(false);
+  // the names stand under the keys; a window too low to show them there has them over the keys instead
+  let legend = $state<HTMLElement>();
+  let up = $state(false);
+  $effect(() => {
+    up = !!legend && legend.getBoundingClientRect().bottom > window.innerHeight;
+  });
   // the fingers left to right as the hands lie, the thumbs after
   const HANDS = [
     ["lp", "lr", "lm", "li"],
@@ -89,28 +95,30 @@
               onblur={() => (map = false)}
             >?</button>
             {#if map}
-              <!-- the names to the colours, over the case's corner: the keys under it are the map -->
+              <!-- the names to the colours, under the keys, over the rail while it is asked for: not over the text
+                   being typed, unless the window is too low to have them under the keys. Laid out as the hands lie:
+                   the left's fingers on the left, the right's on the right, the thumbs (one colour for both) in the
+                   middle, as the space bar is -->
               <div
                 id="finger-map"
                 role="tooltip"
-                class="appear pointer-events-none absolute right-0 bottom-[calc(100%+14px)] z-20 flex flex-col items-center gap-3 rounded-xl bg-surface px-4 py-3 font-mono text-[13px] whitespace-nowrap text-sub shadow-[0_8px_24px_rgb(0_0_0/.35)]"
+                bind:this={legend}
+                class="appear pointer-events-none absolute inset-x-0 {up ? 'bottom-[calc(100%+12px)]' : 'top-[calc(100%+12px)]'} z-20 flex items-center justify-between gap-6 rounded-xl bg-surface px-5 py-3 font-mono text-[13px] whitespace-nowrap text-sub shadow-[0_8px_24px_rgb(0_0_0/.35)]"
               >
-                <!-- the left hand's fingers on the left, the right's on the right, the thumbs (one colour for both) in
-                     the middle, as the space bar is -->
-                <div class="flex gap-6">
-                  {#each HANDS as fingers, h (h)}
-                    <ul class="flex flex-col gap-1.5">
-                      {#each fingers as f (f)}
-                        <li class="flex items-center gap-2">
-                          <i class="size-2.5 rounded-full" style:background={app.layout.fingers[f]?.color}></i>{T.fingers[f]}
-                        </li>
-                      {/each}
-                    </ul>
-                  {/each}
-                </div>
-                <p class="flex items-center gap-2">
-                  <i class="size-2.5 rounded-full" style:background={app.layout.fingers.th?.color}></i>{T.keyboard.thumbs}
-                </p>
+                {#each HANDS as fingers, h (h)}
+                  {#if h === 1}
+                    <p class="flex items-center gap-2">
+                      <i class="size-2.5 rounded-full" style:background={app.layout.fingers.th?.color}></i>{T.keyboard.thumbs}
+                    </p>
+                  {/if}
+                  <ul class="grid grid-cols-2 gap-x-6 gap-y-1.5">
+                    {#each fingers as f (f)}
+                      <li class="flex items-center gap-2">
+                        <i class="size-2.5 rounded-full" style:background={app.layout.fingers[f]?.color}></i>{T.fingers[f]}
+                      </li>
+                    {/each}
+                  </ul>
+                {/each}
               </div>
             {/if}
           </div>
