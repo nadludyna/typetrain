@@ -16,6 +16,7 @@ export const en = {
   "footer.modes": "Modes",
   "footer.steps": "Steps",
   "footer.github": "Source code on GitHub",
+  "footer.reset": "Start over",
   "live.wpm": "wpm",
   "live.seconds": "s",
   "live.ms": "ms",
@@ -33,13 +34,13 @@ export const en = {
   "keyboard.hide": "Hide the keyboard",
   "keyboard.show": "Show the keyboard",
   "keyboard.fingers": "Which finger types which key",
-  "keyboard.thumbs": "thumbs",
   "letter.next": "Unlocks next",
   "letter.mastered": "{p}% mastered",
   "letter.pick": "Click to practice this letter",
   "letter.unpick": "Click to return to Learn's own order",
   "letter.toUnlock": "of {p}% minimum",
   "letter.noteTip": "{L}: {p}% mastered. At {m}% {N} opens.",
+  "letter.noteHold": "{L}: {p}% mastered. Rounds lean on it until it reaches {m}%.",
   "letter.newTitle": "New letter",
   "letter.openOf": "{n} of {all} unlocked",
   "letter.home": "{L} is on the home row — keep your finger right here.",
@@ -49,6 +50,22 @@ export const en = {
   "letter.down": "down",
   "letter.start": "Start",
   "letter.anyKey": "any key",
+  "guide.open": "How it works",
+  "guide.title": "How typeTrain teaches",
+  "guide.lead": "Three stages, one after another: accuracy first, speed after.",
+  "guide.basics":
+    "Where your hands rest and which finger takes which key: five short steps, ending with your first words typed without looking.",
+  "guide.learn":
+    "Letters open one at a time, and the words use only the open ones. Bring the newest letter to {m}% accuracy and the next one opens. A letter that slips comes back until it holds again.",
+  "guide.reinforce":
+    "Real words, for speed. Rounds at your speed goal open the next level: more of the most common words.",
+  "guide.screen": "On the screen",
+  "guide.rail":
+    "The line of dots is your way: steps, letters or word levels. The yellow run shows how close the next one is.",
+  "guide.ring":
+    "In Learn the number over a letter is its accuracy. The ring marks the letter the rounds lean on, filling toward {m}%.",
+  "guide.colors":
+    "Every finger has its colour, and so do its keys and letters. The ? on the keyboard shows both hands.",
   "checkin.title": "Can you touch type already?",
   "checkin.no": "Not yet",
   "checkin.little": "A little",

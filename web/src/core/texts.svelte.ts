@@ -62,6 +62,7 @@ function build(lang: Lang) {
       modes: s("footer.modes"),
       steps: s("footer.steps"),
       github: s("footer.github"),
+      reset: s("footer.reset"),
     },
     what: { basics: s("what.basics"), learn: s("what.learn"), reinforce: s("what.reinforce") },
     live: {
@@ -100,7 +101,6 @@ function build(lang: Lang) {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
       fingers: s("keyboard.fingers"),
-      thumbs: s("keyboard.thumbs"),
     },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
@@ -123,6 +123,19 @@ function build(lang: Lang) {
       unpick: s("letter.unpick"),
       toUnlock: (p: number) => s("letter.toUnlock", { p }),
       noteTip: (l: string, p: number, m: number, n: string) => s("letter.noteTip", { L: l, p, m, N: n }),
+      noteHold: (l: string, p: number, m: number) => s("letter.noteHold", { L: l, p, m }),
+    },
+    guide: {
+      open: s("guide.open"),
+      title: s("guide.title"),
+      lead: s("guide.lead"),
+      basics: s("guide.basics"),
+      learn: (m: number) => s("guide.learn", { m }),
+      reinforce: s("guide.reinforce"),
+      screen: s("guide.screen"),
+      rail: s("guide.rail"),
+      ring: (m: number) => s("guide.ring", { m }),
+      colors: s("guide.colors"),
     },
     checkin: {
       title: s("checkin.title"),

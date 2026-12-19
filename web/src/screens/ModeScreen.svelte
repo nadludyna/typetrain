@@ -57,7 +57,7 @@
      line beside the round's count instead (brief), and the stats show it whole -->
 {#snippet line()}
   <div class="flex-none tiny:hidden" data-mode-line>
-    {#if mode === "reinforce"}<ReinforceLine quiet={app.calm} />{:else}<LearnLine quiet={app.calm} />{/if}
+    {#if mode === "reinforce"}<ReinforceLine quiet={app.calm} />{:else}<LearnLine quiet={app.calm} words={!card} />{/if}
   </div>
 {/snippet}
 {#snippet brief()}

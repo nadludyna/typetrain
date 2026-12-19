@@ -1,11 +1,13 @@
 <script lang="ts">
-  // The footer: the keys of the page, named, in the middle; the page's own buttons in the right corner. The
-  // left column stays, empty, so the keys stand in the middle of the page and not of what is left of it.
+  // The footer: the keys of the page, named, in the middle; how the site teaches on the left; the page's own buttons in
+  // the right corner, starting over among them. Both are at hand on every screen. The left column is as wide as the
+  // right one, so the keys stand in the middle of the page and not of what is left of it.
   // The footer shrinks with the window (ui/fit.ts); where it is still too narrow for every key, only the first
   // stays. While you type it steps back.
   import { app, type Mode } from "../core/state.svelte";
   import { cardUp } from "../core/route.svelte";
   import PageControls from "./PageControls.svelte";
+  import Reset from "./Reset.svelte";
   import { T } from "../core/texts.svelte";
 
   let { mode }: { mode: Mode | null } = $props();
@@ -23,8 +25,8 @@
   // first the round's own keys: tab, the way on, and enter, its whole result. A card takes every key and names its
   // own; the modes are buttons in the header, the keyboard a button in the corner.
   const hints: Hint[] = $derived(
-    app.statsOpen
-      ? // the stats take the keys while they are open: esc goes back to the round
+    app.statsOpen || app.guideOpen
+      ? // the stats (or the guide) take the keys while they are open: esc goes back to the round
         [{ chip: "esc", label: T.stats.back }]
       : cardUp() || app.asking
         ? []
@@ -42,7 +44,19 @@
 </script>
 
 <footer class="@container mx-auto grid w-full max-w-[1284px] grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-6 px-8 pt-3 pb-6 short:pt-1 short:pb-2 tiny:pt-0 tiny:pb-1.5 font-mono text-[14px] text-faint phone:grid-cols-[1fr_auto] phone:gap-4 phone:px-4 phone:py-3">
-  <div aria-hidden="true" class="phone:hidden"></div>
+  <!-- how the site teaches, at hand from every screen: a quiet word, as the keys beside it -->
+  <div class="calm flex items-center justify-self-start {away}">
+    <button
+      type="button"
+      class="ctl -my-1 flex h-9 items-center gap-2 rounded-md px-2 whitespace-nowrap lowercase {app.guideOpen ? 'text-ink' : ''}"
+      aria-pressed={app.guideOpen}
+      onclick={() => {
+        app.statsOpen = false;
+        app.guideOpen = !app.guideOpen;
+      }}
+      ><span class="grid size-5 place-items-center rounded-full border-[1.5px] border-current text-[11px] font-semibold" aria-hidden="true">?</span>{T.guide.open}</button
+    >
+  </div>
 
   <!-- as tall with no keys to name as with them: the footer does not shrink when a card comes -->
   <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 phone:hidden {away}" data-keys>
@@ -57,6 +71,7 @@
   <!-- the same 40 px box on the same right edge as the header's last button, so both corners line up; the negative margin keeps the footer as slim as its text -->
   <div class="calm flex items-center gap-0.5 justify-self-end phone:col-start-2 {away}">
     <span class="max-sm:hidden phone:hidden"><PageControls board /></span>
+    <span class="-my-1.5"><Reset /></span>
     <a
       href="https://github.com/nadludyna/typetrain"
       target="_blank"

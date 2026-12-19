@@ -14,6 +14,7 @@
   import { refreshReinforce } from "./modes/reinforce";
   import Checkin from "./modes/Checkin.svelte";
   import ModeScreen from "./screens/ModeScreen.svelte";
+  import Guide from "./screens/Guide.svelte";
   import Stats from "./screens/Stats.svelte";
   import Welcome from "./screens/Welcome.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
@@ -26,10 +27,11 @@
   // a screen comes in whole, once its first text (or the first visit's question) is there: not its frame first
   const whole = $derived(!app.unsure && (!mode || app.firstText || app.asking));
 
-  // the stats were open once: from then on the screen fades back in each time they close
+  // the stats (or the guide) were open once: from then on the screen fades back in each time they close
   let backFromStats = $state(false);
+  const over = $derived(app.guideOpen || app.statsOpen);
   $effect(() => {
-    if (app.statsOpen) backFromStats = true;
+    if (over) backFromStats = true;
   });
 
   const refreshAll = () => Promise.all([refreshLearn(), refreshReinforce()]);
@@ -105,8 +107,9 @@
 <!-- One screen: the page is as tall as the window. The text and the page around it are drawn at their own size, so
      the browser's zoom makes them bigger, as it should; a window too short for the text, the rail and a keyboard
      takes fewer lines of text (app.css, --lines), then a smaller keyboard (typing/Board.svelte), and only then
-     scrolls. Every screen lives in the same frame, one column with fixed places (the mode's line, the text, the
-     keyboard), so nothing moves between screens. -->
+     scrolls. Every screen lives in the same frame, one column with fixed places (the text, the keyboard, the rail;
+     app.css), whose heights come from the window and never from what a screen holds: so nothing moves between
+     screens, and nothing a screen holds can push the page a pixel past the window. -->
 {#if noKeys()}
   <!-- a phone with no keyboard has nothing to type on: no round is started for it, and nothing of the page that
        serves a round (the modes, the stats) is shown -->
@@ -118,19 +121,22 @@
   <main class="flex flex-1 flex-col items-center px-8 pt-1 pb-2 max-md:px-4 tiny:py-0 rise">
     <!-- a phone has no keyboard drawn and room to spare below: the screen starts at the top there, under the modes -->
     <!-- back from the stats, the screen under them fades back in (display: none to shown restarts the animation) -->
-    <div class="flex w-full flex-1 flex-col items-center justify-center phone:justify-start phone:pt-6 {app.statsOpen ? 'hidden' : backFromStats ? 'appear' : ''}">
-        <div data-frame class="tier flex max-h-[600px] min-h-fit w-full max-w-[894px] flex-1 flex-col phone:max-h-none phone:flex-none">
+    <div class="flex w-full flex-1 flex-col items-center justify-center phone:justify-start phone:pt-6 {over ? 'hidden' : backFromStats ? 'appear' : ''}">
+        <!-- the first visit's question has no places to keep, only its own height: the frame is as tall as it, and a
+             window too short for it scrolls -->
+        <div data-frame class="tier flex max-h-(--frame-most) w-full max-w-[894px] flex-1 flex-col phone:max-h-none phone:flex-none {app.asking ? 'min-h-fit' : 'min-h-0'}">
           <!-- a new screen comes in at once, the old one simply goes: switching fast never waits on a motion. It only
                fades in: the header, the text's place and the keyboard's stay where they were -->
           {#key app.screen}
-            <div class="relative flex w-full flex-1 flex-col gap-7 short:gap-3 {whole ? 'appear' : 'invisible'}">
+            <div class="relative flex min-h-0 w-full flex-1 flex-col {whole ? 'appear' : 'invisible'}">
               {#if app.asking}<Checkin />{:else if app.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={app.screen} />{/if}
             </div>
           {/key}
         </div>
     </div>
     <!-- a margin, not a padding: the stats stand clear of the header and the footer; a page too short for them scrolls -->
-    {#if app.statsOpen && mode}<div class="tier my-3 flex w-full flex-1 justify-center"><Stats {mode} /></div>{/if}
+    {#if app.guideOpen}<div class="tier my-3 flex w-full flex-1 justify-center"><Guide /></div>
+    {:else if app.statsOpen && mode}<div class="tier my-3 flex w-full flex-1 justify-center"><Stats {mode} /></div>{/if}
   </main>
   <!-- the footer steps back while you type (ui/Footer.svelte) -->
   <div class="tier rise"><Footer {mode} /></div>

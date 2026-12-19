@@ -1,5 +1,6 @@
 // Flows walked start to finish that the other checks do not take: a backup
-// going round through the stats' foot, and the theme kept across visits.
+// going round through the stats' foot and the footer's start over, and the
+// theme kept across visits.
 
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
@@ -26,10 +27,12 @@ test("a backup goes round: export, reset everything, import it back, and every r
   ]);
   const file = await download.path();
 
-  await dialog.getByRole("button", { name: "Reset all" }).click();
-  await dialog.getByRole("button", { name: "Reset all" }).click();
-  await expect(dialog.getByText("can't undo")).toHaveCount(0);
+  await page.getByRole("button", { name: "Start over" }).click();
+  await page.getByRole("dialog", { name: "Start over" }).getByRole("button", { name: "Reset all" }).click();
+  await expect(page.getByRole("dialog", { name: "Start over" })).toHaveCount(0);
   await expect.poll(async () => (await page.request.get("/api/export").then((r) => r.json())).rounds).toHaveLength(0);
+  // the stats say so before the backup goes back in
+  await expect(page.getByText("Nothing here yet")).toBeVisible();
 
   await dialog.locator("input[type=file]").setInputFiles(file);
   await expect(page.getByText(`Loaded ${before.rounds.length} rounds.`)).toBeVisible();

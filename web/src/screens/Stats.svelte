@@ -167,7 +167,7 @@
       <p class="text-lg font-medium text-balance text-sub">{T.stats.none}</p>
       {@render times()}
     </div>
-    <Data center {mode} />
+    <Data center />
   {:else}
     <!-- 1. Where I am: the rail, as over the text; on a phone in from the edges, where its end stations would be cut -->
     <div class="flex flex-col gap-3 max-md:px-3">
@@ -288,7 +288,7 @@
         </div>
       {:else}<span></span>{/if}
     </div>
-    <Data {mode} />
+    <Data />
   {/if}
 </section>
 </div>

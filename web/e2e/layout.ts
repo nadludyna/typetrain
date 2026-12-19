@@ -83,31 +83,11 @@ export function layoutProblems(fonts: string[]): string[] {
     const words = letters.length > 1; // a round still loading has no words yet
     if (words && w.bottom - Math.min(last, w.bottom) > line * 0.6)
       out.push(`hole: ${Math.round(w.bottom - last)} px of empty lines under the text`);
-    const controls = document.querySelector("[data-mode-line]");
-    if (controls && shown(controls)) {
-      // the mode's rail and the text are one block: the rail stands 28 px over the round's count, which stands on the
-      // text, at the page's scale
-      const zoom = pane instanceof HTMLElement && pane.offsetHeight ? w.height / pane.offsetHeight : 1;
-      const head = (pane.closest("section") ?? pane).getBoundingClientRect();
-      const gap = head.top - controls.getBoundingClientRect().bottom;
-      if (gap > 48 * zoom) out.push(`hole: ${Math.round(gap)} px between the mode's rail and the text`);
-      // with the keyboard hidden (and a window wide enough to draw one) that block stands in the middle of its room:
-      // the room over it and the room under it are the same
-      const keyboard = [...document.querySelectorAll("[data-key]")].some(shown);
-      const block = document.querySelector("[data-text-block]");
-      // its room is the box it is laid out in: a wrapper with no box of its own (display: contents) is not it
-      let holder = block?.parentElement;
-      while (holder && holder.getBoundingClientRect().height === 0) holder = holder.parentElement;
-      const room = holder?.getBoundingClientRect();
-      if (block && room && !keyboard && innerWidth >= 768) {
-        const b = block.getBoundingClientRect();
-        const [over, under] = [b.top - room.top, room.bottom - b.bottom];
-        if (Math.abs(over - under) > 48)
-          out.push(
-            `hole: ${Math.round(over)} px over the text's block and ${Math.round(under)} px under it, with no keyboard`,
-          );
-      }
-    }
+    // the mode's rail stands in its own place under the keyboard's, whether the keyboard is shown or not: never over
+    // the text
+    const rail = document.querySelector("[data-mode-line]");
+    if (rail && shown(rail) && rail.getBoundingClientRect().top < w.bottom)
+      out.push("overlap: the mode's rail over the text");
   }
   // a layer over the page (a dialog) stands over it on purpose
   const layer = (el: Element) => el.closest("dialog, [role=dialog]");

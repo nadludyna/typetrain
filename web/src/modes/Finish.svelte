@@ -35,19 +35,19 @@
 
 <!-- in the places of the typing screen: the title and the way on where the text stands, the keyboard where it stands.
      No box: the numbers Reinforce starts from stand in a row under the title, the keys to go on under them -->
-<section class="flex w-full flex-1 flex-col gap-7">
+<section class="flex w-full min-h-0 flex-1 flex-col">
   <!-- the card in the middle of the room over the keyboard, where a round's text stands; the mode's rail under the
        keys -->
-  <div class="flex flex-1 flex-col justify-center gap-10 max-md:gap-8 short:gap-4">
+  <div class="flex flex-none flex-col justify-center-safe h-(--text-room) phone:h-auto">
   <!-- Animate only the card: the rail and keyboard must not move when it appears -->
-  <div class="enter flex flex-col items-center justify-center gap-5 text-center">
+  <div class="enter flex flex-col items-center justify-center gap-4 text-center short:gap-3">
     <div class="flex flex-col items-center gap-1.5">
       <h2 class="text-[30px] leading-tight font-semibold tracking-[-0.01em]">{T.finish.title}</h2>
       <p class="font-mono text-sm text-sub">{T.finish.took(letters.length, days, app.learn?.history.count ?? 0)}</p>
     </div>
     <!-- two equal columns, so the gap between them is even whatever the labels' length. Where to go next is the
          enter button under them, not a column of its own -->
-    <div class="grid w-full max-w-[480px] grid-cols-2 items-start gap-6 max-md:grid-cols-1 max-md:gap-4">
+    <div class="grid w-full max-w-[560px] grid-cols-2 items-start gap-6 max-md:grid-cols-1 max-md:gap-4">
       <div class="flex flex-col gap-1">
         <b class="font-mono text-xl font-semibold">{words}</b>
         <span class="font-mono text-[13px] font-medium text-balance text-sub lowercase">{T.finish.words}</span>
@@ -58,7 +58,7 @@
       </div>
     </div>
     <!-- the keys to go on are buttons too, for a mouse -->
-    <span class="mt-1 flex items-center gap-6 font-mono text-[13px] font-medium text-sub">
+    <span class="flex items-center gap-6 font-mono text-[13px] font-medium text-sub">
       <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={() => app.go("reinforce")}><kbd class="kbd">enter</kbd>{T.finish.start}</button>
       <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
     </span>
