@@ -3,7 +3,8 @@
   // am I: the mode's rail, as over the text. Am I getting better: three numbers, then the mode's own measure round
   // by round against the line to reach. What holds me back: the letter keys coloured by how right or how fast each
   // is. No cards: groups stand apart by space. Esc, ~ or Tab goes back to the round; a round on the line says more
-  // when pointed at. At the foot, quietly, the progress data: export, import, start over.
+  // when pointed at. The progress data (export, import) is in the footer's corner while the stats are open
+  // (ui/Footer.svelte); before any round, under the one sentence the stats have.
   import { layer, Rank } from "../core/route.svelte";
   import type { Round } from "../core/api-types";
   import { app, type Mode } from "../core/state.svelte";
@@ -151,16 +152,17 @@
 <!-- how many times Learn was finished and restarted: only once there is something to count, a restart with no round after it too -->
 {#snippet times()}
   {#if mode === "learn" && learn && (learn.finished || learn.restarts)}
-    <p class="font-mono text-sm font-medium text-sub">
+    <p class="text-sm font-medium text-sub">
       {[learn.finished ? T.stats.finished(learn.finished) : "", learn.restarts ? T.stats.restarts(learn.restarts) : ""].filter(Boolean).join(" · ")}
     </p>
   {/if}
 {/snippet}
 
 <!-- as wide as the typing screen's column, so the rail stands where it stands over the text; drawn at its own size,
-     so the browser's zoom makes it bigger, and a window too short for it scrolls -->
+     so the browser's zoom makes it bigger. A lower window draws the line lower (stats-line in app.css), so the stats
+     fit one screen of a laptop; a window lower still scrolls -->
 <div class="flex w-full justify-center">
-<section class="appear flex w-full max-w-[960px] flex-col gap-11 max-md:gap-9 {empty ? 'self-center' : 'self-start'}" aria-label="{T.nav[mode]} {T.nav.stats}">
+<section class="appear flex w-full max-w-[960px] flex-col gap-11 short:gap-7 max-md:gap-9 {empty ? 'self-center' : 'self-start'}" aria-label="{T.nav[mode]} {T.nav.stats}">
   {#if empty}
     <!-- nothing typed yet: one sentence, in the middle of the room -->
     <div class="flex flex-col items-center gap-5 py-16 text-center">
@@ -183,7 +185,7 @@
           <b class="font-mono text-[52px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap max-md:text-[40px] {i ? 'text-ink' : 'text-accent-text'}"
             >{n.value}{#if n.unit}<small class="{n.unit === '%' ? '' : 'ml-1'} text-lg font-medium tracking-normal text-sub">{n.unit}</small>{/if}</b
           >
-          <span class="font-mono text-[13px] font-medium whitespace-nowrap text-sub lowercase">{n.label}{#if n.note}{" · "}<span class={n.tone}>{n.note}</span>{/if}</span>
+          <span class="text-sm font-medium whitespace-nowrap text-sub lowercase">{n.label}{#if n.note}{", "}<span class={n.tone}>{n.note}</span>{/if}</span>
         </div>
       {/each}
     </div>
@@ -194,8 +196,8 @@
       {#if trend}
         <!-- room over the line for the letters that opened, which stand over their rounds -->
         <div class="flex flex-col {opens.length ? 'gap-7' : 'gap-3'}">
-          <div class="flex items-center justify-between gap-4 pl-[38px] font-mono text-[13px] font-medium whitespace-nowrap text-sub">
-            <span class="lowercase">{main.label}<span class="max-md:hidden">&nbsp;· {T.stats.byRound}</span></span>
+          <div class="flex items-center justify-between gap-4 pl-[38px] text-sm font-medium whitespace-nowrap text-sub">
+            <span class="lowercase">{main.label}<span class="max-md:hidden">, {T.stats.byRound}</span></span>
             <span class="flex items-center gap-5">
               <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-clean"></span>{T.stats.record}</span>
               {#if trend.mark !== null}<span class="flex items-center gap-1.5"
@@ -207,7 +209,7 @@
             <div class="relative font-mono text-xs text-faint" aria-hidden="true">
               {#each trend.ticks as t (t.value)}<span class="absolute right-0 -translate-y-1/2 leading-none" style:top="{(t.y / H) * 100}%">{t.value}</span>{/each}
             </div>
-            <div class="relative max-md:!aspect-[5/2]" style:aspect-ratio="{W} / {H}" use:nearest={{ xs: trend.points.map((p) => p.x), width: W, pick: (i) => (pointed = i) }} data-trend>
+            <div class="stats-line relative max-md:aspect-[5/2] max-md:h-auto" use:nearest={{ xs: trend.points.map((p) => p.x), width: W, pick: (i) => (pointed = i) }} data-trend>
               <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
                 {#each trend.ticks as t (t.value)}<line x1="0" x2={W} y1={t.y} y2={t.y} stroke="var(--ghost)" vector-effect="non-scaling-stroke" />{/each}
                 {#if trend.mark !== null}<line
@@ -264,7 +266,7 @@
       {:else}<span></span>{/if}
       {#if app.layout && board}
         <div class="flex flex-col gap-3">
-          {#if mode !== "learn"}<div class="flex items-center justify-between gap-6 font-mono text-[13px] font-medium whitespace-nowrap text-sub">
+          {#if mode !== "learn"}<div class="flex items-center justify-between gap-6 text-sm font-medium whitespace-nowrap text-sub">
             <span class="lowercase">{bySpeed ? T.stats.byKeySpeed : T.stats.byKey}</span>
             <!-- the five colours, worst to best: five dots, not a gradient -->
             <span class="flex items-center gap-2 text-xs">
@@ -280,7 +282,7 @@
             <div class="origin-top-left scale-[.62]"><Keyboard layout={app.layout} {heat} {mark} {slips} showPct={false} /></div>
           </div>
           {#if mostSlips}
-            <span class="flex items-center gap-2.5 self-center font-mono text-[13px] font-medium text-sub">
+            <span class="flex items-center gap-2.5 self-center text-sm font-medium text-sub">
               <span class="grid h-6 min-w-6 place-items-center rounded-full bg-bad px-1.5 text-[13px] font-bold text-on-accent">{mostSlips}</span>
               {T.stats.slips(mark, mostSlips)}
             </span>
@@ -288,7 +290,6 @@
         </div>
       {:else}<span></span>{/if}
     </div>
-    <Data />
   {/if}
 </section>
 </div>

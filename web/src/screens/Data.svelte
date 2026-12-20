@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The progress data, at the foot of the stats: export and import, as quiet words in one line. An import over rounds
-  // you have asks first, in that same line: the question, then cancel and the act again. Starting over is in the
-  // footer, at hand on every screen (ui/Reset.svelte).
+  // The progress data: export and import, as quiet words in one line, in the footer's corner while the stats are open,
+  // or under the empty stats' one sentence. An import over rounds you have asks first, in that same line: the
+  // question, then cancel and the act again. Starting over is in the header, at hand on every screen (ui/Reset.svelte).
   import { get, post } from "../core/api";
   import type { File, Imported } from "../core/api-types";
   import { app } from "../core/state.svelte";
@@ -9,7 +9,7 @@
   import { refreshAll } from "../modes/refresh";
   import { toast } from "../ui/messages.svelte";
 
-  // centred under the one sentence of empty stats; otherwise at the right of their foot
+  // centred under the one sentence of empty stats; otherwise in the footer's right corner
   let { center = false }: { center?: boolean } = $props();
 
   let asking = $state(false);
@@ -20,7 +20,7 @@
 
   const anyRounds = $derived((app.learn?.history.count ?? 0) > 0 || (app.reinforce?.history.count ?? 0) > 0);
 
-  const act = "ctl rounded-md px-1.5 py-1 font-mono text-[13px] font-medium whitespace-nowrap lowercase";
+  const act = "ctl rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap lowercase";
 
   async function exportFile() {
     let file: File;

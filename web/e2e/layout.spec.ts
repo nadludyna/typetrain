@@ -139,14 +139,14 @@ for (const size of SIZES) {
               const stats = page.getByRole("region", { name: `${t(`nav.${screen}`)} ${t("nav.stats")}` });
               await expect(stats).toBeVisible();
               await check(page, `${screen}: stats`);
-              if (size.width >= LAPTOP.width && size.height >= LAPTOP.height) {
-                // on a laptop the stats are one screen: nothing hides below
+              if (size.width >= 1280 && size.height >= 720) {
+                // on a laptop, a small one too, the stats are one screen: the page does not scroll, nothing hides
+                // below the footer
                 // read until the stats are scaled to the room (ui/fit.ts follows their height a frame later)
-                const hidden = () =>
-                  stats.evaluate((el) =>
-                    el.parentElement ? el.parentElement.scrollHeight - el.parentElement.clientHeight : 0,
-                  );
-                await expect.poll(hidden, { message: `${screen}: stats scroll by` }).toBeLessThanOrEqual(1);
+                const hidden = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+                await expect
+                  .poll(hidden, { message: `${screen}: the page with the stats scrolls by` })
+                  .toBeLessThanOrEqual(1);
               }
               await page.keyboard.press("Escape");
             }
