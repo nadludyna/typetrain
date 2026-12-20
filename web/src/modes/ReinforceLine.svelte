@@ -1,9 +1,9 @@
 <script lang="ts">
-  // Reinforce's rail over the text: the word levels, yours the station, the run as far as your rounds at the goal
+  // Reinforce's rail under the text: the word levels, yours the station, the run as far as your rounds at the goal
   // have taken you toward the next level, through a dot on the line for each round it asks for at the goal. A level
   // is a button: a click picks it; the next one's tip, and the line under the rail, say what opens it. Nothing of it
-  // changes while a round is typed, so it goes while you type. In the stats the right says how much of the level is yours already: its
-  // words typed fast and right.
+  // changes while a round is typed, so it goes while you type. In the stats the right says how much of the level is
+  // yours already: its words typed fast and right.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Rail from "../ui/Rail.svelte";
