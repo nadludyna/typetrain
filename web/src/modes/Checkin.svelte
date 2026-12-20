@@ -46,40 +46,50 @@
 </script>
 
 
-<!-- three answers in a row, no boxes: each its key, its word, and where it goes: Basics, Learn with the letters it
-     starts with, Reinforce -->
-<section class="enter flex w-full flex-col items-center gap-10 pt-10 max-md:gap-8 max-md:pt-4">
+<!-- in the middle of the room, as nothing else stands on this screen (at the top on a phone, as every screen there).
+     Three answers in a row, no boxes: each its key, drawn as a key to press, then its word, where it goes (Basics, Learn,
+     Reinforce) and what that is, or the letters Learn starts with -->
+<section class="enter my-auto flex w-full flex-col items-center gap-12 py-6 max-md:gap-8 phone:my-0 phone:py-0">
   <div class="flex flex-col items-center gap-2 text-center">
     <h2 class="text-[30px] font-semibold tracking-[-0.01em] text-balance">{T.checkin.title}</h2>
     <p class="text-[17px] font-medium text-balance text-sub">{T.checkin.why}</p>
   </div>
-  <div class="grid w-full grid-cols-3 gap-6 max-md:grid-cols-1">
+  <div class="grid w-full grid-cols-3 gap-4 max-md:grid-cols-1">
     {#each ANSWERS as a, i (a)}
-      <button type="button" class="ctl flex flex-col items-center gap-2.5 rounded-2xl px-4 py-5 text-center" onclick={() => answer(a)}>
-        <span class="flex items-center gap-3">
-          <kbd class="kbd">{i + 1}</kbd>
-          <b class="text-2xl font-semibold">{T.checkin[a]}</b>
-        </span>
-        {#if a === "yes"}
-          <span class="text-[15px] font-semibold text-accent-text">{T.checkin.toReinforce}</span>
-          <span class="text-[15px] font-medium text-sub">{T.what.reinforce}</span>
-        {:else if a === "no"}
-          <span class="text-[15px] font-semibold text-accent-text">{T.checkin.toBasics}</span>
-          <span class="text-[15px] font-medium text-sub">{T.what.basics}</span>
-        {:else}
-          <span class="text-[15px] font-semibold text-accent-text">{T.checkin.start(some.length)}</span>
-          <span class="flex flex-wrap justify-center gap-x-2 font-mono text-lg font-semibold">
-            {#each some as l (l.char)}<span class="finger-text" style:--finger={fingerColor(l.char)}>{l.char}</span>{/each}
+      <button type="button" class="ctl flex items-start gap-3.5 rounded-2xl p-4 text-left text-pretty" onclick={() => answer(a)}>
+        <kbd class="key grid size-11 flex-none place-items-center rounded-[10px] bg-surface font-mono text-lg font-semibold text-ink phone:hidden" aria-hidden="true"
+          >{i + 1}</kbd
+        >
+        <span class="flex flex-col gap-1.5 pt-1">
+          <b class="text-[22px] leading-7 font-semibold">{T.checkin[a]}</b>
+          <span class="text-[15px] font-semibold text-ink">
+            {a === "yes" ? T.checkin.toReinforce : a === "no" ? T.checkin.toBasics : T.checkin.start(some.length)}
           </span>
-        {/if}
+          {#if a === "little"}
+            <span class="mt-1 flex flex-wrap gap-x-2 font-mono text-lg font-semibold">
+              {#each some as l (l.char)}<span class="finger-text" style:--finger={fingerColor(l.char)}>{l.char}</span>{/each}
+            </span>
+          {:else}
+            <span class="text-[15px] font-medium text-sub">{a === "yes" ? T.what.reinforce : T.what.basics}</span>
+          {/if}
+        </span>
       </button>
     {/each}
   </div>
   <div class="flex flex-col items-center gap-3">
-    <p class="text-[15px] font-medium text-balance text-sub">{T.checkin.calm}</p>
-    <!-- the first visit's way to how the site teaches, before any answer; the header keeps it at hand after -->
-    <button type="button" class="ctl rounded-md px-2 py-1 font-mono text-[14px] font-medium text-accent-text lowercase" onclick={() => (app.guideOpen = true)}
-      >{T.guide.open} →</button
+    <p class="text-center text-[15px] font-medium text-balance text-sub">{T.checkin.calm}</p>
+    <!-- the first visit's way to how the site teaches, before any answer: the header's ? keeps it at hand after, and
+         this one wears that ? -->
+    <button type="button" class="ctl flex items-center gap-2 rounded-md px-2 py-1 text-[15px] font-medium text-accent-text lowercase" onclick={() => (app.guideOpen = true)}
+      ><span class="grid size-5 place-items-center rounded-full border-[1.5px] border-current font-mono text-[11px] font-semibold" aria-hidden="true">?</span
+      >{T.guide.open}</button
     >
   </div>
 </section>
+
+<style>
+  /* a key to press, as the drawn keyboard's keys stand: a darker edge under its face */
+  .key {
+    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+  }
+</style>
