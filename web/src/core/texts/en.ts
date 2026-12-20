@@ -110,6 +110,7 @@ export const en = {
     "{left} more round at your goal speed opens the top {words} words | {left} more rounds at your goal speed open the top {words} words",
   "result.details": "details",
   "result.next": "next round",
+  "result.again": "new round",
   "result.accuracy": "accuracy",
   "result.speed": "speed",
   "result.steadiness": "steadiness",

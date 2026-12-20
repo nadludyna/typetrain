@@ -110,6 +110,7 @@ export const ru: Table = {
     "Ещё {left} раунд на скорости цели — откроется топ-{words} слов | Ещё {left} раунда на скорости цели — откроется топ-{words} слов | Ещё {left} раундов на скорости цели — откроется топ-{words} слов",
   "result.details": "подробнее",
   "result.next": "следующий раунд",
+  "result.again": "новый раунд",
   "result.accuracy": "точность",
   "result.speed": "скорость",
   "result.steadiness": "стабильность",

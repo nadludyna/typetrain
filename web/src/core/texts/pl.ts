@@ -111,6 +111,7 @@ export const pl: Table = {
     "Jeszcze {left} runda z prędkością celu, a otworzy się {words} najczęstszych słów | Jeszcze {left} rundy z prędkością celu, a otworzy się {words} najczęstszych słów | Jeszcze {left} rund z prędkością celu, a otworzy się {words} najczęstszych słów",
   "result.details": "szczegóły",
   "result.next": "następna runda",
+  "result.again": "nowa runda",
   "result.accuracy": "celność",
   "result.speed": "prędkość",
   "result.steadiness": "stabilność",

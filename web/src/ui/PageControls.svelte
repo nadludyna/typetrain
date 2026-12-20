@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The page's own buttons, in the footer's corner beside the GitHub link: on a mode's screen its keyboard, shown or
+  // The page's own buttons, in the header's right corner: on a mode's screen its keyboard, shown or
   // hidden (alt+k does the same); then the language and the theme, which concern the whole site.
   import { app } from "../core/state.svelte";
   import { LANGS, T } from "../core/texts.svelte";
@@ -15,10 +15,10 @@
   const icon = "grid size-10 place-items-center rounded-[10px] text-faint hover:text-ink";
   import { tip } from "./tip";
 
-  let { board = false }: { board?: boolean } = $props();
   const mode = $derived(app.screen === "welcome" ? null : app.screen);
-  // Show the keyboard button only where a keyboard is on screen: not on stats, a round's result or the first-visit question
-  const keyboardHere = $derived(board && mode && !app.statsOpen && !app.resultOpen && !app.asking);
+  // Show the keyboard button only where a keyboard is on screen: not on stats, a round's result or the first-visit
+  // question, nor on a phone, which draws none
+  const keyboardHere = $derived(mode && !app.statsOpen && !app.resultOpen && !app.asking);
 </script>
 
 <div class="-my-1.5 flex items-center gap-0.5">
@@ -27,7 +27,7 @@
     <!-- lit while the keyboard is shown; the key that does the same is named in its tip -->
     <button
       type="button"
-      class="{icon} {shown ? 'text-sub' : ''}"
+      class="{icon} phone:hidden {shown ? 'text-sub' : ''}"
       aria-label={T.footer.keyboard}
       aria-pressed={shown}
       aria-keyshortcuts="Alt+K"

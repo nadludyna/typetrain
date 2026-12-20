@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Starting over, at hand on every screen: a button in the footer's corner, there once there is a round to erase.
-  // It opens a small panel over itself with the two ways to start over, each with what it erases said beside it:
+  // Starting over, at hand on every screen: a button among the header's own, there once there is a round to erase.
+  // It opens a small panel under itself with the two ways to start over, each with what it erases said beside it:
   // Learn alone, or everything. The panel is the question: a click on a way is the yes. Esc, a click elsewhere or a
   // key typed closes it. Nothing is erased here but by the server's own restart and reset.
   import { post } from "../core/api";
@@ -73,7 +73,7 @@
         id="reset"
         role="dialog"
         aria-label={T.footer.reset}
-        class="pop absolute right-0 bottom-[calc(100%+10px)] z-30 flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-2xl bg-surface p-4 font-ui text-sm text-sub normal-case shadow"
+        class="pop absolute right-0 top-[calc(100%+10px)] z-30 flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-2xl bg-surface p-4 font-ui text-sm text-sub normal-case shadow"
       >
         {#if learnRounds}
           <div class="flex items-center justify-between gap-4">

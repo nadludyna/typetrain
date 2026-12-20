@@ -77,7 +77,7 @@
   </div>
   <div class="flex flex-col items-center gap-3">
     <p class="text-[15px] font-medium text-balance text-sub">{T.checkin.calm}</p>
-    <!-- the first visit's way to how the site teaches, before any answer; the footer keeps it at hand after -->
+    <!-- the first visit's way to how the site teaches, before any answer; the header keeps it at hand after -->
     <button type="button" class="ctl rounded-md px-2 py-1 font-mono text-[14px] font-medium text-accent-text lowercase" onclick={() => (app.guideOpen = true)}
       >{T.guide.open} →</button
     >
