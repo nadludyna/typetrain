@@ -30,13 +30,13 @@
       : T.letter.reach(row === 0 ? "up" : "down", home),
   );
 
-  // The letter grows out of its station on the rail: the card's letter and dot start at the station's dot, as small
+  // The letter grows out of its station on the rail: the card's letter and bar start at the station's bar, as small
   // as the station's letter, and grow into place (FLIP: measured at both ends, played as a transform)
   const GROW_MS = 460;
   let grown: HTMLElement | undefined = $state();
   let dot: HTMLElement | undefined = $state();
   onMount(async () => {
-    // the rail stands under the keyboard, which is drawn and fitted a moment after the card: measure it where it rests
+    // the rail stands over the keyboard, which is drawn and fitted a moment after the card: measure it where it rests
     await tick();
     const card = grown?.closest("[role=status]");
     const station = [...(card?.querySelectorAll<HTMLElement>(".rail .st") ?? [])].find(
@@ -50,7 +50,7 @@
     const box = grown.getBoundingClientRect();
     // measured on the screen, moved in the frame's own px: the frame is zoomed to the window (ui/fit.ts)
     const zoom = Number(getComputedStyle(grown.closest("[data-frame]") ?? grown).zoom) || 1;
-    // the dot's middle is the point that travels, so the motion is scaled around it
+    // the bar's middle is the point that travels, so the motion is scaled around it
     const [ox, oy] = [(to.left + to.width / 2 - box.left) / zoom, (to.top + to.height / 2 - box.top) / zoom];
     const dx = (from.left + from.width / 2 - (to.left + to.width / 2)) / zoom;
     const dy = (from.top + from.height / 2 - (to.top + to.height / 2)) / zoom;
@@ -76,15 +76,15 @@
 
 <!-- in the places of the typing screen: the letter where the text stands, the keyboard where it stands -->
 <div class="flex w-full min-h-0 flex-1 flex-col" role="status" aria-label="{T.letter.newTitle}: {letter}. {finger}. {where}">
-  <!-- the card in the middle of the room over the keyboard, where a round's text stands; the mode's rail under the
-       keys -->
+  <!-- the card in the middle of the text's room, where a round's text stands; the mode's rail and the keyboard
+       under it -->
   <div class="flex flex-none flex-col justify-center-safe h-(--text-room) phone:h-auto">
   <!-- The letter grows from the rail; the card's words fade in once it has passed them. The rail and keyboard do not move -->
   <div class="flex flex-col items-center justify-center gap-3 text-center">
-    <!-- the letter on its station: the dot it has on the rail, grown -->
-    <span bind:this={grown} class="flex flex-col items-center gap-2">
+    <!-- the letter on its bar, as the rail draws it, grown -->
+    <span bind:this={grown} class="flex flex-col items-center gap-3">
       <b class="finger-text font-mono text-[64px] leading-none font-semibold" style:--finger={color}>{letter}</b>
-      <i bind:this={dot} class="halo size-3.5 rounded-full" style:background={color} aria-hidden="true"></i>
+      <i bind:this={dot} class="h-1.5 w-14 rounded-full" style:background={color} aria-hidden="true" data-bar></i>
     </span>
     <span class="appear finger-text font-mono [animation-delay:280ms] text-sm font-medium lowercase" style:--finger={color} aria-hidden="true">{finger}</span>
     <span class="appear mt-3 flex items-center gap-5 [animation-delay:280ms] font-mono text-[13px] font-medium text-sub max-md:flex-wrap max-md:justify-center">
@@ -95,17 +95,3 @@
 
   <Board next={letter} {open} from={row === 1 ? "" : home} below={rail} />
 </div>
-
-<style>
-  /* Same accent marks as the rail (ui/Rail.svelte): --accent-edge on the light theme */
-  .halo {
-    box-shadow:
-      0 0 0 4px var(--paper),
-      0 0 0 5px var(--color-accent);
-  }
-  :global([data-theme="light"]) .halo {
-    box-shadow:
-      0 0 0 4px var(--paper),
-      0 0 0 5px var(--accent-edge);
-  }
-</style>

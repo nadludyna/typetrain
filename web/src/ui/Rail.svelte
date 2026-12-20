@@ -21,13 +21,13 @@
 </script>
 
 <script lang="ts">
-  // The rail: the site's signature, over the text and in the stats. A thin line with stations (Basics' steps,
+  // The rail: the site's signature, under the text and in the stats. A thin line with stations (Basics' steps,
   // Learn's letters, Reinforce's word levels): the ones behind you filled, in their finger's colour where they have
   // one; yours a bigger dot ringed in the accent; one in work toward a mark (the Learn letter the rounds lean on) a
   // ring filling toward it, its number over it filling as the ring does; the next an accent ring; the rest grey rings. The yellow run goes along the
   // line to your station and on toward the next, as far as you are toward opening it. Under it, where it has one,
-  // a line: what the station asks for, and on the right what goes with it. While a round is typed the rail steps
-  // back: dim, all but a station in work, or away.
+  // a line: what the station asks for, and on the right what goes with it. Learn's letters go without the line, each
+  // on a bar of its own (letters). While a round is typed the rail steps back: dim, all but a station in work, or away.
   import type { Snippet } from "svelte";
   import { tip } from "./tip";
 
@@ -40,6 +40,7 @@
     aside,
     rounds = 0,
     typing = "",
+    letters = false,
   }: {
     stations: Station[];
     here: number;
@@ -54,6 +55,9 @@
     /** typing: a round is typed: the rail goes dim but for a station in work, whose ring still fills ("dim"), or
      * goes, as nothing of it changes in a round ("away") */
     typing?: "" | "dim" | "away";
+    /** letters: the stations are letters read as a word is (Learn's): no line between them, each on a short bar in its
+     * finger's colour, the one in work on a chip with its bar filling toward the mark */
+    letters?: boolean;
   } = $props();
 
   const at = (i: number) => (stations.length < 2 ? 0 : i / (stations.length - 1));
@@ -84,7 +88,7 @@
   >
 {/snippet}
 
-<div class="rail flex w-full flex-col gap-2.5 {typing} {numbered ? 'pt-4' : ''}" class:elsewhere class:numbered>
+<div class="rail flex w-full flex-col gap-2.5 {typing} {numbered ? 'pt-4' : ''}" class:elsewhere class:numbered class:letters>
   <div class="relative h-[54px] max-md:h-[46px]" role="group" aria-label={label}>
     <div class="track absolute inset-x-0 top-[31px] h-0.5 rounded-full bg-ghost max-md:top-[25px]"></div>
     <!-- scaled, not widened: the run moves on the compositor -->
@@ -111,6 +115,7 @@
           class:ringed={ringed(s)}
           style:left="{at(i) * 100}%"
           style:--finger={s.color}
+          style:--fill={ringed(s) ? s.fill : undefined}
           aria-label={s.name}
           aria-pressed={!!s.picked}
           aria-current={i === here ? "step" : undefined}
@@ -125,6 +130,7 @@
           class:ringed={ringed(s)}
           style:left="{at(i) * 100}%"
           style:--finger={s.color}
+          style:--fill={ringed(s) ? s.fill : undefined}
           aria-label={s.name}
           aria-current={i === here ? "step" : undefined}
           use:tip={s.tip}>{@render station(s)}</span
@@ -133,7 +139,7 @@
     {/each}
   </div>
   {#if note || aside}
-    <div class="flex min-h-5 items-baseline justify-between gap-5 font-mono text-sm font-medium text-sub" data-rail-note>
+    <div class="flex min-h-5 items-baseline justify-between gap-5 font-ui text-sm font-medium text-sub" data-rail-note>
       <!-- one line, whatever the language: the rail's place is fixed; the letter's tip says it whole -->
       <span class="min-w-0 flex-1 truncate">{@render note?.()}</span>
       {#if aside}<span class="flex shrink-0 items-center gap-2">{@render aside()}</span>{/if}
@@ -332,6 +338,79 @@
     stroke: var(--faint);
     opacity: 0.35;
   }
+  /* Learn's letters: a word's letters, not stops on a way. No line runs through them; each stands on a short bar, in
+     its finger's colour once open, grey till then. The one you reached last has a dot by it; the next to open is
+     ringed by a dashed line; the one in work stands on a chip, its number over it, its bar filling toward the mark in
+     the accent as its ring does on a line */
+  .letters :is(.track, .run) {
+    display: none;
+  }
+  .letters .st {
+    gap: 7px;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .letters .st > span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    border-radius: 6px;
+  }
+  .letters .st i {
+    width: 16px;
+    height: 3px;
+    margin-top: 0;
+    border-radius: 2px;
+    background: var(--ghost);
+    box-shadow: none;
+  }
+  /* plain letters (the stats', without fingers' colours): the open ones on bars in ink */
+  .letters .done i,
+  .letters .here i {
+    background: var(--sub);
+  }
+  .letters .finger i,
+  .letters .here.finger i {
+    background: var(--finger);
+  }
+  .letters .here > span::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--mark);
+  }
+  /* another letter in work: yours keeps a grey dot, so the accent marks one letter only */
+  .letters.elsewhere .here > span::after {
+    background: var(--faint);
+  }
+  .letters .next > span {
+    color: var(--sub);
+    outline: 1.5px dashed var(--accent-edge);
+    outline-offset: 1px;
+  }
+  .letters .st.ringed > span,
+  .letters button.st > span.picked {
+    color: var(--ink);
+    background: var(--raised);
+    box-shadow: 0 0 0 3px var(--raised);
+  }
+  .letters .st.ringed i {
+    width: 24px;
+    height: 3px;
+    margin-top: 0;
+    background: linear-gradient(90deg, var(--mark) calc(var(--fill) * 100%), var(--ghost) 0);
+  }
+  .letters .st.ringed i svg {
+    display: none;
+  }
+  .letters .ringed .pct {
+    margin-bottom: 6px;
+  }
   @media (max-width: 767px) {
     /* a phone's stations stand close: the ring as big as your station's dot, so it keeps clear of its neighbours */
     .st.ringed i {
@@ -348,6 +427,18 @@
     /* no room for a number over every letter: only the one in work keeps its own */
     .st:not(.ringed) .pct {
       display: none;
+    }
+    .letters .st {
+      gap: 5px;
+      font-size: 12px;
+      line-height: 15px;
+    }
+    .letters .st > span {
+      min-width: 0;
+    }
+    .letters .st i,
+    .letters .st.ringed i {
+      width: 8px;
     }
   }
 </style>

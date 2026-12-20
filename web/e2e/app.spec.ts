@@ -806,8 +806,8 @@ test("Reinforce's rail has a dot a round on the way to the next level, which say
   const to = middle(await next.boundingBox());
   for (const box of await dots.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON())))
     expect(middle(box) > from && middle(box) < to).toBe(true);
-  // its numbers need no caption: the one who types here knows what 200 words are
-  await expect(page.locator("[data-mode-line] [data-rail-note]")).toHaveCount(0);
+  // under the rail the same in words, read before a round without a hover
+  await expect(page.locator("[data-mode-line] [data-rail-note]")).toHaveText((await said.textContent()) ?? "");
 });
 
 test("Learn: a click on an open letter makes the rounds lean on it, and a click on it again gives the choice back", async ({
@@ -1009,7 +1009,7 @@ test("the text and the rail stand in the same places on every screen, with the k
   const places = () =>
     page.evaluate(() => {
       const y = (q: string) => Math.round(document.querySelector(q)?.getBoundingClientRect().top ?? -1);
-      return { text: y("[data-text]"), rail: y("[data-under-board] .track") };
+      return { text: y("[data-text]"), rail: y("[data-under-board]") };
     });
   await expect.poll(still).toBe(0);
   const learn = await places();
@@ -1024,12 +1024,12 @@ test("the text and the rail stand in the same places on every screen, with the k
   await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
   await expect.poll(still).toBe(0);
   expect(await places()).toEqual(learn);
-  const under = await page.evaluate(() => {
+  const over = await page.evaluate(() => {
     const keys = document.querySelector("section[aria-label='Keyboard']")?.getBoundingClientRect();
     const line = document.querySelector("[data-mode-line]")?.getBoundingClientRect();
-    return keys && line ? line.top - keys.bottom : -1;
+    return keys && line ? keys.top - line.bottom : -1;
   });
-  expect(under, "the rail stands under the keyboard").toBeGreaterThan(0);
+  expect(over, "the rail stands between the text and the keyboard").toBeGreaterThan(0);
   // Basics' rail of steps on the same line
   await page.keyboard.press("Alt+1");
   await expect(page.getByRole("heading", { name: "Index fingers on F and J" })).toBeVisible();
@@ -2136,12 +2136,13 @@ test("on the light page the rail's marks are drawn in the accent's deeper shade,
     .locator(".lit")
     .first()
     .evaluate((el) => getComputedStyle(el).stroke);
+  // Learn's letters: the bar of the letter in work fills in it, and the next letter is ringed in it
   const marks = await rail.evaluate((el) => ({
-    run: getComputedStyle(el.querySelector(".run") as Element).backgroundColor,
-    next: getComputedStyle(el.querySelector(".next i") as Element).boxShadow,
+    bar: getComputedStyle(el.querySelector(".st.ringed i") as Element).backgroundImage,
+    next: getComputedStyle(el.querySelector(".next > span") as Element).outlineColor,
   }));
-  expect(marks.run).toBe(deep);
-  expect(marks.next).toContain(deep);
+  expect(marks.bar).toContain(deep);
+  expect(marks.next).toBe(deep);
 });
 
 test("a new letter's card comes in over the keyboard and the rail, which stand still", async ({ page }) => {
@@ -2186,17 +2187,18 @@ test("the keyboard's button shows only where a keyboard is: not on the first que
   await expect(button).toHaveCount(0);
 });
 
-test("Learn's rail rings one letter in the accent: the current station's halo is grey while another is in work", async ({
+test("Learn's rail marks one letter in the accent: the newest letter's dot is grey while another is in work", async ({
   page,
 }) => {
   await demoLearn(page);
   const rail = page.locator("[data-mode-line]");
   await expect(rail.locator("[data-fill]")).toHaveCount(1);
-  const [halo, accent] = await rail.evaluate((el) => [
-    getComputedStyle(el.querySelector(".here i") as Element).boxShadow,
-    getComputedStyle(el.querySelector(".lit") as Element).stroke,
+  const [dot, bar] = await rail.evaluate((el) => [
+    getComputedStyle(el.querySelector(".here > span") as Element, "::after").backgroundColor,
+    getComputedStyle(el.querySelector(".st.ringed i") as Element).backgroundImage,
   ]);
-  expect(halo).not.toContain(accent);
+  expect(dot).not.toBe("rgba(0, 0, 0, 0)");
+  expect(bar).not.toContain(dot);
 });
 
 test("only what applies is offered: no export or start over before any round, and start over is not red at rest", async ({
@@ -2427,7 +2429,7 @@ test("a new letter grows out of its station on the rail", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("tt.screen", JSON.stringify("learn")));
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  // the card's first frame: where its letter's dot starts against the station's dot
+  // the card's first frame: where its letter's bar starts against the station's bar
   const first = page.evaluate(
     () =>
       new Promise<number>((done) => {
@@ -2436,9 +2438,9 @@ test("a new letter grows out of its station on the rail", async ({ page }) => {
           const station = [...(card?.querySelectorAll(".rail .st") ?? [])].find(
             (st) => st.querySelector(":scope > span")?.textContent === "k",
           );
-          const dot = card?.querySelector(".halo");
-          if (!station || !dot) return requestAnimationFrame(look);
-          const [a, b] = [station.querySelector("i")?.getBoundingClientRect(), dot.getBoundingClientRect()];
+          const bar = card?.querySelector("[data-bar]");
+          if (!station || !bar) return requestAnimationFrame(look);
+          const [a, b] = [station.querySelector("i")?.getBoundingClientRect(), bar.getBoundingClientRect()];
           done(
             Math.hypot(
               (a?.x ?? 0) + (a?.width ?? 0) / 2 - b.x - b.width / 2,
@@ -2450,7 +2452,7 @@ test("a new letter grows out of its station on the rail", async ({ page }) => {
       }),
   );
   await typeRound(page);
-  expect(await first, "the letter's dot starts at its station's").toBeLessThan(12);
+  expect(await first, "the letter's bar starts at its station's").toBeLessThan(12);
   await page.waitForTimeout(600);
   const apart = await page.evaluate(() => {
     const card = document.querySelector("[role=status]");
@@ -2459,7 +2461,7 @@ test("a new letter grows out of its station on the rail", async ({ page }) => {
     );
     const [a, b] = [
       station?.querySelector("i")?.getBoundingClientRect(),
-      card?.querySelector(".halo")?.getBoundingClientRect(),
+      card?.querySelector("[data-bar]")?.getBoundingClientRect(),
     ];
     return Math.abs((a?.y ?? 0) - (b?.y ?? 0));
   });
@@ -2501,11 +2503,11 @@ test("the help button on the keyboard shows which finger types which key while i
   expect(resting).toBeLessThan((await keys.count()) - 1);
   await help.hover();
   await expect(page.locator("#finger-map")).toBeVisible();
-  // under the keys, clear of the text being typed
   const legend = await page.locator("#finger-map").boundingBox();
   const board = await page.locator("section[aria-label='Keyboard']").boundingBox();
   const text = await page.getByRole("region", { name: "Text to type" }).boundingBox();
-  expect(legend && board && legend.y >= board.y + board.height).toBe(true);
+  // under the keys, or where the window has no room left there, over the rail: never over the keys or the text
+  expect(legend && board && (legend.y >= board.y + board.height || legend.y + legend.height <= board.y)).toBe(true);
   expect(legend && text && legend.y >= text.y + text.height).toBe(true);
   expect(legend && legend.y + legend.height <= (page.viewportSize()?.height ?? 0)).toBe(true);
   // every key that types a character, the number row and the backslash too, in a finger's colour; the space bar is the thumb's

@@ -52,12 +52,12 @@
   --lines: 3;
   /* A typing screen's three places, the same on every screen whatever it shows, so nothing stands anywhere else from
      one screen to the next: the text's room on top (a round's count and its lines of text, typing/Typing.svelte; a
-     step of Basics, a card), the keyboard under it, as big as its room lets it be up to --kb-most, and the rail's room
-     under that (typing/Board.svelte). Their heights come from the window alone, never from what they hold */
+     step of Basics, a card), the rail's room right under it, read with the text, and the keyboard under that, as big
+     as its room lets it be up to --kb-most (typing/Board.svelte). Their heights come from the window alone, never from what they hold */
   --text-room: calc(40px + var(--lines) * 34px * 1.55);
   --kb-gap: 48px; /* between the text and the keyboard */
   --kb-most: 250px; /* the keyboard at its biggest, about three quarters of its own size: the text leads, the keys follow */
-  /* the rail's room: the gap over it, the numbers over its letters, the stations, and a line under them */
+  /* the rail's room: the gap between it and the text, the numbers over its letters, the stations, and a line under them */
   --rail-gap: 36px;
   --rail-room: calc(var(--rail-gap) + 100px);
   /* the frame at most: its places at their fullest; a bigger window leaves the rest round it, top and bottom alike */

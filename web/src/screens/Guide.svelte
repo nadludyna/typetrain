@@ -51,29 +51,27 @@
     <h3 class="font-mono text-sm font-medium text-faint lowercase">{T.guide.screen}</h3>
     <ul class="grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-6">
       <li class="flex flex-col gap-3">
-        <!-- the rail: letters behind you in their fingers' colours, yours, the next ringed, the run part of the way to it -->
+        <!-- Learn's letters, as the rail draws them: the open ones in their fingers' colours on their bars, yours with a
+             dot by it, the next ringed by a dashed line, the rest grey -->
         <svg viewBox="0 0 132 40" class="h-12 w-[158px]" aria-hidden="true">
           {#each RAIL as ch, i (ch)}
-            <text x={7 + i * 29.5} y="12" text-anchor="middle" class="ch" fill={i < 3 ? fingerColor(ch) : "var(--faint)"}>{ch}</text>
+            {@const x = 7 + i * 29.5}
+            {#if i === 3}<rect x={x - 8} y="3" width="16" height="19" rx="4" fill="none" stroke="var(--accent-edge)" stroke-width="1.2" stroke-dasharray="2 2" />{/if}
+            <text {x} y="17" text-anchor="middle" class="ch" fill={i < 3 ? fingerColor(ch) : "var(--faint)"}>{ch}</text>
+            <rect x={x - 7} y="29" width="14" height="3" rx="1.5" fill={i < 3 ? fingerColor(ch) : "var(--ghost)"} />
           {/each}
-          <line x1="7" y1="29" x2="125" y2="29" stroke="var(--ghost)" stroke-width="2" stroke-linecap="round" />
-          <line x1="7" y1="29" x2="80" y2="29" stroke="var(--rail-mark)" stroke-width="2" stroke-linecap="round" />
-          <circle cx="7" cy="29" r="4.5" fill={fingerColor("s")} />
-          <circle cx="36.5" cy="29" r="4.5" fill={fingerColor("a")} />
-          <circle cx="66" cy="29" r="8" fill="var(--paper)" stroke="var(--rail-mark)" stroke-width="1" />
-          <circle cx="66" cy="29" r="5.5" fill={fingerColor("l")} />
-          <circle cx="95.5" cy="29" r="4" fill="var(--paper)" stroke="var(--rail-mark)" stroke-width="2" />
-          <circle cx="125" cy="29" r="4" fill="var(--paper)" stroke="var(--ghost)" stroke-width="2" />
+          <circle cx="72.5" cy="6" r="2" fill="var(--rail-mark)" />
         </svg>
         <p class={TEXT}>{T.guide.rail}</p>
       </li>
       <li class="flex flex-col gap-3">
-        <!-- a letter in work, as the rail draws it: its number over it, its ring under it, part filled -->
+        <!-- the letter in work, as the rail draws it: its number over it, on a chip, its bar under it part filled -->
         <svg viewBox="0 0 40 40" class="h-12 w-12" aria-hidden="true">
           <text x="20" y="7" text-anchor="middle" class="pct">62%</text>
-          <text x="20" y="20" text-anchor="middle" class="ch" fill="var(--ink)">s</text>
-          <circle cx="20" cy="31" r="6.5" fill="none" stroke="var(--faint)" stroke-opacity="0.35" stroke-width="2.5" />
-          <circle cx="20" cy="31" r="6.5" fill="none" stroke="var(--rail-mark)" stroke-width="2.5" pathLength="100" stroke-dasharray="62 100" transform="rotate(-90 20 31)" />
+          <rect x="11" y="10" width="18" height="16" rx="4" fill="var(--raised)" />
+          <text x="20" y="22" text-anchor="middle" class="ch" fill="var(--ink)">s</text>
+          <rect x="8" y="32" width="24" height="3" rx="1.5" fill="var(--ghost)" />
+          <rect x="8" y="32" width="14.9" height="3" rx="1.5" fill="var(--rail-mark)" />
         </svg>
         <p class={TEXT}>{T.guide.ring(mark)}</p>
       </li>

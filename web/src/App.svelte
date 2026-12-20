@@ -107,7 +107,7 @@
 <!-- One screen: the page is as tall as the window. The text and the page around it are drawn at their own size, so
      the browser's zoom makes them bigger, as it should; a window too short for the text, the rail and a keyboard
      takes fewer lines of text (app.css, --lines), then a smaller keyboard (typing/Board.svelte), and only then
-     scrolls. Every screen lives in the same frame, one column with fixed places (the text, the keyboard, the rail;
+     scrolls. Every screen lives in the same frame, one column with fixed places (the text, the rail, the keyboard;
      app.css), whose heights come from the window and never from what a screen holds: so nothing moves between
      screens, and nothing a screen holds can push the page a pixel past the window. -->
 {#if noKeys()}

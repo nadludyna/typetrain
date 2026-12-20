@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The keyboard of a typing screen and the rail under it: the two lower places of the frame (app.css), the same on
-  // every screen. The keyboard's place is what the frame leaves under the text's room and over the rail's, and the
+  // The rail of a typing screen and the keyboard under it: the two lower places of the frame (app.css), the same on
+  // every screen. The rail stands right under the text; the keyboard's place is what the frame leaves under it, and the
   // keyboard is as big as that place lets it be, up to four fifths of its own size: so it stands at one size and in
   // one place on a round, its cards and Basics, and the text is what grows with the browser's zoom. Hidden, it only
   // fades: its place stays, and the text and the rail stay where they stood. Which finger types which key is there
@@ -41,7 +41,12 @@
 
 {#if app.layout}
   <div class="relative flex min-h-0 w-full flex-1 flex-col items-center phone:flex-none" data-board>
-    <!-- the keyboard's place: what is left between the text's room and the rail's, whatever the keyboard draws in it -->
+    <!-- right under the text, where you are: the mode's rail, Basics' steps, read with the words they are about. The
+         same room on every screen, shown or not, so the keyboard under it stands in one place -->
+    <div data-under-board class="flex h-(--rail-room) w-full flex-none flex-col pt-(--rail-gap) tiny:hidden phone:h-auto phone:pt-6">
+      {@render below?.()}
+    </div>
+    <!-- the keyboard's place: what the frame leaves under the rail, whatever the keyboard draws in it -->
     <div class="relative mt-(--kb-gap) min-h-0 w-full flex-1 phone:hidden" data-kb-place>
       <!-- out of the flow: the keyboard drawn in the place is never what sizes it, else a keyboard drawn big would
            grow its place and stay big -->
@@ -67,8 +72,8 @@
               onblur={() => (map = false)}
             >?</button>
             {#if map}
-              <!-- the hands under the keys, over the rail while they are asked for: never over the text being typed,
-                   unless the window is too low to have them under the keys -->
+              <!-- the hands under the keys while they are asked for, or over the rail where the window has no room
+                   left under them: never over the text being typed -->
               <div
                 id="finger-map"
                 role="tooltip"
@@ -82,11 +87,6 @@
         </div>
       {/if}
       </div>
-    </div>
-    <!-- under the keys, where you are: the mode's rail, Basics' steps. The same room on every screen, shown or not, so
-         the keyboard stands in one place; under the text where a phone has no keys -->
-    <div data-under-board class="flex h-(--rail-room) w-full flex-none flex-col pt-(--rail-gap) tiny:hidden phone:h-auto phone:pt-6">
-      {@render below?.()}
     </div>
   </div>
 {/if}

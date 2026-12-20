@@ -1,8 +1,8 @@
 <script lang="ts">
   // Reinforce's rail over the text: the word levels, yours the station, the run as far as your rounds at the goal
   // have taken you toward the next level, through a dot on the line for each round it asks for at the goal. A level
-  // is a button: a click picks it; the next one's tip says what opens it. Nothing of it changes while a round is
-  // typed, so it goes while you type. In the stats the right says how much of the level is yours already: its
+  // is a button: a click picks it; the next one's tip, and the line under the rail, say what opens it. Nothing of it
+  // changes while a round is typed, so it goes while you type. In the stats the right says how much of the level is yours already: its
   // words typed fast and right.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
@@ -29,6 +29,8 @@
 
 <!-- in the stats only: the top level reached, and how much of the level is yours -->
 {#snippet top()}{#if !nextWords}{T.stats.topLevel}{/if}{/snippet}
+<!-- over a round: what opens the next level, in words, as the next level's tip says it -->
+{#snippet ahead()}{toNext}{/snippet}
 
 {#if s}
   <Rail
@@ -38,6 +40,6 @@
     label={T.level.label}
     rounds={nextWords ? up : 0}
     typing={quiet ? "away" : ""}
-    note={stats ? top : undefined}
+    note={stats ? top : toNext ? ahead : undefined}
   />
 {/if}

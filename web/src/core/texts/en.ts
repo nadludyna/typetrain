@@ -61,9 +61,9 @@ export const en = {
     "Real words, for speed. Rounds at your speed goal open the next level: more of the most common words.",
   "guide.screen": "On the screen",
   "guide.rail":
-    "The line of dots is your way: steps, letters or word levels. The yellow run shows how close the next one is.",
+    "Under the text is your way: steps, letters or word levels. The yellow shows how close the next one is.",
   "guide.ring":
-    "In Learn the number over a letter is its accuracy. The ring marks the letter the rounds lean on, filling toward {m}%.",
+    "In Learn the number over a letter is its accuracy. The letter the rounds lean on stands on a chip, its bar filling toward {m}%.",
   "guide.colors":
     "Every finger has its colour, and so do its keys and letters. The ? on the keyboard shows both hands.",
   "checkin.title": "Can you touch type already?",

@@ -192,8 +192,8 @@
 </section>
 </div>
 
-<!-- the same places as a mode's screen: the step and its line where a mode's text stands, the keyboard under it and
-     the lesson's rail under that, where a mode's rail stands. In from the edges by half the last station's word, which
+<!-- the same places as a mode's screen: the step and its line where a mode's text stands, the lesson's rail under
+     it, where a mode's rail stands, and the keyboard under that. In from the edges by half the last station's word, which
      stands centred over the rail's end -->
 {#snippet steps()}
 <div class="w-full flex-none px-8">
