@@ -1,14 +1,13 @@
 <script lang="ts">
-  // Learn's rail over the text: its letters in the order they open, the ones open in their finger's colour with their
-  // accuracy over them (counted on as you type), the newest your station, the next one to open ringed in the accent. The letter the rounds lean
-  // on (the newest, or an older one that slipped) is a ring filling from where the ring starts toward the mastery mark,
-  // its number over it filling as the ring does (live while you type it); at the mark the ring closes into a dot and
-  // the letter holds. The run along the line toward the next letter moves with the newest letter's ring. The tip of
-  // the letter in work says what it opens. An open letter is a switch: a click makes the rounds lean on it
-  // (underlined), a click again gives the choice back to Learn. While you type it steps back, all but the letter in
-  // work, whose ring moves as you type it. Under it, over the text's mode only, one line says what the ring is for
-  // (what the letter in work must reach, and what opens then) and how many letters are open: the rail read in words,
-  // not only on a hover.
+  // Learn's rail under the text: its letters in the order they open, the ones open in their finger's colour on their
+  // bars with their accuracy over them (counted on as you type), the newest with a dot by it, the next one to open
+  // ringed by a dashed line. The letter the rounds lean on (the newest, or an older one that slipped) stands on a chip,
+  // its bar filling toward the mastery mark and its number over it filling as the bar does (live while you type it);
+  // at the mark the bar is full and the letter holds. The tip of the letter in work says what it opens. An open letter
+  // is a switch: a click makes the rounds lean on it, a click again gives the choice back to Learn. While you type it
+  // steps back, all but the letter in work, whose bar moves as you type it. Under it, over the text's mode only, one
+  // line says what the bar is for (what the letter in work must reach, and what opens then) and how many letters are
+  // open: the rail read in words, not only on a hover.
   import { fingerColor } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
@@ -68,6 +67,7 @@
     run={working && learn ? ringFill(liveLevel(working), learn) : 0}
     label={T.letter.openOf(learn.unlocked, learn.letters.length)}
     typing={quiet ? "dim" : ""}
+    letters
     note={plain || !words ? undefined : note}
     aside={plain || !words ? undefined : aside}
   />

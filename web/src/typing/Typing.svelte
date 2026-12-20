@@ -691,7 +691,7 @@
 </section>
 </div>
 
-<!-- the keyboard and, under it, the mode's rail, so the letters stand right over the keys they are typed on. Hidden,
+<!-- the mode's rail and, under it, the keyboard: the rail read with the text it is about, the keys under both. Hidden,
      the keyboard fades and keeps its place: the text and the rail stay where they stood -->
 <div class="flex min-h-0 flex-1 flex-col {away}">
   <Board {next} {open} shown={kbShown} below={top} />

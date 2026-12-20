@@ -36,8 +36,8 @@
 <!-- in the places of the typing screen: the title and the way on where the text stands, the keyboard where it stands.
      No box: the numbers Reinforce starts from stand in a row under the title, the keys to go on under them -->
 <section class="flex w-full min-h-0 flex-1 flex-col">
-  <!-- the card in the middle of the room over the keyboard, where a round's text stands; the mode's rail under the
-       keys -->
+  <!-- the card in the middle of the text's room, where a round's text stands; the mode's rail and the keyboard
+       under it -->
   <div class="flex flex-none flex-col justify-center-safe h-(--text-room) phone:h-auto">
   <!-- Animate only the card: the rail and keyboard must not move when it appears -->
   <div class="enter flex flex-col items-center justify-center gap-4 text-center short:gap-3">

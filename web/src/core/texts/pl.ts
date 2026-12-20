@@ -62,9 +62,9 @@ export const pl: Table = {
     "Prawdziwe słowa, dla prędkości. Rundy z prędkością celu otwierają kolejny poziom: więcej najczęstszych słów.",
   "guide.screen": "Na ekranie",
   "guide.rail":
-    "Linia z kropkami to twoja droga: kroki, litery albo poziomy słów. Żółty pasek pokazuje, jak blisko jest następna.",
+    "Pod tekstem jest twoja droga: kroki, litery albo poziomy słów. Żółty kolor pokazuje, jak blisko jest następny.",
   "guide.ring":
-    "W nauce liczba nad literą to jej celność. Pierścień oznacza literę, na której skupiają się rundy, i wypełnia się do {m}%.",
+    "W nauce liczba nad literą to jej celność. Litera, na której skupiają się rundy, stoi na podkładce, a jej pasek wypełnia się do {m}%.",
   "guide.colors": "Każdy palec ma swój kolor, tak samo jego klawisze i litery. ? na klawiaturze pokazuje obie dłonie.",
   "checkin.title": "Umiesz już pisać bezwzrokowo?",
   "checkin.no": "Jeszcze nie",
