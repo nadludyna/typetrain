@@ -220,6 +220,18 @@
   color: var(--sub);
 }
 
+/* The stats' line (screens/Stats.svelte): as tall as its own proportions on a big screen, lower on a laptop's and
+   lower still on a short window, so the stats fit one screen */
+@utility stats-line {
+  height: 300px;
+  @media (max-height: 51.24em) {
+    height: 220px;
+  }
+  @media (max-height: 43.74em) {
+    height: 190px;
+  }
+}
+
 /* A key named in a hint. */
 @utility kbd {
   display: inline-flex;

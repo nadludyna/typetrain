@@ -1188,7 +1188,8 @@ test("Learn's stats give a letter's mastery once, on the rail: the keyboard prin
   const stats = page.getByRole("region", { name: "Learn Stats" });
   await expect(stats.locator(".rail .pct").first()).toBeVisible();
   await expect(stats.locator("[data-value]")).toHaveCount(0);
-  await expect(stats.getByRole("button", { name: "export" })).toBeVisible();
+  // the progress data stands in the footer's corner while the stats are open
+  await expect(page.getByRole("contentinfo").getByRole("button", { name: "export" })).toBeVisible();
 });
 
 test("a typist who types already is told once, and Enter takes them to Reinforce", async ({ page }) => {
@@ -2220,13 +2221,13 @@ test("only what applies is offered: no export or start over before any round, an
   await page.reload();
   await page.keyboard.press("Backquote");
   await expect(data.getByRole("button", { name: "Export" })).toBeVisible();
-  // the footer's button as quiet as the GitHub link beside it
-  const over = page.getByRole("button", { name: "Start over" });
-  const [color, quiet] = await over.evaluate((el) => {
-    const github = document.querySelector("[aria-label='Source code on GitHub']");
-    return [getComputedStyle(el).color, github ? getComputedStyle(github).color : ""];
-  });
-  expect(color).toBe(quiet);
+  // the header's button as quiet as the theme's beside it
+  const color = (name: string) =>
+    page
+      .getByRole("banner")
+      .getByRole("button", { name })
+      .evaluate((el) => getComputedStyle(el).color);
+  expect(await color("Start over")).toBe(await color("Switch theme"));
 });
 
 test("a sprint's length keeps its size when the countdown starts", async ({ page }) => {

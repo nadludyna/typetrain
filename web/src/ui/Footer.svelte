@@ -1,5 +1,6 @@
 <script lang="ts">
-  // The footer: the keys of the page that no button names, in the middle; the source code in the right corner. The
+  // The footer: the keys of the page that no button names, in the middle; in the right corner the source code, or,
+  // while the stats of a mode with rounds are open, the progress data (export, import: screens/Data.svelte). The
   // left column is as wide as the right one, so the keys stand in the middle of the page and not of what is left of it.
   // The page's own buttons stand in the header (ui/Header.svelte), each with its key in its tip. The footer shrinks
   // with the window (ui/fit.ts); where it is still too narrow for every key, only the first stays. While you type it
@@ -7,8 +8,11 @@
   import { app, type Mode } from "../core/state.svelte";
   import { cardUp } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
+  import Data from "../screens/Data.svelte";
 
   let { mode }: { mode: Mode | null } = $props();
+  // the stats have rounds to export: before any, the stats hold their own way to import, under their one sentence
+  const data = $derived(app.statsOpen && !!mode && (app[mode]?.history.count ?? 0) > 0);
 
   const away = $derived(app.calm ? "away" : "");
 
@@ -39,7 +43,7 @@
   );
 </script>
 
-<footer class="@container mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 pt-3 pb-6 short:pt-1 short:pb-2 tiny:pt-0 tiny:pb-1.5 font-mono text-[14px] text-faint phone:grid-cols-[1fr_auto] phone:gap-4 phone:px-4 phone:py-3">
+<footer class="@container mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 pt-3 pb-6 short:pt-1 short:pb-2 tiny:pt-0 tiny:pb-1.5 font-ui text-[14px] font-medium text-faint phone:grid-cols-[1fr_auto] phone:gap-4 phone:px-4 phone:py-3">
   <span></span>
   <!-- as tall with no keys to name as with them: the footer does not shrink when a card comes -->
   <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 phone:hidden {away}" data-keys>
@@ -53,7 +57,7 @@
 
   <!-- the same 40 px box on the same right edge as the header's last button, so both corners line up; the negative margin keeps the footer as slim as its text -->
   <div class="calm flex items-center justify-self-end phone:col-start-2 {away}">
-    <a
+    {#if data}<Data />{:else}<a
       href="https://github.com/nadludyna/typetrain"
       target="_blank"
       rel="noreferrer"
@@ -65,6 +69,6 @@
           d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2z"
         /></svg
       >
-    </a>
+    </a>{/if}
   </div>
 </footer>
