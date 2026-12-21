@@ -51,7 +51,7 @@ With the app, the weak letters it never saw end much weaker than those it saw, w
 
 ## Reinforce
 
-Every letter is open from the first round and the store is empty, as for a typist who starts with Reinforce.
+Reinforce is the mode named Practice in the interface. Every letter is open from the first round and the store is empty, as for a typist who starts with Reinforce.
 
 ### The speed goal
 
