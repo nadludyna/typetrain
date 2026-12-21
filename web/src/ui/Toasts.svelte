@@ -1,29 +1,19 @@
 <script lang="ts">
-  // The page's short messages, low over the footer, clear of the text and the
-  // mode's controls: they rise in and fade away.
-  import { fade, fly } from "svelte/transition";
+  // The page's short messages, in the footer's place, whose key hints make way for them (ui/Footer.svelte), so a
+  // message covers neither the text nor the board.
+  import { fade } from "svelte/transition";
   import { ease, ms } from "../core/motion";
-  import { drop, toasts } from "./messages.svelte";
+  import { dropSeen, toasts } from "./messages.svelte";
 </script>
 
-<div class="pointer-events-none fixed inset-x-0 bottom-16 z-30 flex flex-col-reverse items-center gap-2" aria-live="polite">
+<svelte:window onkeydowncapture={dropSeen} onpointerdowncapture={dropSeen} />
+
+<div class="tier pointer-events-none fixed inset-x-0 bottom-5 z-30 flex flex-col-reverse items-center gap-2 px-4 snug:bottom-1 tiny:bottom-0" aria-live="polite" data-toasts>
   {#each toasts as t (t.id)}
     <div
-      class="pointer-events-auto flex items-center gap-3 rounded-xl border border-line bg-raised px-4 py-2 text-sm text-ink shadow-lg"
-      in:fly={{ y: 8, duration: ms(100), easing: ease }}
-      out:fade={{ duration: ms(100), easing: ease }}
+      class="floating pointer-events-auto px-4 py-2 text-center text-balance"
+      in:fade={{ duration: ms(140), easing: ease }}
+      out:fade={{ duration: ms(140), easing: ease }}>{t.text}</div
     >
-      <span>{t.text}</span>
-      {#if t.action}
-        <button
-          type="button"
-          class="rounded-md bg-accent/15 px-2 py-0.5 font-medium text-accent-text hover:bg-accent/25"
-          onclick={() => {
-            t.action?.run();
-            drop(t.id);
-          }}>{t.action.label}</button
-        >
-      {/if}
-    </div>
   {/each}
 </div>
