@@ -70,32 +70,29 @@ function build(lang: Lang) {
       seconds: s("live.seconds"),
       ms: s("live.ms"),
     },
-    kind: {
-      label: s("kind.label"),
-      "": s("kind.usual"),
-      sprint: s("kind.sprint"),
-      seconds: s("kind.seconds"),
-      tip: {
-        "": s("kind.tip.usual"),
-        sprint: s("kind.tip.sprint"),
-      } as Record<string, string>,
+    round: {
+      label: s("round.label"),
+      words: (n: number) => s("round.words", { n }, n),
+      tip: { words: s("round.tip.words"), sprint: s("round.tip.sprint") },
     },
-    difficulty: {
-      label: s("difficulty.label"),
-      "": s("difficulty.normal"),
-      expert: s("difficulty.expert"),
-      master: s("difficulty.master"),
-      tip: { none: s("difficulty.tip.none"), limit: (n: number) => s("difficulty.tip.limit", { n }) },
+    mistakes: {
+      label: s("mistakes.label"),
+      none: s("mistakes.none"),
+      tip: { none: s("mistakes.tip.none"), limit: (n: number) => s("mistakes.tip.limit", { n }, n) },
     },
     words: (n: number) => (n >= 1000 ? `${n / 1000}k` : `${n}`),
-    level: { label: s("level.label") },
+    level: {
+      label: s("level.label"),
+      top: (n: string) => s("level.top", { n }),
+      tip: (n: string) => s("level.tip", { n }),
+    },
     goal: {
       label: s("goal.label"),
       speed: s("goal.speed"),
       wpm: (n: number) => s("goal.wpm", { n }),
+      tip: s("goal.tip"),
       full: (n: number) => s("goal.full", { n }),
     },
-    standing: (u: number, of: number) => s("standing", { up: u, of }),
     toNext: (left: number, w: string) => s("toNext", { left, words: w }, left),
     picker: { next: s("picker.next"), back: s("picker.back") },
     keyboard: {
@@ -183,7 +180,7 @@ function build(lang: Lang) {
       levelUp: (n: number) => s("result.levelUp", { n }),
       levelDown: (n: number) => s("result.levelDown", { n }),
       struck: s("result.struck"),
-      passed: (name: string) => s("result.passed", { name }),
+      passed: s("result.passed"),
       measuring: (n: number, of: number) => s("result.measuring", { n, of }),
     },
     stats: {

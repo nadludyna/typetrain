@@ -13,7 +13,7 @@ export type Screen = "welcome" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
 export const SCREENS: Screen[] = ["welcome", "learn", "practice"];
 export type Kind = "" | "sprint";
-export const KINDS: Kind[] = ["", "sprint"];
+const KINDS: Kind[] = ["", "sprint"];
 /** How hard Practice takes a mistake: "" never ends a round, the others end it at their mistake limit. */
 export type Hardness = "" | "expert" | "master";
 export const HARDNESS: Hardness[] = ["", "expert", "master"];

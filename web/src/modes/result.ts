@@ -23,7 +23,7 @@ export type Change =
   | { kind: "level"; up: boolean; words: number } // Practice's word level
   | { kind: "goal"; from: number; to: number }
   | { kind: "struck" } // its difficulty's mistake limit ended the round
-  | { kind: "passed"; difficulty: "expert" | "master" } // it ran its length under that limit
+  | { kind: "passed" } // it ran its length under that limit
   | { kind: "measuring"; n: number; of: number }; // Practice's first rounds, which set the goal where the typist is
 
 export interface RoundResult {
