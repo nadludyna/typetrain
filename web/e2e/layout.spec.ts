@@ -41,8 +41,8 @@ async function settled(page: Page) {
         () =>
           document
             .getAnimations()
-            // a looping animation (the key a screen waits for) never ends
-            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity).length,
+            // one that repeats (the bumps of F and J, the key a screen waits for) changes nothing's place
+            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
       ),
     )
     .toBe(0);
