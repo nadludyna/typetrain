@@ -36,7 +36,7 @@
     return T.goal.tip;
   });
   const levelNote = $derived(
-    [newLevel && `${changeChip(newLevel).text}.`, T.level.tip(T.words(s?.wordLevels[app.level - 1] ?? 0)), next?.said ?? T.stats.topLevel]
+    [newLevel && `${changeChip(newLevel).text}.`, T.level.tip(T.words(s?.wordLevels[app.level - 1] ?? 0)), next ? `${next.said}.` : T.stats.topLevel]
       .filter(Boolean)
       .join(" "),
   );
