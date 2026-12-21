@@ -1,11 +1,11 @@
 // Typing latency: node e2e/perf.ts [--mode practice] [--kind sprint] [--runs 3]
-// [--slow 6] [--bare] [--against main] [--goal 15], from web/. --kind sprint
-// types a Practice sprint, which shows its whole text. Three numbers: style
-// recalc per key at full speed, key → caret start and the share of slow
-// frames with the CPU slowed down. Without --against it measures the server
-// on :3000, and with --goal it fails when the slow frames are over that many
-// percent (the goal is 15, AGENTS.md; CI runs it so). With --against it
-// builds that git ref and this code, runs each on :3000 in turn (which must
+// [--slow 6] [--bare] [--against main] [--goal 15] [--port 3000], from web/.
+// --kind sprint types a Practice sprint, which shows its whole text. Three
+// numbers: style recalc per key at full speed, key → caret start and the share
+// of slow frames with the CPU slowed down. Without --against it measures the
+// server on --port, and with --goal it fails when the slow frames are over that
+// many percent (the goal is 15, AGENTS.md; CI runs it so). With --against it
+// builds that git ref and this code, runs each on --port in turn (which must
 // be free), alternating for --rounds rounds, and prints both side by side:
 // the slow frames move a lot between runs, so only numbers measured side by
 // side compare.
@@ -27,8 +27,9 @@ const args: Record<string, string> = Object.fromEntries(
     .map((a) => a.trim().split(/\s+/))
     .map(([k = "", v]) => [k, v ?? "1"]),
 );
+const port = Number(args.port ?? 3000);
 const opt = {
-  url: "http://localhost:3000",
+  url: `http://localhost:${port}`,
   mode: args.mode ?? "learn",
   kind: args.kind ?? "",
   slow: Number(args.slow ?? 6),
@@ -52,10 +53,16 @@ function setupProbes() {
   const W: Probe = { keys: [], moves: [], frames: [] };
   (window as unknown as { __perf: Probe }).__perf = W;
   addEventListener("keydown", (e) => W.keys.push(e.timeStamp), true);
-  // the caret (Learn's bar), where this code or an older one (inside the text) puts it
-  const caret =
-    document.querySelector("[data-caret], [data-bar]") ?? document.querySelector("[data-text] > span[aria-hidden]");
-  if (caret) new MutationObserver(() => W.moves.push(performance.now())).observe(caret, { attributes: true });
+  // the caret moves by its style, or on a new line is a new element; older code has [data-bar] for it in Learn
+  const caret = "[data-caret], [data-bar]";
+  const place = document.querySelector(caret)?.parentElement;
+  if (place)
+    new MutationObserver((changes) => {
+      const moved = changes.some((c) =>
+        [c.target, ...c.addedNodes].some((n) => n instanceof Element && n.matches(caret)),
+      );
+      if (moved) W.moves.push(performance.now());
+    }).observe(place, { attributes: true, childList: true, subtree: true });
   let last = 0;
   const frame = (t: number) => {
     if (last) W.frames.push(t - last);
@@ -175,7 +182,7 @@ if (!opt.against) {
   }
 } else {
   if (await serving()) {
-    console.error("perf: something already serves :3000. Stop it and run again: a busy machine reads slow.");
+    console.error(`perf: something already serves :${port}. Stop it and run again: a busy machine reads slow.`);
     process.exit(1);
   }
   const dir = mkdtempSync(join(tmpdir(), "tt-perf-"));
@@ -203,7 +210,11 @@ if (!opt.against) {
     }
     for (let r = 0; r < opt.rounds; r++) {
       for (const side of r % 2 ? [here, base] : [base, here]) {
-        const server: ChildProcess = spawn(side.bin, [], { cwd: side.tree, stdio: "ignore" });
+        const server: ChildProcess = spawn(side.bin, [], {
+          cwd: side.tree,
+          env: { ...process.env, ADDR: `localhost:${port}` },
+          stdio: "ignore",
+        });
         // a server that cannot start fails the run here, so the worktree is still removed
         let failed: Error | undefined;
         server.on("error", (err) => {
