@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { LearnStats, Letter, ReinforceStats } from "../core/api-types";
+import type { LearnStats, Letter, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { boardFull, learnCaps, practiceCaps, unchanged } from "./caps";
 
@@ -20,14 +20,14 @@ const learn = (levels: number[]) => {
   } as LearnStats;
 };
 const practice = (goal: number, ms: number[]) => {
-  app.reinforce = {
+  app.practice = {
     goal,
     letters: ms.map((avgMs, i) => letter(String.fromCharCode(97 + i), { avgMs })),
-  } as ReinforceStats;
+  } as PracticeStats;
 };
 
 afterEach(() => {
-  app.learn = app.reinforce = null;
+  app.learn = app.practice = null;
 });
 
 describe("learnCaps", () => {

@@ -6,8 +6,8 @@ The tables are written by the simulator: `go run ./tools/sim -write data/simulat
 
 ## How it works
 
-- **The app, not a copy of it.** Each typist gets their own app: `trainer.New` with `config.Default()`, a memory store and the HTTP handlers of Learn and Reinforce. A round is sent the way the page sends it: the first portion request, one request after each typed portion with the words typed with a mistake, then the result with every press. In Reinforce the word level follows the standing after each round, as the page does.
-- **Random words** are the baseline: words drawn from the open letters (Learn) or the word level (Reinforce), sent as the same result, so letters open, the goal steps and the level moves by the same rules.
+- **The app, not a copy of it.** Each typist gets their own app: `trainer.New` with `config.Default()`, a memory store and the HTTP handlers of Learn and Practice. A round is sent the way the page sends it: the first portion request, one request after each typed portion with the words typed with a mistake, then the result with every press. In Practice the word level follows the standing after each round, as the page does.
+- **Random words** are the baseline: words drawn from the open letters (Learn) or the word level (Practice), sent as the same result, so letters open, the goal steps and the level moves by the same rules.
 - **The typist.** Each letter starts with a share of mistakes and a time per press drawn between two bounds, and every press of it moves both a little closer to a floor. Three kinds: a beginner and a middle typist, who learn, and a fast, steady one, who does not. Their numbers are in `sim.Default` and `sim.Kinds`.
 - **The control group.** A beginner gets pairs of letters next to each other in the opening order (so about as common and opened at about the same time), both letters equally weak. The app receives the presses of one letter of each pair as clean and at the round's mean time: it never targets that letter, but the typist still learns it whenever it comes in a word.
 
@@ -49,13 +49,13 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 With the app, the weak letters it never saw end much weaker than those it saw, which are as good as the rest: the gain comes from targeting the weak letters. With random words both groups end close; the small gap left comes from the opening order (when the seen letter of a pair opens first, the next one waits until it is mastered, and gets more practice). For a single typist the hidden letters can end as good as the seen ones when they are common, so the claim holds for the mean.
 
-## Reinforce
+## Practice
 
-Reinforce is the mode named Practice in the interface. Every letter is open from the first round and the store is empty, as for a typist who starts with Reinforce.
+Every letter is open from the first round and the store is empty, as for a typist who starts with Practice.
 
 ### The speed goal
 
-<!-- sim:reinforce-goal -->
+<!-- sim:practice-goal -->
 
 20 typists of each kind type 300 rounds. First goal: rounds until the goal first steps up from 30 wpm (median; stuck: not in 300 rounds). The other columns are medians after the last round; own wpm is the typist's real speed, from the mean time per letter.
 
@@ -76,7 +76,7 @@ After the first goal, the goal follows the typist and stops where their rounds a
 
 ### The control group
 
-<!-- sim:reinforce-control -->
+<!-- sim:practice-control -->
 
 Each of 20 beginners has 3 pairs of letters next to each other in the order, both at 900 ms per press. Mean time per press after 30 rounds.
 
@@ -101,9 +101,9 @@ Each part is switched off with the app's own setting, everything else unchanged:
 
 <!-- sim:levels -->
 
-20 beginners who also stumble on 6 of the 30 most common pairs (+400 ms) and have a weak finger (+10 % mistakes on each of its letters) type Learn until every letter is open and, from a new start, Reinforce until the first speed goal. Medians of the rounds; after 10 Reinforce rounds, how many typists' weak finger the stats named and the mean share of its mistakes; after 30, the mean delay left on the pairs.
+20 beginners who also stumble on 6 of the 30 most common pairs (+400 ms) and have a weak finger (+10 % mistakes on each of its letters) type Learn until every letter is open and, from a new start, Practice until the first speed goal. Medians of the rounds; after 10 Practice rounds, how many typists' weak finger the stats named and the mean share of its mistakes; after 30, the mean delay left on the pairs.
 
-| words | Learn: all letters | Reinforce: first goal | finger named | finger mistakes | pair delay left |
+| words | Learn: all letters | Practice: first goal | finger named | finger mistakes | pair delay left |
 |---|--:|--:|--:|--:|--:|
 | the app | 146 | 35 | 8 of 20 | 10.3 % | 159 ms |
 | without the letters | 151 | 83 | 6 of 20 | 11.7 % | 114 ms |
@@ -113,7 +113,7 @@ Each part is switched off with the app's own setting, everything else unchanged:
 
 <!-- /sim -->
 
-- **Letters** carry most of the gain in Reinforce. In Learn they change little, because Learn's focus letter and the opening rule do the work there.
+- **Letters** carry most of the gain in Practice. In Learn they change little, because Learn's focus letter and the opening rule do the work there.
 - **Pairs** leave less delay than without them or with random words. The letter part pulls the words toward weak letters and away from the pairs, so without it the pairs improve fastest.
 - **Why `PairBoost` is 8.** A word with a slow pair weighs `PairBoost` + 1 times more. At 2 the app is no better on the pairs than random words; higher values help the pairs, but at 16 opening the letters in Learn slows down. 8 helps the pairs and leaves the rest where it was.
 - **The finger** gives nothing measurable on its own: the profile names the weak finger for few typists in the first rounds, and its letters are already among the weak letters, so the letter part targets them anyway. It stays because it costs nothing measurable either, and the stats show the typist which finger is weak.
@@ -122,4 +122,4 @@ Each part is switched off with the app's own setting, everything else unchanged:
 
 ![Two typists with different weak spots get different words from the same trainer](simulation.svg)
 
-Two typists with the same letters and different weak spots: A has a weak left pinky and stumbles on th and er; B has a weak right index finger and stumbles on in and ou. They do not learn, so the weak spots are still there after 20 Reinforce rounds. The picture shows what the app's stats found then and the first words of the next round, each coloured by the reason the app gives for it (`trainer.Spots.Why`), the letters behind the reason underlined. It is drawn by `go run ./tools/sim -svg data/simulation.svg`.
+Two typists with the same letters and different weak spots: A has a weak left pinky and stumbles on th and er; B has a weak right index finger and stumbles on in and ou. They do not learn, so the weak spots are still there after 20 Practice rounds. The picture shows what the app's stats found then and the first words of the next round, each coloured by the reason the app gives for it (`trainer.Spots.Why`), the letters behind the reason underlined. It is drawn by `go run ./tools/sim -svg data/simulation.svg`.

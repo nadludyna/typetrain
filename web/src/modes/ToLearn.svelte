@@ -12,7 +12,7 @@
 
   // the rounds the server judged by: the typist's first, which are all there are; their middle, as the server takes
   // it, so one fast round among slow ones does not read as a fast typist told to go back
-  const rounds = $derived(app.reinforce?.history.rounds ?? []);
+  const rounds = $derived(app.practice?.history.rounds ?? []);
   const middle = (f: (r: (typeof rounds)[number]) => number) => {
     const vs = rounds.map(f).sort((a, b) => a - b);
     const m = vs.length >> 1;

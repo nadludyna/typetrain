@@ -134,7 +134,7 @@ func (g *Generator) firstLessonSize(p Params) int {
 }
 
 // WithWords is this generator over another word list, most frequent first:
-// a Reinforce word level. The letter order stays; words with a letter
+// a Practice word level. The letter order stays; words with a letter
 // outside it are dropped.
 func (g *Generator) WithWords(words []string, p Params) *Generator {
 	in := map[rune]bool{}

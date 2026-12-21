@@ -72,7 +72,7 @@
   let woke = 0; // when a key that typed nothing last ended a pause
   let busy = $state(false);
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
-  // the last round's result, where the mode has one (Reinforce): one line under the next round's text, until that
+  // the last round's result, where the mode has one (Practice): one line under the next round's text, until that
   // round is begun; Enter opens it as a screen in the round's place
   let shown = $state<RoundResult | null>(null);
   let opened = $state(false);
@@ -98,7 +98,7 @@
   const length = $derived(source.length());
   const next = $derived(chars[pos] ?? "");
   // Learn teaches where a letter is typed: in place of the caret a bar under the letter to type, in the colour of the
-  // finger that types it, the colour its key and that finger have on the keyboard under the text. Reinforce, typed
+  // finger that types it, the colour its key and that finger have on the keyboard under the text. Practice, typed
   // for speed, keeps the caret
   const bar = $derived(source.mode === "learn");
   const barColor = $derived(next ? fingerColor(next) : "transparent");

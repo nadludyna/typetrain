@@ -14,17 +14,17 @@ export interface Measure {
   kind: MeasureKind;
   value: number;
   past: number[]; // oldest first
-  mark?: number; // the mode's bar: Learn's unlock accuracy, Reinforce's speed goal
+  mark?: number; // the mode's bar: Learn's unlock accuracy, Practice's speed goal
 }
 
 /** What a round changed. */
 export type Change =
   | { kind: "letter"; letter: string }
-  | { kind: "level"; up: boolean; words: number } // Reinforce's word level
+  | { kind: "level"; up: boolean; words: number } // Practice's word level
   | { kind: "goal"; from: number; to: number }
   | { kind: "struck" } // its difficulty's mistake limit ended the round
   | { kind: "passed"; difficulty: "expert" | "master" } // it ran its length under that limit
-  | { kind: "measuring"; n: number; of: number }; // Reinforce's first rounds, which set the goal where the typist is
+  | { kind: "measuring"; n: number; of: number }; // Practice's first rounds, which set the goal where the typist is
 
 export interface RoundResult {
   measures: Measure[]; // the mode's own first
@@ -32,7 +32,7 @@ export interface RoundResult {
   tired: boolean;
   words: WordSpeed[]; // the round's words, in the order typed
   pairs: Move[]; // the weak letter pairs the round typed, with what each cost in the round
-  next?: string[]; // Reinforce's weak pairs the next round leans on
+  next?: string[]; // Practice's weak pairs the next round leans on
   /** letters: Learn's letters whose mastery the round changed, in the order they open: mastery after it and the change */
   letters?: { char: string; now: number; d: number }[];
 }

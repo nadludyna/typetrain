@@ -19,7 +19,7 @@
   const rest = $derived(result.measures.slice(1));
   const record = $derived(first && bestChip(first));
 
-  // what the round reached, said as words: Learn's letter at its mark, Reinforce's speed at its goal
+  // what the round reached, said as words: Learn's letter at its mark, Practice's speed at its goal
   const reached = $derived.by(() => {
     if (!first) return "";
     if (first.kind === "accuracy") {

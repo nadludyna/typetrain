@@ -21,13 +21,13 @@
     const last = rounds.slice(-10);
     return last.length ? Math.round(last.reduce((s, r) => s + r.wpm, 0) / last.length) : 0;
   });
-  const words = $derived(app.reinforce?.wordLevels[0] ?? 200);
+  const words = $derived(app.practice?.wordLevels[0] ?? 200);
   const event = {}; // the wave runs once for this card
   board(Layer.card, () => ({ caps: all, wave: true, event }));
   layer(Rank.card, (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      app.go("reinforce");
+      app.go("practice");
     } else if (e.key === "Escape") {
       e.preventDefault();
       done();
@@ -42,7 +42,7 @@
       <b class="font-mono text-ink">{words}</b> {T.finish.words}, <b class="font-mono text-accent-text">{speed} {T.live.wpm}</b> {T.finish.speed}
     </p>
     {#snippet keys()}
-      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={() => app.go("reinforce")}><kbd class="kbd">enter</kbd>{T.finish.start}</button>
+      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={() => app.go("practice")}><kbd class="kbd">enter</kbd>{T.finish.start}</button>
       <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
     {/snippet}
   </Card>

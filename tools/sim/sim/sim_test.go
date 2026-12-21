@@ -103,7 +103,7 @@ func TestApp_RoundsOpenLetters(t *testing.T) {
 	}
 }
 
-func TestApp_ReinforceRoundsRaiseTheWordLevel(t *testing.T) {
+func TestApp_PracticeRoundsRaiseTheWordLevel(t *testing.T) {
 	for _, from := range []Words{AppWords, RandomWords} {
 		t.Run(from.String(), func(t *testing.T) {
 			p := Default()
@@ -113,7 +113,7 @@ func TestApp_ReinforceRoundsRaiseTheWordLevel(t *testing.T) {
 				t.Fatal(err)
 			}
 			for range 10 {
-				if err := app.ReinforceRound(ty, from, rng); err != nil {
+				if err := app.PracticeRound(ty, from, rng); err != nil {
 					t.Fatal(err)
 				}
 			}

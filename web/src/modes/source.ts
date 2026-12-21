@@ -1,6 +1,6 @@
 // What every mode gives the typing screen: where its words come from and what
 // happens at the end of a round. The typing screen knows no mode; a mode is
-// one of these (learn.ts, reinforce.ts), picked in screens/ModeScreen.svelte.
+// one of these (learn.ts, practice.ts), picked in screens/ModeScreen.svelte.
 
 import type { Round } from "../core/round";
 import type { Mode } from "../core/state.svelte";
@@ -32,7 +32,7 @@ type After = Card | { show: "strip"; result: RoundResult; next: Card | null } | 
 export interface Source {
   mode: Mode;
   length(): Length;
-  /** The round ends at this many mistakes (Reinforce's difficulty), 0 for never. */
+  /** The round ends at this many mistakes (Practice's difficulty), 0 for never. */
   maxMistakes: number;
   start(): Promise<Piece[]>;
   /** next is the words after portion k is typed; none when the round has all it needs. */

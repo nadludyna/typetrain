@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="ui-sans-serif, system-ui, sans-serif">
 <rect width="1280" height="720" fill="#ffffff"/>
 <text x="48.0" y="64.0" font-size="30" font-weight="700" fill="#1f2328">One trainer, two typists</text>
-<text x="48.0" y="96.0" font-size="18" font-weight="400" fill="#656d76">Reinforce, after 20 rounds: the words of the next round</text>
+<text x="48.0" y="96.0" font-size="18" font-weight="400" fill="#656d76">Practice, after 20 rounds: the words of the next round</text>
 <text x="48.0" y="150.0" font-size="24" font-weight="700" fill="#1f2328">Typist A</text>
 <text x="48.0" y="202.0" font-size="15" font-weight="600" fill="#656d76">weak</text>
 <rect x="140.0" y="176.0" width="176.5" height="42" rx="9" fill="#cd90e0"/>

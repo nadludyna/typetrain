@@ -1,4 +1,4 @@
-// The words of Learn and Reinforce: portions the server builds from the
+// The words of Learn and Practice: portions the server builds from the
 // letter model, one request per portion typed, each with the round's id so
 // a request sent twice gets the same answer.
 
@@ -16,7 +16,7 @@ export class LetterStream {
   private received = 0;
 
   constructor(
-    private path: "learn" | "reinforce",
+    private path: "learn" | "practice",
     private kind: Kind,
     private level = 0,
     /** Learn: the letter the typist picked to practise, "" for Learn's own choice */

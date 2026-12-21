@@ -10,12 +10,12 @@
   import Picker from "../ui/Picker.svelte";
   import Segmented from "../ui/Segmented.svelte";
   import { changeChip } from "./look";
-  import { setLevel, setStep, toNext } from "./reinforce";
+  import { setLevel, setStep, toNext } from "./practice";
   import { type Change, reachedGoal, type RoundResult } from "./result";
 
   let { landed }: { landed: RoundResult | null } = $props();
 
-  const s = $derived(app.reinforce);
+  const s = $derived(app.practice);
   const higher = $derived(s && boardFull() ? s.goals[s.step + 1] : undefined);
   const next = $derived(toNext());
 
@@ -48,7 +48,7 @@
   const ACCENT = "[&_[role=spinbutton]]:text-accent-text";
 
   function setKind(k: Kind) {
-    app.kind.reinforce = k;
+    app.kind.practice = k;
     keep("kind", app.kind);
   }
 </script>
@@ -88,7 +88,7 @@
     </span>
     <Segmented
       label={T.kind.label}
-      value={app.kind.reinforce}
+      value={app.kind.practice}
       pick={setKind}
       options={KINDS.map((k) => ({ value: k, label: T.kind[k], tip: T.kind.tip[k] }))}
     />

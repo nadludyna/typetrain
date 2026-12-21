@@ -9,7 +9,7 @@ describe("texts", () => {
     for (const table of [pl, ru]) expect(Object.keys(table).sort()).toEqual(Object.keys(en).sort());
   });
 
-  it("gives Reinforce's switches, which stand in one row, names that differ in more than an ending", () => {
+  it("gives Practice's switches, which stand in one row, names that differ in more than an ending", () => {
     // "Обычный" beside "Обычная" reads as one choice made twice
     const stem = (w = "") => w.toLowerCase().slice(0, 5);
     for (const t of [en, pl, ru]) {

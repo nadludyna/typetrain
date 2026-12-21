@@ -27,7 +27,7 @@ func Default() Params {
 		ControlErr:     0.30,
 		ControlMs:      900,
 
-		ReinforceRounds: 300,
+		PracticeRounds: 300,
 		ControlRounds:   30,
 
 		StumblePairs: 6,
@@ -58,17 +58,17 @@ type Params struct {
 
 	ControlLetters int     // weak letters the trainer never sees, and as many it does
 	ControlErr     float64 // their share of mistakes at the start, in Learn
-	ControlMs      float64 // their time per press at the start, in Reinforce
+	ControlMs      float64 // their time per press at the start, in Practice
 
-	ReinforceRounds int // Reinforce rounds each typist types
-	ControlRounds   int // Reinforce rounds of the control group: later every letter is at the floor
+	PracticeRounds int // Practice rounds each typist types
+	ControlRounds   int // Practice rounds of the control group: later every letter is at the floor
 
 	StumblePairs int     // pairs a typist stumbles on, drawn among the CommonPairs most common
 	StumbleMs    float64 // the extra time of a stumble pair at the start
 	CommonPairs  int
 
 	WeakFingerErr float64 // added to the share of mistakes of every letter of the weak finger
-	LevelRounds   int     // Reinforce rounds after which the weak finger is measured: later it is at the floor
+	LevelRounds   int     // Practice rounds after which the weak finger is measured: later it is at the floor
 }
 
 type Typist struct {

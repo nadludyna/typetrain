@@ -11,7 +11,7 @@ const SIZES = [
   { width: 390, height: 844 },
 ];
 const THEMES = ["dark", "light"];
-const SCREENS: ("welcome" | "learn" | "reinforce")[] = ["welcome", "learn", "reinforce"];
+const SCREENS: ("welcome" | "learn" | "practice")[] = ["welcome", "learn", "practice"];
 
 let demo = "";
 test.beforeAll(() => {

@@ -10,7 +10,7 @@
   import { T } from "./core/texts.svelte";
 
   import { refreshLearn } from "./modes/learn";
-  import { refreshReinforce } from "./modes/reinforce";
+  import { refreshPractice } from "./modes/practice";
   import Checkin from "./modes/Checkin.svelte";
   import ModeScreen from "./screens/ModeScreen.svelte";
   import Guide from "./screens/Guide.svelte";
@@ -29,7 +29,7 @@
   const ready = $derived(!app.unsure && (!mode || app.firstText || app.asking));
   const over = $derived(app.guideOpen || app.statsOpen);
 
-  const refreshAll = () => Promise.all([refreshLearn(), refreshReinforce()]);
+  const refreshAll = () => Promise.all([refreshLearn(), refreshPractice()]);
 
   // rounds that could not be saved are sent again when the page opens and when the browser is back online
   async function resend() {

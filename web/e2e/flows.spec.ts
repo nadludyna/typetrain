@@ -16,7 +16,7 @@ test("a backup goes round: export, reset everything, import it back, and every r
 
   await page.evaluate(() => {
     localStorage.setItem("tt.checkedIn", "true");
-    localStorage.setItem("tt.screen", JSON.stringify("reinforce"));
+    localStorage.setItem("tt.screen", JSON.stringify("practice"));
   });
   await page.reload();
   await page.keyboard.press("Backquote");

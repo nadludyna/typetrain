@@ -64,7 +64,8 @@ export function tab(go: Go, store: Store, lock: Lock) {
   };
 }
 
-const DB = "typetrainer"; // the name from before the rename: a new one would lose what Pages visitors keep
+// A new name when the export format breaks: a kept file that fails to import would leave every call unanswered.
+const DB = "typetrain";
 const STORE = "progress";
 const KEY = "file";
 

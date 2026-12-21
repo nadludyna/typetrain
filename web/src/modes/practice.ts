@@ -1,8 +1,8 @@
-// Reinforce: speed. Real words of a word level; the speed goal grows in
+// Practice: speed. Real words of a word level; the speed goal grows in
 // steps, and the word level follows the rounds.
 
 import { get, post } from "../core/api";
-import type { ReinforceResult, ReinforceStats, Step } from "../core/api-types";
+import type { PracticeResult, PracticeStats, Step } from "../core/api-types";
 import { app, keep } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { toast } from "../ui/messages.svelte";
@@ -18,8 +18,8 @@ function setSprint(n: number) {
   keep("sprint", n);
 }
 
-export async function refreshReinforce() {
-  app.reinforce = await get<ReinforceStats>("/api/reinforce/stats");
+export async function refreshPractice() {
+  app.practice = await get<PracticeStats>("/api/practice/stats");
 }
 
 export function setLevel(level: number) {
@@ -29,8 +29,8 @@ export function setLevel(level: number) {
 
 /** setStep is the speed goal picked by hand: the server keeps the step, and the stats follow. */
 export function setStep(step: number) {
-  post<Step>("/api/reinforce/step", { step })
-    .then(refreshReinforce)
+  post<Step>("/api/practice/step", { step })
+    .then(refreshPractice)
     .catch(() => toast(T.server));
 }
 
@@ -38,7 +38,7 @@ export function setStep(step: number) {
  * top one. The standing counts the last run of rounds at one level: it is this level's only while that is the one
  * picked. */
 export function toNext(): { passes: number; up: number; said: string } | null {
-  const s = app.reinforce;
+  const s = app.practice;
   const words = s?.wordLevels[app.level];
   if (!s || !words) return null;
   const passes = s.standing.level === app.level ? s.standing.passes : 0;
@@ -46,22 +46,22 @@ export function toNext(): { passes: number; up: number; said: string } | null {
   return { passes, up, said: T.toNext(Math.max(0, up - passes), T.words(words)) };
 }
 
-export function reinforceSource(): Source {
-  const kind = app.kind.reinforce;
+export function practiceSource(): Source {
+  const kind = app.kind.practice;
   const level = app.level;
   const difficulty = app.difficulty;
   // read when asked: the limits come with the stats, which may arrive after the round's first words
-  const limit = () => app.reinforce?.difficulties.find((d) => d.name === difficulty)?.mistakes ?? 0;
+  const limit = () => app.practice?.difficulties.find((d) => d.name === difficulty)?.mistakes ?? 0;
   const picked = app.sprint;
   // read when asked, as the limits are: the seconds picked, while the server offers them, else its first
-  const sprints = () => app.reinforce?.sprints ?? [];
+  const sprints = () => app.practice?.sprints ?? [];
   const length = () => {
     if (kind !== "sprint") return "words-30";
     return `time-${sprints().includes(picked) ? picked : (sprints()[0] ?? SPRINT)}`;
   };
-  const stream = new LetterStream("reinforce", kind, level);
+  const stream = new LetterStream("practice", kind, level);
   return {
-    mode: "reinforce",
+    mode: "practice",
     holds: true,
     get maxMistakes() {
       return limit();
@@ -73,12 +73,12 @@ export function reinforceSource(): Source {
     start: () => stream.start(),
     next: (k, r) => (kind === "sprint" ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, ROUND_WORDS)),
     async finish(r) {
-      const goal = app.reinforce?.goal ?? 0;
+      const goal = app.practice?.goal ?? 0;
       const struck = limit() > 0 && r.mistakes >= limit();
-      const res = await stream.send<ReinforceResult>(r, length(), { difficulty, struck });
+      const res = await stream.send<PracticeResult>(r, length(), { difficulty, struck });
       // the round is saved: stats that do not come say so, not that the round is lost
-      await refreshReinforce().catch(() => toast(T.server));
-      const s = app.reinforce;
+      await refreshPractice().catch(() => toast(T.server));
+      const s = app.practice;
       const changes: Change[] = [];
       // the first rounds measure where the typist is, and then set the goal there: until they are through, the old
       // goal is no bar to reach
@@ -118,7 +118,7 @@ export function reinforceSource(): Source {
 // The word level follows its rounds, but only right after a usual round at
 // the level in use, so a level picked by hand stays until rounds move it.
 function followLevel(level: number, kind: string): Change | null {
-  const s = app.reinforce;
+  const s = app.practice;
   if (!s || kind || !s.standing.moved || level !== app.level || s.standing.level === level) return null;
   const words = s.wordLevels[s.standing.level - 1];
   if (!words) return null;

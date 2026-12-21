@@ -237,7 +237,7 @@ func (p *PostgresStore) ResetLearn(user string) error {
 			ON CONFLICT (user_id) DO UPDATE SET letters = '{}', unlocked = 0, lap = 0, mastery = 0, restarts = progress.restarts + 1`, user); err != nil {
 			return err
 		}
-		_, err := tx.Exec(`DELETE FROM rounds WHERE user_id = $1 AND mode IN ($2, $3)`, user, ModeLearn, ModeReinforce)
+		_, err := tx.Exec(`DELETE FROM rounds WHERE user_id = $1 AND mode IN ($2, $3)`, user, ModeLearn, ModePractice)
 		return err
 	})
 }

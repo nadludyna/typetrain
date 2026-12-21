@@ -60,26 +60,26 @@ func TestLearn_ControlLettersStayWeaker(t *testing.T) {
 	}
 }
 
-func TestReinforce_AppReachesTheFirstGoalFaster(t *testing.T) {
+func TestPractice_AppReachesTheFirstGoalFaster(t *testing.T) {
 	t.Parallel()
 	cfg, p := config.Default(), sim.Default()
 	for seed := int64(1); seed <= typists; seed++ {
 		q := p
-		q.ReinforceRounds = p.ReinforceRounds / 3
+		q.PracticeRounds = p.PracticeRounds / 3
 		app, err := sim.RunSpeed(cfg, q, seed, sim.AppWords)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if app.First == 0 {
-			t.Errorf("typist %d: the app did not reach the first speed goal in %d rounds", seed, q.ReinforceRounds)
+			t.Errorf("typist %d: the app did not reach the first speed goal in %d rounds", seed, q.PracticeRounds)
 			continue
 		}
-		q.ReinforceRounds = minGain * app.First
+		q.PracticeRounds = minGain * app.First
 		random, err := sim.RunSpeed(cfg, q, seed, sim.RandomWords)
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Logf("typist %d: the app reached the first goal in %d rounds, random words: %d (0 = not in %d)", seed, app.First, random.First, q.ReinforceRounds)
+		t.Logf("typist %d: the app reached the first goal in %d rounds, random words: %d (0 = not in %d)", seed, app.First, random.First, q.PracticeRounds)
 		if random.First != 0 {
 			t.Errorf("typist %d: random words reached the first goal in %d rounds, the app in %d: less than %d times more",
 				seed, random.First, app.First, minGain)
@@ -87,18 +87,18 @@ func TestReinforce_AppReachesTheFirstGoalFaster(t *testing.T) {
 	}
 }
 
-func TestReinforce_GoalStaysWithinReachOfTheTypist(t *testing.T) {
+func TestPractice_GoalStaysWithinReachOfTheTypist(t *testing.T) {
 	t.Parallel()
 	cfg, p := config.Default(), sim.Default()
 	q := p
-	q.ReinforceRounds = p.ReinforceRounds / 2
+	q.PracticeRounds = p.PracticeRounds / 2
 	for seed := int64(1); seed <= typists; seed++ {
 		r, err := sim.RunSpeed(cfg, q, seed, sim.AppWords)
 		if err != nil {
 			t.Fatal(err)
 		}
 		goal := cfg.Engine.TargetWPM + float64(r.Step)*cfg.Laps.StepWPM
-		t.Logf("typist %d after %d rounds: goal %.0f wpm, own %.0f wpm, word level %d", seed, q.ReinforceRounds, goal, r.WPM, r.Level)
+		t.Logf("typist %d after %d rounds: goal %.0f wpm, own %.0f wpm, word level %d", seed, q.PracticeRounds, goal, r.WPM, r.Level)
 		if cfg.Levels.FailSpeed*goal > r.WPM {
 			t.Errorf("typist %d: the goal %.0f wpm ran away from the typist's %.0f wpm", seed, goal, r.WPM)
 		}
@@ -108,7 +108,7 @@ func TestReinforce_GoalStaysWithinReachOfTheTypist(t *testing.T) {
 	}
 }
 
-func TestReinforce_ControlLettersStaySlower(t *testing.T) {
+func TestPractice_ControlLettersStaySlower(t *testing.T) {
 	t.Parallel()
 	cfg, p := config.Default(), sim.Default()
 	seen, hidden := 0.0, 0.0
@@ -128,7 +128,7 @@ func TestReinforce_ControlLettersStaySlower(t *testing.T) {
 func TestLevels_LettersAndPairsEachGiveSomething(t *testing.T) {
 	t.Parallel()
 	cfg, p := config.Default(), sim.Default()
-	p.MaxRounds = 1 // only Reinforce is checked here
+	p.MaxRounds = 1 // only Practice is checked here
 	vs := sim.Variants()
 	var app, noLetters, noPairs, random sim.Variant
 	for _, v := range vs {
@@ -167,7 +167,7 @@ func TestLevels_LettersAndPairsEachGiveSomething(t *testing.T) {
 		pairsRandom += r.Pairs
 	}
 	if 2*goalOff < 3*goal {
-		t.Errorf("without the letter level Reinforce reached the first goal in %d rounds in all, with it %d: not 1.5 times more", goalOff, goal)
+		t.Errorf("without the letter level Practice reached the first goal in %d rounds in all, with it %d: not 1.5 times more", goalOff, goal)
 	}
 	if pairsOff <= pairs {
 		t.Errorf("without the pair level the pairs kept %.0f ms of delay, with it %.0f ms", pairsOff/typists, pairs/typists)

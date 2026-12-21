@@ -13,7 +13,7 @@ import (
 	"typetrain/internal/config"
 	"typetrain/internal/engine"
 	"typetrain/internal/modes/learn"
-	"typetrain/internal/modes/reinforce"
+	"typetrain/internal/modes/practice"
 	"typetrain/internal/storage"
 	"typetrain/internal/trainer"
 )
@@ -37,7 +37,7 @@ func (w Words) String() string {
 	return "the app"
 }
 
-// App is Learn and Reinforce as one typist's browser sees them: the app's own
+// App is Learn and Practice as one typist's browser sees them: the app's own
 // handlers and settings, over a store in memory.
 type App struct {
 	h      http.Handler
@@ -45,10 +45,10 @@ type App struct {
 	corpus []string // every word, the most common first
 	words  int      // a round's words
 	open   int      // Learn's open letters
-	level  int      // Reinforce's word level, 1..
-	step   int      // Reinforce's speed goal step
-	weak   string   // the weak finger Reinforce's stats name
-	slow   []string // the slow pairs Reinforce's stats name
+	level  int      // Practice's word level, 1..
+	step   int      // Practice's speed goal step
+	weak   string   // the weak finger Practice's stats name
+	slow   []string // the slow pairs Practice's stats name
 	sent   int
 }
 
@@ -67,7 +67,7 @@ func NewApp(cfg config.Config, seed int64) (*App, error) {
 	t := trainer.New(cfg, storage.NewMemoryStore(), words)
 	mux := http.NewServeMux()
 	learn.Register(mux, t)
-	reinforce.Register(mux, t)
+	practice.Register(mux, t)
 	return &App{h: mux, t: t, corpus: corpus, words: cfg.Engine.RoundPortions * cfg.Engine.PortionWords,
 		open: words.Gen.Clamp(0), level: cfg.Levels.LevelStart}, nil
 }
@@ -83,20 +83,20 @@ func (a *App) Fingers() map[string][]string {
 	return out
 }
 
-// WeakFinger is the weak finger Reinforce's stats named after the last round,
+// WeakFinger is the weak finger Practice's stats named after the last round,
 // "" for none.
 func (a *App) WeakFinger() string { return a.weak }
 
-// SlowPairs is the slow pairs Reinforce's stats named after the last round.
+// SlowPairs is the slow pairs Practice's stats named after the last round.
 func (a *App) SlowPairs() []string { return a.slow }
 
-// NextReinforce is the words the next Reinforce round starts with, and why
+// NextPractice is the words the next Practice round starts with, and why
 // each came ("" for a word that came by itself), as the app answers the
 // round's first request.
-func (a *App) NextReinforce() (words, why []string, err error) {
+func (a *App) NextPractice() (words, why []string, err error) {
 	var got trainer.Portions
 	req := trainer.PortionRequest{Round: fmt.Sprintf("sim-%d", a.sent+1), Start: true, Level: a.level}
-	if err := a.post("/api/reinforce/portion", req, &got); err != nil {
+	if err := a.post("/api/practice/portion", req, &got); err != nil {
 		return nil, nil, err
 	}
 	for _, p := range got.Portions {
@@ -121,10 +121,10 @@ func (a *App) Letters() []string { return a.t.Words.Gen.Order() }
 // Open is how many letters Learn has open.
 func (a *App) Open() int { return a.open }
 
-// Level is Reinforce's word level, 1..
+// Level is Practice's word level, 1..
 func (a *App) Level() int { return a.level }
 
-// Step is Reinforce's speed goal step, 0..
+// Step is Practice's speed goal step, 0..
 func (a *App) Step() int { return a.step }
 
 // Round types one Learn round and sends it, as the page does.
@@ -141,23 +141,23 @@ func (a *App) Round(t *Typist, from Words, rng *rand.Rand) error {
 	return nil
 }
 
-// ReinforceRound types one usual Reinforce round at the word level and sends
+// PracticeRound types one usual Practice round at the word level and sends
 // it; then the word level follows the rounds, as on the page.
-func (a *App) ReinforceRound(t *Typist, from Words, rng *rand.Rand) error {
-	res, err := a.typeRound(t, from, rng, "reinforce", a.t.Words.Levels[a.level-1].Words(len(a.Letters())))
+func (a *App) PracticeRound(t *Typist, from Words, rng *rand.Rand) error {
+	res, err := a.typeRound(t, from, rng, "practice", a.t.Words.Levels[a.level-1].Words(len(a.Letters())))
 	if err != nil {
 		return err
 	}
 	res.Level = a.level
-	var out reinforce.Result
-	if err := a.post("/api/reinforce/results", res, &out); err != nil {
+	var out practice.Result
+	if err := a.post("/api/practice/results", res, &out); err != nil {
 		return err
 	}
 	if out.NewGoal > 0 {
 		a.step++
 	}
-	var st reinforce.Stats
-	if err := a.get("/api/reinforce/stats", &st); err != nil {
+	var st practice.Stats
+	if err := a.get("/api/practice/stats", &st); err != nil {
 		return err
 	}
 	if st.Standing.Moved != 0 {
@@ -196,7 +196,7 @@ func (a *App) typeRound(t *Typist, from Words, rng *rand.Rand, mode string, cand
 func (a *App) portions(t *Typist, id, mode string) ([]engine.Sample, error) {
 	path := "/api/" + mode + "/portion"
 	level := 0
-	if mode == "reinforce" {
+	if mode == "practice" {
 		level = a.level
 	}
 	var got trainer.Portions

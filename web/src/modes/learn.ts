@@ -92,7 +92,7 @@ export function learnNote(l: Letter, level: number): string {
 export function openNote(): string {
   const s = app.learn;
   if (!s) return "";
-  if (s.unlocked >= s.letters.length) return `${T.stats.allOpen}. ${T.stats.toReinforce}`;
+  if (s.unlocked >= s.letters.length) return `${T.stats.allOpen}. ${T.stats.toPractice}`;
   return T.letter.openOf(s.unlocked, s.letters.length);
 }
 

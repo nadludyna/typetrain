@@ -90,14 +90,14 @@ const signed = (d: number) => (d > 0 ? `+${d}` : `−${-d}`);
 /** paceMark is the time per key at the speed goal, in ms: five keys a word, 60 000 ms a minute. It depends on the goal
  * only, so a faster round never empties a key. */
 function paceMark(): number {
-  const goal = app.reinforce?.goal ?? 0;
+  const goal = app.practice?.goal ?? 0;
   return goal > 0 ? Math.round(12000 / goal) : 0;
 }
 
 /** boardFull tells whether every timed key keeps the pace of the goal. */
 export function boardFull(): boolean {
   const mark = paceMark();
-  const timed = (app.reinforce?.letters ?? []).filter((l) => l.avgMs > 0);
+  const timed = (app.practice?.letters ?? []).filter((l) => l.avgMs > 0);
   return mark > 0 && timed.length >= FULL_FROM && timed.every((l) => l.avgMs <= mark);
 }
 
@@ -113,7 +113,7 @@ export function pairsNote(r: RoundResult): string {
  * (`landed`), the keys of its slow pairs name them in their tip. */
 export function practiceCaps(landed: RoundResult | null = null, numbers = false): Caps {
   const mark = paceMark();
-  const letters = app.reinforce?.letters ?? [];
+  const letters = app.practice?.letters ?? [];
   const slow = new Set(
     letters
       .filter((l) => mark && l.avgMs > mark)

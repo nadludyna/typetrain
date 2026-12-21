@@ -1,6 +1,6 @@
 // The rounds as a line on the stats: a point a round, in the order typed,
 // as high as its number. The scale is the rounds' own, rounded out to whole
-// steps, and takes in the line to reach (Learn's minimum, Reinforce's goal).
+// steps, and takes in the line to reach (Learn's minimum, Practice's goal).
 
 /** A day is named under the line only this far, in px, from the one named before it and from the field's end. */
 const DAY_ROOM = 76;

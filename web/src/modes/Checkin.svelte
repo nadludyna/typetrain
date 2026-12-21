@@ -30,7 +30,7 @@
     }
     app.checkedIn = true;
     keep("checkedIn", true);
-    app.go(a === "no" ? "welcome" : a === "little" ? "learn" : "reinforce");
+    app.go(a === "no" ? "welcome" : a === "little" ? "learn" : "practice");
   }
   keys((e) => {
     // alt and a number opens a mode
@@ -79,7 +79,7 @@
           <span class="absolute inset-0 z-[2] flex flex-col justify-center pl-4 text-left">
             <span class="text-[20px] leading-7 font-semibold">{T.checkin[a]}</span>
             <span class="text-[15px] leading-snug font-medium">
-              {a === "yes" ? T.checkin.toReinforce : a === "no" ? T.checkin.toBasics : T.checkin.start(some.length)}
+              {a === "yes" ? T.checkin.toPractice : a === "no" ? T.checkin.toBasics : T.checkin.start(some.length)}
             </span>
             <span class="absolute top-3 right-3.5 font-mono text-[14px] leading-none font-semibold phone:hidden" aria-hidden="true">{i + 1}</span>
           </span>

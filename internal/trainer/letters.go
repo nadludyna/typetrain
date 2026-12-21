@@ -1,4 +1,4 @@
-// The letter model Learn and Reinforce share: a round's presses update each
+// The letter model Learn and Practice share: a round's presses update each
 // letter; Learn opens the next letter, and the speed goal steps up once
 // every letter is mastered at it.
 
@@ -33,11 +33,11 @@ func (t *Trainer) Mastery() int { return int(math.Round(100 * t.Cfg.Engine.AccMa
 func (t *Trainer) LastLap() int { return t.Cfg.Engine.LastLap(t.Cfg.Laps) }
 
 // Learn applies a round's presses to the typist's letters; wpm is the
-// round's speed. A Reinforce round trains every letter as a Learn round
+// round's speed. A Practice round trains every letter as a Learn round
 // would, but only a Learn round opens the next letter. The speed goal steps
 // up when every letter, open in Learn or not, is mastered at it and the
 // rounds reach the next goal (reachesNext). The caller holds Write.
-func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, reinforce bool) (Learned, error) {
+func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, practice bool) (Learned, error) {
 	p, err := t.Store.Progress(user)
 	if err != nil {
 		return Learned{}, err
@@ -53,7 +53,7 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, reinf
 	params := t.ParamsOf(p)
 	before := p.Unlocked
 	p.Letters = engine.Apply(p.Letters, samples, params.ForStage(before, all))
-	if !reinforce {
+	if !practice {
 		p.Unlocked = gen.NextUnlocked(p.Letters, before, params.ForStage(before, all))
 	}
 	if p.Unlocked > before {
@@ -63,11 +63,11 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, reinf
 		}
 	}
 	open := p.Unlocked
-	if reinforce {
+	if practice {
 		open = all
 	}
 	if p.Lap < t.LastLap() && engine.LapDone(p.Letters, gen.Order(), open, params.ForStage(open, all)) {
-		reach, err := t.reachesNext(user, p.Lap, wpm, reinforce)
+		reach, err := t.reachesNext(user, p.Lap, wpm, practice)
 		if err != nil {
 			return Learned{}, err
 		}
@@ -86,10 +86,10 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, reinf
 // are not enough: a letter is timed without the reading and the spaces, so
 // its level can master goals the rounds never reach, and rounds under
 // FailSpeed of the goal fail (levels.Judge).
-func (t *Trainer) reachesNext(user string, lap int, wpm float64, reinforce bool) (bool, error) {
+func (t *Trainer) reachesNext(user string, lap int, wpm float64, practice bool) (bool, error) {
 	mode := storage.ModeLearn
-	if reinforce {
-		mode = storage.ModeReinforce
+	if practice {
+		mode = storage.ModePractice
 	}
 	wpms := []float64{wpm}
 	if n := t.Cfg.Laps.Rounds - 1; n > 0 {

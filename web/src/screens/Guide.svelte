@@ -11,7 +11,7 @@
   const stages = $derived([
     { name: T.nav.welcome, text: T.guide.basics },
     { name: T.nav.learn, text: T.guide.learn },
-    { name: T.nav.reinforce, text: T.guide.reinforce },
+    { name: T.nav.practice, text: T.guide.practice },
   ]);
 
   // the example: Learn after its first letters, in the real order of the letters

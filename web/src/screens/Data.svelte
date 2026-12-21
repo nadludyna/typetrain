@@ -18,7 +18,7 @@
   // the rounds an import replaces: every kept round, whatever mode it was typed in, so counted from the export
   let mine = $state(0);
 
-  const anyRounds = $derived((app.learn?.history.count ?? 0) > 0 || (app.reinforce?.history.count ?? 0) > 0);
+  const anyRounds = $derived((app.learn?.history.count ?? 0) > 0 || (app.practice?.history.count ?? 0) > 0);
 
   const act = "ctl rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap lowercase";
 

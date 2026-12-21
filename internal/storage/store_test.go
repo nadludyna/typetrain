@@ -113,11 +113,11 @@ func testRoundsOnce(t *testing.T, s Store) {
 }
 
 func testRoundsByMode(t *testing.T, s Store) {
-	for i, mode := range []string{ModeLearn, ModeReinforce, FreetypeMode(200), FreetypeMode(1000), ModeLearn} {
+	for i, mode := range []string{ModeLearn, ModePractice, FreetypeMode(200), FreetypeMode(1000), ModeLearn} {
 		r := round(mode, float64(10*(i+1)))
 		s.Save(u, nil, &r)
 	}
-	for prefix, want := range map[string]string{"": "50 40 30 20 10 ", ModeLearn: "50 10 ", ModeReinforce: "20 ", FreetypePrefix: "40 30 ", FreetypeMode(200): "30 "} {
+	for prefix, want := range map[string]string{"": "50 40 30 20 10 ", ModeLearn: "50 10 ", ModePractice: "20 ", FreetypePrefix: "40 30 ", FreetypeMode(200): "30 "} {
 		if rs, _ := s.Rounds(u, prefix, 0); wpms(rs) != want {
 			t.Errorf("%q: %v, want %v", prefix, wpms(rs), want)
 		}
@@ -140,7 +140,7 @@ func testReset(t *testing.T, s Store) {
 }
 
 func testResetLearn(t *testing.T, s Store) {
-	for _, mode := range []string{ModeLearn, ModeReinforce, FreetypeMode(200)} {
+	for _, mode := range []string{ModeLearn, ModePractice, FreetypeMode(200)} {
 		r := round(mode, 30)
 		s.Save(u, &Progress{Unlocked: 9, Lap: 3, Mastery: 95, Finished: 2, Restarts: 4}, &r)
 	}
@@ -187,7 +187,7 @@ func testImportKeepsOld(t *testing.T, s Store) {
 	old.ID, gone.ID = "a", "gone"
 	s.Save(u, nil, &old)
 	s.Save(u, nil, &gone)
-	file := []Round{round(ModeLearn, 10), round(ModeReinforce, 20)}
+	file := []Round{round(ModeLearn, 10), round(ModePractice, 20)}
 	file[0].ID = "a" // the id of a round the import replaces
 	// The same file twice: each import marks the live rounds deleted.
 	for i, deleted := range []int{2, 4} {
@@ -238,7 +238,7 @@ func testTypistsApart(t *testing.T, s Store) {
 
 func testRoundKeepsKeys(t *testing.T, s Store) {
 	cons := 87.5
-	r := Round{ID: "k", Mode: ModeReinforce, Kind: KindWeak, Difficulty: "master", Struck: true, Level: 3, Lap: 2, Length: "words-30", WPM: 55.5,
+	r := Round{ID: "k", Mode: ModePractice, Kind: KindWeak, Difficulty: "master", Struck: true, Level: 3, Lap: 2, Length: "words-30", WPM: 55.5,
 		Accuracy: 96, Chars: 3, Consistency: &cons, Unlocked: 26, FinishedAt: at,
 		Keys: []engine.Sample{{Char: "a", Ms: 120}, {Char: "b", Errors: 1, Ms: 300, Typed: "v"}}}
 	s.Save(u, nil, &r)
@@ -263,7 +263,7 @@ func testLearnChars(t *testing.T, s Store) {
 	}
 	replaced := typed(ModeLearn, 26, 1000)
 	s.Save(u, nil, &replaced)
-	s.Import(u, Progress{}, []Round{typed(ModeLearn, 26, 10), typed(ModeLearn, 25, 20), typed(ModeLearn, 27, 40), typed(ModeReinforce, 30, 80)})
+	s.Import(u, Progress{}, []Round{typed(ModeLearn, 26, 10), typed(ModeLearn, 25, 20), typed(ModeLearn, 27, 40), typed(ModePractice, 30, 80)})
 	other := typed(ModeLearn, 26, 160)
 	s.Save("g2", nil, &other)
 	want := 0
@@ -319,7 +319,7 @@ func testHeads(t *testing.T, s Store) {
 	s.Save(u, nil, &old)
 	s.Import(u, Progress{}, []Round{{ID: "a", Mode: ModeLearn, Length: "words-30", WPM: 30, FinishedAt: at, Keys: keys}})
 	for _, r := range []Round{
-		{ID: "b", Mode: ModeReinforce, Level: 1, Length: "words-30", WPM: 40, FinishedAt: at, Keys: keys},
+		{ID: "b", Mode: ModePractice, Level: 1, Length: "words-30", WPM: 40, FinishedAt: at, Keys: keys},
 		{ID: "c", Mode: ModeLearn, Length: "words-30", WPM: 50, FinishedAt: at, Keys: keys},
 	} {
 		s.Save(u, nil, &r)

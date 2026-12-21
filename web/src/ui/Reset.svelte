@@ -16,7 +16,7 @@
   let open = $state(false);
   let root = $state<HTMLElement>();
   const learnRounds = $derived((app.learn?.history.count ?? 0) > 0);
-  const anyRounds = $derived(learnRounds || (app.reinforce?.history.count ?? 0) > 0);
+  const anyRounds = $derived(learnRounds || (app.practice?.history.count ?? 0) > 0);
 
   // a round under way takes the page, and a reset that left nothing to erase takes the button: either closes it
   $effect(() => {

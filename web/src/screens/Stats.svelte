@@ -11,7 +11,7 @@
   import { T } from "../core/texts.svelte";
   import { learnTarget, openNote } from "../modes/learn";
   import Card from "../modes/Card.svelte";
-  import { toNext } from "../modes/reinforce";
+  import { toNext } from "../modes/practice";
   import { board, Layer } from "../typing/board.svelte";
   import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
   import Band from "../ui/Band.svelte";
@@ -27,13 +27,13 @@
   const LATELY = 10; // the number shown is the mean of this many last rounds, its change is against as many before
   const SMOOTH = 5; // the line's mean is taken over this many rounds: one round's luck is not the way it goes
 
-  const history = $derived(mode === "learn" ? app.learn?.history : app.reinforce?.history);
+  const history = $derived(mode === "learn" ? app.learn?.history : app.practice?.history);
   const empty = $derived(!history || history.count === 0);
   const rounds = $derived([...(history?.rounds ?? [])].reverse()); // oldest first
   const day = (r: Round) => new Date(r.finishedAt).toLocaleDateString(app.lang, { day: "numeric", month: "short" });
 
   const learn = $derived(app.learn);
-  const reinforce = $derived(mode === "reinforce" ? app.reinforce : null);
+  const practice = $derived(mode === "practice" ? app.practice : null);
 
   // the board: every key with its number, and in Learn the keys hit instead of the letter in work
   const target = $derived(mode === "learn" ? learnTarget() : null);
@@ -75,7 +75,7 @@
       const more = [n === all ? openNote() : "", times].filter(Boolean).join(". ");
       return { fill: n / all, label: T.letter.openOf(n, all), tip: more || undefined };
     }
-    const [own, of] = [app.reinforce?.owned[app.level - 1] ?? 0, app.reinforce?.wordLevels[app.level - 1] ?? 0];
+    const [own, of] = [app.practice?.owned[app.level - 1] ?? 0, app.practice?.wordLevels[app.level - 1] ?? 0];
     return of ? { fill: own / of, label: `${own} / ${of} ${T.stats.owned}`, tip: toNext()?.said ?? T.stats.topLevel } : undefined;
   });
   board(Layer.page, () => ({ caps, space }));
@@ -106,7 +106,7 @@
       rounds.map((r, n) => ({ value: first.values[n] ?? 0, day: day(r) })),
       W,
       H,
-      mode === "learn" ? { step: 5, most: 100, mark: learn?.mastery, smooth: SMOOTH } : { step: 10, mark: reinforce?.goal, smooth: SMOOTH },
+      mode === "learn" ? { step: 5, most: 100, mark: learn?.mastery, smooth: SMOOTH } : { step: 10, mark: practice?.goal, smooth: SMOOTH },
     ),
   );
   const last = $derived(trend?.points.at(-1));
@@ -125,7 +125,7 @@
     return out;
   });
 
-  const all = $derived([app.learn, app.reinforce].reduce((n, s) => n + (s?.history.count ?? 0), 0));
+  const all = $derived([app.learn, app.practice].reduce((n, s) => n + (s?.history.count ?? 0), 0));
   // the round of the line the pointer is over: its number and its day stand by its point
   let pointed = $state<number | null>(null);
   const shown = $derived(pointed === null ? null : trend?.points[pointed]);
@@ -156,7 +156,7 @@
         {#if trend}
           <span class="lowercase">{first.label}<span class="max-md:hidden">, {T.stats.byRound}</span></span>
           <span class="flex items-center gap-5">
-            {#if trend.mark !== null}<span class="flex items-center gap-2 lowercase"><span class="w-5 border-t-2 border-dashed border-faint"></span>{mode === "learn" ? T.stats.mark : T.goal.label} <b class="font-mono font-semibold text-ink">{mode === "learn" ? learn?.mastery : reinforce?.goal}</b></span>{/if}
+            {#if trend.mark !== null}<span class="flex items-center gap-2 lowercase"><span class="w-5 border-t-2 border-dashed border-faint"></span>{mode === "learn" ? T.stats.mark : T.goal.label} <b class="font-mono font-semibold text-ink">{mode === "learn" ? learn?.mastery : practice?.goal}</b></span>{/if}
             <span class="flex items-center gap-2"><span class="size-2.5 rounded-full border-2 border-accent-text"></span>{T.stats.record}{#if best}{" "}<b class="font-mono font-semibold text-ink">{Math.round(best.value)}</b>{/if}</span>
           </span>
         {/if}

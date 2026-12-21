@@ -10,7 +10,7 @@
   import { sourceOf } from "../modes/kept";
   import { learnSource, learnTarget, liveLevel, openNote } from "../modes/learn";
   import NewLetter from "../modes/NewLetter.svelte";
-  import { reinforceSource } from "../modes/reinforce";
+  import { practiceSource } from "../modes/practice";
   import type { RoundResult } from "../modes/result";
   import RoundSwitches from "../modes/RoundSwitches.svelte";
   import Skilled from "../modes/Skilled.svelte";
@@ -44,9 +44,9 @@
       guide: true,
       brief: letterInWork,
     },
-    reinforce: {
-      make: reinforceSource,
-      choices: () => [app.kind.reinforce, app.level, app.difficulty, app.sprint, app.replaced],
+    practice: {
+      make: practiceSource,
+      choices: () => [app.kind.practice, app.level, app.difficulty, app.sprint, app.replaced],
       caps: practiceCaps,
       switches: roundSwitches,
     },

@@ -3,7 +3,7 @@ import type { Round } from "../core/api-types";
 import { best, measures, previous, short } from "./result";
 
 const round = (wpm: number): Round => ({
-  mode: "reinforce",
+  mode: "practice",
   length: "words-30",
   wpm,
   accuracy: 100,

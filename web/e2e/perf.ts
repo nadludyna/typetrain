@@ -1,6 +1,6 @@
-// Typing latency: node e2e/perf.ts [--mode reinforce] [--kind sprint] [--runs 3]
+// Typing latency: node e2e/perf.ts [--mode practice] [--kind sprint] [--runs 3]
 // [--slow 6] [--bare] [--against main] [--goal 15], from web/. --kind sprint
-// types a Reinforce sprint, which shows its whole text. Three numbers: style
+// types a Practice sprint, which shows its whole text. Three numbers: style
 // recalc per key at full speed, key → caret start and the share of slow
 // frames with the CPU slowed down. Without --against it measures the server
 // on :3000, and with --goal it fails when the slow frames are over that many
@@ -72,8 +72,8 @@ const median = (a: number[]) => {
 
 async function oneRun(browser: Browser, cpu: number) {
   const ctx = await browser.newContext({ baseURL: opt.url, viewport: { width: 1920, height: 1080 } });
-  const keyboard = { learn: !opt.bare, reinforce: false };
-  const kind = { learn: "", reinforce: opt.kind };
+  const keyboard = { learn: !opt.bare, practice: false };
+  const kind = { learn: "", practice: opt.kind };
   await ctx.addInitScript(
     ([mode, kb, k]) => {
       localStorage.setItem("tt.screen", JSON.stringify(mode));

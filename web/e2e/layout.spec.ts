@@ -24,10 +24,10 @@ const touch = (size: { width: number }) => size.width === 390;
 const THEMES = ["dark", "light"];
 const LANGS = { en, pl, ru };
 const FONTS = ["Geist Mono", "Space Grotesk"];
-const SCREENS: ("welcome" | "learn" | "reinforce")[] = ["welcome", "learn", "reinforce"];
+const SCREENS: ("welcome" | "learn" | "practice")[] = ["welcome", "learn", "practice"];
 
 let demo = "";
-let clean = ""; // Reinforce ends on a clean round: its stats show a clean streak at its record
+let clean = ""; // Practice ends on a clean round: its stats show a clean streak at its record
 test.beforeAll(() => {
   demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   clean = execFileSync("go", ["-C", "..", "run", "./tools/demo", "-clean"], { encoding: "utf8" });
@@ -154,13 +154,13 @@ for (const size of SIZES) {
 
           // the stats at the longest words their tiles have: the demo's "none yet" above, here "personal best"
           expect((await page.request.post("/api/import", { data: clean })).ok()).toBe(true);
-          await page.evaluate(() => localStorage.setItem("tt.screen", JSON.stringify("reinforce")));
+          await page.evaluate(() => localStorage.setItem("tt.screen", JSON.stringify("practice")));
           await page.reload();
           await keyboard();
           await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
           await page.keyboard.press("Backquote");
-          await expect(page.getByRole("region", { name: `${t("nav.reinforce")} ${t("nav.stats")}` })).toBeVisible();
-          await check(page, "reinforce: stats of a clean streak at its record");
+          await expect(page.getByRole("region", { name: `${t("nav.practice")} ${t("nav.stats")}` })).toBeVisible();
+          await check(page, "practice: stats of a clean streak at its record");
         });
       }
     }
@@ -181,9 +181,9 @@ for (const [kind, words] of Object.entries(WORDS)) {
       (kept) => {
         for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
       },
-      { welcomed: true, checkedIn: true, screen: "reinforce" },
+      { welcomed: true, checkedIn: true, screen: "practice" },
     );
-    await page.route("**/api/reinforce/portion", async (route) => {
+    await page.route("**/api/practice/portion", async (route) => {
       const response = await route.fetch();
       const body: Portions = await response.json();
       let n = 0;

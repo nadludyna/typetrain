@@ -32,13 +32,13 @@ func Variants() []Variant {
 }
 
 // Levels is what one typist with weak letters, stumble pairs and a weak
-// finger got from Learn and, separately, from Reinforce.
+// finger got from Learn and, separately, from Practice.
 type Levels struct {
 	LearnRounds int     // rounds to open every letter; 0 for not in MaxRounds
-	FirstGoal   int     // Reinforce rounds to the first speed goal; 0 for not in ReinforceRounds
-	Finger      float64 // the weak finger's mean share of mistakes after LevelRounds Reinforce rounds
+	FirstGoal   int     // Practice rounds to the first speed goal; 0 for not in PracticeRounds
+	Finger      float64 // the weak finger's mean share of mistakes after LevelRounds Practice rounds
 	Pairs       float64 // the mean extra time left on the stumble pairs after ControlRounds, ms
-	Named       bool    // Reinforce's stats named the weak finger by then
+	Named       bool    // Practice's stats named the weak finger by then
 }
 
 func RunLevels(cfg config.Config, p Params, seed int64, v Variant) (Levels, error) {
@@ -61,8 +61,8 @@ func RunLevels(cfg config.Config, p Params, seed int64, v Variant) (Levels, erro
 	if err != nil {
 		return out, err
 	}
-	for r := 1; r <= p.ReinforceRounds && (out.FirstGoal == 0 || r <= max(p.LevelRounds, p.ControlRounds)); r++ {
-		if err := app.ReinforceRound(t, v.From, rng); err != nil {
+	for r := 1; r <= p.PracticeRounds && (out.FirstGoal == 0 || r <= max(p.LevelRounds, p.ControlRounds)); r++ {
+		if err := app.PracticeRound(t, v.From, rng); err != nil {
 			return out, err
 		}
 		if out.FirstGoal == 0 && app.Step() > 0 {

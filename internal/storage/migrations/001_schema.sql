@@ -12,7 +12,7 @@ CREATE TABLE rounds (
     id          BIGSERIAL        PRIMARY KEY,
     user_id     TEXT             NOT NULL,
     round_id    TEXT,                       -- the browser's id: a round sent twice is kept once
-    mode        TEXT             NOT NULL,  -- learn, reinforce, freetype-<list>
+    mode        TEXT             NOT NULL,  -- learn, practice, freetype-<list>
     kind        TEXT             NOT NULL DEFAULT '',
     level       INTEGER          NOT NULL DEFAULT 0,
     lap         INTEGER          NOT NULL DEFAULT 0,

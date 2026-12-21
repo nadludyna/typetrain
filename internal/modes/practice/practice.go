@@ -1,8 +1,8 @@
-// Package reinforce is the Reinforce mode: it trains speed. Real words of a
+// Package practice is the Practice mode: it trains speed. Real words of a
 // word level (the 200 to the 25 000 most common), weighted to the slow
 // letters and pairs; the speed goal grows in steps, and the word level moves
 // by itself with the rounds.
-package reinforce
+package practice
 
 import (
 	"net/http"
@@ -20,10 +20,10 @@ type mode struct{ t *trainer.Trainer }
 
 func Register(mux *http.ServeMux, t *trainer.Trainer) {
 	m := mode{t}
-	mux.HandleFunc("POST /api/reinforce/portion", t.Route(m.portion))
-	mux.HandleFunc("POST /api/reinforce/results", t.Route(trainer.Limited(t.Cfg.Limits.Results, m.results)))
-	mux.HandleFunc("GET /api/reinforce/stats", t.Route(m.stats))
-	mux.HandleFunc("POST /api/reinforce/step", t.Route(m.step))
+	mux.HandleFunc("POST /api/practice/portion", t.Route(m.portion))
+	mux.HandleFunc("POST /api/practice/results", t.Route(trainer.Limited(t.Cfg.Limits.Results, m.results)))
+	mux.HandleFunc("GET /api/practice/stats", t.Route(m.stats))
+	mux.HandleFunc("POST /api/practice/step", t.Route(m.step))
 }
 
 func (m mode) validLevel(level int) bool { return level >= 1 && level <= len(m.t.Words.Levels) }
@@ -102,7 +102,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 			return
 		}
 	}
-	round := m.t.Round(res, storage.ModeReinforce)
+	round := m.t.Round(res, storage.ModePractice)
 	round.Level, round.Lap, round.Unlocked = res.Level, done.Lap, done.Progress.Unlocked
 	if err := m.t.Store.Save(user, &done.Progress, &round); err != nil {
 		trainer.Fail(w, err)
@@ -116,7 +116,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Result{NewGoal: done.NewGoal, ToLearn: toLearn, Consistency: round.Consistency, Pairs: pairs, Next: next})
 }
 
-// Stats is Reinforce's stats and what its bar over the text shows.
+// Stats is Practice's stats and what its bar over the text shows.
 type Stats struct {
 	Letters      []trainer.Letter    `json:"letters"`   // every letter, at the current goal
 	Goal         float64             `json:"goal"`      // the speed goal, wpm
@@ -142,12 +142,12 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		return
 	}
 	// every round's head for the history and the level, and the presses of the rounds the pairs read only
-	rounds, err := m.t.Store.Heads(user, storage.ModeReinforce)
+	rounds, err := m.t.Store.Heads(user, storage.ModePractice)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
 	}
-	recent, err := m.t.Store.Rounds(user, storage.ModeReinforce, m.t.Cfg.Levels.WeakRounds)
+	recent, err := m.t.Store.Rounds(user, storage.ModePractice, m.t.Cfg.Levels.WeakRounds)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -221,17 +221,17 @@ func (m mode) step(w http.ResponseWriter, r *http.Request, user string) {
 }
 
 // calibrate sets the speed goal where the typist is, once: on their
-// Calibrate-th Reinforce round, res, to the highest step at or under the
+// Calibrate-th Practice round, res, to the highest step at or under the
 // middle of those rounds' speeds. It only ever raises the goal, so a goal
 // Learn's laps already reached stays; a typist under the first goal keeps it.
 // It says, on that round alone, whether those rounds came too hard for
-// Reinforce (config.ToLearn).
+// Practice (config.ToLearn).
 func (m mode) calibrate(user string, done *trainer.Learned, res trainer.Result) (toLearn bool, err error) {
 	n := m.t.Cfg.Calibrate
 	if n <= 0 {
 		return false, nil
 	}
-	before, err := m.t.Store.Rounds(user, storage.ModeReinforce, n)
+	before, err := m.t.Store.Rounds(user, storage.ModePractice, n)
 	if err != nil {
 		return false, err
 	}

@@ -3,7 +3,7 @@ import { Round } from "../core/round";
 import { type Kept, sourceOf, stash, unstash } from "./kept";
 import type { Source } from "./source";
 
-const source = (mode: "learn" | "reinforce"): Source => ({
+const source = (mode: "learn" | "practice"): Source => ({
   mode,
   maxMistakes: 0,
   length: () => ({ kind: "words", n: 30 }),
@@ -28,9 +28,9 @@ const kept = (s: Source): Kept => ({
 
 describe("kept rounds", () => {
   it("give back the same source for the same choices, and a new one for others", () => {
-    const a = sourceOf("reinforce", "x", () => source("reinforce"));
-    expect(sourceOf("reinforce", "x", () => source("reinforce"))).toBe(a);
-    expect(sourceOf("reinforce", "y", () => source("reinforce"))).not.toBe(a);
+    const a = sourceOf("practice", "x", () => source("practice"));
+    expect(sourceOf("practice", "x", () => source("practice"))).toBe(a);
+    expect(sourceOf("practice", "y", () => source("practice"))).not.toBe(a);
   });
 
   it("give a kept round back once, and only to its own source", () => {
@@ -44,9 +44,9 @@ describe("kept rounds", () => {
   });
 
   it("let a kept round go when the mode's choices change", () => {
-    const s = sourceOf("reinforce", "a", () => source("reinforce"));
+    const s = sourceOf("practice", "a", () => source("practice"));
     stash(kept(s));
-    const t = sourceOf("reinforce", "b", () => source("reinforce"));
+    const t = sourceOf("practice", "b", () => source("practice"));
     expect(unstash(t)).toBeUndefined();
   });
 });

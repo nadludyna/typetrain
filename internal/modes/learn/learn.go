@@ -207,7 +207,7 @@ func (m mode) checkin(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Checkin{Unlocked: open})
 }
 
-// reset starts Learn over: its letters and rounds, and Reinforce's, go;
+// reset starts Learn over: its letters and rounds, and Practice's, go;
 // Freetype stays.
 func (m mode) reset(w http.ResponseWriter, r *http.Request, user string) {
 	m.t.Write.Lock()

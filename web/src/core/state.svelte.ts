@@ -2,19 +2,19 @@
 // the layout and each mode's stats. One object, so any part can read it and
 // Svelte redraws exactly what reads a changed field.
 
-import type { Layout, LearnStats, ReinforceStats } from "./api-types";
+import type { Layout, LearnStats, PracticeStats } from "./api-types";
 import { keep, kept, keptOneOf, keptRecord } from "./stored";
 import { type Lang, storedLang, useLang } from "./texts.svelte";
 
 export { keep };
 
-export type Mode = "learn" | "reinforce";
+export type Mode = "learn" | "practice";
 export type Screen = "welcome" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
-export const SCREENS: Screen[] = ["welcome", "learn", "reinforce"];
+export const SCREENS: Screen[] = ["welcome", "learn", "practice"];
 export type Kind = "" | "sprint";
 export const KINDS: Kind[] = ["", "sprint"];
-/** How hard Reinforce takes a mistake: "" never ends a round, the others end it at their mistake limit. */
+/** How hard Practice takes a mistake: "" never ends a round, the others end it at their mistake limit. */
 export type Hardness = "" | "expert" | "master";
 export const HARDNESS: Hardness[] = ["", "expert", "master"];
 type Theme = "dark" | "light";
@@ -32,7 +32,7 @@ class State {
   learnFocus = $state("");
   /** learnPick: the open letter the typist picked on Learn's line to practise, "" while Learn chooses */
   learnPick = $state<string>(kept("learnPick", ""));
-  reinforce = $state<ReinforceStats | null>(null);
+  practice = $state<PracticeStats | null>(null);
   statsOpen = $state(false);
   /** guideOpen: how the site teaches stands in the screen's place, as the stats do */
   guideOpen = $state(false);
@@ -41,12 +41,12 @@ class State {
   hasKeys = $state(false);
 
   /** keyboard: shown in each mode: the board is where each mode keeps its progress */
-  keyboard = $state<Record<Mode, boolean>>(keptRecord("keyboard", { learn: true, reinforce: true }));
+  keyboard = $state<Record<Mode, boolean>>(keptRecord("keyboard", { learn: true, practice: true }));
   /** kind: the kind of round of each mode; Learn has only the usual one. */
-  kind = $state<Record<Mode, Kind>>(keptRecord("kind", { learn: "", reinforce: "" }, KINDS));
-  /** difficulty: Reinforce's, over any kind of round */
+  kind = $state<Record<Mode, Kind>>(keptRecord("kind", { learn: "", practice: "" }, KINDS));
+  /** difficulty: Practice's, over any kind of round */
   difficulty = $state<Hardness>(keptOneOf("difficulty", HARDNESS, ""));
-  level = $state<number>(kept("level", 1)); // Reinforce's word level, 1..
+  level = $state<number>(kept("level", 1)); // Practice's word level, 1..
   /** sprint: how many seconds a sprint is; 0 until picked: the first the server offers */
   sprint = $state<number>(kept("sprint", 0));
   checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
@@ -75,14 +75,14 @@ class State {
   liveLetters = $state<Record<string, [number, number]>>({});
 
   /** asking: the first visit's question, before any mode, sends the typist to their own stretch: it stands in the
-   * screen's place while nothing is typed yet in Learn or Reinforce and it is not answered */
+   * screen's place while nothing is typed yet in Learn or Practice and it is not answered */
   get asking() {
-    return !this.checkedIn && this.learn?.history.count === 0 && this.reinforce?.history.count === 0;
+    return !this.checkedIn && this.learn?.history.count === 0 && this.practice?.history.count === 0;
   }
 
   /** unsure: not answered, and the stats that say whether to ask are not here yet: no screen is shown meanwhile */
   get unsure() {
-    return !this.checkedIn && (!this.learn || !this.reinforce);
+    return !this.checkedIn && (!this.learn || !this.practice);
   }
 
   /** calm: the page around the text fades while you type and nothing else is open */

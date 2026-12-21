@@ -119,10 +119,10 @@ func check(t *trainer.Trainer, f File) string {
 	for _, r := range f.Rounds {
 		_, freetype := storage.FreetypeList(r.Mode)
 		switch {
-		case r.Mode != storage.ModeLearn && r.Mode != storage.ModeReinforce && !freetype:
+		case r.Mode != storage.ModeLearn && r.Mode != storage.ModePractice && !freetype:
 			return "rounds: unknown mode " + r.Mode
-		case r.Mode == storage.ModeReinforce && (r.Level < 1 || r.Level > levels), r.Mode != storage.ModeReinforce && r.Level != 0:
-			return "rounds: a Reinforce round has a word level, no other one"
+		case r.Mode == storage.ModePractice && (r.Level < 1 || r.Level > levels), r.Mode != storage.ModePractice && r.Level != 0:
+			return "rounds: a Practice round has a word level, no other one"
 		case !t.Cfg.HasDifficulty(r.Difficulty) || (r.Struck && r.Difficulty == ""):
 			return "rounds: unknown difficulty, or a round struck with none"
 		case r.WPM < 0 || r.WPM > 400 || r.Accuracy < 0 || r.Accuracy > 100 || r.Chars < 0 || r.Chars > t.Cfg.MaxRoundChars:

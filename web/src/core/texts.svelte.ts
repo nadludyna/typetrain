@@ -51,7 +51,7 @@ function build(lang: Lang) {
     nav: {
       welcome: s("nav.welcome"),
       learn: s("nav.learn"),
-      reinforce: s("nav.reinforce"),
+      practice: s("nav.practice"),
       stats: s("nav.stats"),
       theme: s("nav.theme"),
       language: s("nav.language"),
@@ -64,7 +64,7 @@ function build(lang: Lang) {
       github: s("footer.github"),
       reset: s("footer.reset"),
     },
-    what: { basics: s("what.basics"), learn: s("what.learn"), reinforce: s("what.reinforce") },
+    what: { basics: s("what.basics"), learn: s("what.learn"), practice: s("what.practice") },
     live: {
       wpm: s("live.wpm"),
       seconds: s("live.seconds"),
@@ -131,7 +131,7 @@ function build(lang: Lang) {
       title: s("guide.title"),
       basics: s("guide.basics"),
       learn: s("guide.learn"),
-      reinforce: s("guide.reinforce"),
+      practice: s("guide.practice"),
       ring: (m: number) => s("guide.ring", { m }),
     },
     checkin: {
@@ -141,7 +141,7 @@ function build(lang: Lang) {
       yes: s("checkin.yes"),
       toBasics: s("checkin.toBasics"),
       start: (n: number) => s("checkin.start", { n }, n),
-      toReinforce: s("checkin.toReinforce"),
+      toPractice: s("checkin.toPractice"),
       calm: s("checkin.calm"),
     },
     finish: {
@@ -191,7 +191,7 @@ function build(lang: Lang) {
       finished: (n: number) => s("stats.finished", { n }, n),
       restarts: (n: number) => s("stats.restarts", { n }, n),
       allOpen: s("stats.allOpen"),
-      toReinforce: s("stats.toReinforce"),
+      toPractice: s("stats.toPractice"),
       topLevel: s("stats.topLevel"),
       slips: (l: string, n: number) => s("stats.slips", { L: up(l) }, n),
       up: (d: number) => s("stats.up", { d }),

@@ -10,11 +10,11 @@ import (
 	"typetrain/internal/engine"
 )
 
-// Progress is what Learn and Reinforce have learned about a typist.
+// Progress is what Learn and Practice have learned about a typist.
 type Progress struct {
 	Letters  map[string]engine.KeyStat `json:"letters"`
 	Unlocked int                       `json:"unlocked"` // Learn's open letters
-	Lap      int                       `json:"lap"`      // Reinforce's speed goal step
+	Lap      int                       `json:"lap"`      // Practice's speed goal step
 	Mastery  int                       `json:"mastery"`  // the mark a typist once picked, in %; kept, no longer read: the mark is one for all
 	Finished int                       `json:"finished"` // how many times every letter of Learn was opened
 	Restarts int                       `json:"restarts"` // how many times Learn was started over
@@ -23,11 +23,11 @@ type Progress struct {
 // Round is one finished round of any mode, with every press it was typed with.
 type Round struct {
 	ID          string          `json:"id,omitempty"` // the browser's id: a round sent twice is kept once
-	Mode        string          `json:"mode"`         // ModeLearn, ModeReinforce or FreetypeMode(n)
+	Mode        string          `json:"mode"`         // ModeLearn, ModePractice or FreetypeMode(n)
 	Kind        string          `json:"kind,omitempty"`
-	Difficulty  string          `json:"difficulty,omitempty"` // Reinforce: "" for the normal one, else a name of config.Difficulties
+	Difficulty  string          `json:"difficulty,omitempty"` // Practice: "" for the normal one, else a name of config.Difficulties
 	Struck      bool            `json:"struck,omitempty"`     // ended at its difficulty's mistake limit, before its length
-	Level       int             `json:"level,omitempty"`      // Reinforce's word level, 1..
+	Level       int             `json:"level,omitempty"`      // Practice's word level, 1..
 	Lap         int             `json:"lap,omitempty"`        // the speed goal step it was typed at
 	Length      string          `json:"length"`               // "words-30" or "time-60"
 	WPM         float64         `json:"wpm"`
@@ -41,7 +41,7 @@ type Round struct {
 
 const (
 	ModeLearn     = "learn"
-	ModeReinforce = "reinforce"
+	ModePractice = "practice"
 	// FreetypePrefix starts the mode of every Freetype round: "freetype-1000".
 	FreetypePrefix = "freetype-"
 )
@@ -101,7 +101,7 @@ type Store interface {
 	// at least unlocked letters open, summed without reading the rounds.
 	LearnChars(user string, unlocked int) (int, error)
 	// Reset deletes everything of the typist; ResetLearn deletes Learn's and
-	// Reinforce's progress and rounds (those an import marked deleted too),
+	// Practice's progress and rounds (those an import marked deleted too),
 	// keeps Freetype's and keeps Learn's counts (Finished, Restarts), one
 	// restart more.
 	Reset(user string) error

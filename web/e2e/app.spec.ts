@@ -3,7 +3,7 @@
 
 import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
-import type { LearnResult, LearnStats, Portions, ReinforceResult } from "../src/core/api-types.ts";
+import type { LearnResult, LearnStats, Portions, PracticeResult } from "../src/core/api-types.ts";
 import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
@@ -57,8 +57,8 @@ async function toLearn(page: Page) {
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
 }
 
-/** toReinforce opens Reinforce, the mode with the caret (Learn marks the letter to type with a bar instead). */
-async function toReinforce(page: Page) {
+/** toPractice opens Practice, the mode with the caret (Learn marks the letter to type with a bar instead). */
+async function toPractice(page: Page) {
   await answered(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Practice" }).click();
@@ -99,7 +99,7 @@ test("the first visit's question gives way to a mode picked at the top, by click
   }
 });
 
-test("the first visit asks first, before any mode: not yet goes to Basics, a little to Learn, yes to Reinforce; once", async ({
+test("the first visit asks first, before any mode: not yet goes to Basics, a little to Learn, yes to Practice; once", async ({
   browser,
 }) => {
   const modes = (p: Page) => p.getByRole("navigation", { name: "Modes" });
@@ -351,7 +351,7 @@ test("a round's result fits a phone's width, in Russian", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    for (const [k, v] of Object.entries({ lang: "ru", screen: "reinforce", checkedIn: true }))
+    for (const [k, v] of Object.entries({ lang: "ru", screen: "practice", checkedIn: true }))
       localStorage.setItem(`tt.${k}`, JSON.stringify(v));
   });
   await page.goto("/");
@@ -461,9 +461,7 @@ test("a saved round whose stats then do not come is not called lost", async ({ p
   expect(stats.history.count).toBe(1);
 });
 
-test("Reinforce's first rounds coming hard offer Learn, at once after the third; Enter goes there", async ({
-  page,
-}) => {
+test("Practice's first rounds coming hard offer Learn, at once after the third; Enter goes there", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
@@ -471,7 +469,7 @@ test("Reinforce's first rounds coming hard offer Learn, at once after the third;
   const keys = Array.from({ length: 9 }, (_, i) => ({ char: "sad"[i % 3], errors: 0, ms: 200 }));
   for (const wpm of [12, 14]) {
     const data = { keys, wpm, accuracy: 96, length: "words-30", perSecond: [5, 5, 5], level: 1 };
-    expect((await page.request.post("/api/reinforce/results", { data })).ok()).toBe(true);
+    expect((await page.request.post("/api/practice/results", { data })).ok()).toBe(true);
   }
   await page.getByRole("button", { name: "Practice" }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
@@ -493,7 +491,7 @@ test("a round's result says its numbers without arrows against the round before"
   // a round behind the typist, so there is one before to set this one against
   const keys = Array.from({ length: 9 }, (_, i) => ({ char: "sad"[i % 3], errors: 0, ms: 200 }));
   const data = { keys, wpm: 40, accuracy: 90, length: "words-30", perSecond: [5, 5, 5], level: 1 };
-  expect((await page.request.post("/api/reinforce/results", { data })).ok()).toBe(true);
+  expect((await page.request.post("/api/practice/results", { data })).ok()).toBe(true);
   await page.getByRole("button", { name: "Practice" }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await typeRound(page);
@@ -506,7 +504,7 @@ test("a round's result says its numbers without arrows against the round before"
   await expect(result).not.toContainText(/[▲▼]/);
 });
 
-test("Reinforce: a round's result stays until Tab, whatever else is pressed; Enter opens it in the round's place", async ({
+test("Practice: a round's result stays until Tab, whatever else is pressed; Enter opens it in the round's place", async ({
   page,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
@@ -656,7 +654,7 @@ async function expectCaretCentred(page: Page) {
 
 test("the caret stands in the middle of the gap between two letters, at any size", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 }); // the page scales up: whole pixels would show here
-  await toReinforce(page);
+  await toPractice(page);
   await expectCaretCentred(page);
 });
 
@@ -700,7 +698,7 @@ test("Learn has no caret: a bar under the letter to type, a letter wide, in the 
 });
 
 test("the caret stands at the letter to type, past an extra letter and on a new line", async ({ page }) => {
-  await toReinforce(page);
+  await toPractice(page);
   // the caret's left edge against the next letter's, once its glide is over
   const gap = () =>
     page.evaluate(async () => {
@@ -711,7 +709,7 @@ test("the caret stands at the letter to type, past an extra letter and on a new 
         ? { x: Math.abs(caret.left + caret.width / 2 - next.left), y: Math.abs(caret.top - next.top) }
         : null;
     });
-  // the caret keeps a gap from the ink of the letter beside it, so for some letters (Reinforce's words have every
+  // the caret keeps a gap from the ink of the letter beside it, so for some letters (Practice's words have every
   // letter) its middle stands up to 3 px from the next letter's box; a caret at the wrong letter would be a letter's
   // width (~20 px) off
   const near = 4;
@@ -739,7 +737,7 @@ test("the caret stands at the letter to type, past an extra letter and on a new 
   expect(below?.y).toBeLessThan(12);
 });
 
-test("while you type only the text and its count stay: Reinforce's rail and switches go, Learn's rail dims but its letter in work", async ({
+test("while you type only the text and its count stay: Practice's rail and switches go, Learn's rail dims but its letter in work", async ({
   page,
 }) => {
   const opacity = (sel: string) =>
@@ -749,7 +747,7 @@ test("while you type only the text and its count stay: Reinforce's rail and swit
       .evaluate((el) => Number(getComputedStyle(el).opacity));
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
-  await page.keyboard.press("3"); // the first visit's question: yes, so Reinforce
+  await page.keyboard.press("3"); // the first visit's question: yes, so Practice
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   // one row over the text: the count on the text's left edge, the round's switches at its right. Read once the screen
   // has come in
@@ -788,7 +786,7 @@ test("while you type only the text and its count stay: Reinforce's rail and swit
   expect(await opacity("[data-mode-line] .st.ringed")).toBe(1);
 });
 
-test("Reinforce's rail has a dot a round on the way to the next level, which says what opens it", async ({ page }) => {
+test("Practice's rail has a dot a round on the way to the next level, which says what opens it", async ({ page }) => {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Practice" }).click();
@@ -1014,7 +1012,7 @@ test("the text and the rail stand in the same places on every screen, with the k
     });
   await expect.poll(still).toBe(0);
   const learn = await places();
-  // Reinforce hides its keyboard by default: the keyboard's place stays, empty, and nothing moves into it
+  // Practice hides its keyboard by default: the keyboard's place stays, empty, and nothing moves into it
   await page.keyboard.press("Alt+3");
   await expect(page.getByRole("spinbutton", { name: "Speed goal" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
@@ -1192,7 +1190,7 @@ test("Learn's stats give a letter's mastery once, on the rail: the keyboard prin
   await expect(page.getByRole("contentinfo").getByRole("button", { name: "export" })).toBeVisible();
 });
 
-test("a typist who types already is told once, and Enter takes them to Reinforce", async ({ page }) => {
+test("a typist who types already is told once, and Enter takes them to Practice", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.route("**/api/learn/results", async (route) => {
     const response = await route.fetch();
@@ -1339,7 +1337,7 @@ test("while you type the header and the footer step back", async ({ page }) => {
 });
 
 test("the text shows three lines and the caret one line tall", async ({ page }) => {
-  await toReinforce(page);
+  await toPractice(page);
   const { lines, caret, line } = await page.evaluate(() => {
     const text = document.querySelector("[data-text]")?.parentElement as HTMLElement;
     const letter = document.querySelector("[data-text] > span[data-m]") as HTMLElement;
@@ -1354,7 +1352,7 @@ test("the text shows three lines and the caret one line tall", async ({ page }) 
 test("the caret blinks until the first key, stays lit while you type and after, and blinks again once the mouse moves", async ({
   page,
 }) => {
-  await toReinforce(page);
+  await toPractice(page);
   // The page itself notes how lit the caret is: in the frame after each key, and at its dimmest since the last
   // reset. Asked from here, the answer comes as late as the machine is busy, and the short moment it is dim is missed.
   await page.evaluate(() => {
@@ -1405,7 +1403,7 @@ test("the caret blinks until the first key, stays lit while you type and after, 
   await expect.poll(low).toBeLessThan(0.05);
 });
 
-test("Reinforce: a word level is picked, and a difficulty ends the round at its mistake limit", async ({ page }) => {
+test("Practice: a word level is picked, and a difficulty ends the round at its mistake limit", async ({ page }) => {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Practice" }).click();
@@ -1413,7 +1411,7 @@ test("Reinforce: a word level is picked, and a difficulty ends the round at its 
   // started is on the page
   let latest = "";
   page.on("response", (r) => {
-    if (!r.url().endsWith("/api/reinforce/portion") || r.request().postDataJSON()?.start !== true) return;
+    if (!r.url().endsWith("/api/practice/portion") || r.request().postDataJSON()?.start !== true) return;
     r.json().then(
       (body: Portions) => {
         latest = body.portions[0]?.words.join(" ") ?? "";
@@ -1459,11 +1457,11 @@ test("Reinforce: a word level is picked, and a difficulty ends the round at its 
   await miss();
   await expect(page.locator("[data-last-round]").getByText("Oops, mistake limit. One more go?")).toBeVisible();
   await expect
-    .poll(async () => (await page.request.get("/api/reinforce/stats").then((r) => r.json())).history.rounds[0])
+    .poll(async () => (await page.request.get("/api/practice/stats").then((r) => r.json())).history.rounds[0])
     .toMatchObject({ difficulty: "master", struck: true, level: 2 });
 });
 
-test("Reinforce: a sprint ends when its time is up", async ({ page }) => {
+test("Practice: a sprint ends when its time is up", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
@@ -1478,7 +1476,7 @@ test("Reinforce: a sprint ends when its time is up", async ({ page }) => {
   await expect(page.locator("[data-last-round]")).toBeVisible();
 });
 
-test("Reinforce: a sprint's length is a choice, kept, and the round runs that long", async ({ page }) => {
+test("Practice: a sprint's length is a choice, kept, and the round runs that long", async ({ page }) => {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Practice" }).click();
@@ -1494,7 +1492,7 @@ test("Reinforce: a sprint's length is a choice, kept, and the round runs that lo
   await expect(page.getByRole("spinbutton", { name: "Sprint length" })).toHaveAttribute("aria-valuetext", "30 s");
 });
 
-test("Reinforce: a sprint's seconds are written in the page's language", async ({ page }) => {
+test("Practice: a sprint's seconds are written in the page's language", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("tt.lang", JSON.stringify("ru")));
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
@@ -1615,7 +1613,7 @@ test("alt+k shows and hides the keyboard, as its button in the header does", asy
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("the wheel steps every switch: the kind of round and Reinforce's goal", async ({ page }) => {
+test("the wheel steps every switch: the kind of round and Practice's goal", async ({ page }) => {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Practice" }).click();
@@ -1809,13 +1807,11 @@ test("a round whose next words do not come ends with what is typed and is saved,
   await expect.poll(saved).toBe(1);
 });
 
-test("Reinforce's result says which pairs the next round brings more of, as the server names them", async ({
-  page,
-}) => {
+test("Practice's result says which pairs the next round brings more of, as the server names them", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  await page.route("**/api/reinforce/results", async (route) => {
+  await page.route("**/api/practice/results", async (route) => {
     const response = await route.fetch();
-    const body: ReinforceResult = await response.json();
+    const body: PracticeResult = await response.json();
     body.next = ["th", "er"];
     await route.fulfill({ response, json: body });
   });
@@ -1831,7 +1827,7 @@ test("Reinforce's result says which pairs the next round brings more of, as the 
 
 test("a slow connection: a round's end says it is saving until its result comes", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  await page.route("**/api/reinforce/results", async (route) => {
+  await page.route("**/api/practice/results", async (route) => {
     await new Promise((r) => setTimeout(r, 2000)); // the answer two seconds away
     await route.continue();
   });
@@ -2067,7 +2063,7 @@ test("a round left while it saves is saved, and starts no next round in the mode
   });
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.waitForTimeout(2500);
-  expect(after, "Learn asked for a next round from behind Reinforce").toBe(0);
+  expect(after, "Learn asked for a next round from behind Practice").toBe(0);
   const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
   expect(stats.history.count).toBe(1);
 });
@@ -2336,7 +2332,7 @@ test("the stats fade in over the mode, and the mode fades back in when they clos
 
 test("a round's result closes as the stats do: the round under it fades back in", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  await toReinforce(page);
+  await toPractice(page);
   await typeRound(page);
   await expect(page.locator("[data-last-round]")).toBeVisible();
   await page.keyboard.press("Enter");

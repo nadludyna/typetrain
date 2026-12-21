@@ -146,7 +146,7 @@ const STATES: State[] = [
     },
   },
   {
-    // a typist who types already: the server says so after the round, and Learn points them to Reinforce, once
+    // a typist who types already: the server says so after the round, and Learn points them to Practice, once
     name: "learn-skilled",
     kept: { screen: "learn", checkedIn: true },
     act: async (p) => {
@@ -159,11 +159,11 @@ const STATES: State[] = [
       await typeRound(p, "h2");
     },
   },
-  { name: "reinforce", kept: { screen: "reinforce", checkedIn: true }, demo: true },
-  { name: "reinforce-round-done", kept: { screen: "reinforce", checkedIn: true }, demo: true, act: typeRound },
+  { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },
+  { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, demo: true, act: typeRound },
   {
-    name: "reinforce-result",
-    kept: { screen: "reinforce", checkedIn: true },
+    name: "practice-result",
+    kept: { screen: "practice", checkedIn: true },
     demo: true,
     act: async (p) => {
       await typeRound(p);
@@ -171,19 +171,19 @@ const STATES: State[] = [
     },
   },
   {
-    name: "reinforce-typing",
-    kept: { screen: "reinforce", checkedIn: true },
+    name: "practice-typing",
+    kept: { screen: "practice", checkedIn: true },
     demo: true,
     act: (p) => typeSome(p, 12),
   },
   {
-    name: "reinforce-expert",
-    kept: { screen: "reinforce", checkedIn: true, difficulty: "expert" },
+    name: "practice-expert",
+    kept: { screen: "practice", checkedIn: true, difficulty: "expert" },
     demo: true,
   },
   {
-    name: "reinforce-expert-typing",
-    kept: { screen: "reinforce", checkedIn: true, difficulty: "expert" },
+    name: "practice-expert-typing",
+    kept: { screen: "practice", checkedIn: true, difficulty: "expert" },
     demo: true,
     act: async (p) => {
       await typeSome(p, 5);
@@ -191,8 +191,8 @@ const STATES: State[] = [
     },
   },
   {
-    name: "reinforce-sprint",
-    kept: { screen: "reinforce", checkedIn: true, kind: { reinforce: "sprint" } },
+    name: "practice-sprint",
+    kept: { screen: "practice", checkedIn: true, kind: { practice: "sprint" } },
     demo: true,
   },
   // a typist some way in: the letter in work partly there, its ring part lit
@@ -223,8 +223,8 @@ const STATES: State[] = [
     act: (p) => p.keyboard.press("Backquote"),
   },
   {
-    name: "reinforce-stats",
-    kept: { screen: "reinforce", checkedIn: true },
+    name: "practice-stats",
+    kept: { screen: "practice", checkedIn: true },
     demo: true,
     act: (p) => p.keyboard.press("Backquote"),
   },
