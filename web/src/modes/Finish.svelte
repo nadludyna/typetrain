@@ -1,7 +1,5 @@
 <script lang="ts">
-  // The end of Learn, every letter open: how long it took, and Practice as the next step with the numbers it starts
-  // from. Enter goes to Practice, Esc stays.
-  import { layer, Rank } from "../core/route.svelte";
+  // The end of Learn, every letter open: how long it took, and Practice as the next step.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/board.svelte";
@@ -21,29 +19,16 @@
     const last = rounds.slice(-10);
     return last.length ? Math.round(last.reduce((s, r) => s + r.wpm, 0) / last.length) : 0;
   });
-  const words = $derived(app.practice?.wordLevels[0] ?? 200);
   const event = {}; // the wave runs once for this card
   board(Layer.card, () => ({ caps: all, wave: true, event }));
-  layer(Rank.card, (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      app.go("practice");
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      done();
-    }
-  });
 </script>
 
-<section>
-  <Card title={T.finish.title}>
-    <p class="text-[17px] font-medium text-sub">{T.finish.took(letters.length, days, app.learn?.history.count ?? 0)}</p>
-    <p class="text-[17px] font-medium text-sub">
-      <b class="font-mono text-ink">{words}</b> {T.finish.words}, <b class="font-mono text-accent-text">{speed} {T.live.wpm}</b> {T.finish.speed}
-    </p>
-    {#snippet keys()}
-      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={() => app.go("practice")}><kbd class="kbd">enter</kbd>{T.finish.start}</button>
-      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
-    {/snippet}
-  </Card>
-</section>
+<Card
+  title={T.finish.title(letters.length)}
+  actions={[
+    { keys: ["Enter"], chip: "enter", label: T.finish.start, go: () => app.go("practice") },
+    { keys: ["Escape"], chip: "esc", label: T.finish.stay, go: done },
+  ]}
+>
+  {T.finish.took(days, app.learn?.history.count ?? 0, speed)}
+</Card>

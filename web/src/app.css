@@ -67,7 +67,7 @@
   --key-edge: rgb(255 255 255 / 0.07);
   --open-edge: rgb(255 255 255 / 0.14);
   --key-side: #1b1b1f;
-  --key-off: #8e8e97;
+  --key-off: #96969f; /* 4.8:1 on the cap */
   --key-on: #ffffff; /* and while it is open, before its colour stands over it */
   --gain: #fafafa; /* what a round gave a key, on a dark chip in either theme */
   --key-plain: #a9a9b2; /* poured where no finger has a say: the levels, the steps */
@@ -260,6 +260,38 @@
   font-weight: 500;
   text-transform: lowercase;
   color: var(--sub);
+}
+
+/* A screen that speaks above the board (a card, the first question, the guide, a step of Basics) has the same rows: its
+   headline is centred on the text's first line, its note is under it. */
+@utility headline {
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 57px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  @media (max-width: 1023px) {
+    font-size: 32px;
+  }
+  @media (max-height: 43.74em) {
+    font-size: 30px;
+    line-height: 48px;
+  }
+  @media (max-width: 767px) {
+    font-size: 26px;
+    line-height: 34px;
+    white-space: normal;
+  }
+}
+@utility note {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 28px;
+  color: var(--sub);
+  @media (max-height: 43.74em) {
+    font-size: 16px;
+    line-height: 26px;
+  }
 }
 
 /* A key named in a hint. */

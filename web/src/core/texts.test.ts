@@ -38,23 +38,21 @@ describe("texts", () => {
 
   it("fills the gaps, with letters in capitals", () => {
     useLang("en");
-    expect(T.letter.home("f", true)).toBe(
-      "F is on the home row — keep your finger right here. Feel the bump on the key without looking.",
-    );
-    expect(T.letter.reach("up", "d")).toBe("Reach up from D, then return right back.");
+    expect(T.letter.reach("up", "d")).toBe("Reach up from D.");
+    expect(T.letter.by("lm")).toBe("Left middle finger");
   });
 
   it("puts every count in its own form, the rounds of Learn's finish too", () => {
     useLang("en");
-    expect(T.finish.took(26, 1, 1)).toBe("All 26 letters in 1 day · 1 round");
+    expect(T.finish.took(1, 1, 38)).toBe("1 day · 1 round · 38 wpm");
     expect(T.stats.slips("j", 1)).toBe("miss on J");
     expect(T.stats.slips("j", 3)).toBe("misses on J");
     useLang("ru");
-    expect(T.finish.took(26, 21, 21)).toBe("Все 26 букв за 21 день · 21 раунд");
-    expect(T.finish.took(26, 3, 22)).toBe("Все 26 букв за 3 дня · 22 раунда");
+    expect(T.finish.took(21, 21, 38)).toBe("21 день · 21 раунд · 38 сл/мин");
+    expect(T.finish.took(3, 22, 38)).toBe("3 дня · 22 раунда · 38 сл/мин");
     expect(T.stats.slips("j", 5)).toBe("промахов мимо J");
     useLang("pl");
-    expect(T.finish.took(26, 5, 22)).toBe("Wszystkie 26 liter w 5 dni · 22 rundy");
+    expect(T.finish.took(5, 22, 38)).toBe("5 dni · 22 rundy · 38 sł./min");
     useLang("en");
   });
 });

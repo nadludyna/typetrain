@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIRST, line, STEPS, WIDEST } from "./basics";
+import { FIRST, line, OPEN, STEPS, WIDEST } from "./basics";
 
 /** seeded is a small repeatable random, so a failing line can be seen again. */
 function seeded(seed: number) {
@@ -10,24 +10,28 @@ function seeded(seed: number) {
   };
 }
 
-// the keys each step may use: the first line's keys
-const allowed = FIRST.map((l) => new Set(l.replace(/ /g, "")));
-allowed[2] = new Set("asdfjkl;"); // the rhythm takes the whole home row
-allowed[3] = new Set("dekifrjuswlo"); // the reach up has two more lanes than its first line shows
-allowed[4] = new Set("asdfjkl;eiru");
-
 describe("Basics lines", () => {
   it("has a first line for every step", () => {
     expect(FIRST).toHaveLength(STEPS);
   });
 
-  it("makes lines only from the keys of their step, never empty", () => {
+  it("keeps the keys of the step before open", () => {
+    expect(OPEN).toHaveLength(STEPS);
+    OPEN.slice(1).forEach((keys, i) => {
+      for (const ch of OPEN[i] ?? "") expect(keys, `step ${i + 1}`).toContain(ch);
+    });
+  });
+
+  it("makes lines only from the keys the board shows open in their step, never empty", () => {
     for (let step = 0; step < STEPS; step++) {
+      const allowed = new Set(OPEN[step]);
+      for (const ch of FIRST[step]?.replace(/ /g, "") ?? "")
+        expect(allowed.has(ch), `${ch} in step ${step}`).toBe(true);
       for (let seed = 1; seed <= 200; seed++) {
         const l = line(step, seeded(seed));
         expect(l.length).toBeGreaterThan(0);
         expect(l).not.toMatch(/^ | $| {2}/);
-        for (const ch of l.replace(/ /g, "")) expect(allowed[step]?.has(ch), `${ch} in step ${step}: ${l}`).toBe(true);
+        for (const ch of l.replace(/ /g, "")) expect(allowed.has(ch), `${ch} in step ${step}: ${l}`).toBe(true);
       }
     }
   });

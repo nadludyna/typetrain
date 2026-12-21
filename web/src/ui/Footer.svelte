@@ -23,13 +23,13 @@
     label: string;
   }
   // A round's own keys: tab, a new round; while a round's numbers stand over the next round, tab, the way on, and
-  // enter, its whole result; that result open, esc back to the numbers. A card takes every key and names its own; the
-  // stats, the keyboard and the modes are buttons in the header, their keys in their tips.
+  // enter, its whole result; that result open, esc back to the numbers. A card and the guide take every key and name their own;
+  // the stats, the keyboard and the modes are buttons in the header, their keys in their tips.
   const hints: Hint[] = $derived(
-    app.statsOpen || app.guideOpen
-      ? // the stats (or the guide) take the keys while they are open: esc goes back to the round
+    app.statsOpen
+      ? // the stats take the keys while they are open: esc goes back to the round
         [{ chip: "esc", label: T.stats.back }]
-      : cardUp() || app.asking
+      : cardUp() || app.asking || app.guideOpen
         ? []
         : mode
           ? app.lastRound || app.resultOpen
@@ -39,7 +39,10 @@
                 ...(app.resultOpen ? [{ chip: "esc", label: T.stats.back }] : []),
               ]
             : [{ chip: "tab", label: T.result.again }]
-          : [{ chip: "← →", label: T.footer.steps }],
+          : [
+              { chip: "← →", label: T.footer.steps },
+              { chip: "esc", label: T.welcome.skip },
+            ],
   );
 </script>
 

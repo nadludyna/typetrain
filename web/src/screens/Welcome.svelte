@@ -1,14 +1,16 @@
 <script lang="ts">
   // Basics: five steps from the bumps on F and J to the first words, then Learn. A step is five short lines; after the
-  // fifth the next one opens. The steps are small keys in the head row, filled as their lines are typed; a click or the
-  // left and right arrow keys open any of them. The line to type stands where every mode has its text, and the board
-  // shows its keys. Nothing here is saved to the stats.
-  import { FIRST, line as freshLine, STEPS, WIDEST } from "../core/basics";
+  // fifth the next one opens. The steps are small keys in the head row, full once their lines are typed; a click or the
+  // left and right arrow keys open any of them, Esc goes on to Learn. The line to type is where every mode has its text,
+  // the board shows the keys of the step with the names of their fingers, and the space bar counts the lines. Nothing
+  // here is saved to the stats.
+  import { FIRST, line as freshLine, OPEN, STEPS, WIDEST } from "../core/basics";
   import { fingerColor, letterOf, tone } from "../core/keys";
   import { app, keep } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/board.svelte";
+  import Card from "../modes/Card.svelte";
   import { fullCaps } from "../typing/caps";
   import Strip, { type Item } from "../ui/Strip.svelte";
 
@@ -21,7 +23,6 @@
   let miss = $state(false);
   let ticked = $state(false);
   let reps = $state(0); // lines typed through in this visit of the step
-  const keysOf = $derived(new Set(line.replace(/ /g, "")));
   let done = $state(new Set<number>()); // the steps whose five lines were typed through in one visit
   const opened = new Set<number>([0]); // the steps whose first line was shown
   let pending: ReturnType<typeof setTimeout> | undefined;
@@ -32,15 +33,15 @@
   // the letters Learn starts with, not all that are open: the user may come back to Basics late
   const firstLetters = $derived((app.learn?.letters ?? []).slice(0, app.learn?.start ?? 0).map((l) => l.char));
   const marker = (ch: string) => (ch === " " ? tone() : fingerColor(ch));
-  // how far the step has come: the lines typed, and the letters of the line in front of you
-  const run = $derived(finished ? 0 : (reps + (ticked ? 0 : at / line.length)) / REPS);
+  // how far the step has come: its lines typed, and the letters of the line on the screen
+  const run = $derived((reps + (ticked ? 0 : at / line.length)) / REPS);
   // a finished step stays full; the last key is Learn
   const items = $derived<Item[]>([
     ...FIRST.map((_, i) => ({
       label: String(i + 1),
-      name: `${i + 1}. ${T.welcome.title[i]}: ${T.welcome.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
-      tip: T.welcome.title[i],
-      fill: i === stage ? run : done.has(i) ? 1 : 0,
+      name: `${i + 1}. ${T.welcome.step[i]} ${T.welcome.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
+      tip: T.welcome.step[i],
+      fill: done.has(i) ? 1 : 0,
       work: i === stage,
       ahead: i === stage + 1 && !done.has(i),
       closed: i !== stage && !done.has(i),
@@ -48,14 +49,14 @@
     })),
     {
       label: T.nav.learn,
-      name: `${T.nav.learn}. ${T.welcome.doneTitle}`,
-      tip: T.welcome.doneTitle,
+      name: T.welcome.skip,
+      tip: T.welcome.skip,
       fill: 0,
       work: finished,
       ahead: stage === STEPS - 1,
       closed: !finished,
       wide: 2,
-      pick: () => go(STEPS),
+      pick: start,
     },
   ]);
 
@@ -79,26 +80,33 @@
   }
 
   board(Layer.screen, () => ({
-    caps: fullCaps(finished ? firstLetters : keysOf),
+    // empty in the lesson, so the lit key is the only bright one
+    caps: finished ? fullCaps(firstLetters) : fullCaps(OPEN[stage] ?? "", 0),
+    named: !finished,
     next,
+    space: finished ? undefined : { fill: run, label: `${reps} / ${REPS}`, tip: T.welcome.lines(reps, REPS) },
     pulse: stage === 0 && reps === 0 && at === 0 && !finished,
   }));
 
   keys(onKey);
   function onKey(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey) return; // a shortcut, never a key of the lesson
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (!e.repeat) start();
+      return;
+    }
     if (e.key === "Enter" || e.key === "ArrowRight") {
       e.preventDefault();
-      if (!finished) go(stage + 1);
-      else if (e.key === "Enter") start();
+      if (!e.repeat) go(stage + 1);
       return;
     }
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      if (stage > 0) go(stage - 1);
+      if (stage > 0 && !e.repeat) go(stage - 1);
       return;
     }
-    if (finished || e.key.length !== 1) return;
+    if (e.key.length !== 1) return;
     if (e.repeat) {
       e.preventDefault(); // a key held down types once, as on the typing screen
       return;
@@ -138,10 +146,7 @@
 
 <!-- a container: the size of the line depends on its width -->
 <section class="[container-type:inline-size]" aria-label={T.name.line}>
-  <div class="flex min-h-(--head-room) flex-wrap items-start justify-between gap-x-4 max-md:pb-3">
-    <Strip {items} label={T.footer.steps} />
-    {#if !finished}<button type="button" class="ctl -mr-1.5 flex-none rounded-md px-1.5 py-1 text-[15px] font-medium whitespace-nowrap text-sub" onclick={start}>{T.welcome.skip}</button>{/if}
-  </div>
+  <div class="min-h-(--head-room) max-md:pb-3"><Strip {items} label={T.footer.steps} /></div>
   <!-- all lines of a step have one size: the text's, or less where the longest would not fit (a letter is 0.6 em) -->
   {#if !finished}
     <div class="line font-mono" style:--widest={WIDEST[stage] ?? 1}>
@@ -168,18 +173,20 @@
       </p>{/key}
     </div>
   {/if}
-  {#key stage}<div class="appear flex flex-col items-start gap-1.5 {finished ? '' : 'pt-4 short:pt-1'}">
-    <h1 class="font-semibold tracking-[-0.015em] text-balance {finished ? 'text-[36px] leading-[1.1] short:text-[30px] max-md:text-[28px]' : 'text-[26px] leading-tight short:text-[20px]'}">{finished ? T.welcome.doneTitle : T.welcome.title[stage]}</h1>
-    <p class="text-[17px] leading-normal font-medium text-pretty text-sub short:text-[15px] short:leading-snug">
-      {finished ? T.welcome.doneText(firstLetters.length) : T.welcome.text[stage]}
-    </p>
-    {#if finished}
-      <span class="mt-2 flex items-center gap-6 text-[15px] font-medium text-sub">
-        <button type="button" class="ctl -mx-1.5 -my-1 flex items-center gap-2 rounded-md px-1.5 py-1" onclick={start}><kbd class="kbd">enter</kbd>{T.welcome.start}</button>
-        <button type="button" class="ctl -mx-1.5 -my-1 rounded-md px-1.5 py-1" onclick={() => go(0)}>{T.welcome.again}</button>
-      </span>
-    {/if}
-  </div>{/key}
+  {#if finished}
+    <!-- the steps are in the card's own empty head row -->
+    <div class="-mt-(--head-room) phone:mt-0">
+      <Card
+        title={T.welcome.doneTitle}
+        actions={[
+          { keys: ["Enter", "Escape"], chip: "enter", label: T.welcome.start, go: start },
+          { keys: ["ArrowLeft"], chip: "←", label: T.stats.back, go: () => go(STEPS - 1) },
+        ]}>{T.welcome.doneText(firstLetters.length)}</Card
+      >
+    </div>
+  {:else}
+    {#key stage}<h1 class="note appear text-ink text-pretty">{T.welcome.step[stage]}</h1>{/key}
+  {/if}
 </section>
 
 <style>
