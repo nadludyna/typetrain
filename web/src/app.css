@@ -33,7 +33,6 @@
   --color-bad-soft: var(--bad-soft);
   --color-good: var(--good);
   --color-good-text: var(--good-text); /* text in green: deeper on paper, to read */
-  --color-clean: var(--clean); /* clean rounds, in the stats */
   --color-steady: var(--steady); /* steadiness in a round's result, and a new letter's chip */
   --color-white: #ffffff;
   --color-transparent: transparent;
@@ -54,30 +53,35 @@
      the next: the text's room on top (a round's text, its result, the stats, a card, a step of Basics), a row over the
      letters (Learn's words, the word levels, the steps), and the board (typing/Board.svelte), as wide as the text's
      column. Their heights come from the window alone, never from what they hold */
-  --text-room: calc(40px + var(--lines) * 57px);
-  --row-gap: 28px; /* between the text and the row */
+  --head-room: 48px; /* over the text: a round's numbers and switches, the names of what the stats show */
+  --text-room: calc(var(--head-room) + var(--lines) * 57px);
+  --row-gap: 18px; /* between the text and the row */
   --row-room: calc(var(--row-gap) + 36px);
-  --kb-gap: 14px; /* between the row and the letters */
-  --kb-most: 292px; /* the board at its own size: three rows of letters and the space bar */
+  --kb-gap: 12px; /* between the row and the board */
+  --kb-most: 316px; /* the board at its own size: three rows of letters and the space bar on their tray */
   /* the frame at most: its places at their fullest; a bigger window leaves the rest round it, top and bottom alike */
   --frame-most: calc(var(--text-room) + var(--row-room) + var(--kb-gap) + var(--kb-most));
   color-scheme: dark;
   --paper: #0e0e10;
   --surface: #232327;
-  /* a key: its cap, the side it stands on, its legend while it is closed. An open one takes its finger's colour (--c,
-     and --t, the shade that reads on the page): a breath of it on the bare cap, all of it where it is poured */
-  --key: #222226;
-  --key-side: #17171a;
-  --key-off: #85858e;
-  --key-plain: #a9a9b2; /* poured where no finger has a say: the space bar, the levels, the steps */
-  --on-key: #141416;
-  --tip: #fafafa; /* a fingertip on a key, and the edge that keeps it clear of the colour under it */
-  --tip-edge: rgb(20 20 22 / 0.55);
-  --ink: #ececec;
+  /* the board: the tray its keys stand on, and the keys of a real board that teach nothing here, left as blank wells */
+  --tray: #161619;
+  --well: #1c1c20;
+  /* a key: its cap, the light on its upper edge, the side it stands on, its legend while it is closed */
+  --key: #2a2a2f;
+  --key-edge: rgb(255 255 255 / 0.07);
+  --open-edge: rgb(255 255 255 / 0.14);
+  --key-side: #1b1b1f;
+  --key-off: #8e8e97;
+  --key-on: #ffffff; /* and while it is open, on its colour */
+  --key-plain: #a9a9b2; /* poured where no finger has a say: the levels, the steps */
+  --on-key: #141416; /* on a key lit whole */
+  --tip: #fafafa; /* the fingertip that shows a new letter's reach */
+  --ink: #f1f1f3;
   --sub: #a2a2aa;
   --faint: #94949c;
   --ghost: #3a3a41;
-  --muted: #98989f; /* text not typed yet: reads at 6.7:1, and the typed ink still stands out over it */
+  --muted: #a4a4ac; /* text not typed yet: bright enough to lead the board under it, the typed ink still over it */
   /* the older names, on the same palette */
   --raised: var(--ghost);
   --dim: var(--sub);
@@ -90,39 +94,47 @@
   --bad-soft: rgb(242 136 133 / 0.16);
   --good: #69c27e;
   --good-text: #69c27e;
-  --clean: #cd90e0;
   --steady: #5db2f7;
-  --mark: #e9c85e; /* the accent as a mark: the plate under the letter in work, the ring round the next */
+  --mark: #e9c85e; /* the accent as a mark: the ring round the letter in work */
   --mark-text: #e9c85e;
 }
-/* a key's own colours, worked out where its finger's colour is known */
+/* A key's own colours, worked out where its finger's colour (--c) is known. At rest a key is a deep shade of it, so the
+   board never outshines the text: the bare cap a breath of the hue, what is poured in it the jewel, one legend readable
+   on both. Whole and bright it is only while it says "now": the key to press, a key that has just filled */
 .cap {
-  --open-face: color-mix(in srgb, var(--c) 17%, var(--key));
-  --open-side: color-mix(in srgb, var(--c) 46%, #0e0e10);
-  --poured: color-mix(in srgb, var(--c) 92%, #0e0e10);
-}
-.cap:is(.across, .small) {
-  --open-side: color-mix(in srgb, var(--c) 34%, var(--key-side)); /* a plain key's side stays in its shade */
+  --open-face: oklch(from var(--c) 0.31 calc(c * 0.3) h);
+  --open-side: oklch(from var(--c) 0.36 calc(c * 0.55) h);
+  --poured: oklch(from var(--c) 0.54 calc(c * 0.95) h);
+  --surface-line: oklch(from var(--c) 0.7 c h);
+  --lit-face: oklch(from var(--c) 0.66 calc(c * 0.92) h);
+  --lit: var(--c);
+  --lit-side: oklch(from var(--c) 0.48 calc(c * 0.8) h);
 }
 :root[data-theme="light"] .cap {
-  --open-face: color-mix(in srgb, var(--c) 24%, #ffffff);
-  --open-side: color-mix(in srgb, var(--c) 78%, #3a2a10);
-  --poured: var(--c);
+  --open-face: oklch(from var(--c) 0.95 calc(c * 0.24) h);
+  --open-side: oklch(from var(--c) 0.7 calc(c * 0.62) h);
+  --poured: oklch(from var(--c) 0.83 calc(c * 0.72) h);
+  --surface-line: oklch(from var(--c) 0.68 c h);
+  --lit-face: oklch(from var(--c) 0.82 calc(c * 0.8) h);
+  --lit: oklch(from var(--c) 0.74 calc(c * 1.05) h);
+  --lit-side: oklch(from var(--c) 0.55 c h);
 }
-:root[data-theme="light"] .cap:is(.across, .small) {
-  --open-side: #b4b4ba;
+/* the space bar is no finger's: its light on the pale page is a plain grey, not a grey worked out to a muddy hue */
+:root[data-theme="light"] .cap.across {
+  --lit: #b9bbc2;
+  --lit-side: #8d9098;
 }
 
 @media (max-height: 43.74em) {
   :root {
     --lines: 2;
-    --row-gap: 22px;
+    --row-gap: 12px;
   }
 }
 /* a tall window: the board stands lower, with more air over it */
 @media (min-height: 56em) {
   :root {
-    --row-gap: 64px;
+    --row-gap: 56px;
   }
 }
 /* the row over the letters goes from the typing screen (screens/ModeScreen.svelte, brief) */
@@ -142,12 +154,16 @@
   color-scheme: light;
   --paper: #eeeeec;
   --surface: #ffffff;
-  --key: #fbfbfa;
-  --key-side: #d3d3d2;
+  --tray: #e2e2df;
+  --well: #dadad7;
+  --key: #fdfdfc;
+  --key-edge: rgb(255 255 255 / 0.9);
+  --open-edge: rgb(255 255 255 / 0.4);
+  --key-side: #c9c9c7;
   --key-off: #6a6a72;
+  --key-on: #18181b;
   --key-plain: #b9b9bf;
   --tip: #18181b;
-  --tip-edge: rgb(255 255 255 / 0.7);
   --ink: #18181b;
   --sub: #52525a;
   --faint: #6b6b73;
@@ -160,7 +176,6 @@
   --bad-soft: rgb(201 42 42 / 0.12);
   --good: #2f9a44;
   --good-text: #1a5e2a;
-  --clean: #8e4aa6;
   --steady: #1f6fd6;
   --mark: #c99c06;
   --mark-text: #6b4e00;
@@ -247,18 +262,6 @@
   font-weight: 500;
   text-transform: lowercase;
   color: var(--sub);
-}
-
-/* The stats' line (screens/Stats.svelte): as tall as its own proportions on a big screen, lower on a laptop's and
-   lower still on a short window, so the stats fit one screen */
-@utility stats-line {
-  height: 300px;
-  @media (max-height: 51.24em) {
-    height: 220px;
-  }
-  @media (max-height: 43.74em) {
-    height: 190px;
-  }
 }
 
 /* A key named in a hint. */

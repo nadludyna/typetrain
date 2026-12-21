@@ -3,15 +3,12 @@
   // difficulty, in one line and drawn as the header's modes, so what a round is stands beside the round it changes.
   // The goal is a picker, marked when the round on the page reached it; a change of kind or difficulty starts a new
   // round.
-  import { post } from "../core/api";
-  import type { Step } from "../core/api-types";
   import { app, HARDNESS, KINDS, type Kind, keep } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { toast } from "../ui/messages.svelte";
   import Picker from "../ui/Picker.svelte";
   import Segmented from "../ui/Segmented.svelte";
   import { tip } from "../ui/tip";
-  import { refreshReinforce } from "./reinforce";
+  import { setStep } from "./reinforce";
 
   const s = $derived(app.reinforce);
 
@@ -28,21 +25,14 @@
     app.kind.reinforce = k;
     keep("kind", app.kind);
   }
-
-  // the speed goal, picked by hand: the server keeps the step, and the stats follow
-  function setStep(step: number) {
-    post<Step>("/api/reinforce/step", { step })
-      .then(refreshReinforce)
-      .catch(() => toast(T.server));
-  }
 </script>
 
 {#if s}
   <span class="flex items-center gap-5 max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1">
     <span class="flex items-center gap-2 max-md:gap-1.5">
       <span class="lowercase">{T.goal.label}</span>
-      <!-- the round on the page reached the goal: the goal turns green, so nothing comes and nothing moves -->
-      <span class={app.speedGoalHit ? "[&_[role=spinbutton]]:text-good-text" : ""} use:tip={app.speedGoalHit ? T.result.goalReached : undefined}>
+      <!-- the round on the page reached the goal: the goal turns to the accent, so nothing comes and nothing moves -->
+      <span class={app.speedGoalHit ? "[&_[role=spinbutton]]:text-accent-text" : ""} use:tip={app.speedGoalHit ? T.result.goalReached : undefined}>
         <Picker
           label={app.speedGoalHit ? `${T.goal.speed}: ${T.result.goalReached}` : T.goal.speed}
           value={s.step}

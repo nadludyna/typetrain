@@ -43,7 +43,7 @@
     after: (c: Card) => Promise<void>;
     /** row: what the mode has over the letters (Learn's words, Reinforce's word levels) */
     row?: Snippet;
-    /** ahead: what the rounds lead to, at the head of the text until a round's first key (Reinforce) */
+    /** ahead: what the board asks for, at the head of the text until a round's first key (Reinforce: a higher goal) */
     ahead?: Snippet;
     /** under: what the mode sets for a round (Reinforce's goal, kind, difficulty), over the text until its first key */
     under?: Snippet;
@@ -551,6 +551,8 @@
       ? { fill: started && length.n ? 1 - left / length.n : 0, label: `${started ? left : length.n} ${T.live.seconds}` }
       : { fill: typed / length.n, label: `${typed} / ${length.n}` },
   );
+  // under a whole result: the round it was, typed to its end
+  const done = $derived({ fill: 1, label: length.kind === "time" ? `${length.n} ${T.live.seconds}` : `${length.n} / ${length.n}` });
   const board = $derived(caps(started ? null : shown, full));
 
   // the letter to type takes its finger's colour: set on that one letter, not through every letter's class, so a key
@@ -615,7 +617,7 @@
 {#if shown && opened}<div class="md:absolute md:inset-x-0 md:top-0 md:z-10 md:h-[calc(var(--text-room)+var(--row-room))]"><Result result={shown} /></div>{/if}
 <!-- the text's room, the frame's top place: the same height on every screen, whatever the round shows in it -->
 <div class="relative flex flex-none flex-col h-(--text-room) phone:h-auto {away}" data-text-block>
-<section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
+<section class="relative flex w-full flex-col gap-[18px]" aria-label={T.name.text} aria-busy={busy}>
   <!-- over the text, one row of one height in every mode, everything the round says before you type it. On the left
        the round's numbers: until the next round's first key the last round's speed and accuracy, and what the round
        changed; then how far the round is, the one thing besides the text
@@ -640,7 +642,7 @@
           {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center font-ui text-sm"><Chip chip={changeChip(c)} /></span>{/each}
         </span>
       {:else}
-        {#if ahead && !started && length.kind !== "time"}<span class="tick font-ui text-[15px] font-medium mr-6 {kbShown ? '' : 'md:order-1 md:mr-0 md:ml-6'}">{@render ahead()}</span>{/if}
+        {#if ahead && !started && length.kind !== "time"}<span class="tick font-ui text-[15px] font-medium mr-6 phone:hidden {kbShown ? '' : 'md:order-1 md:mr-0 md:ml-6'}">{@render ahead()}</span>{/if}
         <!-- the round's count stands on the space bar; with the board hidden, or on a phone, whose board is small, here.
              A sprint's length, a word with room for its chip under the mouse, stands on the text's edge as the count does -->
         <span class="tick flex items-center {length.kind === 'time' && !started && source.seconds ? '-ml-1.5' : kbShown ? 'hidden phone:flex' : ''}" data-count
@@ -706,7 +708,18 @@
 </div>
 
 <!-- under the text the mode's row and the board. Hidden, the board fades and keeps its place -->
-<Board caps={board} next={full ? "" : next} shown={kbShown} calm={!app.calm ? "" : bar ? "guide" : "all"} space={full ? undefined : space} row={full ? undefined : row} />
+<!-- typing for speed, the eyes stay on the text: the next key is lit before the round and when the typist stops at it,
+     not key after key -->
+<Board
+  caps={board}
+  next={full || (!bar && app.calm && !pause) ? "" : next}
+  shown={kbShown}
+  calm={!app.calm ? "" : bar ? "guide" : "all"}
+  space={full ? done : space}
+  wave={shown !== null && !started && app.speedGoalHit}
+  help={!full}
+  row={full ? undefined : row}
+/>
 
 <style>
   /* the letter to type, in its finger's colour over the bar */

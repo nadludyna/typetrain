@@ -1,8 +1,8 @@
 // Reinforce: speed. Real words of a word level; the speed goal grows in
 // steps, and the word level follows the rounds.
 
-import { get } from "../core/api";
-import type { ReinforceResult, ReinforceStats } from "../core/api-types";
+import { get, post } from "../core/api";
+import type { ReinforceResult, ReinforceStats, Step } from "../core/api-types";
 import { app, keep } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { toast } from "../ui/messages.svelte";
@@ -25,6 +25,13 @@ export async function refreshReinforce() {
 export function setLevel(level: number) {
   app.level = level;
   keep("level", level);
+}
+
+/** setStep is the speed goal picked by hand: the server keeps the step, and the stats follow. */
+export function setStep(step: number) {
+  post<Step>("/api/reinforce/step", { step })
+    .then(refreshReinforce)
+    .catch(() => toast(T.server));
 }
 
 /** toNext is how far the rounds at the goal have come toward the next word level, and that said in words; null at the

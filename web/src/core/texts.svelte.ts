@@ -93,6 +93,7 @@ function build(lang: Lang) {
       label: s("goal.label"),
       speed: s("goal.speed"),
       wpm: (n: number) => s("goal.wpm", { n }),
+      full: (n: number) => s("goal.full", { n }),
     },
     standing: (u: number, of: number) => s("standing", { up: u, of }),
     toNext: (left: number, w: string) => s("toNext", { left, words: w }, left),
@@ -112,8 +113,7 @@ function build(lang: Lang) {
     },
     letter: {
       newTitle: s("letter.newTitle"),
-      anyKey: s("letter.anyKey"),
-      start: s("letter.start"),
+      press: (l: string) => s("letter.press", { L: up(l) }),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
       home: (l: string, bump: boolean) => s("letter.home", { L: up(l) }) + (bump ? ` ${s("letter.bump")}` : ""),
       reach: (dir: "up" | "down", home: string) => s("letter.reach", { dir: s(`letter.${dir}`), home: up(home) }),
@@ -125,6 +125,8 @@ function build(lang: Lang) {
       toUnlock: (p: number) => s("letter.toUnlock", { p }),
       noteTip: (l: string, p: number, m: number, n: string) => s("letter.noteTip", { L: l, p, m, N: n }),
       noteHold: (l: string, p: number, m: number) => s("letter.noteHold", { L: l, p, m }),
+      noteNew: (l: string, m: number, n = "") =>
+        n ? s("letter.noteNewTip", { L: l, m, N: n }) : s("letter.noteNew", { L: l, m }),
     },
     guide: {
       open: s("guide.open"),
@@ -207,7 +209,6 @@ function build(lang: Lang) {
       up: (d: number) => s("stats.up", { d }),
       down: (d: number) => s("stats.down", { d }),
       steady: s("stats.steady"),
-      fullLevel: (m: number) => s("stats.fullLevel", { m }),
       fullPace: (g: number) => s("stats.fullPace", { g }),
       record: s("stats.record"),
       byRound: s("stats.byRound"),

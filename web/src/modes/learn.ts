@@ -81,8 +81,11 @@ export function learnNote(l: Letter, level: number): string {
   const name = l.char.toUpperCase();
   const only = `${name}: ${T.letter.mastered(level)}.`;
   if (!s || l !== t?.letter || l.char === app.learnPick) return only;
+  // no press of it yet: an invitation, not a zero
+  const next = t.holding ? "" : (t.next?.char.toUpperCase() ?? "");
+  if (l.count === 0 && !app.liveLetters[l.char]) return T.letter.noteNew(name, s.mastery, next);
   if (t.holding) return level < s.mastery ? T.letter.noteHold(name, level, s.mastery) : only;
-  return t.next ? T.letter.noteTip(name, level, s.mastery, t.next.char.toUpperCase()) : only;
+  return next ? T.letter.noteTip(name, level, s.mastery, next) : only;
 }
 
 export function learnSource(): Source {

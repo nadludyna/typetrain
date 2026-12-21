@@ -1,7 +1,6 @@
 <script lang="ts">
-  // The row of keys over the letters, where a real board has its numbers: the word levels in Practice, the steps in
-  // Basics. Each is a key as the letters are: full once behind you, on the accent's plate where you are, ringed where
-  // it opens next. As wide as the board's own keys, so the two stand on one grid.
+  // The row of keys over the letters, where a real board has its numbers: the steps in Basics. Each is a key as the
+  // letters are: full once behind you, ringed in the accent where you are, its edge dashed where it opens next.
   import Cap, { type CapState } from "./Cap.svelte";
   import type { Snippet } from "svelte";
 
@@ -34,8 +33,7 @@
     gap: 8px;
   }
   .keys > span {
-    /* the board's key: 10.75 of them and the gaps between make the column */
-    width: calc((100% + 8px) / 10.75 * var(--wide) - 8px);
+    width: calc(68px * var(--wide) - 8px);
     flex: none;
   }
   @media (max-width: 767px) {

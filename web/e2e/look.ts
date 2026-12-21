@@ -140,6 +140,7 @@ const STATES: State[] = [
     act: async (p) => {
       await opensLetter(p, true);
       await typeRound(p, "[role=status]");
+      await p.waitForTimeout(600); // a key sooner than half a second was meant for the round, and the card ignores it
       await p.keyboard.press("Enter");
       await p.getByRole("heading", { level: 2 }).waitFor();
     },

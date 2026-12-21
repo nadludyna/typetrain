@@ -137,7 +137,7 @@
 <!-- the step, in the text's place and on its left edge: its name, how to do it, and the line it asks for, big. A window
      too short for the sentence keeps the name and the line -->
 <!-- a container: the line's size is counted from this width -->
-<section class="flex h-(--text-room) w-full flex-none flex-col justify-between [container-type:inline-size] phone:h-auto phone:gap-6" aria-label={T.name.line}>
+<section class="flex h-(--text-room) w-full flex-none flex-col justify-between pt-5 short:pt-1 [container-type:inline-size] phone:h-auto phone:gap-6" aria-label={T.name.line}>
   {#key stage}<div class="enter flex flex-col gap-2">
     <h1 class="text-[36px] leading-[1.1] font-semibold tracking-[-0.02em] text-balance short:text-[28px] max-md:text-[26px]">{finished ? T.welcome.doneTitle : T.welcome.title[stage]}</h1>
     <p class="max-w-[720px] text-[17px] leading-normal font-medium text-pretty text-sub tiny:sr-only">
@@ -149,7 +149,7 @@
   <div class="line flex items-end font-mono leading-none tracking-[0.06em]" style:--widest={WIDEST[stage] ?? 1}>
     {#if finished}
       <!-- the way into Learn, or round again: the key to go on is a button too, for a mouse -->
-      <span class="flex items-center gap-6 font-mono text-[14px] font-medium tracking-normal text-sub">
+      <span class="flex items-center gap-6 font-ui text-[15px] font-medium tracking-normal text-sub">
         <button type="button" class="ctl -mx-1.5 -my-1 flex items-center gap-2 rounded-md px-1.5 py-1" onclick={start}><kbd class="kbd">enter</kbd>{T.welcome.start}</button>
         <button type="button" class="ctl -mx-1.5 -my-1 rounded-md px-1.5 py-1" onclick={() => go(0)}>{T.welcome.again}</button>
       </span>
@@ -164,7 +164,7 @@
         {/each}
         <!-- beside the line, out of its width; drawn, as no font of the page has a tick -->
         <svg
-          class="absolute left-full ml-5 size-8 text-good transition-opacity duration-140 {ticked ? 'opacity-100' : 'opacity-0'}"
+          class="absolute left-full ml-5 size-8 text-accent-text transition-opacity duration-140 {ticked ? 'opacity-100' : 'opacity-0'}"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"

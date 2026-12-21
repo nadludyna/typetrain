@@ -13,10 +13,10 @@
   import ReinforceLine from "../modes/ReinforceLine.svelte";
   import RoundSwitches from "../modes/RoundSwitches.svelte";
   import { T } from "../core/texts.svelte";
-  import { reinforceSource, toNext } from "../modes/reinforce";
+  import { reinforceSource, setStep } from "../modes/reinforce";
   import { sourceOf } from "../modes/kept";
   import type { Card, Source } from "../modes/source";
-  import { learnCaps, practiceCaps } from "../typing/caps";
+  import { boardFull, learnCaps, practiceCaps } from "../typing/caps";
   import Typing from "../typing/Typing.svelte";
 
   let { mode }: { mode: Mode } = $props();
@@ -48,12 +48,17 @@
 
 </script>
 
-<!-- over the letters: Learn's words, Practice's word levels. A tiny window (a laptop zoomed to 200 %) has no room for
+<!-- over the board: Learn's words, Practice's word level. A tiny window (a laptop zoomed to 200 %) has no room for
      the row: Learn says it in a line at the head of the text instead (brief) -->
 {#snippet row()}
   {#if mode === "reinforce"}<ReinforceLine quiet={app.calm} />{:else}<LearnLine quiet={app.calm} />{/if}
 {/snippet}
-{#snippet ahead()}{#if mode === "reinforce"}{@const to = toNext()}{#if to}{T.standing(to.passes, to.up)}{/if}{/if}{/snippet}
+<!-- every key is full at this goal: the way on is the next one -->
+{#snippet ahead()}
+  {@const s = app.reinforce}
+  {@const higher = s?.goals[s.step + 1]}
+  {#if s && higher && boardFull()}<button type="button" class="ctl -mx-1.5 rounded-md px-1.5 py-0.5 text-accent-text phone:hidden" onclick={() => setStep(s.step + 1)}>{T.goal.full(higher)}</button>{/if}
+{/snippet}
 {#snippet brief()}
   {#if mode === "learn" && app.learn}
     {@const t = learnTarget()}

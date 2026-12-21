@@ -9,8 +9,8 @@
   import { refreshAll } from "../modes/refresh";
   import { toast } from "../ui/messages.svelte";
 
-  // centred under the one sentence of empty stats; otherwise in the footer's right corner
-  let { center = false }: { center?: boolean } = $props();
+  // under the one sentence of empty stats, on its left edge; otherwise in the footer's right corner
+  let { start = false }: { start?: boolean } = $props();
 
   let asking = $state(false);
   // a backup read and waiting for a yes: an import replaces every round you have
@@ -75,7 +75,7 @@
   }
 </script>
 
-<div class="flex min-h-8 flex-wrap items-center gap-x-1.5 gap-y-1 text-sub {center ? 'justify-center' : 'justify-end max-md:justify-start'}" role="group" aria-label={T.settings.progress} data-progress>
+<div class="flex min-h-8 flex-wrap items-center gap-x-1.5 gap-y-1 text-sub {start ? '-ml-1.5 justify-start' : 'justify-end max-md:justify-start'}" role="group" aria-label={T.settings.progress} data-progress>
   {#if asking}
     <span class="mr-3 font-ui text-sm text-ink">{T.settings.confirmImport(mine)}</span>
     <button

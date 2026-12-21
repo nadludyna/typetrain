@@ -1,5 +1,6 @@
 // What the board's keys say in each mode. One meaning everywhere: a key is full when it is where the mode wants it.
-// In Learn that is the mastery mark, in Practice the time a key may take at your goal speed.
+// In Learn that is the mastery mark, in Practice the pace of your speed goal: a mark that stands still while you type
+// toward it, so the board only ever fills as you get better.
 
 import type { Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
@@ -10,19 +11,35 @@ import type { CapState } from "../ui/Cap.svelte";
 
 export type Caps = Record<string, CapState>;
 
-/** A key this much slower than its mark, or more, stands empty. */
-const SLOWEST = 1.45;
+/** A key that takes this many times what the goal asks, or more, stands empty. */
+const SLOWEST = 2;
+/** How many of the keys that hold a round back say their time on the board at rest. */
+const SLOW_KEYS = 3;
+/** The board is full when every key typed keeps the goal's pace: said only once most of the alphabet was typed. */
+const FULL_FROM = 20;
 
-/** poured is how full a key stands at this share of the way to its mark: short of the mark the colour stays under the
- * legend, so the letter always reads, and the last step fills the key to the brim at once: a full key is told from a
- * nearly full one at a glance. */
-const poured = (share: number) => (share >= 1 ? 1 : Math.max(0, share) * 0.54);
+/** How full a key stands, a share of its way to the mark at a time. The surface keeps clear of the legend, which stands
+ * at the cap's foot: the first steps are under it, all the rest over it. A key just short of its mark is near the brim,
+ * and the brim itself still tells the one that is there. */
+const POUR = [
+  { from: 0, low: 0, high: 0.18 },
+  { from: 0.2, low: 0.56, high: 0.88 },
+] as const;
+
+/** poured is how full a key stands at this share of the way to its mark. */
+function poured(share: number): number {
+  if (share >= 1) return 1;
+  const [under, over] = POUR;
+  if (share < over.from) return (Math.max(0, share) / over.from) * under.high;
+  return over.low + ((share - over.from) / (1 - over.from)) * (over.high - over.low);
+}
 
 const typed = (l: Letter) => l.count > 0 || (app.liveLetters[l.char]?.[1] ?? 0) > 0;
 
 /** learnCaps: every open letter as full as it is mastered, the one in work and the one that opens next marked. The
  * letter in work counts on as you type it; the others stand still through a round and take what it gave them at its
- * end, all at once: landed is that round. numbers: every key says its mastery (the stats). */
+ * end, all at once: landed is that round, and a key it brought to the mark lights. numbers: every key says its
+ * mastery (the stats). */
 export function learnCaps(landed: RoundResult | null = null, numbers = false): Caps {
   const s = app.learn;
   const target = learnTarget();
@@ -44,6 +61,7 @@ export function learnCaps(landed: RoundResult | null = null, numbers = false): C
       num: known ? `${level}%` : undefined,
       show: numbers || work,
       gain: d ? signed(d) : undefined,
+      filled: !!d && level >= s.mastery && level - d < s.mastery,
       work,
       order: i,
       picked,
@@ -57,28 +75,40 @@ export function learnCaps(landed: RoundResult | null = null, numbers = false): C
 
 const signed = (d: number) => (d > 0 ? `+${d}` : `−${-d}`);
 
-/** paceMark is the time a key may take, in ms: what the speed goal asks of it, or, once you are past the goal, your
- * own usual time, so the keys that hold you back still show. */
+/** paceMark is the time a key may take at the speed goal, in ms: five keys a word, 60 000 ms a minute. Nothing but the
+ * goal moves it: a faster round never empties a key. */
 export function paceMark(): number {
-  const s = app.reinforce;
-  if (!s) return 0;
-  const timed = s.letters.filter((l) => l.avgMs > 0);
-  const presses = timed.reduce((n, l) => n + l.count, 0);
-  const usual = presses ? timed.reduce((n, l) => n + l.avgMs * l.count, 0) / presses : Number.POSITIVE_INFINITY;
-  const goal = s.goal > 0 ? 12000 / s.goal : Number.POSITIVE_INFINITY; // five keys a word, 60 000 ms a minute
-  const mark = Math.min(usual, goal);
-  return Number.isFinite(mark) ? Math.round(mark) : 0;
+  const goal = app.reinforce?.goal ?? 0;
+  return goal > 0 ? Math.round(12000 / goal) : 0;
 }
 
-/** practiceCaps: every letter as full as it is fast. */
+/** boardFull says whether every key typed keeps the goal's pace: there is nothing left to fill at this goal. */
+export function boardFull(): boolean {
+  const mark = paceMark();
+  const timed = (app.reinforce?.letters ?? []).filter((l) => l.avgMs > 0);
+  return mark > 0 && timed.length >= FULL_FROM && timed.every((l) => l.avgMs <= mark);
+}
+
+/** practiceCaps: every letter as full as it keeps up with the goal; the slowest say their time, so what holds a round
+ * back is read off the board at rest. */
 export function practiceCaps(numbers = false): Caps {
   const mark = paceMark();
+  const letters = app.reinforce?.letters ?? [];
+  const slow = new Set(
+    letters
+      .filter((l) => mark && l.avgMs > mark)
+      .sort((a, b) => b.avgMs - a.avgMs)
+      .slice(0, SLOW_KEYS),
+  );
   return Object.fromEntries(
-    (app.reinforce?.letters ?? []).map((l, i) => {
+    letters.map((l, i) => {
       const ms = Math.round(l.avgMs);
       const fill = ms && mark ? poured((SLOWEST - ms / mark) / (SLOWEST - 1)) : 0;
       const said = ms ? T.letter.pace(l.char, ms, mark) : undefined;
-      return [l.char, { fill, num: ms ? `${ms}` : undefined, show: numbers, order: i, tip: said, name: said }];
+      return [
+        l.char,
+        { fill, num: ms ? `${ms}` : undefined, show: numbers || slow.has(l), order: i, tip: said, name: said },
+      ];
     }),
   );
 }

@@ -8,11 +8,13 @@
     show?: boolean;
     /** gain: what the last round changed, in the other corner */
     gain?: string;
-    /** work: the one the rounds lean on, on a plate in the accent */
+    /** filled: it got to its mark just now: it lights whole once */
+    filled?: boolean;
+    /** work: the one the rounds lean on, ringed in the accent */
     work?: boolean;
-    /** ahead: the one that opens next, ringed once in the accent; it is bare until then */
+    /** ahead: the one that opens next: bare until then, its edge dashed */
     ahead?: boolean;
-    /** closed: neither open nor next: bare, though it may still be picked (a word level far off) */
+    /** closed: neither open nor next: bare, though it may still be picked (a step far off) */
     closed?: boolean;
     /** pick: a key that can be chosen, and whether it is */
     pick?: () => void;
@@ -28,10 +30,10 @@
 </script>
 
 <script lang="ts">
-  // The one thing the page is made of: a key. Its cap stands on its side and goes down under a press; what is
-  // learned pours into it from below in its finger's colour, and the legend turns over where the colour reaches it.
-  // The same key draws the board's letters, the word levels, Basics' steps and the space bar that fills as the round
-  // goes. Only transforms and opacity move.
+  // The one thing the page is made of: a key. Its cap stands on its side and goes down under a press; what is learned
+  // pours into it from below in its finger's colour, with the light on its surface, over the legend at the cap's foot.
+  // The key to press lights whole. The same key draws the board's letters, Basics' steps, the first visit's answers and
+  // the space bar. Only transforms and opacity move; a key's light turns on and off at once, as a light does.
   import type { Snippet } from "svelte";
   import { tip as hint } from "./tip";
 
@@ -39,9 +41,7 @@
     label,
     state: s,
     color = "var(--key-plain)",
-    tone = "var(--ink)",
     now = false,
-    from = false,
     bump = false,
     pulse = false,
     across = false,
@@ -53,16 +53,13 @@
     /** state: none, a key not open yet: bare */
     state?: CapState;
     color?: string;
-    /** tone: the colour of its legend where nothing is poured: the finger's shade for the page */
-    tone?: string;
-    /** now: the key to press: a fingertip rests on it */
+    /** now: the key to press: lit, and a little down, as under a finger */
     now?: boolean;
-    from?: boolean;
     bump?: boolean;
     pulse?: boolean;
-    /** across: fills from the left (the space bar) */
+    /** across: the space bar: a line along its foot fills from the left */
     across?: boolean;
-    /** small: a key in a row of its own (levels, steps), its legend in the middle */
+    /** small: a key in a row of its own (the steps), its legend in the middle */
     small?: boolean;
     key?: string;
     children?: Snippet;
@@ -70,27 +67,20 @@
 
   const open = $derived(!!s && !s.ahead && !s.closed);
   // an empty key's colour waits a little past its edge: at a scale of a fraction of a pixel it would show as a line
-  const left = $derived(open && s?.fill ? `${Math.round((1 - s.fill) * 1000) / 10}%` : "104%");
-  const out = $derived(across ? `-${left} 0` : `0 ${left}`);
-  const back = $derived(across ? `${left} 0` : `0 -${left}`);
+  const left = $derived(open && s?.fill ? `${Math.round((1 - s.fill) * 1000) / 10}%` : "106%");
 </script>
-
-{#snippet words()}
-  <span class="legend">{label}</span>
-  {#if s?.gain}<span class="gain">{s.gain}</span>{/if}
-  {#if s?.num}<span class="num" class:show={s.show}>{s.num}</span>{/if}
-{/snippet}
 
 <svelte:element
   this={s?.pick ? "button" : "div"}
   type={s?.pick ? "button" : undefined}
   role={s?.pick || !key ? undefined : "img"}
   class="cap"
-  class:open
+  class:open={open && !across}
   class:work={s?.work}
   class:ahead={s?.ahead}
+  class:filled={s?.filled}
+  class:gained={s?.gain}
   class:now
-  class:from
   class:across
   class:small
   data-key={key}
@@ -100,16 +90,17 @@
   aria-pressed={s?.pick ? !!s.picked : undefined}
   aria-current={s?.work && !key ? "step" : undefined}
   style:--c={color}
-  style:--t={tone}
   style:--order={s?.order ?? 0}
   onclick={s?.pick}
   use:hint={s?.tip}
 >
   <span class="face">
-    {@render words()}
-    <span class="pour" style:translate={out} aria-hidden="true"><span class="turned" style:translate={back}>{@render words()}</span></span>
+    {#if across}<span class="way" class:none={!label} aria-hidden="true"><i style:translate="-{left} 0"></i></span>
+    {:else}<span class="vessel" aria-hidden="true"><i class="pour" class:full={s?.fill === 1} style:translate="0 {left}"></i></span>{/if}
+    {#if label}<span class="legend">{label}</span>{/if}
+    {#if s?.gain}<span class="gain">{s.gain}</span>{/if}
+    {#if s?.num}<span class="num" class:show={s.show}>{s.num}</span>{/if}
     {#if bump}<i class="bump" class:pulse aria-hidden="true"></i>{/if}
-    <i class="fingertip" aria-hidden="true"></i>
     {@render children?.()}
   </span>
   {#if s?.slips}<span class="slips">{s.slips}</span>{/if}
@@ -118,36 +109,74 @@
 <style>
   .cap {
     --lip: 6px;
-    --round: 13px;
+    --round: 12px;
     position: relative;
     display: block;
     width: 100%;
     height: 100%;
     border-radius: var(--round);
-    background: var(--key-side);
+    /* its side is under it, not behind it: a cap that goes down shows the tray over it */
+    background: linear-gradient(transparent 50%, var(--side) 50%);
+    --side: var(--key-side);
     color: var(--key-off);
     font-family: var(--font-ui);
     text-align: left;
-    /* the press is the cap's own, not the whole key's */
+    /* the press is the cap's own, not the whole key's; and its light turns on at once: a button's colour eased in
+       would restyle all that stands on the cap on every frame of a key press */
     scale: none !important;
+    transition: none;
   }
   .open {
-    background: var(--open-side);
-    color: var(--t);
+    --side: var(--open-side);
+    color: var(--key-on);
   }
   .face {
     position: absolute;
     inset: 0 0 var(--lip) 0;
-    border-radius: inherit;
+    /* by its value, here and below: a child that says "inherit" is restyled on every frame its parent moves */
+    border-radius: var(--round);
     background: var(--key);
-    overflow: hidden;
-    transition: translate 120ms var(--ease);
+  }
+  /* the light on the cap's upper edge; over it, a key's light when it fills: the finger's colour whole, once */
+  .face::after,
+  .face::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--round);
+    pointer-events: none;
+  }
+  .face::after {
+    box-shadow: inset 0 1px 0 var(--key-edge);
+  }
+  .face::before {
+    z-index: 1;
+    background: var(--lit);
+    opacity: 0;
+  }
+  .filled > .face::before {
+    animation: flash 1100ms var(--ease) calc(420ms + var(--order) * 28ms) backwards;
+  }
+  @keyframes flash {
+    0% {
+      opacity: 0;
+    }
+    18% {
+      opacity: 1;
+    }
   }
   .open > .face {
     background: var(--open-face);
   }
+  .open > .face::after {
+    box-shadow: inset 0 1px 0 var(--open-edge);
+  }
+  /* only under the pointer: while a round is typed a key's travel is its press alone (typing/Keyboard.svelte) */
   button.cap {
     cursor: pointer;
+  }
+  button.cap:hover > .face {
+    transition: translate 120ms var(--ease);
   }
   button.cap:hover > .face {
     translate: 0 -2px;
@@ -155,29 +184,39 @@
   button.cap:active > .face {
     translate: 0 4px;
   }
-  /* what is learned: the colour, and in it the legend once more, turned over; the two move against each other, so the
-     legend stands still while the colour rises behind it */
-  .pour,
-  .turned {
+  /* it cuts the fill to the cap's shape, and only the fill: the words stand beside it, never cut */
+  .vessel {
     position: absolute;
     inset: 0;
+    border-radius: var(--round);
+    overflow: hidden;
+  }
+  /* what is learned: the colour, risen as far as it goes, and the light on its surface */
+  .pour {
+    position: absolute;
+    inset: 0;
+    background: var(--poured);
+    box-shadow: inset 0 2px 0 var(--surface-line);
     transition: translate 720ms var(--ease) calc(var(--order) * 28ms);
   }
-  .work :is(.pour, .turned),
-  .across :is(.pour, .turned) {
+  .work .pour {
     transition-delay: 0ms;
     transition-duration: 260ms;
   }
-  .pour {
-    overflow: hidden;
-    background: var(--poured);
-    color: var(--on-key);
+  /* what the round gave stands where the surface may be: the surface gives way */
+  .gained .pour {
+    box-shadow: none;
+  }
+  /* to the brim: the surface is the cap's own upper edge */
+  .pour.full {
+    box-shadow: none;
   }
   .legend {
     position: absolute;
-    top: 9px;
-    left: 13px;
-    font-size: 21px;
+    z-index: 2;
+    bottom: 14px;
+    left: 11px;
+    font-size: 22px;
     font-weight: 600;
     line-height: 1;
     text-transform: uppercase;
@@ -185,13 +224,14 @@
   .num,
   .gain {
     position: absolute;
+    z-index: 2;
     font: 600 13px/1 var(--font-mono);
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
   .num {
-    top: 11px;
     right: 9px;
+    bottom: 17px;
     opacity: 0;
     transition: opacity 160ms var(--ease);
   }
@@ -199,8 +239,8 @@
     opacity: 1;
   }
   .gain {
+    top: 9px;
     right: 9px;
-    bottom: 9px;
     font-size: 17px;
     animation: gain 420ms var(--ease) calc(240ms + var(--order) * 28ms) backwards;
   }
@@ -212,16 +252,14 @@
   }
   .bump {
     position: absolute;
-    bottom: 7px;
-    left: calc(50% - 8px);
-    width: 16px;
+    z-index: 2;
+    bottom: 5px;
+    left: calc(50% - 9px);
+    width: 18px;
     height: 3px;
     border-radius: 2px;
     background: currentColor;
     opacity: 0.55;
-  }
-  .open .bump {
-    background: var(--ink);
   }
   .pulse {
     animation: bump 1100ms var(--ease) infinite alternate;
@@ -234,7 +272,23 @@
       opacity: 1;
     }
   }
-  /* the plate a key stands on: the accent whole under the one in work, a thin line of it round the one that opens next */
+  /* the key to press: the one lit key of the board, down under its finger; how full it is still shows in it */
+  .now {
+    --side: var(--lit-side);
+    color: var(--on-key);
+  }
+  .now > .face {
+    background: var(--lit-face);
+    translate: 0 2px;
+  }
+  .now .pour {
+    background: var(--lit);
+    transition: none;
+  }
+  .now:not(.open) > .face {
+    background: var(--lit);
+  }
+  /* the ring round the one in work: the board's one mark in the accent */
   .cap::before {
     content: "";
     position: absolute;
@@ -248,38 +302,18 @@
   .work::before {
     opacity: 1;
   }
-  .ahead::before {
-    z-index: 1;
-    inset: 0;
-    border-width: 2px;
-    border-radius: inherit;
-    opacity: 1;
-  }
+  /* the one that opens next: a place marked out, not a key yet */
   .ahead {
-    color: var(--mark-text);
+    --side: transparent;
+    color: var(--sub);
   }
-  /* where the finger goes: its tip on the key, opacity alone */
-  .fingertip {
-    position: absolute;
-    bottom: 10px;
-    left: calc(50% - 10px);
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--tip);
-    box-shadow: 0 0 0 4px var(--tip-edge);
-    opacity: 0;
-    transition: opacity 90ms var(--ease);
+  .ahead > .face {
+    background: none;
   }
-  .now .fingertip {
-    opacity: 1;
-  }
-  /* what the round gave stands in the right corner: the fingertip moves aside for it, the bump steps back */
-  .face:has(> .gain) .fingertip {
-    left: 12px;
-  }
-  .face:has(> .gain) .bump {
-    opacity: 0;
+  .ahead > .face::after {
+    box-shadow: none;
+    border: 2px dashed var(--faint);
+    opacity: 0.75;
   }
   .slips {
     position: absolute;
@@ -295,13 +329,48 @@
     color: #141414;
     font: 600 14px/1 var(--font-mono);
   }
-  /* the space bar: its words in the middle of its height, in the text's own font */
+  /* the space bar: its words in the middle, clear of the line along its foot */
+  .across {
+    color: var(--ink);
+  }
   .across .legend {
-    top: calc(50% - 8px);
-    left: 18px;
+    top: 13px;
+    bottom: auto;
+    left: 0;
+    width: 100%;
+    text-align: center;
     font: 500 16px/1 var(--font-mono);
     text-transform: none;
     font-variant-numeric: tabular-nums;
+  }
+  .way {
+    position: absolute;
+    right: 14px;
+    bottom: 8px;
+    left: 14px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--ghost);
+    overflow: hidden;
+  }
+  .way.none {
+    opacity: 0;
+  }
+  .way i {
+    position: absolute;
+    inset: 0;
+    border-radius: 2px;
+    background: var(--mark);
+    transition: translate 260ms var(--ease);
+  }
+  .across.now {
+    color: var(--on-key);
+  }
+  .across.now .way {
+    background: rgb(0 0 0 / 0.2);
+  }
+  .across.now .way i {
+    background: var(--on-key);
   }
   /* a key in a row of its own */
   .small {
@@ -310,6 +379,7 @@
   }
   .small .legend {
     top: calc(50% - 7px);
+    bottom: auto;
     left: 0;
     width: 100%;
     text-align: center;
@@ -321,7 +391,7 @@
     border-width: 2px;
     border-radius: 12px;
   }
-  .small.ahead::before {
+  .small.ahead > .face::after {
     border-width: 1.5px;
   }
   button.small:active > .face {

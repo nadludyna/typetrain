@@ -12,11 +12,12 @@
   import { roundsToday } from "../core/today";
   import { fingerColor } from "../core/keys";
   import { T } from "../core/texts.svelte";
-  import { learnTarget } from "../modes/learn";
+  import { learnNote, learnTarget } from "../modes/learn";
   import Card from "../modes/Card.svelte";
   import { toNext } from "../modes/reinforce";
   import Board from "../typing/Board.svelte";
   import { type Caps, learnCaps, paceMark, practiceCaps } from "../typing/caps";
+  import Band from "../ui/Band.svelte";
   import Figure from "../ui/Figure.svelte";
   import { edge, nearest } from "../ui/nearest";
   import Data from "./Data.svelte";
@@ -38,7 +39,8 @@
   const reinforce = $derived(mode === "reinforce" ? app.reinforce : null);
 
   // the board: every key with its number, and in Learn the keys hit instead of the letter in work
-  const mark = $derived(mode === "learn" ? (learnTarget()?.letter.char ?? "") : "");
+  const target = $derived(mode === "learn" ? learnTarget() : null);
+  const mark = $derived(target?.letter.char ?? "");
   const slips = $derived((mode === "learn" ? (learn?.confusions ?? []) : []).filter((c) => c.want === mark));
   const mostSlips = $derived(Math.max(0, ...slips.map((c) => c.n)));
   const caps = $derived.by((): Caps => {
@@ -75,17 +77,17 @@
       values: vs,
       now: Math.round(now),
       note: d > 0 ? T.stats.up(d) : d < 0 ? T.stats.down(d) : T.stats.steady,
-      tone: d > 0 ? "text-good-text" : d < 0 ? "text-bad" : "",
+      tone: d > 0 ? "text-ink" : d < 0 ? "text-bad" : "",
     };
   }
   const accuracy = $derived(measure(T.result.accuracy, "%", (r) => r.accuracy));
   const speed = $derived(measure(T.result.speed, T.live.wpm, (r) => r.wpm));
   // the mode's own measure is the first number, in the accent, and the line; the other stands beside it
-  const main = $derived(mode === "learn" ? accuracy : speed);
+  const first = $derived(mode === "learn" ? accuracy : speed);
   const other = $derived(mode === "learn" ? speed : accuracy);
   const trend = $derived(
     trendChart(
-      rounds.map((r, n) => ({ value: main.values[n] ?? 0, day: day(r) })),
+      rounds.map((r, n) => ({ value: first.values[n] ?? 0, day: day(r) })),
       W,
       H,
       mode === "learn" ? { step: 5, most: 100, mark: learn?.mastery, smooth: SMOOTH } : { step: 10, mark: reinforce?.goal, smooth: SMOOTH },
@@ -127,9 +129,9 @@
 </script>
 
 {#snippet row()}
-  <div class="flex h-9 items-center justify-between gap-x-8 text-[15px] font-medium whitespace-nowrap text-sub" data-stats-row>
+  <div class="flex h-9 items-center justify-between gap-x-8 text-[15px] font-medium whitespace-nowrap text-sub max-md:h-auto max-md:flex-wrap max-md:pb-3 max-md:whitespace-normal" data-stats-row>
     {#if mode === "learn"}
-      <span>{T.stats.fullLevel(learn?.mastery ?? 95)}{#if times}{", "}{times}{/if}</span>
+      <span class="min-w-0 truncate max-md:whitespace-normal">{#if target}{learnNote(target.letter, Math.floor(target.letter.level))}{/if}{#if times}{" "}{times}{/if}</span>
       {#if mostSlips}<span class="flex items-center gap-2"
           ><span class="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-bad px-1.5 font-mono text-[13px] font-semibold text-on-accent">{mostSlips}</span
           >{T.stats.slips(mark, mostSlips)}</span
@@ -145,36 +147,38 @@
   {#if empty}
     <Card title={T.nav.stats}>
       <p class="text-[17px] font-medium text-sub">{T.stats.none}{#if times}<br />{times}{/if}</p>
-      <Data center />
+      <Data start />
     </Card>
   {:else}
-    <div class="grid h-(--text-room) flex-none grid-cols-[auto_minmax(0,1fr)] gap-x-14 max-md:flex max-md:h-auto max-md:flex-col max-md:gap-6">
-      <div class="flex flex-col justify-between py-0.5 max-md:gap-5" data-numbers>
-        <Figure value={main.now} unit={main.unit} label={main.label} main>{#snippet note()}, <span class={main.tone}>{main.note}</span>{/snippet}</Figure>
-        <div class="flex gap-9">
-          <Figure value={other.now} unit={other.unit} label={other.label} />
-          <Figure value={all} label={T.footer.rounds(all)}>{#snippet note()}, {roundsToday()} {T.stats.today}{/snippet}</Figure>
-        </div>
-      </div>
-      {#if trend}
-        <div class="flex min-h-0 min-w-0 flex-col {opens.length ? 'gap-7' : 'gap-3'}">
-          <div class="flex min-h-6 items-center justify-between gap-4 text-[15px] font-medium whitespace-nowrap text-sub">
-            <span class="lowercase">{main.label}<span class="max-md:hidden">, {T.stats.byRound}</span></span>
-            <span class="flex items-center gap-5">
+    <Band>
+      {#snippet name()}{first.label}, <span class={first.tone}>{first.note}</span>{/snippet}
+      {#snippet main()}<Figure value={first.now} unit={first.unit} label={first.label} main />{/snippet}
+      {#snippet others()}
+        <Figure value={other.now} unit={other.unit} label={other.label} />
+        <Figure value={all} label={T.footer.rounds(all)}>{#snippet note()}, {roundsToday()} {T.stats.today}{/snippet}</Figure>
+      {/snippet}
+      {#snippet said()}
+        {#if trend}
+          <span class="lowercase">{first.label}<span class="max-md:hidden">, {T.stats.byRound}</span></span>
+          <span class="flex items-center gap-5">
             {#if trend.mark !== null}<span class="flex items-center gap-2 lowercase"><span class="w-5 border-t-2 border-dashed border-faint"></span>{mode === "learn" ? T.stats.mark : T.goal.label} <b class="font-mono font-semibold text-ink">{mode === "learn" ? learn?.mastery : reinforce?.goal}</b></span>{/if}
-            <span class="flex items-center gap-2"><span class="size-2.5 rounded-full bg-clean"></span>{T.stats.record}{#if best}{" "}<b class="font-mono font-semibold text-ink">{Math.round(best.value)}</b>{/if}</span>
-            </span>
-          </div>
-          <div class="relative min-h-0 flex-1 max-md:h-[120px] max-md:flex-none" use:nearest={{ xs: trend.points.map((p) => p.x), width: W, pick: (i) => (pointed = i) }} data-trend>
+            <span class="flex items-center gap-2"><span class="size-2.5 rounded-full border-2 border-accent-text"></span>{T.stats.record}{#if best}{" "}<b class="font-mono font-semibold text-ink">{Math.round(best.value)}</b>{/if}</span>
+          </span>
+        {/if}
+      {/snippet}
+      {#snippet chart()}
+        {#if trend}
+          <div class="relative {opens.length ? 'mt-8' : 'mt-2'} min-h-0 flex-1 max-md:h-[120px] max-md:flex-none" use:nearest={{ xs: trend.points.map((p) => p.x), width: W, pick: (i) => (pointed = i) }} data-trend>
             <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
               <g class="rise">
-                <path d={trend.area} fill="var(--key)" />
                 <path d={trend.line} fill="none" stroke="var(--accent-text)" stroke-opacity="0.35" stroke-width="1.25" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
                 <path d={trend.mean} fill="none" stroke="var(--accent-text)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
               </g>
               {#if trend.mark !== null}<line x1="0" x2={W} y1={trend.mark} y2={trend.mark} stroke="var(--faint)" stroke-dasharray="4 5" vector-effect="non-scaling-stroke" />{/if}
               {#if shown}<line x1={shown.x} x2={shown.x} y1="0" y2={H} stroke="var(--faint)" vector-effect="non-scaling-stroke" />{/if}
             </svg>
+            <!-- the scale: its top and its foot -->
+            {#each [trend.ticks[0], trend.ticks.at(-1)] as t (t?.y)}{#if t}<span class="absolute right-full -translate-y-1/2 pr-3 font-mono text-[13px] text-faint max-md:hidden" style:top="{(t.y / H) * 100}%">{t.value}</span>{/if}{/each}
             <!-- Learn: the round a letter opened in, the letter over it, in its finger's colour -->
             {#each opens as o (o.char)}
               {@const p = trend.points[o.round]}
@@ -185,12 +189,12 @@
                 >{/if}
             {/each}
             <!-- the marked rounds are dots of the page, not of the drawing: they stay round where the line is stretched -->
-            {#each [{ p: best, color: "var(--clean)" }, { p: last === best ? undefined : last, color: "var(--accent-text)" }, { p: shown, color: "var(--ink)" }] as dot, n (n)}
+            {#each [{ p: last, fill: "var(--accent-text)" }, { p: best, fill: "var(--paper)" }, { p: shown, fill: "var(--ink)" }] as dot, n (n)}
               {#if dot.p}<span
-                  class="pointer-events-none absolute size-3 -translate-1/2 rounded-full shadow-[0_0_0_3px_var(--paper)]"
+                  class="pointer-events-none absolute size-3 -translate-1/2 rounded-full shadow-[0_0_0_3px_var(--paper)] {dot.p === best && dot.p !== shown ? 'border-[2.5px] border-accent-text' : ''}"
                   style:left="{(dot.p.x / W) * 100}%"
                   style:top="{(dot.p.y / H) * 100}%"
-                  style:background={dot.color}
+                  style:background={dot.fill}
                 ></span>{/if}
             {/each}
             {#if shown}
@@ -198,16 +202,16 @@
                 class="pointer-events-none absolute z-10 -translate-y-full rounded-lg {edge(shown.x / W)} bg-(--key) px-2.5 py-1 font-mono text-[13px] font-semibold whitespace-nowrap"
                 style:left="{(shown.x / W) * 100}%"
                 style:top="calc({(shown.y / H) * 100}% - 12px)"
-                >{Math.round(shown.value)}<span class="{main.unit === '%' ? '' : 'ml-1'} text-sub">{main.unit}</span><span class="ml-2 font-normal text-sub">{shown.day}</span></span
+                >{Math.round(shown.value)}<span class="{first.unit === '%' ? '' : 'ml-1'} text-sub">{first.unit}</span><span class="ml-2 font-normal text-sub">{shown.day}</span></span
               >
             {/if}
           </div>
-          <div class="-mt-1 flex h-4 flex-none justify-between font-mono text-[13px] leading-none text-faint {opens.length ? '-translate-y-4' : ''}" aria-hidden="true">
+          <div class="mt-3 flex h-4 flex-none justify-between font-mono text-[13px] leading-none text-faint" aria-hidden="true">
             <span>{trend.points[0]?.day}</span><span>{last?.day}</span>
           </div>
-        </div>
-      {/if}
-    </div>
+        {/if}
+      {/snippet}
+    </Band>
   {/if}
   <Board {caps} {space} {row} />
 </section>
