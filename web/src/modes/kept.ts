@@ -13,11 +13,10 @@ export interface Kept {
   chars: string[];
   marks: Mark[];
   extras: Record<number, string[]>;
-
+  cols: number;
+  starts: number[];
   pos: number;
   typed: number;
-  endAt: number;
-
   left: number;
   letters: Record<string, [number, number]>;
 }

@@ -15,7 +15,7 @@ const named = (key: Key) => new RegExp(`^(${[en, pl, ru].map((t) => t[key]).join
 
 /** untyped is the visible text from the caret on. */
 async function untyped(page: Page) {
-  return page.locator("[data-text] > span[data-m='0']:not(.invisible)").allTextContents();
+  return page.locator("[data-text] > span[data-m='0']").allTextContents();
 }
 
 /** typeRound types what is shown until the round is over (its counter starts again or a card shows). */
@@ -57,7 +57,7 @@ async function toLearn(page: Page) {
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
 }
 
-/** toPractice opens Practice, the mode with the caret (Learn marks the letter to type with a bar instead). */
+/** toPractice opens Practice. */
 async function toPractice(page: Page) {
   await answered(page);
   await page.goto("/");
@@ -244,17 +244,40 @@ test("Basics: a key during the tick after a line goes on at once, and is not los
   expect(typed).toBe(line.startsWith("f") ? 1 : 0);
 });
 
-test("Basics: the space to type is marked in its own cell, with no sign drawn over the letters", async ({ page }) => {
+test("Basics: the caret of the modes stands at the letter to type, at a space and after the last letter", async ({
+  page,
+}) => {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Reaching up to the top row" }).click();
   const shown = page.locator("main p[aria-label]");
   const line = (await shown.getAttribute("aria-label")) ?? "";
-  for (const ch of line.slice(0, line.indexOf(" "))) await page.keyboard.press(ch);
-  // the space is the next key: its cell is marked, and it still holds a space, as wide as every other cell
-  const next = shown.locator("> span[style*='box-shadow']");
-  await expect(next).toHaveCount(1);
-  expect(await next.evaluate((el) => el.textContent)).toBe(" ");
+  // how far the caret's cell is from the cell of the character to type, the end of the line after the last one
+  const off = () =>
+    page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 150)); // the glide is over
+      const caret = document.querySelector("[data-caret]")?.getBoundingClientRect();
+      const letters = [...document.querySelectorAll("main p[aria-label] > span")];
+      const at = letters.findIndex((l) => !l.classList.contains("text-ink"));
+      const box = letters.at(at)?.getBoundingClientRect();
+      return caret && box ? Math.abs(caret.x - (at < 0 ? box.right : box.x)) : Number.NaN;
+    });
+  expect(await off()).toBeLessThan(1);
+  for (const ch of line) {
+    await page.keyboard.press(ch === " " ? "Space" : ch);
+    expect(await off(), `after ${ch}`).toBeLessThan(1);
+  }
+  await expect(page.locator("[data-caret]")).toHaveCount(1);
+});
+
+test("Basics: a wrong key strikes the letter to type through, and the caret waits before it", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  const first = page.locator("main p[aria-label] > span").first();
+  await page.keyboard.press("k");
+  await expect(first).toHaveCSS("text-decoration-line", "line-through");
+  await page.keyboard.press("f");
+  await expect(first).toHaveCSS("text-decoration-line", "none");
 });
 
 test("Basics: a step's tab is ticked only when its five lines are typed through", async ({ page }) => {
@@ -276,36 +299,6 @@ test("Basics: a step's tab is ticked only when its five lines are typed through"
   for (let n = 0; n < 5; n++) await typeLine();
   await expect(page.getByRole("heading", { name: "Rest your fingers on the home row" })).toBeVisible();
   await expect(tab).toHaveAccessibleName(/5 of 5 lines$/);
-});
-
-test("Basics: the mark under the next letter stands clear of the letter, its tail too", async ({ page }) => {
-  await answered(page); // not the first visit: its question is answered
-  await page.goto("/");
-  const shown = page.locator("main p[aria-label]");
-  await expect(shown).toHaveAttribute("aria-label", "fj");
-  await page.keyboard.press("f"); // the next letter is j: its tail goes under the line
-  const next = shown.locator("> span[style*='box-shadow']");
-  await expect(next).toHaveText("j");
-  const { ink, mark } = await next.evaluate((span) => {
-    const style = getComputedStyle(span);
-    const pen = document.createElement("canvas").getContext("2d");
-    if (!pen) return { ink: 0, mark: -1 };
-    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    const m = pen.measureText("j");
-    const size = Number.parseFloat(style.fontSize);
-    // the line is as tall as its letters: the font's own box is centred in it
-    const baseline = (size - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
-    // the mark is a shadow moved down by its y offset, as thick as that offset or as its last shadow's step
-    const offsets = [...style.boxShadow.matchAll(/(-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px/g)].map((s) =>
-      Number(s[2]),
-    );
-    const inset = style.boxShadow.includes("inset");
-    return {
-      ink: baseline + m.actualBoundingBoxDescent,
-      mark: inset ? size - Math.max(...offsets.map(Math.abs)) : size + Math.min(...offsets),
-    };
-  });
-  expect(mark, "where the mark starts, under where the tail of j ends").toBeGreaterThanOrEqual(ink);
 });
 
 test("Basics: a step's station counts the lines typed; the rail's dots show them, with no count beside", async ({
@@ -615,126 +608,117 @@ test("a wrong letter is marked, the caret moves on and Backspace takes it back",
   await expect(marked).toHaveCount(0);
 });
 
-/** expectCaretCentred types the first 30 letters and checks that after each one the caret stands as far over the
- * ink of the letter typed as over the ink of the letter to type: not on the edge of a letter's box, half over it. */
-async function expectCaretCentred(page: Page) {
-  // how far the caret reaches over each letter's ink, read from the font's shapes once its glide is over, each letter
-  // in its own font
-  const reach = () =>
-    page.evaluate(async () => {
-      await new Promise((r) => setTimeout(r, 160));
-      const caret = document.querySelector("[data-caret]")?.getBoundingClientRect();
-      const text = document.querySelector("[data-text]") as HTMLElement;
-      const scale = text.getBoundingClientRect().width / text.offsetWidth;
-      const spans = [...document.querySelectorAll<HTMLElement>("[data-text] > span[data-m]")];
-      const i = spans.findIndex((s) => s.dataset.m === "0");
-      const [p, t] = [spans[i - 1], spans[i]];
-      if (!caret || !p || !t || !p.textContent?.trim() || !t.textContent?.trim()) return null;
-      const g = document.createElement("canvas").getContext("2d");
-      if (!g) return null;
-      const ink = (el: HTMLElement) => {
-        const cs = getComputedStyle(el);
-        g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-        return g.measureText(el.textContent ?? "");
-      };
-      const before = t.getBoundingClientRect().left - ink(t).actualBoundingBoxLeft * scale;
-      const after = p.getBoundingClientRect().left + ink(p).actualBoundingBoxRight * scale;
-      return { next: caret.right - before, prev: after - caret.left };
-    });
-  const letters = await untyped(page);
-  const seen: { next: number; prev: number }[] = [];
-  for (const c of letters.slice(0, 30)) {
-    await page.keyboard.press(c === " " ? "Space" : c);
-    const r = await reach();
-    if (r) seen.push(r);
-  }
-  expect(seen.length).toBeGreaterThan(10);
-  for (const r of seen) expect(Math.abs(r.next - r.prev)).toBeLessThan(0.6);
+/** caretToInk is how far the caret's bar is from the ink of the letters on both sides of it, in px of the screen, read
+ * from the font's shapes once the glide is over; null beside a space or at a line's end. */
+const caretToInk = (page: Page) =>
+  page.evaluate(async () => {
+    await new Promise((r) => setTimeout(r, 120));
+    const caret = document.querySelector("[data-caret]");
+    const letters = [...document.querySelectorAll<HTMLElement>("[data-text] > span[data-m]")];
+    const i = letters.findIndex((s) => s.dataset.m === "0");
+    const [before, next] = [letters[i - 1], letters[i]];
+    const pen = document.createElement("canvas").getContext("2d");
+    if (!caret || !next || !pen || !next.textContent?.trim()) return null;
+    const zoom = caret.currentCSSZoom ?? 1;
+    const bar = getComputedStyle(caret, "::before");
+    const left = caret.getBoundingClientRect().x + Number.parseFloat(bar.left) * zoom;
+    const ink = (el: HTMLElement) => {
+      const style = getComputedStyle(el);
+      // measured large: at the text's size the browser rounds the ink's edges to whole pixels
+      pen.font = `${style.fontWeight} 1000px ${style.fontFamily}`;
+      const m = pen.measureText(el.textContent ?? "");
+      const scale = (Number.parseFloat(style.fontSize) / 1000) * zoom;
+      const x = el.getBoundingClientRect().x;
+      return { left: x - m.actualBoundingBoxLeft * scale, right: x + m.actualBoundingBoxRight * scale };
+    };
+    const typed = before?.textContent?.trim() && before.offsetTop === next.offsetTop ? ink(before).right : -1e6;
+    return { before: left - typed, after: ink(next).left - left - Number.parseFloat(bar.width) * zoom };
+  });
+
+for (const [size, rounding] of [
+  [{ width: 1366, height: 768 }, 0],
+  // the page is drawn 1.15 times bigger: a letter is no whole number of pixels wide, and the caret goes to a whole one
+  [{ width: 1700, height: 900 }, 0.5],
+] as const) {
+  test(`the caret stands between two letters and covers neither, ${size.width}×${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await toPractice(page);
+    let seen = 0;
+    let last = "";
+    for (const c of (await untyped(page)).slice(0, 34)) {
+      const gap = await caretToInk(page);
+      if (gap) {
+        seen++;
+        // only the font's widest letter, w, leaves less room than the caret takes, and is drawn over it
+        const least = (letter = "") => (letter === "w" ? -0.5 : 0) - rounding;
+        expect(gap.before, `clear of the ${last} typed`).toBeGreaterThan(least(last));
+        expect(gap.after, `clear of the ${c} to type`).toBeGreaterThan(least(c));
+      }
+      await page.keyboard.press(c === " " ? "Space" : c);
+      last = c;
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
 }
 
-test("the caret stands in the middle of the gap between two letters, at any size", async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 1080 }); // the page scales up: whole pixels would show here
+test("Learn has the caret of every mode, and the letter to type in its finger's colour", async ({ page }) => {
   await toPractice(page);
-  await expectCaretCentred(page);
-});
-
-test("Learn has no caret: a bar under the letter to type, a letter wide, in the letter's own colour", async ({
-  page,
-}) => {
-  await toLearn(page);
-  await expect(page.locator("[data-caret]")).toHaveCount(0);
-  const bar = page.locator("[data-bar]");
-  const read = () =>
-    page.evaluate(async () => {
-      await new Promise((r) => setTimeout(r, 200)); // the bar's glide is over
-      const bar = document.querySelector("[data-bar]") as HTMLElement;
-      const now = document.querySelectorAll<HTMLElement>("[data-text] > span[data-now]");
-      const next = document.querySelector<HTMLElement>("[data-text] > span[data-m='0']");
-      const b = bar.getBoundingClientRect();
-      const n = next?.getBoundingClientRect();
-      return {
-        count: now.length,
-        same: now[0] === next,
-        dx: n ? Math.abs(b.left - n.left) : 99,
-        dw: n ? Math.abs(b.width - n.width) : 99,
-        under: n ? b.top - n.bottom : -1,
-        bar: getComputedStyle(bar).backgroundColor,
-        letter: next && next.textContent !== " " ? getComputedStyle(next).color : getComputedStyle(bar).backgroundColor,
-      };
+  const caret = () =>
+    page.locator("[data-caret]").evaluate((el) => {
+      const s = getComputedStyle(el, "::before");
+      return { color: s.backgroundColor, width: s.width, height: s.height };
     });
-  const letters = await untyped(page);
-  for (const c of letters.slice(0, 12)) {
+  const practice = await caret();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  const fingers: { color: string; light: string }[] = Object.values(
+    (await (await page.request.get("/api/layout")).json()).fingers,
+  );
+  const colors = await page.evaluate(
+    (all) => {
+      const el = document.createElement("i");
+      return all.map((c) => {
+        el.style.color = c;
+        return el.style.color;
+      });
+    },
+    fingers.map((f) => f.color),
+  );
+  for (const c of (await untyped(page)).slice(0, 12)) {
+    expect(await caret(), "one size and colour in both modes").toEqual(practice);
+    const coloured = page.locator("[data-text] > span[style*='color']");
+    await expect(coloured).toHaveCount(1);
+    await expect(coloured).toHaveText(c);
+    await expect(coloured).toHaveAttribute("data-m", "0");
+    if (c !== " ") expect(colors).toContain(await coloured.evaluate((el) => el.style.color));
     await page.keyboard.press(c === " " ? "Space" : c);
-    const r = await read();
-    expect(r.count).toBe(1);
-    expect(r.same).toBe(true);
-    expect(r.dx).toBeLessThan(1);
-    expect(r.dw).toBeLessThan(1);
-    expect(r.under).toBeGreaterThanOrEqual(0);
-    expect(r.under).toBeLessThan(10);
-    expect(r.letter).toBe(r.bar);
   }
-  await expect(bar).toBeVisible();
 });
 
-test("the caret stands at the letter to type, past an extra letter and on a new line", async ({ page }) => {
+test("letters typed past a word, wrong ones and skipped ones move no letter of the text", async ({ page }) => {
   await toPractice(page);
-  // the caret's left edge against the next letter's, once its glide is over
-  const gap = () =>
-    page.evaluate(async () => {
-      await new Promise((r) => setTimeout(r, 200));
-      const caret = document.querySelector("[data-caret]")?.getBoundingClientRect();
-      const next = document.querySelector("[data-text] > span[data-m='0']")?.getBoundingClientRect();
-      return caret && next
-        ? { x: Math.abs(caret.left + caret.width / 2 - next.left), y: Math.abs(caret.top - next.top) }
-        : null;
-    });
-  // the caret keeps a gap from the ink of the letter beside it, so for some letters (Practice's words have every
-  // letter) its middle stands up to 3 px from the next letter's box; a caret at the wrong letter would be a letter's
-  // width (~20 px) off
-  const near = 4;
-  const press = (c = "") => page.keyboard.press(c === " " ? "Space" : c);
+  const places = () =>
+    page.$$eval("[data-text] > span[data-m]", (all) =>
+      all.slice(0, 80).map((el) => {
+        const s = getComputedStyle(el);
+        return [(el as HTMLElement).offsetLeft, (el as HTMLElement).offsetTop, s.fontWeight, s.fontSize].join(" ");
+      }),
+    );
+  const before = await places();
   const letters = await untyped(page);
   const space = letters.indexOf(" ");
-  for (const c of letters.slice(0, space)) await press(c);
-  await press("x"); // past the word's end: a letter more, drawn before the space
-  const at = await gap();
-  expect(at?.x).toBeLessThan(near);
-  expect(at?.y).toBeLessThan(12);
-  await page.keyboard.press("Backspace");
-  // on to the second line: the text slides up, the caret stays with its letter
-  const top = await page
-    .locator("[data-text] > span[data-m]")
-    .first()
-    .evaluate((el) => el.offsetTop);
-  for (const c of (await untyped(page)).slice(0, 80)) {
-    await press(c);
-    const el = page.locator("[data-text] > span[data-m='0']").first();
-    if ((await el.evaluate((e) => e.offsetTop)) > top + 60) break;
-  }
-  const below = await gap();
-  expect(below?.x).toBeLessThan(near);
-  expect(below?.y).toBeLessThan(12);
+  for (const c of letters.slice(0, space)) await page.keyboard.press(c);
+  for (const c of "xyzxyz") await page.keyboard.press(c); // past the word's end
+  await expect(page.locator("[data-text] > span:not([data-m])")).toHaveText("xyzxyz");
+  expect(await places(), "with letters typed past the word").toEqual(before);
+  await page.keyboard.press("Space");
+  await page.keyboard.press(letters[space + 1] === "x" ? "z" : "x"); // a wrong letter
+  await page.keyboard.press("Space"); // the rest of the word is skipped
+  // both are struck through: a mistake is seen without its colour
+  for (const mark of ["2", "3"])
+    for (const el of await page.locator(`[data-text] > span[data-m='${mark}']`).all())
+      await expect(el).toHaveCSS("text-decoration-line", "line-through");
+  expect(await places(), "with a wrong letter and a word skipped").toEqual(before);
 });
 
 test("while you type only the text and its count stay: Practice's rail and switches go, Learn's rail dims but its letter in work", async ({
@@ -760,7 +744,7 @@ test("while you type only the text and its count stay: Practice's rail and switc
         ),
   );
   const count = await page.locator("[data-count]").boundingBox();
-  const text = await page.locator("[data-text]").locator("..").boundingBox(); // the window the text shows in
+  const text = await page.locator("[data-text-window]").boundingBox(); // the window the text shows in
   expect(count && text && Math.abs(count.x - text.x)).toBeLessThan(2);
   expect(count && text && count.y + count.height <= text.y).toBe(true);
   const goal = page.getByRole("spinbutton", { name: "Speed goal" });
@@ -1339,7 +1323,7 @@ test("while you type the header and the footer step back", async ({ page }) => {
 test("the text shows three lines and the caret one line tall", async ({ page }) => {
   await toPractice(page);
   const { lines, caret, line } = await page.evaluate(() => {
-    const text = document.querySelector("[data-text]")?.parentElement as HTMLElement;
+    const text = document.querySelector("[data-text-window]") as HTMLElement;
     const letter = document.querySelector("[data-text] > span[data-m]") as HTMLElement;
     const lineH = parseFloat(getComputedStyle(letter).lineHeight);
     const caretEl = document.querySelector("[data-caret]") as HTMLElement;
@@ -1349,58 +1333,63 @@ test("the text shows three lines and the caret one line tall", async ({ page }) 
   expect(caret).toBeLessThanOrEqual(line);
 });
 
-test("the caret blinks until the first key, stays lit while you type and after, and blinks again once the mouse moves", async ({
+test("in every frame there is one caret, lit, on the line of its letter and at most a glide behind it", async ({
   page,
 }) => {
   await toPractice(page);
-  // The page itself notes how lit the caret is: in the frame after each key, and at its dimmest since the last
-  // reset. Asked from here, the answer comes as late as the machine is busy, and the short moment it is dim is missed.
+  await page.waitForTimeout(400); // the mode has faded in
+  // the page itself notes every frame: asked from here, the short moment something is wrong is missed
   await page.evaluate(() => {
-    const note = document.documentElement.dataset;
-    const opacity = () => {
-      const el = document.querySelector("[data-caret]");
-      return el ? Number(getComputedStyle(el).opacity) : 1;
+    const faults: string[] = [];
+    let behind = 0; // since when the caret is over a letter behind
+    let frames = 0;
+    const note = () => {
+      frames++;
+      const carets = document.querySelectorAll("[data-caret]");
+      const [caret] = carets;
+      const view = document.querySelector("[data-text-window]")?.getBoundingClientRect();
+      const letter = document.querySelector("[data-text] > span[data-m='0']")?.getBoundingClientRect();
+      if (carets.length !== 1 || !caret) faults.push(`${carets.length} carets`);
+      else if (view && letter) {
+        let opacity = 1;
+        for (let el: Element | null = caret; el; el = el.parentElement) opacity *= Number(getComputedStyle(el).opacity);
+        if (opacity < 1) faults.push(`opacity ${opacity}`);
+        const at = caret.getBoundingClientRect();
+        if (at.top < view.top - 1 || at.bottom > view.bottom + 1) faults.push("outside the lines shown");
+        if (Math.abs(at.top + at.height / 2 - letter.top - letter.height / 2) > 6) faults.push("on another line");
+        const now = performance.now();
+        if (Math.abs(at.x - letter.x) < at.width * 1.05) behind = now;
+        else if (now - behind > 150) faults.push(`behind for ${Math.round(now - behind)} ms`);
+      }
+      document.documentElement.dataset.caretFaults = `${frames}: ${[...new Set(faults)].join(", ")}`;
+      requestAnimationFrame(note);
     };
-    const lit: number[] = [];
-    let low = 1;
-    addEventListener("keydown", () =>
-      requestAnimationFrame(() => {
-        lit.push(opacity());
-        note.caretLit = lit.join(" ");
-        low = 1;
-      }),
-    );
-    addEventListener("caret-reset", () => {
-      low = 1;
-    });
-    const watch = () => {
-      low = Math.min(low, opacity());
-      note.caretLow = String(low);
-      requestAnimationFrame(watch);
-    };
-    watch();
+    behind = performance.now();
+    note();
   });
-  const low = () => page.evaluate(() => Number(document.documentElement.dataset.caretLow));
-  const reset = () => page.evaluate(() => dispatchEvent(new Event("caret-reset")));
-  const afterKeys = async () =>
-    ((await page.evaluate(() => document.documentElement.dataset.caretLit)) ?? "").split(" ").map(Number);
-  const keys = await untyped(page);
-  const press = (c = "") => page.keyboard.press(c === " " ? "Space" : c);
-
-  // before the first key it blinks, all the way out
-  await expect.poll(low).toBeLessThan(0.05);
-  // from the first key on it is lit, however fast the keys come
-  for (const c of keys.slice(0, 9)) await press(c);
-  await expect.poll(async () => (await afterKeys()).length).toBe(9);
-  expect(Math.min(...(await afterKeys()))).toBeGreaterThan(0.95);
-  // and stays lit once the keys stop: the round is still being typed
-  await reset();
-  await page.waitForTimeout(1500);
-  expect(await low()).toBeGreaterThan(0.95);
-  // the mouse brings the page back, and the caret blinks again
-  await page.mouse.move(400, 300);
-  await page.mouse.move(420, 320);
-  await expect.poll(low).toBeLessThan(0.05);
+  const faults = async () => page.evaluate(() => document.documentElement.dataset.caretFaults ?? "");
+  await page.waitForTimeout(1200); // at rest it does not blink
+  expect(await faults()).toMatch(/^\d+: $/);
+  // over the first three lines, which the text scrolls for, with a word taken back in each
+  for (const [i, c] of (await untyped(page)).slice(0, 90).entries()) {
+    await page.keyboard.press(c === " " ? "Space" : c);
+    if (i % 30 === 20) {
+      await page.keyboard.press("Control+Backspace");
+      const word = (await untyped(page)).join("");
+      for (const again of word.slice(0, word.indexOf(" "))) await page.keyboard.press(again);
+      for (const _ of word.slice(0, word.indexOf(" "))) await page.waitForTimeout(DELAY);
+      break;
+    }
+    await page.waitForTimeout(DELAY);
+  }
+  for (const c of (await untyped(page)).slice(0, 75)) {
+    await page.keyboard.press(c === " " ? "Space" : c);
+    await page.waitForTimeout(DELAY);
+  }
+  expect(await faults(), "while typing").toMatch(/^\d+: $/);
+  await page.keyboard.press("Tab"); // a new round
+  await page.waitForTimeout(400);
+  expect(await faults(), "as a new round comes").toMatch(/^\d+: $/);
 });
 
 test("Practice: a word level is picked, and a difficulty ends the round at its mistake limit", async ({ page }) => {
@@ -1630,28 +1619,80 @@ test("the wheel steps every switch: the kind of round and Practice's goal", asyn
   await expect(goal).toHaveAttribute("aria-valuetext", "40 wpm");
 });
 
-test("the caret glides along its line, and a new line slides the text up under it", async ({ page }) => {
-  await answered(page); // not the first visit: its question is answered
-  await page.goto("/");
-  await page.getByRole("button", { name: "Practice" }).click();
+test("the caret glides along its line, appears at once on a new one, and moves with it as the text scrolls", async ({
+  page,
+}) => {
+  await toPractice(page);
   const caret = page.locator("[data-caret]");
   const motion = (el: Element) => {
     const s = getComputedStyle(el);
     return { property: s.transitionProperty, duration: s.transitionDuration, easing: s.transitionTimingFunction };
   };
-  await expect(caret).toBeVisible();
-  // a new round's caret stands in its place at once; from the next frame on it glides
-  await expect.poll(() => caret.evaluate((el) => getComputedStyle(el).transitionDuration)).not.toBe("0s");
-  // the glide is Monkeytype's fast smooth caret: 85 ms, a gentle in-out (anime.js inOut(1.25)), restarting from where it stands
   const glide = await caret.evaluate(motion);
   expect(glide.property).toBe("translate");
   expect(glide.duration).toBe("0.085s");
   expect(glide.easing).toMatch(/^linear\(0 0%, 0\.0281 5%, .*, 0\.5 50%, .*, 0\.9719 95%, 1 100%\)$/);
-  // the text moves only a line at a time, in the page's easing, and the caret is not carried with it
-  const text = await page.locator("[data-text]").evaluate(motion);
-  expect(text.property).toBe("translate");
-  expect(text.easing).toMatch(/^cubic-bezier/);
-  expect(await page.locator("[data-text] [data-caret]").count()).toBe(0);
+  // after each key: which transitions it started, and the line of the letter to type
+  const press = async (key: string) => {
+    await page.keyboard.press(key === " " ? "Space" : key);
+    return page.evaluate(() => {
+      const moving = (q: string) => (document.querySelector(q)?.getAnimations().length ?? 0) > 0;
+      const letter = document.querySelector<HTMLElement>("[data-text] > span[data-m='0']");
+      return {
+        glides: moving("[data-caret]"),
+        scrolls: moving("[data-text-window] > div"),
+        line: Math.floor((letter?.offsetTop ?? 0) / 57),
+      };
+    });
+  };
+  let line = 0;
+  const letters = await untyped(page);
+  for (const c of letters.slice(0, 100)) {
+    const now = await press(c);
+    if (now.line !== line) {
+      line = now.line;
+      expect(now.glides, `on line ${line + 1} the caret appears`).toBe(false);
+      // the line typed is the first, then the middle one of three
+      expect(now.scrolls, `the text scrolls for line ${line + 1}`).toBe(line > 1);
+      await page.waitForTimeout(200);
+    } else if (!now.scrolls) expect(now.glides, "along a line the caret glides").toBe(true);
+    if (line === 2) break;
+  }
+  expect(line).toBe(2);
+});
+
+test("the lines of a round keep their words while it is typed, and its last line has more than one", async ({
+  page,
+}) => {
+  test.slow(); // a whole round at a human pace, beside the other tests
+  await toPractice(page);
+  // the words of every line, by the index of the line's first letter
+  const lines = () =>
+    page.$$eval("[data-text] > span[data-m]", (all) => {
+      const out: string[] = [];
+      let top = -1;
+      for (const el of all as HTMLElement[]) {
+        if (el.offsetTop > top) out.push("");
+        top = el.offsetTop;
+        out[out.length - 1] += el.textContent;
+      }
+      return out;
+    });
+  let before = await lines();
+  for (let i = 0; i < 400; i++) {
+    const [c] = await untyped(page);
+    const now = await lines();
+    if (now.length >= before.length && now.join("").startsWith(before.join(""))) {
+      // words are added after the last line's own
+      expect(now.slice(0, before.length - 1)).toEqual(before.slice(0, -1));
+      expect(now[before.length - 1]?.startsWith(before.at(-1) ?? "")).toBe(true);
+    }
+    before = now;
+    if (!c || (await page.locator("[data-text] > span[data-m='0']").count()) === 1) break; // the round's last letter
+    await page.keyboard.press(c === " " ? "Space" : c);
+    await page.waitForTimeout(30);
+  }
+  expect(before.at(-1)?.trim().split(" ").length, `the last line: ${before.at(-1)}`).toBeGreaterThan(1);
 });
 
 test("stats open on the key left of 1, whatever the layout, and Escape closes them", async ({ page }) => {

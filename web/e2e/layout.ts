@@ -45,7 +45,7 @@ export function layoutProblems(fonts: string[]): string[] {
       out.push(`sticks out: ${name(el)} at ${Math.round(r.left)}..${Math.round(r.right)} of ${innerWidth}`);
     }
     // the text window shows its lines and hides the rest on purpose
-    const textWindow = el.querySelector(":scope > [data-text]") !== null;
+    const textWindow = el.matches("[data-text-window]");
     const clips = /hidden|clip/.test(s.overflowX + s.overflowY);
     const over = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
     if (clips && over && !textWindow && s.textOverflow !== "ellipsis" && (el.textContent ?? "").trim()) {
@@ -74,7 +74,7 @@ export function layoutProblems(fonts: string[]): string[] {
   );
   // empty holes: the text window shows lines it has no words for, or the text stands away from its place
   const text = document.querySelector("[data-text]");
-  const pane = text?.parentElement;
+  const pane = document.querySelector("[data-text-window]");
   if (text && pane && shown(pane)) {
     const letters = [...text.children].filter((el) => getComputedStyle(el).visibility !== "hidden");
     const last = Math.max(...letters.map((el) => el.getBoundingClientRect().bottom));

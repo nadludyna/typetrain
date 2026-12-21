@@ -52,7 +52,11 @@
   /* The page frame, the same on every screen: a head row, the text, a gap, the board. The heights depend on the window
      only, never on the content, so nothing moves when the screen changes */
   --head-room: 48px; /* the row above the text: numbers, switches, steps */
-  --text-room: calc(var(--head-room) + var(--lines) * 57px);
+  /* the text to type (the utility typed): its letters and its lines */
+  --typed-size: 37.5px;
+  --typed-line: 57px;
+  --zoom: 1; /* how much bigger the page is drawn in a big window (the utility tier) */
+  --text-room: calc(var(--head-room) + var(--lines) * var(--typed-line));
   --kb-gap: 44px; /* the finger names of the map need 32px of it */
   --kb-most: 316px; /* the board at full size */
   --frame-most: calc(var(--text-room) + var(--kb-gap) + var(--kb-most));
@@ -130,6 +134,12 @@
   :root {
     --lines: 2;
     --kb-gap: 36px;
+  }
+}
+@media (pointer: coarse) and (max-width: 767px) {
+  :root {
+    --typed-size: 25px;
+    --typed-line: 40px;
   }
 }
 @media (min-height: 56em) {
@@ -242,15 +252,27 @@
    island in the middle: by steps of the window's size in em, never in proportion to it, so the browser's zoom still
    makes everything bigger (the next zoom drops a step at most, and grows the page by more than it) */
 @utility tier {
+  zoom: var(--zoom);
   @media (min-width: 100em) and (min-height: 50em) {
-    zoom: 1.15;
+    --zoom: 1.15;
   }
   @media (min-width: 112em) and (min-height: 62em) {
-    zoom: 1.25;
+    --zoom: 1.25;
   }
   @media (min-width: 140em) and (min-height: 75em) {
-    zoom: 1.5;
+    --zoom: 1.5;
   }
+}
+
+/* The text to type, in every mode. A character cell is 0.6em of the font and the letter spacing: 24px, a whole number, so
+   every letter is drawn alike (core/lines.ts counts in these cells, typing/Caret.svelte moves by them). In a window too
+   narrow for the longest word, 19 letters, the font is smaller; the parent is a size container */
+@utility typed {
+  --typed-gap: 0.04em;
+  font-family: var(--font-mono);
+  font-size: min(var(--typed-size), 100cqw / 19 / 0.64);
+  line-height: var(--typed-line);
+  letter-spacing: var(--typed-gap);
 }
 
 /* A label: small lowercase mono, quiet beside what it names. */

@@ -4,10 +4,11 @@
   // left and right arrow keys open any of them. The line to type stands where every mode has its text, and the board
   // shows its keys. Nothing here is saved to the stats.
   import { FIRST, line as freshLine, STEPS, WIDEST } from "../core/basics";
-  import { fingerColor, letterOf, tone } from "../core/keys";
+  import { fingerColor, letterOf } from "../core/keys";
   import { app, keep } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
+  import Caret from "../typing/Caret.svelte";
   import { board, Layer } from "../typing/board.svelte";
   import { fullCaps } from "../typing/caps";
   import Strip, { type Item } from "../ui/Strip.svelte";
@@ -17,6 +18,8 @@
 
   let stage = $state(0);
   let line = $state(FIRST[0] ?? "");
+  let lineEl = $state<HTMLElement>();
+  let shown = $state(0); // the lines shown so far
   let at = $state(0);
   let miss = $state(false);
   let ticked = $state(false);
@@ -31,7 +34,6 @@
   const next = $derived(finished || ticked ? "" : (line[at] ?? ""));
   // the letters Learn starts with, not all that are open: the user may come back to Basics late
   const firstLetters = $derived((app.learn?.letters ?? []).slice(0, app.learn?.start ?? 0).map((l) => l.char));
-  const marker = (ch: string) => (ch === " " ? tone() : fingerColor(ch));
   // how far the step has come: the lines typed, and the letters of the line in front of you
   const run = $derived(finished ? 0 : (reps + (ticked ? 0 : at / line.length)) / REPS);
   // a finished step stays full; the last key is Learn
@@ -62,14 +64,19 @@
   /** go opens a step (STEPS is the end): its first line the first time, a fresh one after. */
   function go(step: number) {
     clearTimeout(pending);
-    ticked = false;
     miss = false;
-    at = 0;
     reps = 0;
     stage = step;
     if (step >= STEPS) return;
-    line = opened.has(step) ? freshLine(step) : (FIRST[step] ?? "");
+    show(opened.has(step) ? freshLine(step) : (FIRST[step] ?? ""));
     opened.add(step);
+  }
+
+  function show(text: string) {
+    line = text;
+    shown++;
+    at = 0;
+    ticked = false;
   }
 
   function start() {
@@ -115,6 +122,7 @@
       return;
     }
     miss = false;
+    if (!at) lineEl?.scrollIntoView({ block: "nearest" }); // zoomed in far, it may be below the window's edge
     if (at + 1 < line.length) {
       at++;
       return;
@@ -130,9 +138,7 @@
   function onward() {
     clearTimeout(pending);
     if (reps >= REPS) return go(stage + 1);
-    ticked = false;
-    at = 0;
-    line = freshLine(stage);
+    show(freshLine(stage));
   }
 </script>
 
@@ -144,13 +150,14 @@
   </div>
   <!-- all lines of a step have one size: the text's, or less where the longest would not fit (a letter is 0.6 em) -->
   {#if !finished}
-    <div class="line font-mono" style:--widest={WIDEST[stage] ?? 1}>
-      {#key line}<p class="appear relative flex w-fit" aria-label={line}>
+    <div bind:this={lineEl} class="line typed relative" style:--widest={WIDEST[stage] ?? 1}>
+      <Caret col={ticked ? line.length : at} line={shown} />
+      {#key shown}<p class="appear relative flex w-fit" aria-label={line}>
         {#each line as ch, i (i)}
           {@const now = i === at && !ticked}
           <span
-            class="relative whitespace-pre {i < at || ticked ? 'text-ink' : now ? 'finger-text now' : 'text-muted'} {now && miss ? 'rounded bg-bad-soft' : ''}"
-            style:--finger={now ? (miss ? "var(--bad)" : marker(ch)) : undefined}>{ch}</span
+            class="whitespace-pre {i < at || ticked ? 'text-ink' : now ? (miss ? 'text-bad line-through decoration-2' : 'finger-text') : 'text-muted'}"
+            style:--finger={now ? fingerColor(ch) : undefined}>{ch}</span
           >
         {/each}
         <!-- absolute, so it does not widen the line -->
@@ -183,20 +190,8 @@
 </section>
 
 <style>
+  /* 60px: the tick after the line */
   .line {
-    height: 57px;
-    line-height: 57px;
-    font-size: min(38px, calc((100cqw - 60px) / var(--widest) / 0.6));
-  }
-  /* the letter to type */
-  .now::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: 0.2em;
-    left: 0;
-    height: 0.1em;
-    border-radius: 1em;
-    background: var(--finger);
+    font-size: min(var(--typed-size), (100cqw - 60px) / var(--widest) / 0.64);
   }
 </style>

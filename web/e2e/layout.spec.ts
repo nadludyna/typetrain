@@ -194,7 +194,7 @@ for (const [kind, words] of Object.entries(WORDS)) {
     const text = page.getByRole("region", { name: "Text to type" });
     await expect(text).toHaveAttribute("aria-busy", "false");
     const shown = async () =>
-      (await page.locator("[data-text] > span[data-m]:not(.invisible)").allTextContents()).join("").trim().split(" ");
+      (await page.locator("[data-text] > span[data-m]").allTextContents()).join("").trim().split(" ");
     const holes = async () => (await page.evaluate(layoutProblems, FONTS)).filter((p) => p.startsWith("hole"));
     await settled(page);
     // through the first line of the text, a word at a time

@@ -54,9 +54,7 @@ async function typeSome(page: Page, n: number) {
 async function typeRound(page: Page, until = "[data-last-round]") {
   let n = 0;
   for (let tries = 0; tries < 40 && !(await page.locator(until).count()); tries++) {
-    const left = await page.$$eval("[data-text] > span[data-m='0']:not(.invisible)", (s) =>
-      s.map((e) => e.textContent).join(""),
-    );
+    const left = await page.$$eval("[data-text] > span[data-m='0']", (s) => s.map((e) => e.textContent).join(""));
     for (const ch of left) {
       const wrong = (n === 7 || n === 40) && ch !== " ";
       n++;
@@ -114,6 +112,16 @@ const STATES: State[] = [
   { name: "learn-checkin", kept: { screen: "learn" } },
   { name: "learn", kept: { screen: "learn", checkedIn: true } },
   { name: "learn-typing", kept: { screen: "learn", checkedIn: true }, act: (p) => typeSome(p, 8) },
+  {
+    name: "learn-mistakes", // letters typed past a word, a wrong letter, a word skipped
+    kept: { screen: "learn", checkedIn: true },
+    act: async (p) => {
+      const text = await p.$$eval("[data-text] > span[data-m]", (s) => s.map((e) => e.textContent).join(""));
+      const [first = ""] = text.split(" ");
+      const next = text[first.length + 1] === "x" ? "z" : "x";
+      for (const k of [...first, "n", "t", "Space", next, "Space"]) await p.keyboard.press(k);
+    },
+  },
   {
     name: "learn-pause",
     kept: { screen: "learn", checkedIn: true },

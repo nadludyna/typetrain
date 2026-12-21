@@ -17,11 +17,10 @@ const kept = (s: Source): Kept => ({
   chars: [],
   marks: [],
   extras: {},
-
+  cols: 37,
+  starts: [0],
   pos: 0,
   typed: 0,
-  endAt: -1,
-
   left: 0,
   letters: {},
 });
