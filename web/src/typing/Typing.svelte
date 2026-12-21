@@ -124,6 +124,8 @@
 
   export async function load() {
     const id = ++generation;
+    clearTimeout(waiting);
+    begun = performance.now();
     missed = -1;
     busy = true;
     const l = source.length();
@@ -159,19 +161,13 @@
   }
   let rounds = 0;
 
-  // Tab pressed again and again gives a new text twice a second at most, so the text does not flicker; a letter typed
-  // before the next text comes keeps the round it was typed in
+  // Tab pressed again and again gives a new text twice a second at most, so the text does not flicker. A letter typed
+  // before the next text comes keeps the round it was typed in, and a new text from a setting is the one asked for
   let begun = 0;
   let waiting: ReturnType<typeof setTimeout> | undefined;
   function another() {
     clearTimeout(waiting);
-    const go = () => {
-      begun = performance.now();
-      load();
-    };
-    const wait = begun + VIEW_MS - performance.now();
-    if (wait > 0) waiting = setTimeout(go, wait);
-    else go();
+    waiting = setTimeout(load, Math.max(0, begun + VIEW_MS - performance.now()));
   }
 
   // place puts the caret before the letter to type and scrolls the text so
