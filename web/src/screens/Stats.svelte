@@ -130,12 +130,16 @@
   let pointed = $state<number | null>(null);
   const shown = $derived(pointed === null ? null : trend?.points[pointed]);
 
-  layer(Rank.stats, (e) => {
-    if (e.key === "Escape" || e.code === "Backquote" || e.key === "Tab") {
-      e.preventDefault();
-      if (!e.repeat) app.statsOpen = e.code === "Backquote" && !app.statsOpen;
-    }
-  });
+  layer(
+    Rank.stats,
+    (e) => {
+      if (e.key === "Escape" || e.code === "Backquote" || e.key === "Tab") {
+        e.preventDefault();
+        if (!e.repeat) app.statsOpen = false;
+      }
+    },
+    () => app.statsOpen,
+  );
 </script>
 
 <section class="h-full" aria-label="{T.nav[mode]} {T.nav.stats}">

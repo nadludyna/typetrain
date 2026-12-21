@@ -25,12 +25,16 @@
   });
   board(Layer.page, () => ({ caps }));
 
-  layer(Rank.stats, (e) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      app.guideOpen = false;
-    }
-  });
+  layer(
+    Rank.stats,
+    (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        app.guideOpen = false;
+      }
+    },
+    () => app.guideOpen,
+  );
 </script>
 
 <section class="flex flex-col" aria-labelledby="guide-title">

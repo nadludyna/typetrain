@@ -33,6 +33,17 @@ export function swap(change: () => void, from?: HTMLElement) {
   );
 }
 
+// While the browser shows its pictures nothing under them can be clicked: the click lands on the page itself. The
+// animation ends at once then, and the click goes to the button it was meant for.
+if (typeof window !== "undefined")
+  window.addEventListener("click", (e) => {
+    if (!current || e.target !== document.documentElement) return;
+    current.skipTransition();
+    current.finished
+      .catch(() => {})
+      .then(() => document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("button, a")?.click());
+  });
+
 function animate(change: () => void, from?: HTMLElement) {
   if (!document.startViewTransition || reduced()) {
     change();
@@ -46,7 +57,9 @@ function animate(change: () => void, from?: HTMLElement) {
   t.finished
     .catch(() => {})
     .then(() => {
-      if (current === t) root.classList.remove(...KINDS);
+      if (current !== t) return;
+      current = undefined;
+      root.classList.remove(...KINDS);
     });
   if (!from) {
     t.ready.catch(() => {});

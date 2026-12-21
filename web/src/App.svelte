@@ -103,7 +103,11 @@
     } else if (mode && e.code === "Backquote") {
       // the key left of 1, whatever the system layout prints on it (` or ё)
       e.preventDefault();
-      if (!e.repeat) app.statsOpen = true;
+      if (!e.repeat) app.statsOpen = !app.statsOpen;
+    } else if (e.key === "Escape" && wanted.over) {
+      // what was asked for and is not on the screen yet (VIEW_MS) has no keys of its own to close it with
+      e.preventDefault();
+      app.statsOpen = app.guideOpen = false;
     }
   });
 </script>
