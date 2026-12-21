@@ -165,6 +165,11 @@
     --head-room: 90px;
   }
 }
+@media (max-width: 959px) and (max-height: 34.99em) {
+  :root {
+    --head-room: 80px;
+  }
+}
 @media (max-width: 639px) {
   :root {
     --text-size: 28px;
@@ -176,6 +181,12 @@
 @media (max-width: 359px) {
   :root {
     --head-room: 172px;
+  }
+}
+/* narrow and tall: the text fills the place down to the board */
+@media (max-width: 639px) and (min-height: 50em) {
+  :root {
+    --lines: 6;
   }
 }
 
@@ -235,13 +246,13 @@
   font-display: swap;
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
 }
-/* Space Grotesk has no left and right arrows (← →, beside "Next" and in "goal 30 → 35"): Geist Mono's */
+/* Space Grotesk has no arrows (← →, beside "Next" and in "goal 30 → 35") and no ∞ (no mistake limit): Geist Mono's */
 @font-face {
   font-family: "Space Grotesk";
   src: url("/fonts/GeistMono-Medium.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
-  unicode-range: U+2190, U+2192;
+  unicode-range: U+2190, U+2192, U+221E;
 }
 @font-face {
   font-family: "Geist Mono";
@@ -328,6 +339,7 @@
   border-radius: 10px;
   color: var(--faint);
   &:hover:not(:disabled) {
+    background-color: var(--surface);
     color: var(--ink);
   }
   @media (max-width: 639px) {
@@ -478,10 +490,6 @@ html.vt-fade::view-transition-new(root) {
 html.vt-fade *,
 html.vt-circle * {
   transition: none !important;
-}
-/* the pictures lie over the page: clicks go through them, so a button works during a change */
-::view-transition {
-  pointer-events: none;
 }
 html.vt-circle::view-transition-old(root),
 html.vt-circle::view-transition-new(root) {

@@ -26,9 +26,9 @@
 </script>
 
 <!-- Two equal outer columns, so the modes stand in the middle of the page. Under 1024 px there is no room for that: the
-     modes stand in the middle of what is left and the stats are an icon; under 768 px the logo is a key; under 640 px
+     modes stand in the middle of what is left and the stats are an icon; under 820 px the logo is a key; under 640 px
      the modes have a row of their own -->
-<header class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-x-6 px-8 pt-7 pb-3 max-lg:grid-cols-[auto_1fr_auto] max-lg:gap-x-4 max-sm:grid-cols-[auto_1fr] max-sm:gap-x-2 max-sm:gap-y-2 max-sm:px-4 max-sm:pt-3 snug:pt-2.5 snug:pb-2.5 tiny:pt-1 tiny:pb-0">
+<header class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-x-6 px-8 pt-7 pb-3 max-lg:grid-cols-[auto_1fr_auto] max-lg:gap-x-4 max-[43.7rem]:gap-x-3 max-sm:grid-cols-[auto_1fr] max-sm:gap-x-2 max-sm:gap-y-2 max-sm:px-4 max-sm:pt-3 snug:pt-2.5 snug:pb-2.5 tiny:pt-1 tiny:pb-1.5">
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typeTrain/. A click opens Basics
        without a reload -->
   <a
@@ -49,7 +49,7 @@
       {@const on = !app.asking && app.screen === id}
       <button
         type="button"
-        class="flex h-9 items-center rounded-[11px] px-4 font-ui text-[16px] font-medium whitespace-nowrap lowercase max-lg:px-3 max-sm:flex-auto max-sm:justify-center {on
+        class="flex h-9 items-center rounded-[11px] px-4 font-ui text-[16px] font-medium whitespace-nowrap lowercase max-lg:px-3 max-[43.7rem]:px-2.5 max-[22.4rem]:px-2 max-sm:flex-auto max-sm:justify-center {on
           ? 'chosen'
           : 'ctl text-faint'}"
         aria-current={on ? "page" : undefined}

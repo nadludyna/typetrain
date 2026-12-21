@@ -39,7 +39,7 @@
 <footer class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 pt-3 pb-6 font-ui text-[14px] font-medium text-faint max-sm:grid-cols-[auto_1fr] max-sm:gap-2 max-sm:px-4 max-sm:pb-3 snug:pt-0.5 snug:pb-2 tiny:pb-1">
   <span class="max-sm:hidden"></span>
   <!-- as tall with no keys to name as with them, so the footer keeps its height -->
-  <div class="calm flex h-8 items-center justify-center gap-2 phone:invisible {away} {toasts.length ? 'opacity-0' : ''}" data-keys>
+  <div class="calm flex h-8 items-center justify-center gap-2 max-sm:-ml-2 phone:invisible {away} {toasts.length ? 'opacity-0' : ''}" data-keys>
     {#each hints as h (h.chip + h.label)}
       <span class="appear flex items-center gap-1.5 px-2 whitespace-nowrap lowercase">
         <kbd class="kbd">{h.chip}</kbd>{h.label}
