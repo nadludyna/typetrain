@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { LearnStats, Letter, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
-import { boardFull, learnCaps, practiceCaps, unchanged } from "./caps";
+import { about, slowPairs } from "../modes/about";
+import type { RoundResult } from "../modes/result";
+import { boardFull, explain, learnCaps, practiceCaps, unchanged } from "./caps";
 
 const letter = (char: string, over: Partial<Letter>): Letter => ({
   ...({} as Letter),
@@ -70,5 +72,59 @@ describe("unchanged", () => {
     expect(now.a).toBe(before.a);
     expect(now.b).toEqual({ fill: 0.6 });
     expect(now.c).toEqual({ fill: 1 });
+  });
+});
+
+describe("explain", () => {
+  const known = (pairs: [string, number][]) => {
+    learn([96, 94, 90, 88]);
+    if (app.learn) app.learn.confusions = [{ want: "a", typed: "c", n: 4 }];
+    practice(60, [200, 210, 220, 230]);
+    if (app.practice) app.practice.pairs = pairs.map(([pair, cost]) => ({ pair, cost, count: 20 }));
+  };
+  const chips = (caps: ReturnType<typeof learnCaps>) =>
+    Object.fromEntries(Object.entries(caps).flatMap(([k, c]) => (c.pair ? [[k, c.pair.text]] : [])));
+
+  it("puts a letter's pairs on their other key, a doubled letter on its own, and what was hit instead of it", () => {
+    known([
+      ["ab", 400],
+      ["aa", 380],
+      ["cd", 360],
+    ]);
+    const of = about("a", "practice");
+    expect(of).toMatchObject({ level: 96, ms: 200, presses: 50, slips: [{ key: "c", n: 4 }] });
+    const { caps, only } = explain(practiceCaps(null, true), of, { slips: [], pairs: [] });
+    expect(chips(caps)).toEqual({ a: "aa 380", b: "ab 400" });
+    expect(caps.c?.slips).toBe(4);
+    expect([...only].sort().join("")).toMatch(/^a+bc$/);
+  });
+
+  it("with no letter pointed at names each pair on one key, two that meet without their times, and dims nothing", () => {
+    known([
+      ["ab", 400],
+      ["bb", 380],
+      ["cd", 360],
+      ["ad", 350],
+    ]);
+    const { caps, only } = explain(practiceCaps(null, true), null, { slips: [], pairs: slowPairs("practice", null) });
+    expect(chips(caps)).toEqual({ b: "bb 380", a: "ab 400", d: "cd ad" });
+    expect(only).toBe("");
+  });
+
+  it("after a round names the pairs the next one brings more of and keeps their usual time, not the round's", () => {
+    known([["ab", 400]]);
+    const landed = { next: ["ab"], pairs: [{ pair: "ab", was: 420, now: 90, count: 3 }] } as RoundResult;
+    expect(slowPairs("practice", landed)).toEqual([{ pair: "ab", ms: 400, now: 90, next: true }]);
+  });
+
+  it("knows nothing of a key that is no letter, nor of a locked letter in Learn but the next one", () => {
+    known([]);
+    if (!app.learn) throw new Error("no stats");
+    app.learn.unlocked = 2;
+    for (const l of app.learn.letters.slice(2)) l.open = false;
+    expect(about(";", "learn")).toBeNull();
+    expect(about("c", "learn")?.ahead).toBe(true);
+    expect(about("d", "learn")).toBeNull();
+    expect(about("d", "practice")).toMatchObject({ level: 88, ahead: false });
   });
 });

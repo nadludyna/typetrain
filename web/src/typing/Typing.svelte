@@ -11,6 +11,7 @@
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
+  import { about, slowPairs } from "../modes/about";
   import { type RoundResult, reachedGoal } from "../modes/result";
   import Result from "../modes/Result.svelte";
   import { stash, unstash } from "../modes/kept";
@@ -18,8 +19,8 @@
   import { toast } from "../ui/messages.svelte";
   import Picker from "../ui/Picker.svelte";
   import { stack } from "../ui/stack";
-  import { board, Layer } from "./board.svelte";
-  import { type Caps, pairsNote } from "./caps";
+  import { board, Layer, pointed } from "./board.svelte";
+  import { type Caps, explain } from "./caps";
 
   /** a letter's box in the text */
   type Spot = { x: number; y: number; w: number; h: number };
@@ -557,7 +558,15 @@
   }));
   board(
     Layer.result,
-    () => ({ caps: caps(shown, true), space: { ...done, tip: shown ? pairsNote(shown) : "" }, event: shown ?? undefined }),
+    () => ({
+      ...explain(caps(shown, true), about(pointed(), source.mode, shown), {
+        slips: [],
+        pairs: slowPairs(source.mode, shown).filter((p) => p.next),
+      }),
+      explained: true,
+      space: done,
+      event: shown ?? undefined,
+    }),
     () => full,
   );
 
@@ -702,7 +711,7 @@
 </section>
 </div>
 
-{#if shown && opened}<div><Result result={shown} /></div>{/if}
+{#if shown && opened}<div><Result result={shown} mode={source.mode} /></div>{/if}
 </div>
 
 <style>

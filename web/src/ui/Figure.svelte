@@ -1,20 +1,21 @@
 <script lang="ts">
-  // A number with its unit. The main one is large and in the accent, its name in the row above (ui/Band.svelte); a
-  // smaller one has its name under it, or beside it in a short window.
-  import type { Snippet } from "svelte";
+  // A number with its unit; a dash while there is none. The main one is large and in the accent, its name in the row
+  // above (ui/Band.svelte); a smaller one has its name under it.
+  import { app } from "../core/state.svelte";
 
-  let { value, unit = "", label, main = false, note }: { value: number; unit?: string; label: string; main?: boolean; note?: Snippet } = $props();
+  let { value, unit = "", label, main = false }: { value: number | null; unit?: string; label: string; main?: boolean } = $props();
+  const said = $derived(value === null ? "–" : value.toLocaleString(app.lang, { useGrouping: "min2" }));
 </script>
 
-{#snippet number(size: string)}{value}{#if unit}<small class="{unit === '%' ? 'ml-1' : 'ml-1.5'} {size} font-medium tracking-normal text-sub">{unit}</small>{/if}{/snippet}
+{#snippet number(size: string)}{said}{#if unit}<small class="{unit === '%' ? 'ml-1' : 'ml-1.5'} {size} font-medium tracking-normal text-sub">{unit}</small>{/if}{/snippet}
 
 {#if main}
-  <b class="font-mono text-[72px] leading-[0.86] font-semibold tracking-[-0.05em] whitespace-nowrap text-accent-text tabular-nums short:text-[56px] max-md:text-[56px]" aria-label="{label}: {value} {unit}"
+  <b class="font-mono text-[72px] leading-[0.86] font-semibold tracking-[-0.05em] text-accent-text tabular-nums short:text-[56px] max-md:text-[56px]" aria-label="{label}: {said} {unit}"
     >{@render number("text-xl")}</b
   >
 {:else}
-  <span class="flex flex-col gap-1.5 short:flex-row short:items-baseline short:gap-2">
-    <b class="font-mono text-[30px] leading-none font-semibold tracking-[-0.04em] whitespace-nowrap text-ink tabular-nums short:text-[22px]">{@render number("text-sm")}</b>
-    <span class="text-[15px] leading-[18px] font-medium whitespace-nowrap text-sub lowercase">{label}{#if note}{@render note()}{/if}</span>
+  <span class="flex flex-col gap-1.5 short:gap-0.5">
+    <b class="font-mono text-[30px] leading-none font-semibold tracking-[-0.04em] text-ink tabular-nums short:text-[22px]">{@render number("text-sm")}</b>
+    <span class="leading-[18px] lowercase">{label}</span>
   </span>
 {/if}

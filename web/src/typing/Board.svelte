@@ -6,7 +6,7 @@
   import { T } from "../core/texts.svelte";
   import { fit } from "../ui/fit";
   import { tip } from "../ui/tip";
-  import { type BoardState, boardOwner, ownsBoard, settled } from "./board.svelte";
+  import { type BoardState, boardOwner, ownsBoard, point, settled } from "./board.svelte";
   import { type Caps, unchanged } from "./caps";
   import Keyboard from "./Keyboard.svelte";
 
@@ -41,6 +41,19 @@
   const help = $derived(now.help !== false);
   const shown = settled(() => now.shown !== false, BOARD_MS);
   const next = $derived(shown() ? (now.next ?? "") : "");
+
+  // the key pointed at, for a screen that explains it; another screen starts with none. The marks and the dimming
+  // follow it, so it changes as rarely as the whole board. The keys report it from the moment such a screen opens: a
+  // pointer that came to rest before the board has changed sends no second event
+  const explained = $derived(!!boardOwner()?.state().explained);
+  let aim = $state("");
+  $effect.pre(() => {
+    void boardOwner();
+    aim = "";
+  });
+  const known = $derived(aim === " " ? !!space?.tip : !!caps[aim]?.name);
+  const aimed = settled(() => (now.explained && known ? aim : ""), BOARD_MS);
+  $effect.pre(() => point(aimed() ?? ""));
 
   let lit = $state("");
   const litAt = new Map<string, number>();
@@ -104,7 +117,7 @@
   <div class="absolute inset-0 flex items-end justify-center phone:items-start">
     {#if app.layout}
       <div use:fit class="place w-fit flex-none" class:off={!ready || !shown()} inert={!ready || !shown()}>
-        <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} {map} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} corner={help ? hand : undefined} />
+        <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} {map} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} only={now.only} {explained} bind:aim corner={help ? hand : undefined} />
       </div>
     {/if}
   </div>

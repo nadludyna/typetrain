@@ -2,7 +2,8 @@
   // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with blank plates where a
   // real keyboard has other keys. caps says what each key shows (typing/caps.ts). The next key is lit, a pressed key
   // moves down. `born` plays the animation of a letter that has just unlocked. The keys are one tab stop; the arrow
-  // keys move between them, and a focused key shows its tip.
+  // keys move between them, and a focused key shows its tip. A screen that explains the keys itself gets the key
+  // pointed at, focused or pressed in `aim` instead, and there are no tips.
   import { type Snippet, tick } from "svelte";
   import type { Layout } from "../core/api-types";
   import { fingerName, homeKey, letterOf, tone } from "../core/keys";
@@ -23,6 +24,9 @@
     wave = false,
     playing = false,
     counted = false,
+    only = "",
+    explained = false,
+    aim = $bindable(""),
     corner,
   }: {
     layout: Layout;
@@ -42,6 +46,11 @@
     playing?: boolean;
     /** hides the space bar's label on a phone */
     counted?: boolean;
+    /** the keys that stay bright while the rest are dimmed; "" for all */
+    only?: string;
+    /** the screen explains the key in `aim`; whether there is anything to say about that key is not checked here */
+    explained?: boolean;
+    aim?: string;
     /** the button in the tray's lower right corner */
     corner?: Snippet;
   } = $props();
@@ -97,6 +106,9 @@
     return out;
   });
 
+  // the unit of the numbers on the keys, named once, on the blank plate at the end of the top row
+  const unit = $derived(map || born ? "" : Object.values(caps).find((c) => c.unit)?.unit);
+
   let section: HTMLElement | undefined = $state();
   const capOf = (ch: string) => [...(section?.querySelectorAll<HTMLElement>("[data-key]") ?? [])].find((k) => k.dataset.key === ch);
   // the press animation runs on the compositor, so it costs no style recalculation
@@ -107,14 +119,45 @@
   }
   const inert = () => !!section?.closest("[inert]");
   function press(e: KeyboardEvent) {
-    if (inert() || e.repeat || e.altKey || e.ctrlKey || e.metaKey || reduced()) return;
-    dip(e.key === " " ? " " : letterOf(e).toLowerCase());
+    if (inert() || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+    const ch = letterOf(e).toLowerCase();
+    // the shortest way to a key without a mouse; the same key again ends it
+    if (explained && ch.length === 1 && ch !== " ") aim = aim === ch ? "" : ch;
+    if (!reduced()) dip(ch);
   }
+
+  // --- the key pointed at ---
+  const REST = 120; // ms on a key before it counts, so a pointer on its way over the board changes nothing
+  let under = ""; // the key under the pointer
+  let resting = 0;
+  let at = ""; // where the pointer was: the browser also sends moves when only the page under it has changed
+  function rest(key: string) {
+    clearTimeout(resting);
+    under = key;
+    resting = window.setTimeout(() => {
+      resting = 0;
+      aim = key;
+    }, REST);
+  }
+  function hover(e: PointerEvent) {
+    const here = `${e.clientX} ${e.clientY}`;
+    if (!explained || here === at || !(e.target instanceof Element)) return;
+    at = here;
+    const key = e.target.closest<HTMLElement>("[data-key]")?.dataset.key;
+    // between two keys the last one stays
+    if (key === undefined && !e.target.closest(".corner")) return;
+    const now = key ?? "";
+    if (now !== under || (now !== aim && !resting)) rest(now);
+  }
+  function left(e: PointerEvent) {
+    if (explained && e.pointerType !== "touch") rest("");
+  }
+  $effect(() => () => clearTimeout(resting));
 
   // --- focus: one tab stop, moved by the arrow keys ---
   let stop = $state("");
   let walked = $state(false);
-  const canFocus = (ch: string) => (ch === " " ? !!space?.tip : !!(caps[ch]?.pick || caps[ch]?.tip));
+  const canFocus = (ch: string) => (ch === " " ? !!space?.tip : !!(caps[ch]?.pick || (explained ? caps[ch]?.name : caps[ch]?.tip)));
   const tabStop = $derived(
     canFocus(stop) ? stop : ((keys.find((k) => caps[k.char]?.work) ?? keys.find((k) => canFocus(k.char)))?.char ?? ""),
   );
@@ -138,6 +181,11 @@
     // a class, not :has(:focus-visible), which would be checked again on every key press
     walked = e.target.matches(":focus-visible");
     if (e.target.dataset.key) stop = e.target.dataset.key;
+    if (explained && walked) aim = e.target.dataset.key ?? "";
+  }
+  function blurred() {
+    if (explained && walked) aim = "";
+    walked = false;
   }
 
   // --- a letter unlocks ---
@@ -185,15 +233,17 @@
 <svelte:window onkeydown={press} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.footer.keyboard} class="board {dimmed}" class:opening={born !== ""} class:wave={wave && playing} class:playing class:counted class:walked style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={() => (walked = false)}>
+<section bind:this={section} aria-label={T.footer.keyboard} class="board {dimmed}" class:opening={born !== ""} class:wave={wave && playing} class:playing class:counted class:walked style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
   {#each wells as w (`${w.x} ${w.y}`)}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/each}
+  {#if unit}<span class="unit" style:left="{PAD + 10 * PITCH}px" style:top="{PAD}px" style:width="{0.75 * PITCH - GAP}px" style:height="{TALL}px">{unit}</span>{/if}
   {#each keys as k (k.char)}
     {@const blank = k.char === " "}
     {@const alive = k.char === born}
-    {@const state = alive ? { fill: 1 } : blank ? { fill: space?.fill ?? 0, tip: space?.tip, name: [space?.label || T.name.space, space?.tip].filter(Boolean).join(". ") } : map ? { fill: 1 } : caps[k.char]}
+    {@const state = alive ? { fill: 1 } : blank ? { fill: space?.fill ?? 0, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: [space?.label || T.name.space, space?.tip].filter(Boolean).join(". ") } : map ? { fill: 1 } : caps[k.char]}
     <div
       class="at sharp-layer"
       class:alive
+      class:aside={only && !only.includes(k.char)}
       class:home={k.char === homeChar && !alive}
       class:lead={k.char === next && next !== ""}
       style:left="{k.x}px"
@@ -212,14 +262,17 @@
         bump={k.home}
         pulse={pulse && k.home}
         across={blank}
-        tabindex={k.char === tabStop ? 0 : -1}
+        tabindex={!canFocus(k.char) ? null : k.char === tabStop ? 0 : -1}
       />
+      <!-- the marks of the letter pointed at, which its own key's name tells: beside this key, not in its name -->
+      {#if state?.pair}<span class="chip pair" class:next={state.pair.next} aria-hidden="true">{state.slips ? state.pair.text.replace(/ \d+$/, "") : state.pair.text}</span>{/if}
+      {#if state?.slips}<span class="chip slips" aria-hidden="true">{state.slips}</span>{/if}
     </div>
   {/each}
   {#if map}
     {#each names as n (n.finger)}<span class="name tick" style:left="{n.x}px" style:width="{n.w}px" style:color={n.tone}>{fingerName(n.finger)}</span>{/each}
   {/if}
-  {#if corner}<div class="at corner" style:left="{PAD + 9.75 * PITCH}px" style:top="{PAD + 3 * ROW}px" style:width="{PITCH - GAP}px" style:height="{FOOT}px">{@render corner()}</div>{/if}
+  {#if corner}<div class="at corner" class:aside={only} style:left="{PAD + 9.75 * PITCH}px" style:top="{PAD + 3 * ROW}px" style:width="{PITCH - GAP}px" style:height="{FOOT}px">{@render corner()}</div>{/if}
   {#if reach && reach.length}
     <!-- the fingertip, and the path from its home key to the new one -->
     <span class="path" aria-hidden="true" style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:rotate="{reach.turn}rad"
@@ -242,6 +295,13 @@
     border-radius: 12px;
     background: var(--well);
   }
+  .unit {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    color: var(--sub);
+    font: 500 14px/1 var(--font-mono);
+  }
   .at {
     position: absolute;
     transition: opacity 260ms var(--ease);
@@ -249,6 +309,28 @@
   .guide .at:not(.lead),
   .all .at {
     opacity: 0.5;
+  }
+  /* on the key's upper half, clear of its letter and number */
+  .at > .chip {
+    position: absolute;
+    z-index: 2;
+    top: 5px;
+    right: 5px;
+    pointer-events: none;
+  }
+  .at > .slips {
+    right: auto;
+    left: 5px;
+  }
+  /* a key the one pointed at has nothing to do with: only its colour steps back, its letter and number stay readable */
+  .aside :global(.pour) {
+    opacity: 0.2;
+  }
+  .aside :global(.open) {
+    color: var(--key-on);
+  }
+  .aside :global(.work::before) {
+    opacity: 0.45;
   }
   /* shorter than a key press, or several keys would be fading at once */
   .guide .at {

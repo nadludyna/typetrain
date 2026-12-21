@@ -5,6 +5,8 @@
     fill: number;
     /** the exact value; visible while the board is hovered or focused, or always with `show` */
     num?: string;
+    /** the unit of num, where num does not say it: the board names it once */
+    unit?: string;
     show?: boolean;
     /** what the last round changed */
     gain?: string;
@@ -22,8 +24,10 @@
     tip?: string;
     /** the accessible name; the label by default */
     name?: string;
-    /** how many times this key was hit instead of the letter in progress */
+    /** how many times this key was hit instead of the letter in question */
     slips?: number;
+    /** the slow pair this key ends, with its time in ms; `next`: the next round brings more of it */
+    pair?: { text: string; next: boolean };
     /** the key's turn when several keys fill at once */
     order?: number;
   }
@@ -64,8 +68,8 @@
     small?: boolean;
     /** the board's key: its character */
     key?: string;
-    /** the tab order of a key that has an action or a tip */
-    tabindex?: number;
+    /** the tab order of a key; null: it takes no focus */
+    tabindex?: number | null;
     children?: Snippet;
   } = $props();
 
@@ -83,7 +87,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (a key that only has a tip must take the focus to show it) -->
 <div
   role={pick ? "button" : key ? "img" : undefined}
-  tabindex={pick || (key && s?.tip) ? tabindex : undefined}
+  tabindex={pick || key ? tabindex : undefined}
   class="cap"
   class:open={open && !across}
   class:poured={open && !across && (s?.fill ?? 0) > 0.5}
@@ -110,12 +114,11 @@
     {#if across}<span class="way" class:none={!label} aria-hidden="true"><i style:translate="-{left} 0"></i></span>
     {:else}<span class="vessel" aria-hidden="true"><i class="pour" class:full={s?.fill === 1} style:translate="0 {left}"></i></span>{/if}
     {#if label}<span class="legend">{label}</span>{/if}
-    {#if s?.gain}<span class="gain">{s.gain}</span>{/if}
+    {#if s?.gain && !s.pair}<span class="chip gain">{s.gain}</span>{/if}
     {#if s?.num}<span class="num" class:show={s.show}>{s.num}</span>{/if}
     {#if bump}<i class="bump" class:pulse aria-hidden="true"></i>{/if}
     {@render children?.()}
   </span>
-  {#if s?.slips}<span class="slips">{s.slips}</span>{/if}
 </div>
 
 <style>
@@ -208,7 +211,9 @@
     inset: 0;
     background: var(--poured);
     box-shadow: inset 0 2px 0 var(--surface-line);
-    transition: translate 720ms var(--ease) calc(var(--order) * 28ms);
+    transition:
+      translate 720ms var(--ease) calc(var(--order) * 28ms),
+      opacity 260ms var(--ease);
   }
   .work .pour {
     transition-delay: 0ms;
@@ -228,31 +233,32 @@
     line-height: 1;
     text-transform: uppercase;
   }
-  .num,
-  .gain {
+  .num {
     position: absolute;
     z-index: 2;
+    right: 9px;
+    bottom: 17px;
     font: 600 13px/1 var(--font-mono);
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
-  }
-  .num {
-    right: 9px;
-    bottom: 17px;
     opacity: 0;
     transition: opacity 160ms var(--ease);
   }
   .num.show {
     opacity: 1;
   }
+  /* on a phone the board is too small to read them */
+  @media (max-width: 767px) {
+    .cap[data-key] .num {
+      display: none;
+    }
+  }
+  /* on the key's upper half, clear of the legend and the number */
   .gain {
-    top: 7px;
-    right: 7px;
-    padding: 3px 5px;
-    border-radius: 6px;
-    background: var(--on-key);
-    color: var(--gain);
-    font-size: 14px;
+    position: absolute;
+    z-index: 2;
+    top: 5px;
+    right: 5px;
   }
   :global(.playing) .gain {
     animation: gain 420ms var(--ease) calc(240ms + var(--order) * 28ms) backwards;
@@ -329,20 +335,6 @@
     box-shadow: none;
     border: 2px dashed var(--faint);
     opacity: 0.75;
-  }
-  .slips {
-    position: absolute;
-    top: -9px;
-    right: -9px;
-    display: grid;
-    place-items: center;
-    min-width: 26px;
-    height: 26px;
-    padding: 0 7px;
-    border-radius: 13px;
-    background: var(--bad);
-    color: #141414;
-    font: 600 14px/1 var(--font-mono);
   }
   /* the space bar: a centred label above its progress line */
   .across {

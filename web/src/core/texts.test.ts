@@ -47,12 +47,11 @@ describe("texts", () => {
   it("puts every count in its own form, the rounds of Learn's finish too", () => {
     useLang("en");
     expect(T.finish.took(26, 1, 1)).toBe("All 26 letters in 1 day · 1 round");
-    expect(T.stats.slips("j", 1)).toBe("miss on J");
-    expect(T.stats.slips("j", 3)).toBe("misses on J");
+    expect([1, 3].map(T.letter.presses)).toEqual(["press", "presses"]);
     useLang("ru");
     expect(T.finish.took(26, 21, 21)).toBe("Все 26 букв за 21 день · 21 раунд");
     expect(T.finish.took(26, 3, 22)).toBe("Все 26 букв за 3 дня · 22 раунда");
-    expect(T.stats.slips("j", 5)).toBe("промахов мимо J");
+    expect([1, 3, 5].map(T.letter.presses)).toEqual(["нажатие", "нажатия", "нажатий"]);
     useLang("pl");
     expect(T.finish.took(26, 5, 22)).toBe("Wszystkie 26 liter w 5 dni · 22 rundy");
     useLang("en");
