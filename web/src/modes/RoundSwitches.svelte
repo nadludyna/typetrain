@@ -38,7 +38,7 @@
 </script>
 
 {#if s}
-  <span class="flex items-center gap-5 max-md:flex-wrap max-md:justify-center max-md:gap-x-3 max-md:gap-y-1">
+  <span class="flex items-center gap-5 max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1">
     <span class="flex items-center gap-2 max-md:gap-1.5">
       <span class="lowercase">{T.goal.label}</span>
       <!-- the round on the page reached the goal: the goal turns green, so nothing comes and nothing moves -->

@@ -51,7 +51,7 @@
   use:tip={options[at]?.tip}
   class="inline-flex cursor-ns-resize items-center gap-1 rounded-lg pr-1 font-mono whitespace-nowrap text-ink {count
     ? `ctl relative -my-1 h-7 px-1.5 text-lg font-semibold focus-visible:bg-surface [&>span:last-child]:absolute [&>span:last-child]:left-full [&>span:last-child]:opacity-0 hover:[&>span:last-child]:opacity-100 focus-visible:[&>span:last-child]:opacity-100`
-    : 'h-7 bg-ghost pl-2.5 text-[14px] font-medium max-md:pl-1.5'}"
+    : 'chosen h-7 pl-2.5 text-[14px] font-medium max-md:pl-1.5'}"
   onkeydown={(e) => {
     if (e.key === "ArrowUp" || e.key === "ArrowRight") step(1);
     else if (e.key === "ArrowDown" || e.key === "ArrowLeft") step(-1);

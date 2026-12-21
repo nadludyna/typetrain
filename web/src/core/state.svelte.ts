@@ -40,8 +40,8 @@ class State {
   /** hasKeys: a key was pressed in this visit, so there is a keyboard to type on (core/phone.svelte.ts) */
   hasKeys = $state(false);
 
-  /** keyboard: shown in each mode, by default only in Learn. */
-  keyboard = $state<Record<Mode, boolean>>(keptRecord("keyboard", { learn: true, reinforce: false }));
+  /** keyboard: shown in each mode: the board is where each mode keeps its progress */
+  keyboard = $state<Record<Mode, boolean>>(keptRecord("keyboard", { learn: true, reinforce: true }));
   /** kind: the kind of round of each mode; Learn has only the usual one. */
   kind = $state<Record<Mode, Kind>>(keptRecord("kind", { learn: "", reinforce: "" }, KINDS));
   /** difficulty: Reinforce's, over any kind of round */

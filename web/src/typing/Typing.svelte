@@ -14,12 +14,13 @@
   import { type RoundResult, reachedGoal } from "../modes/result";
   import Result from "../modes/Result.svelte";
   import Chip from "../modes/Chip.svelte";
-  import { changeChip, MEASURE } from "../modes/look";
+  import { changeChip } from "../modes/look";
   import { stash, unstash } from "../modes/kept";
   import type { Card, Piece, Source } from "../modes/source";
   import { toast } from "../ui/messages.svelte";
   import Picker from "../ui/Picker.svelte";
   import Board from "./Board.svelte";
+  import type { Caps } from "./caps";
 
   /** a letter's box in the text */
   type Spot = { x: number; y: number; w: number; h: number };
@@ -28,20 +29,22 @@
 
   let {
     source,
-    open = null,
-    focus = "",
+    caps,
     after,
-    top,
+    row,
+    ahead,
     under,
     brief,
   }: {
     source: Source;
-    open?: Set<string> | null;
-    /** focus: a letter the text draws bolder wherever it comes (Learn's newest) */
-    focus?: string;
+    /** caps: what the board's keys say; with a round just typed, what it changed on them; and, while its whole result
+     * is open, their numbers */
+    caps: (landed: RoundResult | null, numbers: boolean) => Caps;
     after: (c: Card) => Promise<void>;
-    /** top: the mode's line, the upper part of the text's block: it stands on the text and moves with it */
-    top?: Snippet;
+    /** row: what the mode has over the letters (Learn's words, Reinforce's word levels) */
+    row?: Snippet;
+    /** ahead: what the rounds lead to, at the head of the text until a round's first key (Reinforce) */
+    ahead?: Snippet;
     /** under: what the mode sets for a round (Reinforce's goal, kind, difficulty), over the text until its first key */
     under?: Snippet;
     /** brief: the mode's rail summed up in a line beside the count, where a tiny window has no room for the rail */
@@ -542,6 +545,14 @@
   // stay where they stood, with it or without it.
   const kbShown = $derived(app.keyboard[source.mode]);
 
+  // the space bar counts the round: a word, a press of it, a step to the right. A sprint's fills with its time
+  const space = $derived(
+    length.kind === "time"
+      ? { fill: started && length.n ? 1 - left / length.n : 0, label: `${started ? left : length.n} ${T.live.seconds}` }
+      : { fill: typed / length.n, label: `${typed} / ${length.n}` },
+  );
+  const board = $derived(caps(started ? null : shown, full));
+
   // the letter to type takes its finger's colour: set on that one letter, not through every letter's class, so a key
   // touches two letters, not the whole text
   let nowEl: HTMLElement | undefined;
@@ -592,16 +603,16 @@
       case Mark.Skipped:
         return "text-muted underline decoration-bad decoration-2 underline-offset-4";
       default:
-        return chars[i] === focus ? "text-muted focus" : "text-muted";
+        return "text-muted";
     }
   }
 </script>
 
 
 <!-- The text's block: the row over the text (the round's numbers, its switches), the text, then the mode's rail. -->
-<!-- an opened result is a screen of its own: the round's block and the keyboard keep their room under it, unseen, so
-     the next round stands where this one stood; a narrow window, which flows, gives the result their place instead -->
-{#if shown && opened}<div class="py-3 md:absolute md:inset-0"><Result result={shown} /></div>{/if}
+<!-- an opened result takes the text's place and the row's; the board stays under it and shows what the round did to
+     its keys. The round keeps its room, unseen, so the next one stands where this one stood -->
+{#if shown && opened}<div class="md:absolute md:inset-x-0 md:top-0 md:z-10 md:h-[calc(var(--text-room)+var(--row-room))]"><Result result={shown} /></div>{/if}
 <!-- the text's room, the frame's top place: the same height on every screen, whatever the round shows in it -->
 <div class="relative flex flex-none flex-col h-(--text-room) phone:h-auto {away}" data-text-block>
 <section class="relative flex w-full flex-col gap-2.5" aria-label={T.name.text} aria-busy={busy}>
@@ -615,12 +626,12 @@
   <div class="flex min-h-[30px] items-center justify-between gap-x-10 gap-y-2 font-mono max-md:gap-x-6 text-sub phone:flex-wrap {full ? 'invisible' : ''}">
     <div class="flex h-7 shrink-0 items-center text-lg whitespace-nowrap tabular-nums">
       {#if shown && !started}
-        <span class="tick flex items-baseline gap-6 whitespace-nowrap" data-last-round>
-          {#each ["speed", "accuracy"] as kind (kind)}
-            {@const m = shown.measures.find((x) => x.kind === kind)}
+        <span class="tick flex items-baseline gap-6 whitespace-nowrap max-md:gap-4" data-last-round>
+          {#each shown.measures.slice(0, 2) as m (m.kind)}
+            {@const kind = m.kind}
             {#if m}
               <span
-                ><b class="text-xl font-semibold text-ink">{Math.round(m.value)}</b><span class="text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
+                ><b class="text-[26px] leading-7 font-semibold {m === shown.measures[0] ? 'text-accent-text' : 'text-ink'}">{Math.round(m.value)}</b><span class="text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
                 ></span
               >
             {/if}
@@ -628,8 +639,11 @@
           <!-- what the round changed (a level, the goal, a mistake limit that ended it), said here too -->
           {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center font-ui text-sm"><Chip chip={changeChip(c)} /></span>{/each}
         </span>
-      {:else}<!-- a sprint's length, a word with room for its chip under the mouse, stands on the text's edge as the count does -->
-        <span class="tick flex items-center {length.kind === 'time' && !started && source.seconds ? '-ml-1.5' : ''}" data-count
+      {:else}
+        {#if ahead && !started && length.kind !== "time"}<span class="tick font-ui text-[15px] font-medium mr-6 {kbShown ? '' : 'md:order-1 md:mr-0 md:ml-6'}">{@render ahead()}</span>{/if}
+        <!-- the round's count stands on the space bar; with the board hidden, or on a phone, whose board is small, here.
+             A sprint's length, a word with room for its chip under the mouse, stands on the text's edge as the count does -->
+        <span class="tick flex items-center {length.kind === 'time' && !started && source.seconds ? '-ml-1.5' : kbShown ? 'hidden phone:flex' : ''}" data-count
           >{#if length.kind === "time" && !started && source.seconds}<Picker
           count
           label={T.kind.seconds}
@@ -653,10 +667,10 @@
   </div>
   <div
     bind:this={box}
-    class="relative overflow-hidden font-mono text-[34px] leading-[1.55] tracking-[0.01em] sharp-layer transition-opacity duration-150 [contain:layout_paint] phone:text-[26px] {pause
+    class="relative overflow-hidden font-mono text-[38px] leading-[57px] sharp-layer transition-opacity duration-150 [contain:layout_paint] phone:text-[26px] phone:leading-[40px] {pause
       ? 'opacity-60'
       : ''}"
-    style:height="calc(var(--lines) * 1.55em)"
+    style:height="calc(var(--lines) * 1lh)"
   >
     <!-- the caret goes under the letters: where it is wider than the gap between two of them (i and d), their ink
          stays whole over it. Learn's bar is a letter wide: the text's font gives every letter, and a space, one width,
@@ -691,18 +705,10 @@
 </section>
 </div>
 
-<!-- the mode's rail and, under it, the keyboard: the rail read with the text it is about, the keys under both. Hidden,
-     the keyboard fades and keeps its place: the text and the rail stay where they stood -->
-<div class="flex min-h-0 flex-1 flex-col {away}">
-  <Board {next} {open} shown={kbShown} below={top} />
-</div>
+<!-- under the text the mode's row and the board. Hidden, the board fades and keeps its place -->
+<Board caps={board} next={full ? "" : next} shown={kbShown} calm={!app.calm ? "" : bar ? "guide" : "all"} space={full ? undefined : space} row={full ? undefined : row} />
 
 <style>
-  /* the letter in focus, wherever it comes, a step bolder until it is typed: found at a glance, and in the text's own
-     grey, so the one colour in the text is the bar's under the letter to type */
-  .focus {
-    font-weight: 600;
-  }
   /* the letter to type, in its finger's colour over the bar */
   [data-text] > span:global([data-now]) {
     color: var(--finger);

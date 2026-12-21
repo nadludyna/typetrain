@@ -2,16 +2,17 @@
   // Learn's last letter is open: the whole board lit, how long it took, and
   // Reinforce as the next step with the numbers it starts from. Enter goes on;
   // Esc stays in Learn.
-  import type { Snippet } from "svelte";
   import { layer, Rank } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Board from "../typing/Board.svelte";
+  import { fullCaps } from "../typing/caps";
+  import Card from "./Card.svelte";
 
-  let { done, rail }: { done: () => void; rail?: Snippet } = $props();
+  let { done }: { done: () => void } = $props();
 
   const letters = $derived(app.learn?.letters ?? []);
-  const all = $derived(new Set(letters.map((l) => l.char)));
+  const all = $derived(fullCaps(letters.map((l) => l.char)));
   const rounds = $derived(app.learn?.history.rounds ?? []);
   const days = $derived.by(() => {
     const first = rounds.reduce((min, r) => Math.min(min, Date.parse(r.finishedAt)), Date.now());
@@ -33,37 +34,17 @@
   });
 </script>
 
-<!-- in the places of the typing screen: the title and the way on where the text stands, the keyboard where it stands.
-     No box: the numbers Reinforce starts from stand in a row under the title, the keys to go on under them -->
-<section class="flex w-full min-h-0 flex-1 flex-col">
-  <!-- the card in the middle of the text's room, where a round's text stands; the mode's rail and the keyboard
-       under it -->
-  <div class="flex flex-none flex-col justify-center-safe h-(--text-room) phone:h-auto">
-  <!-- Animate only the card: the rail and keyboard must not move when it appears -->
-  <div class="enter flex flex-col items-center justify-center gap-4 text-center short:gap-3">
-    <div class="flex flex-col items-center gap-1.5">
-      <h2 class="text-[30px] leading-tight font-semibold tracking-[-0.01em]">{T.finish.title}</h2>
-      <p class="font-mono text-sm text-sub">{T.finish.took(letters.length, days, app.learn?.history.count ?? 0)}</p>
-    </div>
-    <!-- two equal columns, so the gap between them is even whatever the labels' length. Where to go next is the
-         enter button under them, not a column of its own -->
-    <div class="grid w-full max-w-[560px] grid-cols-2 items-start gap-6 max-md:grid-cols-1 max-md:gap-4">
-      <div class="flex flex-col gap-1">
-        <b class="font-mono text-xl font-semibold">{words}</b>
-        <span class="font-mono text-[13px] font-medium text-balance text-sub lowercase">{T.finish.words}</span>
-      </div>
-      <div class="flex flex-col gap-1">
-        <b class="font-mono text-xl font-semibold text-accent-text">{speed}<span class="ml-1 text-sm font-medium text-sub">{T.live.wpm}</span></b>
-        <span class="font-mono text-[13px] font-medium text-balance text-sub lowercase">{T.finish.speed}</span>
-      </div>
-    </div>
-    <!-- the keys to go on are buttons too, for a mouse -->
-    <span class="flex items-center gap-6 font-mono text-[13px] font-medium text-sub">
+<section class="flex min-h-0 w-full flex-1 flex-col">
+  <Card title={T.finish.title}>
+    <p class="text-[17px] font-medium text-sub">{T.finish.took(letters.length, days, app.learn?.history.count ?? 0)}</p>
+    <p class="text-[17px] font-medium text-sub">
+      <b class="font-mono text-ink">{words}</b> {T.finish.words}, <b class="font-mono text-accent-text">{speed} {T.live.wpm}</b> {T.finish.speed}
+    </p>
+    {#snippet keys()}
       <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={() => app.go("reinforce")}><kbd class="kbd">enter</kbd>{T.finish.start}</button>
       <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
-    </span>
-  </div>
-  </div>
-
-  <Board open={all} below={rail} />
+    {/snippet}
+  </Card>
+  <!-- every key full: the wave of colours runs over the board once -->
+  <Board caps={all} wave />
 </section>

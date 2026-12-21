@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The header: the logo on the left, the modes in the middle on a track of their own, the open one in ink on a ghost
-  // segment, as the page's own two-to-four choices (ui/Segmented.svelte); on the right the page's own buttons: the
+  // The header: the logo on the left, the modes in the middle, the open one a key, as the chosen one of
+  // the page's own two-to-four choices is (ui/Segmented.svelte); on the right the page's own buttons: the
   // stats with their key, the keyboard, the language, the theme, starting over and how the site teaches. On a phone,
   // which has no ~ key, the stats are an icon, and the modes drop to a line of their own.
   import { app, SCREENS } from "../core/state.svelte";
@@ -33,14 +33,14 @@
     <Logo />
   </a>
 
-  <nav aria-label={T.footer.modes} class="flex items-center gap-0.5 justify-self-center rounded-xl bg-surface/50 p-1 max-sm:order-last max-sm:col-span-full max-sm:justify-self-stretch">
+  <nav aria-label={T.footer.modes} class="flex items-center gap-1 justify-self-center max-sm:order-last max-sm:col-span-full max-sm:justify-self-stretch">
     <!-- Highlight no mode while the first-visit question is shown: none is chosen yet -->
     {#each SCREENS as id, i (id)}
       {@const on = !app.asking && app.screen === id}
       <button
         type="button"
-        class="flex h-8 items-center rounded-[9px] px-4 max-lg:px-3 font-ui text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-10 max-sm:flex-auto max-sm:justify-center {on
-          ? 'bg-ghost text-ink'
+        class="flex h-9 items-center rounded-[11px] px-4 max-lg:px-3 font-ui text-[16px] font-medium whitespace-nowrap lowercase max-sm:flex-auto max-sm:justify-center {on
+          ? 'chosen shadow-[0_4px_0_var(--key-side)]'
           : 'ctl text-faint'}"
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"

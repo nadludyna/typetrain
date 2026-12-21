@@ -1,20 +1,24 @@
 <script lang="ts">
-  // A Learn or Reinforce round's result: a screen of its own, in the place of the round, one block as the stats are.
-  // At the top the round's numbers in one row, the mode's own measure first and largest, in the accent; at the row's
-  // right, as words, what the round reached (the mark, the goal, a best) and changed. Then the round as a line across
-  // the whole column, a point a word: a red dot a word with a mistake, the slowest words named under it; a point
-  // pointed at shows its word. Under the line what the round did to the letters (Learn) or the weak pairs and what
-  // the next round leans on (Reinforce). The keys that leave it (tab, esc) are named in the footer.
+  // A round's result, in the text's place: at the left its numbers, the mode's own measure first and largest, in the
+  // accent; at the right the round as a line, a point a word: a red dot a word with a mistake, the slowest words named
+  // under it, a point pointed at says its word; over the line what the round reached (the mark, the goal, a best) and
+  // changed. What it did to the letters is on the board, which stands under it: each key takes what the round gave it
+  // (typing/caps.ts). In the row over the letters, what the board's numbers are (Learn), or the weak pairs and what the
+  // next round leans on (Reinforce). The keys that leave it (tab, esc) are named in the footer.
   import { T } from "../core/texts.svelte";
   import { edge, nearest } from "../ui/nearest";
+  import { paceMark } from "../typing/caps";
   import { roundChart } from "./chart";
   import Chip from "./Chip.svelte";
   import { learnTarget } from "./learn";
   import { bestChip, changeChip, MEASURE } from "./look";
   import type { RoundResult } from "./result";
+  import Figure from "../ui/Figure.svelte";
+  import { app } from "../core/state.svelte";
 
   let { result }: { result: RoundResult } = $props();
 
+  const learn = $derived(app.learn);
   const main = $derived(result.measures[0]);
   const others = $derived(result.measures.slice(1));
   const record = $derived(main && bestChip(main));
@@ -29,8 +33,8 @@
     return main.mark !== undefined && main.value >= main.mark ? T.result.goalReached : "";
   });
 
-  // the line's field, in the frame's own px: the svg keeps these proportions at any width
-  const W = 850;
+  // the line's field, in its own units: stretched to the room it gets
+  const W = 600;
   const H = 150;
   const chart = $derived(roundChart(result.words, W, H, main?.kind === "speed" ? main.mark : undefined));
 
@@ -40,81 +44,49 @@
   const shown = $derived(pointed === null ? null : chart?.points[pointed]);
 </script>
 
-{#snippet number(label: string, value: string, unit = "", tone = "text-ink", size = "text-[52px] max-md:text-[40px]")}
-  <!-- a number, its unit beside it, its name under it -->
-  <span class="flex flex-col gap-2">
-    <b class="font-mono leading-none font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums {size} {tone}"
-      >{value}{#if unit}<small class="{unit === '%' ? '' : 'ml-1'} text-lg font-medium tracking-normal text-sub">{unit}</small>{/if}</b
-    >
-    <span class="text-sm font-medium whitespace-nowrap text-sub lowercase">{label}</span>
-  </span>
-{/snippet}
-
-<!-- a name over or before what it names: Reinforce's pairs, Learn's letters, the line -->
-{#snippet name(text: string)}<span class="text-sm font-medium whitespace-nowrap text-sub lowercase">{text}</span>{/snippet}
-
-<!-- laid out as the stats are, one column: the round's numbers with what it reached at their right, then the round as
-     a line across the column, then what it did to the letters (Learn) or the weak pairs (Reinforce). The keys that go
-     on are named in the footer, as everywhere -->
-<section class="flex h-full w-full flex-col justify-center gap-12 font-ui max-md:justify-start max-md:gap-9" aria-label={T.name.result}>
-  <div class="enter flex items-center justify-between gap-x-10 gap-y-6 max-md:flex-col max-md:items-start">
-    <!-- side by side from the left, not spread to the edges: two or three numbers read as one group; their names on
-         one line -->
-    <div class="flex items-end gap-x-16 gap-y-6 max-md:flex-wrap max-md:gap-x-10" data-numbers>
-      {#if main}{@render number(MEASURE[main.kind].label(), String(Math.round(main.value)), MEASURE[main.kind].unit(), "text-accent-text", "text-[88px] max-md:text-[56px]")}{/if}
-      {#each others as m (m.kind)}{@render number(MEASURE[m.kind].label(), String(Math.round(m.value)), MEASURE[m.kind].unit(), "text-ink")}{/each}
-    </div>
-    <!-- what the round reached and changed, as words in their colours, one under another at the row's right -->
-    {#if reached || record || result.changes.length || result.tired}
-      <div class="flex flex-col items-end gap-2 text-right text-[15px] max-md:items-start max-md:text-left">
-        {#if reached}<span class="inline-flex gap-1.5 font-semibold text-good-text"><span aria-hidden="true">✓</span>{reached}</span>{/if}
-        {#if record}<Chip chip={record} />{/if}
-        {#each result.changes as c (c.kind)}<Chip chip={changeChip(c)} />{/each}
-        {#if result.tired}<span class="text-sm font-medium text-sub">{T.tired}</span>{/if}
+<section class="flex h-full w-full flex-col font-ui max-md:h-auto max-md:gap-6" aria-label={T.name.result}>
+  <div class="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)] gap-x-14 max-md:flex max-md:flex-col max-md:gap-6">
+    <div class="enter flex flex-col justify-between py-0.5 max-md:gap-5" data-numbers>
+      {#if main}<Figure value={Math.round(main.value)} unit={MEASURE[main.kind].unit()} label={MEASURE[main.kind].label()} main />{/if}
+      <div class="flex gap-9">
+        {#each others as m (m.kind)}<Figure value={Math.round(m.value)} unit={MEASURE[m.kind].unit()} label={MEASURE[m.kind].label()} />{/each}
       </div>
-    {/if}
-  </div>
+    </div>
 
-  <div class="enter flex flex-col gap-9 [animation-delay:60ms]">
-  {#if chart}
-    <!-- in a narrow window no names stand under the line: room under it keeps its floor's number inside -->
-    <div class="flex min-w-0 flex-col gap-2 max-md:pb-2">
-      <!-- in a narrow window the legend goes under the name, whole, instead of breaking both -->
-      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        {@render name(T.result.byWord)}
-        <span class="flex items-center gap-5 text-sm font-medium whitespace-nowrap text-sub">
-          {#if chart.goal !== null}<span class="flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-faint"></span><span class="lowercase">{T.goal.label}</span></span>{/if}
+    <div class="enter flex min-h-0 min-w-0 flex-col gap-3 [animation-delay:60ms]">
+      <div class="flex min-h-6 flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[15px] font-medium whitespace-nowrap">
+        <span class="text-sub lowercase">{T.result.byWord}</span>
+        <span class="flex flex-wrap items-center gap-x-5">
+          {#if reached}<span class="inline-flex gap-1.5 font-semibold text-good-text"><span aria-hidden="true">✓</span>{reached}</span>{/if}
+          {#if record}<Chip chip={record} />{/if}
+          {#each result.changes as c (c.kind)}<Chip chip={changeChip(c)} />{/each}
         </span>
       </div>
-      <div class="grid grid-cols-[32px_1fr] gap-x-3">
-        <div class="relative font-mono text-xs text-faint" aria-hidden="true">
-          {#each chart.ticks as t (t.value)}<span class="absolute right-0 -translate-y-1/2 leading-none" style:top="{(t.y / H) * 100}%">{t.value}</span>{/each}
-        </div>
-        <div class="relative" style:aspect-ratio="{W} / {H}" use:nearest={{ xs: chart.points.map((p) => p.x), width: W, pick: (i) => (pointed = i) }}>
-          <svg viewBox="0 0 {W} {H}" class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
-            {#each chart.ticks as t (t.value)}<line x1="0" x2={W} y1={t.y} y2={t.y} stroke="var(--ghost)" />{/each}
-            {#if chart.goal !== null}<line x1="0" x2={W} y1={chart.goal} y2={chart.goal} stroke="var(--faint)" stroke-dasharray="4 5" />{/if}
+      {#if chart}
+        <div class="relative min-h-0 flex-1 max-md:h-[120px] max-md:flex-none" use:nearest={{ xs: chart.points.map((p) => p.x), width: W, pick: (i) => (pointed = i) }}>
+          <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
+            {#if chart.goal !== null}<line x1="0" x2={W} y1={chart.goal} y2={chart.goal} stroke="var(--faint)" stroke-dasharray="4 5" vector-effect="non-scaling-stroke" />{/if}
             <g class="rise">
-              <path d={chart.area} fill="var(--accent-text)" fill-opacity="0.07" />
-              <path d={chart.line} fill="none" stroke="var(--accent-text)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+              <path d={chart.area} fill="var(--key)" />
+              <path d={chart.line} fill="none" stroke="var(--accent-text)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
             </g>
-            {#if shown}<line x1={shown.x} x2={shown.x} y1="0" y2={H} stroke="var(--faint)" />{/if}
+            {#if shown}<line x1={shown.x} x2={shown.x} y1="0" y2={H} stroke="var(--faint)" vector-effect="non-scaling-stroke" />{/if}
           </svg>
-          <!-- a narrow window has nothing to point with: its marks are small enough to stay inside the field at its ends -->
+          {#if chart.goal !== null}<span class="absolute right-0 -translate-y-full pb-1 text-[13px] font-medium text-sub lowercase" style:top="{(chart.goal / H) * 100}%">{T.goal.label}</span>{/if}
           {#each chart.points as p (p.x)}
             <span
               class="pointer-events-none absolute grid size-4 -translate-x-1/2 -translate-y-1/2 place-items-center max-md:size-1.5"
               style:left="{(p.x / W) * 100}%"
               style:top="{(p.y / H) * 100}%"
-              >{#if p.word.acc < 100}<span class="size-2.5 rounded-full bg-bad shadow-[0_0_0_2px_var(--paper)] max-md:size-1.5"></span
-                >{:else if p.slow || p === shown}<span class="size-2 rounded-full bg-ink shadow-[0_0_0_2px_var(--paper)] max-md:size-1.5"></span>{/if}</span
+              >{#if p.word.acc < 100}<span class="size-3 rounded-full bg-bad shadow-[0_0_0_3px_var(--paper)] max-md:size-1.5"></span
+                >{:else if p.slow || p === shown}<span class="size-2.5 rounded-full bg-ink shadow-[0_0_0_3px_var(--paper)] max-md:size-1.5"></span>{/if}</span
             >
           {/each}
           {#if shown}
             <span
-              class="pointer-events-none absolute z-10 flex -translate-y-full gap-4 rounded-lg bg-surface px-3 py-2 font-mono text-sm whitespace-nowrap {edge(shown.x / W)}"
+              class="pointer-events-none absolute z-10 flex -translate-y-full gap-4 rounded-lg bg-(--key) px-3 py-2 font-mono text-sm whitespace-nowrap {edge(shown.x / W)}"
               style:left="{(shown.x / W) * 100}%"
-              style:top="calc({(shown.y / H) * 100}% - 10px)"
+              style:top="calc({(shown.y / H) * 100}% - 12px)"
               role="tooltip"
             >
               <b class="text-ink">{shown.word.word}</b>
@@ -125,7 +97,7 @@
           {/if}
         </div>
         <!-- the slowest words, each under its point with its speed; at an edge a name keeps inside the line's width -->
-        <div class="relative col-start-2 mt-2 h-4 font-mono text-[13px] leading-none max-md:hidden">
+        <div class="relative h-4 flex-none font-mono text-sm leading-none max-md:hidden">
           {#each chart.points.filter((p) => p.named) as p (p.x)}
             <span
               class="absolute whitespace-nowrap {p.anchor === 'start' ? '' : p.anchor === 'end' ? '-translate-x-full' : '-translate-x-1/2'}"
@@ -133,42 +105,27 @@
             >
           {/each}
         </div>
-      </div>
+      {/if}
     </div>
-  {/if}
-    <!-- under the line, its name before it: Learn's letters whose mastery the round moved, each with its mastery now and
-         the change; Reinforce's weak pairs, each with its time in the round, and at the right what the next round leans
-         on, which is not only this round's pairs -->
-    {#if result.letters?.length}
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
-        <span class="mr-2">{@render name(T.result.letters)}</span>
-        <span class="contents" data-letters>
-          {#each result.letters as l (l.char)}
-            <span class="flex h-9 items-baseline gap-1.5 rounded-lg bg-surface px-3 pt-[7px] font-mono whitespace-nowrap"
-              ><b class="text-lg leading-none font-semibold text-ink">{l.char}</b><span class="text-sm leading-none text-ink tabular-nums">{l.now}%</span
-              ><span class="text-sm leading-none tabular-nums {l.d > 0 ? 'text-good-text' : 'text-bad'}">{l.d > 0 ? "+" : "−"}{Math.abs(l.d)}</span></span
-            >
-          {/each}
-        </span>
-      </div>
-    {:else if result.pairs.length || result.next?.length}
-      <div class="flex flex-wrap items-center justify-between gap-x-10 gap-y-3">
+  </div>
+
+  <!-- the row over the letters -->
+  <div class="flex h-(--row-room) flex-none items-end max-md:h-auto tiny:hidden">
+    <div class="flex h-9 w-full items-center justify-between gap-x-8 text-[15px] font-medium whitespace-nowrap text-sub max-md:h-auto max-md:flex-wrap">
+      {#if main?.kind === "accuracy"}
+        <span class="lowercase">{T.result.letters}</span>
+        {#if learn}<span>{T.stats.fullLevel(learn.mastery)}</span>{/if}
+      {:else if result.pairs.length || result.next?.length}
         {#if result.pairs.length}
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
-            <span class="mr-2">{@render name(T.result.pairs)}</span>
-            {#each result.pairs as p (p.pair)}
-              <span class="flex h-9 items-baseline gap-2 rounded-lg bg-surface px-3 pt-[7px] font-mono whitespace-nowrap"
-                ><b class="text-lg leading-none font-semibold text-ink">{p.pair}</b><span class="text-sm leading-none text-ink tabular-nums">{Math.round(p.now)}</span
-                ></span
-              >
-            {/each}
-          </div>
+          <span class="flex items-baseline gap-4"
+            ><span class="lowercase">{T.result.pairs}</span>
+            {#each result.pairs as p (p.pair)}<span class="font-mono"><b class="font-semibold text-ink">{p.pair}</b> {Math.round(p.now)}</span>{/each}</span
+          >
         {/if}
-        {#if result.next?.length}<p class="text-sm font-medium text-sub lowercase" data-more>
-            {T.result.more} <span class="font-mono whitespace-nowrap text-ink">{result.next.join(" · ")}</span>
-          </p>{/if}
-      </div>
-    {/if}
+        {#if result.next?.length}<span class="lowercase" data-more>{T.result.more} <b class="font-mono font-semibold text-ink">{result.next.join(" ")}</b></span>{/if}
+      {:else}<span>{T.stats.fullPace(paceMark())}</span>{/if}
+      {#if result.tired}<span>{T.tired}</span>{/if}
+    </div>
   </div>
 </section>
 

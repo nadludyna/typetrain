@@ -2,14 +2,17 @@
   // The first visit, before any mode: one question sends the typist to their own stretch of the way. "Not yet" goes
   // to Basics, and Learn, after it, starts with its first letters; "a little" goes to Learn, past them; "yes", you
   // type blind already, to Reinforce (Learn keeps those letters open, should you come back). Speed cannot tell touch
-  // typing from fast hunting, so it is asked, not measured. 1, 2 or 3 answers from the keyboard.
+  // typing from fast hunting, so it is asked, not measured. 1, 2 or 3 answers from the keyboard. The answers are keys;
+  // the board under them runs its colours once as the page comes, and shows what an answer pointed at starts with.
   import { keys } from "../core/route.svelte";
   import { post } from "../core/api";
   import type { Checkin } from "../core/api-types";
-  import { fingerColor } from "../core/keys";
   import { app, keep } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { toast } from "../ui/messages.svelte";
+  import Board from "../typing/Board.svelte";
+  import { fullCaps } from "../typing/caps";
+  import Cap from "../ui/Cap.svelte";
   import { refreshLearn } from "./learn";
 
   const ANSWERS = ["no", "little", "yes"] as const;
@@ -43,53 +46,59 @@
       return true;
     }
   });
+
+  // the board under the answers: the keys an answer starts with, full; before one is pointed at, every key as it is
+  // on this page's first day, with nothing poured in yet
+  let pointed = $state<(typeof ANSWERS)[number] | "">("");
+  const all = $derived((app.learn?.letters ?? []).map((l) => l.char));
+  const HOME = "fjdkslahg"; // where Basics starts, from the bumps out
+  const caps = $derived({
+    ...fullCaps(all, 0),
+    ...fullCaps(pointed === "no" ? HOME.slice(0, 8) : pointed === "little" ? some.map((l) => l.char) : pointed === "yes" ? all : []),
+  });
 </script>
 
-
-<!-- in the middle of the room, as nothing else stands on this screen (at the top on a phone, as every screen there).
-     Three answers in a row, no boxes: each its key, drawn as a key to press, then its word, where it goes (Basics, Learn,
-     Reinforce) and what that is, or the letters Learn starts with -->
-<section class="enter my-auto flex w-full flex-col items-center gap-12 py-6 max-md:gap-8 phone:my-0 phone:py-0">
-  <div class="flex flex-col items-center gap-2 text-center">
-    <h2 class="text-[30px] font-semibold tracking-[-0.01em] text-balance">{T.checkin.title}</h2>
-    <p class="text-[17px] font-medium text-balance text-sub">{T.checkin.why}</p>
-  </div>
-  <div class="grid w-full grid-cols-3 gap-4 max-md:grid-cols-1">
-    {#each ANSWERS as a, i (a)}
-      <button type="button" class="ctl flex items-start gap-3.5 rounded-2xl p-4 text-left text-pretty" onclick={() => answer(a)}>
-        <kbd class="key grid size-11 flex-none place-items-center rounded-[10px] bg-surface font-mono text-lg font-semibold text-ink phone:hidden" aria-hidden="true"
-          >{i + 1}</kbd
+<!-- in the text's place and the row's, as a round's result is -->
+<section class="relative flex min-h-0 w-full flex-1 flex-col max-md:gap-8 md:pt-(--text-room)">
+  <div class="flex flex-none flex-col justify-between md:absolute md:inset-x-0 md:top-0 md:z-10 md:h-[calc(var(--text-room)+var(--row-room)-14px)] max-md:gap-8">
+    <div class="enter flex flex-col gap-2">
+      <h2 class="text-[44px] leading-[1.05] font-semibold tracking-[-0.02em] text-balance short:text-[34px] max-md:text-[30px]">{T.checkin.title}</h2>
+      <p class="max-w-[720px] text-[17px] leading-normal font-medium text-pretty text-sub">{T.checkin.why} {T.checkin.calm}
+        <button type="button" class="ctl -mx-1 rounded-md px-1 text-accent-text" onclick={() => (app.guideOpen = true)}>{T.guide.open}</button></p>
+    </div>
+    <div class="enter grid w-full grid-cols-3 gap-6 [animation-delay:60ms] max-md:grid-cols-1" role="group" aria-label={T.checkin.title}>
+      {#each ANSWERS as a, i (a)}
+        <button
+          type="button"
+          class="answer flex items-start gap-4 text-left"
+          onclick={() => answer(a)}
+          onpointerenter={() => (pointed = a)}
+          onpointerleave={() => (pointed = "")}
+          onfocus={() => (pointed = a)}
+          onblur={() => (pointed = "")}
         >
-        <span class="flex flex-col gap-1.5 pt-1">
-          <b class="text-[22px] leading-7 font-semibold">{T.checkin[a]}</b>
-          <span class="text-[15px] font-semibold text-ink">
-            {a === "yes" ? T.checkin.toReinforce : a === "no" ? T.checkin.toBasics : T.checkin.start(some.length)}
-          </span>
-          {#if a === "little"}
-            <span class="mt-1 flex flex-wrap gap-x-2 font-mono text-lg font-semibold">
-              {#each some as l (l.char)}<span class="finger-text" style:--finger={fingerColor(l.char)}>{l.char}</span>{/each}
+          <span class="number h-[70px] w-[76px] flex-none phone:hidden" aria-hidden="true"><Cap label={String(i + 1)} state={{ fill: pointed === a ? 1 : 0, closed: pointed !== a }} color="var(--color-accent)" /></span>
+          <span class="flex flex-col pt-1">
+            <b class="text-[24px] leading-7 font-semibold">{T.checkin[a]}</b>
+            <span class="mt-1 text-[15px] leading-snug font-medium text-pretty text-sub">
+              {a === "yes" ? T.checkin.toReinforce : a === "no" ? T.checkin.toBasics : T.checkin.start(some.length)}
             </span>
-          {:else}
-            <span class="text-[15px] font-medium text-sub">{a === "yes" ? T.what.reinforce : T.what.basics}</span>
-          {/if}
-        </span>
-      </button>
-    {/each}
+          </span>
+        </button>
+      {/each}
+    </div>
   </div>
-  <div class="flex flex-col items-center gap-3">
-    <p class="text-center text-[15px] font-medium text-balance text-sub">{T.checkin.calm}</p>
-    <!-- the first visit's way to how the site teaches, before any answer: the header's ? keeps it at hand after, and
-         this one wears that ? -->
-    <button type="button" class="ctl flex items-center gap-2 rounded-md px-2 py-1 text-[15px] font-medium text-accent-text lowercase" onclick={() => (app.guideOpen = true)}
-      ><span class="grid size-5 place-items-center rounded-full border-[1.5px] border-current font-mono text-[11px] font-semibold" aria-hidden="true">?</span
-      >{T.guide.open}</button
-    >
-  </div>
+  <Board {caps} wave help={false} />
 </section>
 
 <style>
-  /* a key to press, as the drawn keyboard's keys stand: a darker edge under its face */
-  .key {
-    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+  .number {
+    --key-off: var(--ink);
+  }
+  .answer:hover :global(.face) {
+    translate: 0 -2px;
+  }
+  .answer:active :global(.face) {
+    translate: 0 4px;
   }
 </style>

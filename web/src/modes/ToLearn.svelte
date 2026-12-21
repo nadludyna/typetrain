@@ -1,13 +1,14 @@
 <script lang="ts">
   // A typist whose first Reinforce rounds came hard (config.ToLearn): Reinforce speeds up keys already found without
   // looking, Learn opens them one at a time. Said once, Skilled the other way round; Enter goes, Esc stays.
-  import type { Snippet } from "svelte";
   import { layer, Rank } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Board from "../typing/Board.svelte";
+  import { practiceCaps } from "../typing/caps";
+  import Card from "./Card.svelte";
 
-  let { done, rail }: { done: () => void; rail?: Snippet } = $props();
+  let { done }: { done: () => void } = $props();
 
   // the rounds the server judged by: the typist's first, which are all there are; their middle, as the server takes
   // it, so one fast round among slow ones does not read as a fast typist told to go back
@@ -28,22 +29,15 @@
   });
 </script>
 
-<!-- in the places of the typing screen, as Skilled's card: the words where the text stands, the keyboard where it stands -->
-<section class="flex w-full min-h-0 flex-1 flex-col">
-  <div class="flex flex-none flex-col justify-center-safe h-(--text-room) phone:h-auto">
-    <!-- Animate only the card: the rail and keyboard must not move when it appears -->
-    <div class="enter flex flex-col items-center justify-center gap-5 text-center">
-      <div class="flex flex-col items-center gap-1.5">
-        <h2 class="text-[30px] leading-tight font-semibold tracking-[-0.01em]">{T.toLearn.title}</h2>
-        <p class="font-mono text-sm text-sub">{T.toLearn.rounds(middle((r) => r.wpm), middle((r) => r.accuracy))}</p>
-      </div>
-      <p class="max-w-[520px] text-base text-balance text-sub">{T.toLearn.why}</p>
-      <span class="mt-1 flex items-center gap-6 font-mono text-[13px] font-medium text-sub">
-        <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={() => app.go("learn")}><kbd class="kbd">enter</kbd>{T.toLearn.go}</button>
-        <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
-      </span>
-    </div>
-  </div>
-
-  <Board below={rail} />
+<section class="flex min-h-0 w-full flex-1 flex-col">
+  <Card title={T.toLearn.title}>
+    <p class="max-w-[640px] text-[17px] font-medium text-pretty text-sub">
+      <span class="text-ink">{T.toLearn.rounds(middle((r) => r.wpm), middle((r) => r.accuracy))}</span><br />{T.toLearn.why}
+    </p>
+    {#snippet keys()}
+      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={() => app.go("learn")}><kbd class="kbd">enter</kbd>{T.toLearn.go}</button>
+      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
+    {/snippet}
+  </Card>
+  <Board caps={practiceCaps()} />
 </section>

@@ -46,7 +46,7 @@
 <footer class="@container mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 pt-3 pb-6 short:pt-1 short:pb-2 tiny:pt-0 tiny:pb-1.5 font-ui text-[14px] font-medium text-faint phone:grid-cols-[1fr_auto] phone:gap-4 phone:px-4 phone:py-3">
   <span></span>
   <!-- as tall with no keys to name as with them: the footer does not shrink when a card comes -->
-  <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 phone:hidden {away}" data-keys>
+  <div class="calm flex min-h-8 flex-wrap items-center justify-center gap-x-2 gap-y-2 phone:hidden {away}" data-keys>
     {#each hints as h, i (h.label)}
       <!-- a key that comes (a round's tab and enter) slides in as a changed value does -->
       <span class="tick flex h-7 items-center gap-1.5 px-2 whitespace-nowrap lowercase {i > 0 ? '@max-[960px]:hidden' : ''}">

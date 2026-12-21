@@ -27,6 +27,18 @@ export function setLevel(level: number) {
   keep("level", level);
 }
 
+/** toNext is how far the rounds at the goal have come toward the next word level, and that said in words; null at the
+ * top one. The standing counts the last run of rounds at one level: it is this level's only while that is the one
+ * picked. */
+export function toNext(): { passes: number; up: number; said: string } | null {
+  const s = app.reinforce;
+  const words = s?.wordLevels[app.level];
+  if (!s || !words) return null;
+  const passes = s.standing.level === app.level ? s.standing.passes : 0;
+  const up = s.standing.passesUp;
+  return { passes, up, said: T.toNext(Math.max(0, up - passes), T.words(words)) };
+}
+
 export function reinforceSource(): Source {
   const kind = app.kind.reinforce;
   const level = app.level;

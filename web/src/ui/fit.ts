@@ -44,8 +44,8 @@ export function zoomer(max: number, min = 0) {
 
 // the keyboard drawn at most this big against its own size (app.css, --kb-most, which keeps its room to that), and at
 // least this big
-const MAX = 0.8;
-const MIN = 0.35;
+const MAX = 1;
+const MIN = 0.3;
 
 /** fit scales node to its room, as zoomer says: its parent's box, or the box room gives (in the screen's pixels) and
  * the elements it is read from, watched for a change. */

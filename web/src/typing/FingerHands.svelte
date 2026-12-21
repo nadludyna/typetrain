@@ -17,12 +17,14 @@
     { side: "l", fingers: ["lp", "lr", "lm", "li"] },
     { side: "r", fingers: ["rp", "rr", "rm", "ri"] },
   ] as const;
+  /** apart: the room between the hands, in px: the space bar's, when they stand by it, thumbs toward it */
+  let { apart = 28 }: { apart?: number } = $props();
   const color = (f: string) => app.layout?.fingers[f]?.color ?? "var(--ghost)";
 </script>
 
-<div class="flex items-end gap-7">
+<div class="flex items-end" style:gap="{apart}px">
   {#each HANDS as hand (hand.side)}
-    <svg viewBox="0 0 116 112" class="h-[96px] w-auto" class:mirror={hand.side === "r"} aria-hidden="true">
+    <svg viewBox="0 0 116 112" class="h-[70px] w-auto" class:mirror={hand.side === "r"} aria-hidden="true">
       <!-- the thumb grows out of the palm's inner side toward the space bar; the palm, drawn last, hides its root -->
       <rect x="66" y="44" width={W} height="54" rx={W / 2} transform="rotate(40 74 94)" fill={color("th")} />
       {#each FINGERS as f, i (i)}

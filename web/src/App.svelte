@@ -36,6 +36,10 @@
 
   const refreshAll = () => Promise.all([refreshLearn(), refreshReinforce()]);
 
+  // every screen's frame: one column whose places come from the window alone (app.css)
+  const FRAME =
+    "tier flex max-h-(--frame-most) min-h-0 w-full max-w-[894px] flex-1 flex-col phone:max-h-none phone:flex-none";
+
   // rounds that did not get through to the server go when the page opens and
   // whenever the browser is online again; the stats follow them
   async function resend() {
@@ -122,9 +126,7 @@
     <!-- a phone has no keyboard drawn and room to spare below: the screen starts at the top there, under the modes -->
     <!-- back from the stats, the screen under them fades back in (display: none to shown restarts the animation) -->
     <div class="flex w-full flex-1 flex-col items-center justify-center phone:justify-start phone:pt-6 {over ? 'hidden' : backFromStats ? 'appear' : ''}">
-        <!-- the first visit's question has no places to keep, only its own height: the frame is as tall as it, and a
-             window too short for it scrolls -->
-        <div data-frame class="tier flex max-h-(--frame-most) w-full max-w-[894px] flex-1 flex-col phone:max-h-none phone:flex-none {app.asking ? 'min-h-fit' : 'min-h-0'}">
+        <div data-frame class={FRAME}>
           <!-- a new screen comes in at once, the old one simply goes: switching fast never waits on a motion. It only
                fades in: the header, the text's place and the keyboard's stay where they were -->
           {#key app.screen}
@@ -136,7 +138,10 @@
     </div>
     <!-- a margin, not a padding: the stats stand clear of the header and the footer; a page too short for them scrolls -->
     {#if app.guideOpen}<div class="tier my-3 flex w-full flex-1 justify-center"><Guide /></div>
-    {:else if app.statsOpen && mode}<div class="tier my-3 flex w-full flex-1 justify-center"><Stats {mode} /></div>{/if}
+    {:else if app.statsOpen && mode}
+      <!-- the same frame, so the board under the stats is where the round's is -->
+      <div class="flex w-full flex-1 flex-col items-center justify-center phone:justify-start phone:pt-6"><div data-frame class="appear {FRAME}"><Stats {mode} /></div></div>
+    {/if}
   </main>
   <!-- the footer steps back while you type (ui/Footer.svelte) -->
   <div class="tier rise"><Footer {mode} /></div>

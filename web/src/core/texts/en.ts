@@ -38,6 +38,7 @@ export const en = {
   "letter.mastered": "{p}% mastered",
   "letter.pick": "Click to practice this letter",
   "letter.unpick": "Click to return to Learn's own order",
+  "letter.pace": "{L}: {ms} ms a press. Full at {g} ms.",
   "letter.toUnlock": "of {p}% minimum",
   "letter.noteTip": "{L}: {p}% mastered. At {m}% {N} opens.",
   "letter.noteHold": "{L}: {p}% mastered. Rounds lean on it until it reaches {m}%.",
@@ -61,11 +62,10 @@ export const en = {
     "Real words, for speed. Rounds at your speed goal open the next level: more of the most common words.",
   "guide.screen": "On the screen",
   "guide.rail":
-    "Under the text is your way: steps, letters or word levels. The yellow shows how close the next one is.",
+    "The board is your progress. A key fills with its finger's colour as you master it, and it opens in its own place.",
   "guide.ring":
-    "In Learn the number over a letter is its accuracy. The letter the rounds lean on stands on a chip, its bar filling toward {m}%.",
-  "guide.colors":
-    "Every finger has its colour, and so do its keys and letters. The ? on the keyboard shows both hands.",
+    "The key on the yellow plate is the one the rounds lean on now: full at {m}%. The key ringed in yellow opens next.",
+  "guide.colors": "Every finger has its colour. The ? key in the board's corner shows both hands.",
   "checkin.title": "Can you touch type already?",
   "checkin.no": "Not yet",
   "checkin.little": "A little",
@@ -142,6 +142,8 @@ export const en = {
   "stats.up": "+{d} lately",
   "stats.down": "{d} lately",
   "stats.steady": "steady",
+  "stats.fullLevel": "a full key has reached {m}%",
+  "stats.fullPace": "ms a press; a full key takes {g} or less",
   "stats.record": "personal best",
   "stats.byRound": "Round by round",
   "stats.byKey": "Mastery by key",
