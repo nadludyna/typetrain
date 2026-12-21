@@ -1,22 +1,29 @@
 <script lang="ts">
-  // How the site teaches, in the screen's place as the stats stand: the three stages in their order, a sentence or two
-  // each; then what the board's keys mean, each beside the keys themselves. Esc
-  // goes back to where you were.
-  import { fingerColor, fingerName } from "../core/keys";
+  // How the site teaches: the three stages in a sentence each, above the board, which shows an example of what the
+  // sentences are about: mastered keys, the one in progress, the one that unlocks next. Esc closes it.
   import { layer, Rank } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import Cap, { type CapState } from "../ui/Cap.svelte";
+  import { board, Layer } from "../typing/board.svelte";
+  import { type Caps, fullCaps } from "../typing/caps";
 
   const mark = $derived(app.learn?.mastery ?? 95);
   const stages = $derived([
     { name: T.nav.welcome, text: T.guide.basics },
-    { name: T.nav.learn, text: T.guide.learn(mark) },
+    { name: T.nav.learn, text: T.guide.learn },
     { name: T.nav.reinforce, text: T.guide.reinforce },
   ]);
-  const keyOf = (ch: string) => app.layout?.rows.flat().find((k) => k.char === ch);
-  const color = (ch: string) => app.layout?.fingers[keyOf(ch)?.finger ?? ""]?.color;
-  const TEXT = "text-[15px] leading-[1.55] font-medium text-pretty text-sub";
+
+  // the example: Learn after its first letters, in the real order of the letters
+  const order = $derived((app.learn?.letters ?? []).map((l) => l.char));
+  const caps = $derived.by((): Caps => {
+    const [work, next] = [order[10], order[11]];
+    const out = fullCaps(order.slice(0, 10));
+    if (work) out[work] = { fill: 0.76, num: "89%", show: true, work: true, tip: T.guide.ring(mark), name: `${work.toUpperCase()}. ${T.guide.ring(mark)}` };
+    if (next) out[next] = { fill: 0, ahead: true, tip: T.letter.next, name: `${next.toUpperCase()}. ${T.letter.next}` };
+    return out;
+  });
+  board(Layer.page, () => ({ caps }));
 
   layer(Rank.stats, (e) => {
     if (e.key === "Escape") {
@@ -26,49 +33,17 @@
   });
 </script>
 
-<!-- a key as the board draws it -->
-{#snippet cap(ch: string, state?: CapState)}<span class="h-[70px] w-[76px] flex-none"><Cap label={ch} {state} color={color(ch)} /></span>{/snippet}
-
-<section class="appear flex w-full max-w-[894px] flex-col gap-8 self-center" aria-label={T.guide.title}>
-  <div class="flex flex-col gap-2">
-    <h2 class="text-[44px] leading-[1.05] font-semibold tracking-[-0.02em] text-balance short:text-[34px] max-md:text-[30px]">{T.guide.title}</h2>
-    <p class="text-[17px] font-medium text-balance text-sub">{T.guide.lead}</p>
-  </div>
-
-  <ol class="grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-6">
+<section class="flex flex-col" aria-labelledby="guide-title">
+  <h2 id="guide-title" class="h-(--head-room) text-[20px] leading-[30px] font-semibold">{T.guide.title}</h2>
+  <ol class="grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-5">
     {#each stages as s, i (i)}
-      <li class="flex flex-col gap-2">
-        <span class="flex items-baseline gap-3">
-          <span class="font-mono text-sm font-semibold text-accent-text">{i + 1}</span>
-          <b class="text-xl font-semibold">{s.name}</b>
+      <li class="flex flex-col gap-1.5">
+        <span class="flex items-baseline gap-2.5">
+          <span class="font-mono text-[15px] font-semibold text-accent-text">{i + 1}</span>
+          <b class="text-[22px] leading-tight font-semibold">{s.name}</b>
         </span>
-        <p class={TEXT}>{s.text}</p>
+        <p class="text-[15px] leading-[1.5] font-medium text-pretty text-sub">{s.text}</p>
       </li>
     {/each}
   </ol>
-
-  <div class="flex flex-col gap-5">
-    <h3 class="text-xl font-semibold">{T.guide.screen}</h3>
-    <ul class="grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-6">
-      <li class="flex flex-col gap-4">
-        <span class="flex gap-2" aria-hidden="true">{@render cap("d", { fill: 1 })}{@render cap("f", { fill: 0.6 })}{@render cap("g")}</span>
-        <p class={TEXT}>{T.guide.rail}</p>
-      </li>
-      <li class="flex flex-col gap-4">
-        <span class="flex gap-3" aria-hidden="true">{@render cap("j", { fill: 0.76, num: "89%", show: true, work: true })}{@render cap("k", { fill: 0, ahead: true })}</span>
-        <p class={TEXT}>{T.guide.ring(mark)}</p>
-      </li>
-      <li class="flex flex-col gap-4">
-        <span class="flex h-[70px] gap-2" aria-hidden="true"
-          >{#each "asdf" as ch (ch)}{@const f = keyOf(ch)?.finger ?? ""}<span class="flex w-[60px] flex-col gap-1.5"
-              ><span class="h-[50px]"><Cap label={ch} state={{ fill: 1 }} color={color(ch)} /></span><span
-                class="finger-text text-center text-[13px] leading-none font-semibold whitespace-nowrap"
-                style:--finger={fingerColor(ch)}>{fingerName(f)}</span
-              ></span
-            >{/each}</span
-        >
-        <p class={TEXT}>{T.guide.colors}</p>
-      </li>
-    </ul>
-  </div>
 </section>

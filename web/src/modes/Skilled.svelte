@@ -1,10 +1,10 @@
 <script lang="ts">
-  // A typist whose last Learn rounds were fast and right (config.Skilled): Learn teaches from zero, Reinforce is
-  // where their speed goes on. Said once; Enter goes, Esc stays in Learn.
+  // Shown once in Learn to a user whose last rounds were already fast and accurate (config.Skilled): Practice suits
+  // them better. Enter goes there, Esc stays.
   import { layer, Rank } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import Board from "../typing/Board.svelte";
+  import { board, Layer } from "../typing/board.svelte";
   import { learnCaps } from "../typing/caps";
   import Card from "./Card.svelte";
 
@@ -15,6 +15,7 @@
   const last = $derived((app.learn?.history.rounds ?? []).slice(-LAST));
   const mean = (f: (r: (typeof last)[number]) => number) =>
     last.length ? Math.round(last.reduce((s, r) => s + f(r), 0) / last.length) : 0;
+  board(Layer.card, () => ({ caps: learnCaps() }));
   layer(Rank.card, (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -26,7 +27,7 @@
   });
 </script>
 
-<section class="flex min-h-0 w-full flex-1 flex-col">
+<section>
   <Card title={T.skilled.title}>
     <p class="max-w-[640px] text-[17px] font-medium text-pretty text-sub">
       <span class="text-ink">{T.skilled.rounds(mean((r) => r.wpm), mean((r) => r.accuracy))}</span><br />{T.skilled.why}
@@ -36,5 +37,4 @@
       <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
     {/snippet}
   </Card>
-  <Board caps={learnCaps()} />
 </section>

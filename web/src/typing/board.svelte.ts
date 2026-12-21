@@ -1,0 +1,99 @@
+// The board (typing/Board.svelte) is mounted once, in App.svelte, and stays mounted for the life of the page. A screen
+// does not render it: it calls board() with a function that returns what the keys show. When several screens are open at
+// the same time (the stats over a round), the one with the highest layer controls the board; within a layer, the newest.
+
+import { untrack } from "svelte";
+import type { Caps } from "./caps";
+
+export interface BoardState {
+  caps: Caps;
+  /** The key to press now. */
+  next?: string;
+  /** The space bar: progress 0..1 with its label, and an optional tip. */
+  space?: { fill: number; label: string; tip?: string };
+  /** False hides the board; its place stays empty. */
+  shown?: boolean;
+  /** Dims the board while the user types: "all" keys, or all but the next key ("guide"). */
+  dimmed?: "" | "guide" | "all";
+  /** A letter that has just unlocked: the other keys dim and a fingertip shows the reach from the home row. */
+  born?: string;
+  /** Pulses the bumps on F and J. */
+  pulse?: boolean;
+  /** The button that shows the finger map; on by default. */
+  help?: boolean;
+  /** The screen also shows the space bar's label above the text on a phone, so the small board leaves it out. */
+  counted?: boolean;
+  /** One-time animations (filled keys, changes, the wave) play once per event object, not each time a screen is
+   * opened again. */
+  event?: object;
+  /** Runs a light over the open keys, once per event. */
+  wave?: boolean;
+}
+
+export const Layer = { screen: 0, result: 1, card: 2, page: 3 } as const;
+
+interface Owner {
+  layer: number;
+  state: () => BoardState;
+}
+
+// a plain list with a signal beside it: in the cleanup of an effect Svelte reads a signal as it was before the change,
+// so a screen that unmounts would remove the one mounted in its place
+const owners: Owner[] = [];
+let changes = 0;
+let changed = $state(0);
+const notify = () => {
+  changed = ++changes;
+};
+
+/** board gives the calling component control of the board while it is mounted and `when` returns true. */
+export function board(layer: number, state: () => BoardState, when: () => boolean = () => true) {
+  const owner: Owner = { layer, state };
+  const active = $derived(when());
+  $effect.pre(() => {
+    if (!active) return;
+    owners.push(owner);
+    notify();
+    return () => {
+      owners.splice(owners.indexOf(owner), 1);
+      notify();
+    };
+  });
+}
+
+/** boardOwner is the screen that controls the board, or undefined between two screens. */
+export function boardOwner(): Owner | undefined {
+  void changed;
+  let top: Owner | undefined;
+  for (const o of owners) if (!top || o.layer >= top.layer) top = o;
+  return top;
+}
+
+/** ownsBoard tells whether an owner is still mounted. */
+export function ownsBoard(owner: Owner): boolean {
+  void changed;
+  return owners.includes(owner);
+}
+
+/** settled follows a value, but changes at most once per `ms`: the first change applies at once, a change that comes
+ * too soon waits, and only the last one counts. It keeps large areas from flickering when a shortcut is hammered. */
+export function settled<T>(want: () => T | undefined, ms: number): () => T | undefined {
+  let value = $state.raw<T | undefined>();
+  let since = Number.NEGATIVE_INFINITY;
+  $effect.pre(() => {
+    const to = want();
+    if (to === undefined || to === untrack(() => value)) return;
+    const apply = () => {
+      value = to;
+      since = performance.now();
+    };
+    const wait = since + ms - performance.now();
+    if (wait <= 0) {
+      apply();
+      return;
+    }
+    const timer = setTimeout(apply, wait);
+    return () => clearTimeout(timer);
+  });
+  return () => value;
+}

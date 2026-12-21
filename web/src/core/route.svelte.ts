@@ -1,12 +1,7 @@
-// The page's keys go one way. A layer over the page (a
-// card, the stats) takes every key while it is open, and only
-// the top one does: the one of the highest rank, and of those the newest, so
-// a card that changes under an open dialog never takes the dialog's keys.
-// With no layer open, the page's own handlers get the key, the newest first,
-// until one takes it (says so, or prevents the key's default). A component
-// asks for keys while it is on the page: they are let go when it leaves. A key
-// an element already took for itself (a focused picker's arrows) goes no
-// further.
+// One keydown listener for the whole page. A layer (a card, the stats) takes every key while it is open; with several
+// open, the one with the highest rank does, and of those the newest. Without a layer the handlers of the page get the
+// key, newest first, until one returns true or prevents the default. A component's handlers live as long as it is
+// mounted. A key that a focused element has handled itself (a picker's arrows) is not routed.
 
 import { untrack } from "svelte";
 
@@ -23,8 +18,22 @@ let cards = $state(0);
 export const cardUp = () => cards > 0;
 const page: Handler[] = [];
 
+/** forControl: the key belongs to the browser's own keyboard navigation. On the typing screen Tab starts a new round, so
+ * Shift+Tab is the way from the text to the controls; once a control has visible focus, Tab, Enter and Space work on it
+ * as everywhere. A letter gives the focus back to the text (typing/Typing.svelte). */
+function forControl(e: KeyboardEvent) {
+  if (e.key === "Tab" && e.shiftKey) return true;
+  const el = document.activeElement;
+  return (
+    (e.key === "Tab" || e.key === "Enter" || e.key === " ") &&
+    !!el &&
+    el !== document.body &&
+    el.matches(":focus-visible")
+  );
+}
+
 function route(e: KeyboardEvent) {
-  if (e.defaultPrevented) return;
+  if (e.defaultPrevented || forControl(e)) return;
   let top: (typeof layers)[number] | undefined;
   for (const l of layers) if (!top || l.rank >= top.rank) top = l;
   if (top) {

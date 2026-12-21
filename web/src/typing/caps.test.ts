@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { LearnStats, Letter, ReinforceStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
-import { boardFull, learnCaps, practiceCaps } from "./caps";
+import { boardFull, learnCaps, practiceCaps, unchanged } from "./caps";
 
 const letter = (char: string, over: Partial<Letter>): Letter => ({
   ...({} as Letter),
@@ -60,5 +60,15 @@ describe("practiceCaps", () => {
     expect(boardFull()).toBe(true);
     practice(60, [...Array(23).fill(200), 201]);
     expect(boardFull()).toBe(false);
+  });
+});
+
+describe("unchanged", () => {
+  it("keeps the objects of the keys that show the same and replaces the others", () => {
+    const before = { a: { fill: 1, pick: () => {} }, b: { fill: 0.5 }, c: { fill: 1, slips: 2 } };
+    const now = unchanged(before, { a: { fill: 1, pick: () => {} }, b: { fill: 0.6 }, c: { fill: 1 } });
+    expect(now.a).toBe(before.a);
+    expect(now.b).toEqual({ fill: 0.6 });
+    expect(now.c).toEqual({ fill: 1 });
   });
 });

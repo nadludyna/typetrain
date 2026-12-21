@@ -5,8 +5,8 @@
    on :root so the theme switch is one attribute on <html>. */
 /* a phone: a touch screen in a narrow window. It has no keys to press, so the page says so and names none */
 @custom-variant phone (@media (pointer: coarse) and (max-width: 767px));
-/* a short window, a laptop's or one zoomed in: the page draws closer together; a tiny one sums Learn's rail up in a
-   line. In em, so the browser's zoom and its font size count (the same heights as --lines) */
+/* short and tiny windows (a laptop, or one zoomed in), at the heights where --lines changes. In em, so the browser's
+   zoom and font size count */
 @custom-variant short (@media (max-height: 43.74em));
 @custom-variant tiny (@media (max-height: 34.99em));
 
@@ -49,18 +49,13 @@
   /* the lines of text a typing screen shows: fewer in a short window (a laptop zoomed in), which keeps the text's
      size and the keyboard on the screen; in em, so the browser's zoom and its font size count */
   --lines: 3;
-  /* The page's places, the same on every screen whatever it shows, so nothing stands anywhere else from one screen to
-     the next: the text's room on top (a round's text, its result, the stats, a card, a step of Basics), a row over the
-     letters (Learn's words, the word levels, the steps), and the board (typing/Board.svelte), as wide as the text's
-     column. Their heights come from the window alone, never from what they hold */
-  --head-room: 48px; /* over the text: a round's numbers and switches, the names of what the stats show */
+  /* The page frame, the same on every screen: a head row, the text, a gap, the board. The heights depend on the window
+     only, never on the content, so nothing moves when the screen changes */
+  --head-room: 48px; /* the row above the text: numbers, switches, steps */
   --text-room: calc(var(--head-room) + var(--lines) * 57px);
-  --row-gap: 18px; /* between the text and the row */
-  --row-room: calc(var(--row-gap) + 36px);
-  --kb-gap: 12px; /* between the row and the board */
-  --kb-most: 316px; /* the board at its own size: three rows of letters and the space bar on their tray */
-  /* the frame at most: its places at their fullest; a bigger window leaves the rest round it, top and bottom alike */
-  --frame-most: calc(var(--text-room) + var(--row-room) + var(--kb-gap) + var(--kb-most));
+  --kb-gap: 44px; /* the finger names of the map need 32px of it */
+  --kb-most: 316px; /* the board at full size */
+  --frame-most: calc(var(--text-room) + var(--kb-gap) + var(--kb-most));
   color-scheme: dark;
   --paper: #0e0e10;
   --surface: #232327;
@@ -121,7 +116,11 @@
   --lit: var(--c);
   --lit-side: oklch(from var(--c) 0.55 c h);
 }
-/* the space bar is no finger's: its light on the pale page is a plain grey, not a grey worked out to a muddy hue */
+/* the space bar has no finger colour: a neutral grey, as the formulas above would give a grey a tint */
+.cap.across {
+  --lit: #d9d9dd;
+  --lit-side: #8b8b92;
+}
 :root[data-theme="light"] .cap.across {
   --lit: #b9bbc2;
   --lit-side: #8d9098;
@@ -130,20 +129,17 @@
 @media (max-height: 43.74em) {
   :root {
     --lines: 2;
-    --row-gap: 12px;
+    --kb-gap: 36px;
   }
 }
-/* a tall window: the board stands lower, with more air over it */
 @media (min-height: 56em) {
   :root {
-    --row-gap: 56px;
+    --kb-gap: 64px;
   }
 }
-/* the row over the letters goes from the typing screen (screens/ModeScreen.svelte, brief) */
 @media (max-height: 34.99em) {
   :root {
-    --kb-gap: 20px;
-    --row-room: 0px;
+    --kb-gap: 24px;
   }
 }
 @media (max-height: 26.24em) {
@@ -348,28 +344,48 @@
   }
 }
 
-/* A screen coming in when you switch to it: short, so switching fast never feels held. */
-@utility enter {
-  animation: enter 140ms var(--ease) backwards;
-}
-
-@keyframes enter {
-  from {
-    opacity: 0;
-    translate: 0 8px;
-  }
-}
-
 @keyframes fade {
   from {
     opacity: 0;
   }
 }
 
-/* Screen motion shows how two screens relate: what both share stays still, what changes comes from where it belongs. */
+/* Children that take turns in one place, one visible at a time. A new child fades in; a covered one (`under`) stays
+   mounted and fades out; ui/stack.ts fades out a removed one. Opacity only: nothing moves when a screen changes. */
+@utility stack {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  & > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    animation: fade 180ms var(--ease) backwards;
+    transition:
+      opacity 180ms var(--ease),
+      visibility 180ms;
+  }
+  & > .under {
+    opacity: 0;
+    visibility: hidden;
+    transition-duration: 120ms;
+    /* narrow: the places are as tall as their content, so a covered one must not take room */
+    @media (max-width: 767px) {
+      display: none;
+    }
+  }
+  & > .picture {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: none;
+  }
+  & > .picture * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 
-/* A screen in the place of another (one mode for another): it only fades in, so the places both share (the header,
-   the text's and the keyboard's) do not move. */
+/* A text replaced in place: it only fades in. */
 @utility appear {
   animation: fade 180ms var(--ease) backwards;
 }
@@ -447,9 +463,3 @@ html.vt-circle::view-transition-new(root) {
   }
 }
 
-/* a phone's board is small: there the round's count stands over the text, once */
-@media (pointer: coarse) and (max-width: 767px) {
-  [data-text-block] ~ * .cap.across .legend {
-    display: none;
-  }
-}

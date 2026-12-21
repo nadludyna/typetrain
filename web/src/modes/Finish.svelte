@@ -1,11 +1,10 @@
 <script lang="ts">
-  // Learn's last letter is open: the whole board lit, how long it took, and
-  // Reinforce as the next step with the numbers it starts from. Enter goes on;
-  // Esc stays in Learn.
+  // The end of Learn, every letter open: how long it took, and Practice as the next step with the numbers it starts
+  // from. Enter goes to Practice, Esc stays.
   import { layer, Rank } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import Board from "../typing/Board.svelte";
+  import { board, Layer } from "../typing/board.svelte";
   import { fullCaps } from "../typing/caps";
   import Card from "./Card.svelte";
 
@@ -23,6 +22,8 @@
     return last.length ? Math.round(last.reduce((s, r) => s + r.wpm, 0) / last.length) : 0;
   });
   const words = $derived(app.reinforce?.wordLevels[0] ?? 200);
+  const event = {}; // the wave runs once for this card
+  board(Layer.card, () => ({ caps: all, wave: true, event }));
   layer(Rank.card, (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -34,7 +35,7 @@
   });
 </script>
 
-<section class="flex min-h-0 w-full flex-1 flex-col">
+<section>
   <Card title={T.finish.title}>
     <p class="text-[17px] font-medium text-sub">{T.finish.took(letters.length, days, app.learn?.history.count ?? 0)}</p>
     <p class="text-[17px] font-medium text-sub">
@@ -45,6 +46,4 @@
       <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
     {/snippet}
   </Card>
-  <!-- every key full: the wave of colours runs over the board once -->
-  <Board caps={all} wave />
 </section>

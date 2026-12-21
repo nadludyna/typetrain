@@ -1,6 +1,6 @@
 <script lang="ts">
-  // A number with its unit beside it: the one the mode is about large, in the accent, its name in the row over it
-  // (ui/Band.svelte); a lesser one with its name under it, or, in a short window, beside it.
+  // A number with its unit. The main one is large and in the accent, its name in the row above (ui/Band.svelte); a
+  // smaller one has its name under it, or beside it in a short window.
   import type { Snippet } from "svelte";
 
   let { value, unit = "", label, main = false, note }: { value: number; unit?: string; label: string; main?: boolean; note?: Snippet } = $props();
@@ -9,7 +9,7 @@
 {#snippet number(size: string)}{value}{#if unit}<small class="{unit === '%' ? 'ml-1' : 'ml-1.5'} {size} font-medium tracking-normal text-sub">{unit}</small>{/if}{/snippet}
 
 {#if main}
-  <b class="font-mono text-[96px] leading-[0.86] font-semibold tracking-[-0.05em] whitespace-nowrap text-accent-text tabular-nums short:text-[68px] max-md:text-[64px]" aria-label="{label}: {value} {unit}"
+  <b class="font-mono text-[72px] leading-[0.86] font-semibold tracking-[-0.05em] whitespace-nowrap text-accent-text tabular-nums short:text-[56px] max-md:text-[56px]" aria-label="{label}: {value} {unit}"
     >{@render number("text-xl")}</b
   >
 {:else}

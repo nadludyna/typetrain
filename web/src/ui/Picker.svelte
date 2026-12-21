@@ -1,9 +1,8 @@
 <script lang="ts" generics="T extends string | number">
-  // A choice from many, in place: the value shown as a chip and stepped through
-  // with the mouse wheel over it, the arrows beside it or the arrow keys. No list
-  // drops open over the page. The chip is a chosen segment, as the header's modes
-  // and every Segmented draw theirs, with its arrows inside.
+  // A choice from many without a dropdown: a chip with the value, changed with the mouse wheel, its two arrows or the
+  // arrow keys.
   import { T } from "../core/texts.svelte";
+  import { tip } from "./tip";
   import { wheel } from "./wheel";
 
   interface Option {
@@ -18,6 +17,7 @@
     value,
     pick,
     count = false,
+    invite = false,
   }: {
     label: string;
     options: Option[];
@@ -26,6 +26,8 @@
     /** count: in the round's count slot, plain digits at the count's size, so they keep their size when it turns into
      * the countdown; the chip and its arrows show only under the mouse */
     count?: boolean;
+    /** the next value is recommended: its arrow is in the accent (the option's tip says why) */
+    invite?: boolean;
   } = $props();
 
   const at = $derived(Math.max(0, options.findIndex((o) => o.value === value)));
@@ -35,8 +37,7 @@
     if (o && o.value !== value) pick(o.value);
   }
 
-  const arrow = "grid h-[13px] w-4 place-items-center text-dim hover:text-ink disabled:opacity-30";
-  import { tip } from "./tip";
+  const arrow = "grid h-[13px] w-4 place-items-center hover:text-ink disabled:opacity-30";
 </script>
 
 <span
@@ -61,12 +62,12 @@
 >
   {#key at}<span class="tick">{options[at]?.label}</span>{/key}
   <span class="flex flex-col">
-    <button type="button" tabindex="-1" aria-label={T.picker.next} class={arrow} disabled={at >= options.length - 1} onclick={() => step(1)}
+    <button type="button" tabindex="-1" aria-label={T.picker.next} class="{arrow} {invite ? 'text-accent-text' : 'text-dim'}" disabled={at >= options.length - 1} onclick={() => step(1)}
       ><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"
         ><path d="M6 15l6-6 6 6" /></svg
       ></button
     >
-    <button type="button" tabindex="-1" aria-label={T.picker.back} class={arrow} disabled={at <= 0} onclick={() => step(-1)}
+    <button type="button" tabindex="-1" aria-label={T.picker.back} class="{arrow} text-dim" disabled={at <= 0} onclick={() => step(-1)}
       ><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"
         ><path d="M6 9l6 6 6-6" /></svg
       ></button

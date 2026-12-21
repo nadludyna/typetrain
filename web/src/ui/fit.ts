@@ -33,8 +33,9 @@ export function zoomer(max: number, min = 0) {
       const tooBig = size.height > room.height + 0.5 || size.width > room.width + 0.5;
       if (tooBig) over = Math.min(over, zoom);
       const fits = Math.max(min, Math.min(max, room.width / width, room.height / height, over - STEP));
-      // rounded down, as the page sets it: a zoom rounded up could leave the content a fraction too big
-      const z = Math.floor(fits * 1000) / 1000;
+      // rounded down, or the content could be a fraction too big; the 0.05 absorbs the noise of measured sizes, which
+      // would draw the same board at 1 on one screen and at 0.999 on the next
+      const z = Math.floor(fits * 1000 + 0.05) / 1000;
       if (z === zoom || (tooBig ? z > zoom : !moved && z < zoom + STEP && z > zoom - STEP && z >= min)) return null;
       zoom = z;
       return z;

@@ -1,10 +1,10 @@
 <script lang="ts">
-  // A typist whose first Reinforce rounds came hard (config.ToLearn): Reinforce speeds up keys already found without
-  // looking, Learn opens them one at a time. Said once, Skilled the other way round; Enter goes, Esc stays.
+  // Shown once in Practice to a user whose first rounds were slow or inaccurate (config.ToLearn): Learn suits them
+  // better. Enter goes there, Esc stays.
   import { layer, Rank } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import Board from "../typing/Board.svelte";
+  import { board, Layer } from "../typing/board.svelte";
   import { practiceCaps } from "../typing/caps";
   import Card from "./Card.svelte";
 
@@ -18,6 +18,7 @@
     const m = vs.length >> 1;
     return Math.round(vs.length % 2 ? (vs[m] ?? 0) : ((vs[m - 1] ?? 0) + (vs[m] ?? 0)) / 2);
   };
+  board(Layer.card, () => ({ caps: practiceCaps() }));
   layer(Rank.card, (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -29,7 +30,7 @@
   });
 </script>
 
-<section class="flex min-h-0 w-full flex-1 flex-col">
+<section>
   <Card title={T.toLearn.title}>
     <p class="max-w-[640px] text-[17px] font-medium text-pretty text-sub">
       <span class="text-ink">{T.toLearn.rounds(middle((r) => r.wpm), middle((r) => r.accuracy))}</span><br />{T.toLearn.why}
@@ -39,5 +40,4 @@
       <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
     {/snippet}
   </Card>
-  <Board caps={practiceCaps()} />
 </section>

@@ -1,39 +1,39 @@
 <script module lang="ts">
-  /** What a key says about itself: how full it is, and which of the page's few marks it wears. */
+  /** What one key shows. */
   export interface CapState {
-    /** fill: 0 to 1, how far the key is toward its mark: full, it is there */
+    /** progress to the key's target, 0 to 1 */
     fill: number;
-    /** num: its number, small in the corner, there when the board is pointed at (always, with show) */
+    /** the exact value; visible while the board is hovered or focused, or always with `show` */
     num?: string;
     show?: boolean;
-    /** gain: what the last round changed, in the other corner */
+    /** what the last round changed */
     gain?: string;
-    /** filled: it got to its mark just now: it lights whole once */
+    /** the key reached its target in this round: it lights once */
     filled?: boolean;
-    /** work: the one the rounds lean on, ringed in the accent */
+    /** in progress: the accent ring */
     work?: boolean;
-    /** ahead: the one that opens next: bare until then, its edge dashed */
+    /** unlocks next: a dashed edge */
     ahead?: boolean;
-    /** closed: neither open nor next: bare, though it may still be picked (a step far off) */
+    /** locked */
     closed?: boolean;
-    /** pick: a key that can be chosen, and whether it is */
+    /** the action of a click, Enter or Space; without it the key is not a button */
     pick?: () => void;
     picked?: boolean;
     tip?: string;
-    /** name: what a screen reader says for it */
+    /** the accessible name; the label by default */
     name?: string;
-    /** slips: how many times it was hit instead of the letter in work */
+    /** how many times this key was hit instead of the letter in progress */
     slips?: number;
-    /** order: its turn when several keys fill at once */
+    /** the key's turn when several keys fill at once */
     order?: number;
   }
 </script>
 
 <script lang="ts">
-  // The one thing the page is made of: a key. Its cap stands on its side and goes down under a press; what is learned
-  // pours into it from below in its finger's colour, with the light on its surface, over the legend at the cap's foot.
-  // The key to press lights whole. The same key draws the board's letters, Basics' steps, the first visit's answers and
-  // the space bar. Only transforms and opacity move; a key's light turns on and off at once, as a light does.
+  // One key: a letter or the space bar on the board, a step in Basics, an answer of the first visit. It is always a
+  // div with a role, never a button that turns into a div: the board keeps its DOM nodes when a screen changes what the
+  // keys show, so the fill can animate from the old state to the new one. The fill moves with transform; the light of
+  // the next key switches without a transition.
   import type { Snippet } from "svelte";
   import { tip as hint } from "./tip";
 
@@ -47,39 +47,50 @@
     across = false,
     small = false,
     key,
+    tabindex = 0,
     children,
   }: {
     label: string;
-    /** state: none, a key not open yet: bare */
+    /** none: a locked key */
     state?: CapState;
     color?: string;
-    /** now: the key to press: lit, and a little down, as under a finger */
+    /** the key to press now: lit and pressed in */
     now?: boolean;
     bump?: boolean;
     pulse?: boolean;
-    /** across: the space bar: a line along its foot fills from the left */
+    /** the space bar: its progress is a line filled from the left */
     across?: boolean;
-    /** small: a key in a row of its own (the steps), its legend in the middle */
+    /** a small key outside the board, its label centred */
     small?: boolean;
+    /** the board's key: its character */
     key?: string;
+    /** the tab order of a key that has an action or a tip */
+    tabindex?: number;
     children?: Snippet;
   } = $props();
 
   const open = $derived(!!s && !s.ahead && !s.closed);
-  // an empty key's colour waits a little past its edge: at a scale of a fraction of a pixel it would show as a line
+  // 106 %: an empty fill is moved past the edge, or a scaled board would show a line of it
+  const pick = $derived(s?.pick);
+  function act(e: KeyboardEvent) {
+    if (!pick || e.repeat || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    pick();
+  }
   const left = $derived(open && s?.fill ? `${Math.round((1 - s.fill) * 1000) / 10}%` : "106%");
 </script>
 
-<svelte:element
-  this={s?.pick ? "button" : "div"}
-  type={s?.pick ? "button" : undefined}
-  role={s?.pick || !key ? undefined : "img"}
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (a key that only has a tip must take the focus to show it) -->
+<div
+  role={pick ? "button" : key ? "img" : undefined}
+  tabindex={pick || (key && s?.tip) ? tabindex : undefined}
   class="cap"
   class:open={open && !across}
   class:poured={open && !across && (s?.fill ?? 0) > 0.5}
   class:work={s?.work}
   class:ahead={s?.ahead}
   class:filled={s?.filled}
+  class:pick
   class:now
   class:across
   class:small
@@ -87,11 +98,12 @@
   data-lit={(open && key !== " ") || undefined}
   data-fill={open ? (s?.fill ?? 0).toFixed(2) : undefined}
   aria-label={s?.name ?? (key ? label || key : undefined)}
-  aria-pressed={s?.pick ? !!s.picked : undefined}
+  aria-pressed={pick ? !!s?.picked : undefined}
   aria-current={s?.work && !key ? "step" : undefined}
   style:--c={color}
   style:--order={s?.order ?? 0}
-  onclick={s?.pick}
+  onclick={pick}
+  onkeydown={act}
   use:hint={s?.tip}
 >
   <span class="face">
@@ -104,7 +116,7 @@
     {@render children?.()}
   </span>
   {#if s?.slips}<span class="slips">{s.slips}</span>{/if}
-</svelte:element>
+</div>
 
 <style>
   .cap {
@@ -115,33 +127,29 @@
     width: 100%;
     height: 100%;
     border-radius: var(--round);
-    /* its side is under it, not behind it: a cap that goes down shows the tray over it */
+    /* the side is drawn under the face only, so a pressed face shows the tray above it */
     background: linear-gradient(transparent 50%, var(--side) 50%);
     --side: var(--key-side);
     color: var(--key-off);
     font-family: var(--font-ui);
     text-align: left;
-    /* the press is the cap's own, not the whole key's; and its light turns on at once: a button's colour eased in
-       would restyle all that stands on the cap on every frame of a key press */
-    scale: none !important;
-    transition: none;
   }
   .open {
     --side: var(--open-side);
     color: var(--key-on);
   }
-  /* the colour stands over the legend: dark on it, as on a printed keycap */
+  /* the fill covers the legend: a dark legend for contrast */
   .poured {
     color: var(--on-key);
   }
   .face {
     position: absolute;
     inset: 0 0 var(--lip) 0;
-    /* by its value, here and below: a child that says "inherit" is restyled on every frame its parent moves */
+    /* not `inherit`: that would restyle the child on every frame of its parent's animation */
     border-radius: var(--round);
     background: var(--key);
   }
-  /* the light on the cap's upper edge; over it, a key's light when it fills: the finger's colour whole, once */
+  /* ::after is the highlight on the upper edge; ::before is the light of a key that has just filled */
   .face::after,
   .face::before {
     content: "";
@@ -158,14 +166,14 @@
     background: var(--lit);
     opacity: 0;
   }
-  .filled > .face::before {
+  :global(.playing) .filled > .face::before {
     animation: flash 1100ms var(--ease) calc(420ms + var(--order) * 28ms) backwards;
   }
   @keyframes flash {
     0% {
       opacity: 0;
     }
-    18% {
+    30% {
       opacity: 1;
     }
   }
@@ -175,27 +183,26 @@
   .open > .face::after {
     box-shadow: inset 0 1px 0 var(--open-edge);
   }
-  /* only under the pointer: while a round is typed a key's travel is its press alone (typing/Keyboard.svelte) */
-  button.cap {
+  .pick {
     cursor: pointer;
   }
-  button.cap:hover > .face {
+  .pick:hover > .face {
     transition: translate 120ms var(--ease);
   }
-  button.cap:hover > .face {
+  .pick:hover > .face {
     translate: 0 -2px;
   }
-  button.cap:active > .face {
+  .pick:active > .face {
     translate: 0 4px;
   }
-  /* it cuts the fill to the cap's shape, and only the fill: the words stand beside it, never cut */
+  /* clips the fill to the shape of the key */
   .vessel {
     position: absolute;
     inset: 0;
     border-radius: var(--round);
     overflow: hidden;
   }
-  /* what is learned: the colour, risen as far as it goes, and the light on its surface */
+  /* the fill, with a highlight on its surface */
   .pour {
     position: absolute;
     inset: 0;
@@ -207,7 +214,7 @@
     transition-delay: 0ms;
     transition-duration: 260ms;
   }
-  /* to the brim: the surface is the cap's own upper edge */
+  /* full: the key's own upper edge is the surface */
   .pour.full {
     box-shadow: none;
   }
@@ -246,6 +253,8 @@
     background: var(--on-key);
     color: var(--gain);
     font-size: 14px;
+  }
+  :global(.playing) .gain {
     animation: gain 420ms var(--ease) calc(240ms + var(--order) * 28ms) backwards;
   }
   @keyframes gain {
@@ -265,8 +274,10 @@
     background: currentColor;
     opacity: 0.55;
   }
+  /* slow, and it stops after three pulses at full strength */
   .pulse {
-    animation: bump 1100ms var(--ease) infinite alternate;
+    opacity: 1;
+    animation: bump 1200ms var(--ease) 5 alternate;
   }
   @keyframes bump {
     from {
@@ -276,7 +287,7 @@
       opacity: 1;
     }
   }
-  /* the key to press: the one lit key of the board, down under its finger; how full it is still shows in it */
+  /* the key to press now: lit and pressed in; its fill still shows */
   .now {
     --side: var(--lit-side);
     color: var(--on-key);
@@ -292,7 +303,7 @@
   .now:not(.open) > .face {
     background: var(--lit);
   }
-  /* the ring round the one in work: the board's one mark in the accent */
+  /* in progress: the accent ring */
   .cap::before {
     content: "";
     position: absolute;
@@ -306,7 +317,7 @@
   .work::before {
     opacity: 1;
   }
-  /* the one that opens next: a place marked out, not a key yet */
+  /* unlocks next: a dashed outline */
   .ahead {
     --side: transparent;
     color: var(--sub);
@@ -333,7 +344,7 @@
     color: #141414;
     font: 600 14px/1 var(--font-mono);
   }
-  /* the space bar: its words in the middle, clear of the line along its foot */
+  /* the space bar: a centred label above its progress line */
   .across {
     color: var(--ink);
   }
@@ -376,7 +387,7 @@
   .across.now .way i {
     background: var(--on-key);
   }
-  /* a key in a row of its own */
+  /* a small key outside the board */
   .small {
     --lip: 4px;
     --round: 9px;
@@ -398,7 +409,7 @@
   .small.ahead > .face::after {
     border-width: 1.5px;
   }
-  button.small:active > .face {
+  .small.pick:active > .face {
     translate: 0 3px;
   }
 </style>

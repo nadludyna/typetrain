@@ -64,14 +64,12 @@ class State {
   lastRound = $state(false);
   /** resultOpen: a round's whole result is open in its place, so the footer names the keys that leave it */
   resultOpen = $state(false);
-  /** speedGoalHit: the result on the page is of a round at Reinforce's speed goal or faster (its line marks the goal) */
-  speedGoalHit = $state(false);
   /** firstText: a mode's first round has come (or failed to): until then its screen stays out of sight, so it comes
    * in whole and not as an empty frame while the answer is on its way (the program loading, on GitHub Pages) */
   firstText = $state(false);
   /** replaced: counts the times the data was replaced (import, restart, reset), so the round in front of you is made again from it */
   replaced = $state(0);
-  /** focus: a round is being typed, so all but the text steps back; a pause, the round's end or the mouse brings it back */
+  /** focus: a round is being typed: the controls are hidden until a pause, the end of the round or a mouse move */
   focus = $state(false);
   /** liveLetters: this round's presses of each letter, [right, all] */
   liveLetters = $state<Record<string, [number, number]>>({});

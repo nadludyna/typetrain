@@ -4,7 +4,7 @@
   // rules of a press are in core/round.ts.
   import { type Snippet, tick, untrack } from "svelte";
   import { fingerColor, letterOf } from "../core/keys";
-  import { EASE, ms, reduced } from "../core/motion";
+  import { EASE, reduced } from "../core/motion";
   import { type Pause, pauseAfter } from "../core/pause";
   import { ApiError } from "../core/api";
   import { type Draw, Mark, Round } from "../core/round";
@@ -13,14 +13,13 @@
   import { T } from "../core/texts.svelte";
   import { type RoundResult, reachedGoal } from "../modes/result";
   import Result from "../modes/Result.svelte";
-  import Chip from "../modes/Chip.svelte";
-  import { changeChip } from "../modes/look";
   import { stash, unstash } from "../modes/kept";
   import type { Card, Piece, Source } from "../modes/source";
   import { toast } from "../ui/messages.svelte";
   import Picker from "../ui/Picker.svelte";
-  import Board from "./Board.svelte";
-  import type { Caps } from "./caps";
+  import { stack } from "../ui/stack";
+  import { board, Layer } from "./board.svelte";
+  import { type Caps, pairsNote } from "./caps";
 
   /** a letter's box in the text */
   type Spot = { x: number; y: number; w: number; h: number };
@@ -31,23 +30,23 @@
     source,
     caps,
     after,
-    row,
-    ahead,
-    under,
+    note,
+    guide = false,
+    switches,
     brief,
   }: {
     source: Source;
-    /** caps: what the board's keys say; with a round just typed, what it changed on them; and, while its whole result
-     * is open, their numbers */
+    /** what the keys show; `landed` is the round just finished, `numbers` shows every key's exact value */
     caps: (landed: RoundResult | null, numbers: boolean) => Caps;
+    /** shows a card and resolves when it is closed */
     after: (c: Card) => Promise<void>;
-    /** row: what the mode has over the letters (Learn's words, Reinforce's word levels) */
-    row?: Snippet;
-    /** ahead: what the board asks for, at the head of the text until a round's first key (Reinforce: a higher goal) */
-    ahead?: Snippet;
-    /** under: what the mode sets for a round (Reinforce's goal, kind, difficulty), over the text until its first key */
-    under?: Snippet;
-    /** brief: the mode's rail summed up in a line beside the count, where a tiny window has no room for the rail */
+    /** the tip of the space bar */
+    note?: () => string;
+    /** lights the next key while the user types, not only before the round and in a pause */
+    guide?: boolean;
+    /** the settings of the round, above the text until its first key; they show what the last round changed */
+    switches?: Snippet<[RoundResult | null]>;
+    /** the state of the mode in a few words, shown in tiny windows only */
     brief?: Snippet;
   } = $props();
 
@@ -78,13 +77,6 @@
   let shown = $state<RoundResult | null>(null);
   let opened = $state(false);
   const full = $derived(shown !== null && opened);
-  // the result was open once: from then on the round fades back in each time it closes, as the screen under the
-  // stats does
-  let backFromResult = $state(false);
-  $effect(() => {
-    if (full) backFromResult = true;
-  });
-  const away = $derived(full ? "max-md:hidden md:invisible" : backFromResult ? "appear" : "");
   let left = $state(0); // a time round's seconds left
   let queue: Promise<void> = Promise.resolve();
   let fetching = 0; // portions asked for and not in yet: a round is kept only without one on its way
@@ -363,7 +355,6 @@
       } else if (a.show === "strip") {
         shown = a.result;
         opened = false;
-        app.speedGoalHit = reachedGoal(a.result);
         // what the round opened (a new letter, the finish) is an event: it is shown at once, not behind a key
         if (a.next) await after(a.next);
       } else await after(a);
@@ -397,7 +388,6 @@
   function forget() {
     shown = null;
     opened = false;
-    app.speedGoalHit = false;
   }
 
   keys(onKey);
@@ -541,19 +531,35 @@
   });
 
 
-  // The keyboard comes and goes (alt+k): it fades in its own place (typing/Board.svelte), so the text and the rail
-  // stay where they stood, with it or without it.
   const kbShown = $derived(app.keyboard[source.mode]);
 
-  // the space bar counts the round: a word, a press of it, a step to the right. A sprint's fills with its time
+  // the space bar counts the round: the words typed, or the seconds of a sprint
   const space = $derived(
     length.kind === "time"
       ? { fill: started && length.n ? 1 - left / length.n : 0, label: `${started ? left : length.n} ${T.live.seconds}` }
       : { fill: typed / length.n, label: `${typed} / ${length.n}` },
   );
-  // under a whole result: the round it was, typed to its end
+  // under an open result it shows the finished round
   const done = $derived({ fill: 1, label: length.kind === "time" ? `${length.n} ${T.live.seconds}` : `${length.n} / ${length.n}` });
-  const board = $derived(caps(started ? null : shown, full));
+  // the result of the last round stays on the keys until the first key of the next one
+  const landed = $derived(started ? null : shown);
+  const keysNow = $derived(caps(landed, false));
+
+  board(Layer.screen, () => ({
+    caps: keysNow,
+    next: !guide && app.calm && !pause ? "" : next,
+    shown: kbShown,
+    dimmed: !app.calm ? "" : guide ? "guide" : "all",
+    space: { ...space, tip: note?.() },
+    counted: true,
+    event: landed ?? undefined,
+    wave: landed !== null && reachedGoal(landed),
+  }));
+  board(
+    Layer.result,
+    () => ({ caps: caps(shown, true), space: { ...done, tip: shown ? pairsNote(shown) : "" }, event: shown ?? undefined }),
+    () => full,
+  );
 
   // the letter to type takes its finger's colour: set on that one letter, not through every letter's class, so a key
   // touches two letters, not the whole text
@@ -611,21 +617,13 @@
 </script>
 
 
-<!-- The text's block: the row over the text (the round's numbers, its switches), the text, then the mode's rail. -->
-<!-- an opened result takes the text's place and the row's; the board stays under it and shows what the round did to
-     its keys. The round keeps its room, unseen, so the next one stands where this one stood -->
-{#if shown && opened}<div class="md:absolute md:inset-x-0 md:top-0 md:z-10 md:h-[calc(var(--text-room)+var(--row-room))]"><Result result={shown} /></div>{/if}
-<!-- the text's room, the frame's top place: the same height on every screen, whatever the round shows in it -->
-<div class="relative flex flex-none flex-col h-(--text-room) phone:h-auto {away}" data-text-block>
+<div class="stack h-full" use:stack>
+<div class="flex flex-col {full ? 'under' : ''}" data-text-block>
 <section class="relative flex w-full flex-col gap-[18px]" aria-label={T.name.text} aria-busy={busy}>
-  <!-- over the text, one row of one height in every mode, everything the round says before you type it. On the left
-       the round's numbers: until the next round's first key the last round's speed and accuracy, and what the round
-       changed; then how far the round is, the one thing besides the text
-       that stays while you type. A sprint's length is a choice until its first letter: then the same place counts its
-       seconds down. On the right what the mode sets for the round, until its first key; a pause or the save in its
-       place, cut short where the row is too narrow for it: the row keeps one line, so the text under it stays in its
-       place. On a phone the row wraps -->
-  <div class="flex min-h-[30px] items-center justify-between gap-x-10 gap-y-2 font-mono max-md:gap-x-6 text-sub phone:flex-wrap {full ? 'invisible' : ''}">
+  <!-- The head row. Left: the speed and accuracy of the last round until the next one starts, and the count of the
+       round where the space bar does not show it. Right: the settings of the round until its first key, then a pause or
+       the saving message. One line of fixed height, so the text under it never moves; on a phone it wraps -->
+  <div class="flex min-h-[30px] items-center justify-between gap-x-10 gap-y-2 font-mono max-md:gap-x-6 text-sub phone:flex-wrap">
     <div class="flex h-7 shrink-0 items-center text-lg whitespace-nowrap tabular-nums">
       {#if shown && !started}
         <span class="tick flex items-baseline gap-6 whitespace-nowrap max-md:gap-4" data-last-round>
@@ -638,13 +636,10 @@
               >
             {/if}
           {/each}
-          <!-- what the round changed (a level, the goal, a mistake limit that ended it), said here too -->
-          {#each shown.changes.slice(0, 1) as c (c.kind)}<span class="self-center font-ui text-sm"><Chip chip={changeChip(c)} /></span>{/each}
         </span>
       {:else}
-        {#if ahead && !started && length.kind !== "time"}<span class="tick font-ui text-[15px] font-medium mr-6 phone:hidden {kbShown ? '' : 'md:order-1 md:mr-0 md:ml-6'}">{@render ahead()}</span>{/if}
-        <!-- the round's count stands on the space bar; with the board hidden, or on a phone, whose board is small, here.
-             A sprint's length, a word with room for its chip under the mouse, stands on the text's edge as the count does -->
+        <!-- the space bar shows the count; it is here when the board is hidden, or small as on a phone. The length of a
+             sprint can be changed here until its first key -->
         <span class="tick flex items-center {length.kind === 'time' && !started && source.seconds ? '-ml-1.5' : kbShown ? 'hidden phone:flex' : ''}" data-count
           >{#if length.kind === "time" && !started && source.seconds}<Picker
           count
@@ -658,8 +653,8 @@
       {#if brief}<span class="ml-6 hidden font-mono text-sub tiny:flex">{@render brief()}</span>{/if}
     </div>
     <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-center text-sm font-medium" aria-live="off">
-      <span class="flex items-center justify-end transition-opacity duration-150 [grid-area:1/1] max-md:justify-start {saving || pause || started ? 'pointer-events-none opacity-0' : ''}" data-under>
-        {@render under?.()}
+      <span class="flex items-center justify-end transition-opacity duration-150 [grid-area:1/1] max-md:justify-start {saving || pause || started ? 'opacity-0' : ''}" inert={saving || !!pause || started} data-switches>
+        {@render switches?.(landed)}
       </span>
       <span class="pointer-events-none max-w-full min-w-0 justify-self-end font-ui text-sub [grid-area:1/1] max-md:justify-self-start" aria-live="polite">
         {#if saving}<span class="tick block truncate">{T.save.saving}</span
@@ -707,19 +702,8 @@
 </section>
 </div>
 
-<!-- under the text the mode's row and the board. Hidden, the board fades and keeps its place -->
-<!-- typing for speed, the eyes stay on the text: the next key is lit before the round and when the typist stops at it,
-     not key after key -->
-<Board
-  caps={board}
-  next={full || (!bar && app.calm && !pause) ? "" : next}
-  shown={kbShown}
-  calm={!app.calm ? "" : bar ? "guide" : "all"}
-  space={full ? done : space}
-  wave={shown !== null && !started && app.speedGoalHit}
-  help={!full}
-  row={full ? undefined : row}
-/>
+{#if shown && opened}<div><Result result={shown} /></div>{/if}
+</div>
 
 <style>
   /* the letter to type, in its finger's colour over the bar */

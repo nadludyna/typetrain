@@ -1,22 +1,19 @@
 <script lang="ts">
-  // The stats of the mode you are in. The board stays where it is, every key now with its number: that is what you can
-  // do and what holds you back, letter by letter; in Learn the keys hit instead of the letter in work carry how many
-  // times. In the text's place is the way there: the mode's own measure, large, the two others under it, and the
-  // measure round by round against the line to reach. The space bar counts the whole of it: the letters open, or the
-  // words of the level owned. Esc, ~ or Tab goes back to the round; a round on the line says more when pointed at. The
-  // progress data (export, import) is in the footer's corner while the stats are open (ui/Footer.svelte); before any
-  // round, under the one sentence the stats have.
+  // The stats of the open mode, above the board. The board shows every key's number, and in Learn how often other keys
+  // were hit instead of the letter in progress; the space bar counts letters or words of the level. Above: the mode's
+  // main measure, large, two others, and the measure round by round with its target. Esc, ~ or Tab closes them. Export
+  // and import are in the footer (ui/Footer.svelte), or here before the first round.
   import { layer, Rank } from "../core/route.svelte";
   import type { Round } from "../core/api-types";
   import { app, type Mode } from "../core/state.svelte";
   import { roundsToday } from "../core/today";
   import { fingerColor } from "../core/keys";
   import { T } from "../core/texts.svelte";
-  import { learnNote, learnTarget } from "../modes/learn";
+  import { learnTarget, openNote } from "../modes/learn";
   import Card from "../modes/Card.svelte";
   import { toNext } from "../modes/reinforce";
-  import Board from "../typing/Board.svelte";
-  import { type Caps, learnCaps, paceMark, practiceCaps } from "../typing/caps";
+  import { board, Layer } from "../typing/board.svelte";
+  import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
   import Band from "../ui/Band.svelte";
   import Figure from "../ui/Figure.svelte";
   import { edge, nearest } from "../ui/nearest";
@@ -42,9 +39,8 @@
   const target = $derived(mode === "learn" ? learnTarget() : null);
   const mark = $derived(target?.letter.char ?? "");
   const slips = $derived((mode === "learn" ? (learn?.confusions ?? []) : []).filter((c) => c.want === mark));
-  const mostSlips = $derived(Math.max(0, ...slips.map((c) => c.n)));
   const caps = $derived.by((): Caps => {
-    if (mode !== "learn") return practiceCaps(true);
+    if (mode !== "learn") return practiceCaps(null, true);
     const out = learnCaps(null, true);
     // a letter picked here is practised at once: the stats give way to its round
     for (const k of Object.values(out)) {
@@ -55,14 +51,34 @@
           app.statsOpen = false;
         };
     }
-    for (const c of slips) out[c.typed] = { ...(out[c.typed] ?? { fill: 0 }), slips: c.n };
+    for (const c of slips) {
+      const key = out[c.typed] ?? { fill: 0, closed: true };
+      const said = `${c.n} ${T.stats.slips(mark, c.n)}.`;
+      out[c.typed] = {
+        ...key,
+        slips: c.n,
+        tip: [said, key.tip].filter(Boolean).join(" "),
+        name: `${key.name ?? `${c.typed.toUpperCase()}.`} ${said}`,
+      };
+    }
     return out;
   });
+  const times = $derived(
+    mode === "learn" && learn
+      ? [learn.finished ? T.stats.finished(learn.finished) : "", learn.restarts ? T.stats.restarts(learn.restarts) : ""].filter(Boolean).join(" · ")
+      : "",
+  );
   const space = $derived.by(() => {
-    if (mode === "learn") return learn ? { fill: learn.unlocked / learn.letters.length, label: T.letter.openOf(learn.unlocked, learn.letters.length) } : undefined;
+    if (mode === "learn") {
+      if (!learn) return undefined;
+      const [n, all] = [learn.unlocked, learn.letters.length];
+      const more = [n === all ? openNote() : "", times].filter(Boolean).join(". ");
+      return { fill: n / all, label: T.letter.openOf(n, all), tip: more || undefined };
+    }
     const [own, of] = [app.reinforce?.owned[app.level - 1] ?? 0, app.reinforce?.wordLevels[app.level - 1] ?? 0];
-    return of ? { fill: own / of, label: `${own} / ${of} ${T.stats.owned}` } : undefined;
+    return of ? { fill: own / of, label: `${own} / ${of} ${T.stats.owned}`, tip: toNext()?.said ?? T.stats.topLevel } : undefined;
   });
+  board(Layer.page, () => ({ caps, space }));
 
   const avg = (vs: number[]) => (vs.length ? vs.reduce((s, v) => s + v, 0) / vs.length : 0);
   /** measure is one number over the rounds: what it is lately and how that changed. */
@@ -110,12 +126,6 @@
   });
 
   const all = $derived([app.learn, app.reinforce].reduce((n, s) => n + (s?.history.count ?? 0), 0));
-  const times = $derived(
-    mode === "learn" && learn
-      ? [learn.finished ? T.stats.finished(learn.finished) : "", learn.restarts ? T.stats.restarts(learn.restarts) : ""].filter(Boolean).join(" · ")
-      : "",
-  );
-
   // the round of the line the pointer is over: its number and its day stand by its point
   let pointed = $state<number | null>(null);
   const shown = $derived(pointed === null ? null : trend?.points[pointed]);
@@ -123,27 +133,12 @@
   layer(Rank.stats, (e) => {
     if (e.key === "Escape" || e.code === "Backquote" || e.key === "Tab") {
       e.preventDefault();
-      app.statsOpen = false;
+      if (!e.repeat) app.statsOpen = false;
     }
   });
 </script>
 
-{#snippet row()}
-  <div class="flex h-9 items-center justify-between gap-x-8 text-[15px] font-medium whitespace-nowrap text-sub max-md:h-auto max-md:flex-wrap max-md:pb-3 max-md:whitespace-normal" data-stats-row>
-    {#if mode === "learn"}
-      <span class="min-w-0 truncate max-md:whitespace-normal">{#if target}{learnNote(target.letter, Math.floor(target.letter.level))}{/if}{#if times}{" "}{times}{/if}</span>
-      {#if mostSlips}<span class="flex items-center gap-2"
-          ><span class="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-bad px-1.5 font-mono text-[13px] font-semibold text-on-accent">{mostSlips}</span
-          >{T.stats.slips(mark, mostSlips)}</span
-        >{/if}
-    {:else}
-      <span>{T.stats.fullPace(paceMark())}</span>
-      <span>{toNext()?.said ?? T.stats.topLevel}</span>
-    {/if}
-  </div>
-{/snippet}
-
-<section class="flex min-h-0 w-full flex-1 flex-col max-md:gap-6" aria-label="{T.nav[mode]} {T.nav.stats}">
+<section class="h-full" aria-label="{T.nav[mode]} {T.nav.stats}">
   {#if empty}
     <Card title={T.nav.stats}>
       <p class="text-[17px] font-medium text-sub">{T.stats.none}{#if times}<br />{times}{/if}</p>
@@ -213,7 +208,6 @@
       {/snippet}
     </Band>
   {/if}
-  <Board {caps} {space} {row} />
 </section>
 
 <style>

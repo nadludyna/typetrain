@@ -1,6 +1,6 @@
 <script lang="ts" generics="V extends string | number | boolean">
-  // A choice of two to four, all in sight: the options side by side as words, the chosen one a small key, drawn as the header's modes are, so every switch on the page looks one way. The mouse wheel over it
-  // steps through them (more options take a Picker).
+  // A choice of two to four, all visible, the chosen one drawn as a key like the open mode in the header. The mouse
+  // wheel steps through them. More options need a Picker.
   import { tip } from "./tip";
   import { wheel } from "./wheel";
 
@@ -9,6 +9,8 @@
     label: string;
     /** what this choice means, said when the pointer rests on it */
     tip?: string;
+    /** a text colour, to mark the option */
+    tone?: string;
   }
   let {
     label,
@@ -29,7 +31,7 @@
     {@const on = o.value === value}
     <button
       type="button"
-      class="h-7 rounded-lg px-2.5 font-mono max-md:px-1.5 text-[14px] font-medium whitespace-nowrap lowercase {on ? 'chosen' : 'ctl text-faint'}"
+      class="h-7 rounded-lg px-2.5 font-mono max-md:px-1.5 text-[14px] font-medium whitespace-nowrap lowercase {on ? 'chosen' : 'ctl text-faint'} {o.tone ?? ''}"
       aria-pressed={on}
       use:tip={o.tip}
       onclick={() => pick(o.value)}>{o.label}</button

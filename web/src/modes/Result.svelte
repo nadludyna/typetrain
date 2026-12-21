@@ -1,16 +1,12 @@
 <script lang="ts">
-  // A round's result, in the text's place: at the left its numbers, the mode's own measure first and largest, in the
-  // accent; at the right the round as a line, a point a word: a red dot a word with a mistake, the slowest words named
-  // under it, a point pointed at says its word; over the line what the round reached (the mark, the goal, a best) and
-  // changed. What it did to the letters is on the board, which stands under it: each key takes what the round gave it
-  // (typing/caps.ts). In the row over the letters, what the board's numbers are (Learn), or the weak pairs and what the
-  // next round leans on (Reinforce). The keys that leave it (tab, esc) are named in the footer.
+  // The result of a round, above the board. Left: its numbers, the mode's main measure first. Right: the speed of each
+  // word, a red dot on a word with a mistake, the slowest words named, and above it what the round reached or changed.
+  // What it did to each letter is on the keys (typing/caps.ts). The footer names the keys that close it.
   import { T } from "../core/texts.svelte";
   import { edge, nearest } from "../ui/nearest";
-  import { paceMark } from "../typing/caps";
   import { roundChart } from "./chart";
   import Chip from "./Chip.svelte";
-  import { learnNote, learnTarget } from "./learn";
+  import { learnTarget } from "./learn";
   import { bestChip, changeChip, MEASURE } from "./look";
   import type { RoundResult } from "./result";
   import Band from "../ui/Band.svelte";
@@ -43,13 +39,13 @@
   const shown = $derived(pointed === null ? null : line?.points[pointed]);
 </script>
 
-<section class="flex h-full w-full flex-col font-ui max-md:h-auto max-md:gap-6" aria-label={T.name.result}>
+<section class="h-full font-ui" aria-label={T.name.result}>
   <Band>
     {#snippet name()}{#if first}{MEASURE[first.kind].label()}{/if}{/snippet}
     {#snippet main()}{#if first}<Figure value={Math.round(first.value)} unit={MEASURE[first.kind].unit()} label={MEASURE[first.kind].label()} main />{/if}{/snippet}
     {#snippet others()}{#each rest as m (m.kind)}<Figure value={Math.round(m.value)} unit={MEASURE[m.kind].unit()} label={MEASURE[m.kind].label()} />{/each}{/snippet}
     {#snippet said()}
-      <span class="lowercase">{T.result.byWord}</span>
+      {#if result.tired}<span>{T.tired}</span>{:else}<span class="lowercase">{T.result.byWord}</span>{/if}
       <span class="flex flex-wrap items-center gap-x-5">
         {#if reached}<span class="inline-flex gap-1.5 font-semibold text-ink"><span class="text-accent-text" aria-hidden="true">✓</span>{reached}</span>{/if}
         {#if record}<Chip chip={record} />{/if}
@@ -102,25 +98,6 @@
         </div>
     {/if}{/snippet}
   </Band>
-
-  <!-- the row over the letters -->
-  <div class="flex h-(--row-room) flex-none items-end max-md:h-auto tiny:hidden">
-    <div class="flex h-9 w-full items-center justify-between gap-x-8 text-[15px] font-medium whitespace-nowrap text-sub max-md:h-auto max-md:flex-wrap">
-      {#if first?.kind === "accuracy"}
-        <span class="lowercase">{T.result.letters}</span>
-        {#if target}<span class="min-w-0 truncate">{learnNote(target.letter, Math.floor(target.letter.level))}</span>{/if}
-      {:else if result.pairs.length || result.next?.length}
-        {#if result.pairs.length}
-          <span class="flex items-baseline gap-4"
-            ><span class="lowercase">{T.result.pairs}</span>
-            {#each result.pairs as p (p.pair)}<span class="font-mono"><b class="font-semibold text-ink">{p.pair}</b> {Math.round(p.now)}</span>{/each}</span
-          >
-        {/if}
-        {#if result.next?.length}<span class="lowercase" data-more>{T.result.more} <b class="font-mono font-semibold text-ink">{result.next.join(" ")}</b></span>{/if}
-      {:else}<span>{T.stats.fullPace(paceMark())}</span>{/if}
-      {#if result.tired}<span>{T.tired}</span>{/if}
-    </div>
-  </div>
 </section>
 
 <style>

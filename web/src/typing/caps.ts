@@ -1,6 +1,6 @@
-// What the board's keys say in each mode. One meaning everywhere: a key is full when it is where the mode wants it.
-// In Learn that is the mastery mark, in Practice the pace of your speed goal: a mark that stands still while you type
-// toward it, so the board only ever fills as you get better.
+// What the keys show in each mode. A key is full when its letter has reached the target of the mode: the mastery mark
+// in Learn, the pace of the speed goal in Practice. The targets do not move while the user types, so a key only fills
+// as the user gets better.
 
 import type { Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
@@ -11,22 +11,21 @@ import type { CapState } from "../ui/Cap.svelte";
 
 export type Caps = Record<string, CapState>;
 
-/** A key that takes this many times what the goal asks, or more, stands empty. */
+/** A key this many times slower than the goal is empty. */
 const SLOWEST = 2;
-/** How many of the keys that hold a round back say their time on the board at rest. */
+/** How many of the slowest keys show their time all the time. */
 const SLOW_KEYS = 3;
-/** The board is full when every key typed keeps the goal's pace: said only once most of the alphabet was typed. */
+/** The board counts as full only when at least this many letters were timed. */
 const FULL_FROM = 20;
 
-/** How full a key stands, a share of its way to the mark at a time. The surface keeps clear of the legend, which stands
- * at the cap's foot: the first steps are under it, all the rest over it. A key just short of its mark is near the brim,
- * and the brim itself still tells the one that is there. */
+/** Maps progress to the height of the fill. The surface must not cut through the legend at the foot of the key: the
+ * first fifth of the way stays below it, the rest above it. Only a key at its target is full to the top. */
 const POUR = [
   { from: 0, low: 0, high: 0.18 },
   { from: 0.2, low: 0.56, high: 0.88 },
 ] as const;
 
-/** poured is how full a key stands at this share of the way to its mark. */
+/** poured is the height of the fill for this share of the way to the target. */
 function poured(share: number): number {
   if (share >= 1) return 1;
   const [under, over] = POUR;
@@ -34,12 +33,25 @@ function poured(share: number): number {
   return over.low + ((share - over.from) / (1 - over.from)) * (over.high - over.low);
 }
 
+/** looks is everything a key shows, as text to compare; the action is left out. */
+const looks = (cap: CapState) => JSON.stringify({ ...cap, pick: !!cap.pick });
+
+/** unchanged takes the keys of `before` that show the same as in `now`, so a key press updates only the keys it
+ * changes. The actions are not compared: use it only between two states of one screen. */
+export function unchanged(before: Caps, now: Caps): Caps {
+  const out: Caps = {};
+  for (const [key, cap] of Object.entries(now)) {
+    const old = before[key];
+    out[key] = old && looks(old) === looks(cap) ? old : cap;
+  }
+  return out;
+}
+
 const typed = (l: Letter) => l.count > 0 || (app.liveLetters[l.char]?.[1] ?? 0) > 0;
 
-/** learnCaps: every open letter as full as it is mastered, the one in work and the one that opens next marked. The
- * letter in work counts on as you type it; the others stand still through a round and take what it gave them at its
- * end, all at once: landed is that round, and a key it brought to the mark lights. numbers: every key says its
- * mastery (the stats). */
+/** learnCaps shows the mastery of every open letter, the letter in progress and the one that unlocks next. The letter
+ * in progress changes while the user types; the others change at the end of the round. `landed` is the round just
+ * finished: its changes show on the keys, and a key it brought to the target lights. */
 export function learnCaps(landed: RoundResult | null = null, numbers = false): Caps {
   const s = app.learn;
   const target = learnTarget();
@@ -75,23 +87,31 @@ export function learnCaps(landed: RoundResult | null = null, numbers = false): C
 
 const signed = (d: number) => (d > 0 ? `+${d}` : `−${-d}`);
 
-/** paceMark is the time a key may take at the speed goal, in ms: five keys a word, 60 000 ms a minute. Nothing but the
- * goal moves it: a faster round never empties a key. */
-export function paceMark(): number {
+/** paceMark is the time per key at the speed goal, in ms: five keys a word, 60 000 ms a minute. It depends on the goal
+ * only, so a faster round never empties a key. */
+function paceMark(): number {
   const goal = app.reinforce?.goal ?? 0;
   return goal > 0 ? Math.round(12000 / goal) : 0;
 }
 
-/** boardFull says whether every key typed keeps the goal's pace: there is nothing left to fill at this goal. */
+/** boardFull tells whether every timed key keeps the pace of the goal. */
 export function boardFull(): boolean {
   const mark = paceMark();
   const timed = (app.reinforce?.letters ?? []).filter((l) => l.avgMs > 0);
   return mark > 0 && timed.length >= FULL_FROM && timed.every((l) => l.avgMs <= mark);
 }
 
-/** practiceCaps: every letter as full as it keeps up with the goal; the slowest say their time, so what holds a round
- * back is read off the board at rest. */
-export function practiceCaps(numbers = false): Caps {
+/** pairsNote lists the slow letter pairs of a round with their times, and the pairs the next round has more of. */
+export function pairsNote(r: RoundResult): string {
+  const pairs = r.pairs.map((p) => `${p.pair} ${Math.round(p.now)}`).join(", ");
+  return [pairs && `${T.result.pairs}: ${pairs}.`, r.next?.length && `${T.result.more}: ${r.next.join(", ")}.`]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** practiceCaps shows how close every letter is to the pace of the goal; the slowest show their time. After a round
+ * (`landed`), the keys of its slow pairs name them in their tip. */
+export function practiceCaps(landed: RoundResult | null = null, numbers = false): Caps {
   const mark = paceMark();
   const letters = app.reinforce?.letters ?? [];
   const slow = new Set(
@@ -104,7 +124,12 @@ export function practiceCaps(numbers = false): Caps {
     letters.map((l, i) => {
       const ms = Math.round(l.avgMs);
       const fill = ms && mark ? poured((SLOWEST - ms / mark) / (SLOWEST - 1)) : 0;
-      const said = ms ? T.letter.pace(l.char, ms, mark) : undefined;
+      const pairs = (landed?.pairs ?? []).filter((p) => p.pair.includes(l.char));
+      const said = ms
+        ? [T.letter.pace(l.char, ms, mark), ...pairs.map((p) => `${p.pair}: ${Math.round(p.now)} ${T.live.ms}.`)].join(
+            " ",
+          )
+        : undefined;
       return [
         l.char,
         { fill, num: ms ? `${ms}` : undefined, show: numbers || slow.has(l), order: i, tip: said, name: said },
@@ -113,6 +138,6 @@ export function practiceCaps(numbers = false): Caps {
   );
 }
 
-/** fullCaps: these keys full, the rest bare (Basics' line, the last letter's card, the first visit's answers). */
+/** fullCaps fills these keys and leaves the rest locked. */
 export const fullCaps = (keys: Iterable<string>, fill = 1): Caps =>
   Object.fromEntries([...keys].map((k, i) => [k, { fill, order: i }]));

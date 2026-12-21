@@ -16,8 +16,8 @@
   import { tip } from "./tip";
 
   const mode = $derived(app.screen === "welcome" ? null : app.screen);
-  // the keyboard's button is there where a round's is on the screen: not over the stats, the guide or a result, whose
-  // board stays, nor on a phone. Its place stays empty then, so the buttons beside it never move under the pointer
+  // the stats, the guide and a result need the board, so the button is disabled there; it keeps its place, so the
+  // buttons beside it do not move
   const keyboardHere = $derived(!app.statsOpen && !app.resultOpen && !app.guideOpen);
 </script>
 
@@ -27,7 +27,8 @@
     <!-- lit while the keyboard is shown; the key that does the same is named in its tip -->
     <button
       type="button"
-      class="{icon} phone:hidden {shown ? 'text-sub' : ''} {keyboardHere ? '' : 'invisible'}"
+      class="{icon} phone:hidden {shown ? 'text-sub' : ''} disabled:opacity-40 disabled:hover:text-faint"
+      disabled={!keyboardHere}
       aria-label={T.footer.keyboard}
       aria-pressed={shown}
       aria-keyshortcuts="Alt+K"

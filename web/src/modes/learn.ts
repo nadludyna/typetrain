@@ -65,8 +65,8 @@ export function liveLevel(letter: Letter, s: Pick<LearnStats, "accWindow" | "acc
   return Math.floor(((typed + right * (fresh / all)) / (kept + fresh + s.accPrior)) * 100);
 }
 
-/** ringFill is how far the rail's ring of a letter at this accuracy is filled: empty at the ring's start, full at the
- * mastery mark. */
+/** ringFill is the progress of a letter to the mastery mark, 0 to 1, counted from ringFrom: accuracy starts high, so
+ * counting from 0 would show every letter as nearly done. */
 export function ringFill(level: number, s: Pick<LearnStats, "ringFrom" | "mastery">): number {
   const way = s.mastery - s.ringFrom;
   return way > 0 ? Math.min(1, Math.max(0, (level - s.ringFrom) / way)) : 1;
@@ -86,6 +86,14 @@ export function learnNote(l: Letter, level: number): string {
   if (l.count === 0 && !app.liveLetters[l.char]) return T.letter.noteNew(name, s.mastery, next);
   if (t.holding) return level < s.mastery ? T.letter.noteHold(name, level, s.mastery) : only;
   return next ? T.letter.noteTip(name, level, s.mastery, next) : only;
+}
+
+/** openNote says how many letters are open, and where to go once all of them are. */
+export function openNote(): string {
+  const s = app.learn;
+  if (!s) return "";
+  if (s.unlocked >= s.letters.length) return `${T.stats.allOpen}. ${T.stats.toReinforce}`;
+  return T.letter.openOf(s.unlocked, s.letters.length);
 }
 
 export function learnSource(): Source {
