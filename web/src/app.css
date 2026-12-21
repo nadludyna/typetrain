@@ -73,7 +73,8 @@
   --open-edge: rgb(255 255 255 / 0.14);
   --key-side: #1b1b1f;
   --key-off: #8e8e97;
-  --key-on: #ffffff; /* and while it is open, on its colour */
+  --key-on: #ffffff; /* and while it is open, before its colour stands over it */
+  --gain: #fafafa; /* what a round gave a key, on a dark chip in either theme */
   --key-plain: #a9a9b2; /* poured where no finger has a say: the levels, the steps */
   --on-key: #141416; /* on a key lit whole */
   --tip: #fafafa; /* the fingertip that shows a new letter's reach */
@@ -98,25 +99,26 @@
   --mark: #e9c85e; /* the accent as a mark: the ring round the letter in work */
   --mark-text: #e9c85e;
 }
-/* A key's own colours, worked out where its finger's colour (--c) is known. At rest a key is a deep shade of it, so the
-   board never outshines the text: the bare cap a breath of the hue, what is poured in it the jewel, one legend readable
-   on both. Whole and bright it is only while it says "now": the key to press, a key that has just filled */
+/* A key's own colours, worked out where its finger's colour (--c) is known: what is poured in a key is its finger's
+   colour nearly whole, the bare cap over it a deep shade of the same. A key on the light page has the dark theme's
+   colour too (typing/Keyboard.svelte): it is a surface, not text. Whole and bright it is only while it says "now": the
+   key to press, a key that has just filled */
 .cap {
-  --open-face: oklch(from var(--c) 0.31 calc(c * 0.3) h);
-  --open-side: oklch(from var(--c) 0.36 calc(c * 0.55) h);
-  --poured: oklch(from var(--c) 0.54 calc(c * 0.95) h);
-  --surface-line: oklch(from var(--c) 0.7 c h);
+  --open-face: oklch(from var(--c) 0.33 calc(c * 0.34) h);
+  --open-side: oklch(from var(--c) 0.45 calc(c * 0.68) h);
+  --poured: oklch(from var(--c) calc(l * 0.94) calc(c * 0.97) h);
+  --surface-line: oklch(from var(--c) calc(l + 0.1) calc(c * 0.8) h);
   --lit-face: oklch(from var(--c) 0.66 calc(c * 0.92) h);
-  --lit: var(--c);
-  --lit-side: oklch(from var(--c) 0.48 calc(c * 0.8) h);
+  --lit: oklch(from var(--c) calc(l + 0.05) c h);
+  --lit-side: oklch(from var(--c) 0.52 calc(c * 0.85) h);
 }
 :root[data-theme="light"] .cap {
-  --open-face: oklch(from var(--c) 0.95 calc(c * 0.24) h);
-  --open-side: oklch(from var(--c) 0.7 calc(c * 0.62) h);
-  --poured: oklch(from var(--c) 0.83 calc(c * 0.72) h);
-  --surface-line: oklch(from var(--c) 0.68 c h);
+  --open-face: oklch(from var(--c) 0.94 calc(c * 0.3) h);
+  --open-side: oklch(from var(--c) 0.62 calc(c * 0.85) h);
+  --poured: oklch(from var(--c) calc(l + 0.03) calc(c * 0.95) h);
+  --surface-line: oklch(from var(--c) 0.64 c h);
   --lit-face: oklch(from var(--c) 0.82 calc(c * 0.8) h);
-  --lit: oklch(from var(--c) 0.74 calc(c * 1.05) h);
+  --lit: var(--c);
   --lit-side: oklch(from var(--c) 0.55 c h);
 }
 /* the space bar is no finger's: its light on the pale page is a plain grey, not a grey worked out to a muddy hue */

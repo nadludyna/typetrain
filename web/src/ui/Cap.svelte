@@ -76,10 +76,10 @@
   role={s?.pick || !key ? undefined : "img"}
   class="cap"
   class:open={open && !across}
+  class:poured={open && !across && (s?.fill ?? 0) > 0.5}
   class:work={s?.work}
   class:ahead={s?.ahead}
   class:filled={s?.filled}
-  class:gained={s?.gain}
   class:now
   class:across
   class:small
@@ -129,6 +129,10 @@
   .open {
     --side: var(--open-side);
     color: var(--key-on);
+  }
+  /* the colour stands over the legend: dark on it, as on a printed keycap */
+  .poured {
+    color: var(--on-key);
   }
   .face {
     position: absolute;
@@ -203,10 +207,6 @@
     transition-delay: 0ms;
     transition-duration: 260ms;
   }
-  /* what the round gave stands where the surface may be: the surface gives way */
-  .gained .pour {
-    box-shadow: none;
-  }
   /* to the brim: the surface is the cap's own upper edge */
   .pour.full {
     box-shadow: none;
@@ -239,9 +239,13 @@
     opacity: 1;
   }
   .gain {
-    top: 9px;
-    right: 9px;
-    font-size: 17px;
+    top: 7px;
+    right: 7px;
+    padding: 3px 5px;
+    border-radius: 6px;
+    background: var(--on-key);
+    color: var(--gain);
+    font-size: 14px;
     animation: gain 420ms var(--ease) calc(240ms + var(--order) * 28ms) backwards;
   }
   @keyframes gain {
