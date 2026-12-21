@@ -274,10 +274,10 @@
     background: currentColor;
     opacity: 0.55;
   }
-  /* slow, and it stops after three pulses at full strength */
+  /* slow, and it stops after two pulses at full strength */
   .pulse {
     opacity: 1;
-    animation: bump 1200ms var(--ease) 5 alternate;
+    animation: bump 1200ms var(--ease) 3 alternate;
   }
   @keyframes bump {
     from {
