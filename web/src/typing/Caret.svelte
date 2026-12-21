@@ -13,9 +13,12 @@
     /** changes with the line of text: on another line the caret appears at once, along one it glides */
     line?: unknown;
   } = $props();
+
+  // rounded to whole pixels of the screen: between two pixels the bar would be soft, and differently at each letter
+  const cells = (n: number) => `round(${n * 100}%, 1px / var(--zoom))`;
 </script>
 
-{#key line}<i aria-hidden="true" data-caret style:--col={col} style:--row={row}></i>{/key}
+{#key line}<i aria-hidden="true" data-caret style:translate="{cells(col)} {cells(row)}"></i>{/key}
 
 <style>
   i {
@@ -24,8 +27,6 @@
     left: 0;
     width: calc(round(up, 1ch, 1px / 64) + var(--typed-gap)); /* the browser lays letters out in 1/64 px, rounded up */
     height: 1lh;
-    /* rounded to whole pixels of the screen: between two pixels the bar would be soft, and differently at each letter */
-    translate: round(var(--col) * 100%, 1px / var(--zoom)) round(var(--row) * 100%, 1px / var(--zoom));
     /* a gentle in-out; a key pressed during the glide starts the next one from where the caret is */
     transition: translate 85ms
       linear(0, 0.0281, 0.0669, 0.111, 0.1591, 0.2102, 0.264, 0.3201, 0.3783, 0.4383, 0.5, 0.5617, 0.6217, 0.6799,
@@ -45,6 +46,9 @@
     background: var(--accent-text);
   }
   @media (forced-colors: active) {
+    i {
+      z-index: 1; /* the browser paints a plate under the text, which would cover the caret */
+    }
     i::before {
       forced-color-adjust: none;
       background: CanvasText;

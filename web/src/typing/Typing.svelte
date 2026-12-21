@@ -563,7 +563,7 @@
   >
     {#key texts}
       <!-- one line tall, so a new line moves it by a percent of itself; the caret is in it and moves with its line -->
-      <div bind:this={slide} class="slide relative h-[1lh]" style:--scroll={scroll}>
+      <div bind:this={slide} class="slide relative h-[1lh]" class:glides={shownLines > 1} style:--scroll={scroll}>
         <!-- before the letters in the page, so under their ink -->
         <Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />
         <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
@@ -585,6 +585,9 @@
 <style>
   .slide {
     translate: 0 round(var(--scroll) * -100%, 1px / var(--zoom)); /* whole pixels, as the caret in it */
+  }
+  /* where only one line is shown the next one is there at once: else the caret would be out of sight on its way in */
+  .glides {
     transition: translate 140ms var(--ease);
   }
   /* letters typed past a word's end: written small over the gap, as a proofreader inserts them, so they push nothing */
