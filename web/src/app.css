@@ -5,9 +5,11 @@
    on :root so the theme switch is one attribute on <html>. */
 /* a phone: a touch screen in a narrow window. It has no keys to press, so the page says so and names none */
 @custom-variant phone (@media (pointer: coarse) and (max-width: 767px));
-/* short and tiny windows (a laptop, or one zoomed in), at the heights where --lines changes. In em, so the browser's
-   zoom and font size count */
-@custom-variant short (@media (max-height: 43.74em));
+/* Window heights, from tall to short. A shorter window gives up first the space around the frame (snug), then a line of
+   text (short), then the rest of the space (tiny), and only then the size of the board. In em, so the browser's zoom
+   and font size count */
+@custom-variant snug (@media (max-height: 47.49em));
+@custom-variant short (@media (max-height: 39.99em));
 @custom-variant tiny (@media (max-height: 34.99em));
 
 @theme inline {
@@ -46,16 +48,19 @@
 
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing; core/motion.ts for script */
-  /* the lines of text a typing screen shows: fewer in a short window (a laptop zoomed in), which keeps the text's
-     size and the keyboard on the screen; in em, so the browser's zoom and its font size count */
-  --lines: 3;
   /* The page frame, the same on every screen: a head row, the text, a gap, the board. The heights depend on the window
      only, never on the content, so nothing moves when the screen changes */
-  --head-room: 48px; /* the row above the text: numbers, switches, steps */
-  --text-room: calc(var(--head-room) + var(--lines) * 57px);
-  --kb-gap: 44px; /* the finger names of the map need 32px of it */
-  --kb-most: 316px; /* the board at full size */
-  --frame-most: calc(var(--text-room) + var(--kb-gap) + var(--kb-most));
+  --text-size: 38px;
+  --text-line: 57px;
+  --lines: 3; /* lines of text shown */
+  --head-room: 60px; /* the row above the text (numbers, switches, steps) and the space under it */
+  --text-room: calc(var(--head-room) + var(--lines) * var(--text-line));
+  --room: var(--text-room); /* the place above the board, where there is height for it */
+  --kb-gap: 44px; /* the finger names stand in it, 22px over the board */
+  --board: min(316px, 35.35cqw); /* the board's height at full width */
+  --board-least: min(140px, 35.35cqw); /* under this the page scrolls instead */
+  --frame-most: calc(var(--room) + var(--kb-gap) + var(--board));
+  --frame-least: calc(var(--text-room) + var(--kb-gap) + var(--board-least));
   color-scheme: dark;
   --paper: #0e0e10;
   --surface: #232327;
@@ -126,25 +131,51 @@
   --lit-side: #8d9098;
 }
 
-@media (max-height: 43.74em) {
-  :root {
-    --lines: 2;
-    --kb-gap: 36px;
-  }
-}
 @media (min-height: 56em) {
   :root {
     --kb-gap: 64px;
   }
 }
+@media (max-height: 47.49em) {
+  :root {
+    --head-room: 48px;
+    --kb-gap: 26px;
+  }
+}
+@media (max-height: 39.99em) {
+  :root {
+    --lines: 2;
+  }
+}
 @media (max-height: 34.99em) {
   :root {
-    --kb-gap: 24px;
+    --head-room: 44px;
+    --kb-gap: 22px;
   }
 }
 @media (max-height: 26.24em) {
   :root {
     --lines: 1;
+  }
+}
+/* narrow windows: the switches of a round wrap into two rows, then three and four; under 640 px the text is smaller and
+   there is more room above the board, which is small there, for the screens that stack their parts */
+@media (max-width: 959px) {
+  :root {
+    --head-room: 90px;
+  }
+}
+@media (max-width: 639px) {
+  :root {
+    --text-size: 28px;
+    --text-line: 44px;
+    --head-room: 132px;
+    --room: 420px;
+  }
+}
+@media (max-width: 359px) {
+  :root {
+    --head-room: 172px;
   }
 }
 
@@ -242,7 +273,7 @@
    island in the middle: by steps of the window's size in em, never in proportion to it, so the browser's zoom still
    makes everything bigger (the next zoom drops a step at most, and grows the page by more than it) */
 @utility tier {
-  @media (min-width: 100em) and (min-height: 50em) {
+  @media (min-width: 100em) and (min-height: 54em) {
     zoom: 1.15;
   }
   @media (min-width: 112em) and (min-height: 62em) {
@@ -251,15 +282,6 @@
   @media (min-width: 140em) and (min-height: 75em) {
     zoom: 1.5;
   }
-}
-
-/* A label: small lowercase mono, quiet beside what it names. */
-@utility caption {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 500;
-  text-transform: lowercase;
-  color: var(--sub);
 }
 
 /* A key named in a hint. */
@@ -279,11 +301,51 @@
   font-weight: 500;
 }
 
-/* A chosen thing among a few (the mode, a round's kind, a goal): a small key, as every key of the page. */
+/* The controls of a round: a tray, as the board's, with the chosen value on it as a key. */
+@utility tray {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 3px 3px 5px;
+  border-radius: 10px;
+  background: var(--tray);
+}
+
+/* The chosen thing among a few (the mode, a round's length, a goal): a small key, as every key of the page. */
 @utility chosen {
   background: var(--key);
   color: var(--ink);
   box-shadow: 0 3px 0 var(--key-side);
+}
+
+/* An icon that is a button: all of them have one size, so they stand in fixed slots. */
+@utility icon-button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--faint);
+  &:hover:not(:disabled) {
+    color: var(--ink);
+  }
+  @media (max-width: 639px) {
+    width: 36px;
+  }
+}
+
+/* What floats over the page: a tip, a message, the panel of a button. */
+@utility floating {
+  border: 1px solid var(--ghost);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
 }
 
 /* text in a finger's colour (--finger): the shade for the page it is on, from core/keys.ts */
@@ -291,12 +353,12 @@
   color: var(--finger);
 }
 
-/* The page coming in: after the intro, and on every later visit. */
+/* The page when it is opened. */
 @utility rise {
   animation: rise 200ms var(--ease) backwards;
 }
 
-/* What stands round the text while you type: it fades out (slowly, so the eye is not pulled) and comes back quickly. */
+/* The controls around the text: hidden while the user types. */
 @utility calm {
   transition: opacity 120ms var(--ease);
   &.away {
@@ -368,10 +430,6 @@
     opacity: 0;
     visibility: hidden;
     transition-duration: 120ms;
-    /* narrow: the places are as tall as their content, so a covered one must not take room */
-    @media (max-width: 767px) {
-      display: none;
-    }
   }
   & > .picture {
     position: absolute;
@@ -382,6 +440,18 @@
   & > .picture * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* A screen above the board that may be taller than its place in a small window: it scrolls there, so the board keeps its
+   position. The padding keeps outlines and marks at the edges from being clipped. */
+@utility scrolls {
+  @media (max-width: 639px), (max-height: 39.99em) {
+    margin: -4px -16px;
+    padding: 4px 16px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ghost) transparent;
   }
 }
 
@@ -408,6 +478,10 @@ html.vt-fade::view-transition-new(root) {
 html.vt-fade *,
 html.vt-circle * {
   transition: none !important;
+}
+/* the pictures lie over the page: clicks go through them, so a button works during a change */
+::view-transition {
+  pointer-events: none;
 }
 html.vt-circle::view-transition-old(root),
 html.vt-circle::view-transition-new(root) {

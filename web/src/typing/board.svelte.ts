@@ -75,10 +75,13 @@ export function ownsBoard(owner: Owner): boolean {
   return owners.includes(owner);
 }
 
+/** VIEW_MS is the shortest time a screen, the board or the page's look stays before it changes again. */
+export const VIEW_MS = 500;
+
 /** settled follows a value, but changes at most once per `ms`: the first change applies at once, a change that comes
  * too soon waits, and only the last one counts. It keeps large areas from flickering when a shortcut is hammered. */
 export function settled<T>(want: () => T | undefined, ms: number): () => T | undefined {
-  let value = $state.raw<T | undefined>();
+  let value = $state.raw(untrack(want));
   let since = Number.NEGATIVE_INFINITY;
   $effect.pre(() => {
     const to = want();

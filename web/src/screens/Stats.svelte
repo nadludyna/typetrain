@@ -133,7 +133,7 @@
   layer(Rank.stats, (e) => {
     if (e.key === "Escape" || e.code === "Backquote" || e.key === "Tab") {
       e.preventDefault();
-      if (!e.repeat) app.statsOpen = false;
+      if (!e.repeat) app.statsOpen = e.code === "Backquote" && !app.statsOpen;
     }
   });
 </script>

@@ -5,7 +5,7 @@
   import { get, onChangedElsewhere, onNewGuest, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
-  import { app, type Mode, SCREENS } from "./core/state.svelte";
+  import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
   import { keys } from "./core/route.svelte";
   import { T } from "./core/texts.svelte";
 
@@ -17,6 +17,7 @@
   import Stats from "./screens/Stats.svelte";
   import Welcome from "./screens/Welcome.svelte";
   import Board from "./typing/Board.svelte";
+  import { settled, VIEW_MS } from "./typing/board.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
   import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";
@@ -24,10 +25,31 @@
   import { toast } from "./ui/messages.svelte";
   import { stack } from "./ui/stack";
 
-  const mode = $derived<Mode | null>(app.screen === "welcome" ? null : app.screen);
+  const modeOf = (screen: Screen): Mode | null => (screen === "welcome" ? null : screen);
+  const mode = $derived(modeOf(app.screen));
+
+  // what stands above the board: a screen and what is open over it
+  interface View {
+    screen: Screen;
+    asking: boolean;
+    over: "" | "guide" | "stats";
+  }
+  const asking = $derived(app.asking);
+  const wanted = $derived<View>({ screen: app.screen, asking, over: app.guideOpen ? "guide" : app.statsOpen ? "stats" : "" });
+  // it changes twice a second at most, as the board does: a shortcut pressed again and again must not make it flicker
+  const settledView = settled(() => wanted, VIEW_MS);
+  const view = $derived(settledView() ?? wanted);
+  const viewMode = $derived(modeOf(view.screen));
   // the page is shown once its first text (or the first visit's question) is there, not as an empty frame first
-  const ready = $derived(!app.unsure && (!mode || app.firstText || app.asking));
-  const over = $derived(app.guideOpen || app.statsOpen);
+  const ready = $derived(!app.unsure && (!viewMode || app.firstText || view.asking));
+
+  // a window too short for the whole page scrolls; a round that starts brings the text and the board into it
+  let frame = $state<HTMLElement>();
+  $effect(() => {
+    if (!app.focus || !frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
+    frame.scrollIntoView({ block: "end" });
+    frame.querySelector("[data-text]")?.parentElement?.scrollIntoView({ block: "nearest" });
+  });
 
   const refreshAll = () => Promise.all([refreshLearn(), refreshPractice()]);
 
@@ -99,28 +121,30 @@
 
 {#if noKeys()}
   <!-- a phone without a keyboard cannot type: no round is started and no mode is shown -->
-  <main class="grid min-h-dvh place-items-center px-5"><NoKeyboard /></main>
+  <main class="grid min-h-dvh grid-cols-[minmax(0,1fr)] place-items-center px-5"><NoKeyboard /></main>
 {:else}
-<!-- The page is as tall as the window. The text keeps its size at any browser zoom; a short window gets fewer lines
-     of text (app.css, --lines), then a smaller board (ui/fit.ts), and only then scrolls. -->
+<!-- The page is as tall as the window. Every size in it comes from the window (app.css), none from the content: a
+     shorter window has less space around the frame, then fewer lines of text, then a smaller board (ui/fit.ts), and
+     only then does the page scroll. -->
 <div class="page flex min-h-dvh flex-col">
   <div class="tier calm {app.calm ? 'away' : ''}"><Header /></div>
 
-  <main class="flex flex-1 flex-col items-center justify-center px-8 pt-1 pb-2 max-md:px-4 tiny:py-0 phone:justify-start phone:pt-6 rise">
-    <!-- narrow windows: the content may be taller than its place, so the frame grows and the page scrolls -->
-    <div data-frame class="tier flex max-h-(--frame-most) min-h-0 w-full max-w-[894px] flex-1 flex-col max-md:min-h-min phone:max-h-none phone:flex-none">
-      <div class="stack min-h-(--text-room) flex-none md:h-(--text-room) phone:min-h-0" use:stack>
-        {#key app.asking ? "asking" : app.screen}
-          <div class={!ready ? "invisible" : over ? "under" : ""}>
-            {#if app.asking}<Checkin />{:else if app.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={app.screen} />{/if}
+  <main class="rise flex flex-1 flex-col items-center justify-center px-8 py-1.5 [container-type:inline-size] max-sm:px-4 snug:py-0">
+    <!-- size containment: nothing in the frame changes its height -->
+    <div bind:this={frame} data-frame class="tier flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-[894px] flex-1 flex-col [contain:size]">
+      <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board -->
+      <div class="stack min-h-(--text-room) flex-[0_9999_var(--room)]" use:stack>
+        {#key view.asking ? "asking" : view.screen}
+          <div class="scrolls {!ready ? 'invisible' : view.over ? 'under' : ''}">
+            {#if view.asking}<Checkin />{:else if view.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={view.screen} />{/if}
           </div>
         {/key}
-        {#if app.guideOpen}<div><Guide /></div>{:else if app.statsOpen && mode}<div><Stats {mode} /></div>{/if}
+        {#if view.over === "guide"}<div class="scrolls"><Guide /></div>{:else if view.over && viewMode}<div class="scrolls"><Stats mode={viewMode} /></div>{/if}
       </div>
       <Board {ready} />
     </div>
   </main>
-  <div class="tier rise"><Footer {mode} /></div>
+  <div class="tier rise"><Footer mode={viewMode} over={view.over} asking={view.asking} /></div>
 </div>
 {/if}
 

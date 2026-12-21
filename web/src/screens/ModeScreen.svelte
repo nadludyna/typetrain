@@ -16,6 +16,7 @@
   import Skilled from "../modes/Skilled.svelte";
   import type { Card, Source } from "../modes/source";
   import ToLearn from "../modes/ToLearn.svelte";
+  import { settled, VIEW_MS } from "../typing/board.svelte";
   import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
   import Typing from "../typing/Typing.svelte";
   import { stack } from "../ui/stack";
@@ -52,8 +53,10 @@
     },
   };
   const view = $derived(MODES[mode]);
+  // a wheel over a setting changes it many times a second: the text follows as the board does, twice a second at most
+  const choices = settled(() => JSON.stringify(view.choices()), VIEW_MS);
   // the same choices give back the source of a round kept while another mode was open (modes/kept.ts)
-  const source = $derived(sourceOf(mode, JSON.stringify(view.choices()), view.make));
+  const source = $derived(sourceOf(mode, choices() ?? "", view.make));
 
   let card = $state<Card | { show: "finish" } | null>(null);
   let release = $state(() => {});
@@ -76,7 +79,7 @@
   {#if t && app.learn}
     <button
       type="button"
-      class="ctl -my-1 flex items-center gap-2 rounded-md px-2 py-1 text-base whitespace-nowrap"
+      class="ctl -m-1 -ml-2 flex items-center gap-2 rounded-md px-2 py-1 text-base whitespace-nowrap"
       aria-label="{T.letter.openOf(app.learn.unlocked, app.learn.letters.length)}. {T.nav.stats}"
       onclick={() => (app.statsOpen = true)}
     >
