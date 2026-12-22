@@ -21,5 +21,6 @@ def load(src, lang):
 
 
 def blocklist(lang):
-    path = os.path.join(HERE, f"block_{lang}.txt")
-    return set(open(path, encoding="utf-8").read().split()) if os.path.exists(path) else set()
+    """The words to leave out that the dictionary has; a line that starts with # is a heading."""
+    with open(os.path.join(HERE, f"block_{lang}.txt"), encoding="utf-8") as f:
+        return {w for line in f if not line.startswith("#") for w in line.split()}
