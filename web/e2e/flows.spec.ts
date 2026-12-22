@@ -58,6 +58,28 @@ const demo = () => execFileSync("go", ["-C", "..", "run", "./tools/demo"], { enc
 const rounds = async (page: Page) =>
   (await page.request.get("/api/export").then((r) => r.json())).rounds.length as number;
 
+/** loseRound ends a round of Practice whose save does not get through, and goes to Basics, which asks the server for
+ * nothing. The server is back once the returned function is called. */
+async function loseRound(page: Page) {
+  await open(page, "practice", { difficulty: "master" });
+  await page.route("**/results", (route) => route.abort());
+  const first = await page.locator("[data-text] > span[data-m]").first().textContent();
+  await page.keyboard.press(first === "x" ? "z" : "x"); // one mistake ends it
+  await expect(page.getByText(en["save.failed"])).toBeVisible();
+  await page.keyboard.press("Alt+1");
+  await expect(page.getByRole("button", { name: "Basics", exact: true })).toHaveAttribute("aria-current", "page");
+  return () => page.unroute("**/results");
+}
+
+test("a round that waits for the server goes once it is back, on Basics too", async ({ page }) => {
+  const back = await loseRound(page);
+  const before = await rounds(page);
+  await back();
+  await expect(page.getByText(en["save.done"], { exact: true })).toBeVisible({ timeout: 8000 });
+  expect(await rounds(page)).toBe(before + 1);
+  await expect(page.getByText(en["save.failed"])).toHaveCount(0);
+});
+
 test("Learn's stats open on a backup in which the same letter opens twice", async ({ page }) => {
   const file = JSON.parse(demo());
   // as if a backup from before a restart were joined to the one after it

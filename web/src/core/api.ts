@@ -107,11 +107,18 @@ export async function post<T>(path: string, body: unknown = {}): Promise<T> {
 }
 
 let serverBack = () => {};
+let again: ReturnType<typeof setTimeout> | undefined;
 
-/** onServerBack sets what the page does when the server answers again while a round waits for it. The browser's
- * "online" event does not say so: it is about the network, not the server. */
+/** onServerBack sets what sends the waiting rounds again (sendUnsaved). It runs when the server answers another request,
+ * and every RETRY_MS while a round waits, as a screen may make no request of its own (Basics). The browser's "online"
+ * event is not enough: it is about the network, not the server. */
 export function onServerBack(run: () => void) {
   serverBack = run;
+}
+
+function sendLater() {
+  clearTimeout(again);
+  again = setTimeout(() => serverBack(), RETRY_MS);
 }
 
 const TRIES = 3;
@@ -152,6 +159,7 @@ export async function save<T>(path: string, body: Unsaved["body"]): Promise<T> {
         return answer;
       } catch (err) {
         if (!canRetry(err)) settle(body.id);
+        else if (i >= TRIES) sendLater();
         if (!canRetry(err) || i >= TRIES) throw err;
         await new Promise((r) => setTimeout(r, 400 * i));
       }
@@ -187,7 +195,10 @@ async function sendAll(): Promise<Sent> {
       await call("POST", u.path, u.body);
       out.sent++;
     } catch (err) {
-      if (canRetry(err)) break;
+      if (canRetry(err)) {
+        sendLater();
+        break;
+      }
       out.refused++;
     }
     settle(u.body.id);

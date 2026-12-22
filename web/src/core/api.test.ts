@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ANSWER_MS, ApiError, get, onServerBack, post, save, sendUnsaved } from "./api";
+import { ANSWER_MS, ApiError, get, onServerBack, post, RETRY_MS, save, sendUnsaved } from "./api";
 
 let items: Map<string, string>;
 
@@ -125,6 +125,24 @@ describe("sendUnsaved", () => {
 });
 
 describe("onServerBack", () => {
+  it("runs again and again while a round waits, with no other request to say that the server is back", async () => {
+    vi.useFakeTimers();
+    const again = vi.fn(() => void sendUnsaved());
+    onServerBack(again);
+    vi.stubGlobal("fetch", answer(500, "{}"));
+    const out = save("/api/learn/results", { id: "a" }).catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(1200); // its three tries
+    await out;
+    await vi.advanceTimersByTimeAsync(2 * RETRY_MS);
+    expect(again).toHaveBeenCalledTimes(2);
+    expect(unsaved()).toHaveLength(1);
+    vi.stubGlobal("fetch", answer(200, "{}"));
+    await vi.advanceTimersByTimeAsync(RETRY_MS);
+    expect(unsaved()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(5 * RETRY_MS);
+    expect(again, "nothing waits").toHaveBeenCalledTimes(3);
+  });
+
   it("runs once the server answers a request while a round waits, and not for a round still being saved", async () => {
     vi.useFakeTimers();
     const back = vi.fn();
