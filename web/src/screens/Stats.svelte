@@ -27,6 +27,7 @@
 
   const learn = $derived(app.learn);
   const rounds = $derived([...(app[mode]?.history.rounds ?? [])].reverse()); // oldest first
+  const loaded = $derived(!!app[mode]); // until then nothing is said about the rounds, not even that there are none
   const empty = $derived(rounds.length === 0);
   const thisYear = new Date().getFullYear();
   const day = (r: Round | undefined) => {
@@ -109,8 +110,8 @@
     {#snippet main()}<Figure value={first.now} unit={first.unit} label={first.label} main />{/snippet}
     {#snippet others()}
       <Figure value={other.now} unit={other.unit} label={other.label} />
-      <Figure value={all} label={T.footer.rounds(all)} />
-      {#if all}<Figure value={roundsToday()} label={T.stats.today} />{/if}
+      <Figure value={loaded ? all : null} label={T.footer.rounds(all)} />
+      {#if loaded && all}<Figure value={roundsToday()} label={T.stats.today} />{/if}
     {/snippet}
     {#snippet row()}
       <span class="lowercase">{first.label}, {first.unit}</span>
@@ -120,7 +121,7 @@
       {#if !empty}<span><span class="size-[11px] rounded-full border-[2.5px] border-accent-text"></span>{T.stats.record} <b class="font-mono font-semibold text-ink">{Math.round(Math.max(...first.values))}</b></span>{/if}
     {/snippet}
     {#snippet chart()}
-      <Plot name="{first.label}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={trend.ticks} unit={mode === "learn" ? "%" : ""} mark={trend.mark} bind:size {said}>
+      <Plot name="{first.label}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={loaded ? trend.ticks : []} unit={mode === "learn" ? "%" : ""} mark={trend.mark} bind:size {said}>
         {#snippet tip(n)}<span>{Math.round(first.values[n] ?? 0)}<span class="text-sub">{first.unit === "%" ? "" : " "}{first.unit}</span></span><span class="font-normal text-sub">{day(rounds[n])}</span>{/snippet}
         {#snippet over()}
           {@const best = trend.points[trend.best]}
@@ -134,7 +135,7 @@
             >
           {/each}
           {#if best}<span class="dot border-[2.5px] border-accent-text bg-paper" style:left="{best.x}px" style:top="{best.y}px"></span>{/if}
-          {#if empty}<p class="absolute bottom-7 left-2 text-[17px] whitespace-normal text-ink max-md:text-[15px] short:bottom-4">{T.stats.none}</p>{/if}
+          {#if loaded && empty}<p class="absolute bottom-7 left-2 text-[17px] whitespace-normal text-ink max-md:text-[15px] short:bottom-4">{T.stats.none}</p>{/if}
         {/snippet}
         {#snippet foot()}
           <span>{day(rounds[0])}</span>{#if day(rounds.at(-1)) !== day(rounds[0])}<span>{day(rounds.at(-1))}</span>{/if}

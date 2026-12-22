@@ -9,6 +9,7 @@
   import { refreshAll } from "../modes/refresh";
   import { toast } from "../ui/messages.svelte";
 
+  let picker: HTMLInputElement | undefined = $state();
   let asking = $state(false);
   // a backup read and waiting for a yes: an import replaces every round you have
   let pending: unknown = null;
@@ -87,8 +88,8 @@
   {:else}
     <!-- Export only when there are rounds; import always -->
     {#if anyRounds}<button type="button" class="{act}" onclick={exportFile}>{T.settings.export}</button>{/if}
-    <label class="{act} cursor-pointer"
-      >{T.settings.import}<input type="file" accept="application/json" class="hidden" onchange={importFile} /></label
-    >
+    <!-- a button, as a label takes no focus from the keyboard -->
+    <button type="button" class="{act}" onclick={() => picker?.click()}>{T.settings.import}</button>
+    <input bind:this={picker} type="file" accept="application/json" class="hidden" onchange={importFile} />
   {/if}
 </div>

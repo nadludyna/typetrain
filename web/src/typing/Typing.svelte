@@ -12,6 +12,7 @@
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import { about, slowPairs } from "../modes/about";
+  import { MEASURE } from "../modes/look";
   import { type RoundResult, reachedGoal } from "../modes/result";
   import Result from "../modes/Result.svelte";
   import { stash, unstash } from "../modes/kept";
@@ -632,6 +633,8 @@
   <!-- The head row. Left: the speed and accuracy of the last round until the next one starts, and the count of the
        round where the space bar does not show it. Right: the settings of the round until its first key, then a pause or
        the saving message. One line of fixed height, so the text under it never moves; on a phone it wraps -->
+  <!-- a screen reader says the round's numbers once, when they come -->
+  <span class="sr-only" aria-live="polite">{shown?.measures.map((m) => `${MEASURE[m.kind].label()} ${Math.round(m.value)} ${MEASURE[m.kind].unit()}`).join(", ") ?? ""}</span>
   <div class="flex min-h-[30px] items-center justify-between gap-x-10 gap-y-2 font-mono max-md:gap-x-6 text-sub phone:flex-wrap">
     <div class="flex h-7 shrink-0 items-center text-lg whitespace-nowrap tabular-nums">
       {#if shown && !started}
