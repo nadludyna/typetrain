@@ -1,11 +1,9 @@
-// How a round's result reads on the page: each measure's name and unit,
-// and each change the round made as words, on the
-// result (Result.svelte). A round is not set against the one before it: a
-// round's speed wanders by itself from one to the next, so an arrow against
-// one round mostly says that wander. The rounds' way is in the stats.
+// How a round reads on the page: the name and the unit of each of its numbers, and what it changed in words. A round is
+// not set against the one before it: a round's speed wanders by itself from one to the next, so an arrow against one
+// round mostly says that wander. The rounds' way is in the stats.
 
 import { T } from "../core/texts.svelte";
-import { best, type Change, type Measure, type MeasureKind } from "./result";
+import type { Change, MeasureKind } from "./result";
 
 export const MEASURE: Record<MeasureKind, { label: () => string; unit: () => string }> = {
   accuracy: { label: () => T.result.accuracy, unit: () => "%" },
@@ -13,39 +11,18 @@ export const MEASURE: Record<MeasureKind, { label: () => string; unit: () => str
   steadiness: { label: () => T.result.steadiness, unit: () => "%" },
 };
 
-export interface Chip {
-  text: string;
-  tone: string;
-}
-
-// a hue on this page is a finger's: what went well is said in the ink or the accent
-const TONE = {
-  up: "text-ink",
-  down: "text-bad",
-  flat: "text-sub",
-  gold: "text-accent-text",
-};
-
-/** bestChip marks a round that beat every round before it that the result compares it with; null for any other. */
-export function bestChip(m: Measure): Chip | null {
-  const n = best(m);
-  return n === null ? null : { text: T.result.best(n + 1), tone: TONE.gold };
-}
-
-/** changeChip is one change the round made; a level going down is quiet, not red: it follows the rounds. */
-export function changeChip(c: Change): Chip {
+/** changeText is one change the round made. */
+export function changeText(c: Change): string {
   switch (c.kind) {
     case "level":
-      return c.up
-        ? { text: T.result.levelUp(T.words(c.words)), tone: TONE.up }
-        : { text: T.result.levelDown(T.words(c.words)), tone: TONE.flat };
+      return c.up ? T.result.levelUp(T.words(c.words)) : T.result.levelDown(T.words(c.words));
     case "goal":
-      return { text: T.result.goalUp(c.from, c.to), tone: TONE.gold };
+      return T.result.goalUp(c.from, c.to);
     case "struck":
-      return { text: T.result.struck, tone: TONE.down };
+      return T.result.struck;
     case "passed":
-      return { text: T.result.passed, tone: TONE.up };
+      return T.result.passed;
     case "measuring":
-      return { text: T.result.measuring(c.n, c.of), tone: TONE.flat };
+      return T.result.measuring(c.n, c.of);
   }
 }

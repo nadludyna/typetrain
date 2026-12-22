@@ -211,6 +211,25 @@ test("a letter turns dark only when its key's fill has reached it", async ({ pag
   expect(early).toEqual([]);
 });
 
+test("the light over the keys after a round at the goal speed leaves out those with a light letter", async ({
+  page,
+}) => {
+  await open(page, "practice", {}, true); // Q and J have not been typed yet
+  while (!(await page.locator("[data-last-round]").count())) {
+    await page.keyboard.type(await left(page), { delay: 30 }); // the server turns down a faster round
+    await page.waitForTimeout(100); // the next words, or the round's numbers, come
+  }
+  const keys = await page.locator(".board .cap.open").evaluateAll((all) =>
+    all.map((key) => ({
+      dark: key.classList.contains("poured"),
+      lit: getComputedStyle(key.querySelector(".face") ?? key, "::before").animationName !== "none",
+    })),
+  );
+  expect(keys.filter((k) => k.lit).length).toBeGreaterThan(15);
+  expect(keys.filter((k) => !k.dark).length).toBeGreaterThan(0);
+  expect(keys.filter((k) => k.lit !== k.dark)).toEqual([]);
+});
+
 test("one key lights and moves at most once a second, however fast it is pressed", async ({ page }) => {
   await open(page, "welcome");
   await still(page);
@@ -264,7 +283,7 @@ test("with the finger map on every key says its finger, and a click still picks 
   await expect(key("e")).toHaveClass(/work/);
 });
 
-test("a mistake on the result's chart has a form of its own, and the marks stay in forced colours", async ({
+test("a mistake on the last round's line has a form of its own, and the marks stay in forced colours", async ({
   page,
 }) => {
   await open(page, "practice", {}, true);
@@ -275,14 +294,11 @@ test("a mistake on the result's chart has a form of its own, and the marks stay 
     await page.keyboard.type(n ? text : `${text[0]}${wrong}${text.slice(2)}`, { delay: 30 });
     await page.waitForTimeout(100); // the next words, or the round's numbers, come
   }
-  await page.keyboard.press("Enter");
-  const chart = page.locator("[data-plot]");
-  await expect(chart.locator("[data-miss]")).toHaveCount(1);
-  const slow = chart.locator(".dot");
-  await expect(slow).not.toHaveCount(0);
+  await page.keyboard.press("Backquote");
+  await expect(page.locator("[data-numbers] [data-miss]")).toHaveCount(1);
   await page.emulateMedia({ forcedColors: "active" });
-  const [dot, paper] = await slow
-    .first()
+  const [dot, paper] = await page
+    .locator("[data-newest]")
     .evaluate((el) => [
       getComputedStyle(el).backgroundColor,
       getComputedStyle(document.documentElement).backgroundColor,

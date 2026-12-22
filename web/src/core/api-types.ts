@@ -30,6 +30,7 @@ export interface Finger {
 }
 
 export interface History {
+  last?: LastRound | null;
   rounds: Round[];
   count: number;
   best: number;
@@ -61,6 +62,25 @@ export interface KeyStat {
   hits?: string;
   slipped?: boolean;
   before?: number;
+}
+
+export interface LastRound {
+  id?: string;
+  mode: string;
+  kind?: string;
+  difficulty?: string;
+  struck?: boolean;
+  level?: number;
+  lap?: number;
+  length: string;
+  wpm: number;
+  accuracy: number;
+  chars: number;
+  consistency?: number | null;
+  unlocked?: number;
+  finishedAt: string;
+  keys?: Sample[];
+  words: Word[];
 }
 
 export interface Layout {
@@ -232,6 +252,7 @@ export interface Sample {
   errors: number;
   ms: number;
   typed?: string;
+  skipped?: string;
 }
 
 export interface Standing {
@@ -246,4 +267,10 @@ export interface Standing {
 export interface Step {
   step: number;
   goal: number;
+}
+
+export interface Word {
+  word: string;
+  wpm: number;
+  accuracy: number;
 }

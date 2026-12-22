@@ -12,23 +12,20 @@
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
-  import type { About, SlowPair } from "../modes/about";
-  import { MEASURE } from "../modes/look";
-  import { type RoundResult, reachedGoal } from "../modes/result";
-  import Result from "../modes/Result.svelte";
   import { stash, unstash } from "../modes/kept";
+  import { land } from "../modes/landed.svelte";
+  import { MEASURE } from "../modes/look";
+  import { type MeasureKind, type RoundResult, VALUE } from "../modes/result";
   import type { Card, Piece, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
-  import { stack } from "../ui/stack";
-  import { board, Layer, pointed, settled, VIEW_MS } from "./board.svelte";
+  import { board, Layer, VIEW_MS } from "./board.svelte";
   import Caret from "./Caret.svelte";
-  import { type Caps, explain } from "./caps";
+  import type { Caps } from "./caps";
 
   let {
     source,
+    numbers,
     caps,
-    about,
-    pairs = () => [],
     after,
     note,
     guide = false,
@@ -36,13 +33,11 @@
     brief,
   }: {
     source: Source;
-    /** what the keys show; `landed` is the round just finished, `numbers` shows every key's exact value, `started`: a
+    /** the numbers of a round, the main one first; two of them stand over the next one's text */
+    numbers: MeasureKind[];
+    /** what the keys show; `landed` is the round just finished, `explained` shows every key's exact value, `started`: a
      * round is being typed */
-    caps: (landed: RoundResult | null, numbers: boolean, started: boolean) => Caps;
-    /** what is known about a letter, for the result to explain the key pointed at */
-    about: (char: string, landed: RoundResult | null) => About | null;
-    /** the slow pairs that the next round brings more of */
-    pairs?: (landed: RoundResult | null) => SlowPair[];
+    caps: (landed: RoundResult | null, explained: boolean, started: boolean) => Caps;
     /** shows a card and resolves when it is closed */
     after: (c: Card) => Promise<void>;
     /** the tip of the space bar */
@@ -67,18 +62,11 @@
   let started = $state(false);
   let pause = $state<Pause>("");
   let woke = 0; // when a key that typed nothing last ended a pause
+  // the round just finished, until the next one is begun: its numbers stand in the head row above that one's text
+  let shown = $state.raw<RoundResult | null>(null);
   let busy = $state(false);
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
   let late = $state(false); // the text is typed to its end and its next words are still on their way
-  // the last round's result: its numbers stand in the head row above the next round's text until that round is begun;
-  // Enter opens the whole result in the text's place
-  let shown = $state<RoundResult | null>(null);
-  let opened = $state(false);
-  // the result on the screen. It opens and closes twice a second at most, so Enter pressed again and again does not make
-  // the page flicker; the keys go by `opened`, at once
-  const onScreen = settled<RoundResult | null>(() => (opened ? shown : null), VIEW_MS);
-  const full = $derived(onScreen() ?? null);
-  let reached = $state(0); // how far the last round got: its words, or its seconds for a sprint
   let gone = $state(0); // a time round's whole seconds gone
   let queue: Promise<void> = Promise.resolve();
   let asked: number[] = []; // the round's portions asked for and not in yet, oldest first
@@ -243,7 +231,7 @@
       }
       return;
     }
-    if (shown) forget(); // only a key that begins the next round puts the last one's result away
+    shown = null; // only a key that begins the next round puts the last one's numbers away
     started = round.startTime !== null;
     pause = "";
     if (!app.focus) {
@@ -298,10 +286,9 @@
     const id = generation;
     const mine = round;
     showClock(performance.now());
-    reached = length.kind === "time" ? length.n - left : typed;
     if (length.kind === "time" && left === 0) mine.timeUp(length.n);
     // the save may take so long that another round is begun meanwhile (a letter picked, the data erased): then nothing of
-    // this one is shown over it. A round that itself moved the word level has no text after it yet, and shows its result
+    // this one is shown over it. A round that itself moved the word level has no text after it yet, and shows its numbers
     const passed = () => round !== mine && round.text !== "";
     const slow = setTimeout(() => (saving = !passed()), SAVING_MS);
     try {
@@ -316,7 +303,6 @@
       // show every letter the round typed higher than it is. In a text begun since they are another round's
       if (id === generation) app.liveLetters = {};
       shown = a.result;
-      opened = false;
       // what the round opened (a new letter, the finish) is an event: it is shown at once, not behind a key
       if (a.next) await after(a.next);
     } catch (err) {
@@ -329,45 +315,14 @@
     await load();
   }
 
-  // A round's result goes only on Tab, to the next round already loaded under it: the typist still typing as the
-  // round ends (a sprint's time up mid-word) would skip it unread. Enter, Space or Esc close the opened screen back
-  // to its line; a letter does nothing, and the result names the way on.
-  function leave(e: KeyboardEvent) {
-    if (busy || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
-    if (e.key === "Tab") {
-      e.preventDefault();
-      forget();
-      return;
-    }
-    if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
-      e.preventDefault();
-      opened = false;
-    }
-  }
-  /** forget drops the last round's result: the next round is begun. */
-  function forget() {
-    shown = null;
-    opened = false;
-  }
-
   keys(onKey);
   function onKey(e: KeyboardEvent) {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.code === "Backquote") return;
-    if (opened) {
-      leave(e);
-      return;
-    }
-    // Enter opens the last round's result, while the next round is not begun
-    if (shown && e.key === "Enter" && !busy && !e.repeat && !(e.target instanceof HTMLButtonElement)) {
-      e.preventDefault();
-      opened = true;
-      return;
-    }
     if (e.key === "Tab") {
       e.preventDefault();
-      // under a result the next round is loaded already: Tab begins it; in a round, it starts the round again
+      // after a round the next one is loaded already: Tab begins it; in a round, it starts the round again
       if (busy) return;
-      if (shown) forget();
+      if (shown) shown = null;
       else another();
       return;
     }
@@ -394,7 +349,8 @@
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
       document.activeElement.blur();
     }
-    // under a result that holds a key types nothing, only Tab begins the next round; else the key begins it
+    // where the last round's numbers hold, a letter types nothing until Tab: the typist still typing as the round ends (a
+    // sprint's time up mid-word) would skip them unread
     if (shown && source.holds) return;
     press(ch, e.timeStamp || performance.now());
   }
@@ -446,12 +402,12 @@
     if (app.statsOpen || app.guideOpen) untrack(away);
   });
 
-  // A new source (another mode, kind, level or list) starts a new round, without the last one's result;
+  // A new source (another mode, kind, level or list) starts a new round, without the last one's numbers;
   // the mode's round kept while another mode was open (modes/kept.ts) comes back instead, paused.
   $effect(() => {
     source;
     untrack(() => {
-      forget();
+      shown = null;
       round = new Round(draw); // the round of the old source is let go
       if (!restore()) load();
     });
@@ -503,14 +459,9 @@
       ? { fill: started && length.n ? 1 - left / length.n : 0, label: `${started ? left : length.n} ${T.live.seconds}` }
       : { fill: typed / length.n, label: `${typed} / ${length.n}` },
   );
-  // under an open result it shows how much of the finished round was typed: a mistake limit may have ended it early
-  const done = $derived({
-    fill: reached / length.n,
-    label: `${reached} / ${length.n}${length.kind === "time" ? ` ${T.live.seconds}` : ""}`,
-  });
-  // the result of the last round stays on the keys until the first key of the next one
-  const landed = $derived(started ? null : shown);
-  const keysNow = $derived(caps(landed, false, started));
+  // what the last round changed stays on the keys until the first key of the next one
+  const last = $derived(started ? null : shown);
+  const keysNow = $derived(caps(last, false, started));
 
   board(Layer.screen, () => ({
     caps: keysNow,
@@ -519,18 +470,16 @@
     dimmed: app.calm,
     space: { ...space, tip: note?.() },
     counted: true,
-    event: landed ?? undefined,
-    wave: landed !== null && reachedGoal(landed),
+    event: last ?? undefined,
+    wave: last?.reached,
   }));
-  board(
-    Layer.result,
-    () => ({
-      ...explain(caps(full, true, false), about(pointed(), full), { slips: [], pairs: pairs(full) }),
-      explained: true,
-      space: done,
-      event: full ?? undefined,
+
+  /** said is the numbers of the last round, a missing one left out. */
+  const said = $derived(
+    numbers.flatMap((kind) => {
+      const value = shown && VALUE[kind](shown.round);
+      return value === null ? [] : [{ kind, value: Math.round(value) }];
     }),
-    () => full !== null,
   );
 
   // the letter to type has its finger's colour, as its key has. Set on that one element and not in every letter's class,
@@ -544,15 +493,11 @@
     };
   });
 
+  $effect(() => land(shown));
   // leaving the screen ends the focus too
   $effect(() => () => {
     app.focus = false;
-    app.lastRound = false;
-    app.resultOpen = false;
-  });
-  $effect(() => {
-    app.resultOpen = full !== null;
-    app.lastRound = shown !== null && !app.resultOpen;
+    land(null);
   });
 
   /** extraShift moves letters typed past the word at i left where they would stand out of the text's right edge, in
@@ -572,24 +517,22 @@
   };
 </script>
 
-<div class="stack h-full" use:stack>
-<div class="flex flex-col {full ? 'under' : ''}" data-text-block>
+<div class="flex h-full flex-col" data-text-block>
 <section class="@container relative flex w-full flex-col" aria-label={T.name.text} aria-describedby="controls" aria-busy={busy}>
   <span id="controls" class="sr-only">{T.name.controls}</span>
   <!-- a screen reader says the numbers of a round once, when they come -->
-  <span class="sr-only" aria-live="polite">{shown?.measures.map((m) => `${MEASURE[m.kind].label()} ${Math.round(m.value)} ${MEASURE[m.kind].unit()}`).join(", ") ?? ""}</span>
+  <span class="sr-only" aria-live="polite">{said.map((m) => `${MEASURE[m.kind].label()} ${m.value} ${MEASURE[m.kind].unit()}`).join(", ")}</span>
   <!-- The head row. Left: the speed and accuracy of the last round until the next one starts, and the count of the
        round where the space bar does not show it. Right: the settings of the round until its first key, then what the
        round waits for: the typist, the next words or its save. Its height is fixed (app.css, --head-room), so the text
        under it never moves; in a narrow window the settings wrap and the numbers stand at the end of the last row -->
   <div class="flex h-(--head-room) items-start justify-between gap-x-6 font-mono text-sub max-sm:grid max-sm:grid-cols-1 max-sm:grid-rows-[calc(var(--head-room)-20px)]">
     <div class="flex h-8 shrink-0 items-center gap-6 max-sm:self-end max-sm:justify-self-end max-sm:[grid-area:1/1] text-lg whitespace-nowrap tabular-nums">
-      {#if shown && !started}
+      {#if last}
         <span class="tick flex items-baseline gap-3 whitespace-nowrap max-sm:gap-2" data-last-round>
-          {#each shown.measures.slice(0, 2) as m (m.kind)}
-            {@const kind = m.kind}
+          {#each said.slice(0, 2) as { kind, value } (kind)}
             <span
-              ><b class="text-2xl leading-7 font-semibold max-sm:text-lg {m === shown.measures[0] ? 'text-accent-text' : 'text-ink'}">{Math.round(m.value)}</b><span class="font-ui text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
+              ><b class="text-2xl leading-7 font-semibold max-sm:text-lg {kind === numbers[0] ? 'text-accent-text' : 'text-ink'}">{value}</b><span class="font-ui text-sm {kind === 'speed' ? 'ml-1' : ''}">{MEASURE[kind].unit()}</span
               ></span
             >
           {/each}
@@ -603,7 +546,7 @@
     </div>
     <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-center text-sm font-medium max-sm:[grid-area:1/1] sm:min-h-8" aria-live="off">
       <span class="flex items-center justify-end transition-opacity duration-150 [grid-area:1/1] max-sm:justify-start {saving || started ? 'opacity-0' : ''}" inert={saving || started} data-switches>
-        {@render switches?.(landed)}
+        {@render switches?.(last)}
       </span>
       <span class="pointer-events-none max-w-full min-w-0 justify-self-end font-ui text-sub [grid-area:1/1] max-sm:justify-self-start" aria-live="polite">
         {#if saving}<span class="tick block">{T.save.saving}</span
@@ -637,9 +580,6 @@
     {/key}
   </div>
 </section>
-</div>
-
-{#if full}<div><Result result={full} letter={about(pointed(), full)} /></div>{/if}
 </div>
 
 <style>

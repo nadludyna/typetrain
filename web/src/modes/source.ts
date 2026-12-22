@@ -21,7 +21,7 @@ export interface Length {
  * Practice (skilled) or from Practice to Learn (toLearn). */
 export type Card = { show: "letter"; letter: string; finish: boolean } | { show: "skilled" } | { show: "toLearn" };
 
-/** What a saved round leads to: its result, and the card that is shown at once, before the next round, if there is one. */
+/** What a saved round leads to: what it did, and the card that is shown at once, before the next round, if there is one. */
 interface RoundEnd {
   result: RoundResult;
   next: Card | null;
@@ -37,8 +37,8 @@ export interface Source {
   next(k: number, r: Round): Promise<Piece[]>;
   /** finish saves the round. `here`: it is still the one on the screen; the save may outlast a change of mode or text. */
   finish(r: Round, here: () => boolean): Promise<RoundEnd>;
-  /** holds: the round's result stays until Tab, and a letter types nothing under it: a key pressed as the round ends
-   * (a sprint's time up mid-word) would put it away unread. Without it the next round's first key puts it away. */
+  /** holds: the round's numbers stay until Tab, and a letter types nothing under them: a key pressed as the round ends
+   * (a sprint's time up mid-word) would put them away unread. Without it the next round's first key puts them away. */
   holds?: boolean;
 }
 

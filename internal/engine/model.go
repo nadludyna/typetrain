@@ -62,10 +62,11 @@ func (p Params) accuracyRules() bool { return p.AccWindow > 0 }
 func (p Params) TargetMs() float64 { return 12000 / p.TargetWPM }
 
 type Sample struct {
-	Char   string  `json:"char"`
-	Errors int     `json:"errors"`
-	Ms     float64 `json:"ms"`
-	Typed  string  `json:"typed,omitempty"`
+	Char    string  `json:"char"`
+	Errors  int     `json:"errors"`
+	Ms      float64 `json:"ms"`
+	Typed   string  `json:"typed,omitempty"`
+	Skipped string  `json:"skipped,omitempty"` // on a space: the letters left out before it, as it was pressed inside a word
 }
 
 type KeyStat struct {

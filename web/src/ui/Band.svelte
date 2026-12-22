@@ -1,8 +1,7 @@
 <script lang="ts">
-  // The numbers above the board (a result, the stats). Left: the main measure with its name above it and smaller ones
-  // below. Right: a chart with the row that explains it. The left column has one width on every screen, so the chart
-  // never moves. While a key is pointed at, its letter takes the place of the numbers and of the row; the chart is
-  // dimmed, as it is not about that letter.
+  // The layout of the stats, above the board. Left: a large number with its name above it and smaller ones below. Right:
+  // a chart with the row that explains it. While a key is pointed at, its letter takes the place of the numbers and of
+  // the row; the chart is dimmed, as it is not about that letter.
   import type { Snippet } from "svelte";
   import { fingerColor } from "../core/keys";
   import { app } from "../core/state.svelte";
@@ -15,16 +14,15 @@
 
   let {
     name,
-    main,
-    others,
+    numbers,
     row,
     chart,
     letter,
     hint = "",
   }: {
     name: Snippet;
-    main: Snippet;
-    others: Snippet;
+    /** the large number, then the smaller ones in an element with the class `others` */
+    numbers: Snippet;
     row: Snippet;
     chart: Snippet;
     /** the letter pointed at */
@@ -65,10 +63,7 @@
     {:else if hint}<div class="facts"><span>{hint}</span></div>{/if}
   </div>
   <div class="numbers stack" use:stack>
-    <div class="column {letter ? 'under' : ''}" data-numbers>
-      {@render main()}
-      <div class="others">{@render others()}</div>
-    </div>
+    <div class="column {letter ? 'under' : ''}" data-numbers>{@render numbers()}</div>
     {#if letter}
       <div class="column" data-letter={letter.char}>
         <Figure {...first} main />
@@ -108,7 +103,7 @@
     display: flex;
     height: 30px;
     flex-wrap: wrap;
-    column-gap: 20px;
+    column-gap: 18px;
     overflow: hidden;
   }
   .facts > :global(*) {
@@ -128,9 +123,9 @@
       padding-top: 4px;
     }
   }
-  .others {
+  .column > :global(.others) {
     display: flex;
-    margin-top: auto; /* at the foot also when there is no main number */
+    margin-top: auto;
     gap: 20px;
   }
   /* only the drawing: the text on the chart stays readable */
@@ -139,6 +134,12 @@
   }
   .chart.aside :global(:is(svg, .dot)) {
     opacity: 0.35;
+  }
+  /* a head row this high has room for two lines of facts */
+  @media (min-width: 47.95em) and (max-width: 59.94em) {
+    .facts {
+      height: 60px;
+    }
   }
   /* a laptop at 200 % zoom: a low head row leaves the numbers and the chart the height they need. The facts beside it have
      no room in one line there, so they have two, always, and the chart keeps its height */
@@ -160,7 +161,7 @@
       height: calc(var(--text-room) - 26px);
       align-self: end;
     }
-    .others {
+    .column > :global(.others) {
       gap: 16px;
     }
   }
@@ -169,20 +170,25 @@
     .band {
       display: flex;
       height: auto;
+      min-height: 100%;
       flex-direction: column;
       gap: 12px;
     }
     .facts {
       height: auto;
     }
+    .facts > :global(*) {
+      height: 26px;
+    }
     .row {
       order: 1;
     }
     .chart {
+      flex: 1;
       order: 2;
     }
     .column {
-      gap: 20px;
+      gap: 14px;
     }
   }
 </style>

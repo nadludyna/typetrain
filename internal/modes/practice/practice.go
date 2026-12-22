@@ -176,7 +176,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order())), Goal: m.t.Params(lap).TargetWPM, Calibrate: m.t.Cfg.Calibrate, Step: lap, LastStep: m.t.LastLap(), Goals: goals,
 		WordLevels: sizes, Standing: m.standing(rounds), Pairs: m.t.Pairs(recent),
 		Owned: m.t.OwnedPerList(v, sizes), Difficulties: m.t.Cfg.Difficulties, Sprints: m.t.Cfg.SprintSeconds,
-		History: trainer.HistoryOf(rounds, trainer.Since(r), func(r storage.Round) float64 { return r.WPM }), Profile: m.t.Profile(learning), Tired: m.t.Tired(trainer.Whole(rounds)),
+		History: trainer.HistoryOf(rounds, recent, trainer.Since(r), func(r storage.Round) float64 { return r.WPM }), Profile: m.t.Profile(learning), Tired: m.t.Tired(trainer.Whole(rounds)),
 	})
 }
 

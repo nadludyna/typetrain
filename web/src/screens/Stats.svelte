@@ -1,36 +1,38 @@
 <script lang="ts">
-  // The stats of the open mode, above the board. The board shows every key's number and, for the letter in progress in
-  // Learn or the slow pairs in Practice, which keys go with it; pointing at a key shows what is known about its letter.
-  // The space bar counts letters or words. Above: the mode's main measure, two or three others, and the measure round
-  // by round with the line to reach. Esc or ~ closes them, and Tab goes to the controls. Export and import are in the footer.
+  // The stats of the open mode, above the board. Left, the last round: its numbers, the mode's main one first, and how
+  // fast each of its words was, with a red cross on a word with a mistake. Right, all rounds: the main number round by
+  // round, its average, the value to reach and the record. An accent dot stands for the last round on both sides.
+  // The board shows every key's number and, for the letter in progress in Learn or the slow pairs in Practice, which keys
+  // go with it; right after a round also what the round changed. Pointing at a key shows what is known about its letter.
+  // The space bar counts letters or words. Esc or ~ closes them, and Tab goes to the controls. Export and import are in
+  // the footer.
   import type { Round } from "../core/api-types";
   import { fingerColor } from "../core/keys";
   import { layer, Rank } from "../core/route.svelte";
   import { app, type Mode } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { roundsToday } from "../core/today";
-  import { UNMEASURED } from "../modes/chart";
+  import { todayIn } from "../core/today";
+  import { landed } from "../modes/landed.svelte";
   import { MEASURE } from "../modes/look";
   import { MODES } from "../modes/modes";
-  import { mean, signed } from "../modes/result";
+  import { type MeasureKind, signed, VALUE } from "../modes/result";
   import { board, Layer, pointed } from "../typing/board.svelte";
   import { explain } from "../typing/caps";
   import Band from "../ui/Band.svelte";
   import Figure from "../ui/Figure.svelte";
   import Plot from "../ui/Plot.svelte";
-  import { spaced, trendChart } from "./trend";
+  import { spaced, trendChart, typedShare, UNMEASURED, wordLine } from "./trend";
 
   let { mode }: { mode: Mode } = $props();
   const view = $derived(MODES[mode]);
+  const main = $derived(view.numbers[0]);
+  const unit = $derived(MEASURE[main].unit());
+  const percent = $derived(unit === "%" ? "%" : ""); // after each of the mode's main numbers; a speed's unit is not repeated
 
-  const LATELY = 10; // the number shown is the mean of this many last rounds, its change is against as many before
-  const OPENED = 18; // px a letter over the line needs to itself, across and down
-  let size = $state({ ...UNMEASURED }); // of the chart
-
-  const rounds = $derived([...(app[mode]?.history.rounds ?? [])].reverse()); // oldest first
-  const loaded = $derived(!!app[mode]); // until then nothing is said about the rounds, not even that there are none
-  const empty = $derived(rounds.length === 0);
-  const none = $derived(loaded && empty); // before the first whole round the main number and its name have nothing to say
+  const history = $derived(app[mode]?.history);
+  const last = $derived(history?.last);
+  const rounds = $derived([...(history?.rounds ?? [])].reverse()); // the whole ones, oldest first
+  const none = $derived(!!history && !rounds.length); // until they are loaded nothing is said, not even that there are none
   const thisYear = new Date().getFullYear();
   const day = (r: Round | undefined) => {
     const at = new Date(r?.finishedAt ?? 0);
@@ -38,40 +40,44 @@
     return r ? at.toLocaleDateString(app.lang, { day: "numeric", month: "short", year }) : "";
   };
 
-  const letter = $derived(view.about(pointed()));
+  // --- the board ---
+  const letter = $derived(view.about(pointed(), landed()));
   const work = $derived(view.work?.());
-  const pairs = $derived(view.pairs?.(null) ?? []);
-  const caps = $derived(view.caps(null, true));
+  const pairs = $derived(view.pairs?.(landed()) ?? []);
+  const caps = $derived(view.caps(landed(), true));
   const space = $derived(view.count());
   const marked = $derived(explain(caps, letter, { slips: work?.slips ?? [], pairs }));
-  board(Layer.page, () => ({ ...marked, explained: true, space }));
+  board(Layer.page, () => ({ ...marked, explained: true, space, event: landed() ?? undefined }));
 
-  const VALUE = { accuracy: (r: Round) => r.accuracy, speed: (r: Round) => r.wpm };
-  /** measure is one number over the rounds: what it is lately and how that changed. */
-  function measure(kind: keyof typeof VALUE) {
-    const values = rounds.map(VALUE[kind]);
-    const now = values.slice(-LATELY);
-    const before = values.slice(-2 * LATELY, -LATELY);
-    const d = before.length ? Math.round(mean(now) - mean(before)) : 0;
-    return {
-      label: MEASURE[kind].label(),
-      unit: MEASURE[kind].unit(),
-      values,
-      now: now.length ? Math.round(mean(now)) : null,
-      note: !before.length ? "" : d ? T.stats.lately(signed(d)) : T.stats.steady,
-      change: d ? signed(d) : "",
-      tone: d > 0 ? "text-ink" : d < 0 ? "text-bad" : "",
-    };
-  }
-  // the mode's own measure is the main number and the line; the other stands under it
-  const first = $derived(measure(view.main));
-  const other = $derived(measure(view.main === "speed" ? "accuracy" : "speed"));
-  const mark = $derived(view.goal() || undefined);
-  const trend = $derived(trendChart(first.values, size.width, size.height, { ...view.scale, mark, head: view.opens ? OPENED : 0 }));
-  const said = (n: number) => `${Math.round(first.values[n] ?? 0)} ${first.unit}, ${day(rounds[n])}`;
+  // --- the last round ---
+  const figure = (kind: MeasureKind) => {
+    const value = last ? VALUE[kind](last) : null;
+    return { value: value === null ? null : Math.round(value), unit: MEASURE[kind].unit(), label: MEASURE[kind].label() };
+  };
+  let strip = $state({ width: 252, height: 28 }); // the size of its line
+  const words = $derived(last ? wordLine(last.words, strip.width, strip.height, typedShare(last)) : null);
+  const CROSS = "M-3-3 3 3M3-3-3 3";
+
+  // --- all rounds ---
+  const OPENED = 18; // px a letter over the line needs to itself, across and down
+  let size = $state({ ...UNMEASURED });
+  const values = $derived(rounds.map((r) => VALUE[main](r) ?? 0));
+  const goal = $derived(view.goal() || undefined);
+  const trend = $derived(trendChart(values, size.width, size.height, { ...view.scale, mark: goal, head: view.opens ? OPENED : 0 }));
+  const change = $derived(trend.average?.change ?? 0);
+  const newGoal = $derived(landed()?.changes.find((c) => c.kind === "goal"));
+  const measuring = $derived(view.measured?.());
   // the record may be older than the rounds on the chart: then no round there has its ring
-  const record = $derived(Math.round(app[mode]?.history.best ?? 0));
-  const ringed = $derived(Math.round(first.values[trend.best] ?? 0) === record ? trend.points[trend.best] : undefined);
+  const record = $derived(Math.round(history?.best ?? 0));
+  const ringed = $derived(Math.round(values[trend.best] ?? 0) === record ? trend.points[trend.best] : undefined);
+  // a round that the mistake limit ended is not on the chart
+  const newest = $derived(last && !last.struck ? trend.points.at(-1) : undefined);
+  const side = (r: Round | undefined) => {
+    const kind = view.numbers[1];
+    const value = r && VALUE[kind](r);
+    return value ? `${Math.round(value)}${kind === "speed" ? ` ${T.live.wpm}` : "%"}` : "";
+  };
+  const typed = $derived([history?.count ? T.stats.all(history.count) : "", todayIn(mode) ? T.stats.today(todayIn(mode)) : ""].filter(Boolean).join(", "));
 
   // The rounds in which a letter opened, marked over the line. A round keeps the number of letters open after it, and the
   // letters open in their order. In a backup joined by hand a letter can open twice: only the first time counts.
@@ -88,8 +94,6 @@
     return spaced(out, OPENED, (o) => o.char === letter?.char);
   });
 
-  const all = $derived([app.learn, app.practice].reduce((n, s) => n + (s?.history.count ?? 0), 0));
-
   layer(
     Rank.stats,
     (e) => {
@@ -104,23 +108,55 @@
 
 <section class="h-full" aria-label="{T.nav[mode]} {T.nav.stats}">
   <Band {letter} hint={pointed() === " " ? space?.tip : ""}>
-    {#snippet name()}{none ? "" : first.label}{#if first.note}<span class="whitespace-pre {first.tone}">, {first.note}</span>{/if}{/snippet}
-    {#snippet main()}{#if !none}<Figure value={first.now} unit={first.unit} label={first.label} main />{/if}{/snippet}
-    {#snippet others()}
-      <Figure value={other.now} unit={other.unit} label={other.label} change={other.change} tone={other.tone} />
-      <Figure value={loaded ? all : null} label={T.footer.rounds(all)} />
-      {#if loaded && all}<Figure value={roundsToday()} label={T.stats.today} />{/if}
+    {#snippet name()}
+      {#if newest}<span class="mr-2 size-[11px] rounded-full bg-accent-text"></span>{/if}{T.stats.last}{#if last?.struck}<span class="whitespace-pre text-bad">, {T.stats.struck}</span>{/if}
+    {/snippet}
+    {#snippet numbers()}
+      <Figure {...figure(main)} main />
+      {#if words}
+        <div class="mt-auto short:hidden stacked:block">
+          <Plot name={T.result.byWord} points={words.points} line={words.line} behind={words.left} small bind:size={strip} said={(n) => {
+            const w = words.points[n]?.word;
+            return w ? `${w.word}: ${w.wpm} ${T.live.wpm}, ${w.accuracy} %` : "";
+          }}>
+            {#snippet tip(n)}
+              {@const w = words.points[n]?.word}
+              {#if w}<span>{w.word}</span><span>{w.wpm} <span class="text-sub">{T.live.wpm}</span></span><span class={w.accuracy < 100 ? "text-bad" : ""}>{w.accuracy}%</span>{/if}
+            {/snippet}
+            {#snippet over(picked)}
+              {#each words.points as p, n (n)}
+                {#if n !== picked && p.word.accuracy < 100}
+                  <svg class="pointer-events-none absolute size-3.5 -translate-1/2 stroke-bad" style:left="{p.x}px" style:top="{p.y}px" viewBox="-7 -7 14 14" fill="none" stroke-linecap="round" aria-hidden="true" data-miss
+                    ><path d={CROSS} class="stroke-paper" stroke-width="6" /><path d={CROSS} stroke-width="2.5" /></svg
+                  >
+                {/if}
+              {/each}
+            {/snippet}
+          </Plot>
+        </div>
+      {/if}
+      <div class="others">{#each view.numbers.slice(1).map(figure).filter((f) => !last || f.value !== null) as f (f.label)}<Figure {...f} />{/each}</div>
     {/snippet}
     {#snippet row()}
-      <span class="lowercase">{first.label}, {first.unit}</span>
-      {#if mark}<span class="lowercase"><span class="w-5 border-t-2 border-dashed border-faint"></span>{T.goal.label} <b class="font-mono font-semibold text-ink">{mark}</b></span>{/if}
+      {#if landed() && app[mode]?.tired}<span>{T.tired}</span>{/if}
+      {#if trend.average}
+        <span class="lowercase"
+          ><span class="w-4 rounded-full border-t-[3px] border-accent-text"></span>{T.stats.average} <b class="font-mono font-semibold text-ink">{trend.average.now}{percent}</b>{#if change}<span class={change > 0 ? "text-ink" : "text-bad"}>{signed(change)}</span>{/if}</span
+        >
+      {/if}
+      {#if measuring}<span>{T.result.measuring(measuring.n, measuring.of)}</span>
+      {:else if goal}
+        <span class="lowercase"
+          ><span class="w-4 border-t-2 border-dashed border-faint"></span>{#if newGoal}<b class="font-semibold text-accent-text">{T.result.goalUp(newGoal.from, newGoal.to)}</b>{:else}{T.goal.label} <b class="font-mono font-semibold text-ink">{goal}{percent}</b>{/if}</span
+        >
+      {/if}
       {#if work?.slips.length}<span><b class="chip slips">{work.slips.reduce((n, s) => n + s.n, 0)}</b>{T.letter.instead(work.char)}</span>{/if}
       {#if pairs.length}<span><b class="chip next">{T.live.ms}</b>{T.letter.slowPairs}</span>{/if}
-      {#if !empty}<span>{#if ringed}<span class="size-[11px] rounded-full border-[2.5px] border-accent-text"></span>{/if}{T.stats.record} <b class="font-mono font-semibold text-ink">{record}</b></span>{/if}
+      {#if rounds.length}<span>{#if ringed}<span class="size-[11px] rounded-full border-[2.5px] border-accent-text" data-ring></span>{/if}{T.stats.record} <b class="font-mono font-semibold text-ink">{record}{percent}</b></span>{/if}
     {/snippet}
     {#snippet chart()}
-      <Plot name="{first.label}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={loaded ? trend.ticks : []} unit={first.unit === "%" ? "%" : ""} mark={trend.mark} bind:size {said}>
-        {#snippet tip(n)}<span>{Math.round(first.values[n] ?? 0)}<span class="text-sub">{first.unit === "%" ? "" : " "}{first.unit}</span></span><span class="font-normal text-sub">{day(rounds[n])}</span>{/snippet}
+      <Plot name="{MEASURE[main].label()}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={history ? trend.ticks : []} unit={percent} mark={trend.mark} bind:size said={(n) => [`${Math.round(values[n] ?? 0)} ${unit}`, side(rounds[n]), day(rounds[n])].filter(Boolean).join(", ")}>
+        {#snippet tip(n)}<span>{Math.round(values[n] ?? 0)}<span class="text-sub">{percent || ` ${unit}`}</span></span>{#if side(rounds[n])}<span>{side(rounds[n])}</span>{/if}<span class="font-normal text-sub">{day(rounds[n])}</span>{/snippet}
         {#snippet over()}
           <!-- a letter over the round it opened in, in its finger's colour; while one is pointed at, the others are grey -->
           {#each opens as o (o.char)}
@@ -131,13 +167,31 @@
               data-opened={o.char}>{o.char}</span
             >
           {/each}
-          {#if ringed}<span class="dot border-[2.5px] border-accent-text bg-paper" style:left="{ringed.x}px" style:top="{ringed.y}px"></span>{/if}
+          {#if ringed}<span class="dot border-[2.5px] border-accent-text bg-paper" style:left="{ringed.x}px" style:top="{ringed.y}px" data-ring></span>{/if}
+          {#if newest}<span class="dot bg-accent-text {newest === ringed ? 'both' : ''}" style:left="{newest.x}px" style:top="{newest.y}px" data-newest></span>{/if}
           {#if none}<p class="absolute bottom-7 left-0 bg-paper text-[17px] whitespace-normal text-ink max-md:text-[15px] short:bottom-4">{T.stats.none}</p>{/if}
         {/snippet}
         {#snippet foot()}
-          <span>{day(rounds[0])}</span>{#if day(rounds.at(-1)) !== day(rounds[0])}<span>{day(rounds.at(-1))}</span>{/if}
+          <span>{day(rounds[0])}</span><span>{typed}</span>{#if day(rounds.at(-1)) !== day(rounds[0])}<span>{day(rounds.at(-1))}</span>{/if}
         {/snippet}
       </Plot>
     {/snippet}
   </Band>
 </section>
+
+<style>
+  /* the last round is the record too: its dot stands inside the ring */
+  .both {
+    outline: 2.5px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+  /* the system does not replace the colours of an svg */
+  @media (forced-colors: active) {
+    [data-miss] > path {
+      stroke: Canvas;
+    }
+    [data-miss] > path:last-child {
+      stroke: CanvasText;
+    }
+  }
+</style>

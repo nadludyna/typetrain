@@ -1,7 +1,7 @@
-// Everything the page knows about one letter, for the screens that explain the key pointed at (the stats, a round's
-// result): the numbers shown above the board (ui/Band.svelte), the marks on the other keys (typing/caps.ts) and the
-// key's accessible name. Learn and Practice share one letter model, so a letter has the same numbers in both; each mode
-// has its own function for what it says about them (learnLetter, practiceLetter), named in the table of the modes.
+// Everything the page knows about one letter, for the stats, which explain the key pointed at: the numbers shown above
+// the board (ui/Band.svelte), the marks on the other keys (typing/caps.ts) and the key's accessible name. Learn and
+// Practice share one letter model, so a letter has the same numbers in both; each mode has its own function for what it
+// says about them (learnLetter, practiceLetter), named in the table of the modes.
 
 import type { Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";

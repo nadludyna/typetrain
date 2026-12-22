@@ -68,9 +68,9 @@
     (frame.querySelector(".board") ?? frame).scrollIntoView({ block: "end" });
     frame.querySelector("[data-text]")?.parentElement?.scrollIntoView({ block: "nearest" });
   });
-  // and what opens over the round after it, a card or the result, is brought back into it from its first line
+  // and what opens over the round, a card or the stats, is brought back into it from its first line
   $effect(() => {
-    if ((cardUp() || app.resultOpen || view.over) && frame && frame.getBoundingClientRect().top < 0) frame.scrollIntoView();
+    if ((cardUp() || view.over) && frame && frame.getBoundingClientRect().top < 0) frame.scrollIntoView();
   });
 
   // rounds that could not be saved are sent again when the page opens, when the browser is back online and when the
@@ -134,8 +134,7 @@
       if (!e.repeat) app.choose(to);
     } else if (mode && e.altKey && e.code === "KeyK") {
       e.preventDefault();
-      // an opened result needs the board, as the stats and the guide do (ui/Header.svelte)
-      if (!e.repeat && !app.resultOpen) app.toggleKeyboard(mode);
+      if (!e.repeat) app.toggleKeyboard(mode);
     } else if (mode && e.code === "Backquote") {
       // the key left of 1, whatever the system layout prints on it (` or ё)
       e.preventDefault();

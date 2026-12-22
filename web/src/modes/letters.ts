@@ -78,7 +78,7 @@ export class LetterStream {
     };
   }
 
-  send<T>(r: Round, length: string, more?: Pick<Result, "difficulty" | "struck">) {
-    return save<T>(`/api/${this.path}/results`, this.result(r, length, more));
+  send<T>(result: Result) {
+    return save<T>(`/api/${this.path}/results`, result);
   }
 }

@@ -57,7 +57,7 @@
     dimmed?: boolean;
     /** a letter that has just unlocked */
     born?: string;
-    /** runs a light over the open keys while `playing` */
+    /** runs a light over the filled keys while `playing` */
     wave?: boolean;
     /** plays the one-time animations: filled keys, their changes, the wave */
     playing?: boolean;
@@ -449,8 +449,8 @@
     border-radius: 50%;
     background: var(--tip);
   }
-  /* a light over the open keys, column by column */
-  .wave :global(.open > .face::before) {
+  /* a light over the keys, column by column. A key with little fill has a light letter, which would vanish in it */
+  .wave :global(.poured > .face::before) {
     animation: run 1000ms var(--ease) calc(200ms + var(--col) * 60ms) backwards;
   }
   @keyframes run {

@@ -170,10 +170,29 @@ func TestLearnMarkIsFixed(t *testing.T) {
 	}
 }
 
+// The stats bring the last round back word by word, a word left in the middle whole.
+func TestStatsBringTheLastRoundsWords(t *testing.T) {
+	keys := `[{"char":"a","errors":0,"ms":0},{"char":" ","errors":0,"ms":200,"skipped":"s"},{"char":"i","errors":1,"ms":200,"typed":"o"},{"char":"t","errors":0,"ms":200}]`
+	for mode, more := range map[string]string{"learn": "", "practice": `,"level":1`} {
+		h := newApp(t)
+		if _, st := call(t, h, "GET", "/api/"+mode+"/stats", ""); get(st, "history", "last") != nil {
+			t.Errorf("%s: a last round before the first one: %v", mode, get(st, "history", "last"))
+		}
+		if code, out := call(t, h, "POST", "/api/"+mode+"/results", result(keys, more)); code != 200 {
+			t.Fatalf("%s: %d %v", mode, code, out)
+		}
+		_, st := call(t, h, "GET", "/api/"+mode+"/stats", "")
+		if got := fmt.Sprint(get(st, "history", "last", "words")); got != "[map[accuracy:67 word:as wpm:60] map[accuracy:50 word:it wpm:60]]" {
+			t.Errorf("%s: the words %s", mode, got)
+		}
+	}
+}
+
 func TestLearnRejects(t *testing.T) {
 	h := newApp(t)
 	for _, body := range []string{
 		result(`[{"char":"ж","errors":0,"ms":1}]`, ""),
+		result(`[{"char":"s","errors":0,"ms":1,"skipped":"ad"}]`, ""),
 		result(presses("s", 1), `,"kind":"weak"`),
 		result(presses("s", 1), `,"level":2`),
 		strings.Replace(result(presses("s", 1), ""), "words-30", "words-31", 1),

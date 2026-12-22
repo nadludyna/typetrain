@@ -10,9 +10,9 @@
   import Picker from "../ui/Picker.svelte";
   import Segmented from "../ui/Segmented.svelte";
   import { ROUND_WORDS } from "./letters";
-  import { changeChip } from "./look";
+  import { changeText } from "./look";
   import { setLevel, setRound, setStep, sprintSeconds, toNext } from "./practice";
-  import { type Change, reachedGoal, type RoundResult } from "./result";
+  import type { Change, RoundResult } from "./result";
 
   let { landed }: { landed: RoundResult | null } = $props();
 
@@ -32,12 +32,12 @@
 
   const goalNote = $derived.by(() => {
     const change = newGoal ?? measuring;
-    if (change) return changeChip(change).text;
+    if (change) return changeText(change);
     if (higher) return T.goal.full(higher);
     return T.goal.tip;
   });
   const levelNote = $derived(
-    [newLevel && `${changeChip(newLevel).text}.`, T.level.tip(T.words(s?.wordLevels[app.level - 1] ?? 0)), next ? `${next.said}.` : T.stats.topLevel]
+    [newLevel && `${changeText(newLevel)}.`, T.level.tip(T.words(s?.wordLevels[app.level - 1] ?? 0)), next ? `${next.said}.` : T.stats.topLevel]
       .filter(Boolean)
       .join(" "),
   );
@@ -54,7 +54,7 @@
         ? { value, label: `${limit - 1}`, tip: T.mistakes.tip.limit(limit) }
         : { value, label: "∞", name: T.mistakes.none, tip: T.mistakes.tip.none };
       if (value !== app.difficulty || !judged) return [option];
-      return [{ ...option, tip: `${changeChip(judged).text}. ${option.tip}`, tone: judged.kind === "struck" ? "text-bad" : "changed" }];
+      return [{ ...option, tip: `${changeText(judged)}${judged.kind === "passed" ? "." : ""} ${option.tip}`, tone: judged.kind === "struck" ? "text-bad" : "changed" }];
     }),
   );
 </script>
@@ -70,7 +70,7 @@
     value={s.step}
     pick={setStep}
     progress={measuring}
-    changed={!!newGoal || (!!landed && reachedGoal(landed))}
+    changed={!!newGoal || !!landed?.reached}
     invite={!!higher}
     options={s.goals.map((g, i) => ({ value: i, label: T.goal.wpm(g) }))}
   />{/if}
