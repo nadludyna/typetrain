@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { startOver } from "./page.ts";
+import { keep, letters, startOver, untyped } from "./page.ts";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html",
@@ -45,16 +45,11 @@ test.afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const text = (page: Page) => page.locator("[data-text] > span[data-m='0']");
-
 /** typeRound types what is shown until the round's numbers are there. */
 async function typeRound(page: Page) {
   const numbers = page.locator("[data-last-round]");
   for (let tries = 0; tries < 40 && !(await numbers.count()); tries++) {
-    for (const c of await text(page).allTextContents()) {
-      await page.keyboard.press(c === " " ? "Space" : c);
-      await page.waitForTimeout(30);
-    }
+    await page.keyboard.type(await untyped(page), { delay: 40 });
     await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   }
   await expect(numbers).toBeVisible();
@@ -71,21 +66,18 @@ test("on GitHub Pages a round stays after a reload, and another tab shows it and
   test.slow(); // a whole round at a human pace, beside the other tests
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(String(err)));
-  await context.addInitScript(() => {
-    localStorage.setItem("tt.checkedIn", "true");
-    localStorage.setItem("tt.screen", '"practice"');
-  });
+  await keep(context, { checkedIn: true, screen: "practice" });
   await page.goto(site);
-  await expect(text(page).first()).toBeVisible();
+  await expect(letters(page).first()).toBeVisible();
   await typeRound(page);
   await page.reload();
-  await expect(text(page).first()).toBeVisible();
+  await expect(letters(page).first()).toBeVisible();
   await page.keyboard.press("Backquote");
   await says(page, "1 round");
 
   const other = await context.newPage();
   await other.goto(site);
-  await expect(text(other).first()).toBeVisible();
+  await expect(letters(other).first()).toBeVisible();
   await other.keyboard.press("Backquote");
   await says(other, "1 round");
   await (await startOver(other)).getByRole("button", { name: "Reset all" }).click();

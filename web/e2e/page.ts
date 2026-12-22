@@ -1,6 +1,76 @@
-// What several specs do on the page the same way.
+// What the specs and look.ts do on the page the same way.
 
-import { expect, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { type BrowserContext, expect, type Page } from "@playwright/test";
+import type { LearnResult } from "../src/core/api-types.ts";
+
+const repo = fileURLToPath(new URL("../..", import.meta.url));
+let rounds = "";
+/** demo is the file of rounds that tools/demo makes; made once in each worker. */
+export function demo() {
+  rounds ||= execFileSync("go", ["run", "./tools/demo"], { cwd: repo, encoding: "utf8" });
+  return rounds;
+}
+
+/** bring imports rounds, the demo's if none are given. An open page shows them after a reload. */
+export async function bring(page: Page, data: unknown = demo()) {
+  expect((await page.request.post("/api/import", { data })).ok()).toBe(true);
+}
+
+/** remember writes what the browser keeps, by its keys without their "tt."; it runs in the page. */
+const remember = (kept: Record<string, unknown>) => {
+  for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
+};
+
+/** keep sets what the browser keeps before the page loads, again at every load. */
+export const keep = (page: Page | BrowserContext, kept: Record<string, unknown>) => page.addInitScript(remember, kept);
+
+/** set changes what the browser keeps; the page reads it after a reload. */
+export const set = (page: Page, kept: Record<string, unknown>) => page.evaluate(remember, kept);
+
+/** open shows a screen past the first visit's question, with these settings and rounds: the demo's, or "" for none. */
+export async function open(
+  page: Page,
+  screen: "basics" | "learn" | "practice",
+  kept: Record<string, unknown> = {},
+  data: string = demo(),
+) {
+  await page.goto("/");
+  if (data) await bring(page, data);
+  await set(page, { checkedIn: true, screen, ...kept });
+  await page.reload();
+  await expect(screen === "basics" ? page.locator(".board") : letters(page).first()).toBeVisible();
+}
+
+/** letters is the letters of the text, spaces too. */
+export const letters = (page: Page) => page.locator("[data-text] > span[data-m]");
+
+/** untyped is the text from the caret on. */
+export const untyped = async (page: Page) =>
+  (await page.locator("[data-text] > span[data-m='0']").allTextContents()).join("");
+
+/** still waits until no animation runs, but for the ones that repeat in place (the bumps of F and J). */
+export const still = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
+      ),
+    )
+    .toBe(0);
+
+/** opensLetter makes the end of the next rounds open a letter, as the server says it when one is mastered. */
+export const opensLetter = (page: Page, letter = "k") =>
+  page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    body.newLetter = letter;
+    await route.fulfill({ response, json: body });
+  });
 
 /** progress opens the panel of the progress data (export, import, starting over), with the stats on the screen. */
 export async function progress(page: Page) {

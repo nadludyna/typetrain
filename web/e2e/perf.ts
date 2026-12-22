@@ -10,31 +10,18 @@
 // the slow frames move a lot between runs, so only numbers measured side by
 // side compare.
 
-import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { type Browser, chromium } from "@playwright/test";
-import { stale } from "./ref.ts";
+import { keep } from "./page.ts";
+import { args, HERE, serve, sides } from "./sides.ts";
 
-const args: Record<string, string> = Object.fromEntries(
-  process.argv
-    .slice(2)
-    .join(" ")
-    .split("--")
-    .filter(Boolean)
-    .map((a) => a.trim().split(/\s+/))
-    .map(([k = "", v]) => [k, v ?? "1"]),
-);
 const port = Number(args.port ?? 3000);
 const opt = {
   url: `http://localhost:${port}`,
   mode: args.mode ?? "learn",
   kind: args.kind ?? "",
   slow: Number(args.slow ?? 6),
-  delay: Number(args.delay ?? 80),
-  keys: Number(args.keys ?? 50),
+  delay: 80,
+  keys: 50,
   runs: Number(args.runs ?? 3),
   bare: "bare" in args,
   against: args.against,
@@ -53,8 +40,8 @@ function setupProbes() {
   const W: Probe = { keys: [], moves: [], frames: [] };
   (window as unknown as { __perf: Probe }).__perf = W;
   addEventListener("keydown", (e) => W.keys.push(e.timeStamp), true);
-  // the caret moves by its style, or on a new line is a new element; older code has [data-bar] for it in Learn
-  const caret = "[data-caret], [data-bar]";
+  // the caret moves by its style, or on a new line is a new element
+  const caret = "[data-caret]";
   const place = document.querySelector(caret)?.parentElement;
   if (place)
     new MutationObserver((changes) => {
@@ -80,15 +67,7 @@ const median = (a: number[]) => {
 async function oneRun(browser: Browser, cpu: number) {
   const ctx = await browser.newContext({ baseURL: opt.url, viewport: { width: 1920, height: 1080 } });
   const keyboard = { learn: !opt.bare, practice: !opt.bare };
-  await ctx.addInitScript(
-    ([mode, kb, k]) => {
-      localStorage.setItem("tt.screen", JSON.stringify(mode));
-      localStorage.setItem("tt.checkedIn", "true");
-      localStorage.setItem("tt.keyboard", JSON.stringify(kb));
-      localStorage.setItem("tt.kind", JSON.stringify(k));
-    },
-    [opt.mode, keyboard, opt.kind] as const,
-  );
+  await keep(ctx, { checkedIn: true, screen: opt.mode, keyboard, kind: opt.kind });
   const page = await ctx.newPage();
   await page.goto("/");
   await page.waitForFunction((n) => document.querySelectorAll("[data-text] > span[data-m]").length > n, opt.keys + 1);
@@ -126,13 +105,6 @@ async function oneRun(browser: Browser, cpu: number) {
 
 type Runs = { fast: Awaited<ReturnType<typeof oneRun>>[]; slow: Awaited<ReturnType<typeof oneRun>>[] };
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const old = opt.against ? stale(opt.against, repo) : undefined;
-if (old) {
-  console.error(`perf: ${old}.`);
-  process.exit(1);
-}
-
 const browser = await chromium.launch({
   channel: process.env.TT_BROWSER || undefined,
   executablePath: process.env.TT_CHROMIUM || undefined,
@@ -153,22 +125,6 @@ const numbers = ({ fast, slow }: Runs) => ({
 const fmt = (x: number, d = 1) => x.toFixed(d);
 const title = `mode ${opt.mode}${opt.kind ? ` ${opt.kind}` : ""}${opt.bare ? " (bare: no keyboard)" : ""}, ${opt.keys} keys every ${opt.delay} ms`;
 
-async function serving() {
-  try {
-    return (await fetch(`${opt.url}/api/layout`)).ok;
-  } catch {
-    return false;
-  }
-}
-
-async function until(ok: () => Promise<boolean>) {
-  for (let i = 0; i < 300; i++) {
-    if (await ok()) return;
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  throw new Error("perf: the server did not start or stop in a minute");
-}
-
 if (!opt.against) {
   const n = numbers(await measure());
   console.log(`${title}, median of ${opt.runs} runs`);
@@ -180,68 +136,20 @@ if (!opt.against) {
     process.exitCode = 1;
   }
 } else {
-  if (await serving()) {
-    console.error(`perf: something already serves :${port}. Stop it and run again: a busy machine reads slow.`);
-    process.exit(1);
-  }
-  const dir = mkdtempSync(join(tmpdir(), "tt-perf-"));
-  const exe = process.platform === "win32" ? ".exe" : "";
-  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-  const base = {
-    name: opt.against,
-    tree: join(dir, "base"),
-    bin: join(dir, `base-server${exe}`), // not "base": that is the worktree's directory
-    runs: { fast: [], slow: [] } as Runs,
-  };
-  const here = {
-    name: "this code",
-    tree: repo,
-    bin: join(dir, `here-server${exe}`),
-    runs: { fast: [], slow: [] } as Runs,
-  };
-  try {
-    execFileSync("git", ["worktree", "add", "--detach", base.tree, opt.against], { cwd: repo, stdio: "ignore" });
-    for (const side of [base, here]) {
-      const web = join(side.tree, "web");
-      if (side === base) execFileSync(npm, ["ci"], { cwd: web, stdio: "inherit", shell: true });
-      execFileSync(npm, ["run", "build"], { cwd: web, stdio: "inherit", shell: true });
-      execFileSync("go", ["build", "-o", side.bin, "./cmd/typetrain"], { cwd: side.tree, stdio: "inherit" });
-    }
-    for (let r = 0; r < opt.rounds; r++) {
-      for (const side of r % 2 ? [here, base] : [base, here]) {
-        const server: ChildProcess = spawn(side.bin, [], {
-          cwd: side.tree,
-          env: { ...process.env, ADDR: `localhost:${port}` },
-          stdio: "ignore",
-        });
-        // a server that cannot start fails the run here, so the worktree is still removed
-        let failed: Error | undefined;
-        server.on("error", (err) => {
-          failed = err;
-        });
-        try {
-          await until(async () => {
-            if (failed) throw failed;
-            return serving();
-          });
+  const runs = new Map<string, Runs>();
+  const of = (name: string) => runs.get(name) ?? { fast: [], slow: [] };
+  await sides(port, async (all) => {
+    for (let r = 0; r < opt.rounds; r++)
+      for (const side of r % 2 ? all.toReversed() : all)
+        await serve(side, port, async () => {
+          const had = of(side.name);
           const m = await measure();
-          side.runs.fast.push(...m.fast);
-          side.runs.slow.push(...m.slow);
+          runs.set(side.name, { fast: [...had.fast, ...m.fast], slow: [...had.slow, ...m.slow] });
           console.log(`round ${r + 1}: ${side.name} measured`);
-        } finally {
-          server.kill();
-          await until(async () => !(await serving()));
-        }
-      }
-    }
-  } finally {
-    try {
-      execFileSync("git", ["worktree", "remove", "--force", base.tree], { cwd: repo, stdio: "ignore" });
-    } catch {}
-    rmSync(dir, { recursive: true, force: true });
-  }
-  const a = numbers(base.runs);
-  const b = numbers(here.runs);
+        });
+  });
+  const a = numbers(of(opt.against));
+  const b = numbers(of(HERE));
   const row = (name: string, x: number, y: number, d: number, unit: string) =>
     console.log(
       `  ${name.padEnd(22)} ${(fmt(x, d) + unit).padStart(9)} ${(fmt(y, d) + unit).padStart(11)} ${((y >= x ? "+" : "") + fmt(y - x, d) + unit).padStart(9)}`,

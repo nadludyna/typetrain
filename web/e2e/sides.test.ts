@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "vitest";
-import { stale } from "./ref.ts";
+import { expect, onTestFinished, test } from "vitest";
+import { stale } from "./sides.ts";
 
 const git = (cwd: string, ...a: string[]) =>
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd, stdio: "pipe" })
@@ -13,6 +13,7 @@ const git = (cwd: string, ...a: string[]) =>
 /** clone is a repository whose main is a clone's, with the origin's main some commits ahead once fetched. */
 function clone(ahead: number) {
   const dir = mkdtempSync(join(tmpdir(), "tt-ref-"));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
   const origin = join(dir, "origin");
   git(dir, "init", "-q", "-b", "main", origin);
   git(origin, "commit", "-q", "--allow-empty", "-m", "first");

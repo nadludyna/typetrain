@@ -1,27 +1,12 @@
 // The frame of the page (header, messages, the site's controls) in every window, and what a hammered shortcut or
 // button leaves on the screen.
 
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
-import { bar } from "./page.ts";
+import { bar, demo, keep, letters, open as show, untyped } from "./page.ts";
 
-let demo = "";
-test.beforeAll(() => {
-  demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
-});
-
-/** open opens a mode on the demo's rounds, with the first visit's question answered. */
+/** open opens a mode on the demo's rounds and waits until the next change may come at once. */
 async function open(page: Page, screen: "basics" | "learn" | "practice", kept: Record<string, unknown> = {}) {
-  await page.addInitScript(
-    (all) => {
-      for (const [k, v] of Object.entries(all))
-        if (localStorage.getItem(`tt.${k}`) === null) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
-    },
-    { checkedIn: true, screen, ...kept },
-  );
-  await page.goto("/");
-  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
-  await page.reload();
+  await show(page, screen, kept);
   await ready(page);
 }
 
@@ -188,12 +173,12 @@ for (const [from, checkedIn, key] of [
       await new Promise((done) => setTimeout(done, 400));
       await route.continue();
     });
-    await page.addInitScript((v) => localStorage.setItem("tt.checkedIn", JSON.stringify(v)), checkedIn);
+    await keep(page, { checkedIn });
     await page.goto("/");
     await ready(page);
     const seen = await boardSeen(page);
     await page.keyboard.press(key);
-    await expect(page.locator("[data-text] > span[data-m]").first()).toBeVisible();
+    await expect(letters(page).first()).toBeVisible();
     await page.waitForTimeout(300);
     expect(await seen()).toEqual({ opacity: 1, tops: 1 });
   });
@@ -218,7 +203,7 @@ test("the page has its keys back at once when the stats and the guide close, how
   await expect(page.getByRole("region", { name: "Practice Stats" })).toBeVisible();
   await page.keyboard.press("Escape");
   // the stats may still be on the screen: the key is the text's already
-  const first = (await page.locator("[data-text] > span[data-m='0']").first().textContent()) ?? "a";
+  const [first = "a"] = await untyped(page);
   await page.keyboard.press(first);
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
   await page.waitForTimeout(700);
@@ -355,10 +340,7 @@ test("the focus goes with a control of the site between the board and the header
 });
 
 test("the header has one place under the keys, with the keyboard shown or hidden", async ({ page }) => {
-  await open(page, "learn");
-  await page.evaluate(() => localStorage.setItem("tt.lang", '"ru"')); // the longest names
-  await page.reload();
-  await ready(page);
+  await open(page, "learn", { lang: "ru" }); // the longest names
   for (const [width, height] of [
     [1366, 768],
     [1366, 570],
@@ -662,9 +644,6 @@ test("in a zoomed window a message leaves the modes free", async ({ page }) => {
 test("the board keeps its place when the stats open", async ({ page }) => {
   for (const lang of ["pl", "ru"]) {
     await open(page, "practice", { lang });
-    await page.evaluate((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
-    await page.reload();
-    await ready(page);
     for (const [width, height] of [
       [800, 1024],
       [768, 1024],
@@ -690,10 +669,7 @@ test("the board keeps its place when the stats open", async ({ page }) => {
 
 test("without the server the header is whole in every window: no keyboard has been measured yet", async ({ page }) => {
   await page.route("**/api/**", (route) => route.abort());
-  await page.addInitScript(() => {
-    localStorage.setItem("tt.checkedIn", "true");
-    localStorage.setItem("tt.screen", '"practice"');
-  });
+  await keep(page, { checkedIn: true, screen: "practice" });
   await page.goto("/");
   const header = page.getByRole("banner");
   await expect(header.getByRole("button", { name: "Learn" })).toBeVisible();
@@ -797,14 +773,8 @@ test.describe("on a tablet", () => {
 test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async ({ page }) => {
   test.slow(); // every width, screen and language
   for (const lang of ["en", "pl", "ru"]) {
-    await page.goto("/");
-    await page.evaluate((l) => {
-      localStorage.clear();
-      localStorage.setItem("tt.lang", JSON.stringify(l));
-    }, lang);
     for (const screen of ["practice", "learn"] as const) {
-      await page.evaluate((s) => localStorage.setItem("tt.screen", JSON.stringify(s)), screen);
-      await open(page, screen);
+      await open(page, screen, { lang });
       for (const [width, height] of [
         [320, 480],
         [342, 192], // a laptop at 400 % zoom
@@ -854,7 +824,7 @@ test("the first key of a round moves nothing, in a zoomed window too", async ({ 
     const top = () =>
       page.locator("[data-text-window]").evaluate((el) => [Math.round(el.getBoundingClientRect().top), scrollY]);
     const before = await top();
-    const first = await page.locator("[data-text] > span[data-m]").first().textContent();
+    const first = await letters(page).first().textContent();
     await page.keyboard.press(first ?? "a");
     await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
     await page.waitForTimeout(400);
@@ -1051,7 +1021,7 @@ test("the panel of the data is inside every window, whatever it shows", async ({
   await open(page, "practice", { lang: "ru" });
   await page.keyboard.press("Backquote");
   const panel = page.locator("#progress");
-  const backup = { name: "backup.json", mimeType: "application/json", buffer: Buffer.from(demo) };
+  const backup = { name: "backup.json", mimeType: "application/json", buffer: Buffer.from(demo()) };
   for (const [width, height] of [
     [320, 640],
     [683, 400],
@@ -1103,10 +1073,8 @@ test("in forced colours the open mode and the picked settings are still marked",
 /** type types the next letters of the text, as many as asked or to the end of the round. */
 async function type(page: Page, most = Number.POSITIVE_INFINITY) {
   for (let n = 0; n < most; ) {
-    const left = await page
-      .locator("[data-text] > span[data-m='0']:not(.invisible)")
-      .evaluateAll((all) => all.map((el) => el.textContent).join(""));
-    await page.keyboard.type(left.slice(0, most - n), { delay: 30 }); // the server turns down a faster round
+    const left = await untyped(page);
+    await page.keyboard.type(left.slice(0, most - n), { delay: 40 }); // the server turns down a faster round
     n += left.length;
     if (await page.locator("[data-last-round]").count()) return;
     await page.waitForTimeout(300); // the next words, or the round's numbers, come

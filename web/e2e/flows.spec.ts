@@ -2,25 +2,17 @@
 // going round through the stats, what starting over forgets, a round that
 // waits for the server, and the theme kept across visits.
 
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import type { LearnStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { progress, startOver } from "./page.ts";
+import { demo, letters, open, progress, startOver } from "./page.ts";
 
 test("a backup goes round: export, reset everything, import it back, and every round is there again", async ({
   page,
 }) => {
-  await page.goto("/");
-  expect((await page.request.post("/api/import", { data: demo() })).ok()).toBe(true);
+  await open(page, "practice");
   const before = await page.request.get("/api/export").then((r) => r.json());
   expect(before.rounds.length).toBeGreaterThan(0);
-
-  await page.evaluate(() => {
-    localStorage.setItem("tt.checkedIn", "true");
-    localStorage.setItem("tt.screen", JSON.stringify("practice"));
-  });
-  await page.reload();
   await page.keyboard.press("Backquote");
   const data = await progress(page);
   const [download] = await Promise.all([
@@ -42,21 +34,6 @@ test("a backup goes round: export, reset everything, import it back, and every r
   expect(after.rounds).toEqual(before.rounds);
 });
 
-/** open opens a mode on a backup's rounds, with the first visit's question answered. */
-async function open(page: Page, screen: "learn" | "practice", kept: Record<string, unknown> = {}, data = demo()) {
-  await page.goto("/");
-  expect((await page.request.post("/api/import", { data })).ok()).toBe(true);
-  await page.evaluate(
-    (all) => {
-      for (const [k, v] of Object.entries(all)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
-    },
-    { checkedIn: true, screen, ...kept },
-  );
-  await page.reload();
-  await expect(page.locator("[data-text] > span[data-m]").first()).toBeVisible();
-}
-
-const demo = () => execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
 const rounds = async (page: Page) =>
   (await page.request.get("/api/export").then((r) => r.json())).rounds.length as number;
 
@@ -65,7 +42,7 @@ const rounds = async (page: Page) =>
 async function loseRound(page: Page) {
   await open(page, "practice", { difficulty: "master" });
   await page.route("**/results", (route) => route.abort());
-  const first = await page.locator("[data-text] > span[data-m]").first().textContent();
+  const first = await letters(page).first().textContent();
   await page.keyboard.press(first === "x" ? "z" : "x"); // one mistake ends it
   await expect(page.getByText(en["save.failed"])).toBeVisible();
   await page.keyboard.press("Alt+1");
@@ -156,15 +133,7 @@ test("the theme button turns the page light and back, and the choice stays after
 });
 
 test("Restart Learn leaves Practice as it is: its keys, its numbers and the text in front of you", async ({ page }) => {
-  await page.goto("/");
-  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
-  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
-  await page.evaluate(() => localStorage.setItem("tt.checkedIn", "true"));
-  await page.reload();
-  await page.getByRole("button", { name: "Practice", exact: true }).click();
-  const text = page.getByRole("region", { name: "Text to type" });
-  await expect(text).toHaveAttribute("aria-busy", "false");
-  await expect(page.locator("[data-text] > span").first()).toBeVisible();
+  await open(page, "practice");
   const words = () => page.locator("[data-text] > span").allTextContents();
   const fills = () =>
     page
