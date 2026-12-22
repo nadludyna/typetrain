@@ -4,6 +4,8 @@
 // exported to the browser's IndexedDB and imported again on the next visit,
 // and by every other tab of the site before it next answers.
 
+declare const __BUILD__: string;
+
 type Answer = { status: number; body: string };
 
 declare global {
@@ -152,19 +154,24 @@ const indexed: Store = {
 // a browser without Web Locks has no other tab to wait for that it can know of
 const locked: Lock = (run) => (navigator.locks ? navigator.locks.request("typetrain-data", run) : run());
 
+/** built is the address of a file of the program. The page, its script and the program must be of one build, but only the
+ * script has its content in its name: under a plain name, a browser that opened the last version minutes ago would run
+ * that version's program from its cache. So the build is in the address. */
+const built = (file: string) => `${import.meta.env.BASE_URL}${file}?v=${__BUILD__}`;
+
 /** start loads the program into the page. A load that failed is tried again by the next call, as the page asks again by
  * itself while it has no answer (App.svelte). */
 const start = once(async () => {
   await new Promise<void>((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = `${import.meta.env.BASE_URL}wasm_exec.js`;
+    s.src = built("wasm_exec.js");
     s.onload = () => resolve();
     s.onerror = () => reject(new Error("wasm_exec.js did not load"));
     document.head.append(s);
   });
   const go = new window.Go();
   const loaded = new Promise((r) => addEventListener("go-ready", r, { once: true }));
-  const wasm = await WebAssembly.instantiateStreaming(fetch(`${import.meta.env.BASE_URL}app.wasm`), go.importObject);
+  const wasm = await WebAssembly.instantiateStreaming(fetch(built("app.wasm")), go.importObject);
   go.run(wasm.instance);
   await loaded;
   const page = tab(
