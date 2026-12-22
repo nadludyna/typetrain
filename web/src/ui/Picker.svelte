@@ -56,7 +56,7 @@
   use:wheel={step}
   role="spinbutton"
   tabindex="0"
-  aria-label={note ? `${label}. ${note}` : label}
+  aria-label={label}
   aria-valuenow={at}
   aria-valuemin={0}
   aria-valuemax={options.length - 1}

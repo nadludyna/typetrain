@@ -93,7 +93,7 @@ export const en = {
   "goal.speed": "Speed goal",
   "goal.wpm": "{n} wpm",
   "goal.tip": "The speed to aim for. A key is full when it keeps this pace.",
-  "goal.full": "Every key is full. Go for {n} wpm?",
+  "goal.full": "Your keys keep this pace. Go for {n} wpm?",
   toNext:
     "{left} more round at your goal speed opens the top {words} words | {left} more rounds at your goal speed open the top {words} words",
   "result.details": "details",

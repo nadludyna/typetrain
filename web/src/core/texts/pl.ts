@@ -95,7 +95,7 @@ export const pl: Table = {
   "goal.speed": "Cel prędkości",
   "goal.wpm": "{n} sł./min",
   "goal.tip": "Prędkość, do której dążysz. Klawisz jest pełny, gdy trzyma to tempo.",
-  "goal.full": "Wszystko pełne. Cel {n} sł./min?",
+  "goal.full": "Klawisze trzymają to tempo. Cel {n} sł./min?",
   toNext:
     "Jeszcze {left} runda z prędkością celu, a otworzy się {words} najczęstszych słów | Jeszcze {left} rundy z prędkością celu, a otworzy się {words} najczęstszych słów | Jeszcze {left} rund z prędkością celu, a otworzy się {words} najczęstszych słów",
   "result.details": "szczegóły",
