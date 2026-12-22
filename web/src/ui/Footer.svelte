@@ -36,7 +36,7 @@
   });
 </script>
 
-<footer class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 pt-3 pb-6 font-ui text-[14px] font-medium text-faint max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2 max-sm:px-4 max-sm:pb-3 snug:pt-1 snug:pb-1.5 tiny:pb-1">
+<footer class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 pt-3 pb-6 font-ui text-[14px] font-medium text-faint max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2 max-sm:px-4 max-sm:pb-3 snug:pt-0.5 snug:pb-2 tiny:pb-1">
   <span class="max-sm:hidden"></span>
   <!-- the height is fixed, so the footer is as tall with no keys to name as with them; a very narrow window has room for
        two rows of them -->
@@ -49,14 +49,14 @@
   </div>
 
   <!-- the last button's box is the one of the header's last, so both corners line up; the negative margins keep the
-       footer as slim as its text -->
+       footer as slim as its text, and a short window, with no space around the footer, has a lower button -->
   <div class="calm flex items-center justify-self-end {away}">
     {#if data}<Data />{:else}<a
       href="https://github.com/nadludyna/typetrain"
       target="_blank"
       rel="noreferrer"
       aria-label={T.footer.github}
-      class="icon-button -my-1.5"
+      class="icon-button -my-1.5 snug:my-0 snug:h-8"
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
         ><path

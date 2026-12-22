@@ -51,6 +51,7 @@
   --hover: color-mix(in srgb, var(--key) 55%, transparent); /* under the pointer: less than the chosen one's key */
   /* The page frame, the same on every screen: a head row, the text, a gap, the board. The heights depend on the window
      only, never on the content, so nothing moves when the screen changes */
+  --font-scale: 1; /* the browser's font size over the usual 16px (public/theme.js): the page is drawn that much bigger */
   --text-size: 38px;
   --text-line: 57px;
   --lines: 3; /* lines of text shown */
@@ -161,22 +162,22 @@
 }
 /* narrow windows: the settings of a round wrap into two rows, then three and four. Under 768 px the screens stack their
    parts, so there is more room for them above the board, which is small there. Under 640 px the text is smaller */
-@media (max-width: 959px) {
+@media (max-width: 59.94em) {
   :root {
     --head-room: 90px;
   }
 }
-@media (max-width: 959px) and (max-height: 34.99em) {
+@media (max-width: 59.94em) and (max-height: 34.99em) {
   :root {
     --head-room: 80px;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 47.94em) {
   :root {
     --room: 460px;
   }
 }
-@media (max-width: 639px) {
+@media (max-width: 39.94em) {
   :root {
     --text-size: 28px;
     --text-line: 44px;
@@ -185,18 +186,18 @@
   }
 }
 /* wide enough for the Russian settings in three rows */
-@media (max-width: 383px) {
+@media (max-width: 23.94em) {
   :root {
     --head-room: 172px;
   }
 }
 /* narrow and tall: the text fills the place down to the board */
-@media (max-width: 767px) and (min-height: 56em) {
+@media (max-width: 47.94em) and (min-height: 56em) {
   :root {
     --lines: 5;
   }
 }
-@media (max-width: 639px) and (min-height: 50em) {
+@media (max-width: 39.94em) and (min-height: 50em) {
   :root {
     --lines: 6;
   }
@@ -296,14 +297,16 @@
    island in the middle: by steps of the window's size in em, never in proportion to it, so the browser's zoom still
    makes everything bigger (the next zoom drops a step at most, and grows the page by more than it) */
 @utility tier {
+  --zoom: var(--font-scale);
+  zoom: var(--zoom);
   @media (min-width: 100em) and (min-height: 54em) {
-    zoom: 1.15;
+    --zoom: calc(1.15 * var(--font-scale));
   }
   @media (min-width: 112em) and (min-height: 62em) {
-    zoom: 1.25;
+    --zoom: calc(1.25 * var(--font-scale));
   }
   @media (min-width: 140em) and (min-height: 75em) {
-    zoom: 1.5;
+    --zoom: calc(1.5 * var(--font-scale));
   }
 }
 
@@ -360,7 +363,7 @@
     background-color: var(--hover);
     color: var(--ink);
   }
-  @media (max-width: 639px) {
+  @media (max-width: 39.94em) {
     width: 36px;
   }
 }
@@ -476,7 +479,7 @@
 /* A screen above the board that may be taller than its place in a small window: it scrolls there, so the board keeps its
    position. The padding keeps outlines and marks at the edges from being clipped. */
 @utility scrolls {
-  @media (max-width: 767px), (max-height: 39.99em) {
+  @media (max-width: 47.94em), (max-height: 39.99em) {
     margin: -4px -16px;
     padding: 4px 16px;
     overflow: hidden auto;
@@ -517,6 +520,7 @@ html.vt-circle::view-transition-new(root) {
 
 @layer base {
   html {
+    font-size: 16px; /* the browser's font size is in --font-scale already */
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-ui);

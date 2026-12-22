@@ -38,7 +38,7 @@
 </script>
 
 <section class="flex flex-col" aria-labelledby="guide-title">
-  <h2 id="guide-title" class="h-(--head-room) max-[959px]:h-auto max-[959px]:pb-4 text-[20px] leading-[30px] font-semibold">{T.guide.title}</h2>
+  <h2 id="guide-title" class="h-(--head-room) max-[59.94rem]:h-auto max-[59.94rem]:pb-4 text-[20px] leading-[30px] font-semibold">{T.guide.title}</h2>
   <ol class="grid grid-cols-3 gap-8 max-sm:grid-cols-1 max-sm:gap-5">
     {#each stages as s, i (i)}
       <li class="flex flex-col gap-1.5">

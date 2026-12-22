@@ -17,8 +17,9 @@
   let { landed }: { landed: RoundResult | null } = $props();
 
   const s = $derived(app.practice);
-  // the goal above, recommended once every key keeps the pace of this one
-  const higher = $derived(s && boardFull() ? s.goals[s.step + 1] : undefined);
+  // the goal above, recommended once every key keeps the pace of this one. The board follows a picked goal a moment
+  // later (setStep), and says nothing about it before
+  const higher = $derived(s && s.goal === s.goals[s.step] && boardFull() ? s.goals[s.step + 1] : undefined);
   const next = $derived(toNext());
 
   /** changed finds a change of the last round by its kind. */
@@ -99,7 +100,7 @@
 {/snippet}
 
 {#if s}
-  <span class="flex items-center justify-end gap-x-4 gap-y-2 max-[959px]:max-w-[420px] max-[959px]:flex-wrap max-sm:justify-start">
+  <span class="flex items-center justify-end gap-x-4 gap-y-2 max-[59.94rem]:max-w-[420px] max-[59.94rem]:flex-wrap max-sm:justify-start">
     {@render setting(T.goal.label, goal)}
     {@render setting(T.level.label, level)}
     {@render length()}
