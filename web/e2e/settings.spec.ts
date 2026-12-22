@@ -3,7 +3,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import { layoutProblems } from "./layout.ts";
-import { bar, letters, pick, open as show } from "./page.ts";
+import { bar, demo, letters, pick, open as show } from "./page.ts";
 
 /** open opens Practice on the demo's rounds. */
 const open = (page: Page, kept: Record<string, unknown> = {}) => show(page, "practice", kept);
@@ -148,7 +148,9 @@ test("the goals that do not fit on their row are on its next page, which opens w
 test("the next goal is the key to press once every key keeps the pace, and the next level says how near it is", async ({
   page,
 }) => {
-  await open(page);
+  const data = JSON.parse(demo());
+  for (const round of data.rounds) round.wpm = 52;
+  await show(page, "practice", {}, JSON.stringify(data));
   await page.keyboard.press("Space");
   // the first goal over the speed of the last rounds, however many of the goals below it are passed over
   const next = setting(page, "Speed goal: 60 wpm");
