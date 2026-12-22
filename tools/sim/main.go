@@ -191,7 +191,7 @@ func levels(cfg config.Config, p sim.Params) ([]table, error) {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%d beginners who also stumble on %d of the %d most common pairs (+%.0f ms) and have a weak finger (+%.0f %% mistakes "+
 		"on each of its letters) type Learn until every letter is open and, from a new start, Practice until the first "+
-		"speed goal. Medians of the rounds; after %d Practice rounds, how many typists' weak finger the stats named "+
+		"speed goal. Medians of the rounds; after %d Practice rounds, how many typists' weak finger the app found "+
 		"and the mean share of its mistakes; after %d, the mean delay left on the pairs.\n\n",
 		p.Runs, p.StumblePairs, p.CommonPairs, p.StumbleMs, 100*p.WeakFingerErr, p.LevelRounds, p.ControlRounds)
 	fmt.Fprintf(&b, "| words | Learn: all letters | Practice: first goal | finger named | finger mistakes | pair delay left |\n"+

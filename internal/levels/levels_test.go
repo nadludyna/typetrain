@@ -72,7 +72,7 @@ func TestStanding(t *testing.T) {
 		{"each round at its own goal",
 			[]Round{{Level: 5, Accuracy: 97, WPM: 52, Goal: 50}, {Level: 5, Accuracy: 97, WPM: 62, Goal: 60}, {Level: 5, Accuracy: 97, WPM: 70, Goal: 70}}, Place{Level: 6, Moved: 1}},
 	} {
-		if got := Standing(c.rounds, Judge, 10, p); got != c.want {
+		if got := Standing(c.rounds, 10, p); got != c.want {
 			t.Errorf("%s: %+v, want %+v", c.name, got, c.want)
 		}
 	}
@@ -85,18 +85,18 @@ func TestStanding_AColdRoundDoesNotFail(t *testing.T) {
 	bad, good := Round{Level: 2, Accuracy: 80}, Round{Level: 2, Accuracy: 99}
 	cold := bad
 	cold.Cold = true
-	if got := Standing([]Round{bad, bad}, Judge, 10, p); got.Moved != -1 {
+	if got := Standing([]Round{bad, bad}, 10, p); got.Moved != -1 {
 		t.Fatalf("two fails move down: %+v", got)
 	}
-	if got := Standing([]Round{cold, bad}, Judge, 10, p); got.Moved != 0 || got.Fails != 1 || got.Level != 2 {
+	if got := Standing([]Round{cold, bad}, 10, p); got.Moved != 0 || got.Fails != 1 || got.Level != 2 {
 		t.Fatalf("a cold fail is not counted: %+v", got)
 	}
-	if got := Standing([]Round{good, good, cold}, Judge, 10, p); got.Passes != 2 {
+	if got := Standing([]Round{good, good, cold}, 10, p); got.Passes != 2 {
 		t.Fatalf("a cold fail keeps the passes: %+v", got)
 	}
 	warm := good
 	warm.Cold = true
-	if got := Standing([]Round{warm, good, good}, Judge, 10, p); got.Moved != 1 {
+	if got := Standing([]Round{warm, good, good}, 10, p); got.Moved != 1 {
 		t.Fatalf("a cold round can pass: %+v", got)
 	}
 }

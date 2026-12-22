@@ -17,11 +17,6 @@ updates:
     groups:
       npm:
         patterns: ["*"]
-    # svelte-check accepts TypeScript 5 or 6 only, so a major TypeScript bump
-    # fails npm ci and blocks the whole group. Lift this once it accepts 7.
-    ignore:
-      - dependency-name: typescript
-        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

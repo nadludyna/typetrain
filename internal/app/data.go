@@ -98,15 +98,11 @@ func check(t *trainer.Trainer, f File) string {
 	if p.Finished < 0 || p.Finished > math.MaxInt32 || p.Restarts < 0 || p.Restarts > math.MaxInt32 {
 		return "progress: finished or restarts out of range"
 	}
-	// the mark a backup's typist once picked: kept as it came, read no more
-	if p.Mastery < 0 || p.Mastery > 100 {
-		return "progress: mastery out of range"
-	}
 	for c, k := range p.Letters {
 		if utf8.RuneCountInString(c) != 1 || (c != " " && !strings.Contains(t.Cfg.Alphabet, c)) {
 			return "progress: " + c + " is not a letter"
 		}
-		if k.Count < 0 || k.Mistakes < 0 || k.Mistakes > k.Count || k.TimedCount < 0 || k.TimedCount > k.Count || k.Before < 0 || k.Before > k.Count ||
+		if k.Count < 0 || k.TimedCount < 0 || k.TimedCount > k.Count || k.Before < 0 || k.Before > k.Count ||
 			k.ErrEMA < 0 || k.ErrEMA > 1 || k.TimeEMA < 0 || k.TimeEMA > t.Cfg.MaxKeyMs {
 			return "progress: impossible numbers for " + c
 		}
@@ -120,9 +116,8 @@ func check(t *trainer.Trainer, f File) string {
 	}
 	future := time.Now().Add(t.Cfg.ImportFutureTolerance)
 	for _, r := range f.Rounds {
-		_, freetype := storage.FreetypeList(r.Mode)
 		switch {
-		case r.Mode != storage.ModeLearn && r.Mode != storage.ModePractice && !freetype:
+		case r.Mode != storage.ModeLearn && r.Mode != storage.ModePractice:
 			return "rounds: unknown mode " + r.Mode
 		case r.Mode == storage.ModePractice && (r.Level < 1 || r.Level > levels), r.Mode != storage.ModePractice && r.Level != 0:
 			return "rounds: a Practice round has a word level, no other one"

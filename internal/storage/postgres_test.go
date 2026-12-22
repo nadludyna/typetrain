@@ -29,6 +29,8 @@ func empty(t *testing.T, p *PostgresStore) {
 	}
 }
 
+var _ keepsDeleted = (*PostgresStore)(nil) // without the method its checks would be skipped unseen
+
 func (p *PostgresStore) deletedRounds(t *testing.T, user string) int {
 	var n int
 	if err := p.db.QueryRow(`SELECT count(*) FROM rounds WHERE user_id = $1 AND deleted_at IS NOT NULL`, user).Scan(&n); err != nil {

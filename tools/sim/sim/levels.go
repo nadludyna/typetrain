@@ -38,7 +38,7 @@ type Levels struct {
 	FirstGoal   int     // Practice rounds to the first speed goal; 0 for not in PracticeRounds
 	Finger      float64 // the weak finger's mean share of mistakes after LevelRounds Practice rounds
 	Pairs       float64 // the mean extra time left on the stumble pairs after ControlRounds, ms
-	Named       bool    // Practice's stats named the weak finger by then
+	Named       bool    // the app found the weak finger by then
 }
 
 func RunLevels(cfg config.Config, p Params, seed int64, v Variant) (Levels, error) {
@@ -99,7 +99,7 @@ func ailing(cfg config.Config, p Params, seed int64) (*App, *Typist, *rand.Rand,
 	rng.Shuffle(len(pairs), func(i, j int) { pairs[i], pairs[j] = pairs[j], pairs[i] })
 	pairs = pairs[:min(p.StumblePairs, len(pairs))]
 	for _, pr := range pairs {
-		t.Stumble(pr, p.StumbleMs, false)
+		t.Stumble(pr, p.StumbleMs)
 	}
 	fingers := app.Fingers()
 	var names []string

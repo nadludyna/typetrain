@@ -109,12 +109,11 @@ func (t *Trainer) reachesNext(user string, lap int, wpm float64, practice bool) 
 
 // Letter is one letter as the page shows it.
 type Letter struct {
-	Char     string  `json:"char"`
-	Count    int     `json:"count"`
-	Level    float64 `json:"level"` // 0..100: Learn's accuracy, or with every letter open the mix of accuracy and speed
-	AvgMs    float64 `json:"avgMs"`
-	Mastered bool    `json:"mastered"`
-	Open     bool    `json:"open"`
+	Char  string  `json:"char"`
+	Count int     `json:"count"`
+	Level float64 `json:"level"` // 0..100: Learn's accuracy, or with every letter open the mix of accuracy and speed
+	AvgMs float64 `json:"avgMs"`
+	Open  bool    `json:"open"`
 }
 
 // Letters is every letter in the order they open.
@@ -125,7 +124,7 @@ func (t *Trainer) Letters(p storage.Progress, open int) []Letter {
 	for i, c := range gen.Order() {
 		st := p.Letters[c]
 		out = append(out, Letter{Char: c, Count: st.Count, AvgMs: math.Round(st.TimeEMA),
-			Level: shownLevel(engine.Level(st, params), params), Mastered: engine.Mastered(st, params), Open: i < open})
+			Level: shownLevel(engine.Level(st, params), params), Open: i < open})
 	}
 	return out
 }

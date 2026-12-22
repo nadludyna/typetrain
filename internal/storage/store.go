@@ -3,8 +3,6 @@
 package storage
 
 import (
-	"strconv"
-	"strings"
 	"time"
 
 	"typetrain/internal/engine"
@@ -15,7 +13,6 @@ type Progress struct {
 	Letters  map[string]engine.KeyStat `json:"letters"`
 	Unlocked int                       `json:"unlocked"` // Learn's open letters
 	Lap      int                       `json:"lap"`      // Practice's speed goal step
-	Mastery  int                       `json:"mastery"`  // the mark a typist once picked, in %; kept, no longer read: the mark is one for all
 	Finished int                       `json:"finished"` // how many times every letter of Learn was opened
 	Restarts int                       `json:"restarts"` // how many times Learn was started over
 }
@@ -31,7 +28,7 @@ func (p Progress) StartOver() Progress {
 // Round is one finished round of any mode, with every press it was typed with.
 type Round struct {
 	ID          string          `json:"id,omitempty"` // the browser's id: a round sent twice is kept once
-	Mode        string          `json:"mode"`         // ModeLearn, ModePractice or FreetypeMode(n)
+	Mode        string          `json:"mode"`         // ModeLearn or ModePractice
 	Kind        string          `json:"kind,omitempty"`
 	Difficulty  string          `json:"difficulty,omitempty"` // Practice: "" for the normal one, else a name of config.Difficulties
 	Struck      bool            `json:"struck,omitempty"`     // ended at its difficulty's mistake limit, before its length
@@ -50,33 +47,13 @@ type Round struct {
 const (
 	ModeLearn    = "learn"
 	ModePractice = "practice"
-	// FreetypePrefix starts the mode of every Freetype round: "freetype-1000".
-	FreetypePrefix = "freetype-"
 )
 
-func FreetypeMode(list int) string { return FreetypePrefix + strconv.Itoa(list) }
+// KindSprint is the one kind of round besides the usual one, "": a few seconds
+// of the words the typist owns. It is kept and shown but moves no word level.
+const KindSprint = "sprint"
 
-// FreetypeList is the word list of a Freetype round's mode.
-func FreetypeList(mode string) (int, bool) {
-	num, ok := strings.CutPrefix(mode, FreetypePrefix)
-	n, err := strconv.Atoi(num)
-	if !ok || err != nil || n <= 0 || strconv.Itoa(n) != num {
-		return 0, false
-	}
-	return n, true
-}
-
-// The kinds of round besides the usual one. A round of a kind is kept and
-// shown but moves no word level or list.
-const (
-	KindWeak   = "weak"   // built from the typist's weak spots: no new ones, but a backup may hold them
-	KindClean  = "clean"  // ended at a mistake limit: rounds typed before the difficulty was a choice of its own
-	KindSprint = "sprint" // a few seconds of the words the typist owns
-)
-
-func ValidKind(k string) bool {
-	return k == "" || k == KindWeak || k == KindClean || k == KindSprint
-}
+func ValidKind(k string) bool { return k == "" || k == KindSprint }
 
 // Summary is the round without its presses, for the stats.
 func (r Round) Summary() Round {
@@ -98,23 +75,24 @@ type Store interface {
 	// it, all or nothing. A round whose ID is already kept is not saved again.
 	Save(user string, p *Progress, r *Round) error
 	HasRound(user, id string) (bool, error)
-	// Rounds is the typist's rounds whose mode starts with prefix ("": every
-	// mode), newest first, at most limit (0: all of them).
-	Rounds(user, prefix string, limit int) ([]Round, error)
-	// Heads is every round of the typist whose mode starts with prefix,
+	// Rounds is the typist's rounds of the mode ("": of every mode), newest
+	// first, at most limit (0: all of them).
+	Rounds(user, mode string, limit int) ([]Round, error)
+	// Heads is every round of the typist in the mode ("": in every mode),
 	// newest first, without their presses: what the history and the levels
 	// read, without loading every press ever typed.
-	Heads(user, prefix string) ([]Round, error)
+	Heads(user, mode string) ([]Round, error)
 	// LearnChars is the chars of the typist's Learn rounds that ended with
 	// at least unlocked letters open, summed without reading the rounds.
 	LearnChars(user string, unlocked int) (int, error)
 	// Reset deletes everything of the typist; ResetLearn deletes Learn's
 	// rounds (those an import marked deleted too) and starts its progress
-	// over (Progress.StartOver). The other modes' rounds stay.
+	// over (Progress.StartOver). Practice's rounds stay.
 	Reset(user string) error
 	ResetLearn(user string) error
 	// Import replaces everything of the typist, all or nothing. rounds are
-	// oldest first. The rounds it replaces stay in the store marked deleted,
-	// so an import by mistake loses nothing for good; no read returns them.
+	// oldest first, each id once. The rounds it replaces stay in the database
+	// marked deleted, so an import by mistake loses nothing for good; no read
+	// returns them.
 	Import(user string, p Progress, rounds []Round) error
 }

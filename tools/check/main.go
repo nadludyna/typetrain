@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 )
@@ -38,17 +37,18 @@ func main() {
 		fmt.Fprintln(os.Stderr, "check: the page's tools are not installed: cd web && npm ci")
 		os.Exit(2)
 	}
-	wasm := filepath.Join(os.TempDir(), "typetrain-check.wasm")
 	steps := []step{
 		{name: "gofmt", cmd: []string{"gofmt", "-l", "."}, ok: func(out string) bool { return strings.TrimSpace(out) == "" }},
 		{name: "go vet", cmd: []string{"go", "vet", "./..."}},
 		{name: "staticcheck", cmd: []string{"go", "run", staticcheck, "./..."}},
 		{name: "go test", cmd: []string{"go", "test", "./..."}},
-		{name: "WebAssembly build", cmd: []string{"go", "build", "-o", wasm, "./cmd/typetrain"}, env: []string{"GOOS=js", "GOARCH=wasm"}},
+		{name: "WebAssembly build", cmd: []string{"go", "build", "-o", os.DevNull, "./cmd/typetrain"}, env: []string{"GOOS=js", "GOARCH=wasm"}},
 		{name: "page: types, lint, unused, tests", dir: "web", cmd: npm("run", "check")},
-		{name: "page build", dir: "web", cmd: npm("run", "build")},
 	}
-	if !*quick {
+	// the browser checks build the page themselves (web/playwright.config.ts)
+	if *quick {
+		steps = append(steps, step{name: "page build", dir: "web", cmd: npm("run", "build")})
+	} else {
 		steps = append(steps, step{name: "browser checks", dir: "web", cmd: npx("playwright", "test")})
 	}
 	failed := 0
@@ -65,7 +65,6 @@ func main() {
 		failed++
 		fmt.Printf("✗ %s  %s\n%s\n", s.name, took, tail(out, 60))
 	}
-	os.Remove(wasm)
 	if failed > 0 {
 		fmt.Printf("%d of %d failed (%s)\n", failed, len(steps), time.Since(start).Round(time.Second))
 		os.Exit(1)

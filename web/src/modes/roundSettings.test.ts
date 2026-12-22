@@ -22,10 +22,9 @@ function set({ wpm = 47, pace = 47, more = {} }: { wpm?: number; pace?: number; 
     goal: 30,
     calibrate: 3,
     step: 0,
-    lastStep: 0,
     goals: GOALS,
     wordLevels: [200, 500, 1000, 2000],
-    standing: { level: 2, passes: 1, fails: 0, moved: 0, passAccuracy: 96, passesUp: 4, failsDown: 2 },
+    standing: { level: 2, passes: 1, fails: 0, moved: 0, passAccuracy: 96, passesUp: 4 },
     pairs: [],
     owned: [],
     difficulties: [
@@ -34,7 +33,6 @@ function set({ wpm = 47, pace = 47, more = {} }: { wpm?: number; pace?: number; 
     ],
     sprints: [15, 30, 60],
     history: { rounds, count: 5, best: 0, today: 0, since: 0 },
-    profile: { presses: 0, rate: 0, fingers: [], weak: "", letters: [] },
     tired: false,
     ...more,
   };

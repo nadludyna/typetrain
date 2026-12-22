@@ -110,12 +110,12 @@ func picture(w io.Writer, ps []sim.Pictured) error {
 	return err
 }
 
-// reason colours a word by why the app says it came (trainer.Spots.Why),
-// and is the letters that made it come.
+// reason colours a word by the weak spot it holds (Pictured.Whys), and is the
+// letters of that spot.
 func reason(why string, fingerColor func(string) string, fingerLetters []string) (fill, mark string) {
 	kind, arg, _ := strings.Cut(why, ":")
 	switch kind {
-	case "pair", "stumble":
+	case "pair":
 		return pairColor, arg
 	case "finger":
 		return fingerColor(arg), strings.Join(fingerLetters, "")

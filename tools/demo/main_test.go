@@ -39,22 +39,6 @@ func TestDemoImports(t *testing.T) {
 			t.Errorf("%s: %d, %d rounds", path, rec.Code, st.History.Count)
 		}
 	}
-	// the old Freetype rounds are kept: the export holds them
-	rec = httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/export", nil))
-	var back app.File
-	if err := json.Unmarshal(rec.Body.Bytes(), &back); err != nil {
-		t.Fatal(err)
-	}
-	n := 0
-	for _, r := range back.Rounds {
-		if r.Mode == storage.FreetypeMode(freetypeList) {
-			n++
-		}
-	}
-	if n != freetypeRounds {
-		t.Errorf("the export holds %d Freetype rounds, want %d", n, freetypeRounds)
-	}
 }
 
 // -clean ends Practice on a round without a miss, and changes nothing before it.

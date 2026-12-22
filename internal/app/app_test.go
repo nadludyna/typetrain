@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"typetrain/internal/config"
@@ -66,24 +65,23 @@ func result(keys string, extra string) string {
 	return `{"keys":` + keys + `,"wpm":30,"accuracy":100,"length":"words-30","perSecond":[5,5,5,5,5,5]` + extra + `}`
 }
 
-// oldFreetype is a file with one Freetype round and nothing else: Freetype
-// makes no new rounds, so the old ones come in by an import.
-var oldFreetype = `{"progress":{"letters":{},"unlocked":6},"rounds":[{"id":"ft-1","mode":"freetype-1000","length":"time-30",` +
+// onePractice is a file with one Practice round and nothing else.
+var onePractice = `{"progress":{"letters":{},"unlocked":6},"rounds":[{"id":"p-1","mode":"practice","level":1,"length":"time-30",` +
 	`"wpm":60,"accuracy":99,"chars":3,"consistency":85,"finishedAt":"2026-01-02T03:04:05Z","keys":` + presses("the", 1) + `}]}`
 
-func importOldFreetype(t *testing.T, h http.Handler) {
+func importOnePractice(t *testing.T, h http.Handler) {
 	t.Helper()
-	if code, out := call(t, h, "POST", "/api/import", oldFreetype); code != 200 || out["rounds"] != 1.0 {
-		t.Fatalf("a file with only Freetype rounds imports: %d %v", code, out)
+	if code, out := call(t, h, "POST", "/api/import", onePractice); code != 200 || out["rounds"] != 1.0 {
+		t.Fatalf("a file with one Practice round imports: %d %v", code, out)
 	}
 }
 
 func TestLearnRound(t *testing.T) {
 	h := newApp(t)
-	code, out := call(t, h, "POST", "/api/learn/portion", `{"round":"r1","start":true}`)
+	code, out := call(t, h, "POST", "/api/learn/portion", `{"start":true}`)
 	portions := out["portions"].([]any)
-	if code != 200 || len(portions) != 4 || out["round"] != 5.0 {
-		t.Fatalf("a round starts with the portion and three waiting (three lines of text), of five: %d %v", code, out)
+	if code != 200 || len(portions) != 4 {
+		t.Fatalf("a round starts with the portion and three waiting (three lines of text): %d %v", code, out)
 	}
 	for _, p := range portions {
 		words := p.(map[string]any)["words"].([]any)
@@ -95,9 +93,6 @@ func TestLearnRound(t *testing.T) {
 				t.Fatalf("%q has a locked letter", w)
 			}
 		}
-	}
-	if _, again := call(t, h, "POST", "/api/learn/portion", `{"round":"r1","start":true}`); fmt.Sprint(again) != fmt.Sprint(out) {
-		t.Fatal("a portion request sent twice gets the same answer")
 	}
 	body := result(presses("saldfe", 30), `,"id":"r1"`)
 	if code, out := call(t, h, "POST", "/api/learn/results", body); code != 200 || out["newLetter"] != "k" {
@@ -113,7 +108,7 @@ func TestLearnRound(t *testing.T) {
 	if letter := st["letters"].([]any)[0].(map[string]any); letter["char"] != "s" || letter["count"] != 30.0 || letter["open"] != true {
 		t.Fatalf("the first letter: %v", letter)
 	}
-	_, next := call(t, h, "POST", "/api/learn/portion", `{"round":"r2","start":true}`)
+	_, next := call(t, h, "POST", "/api/learn/portion", `{"start":true}`)
 	if focus := get(next, "portions").([]any)[0].(map[string]any)["focus"]; focus != "k" || st["focus"] != focus {
 		t.Fatalf("the stats name the letter the next round leans on: stats %v, portion %v", st["focus"], focus)
 	}
@@ -134,39 +129,22 @@ func TestLearnCheckin(t *testing.T) {
 	}
 }
 
-func TestLearnMarkIsFixed(t *testing.T) {
+func TestLearnMark(t *testing.T) {
 	h := newApp(t)
 	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
 		t.Fatalf("the mark: %v", out["mastery"])
 	}
 	// a key fills faster from 80 % up to the mark
-	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["ringFrom"] != 80.0 {
-		t.Fatalf("where a key fills faster from: %v", out["ringFrom"])
-	}
-	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["masteries"] != nil {
-		t.Fatalf("marks to pick from: %v", out["masteries"])
-	}
-	// no way left to pick one: whatever answers the old address (the page, or that it is not built), the mark stays
-	if code, _ := call(t, h, "POST", "/api/learn/mastery", `{"mastery":85}`); code == http.StatusOK {
-		t.Fatal("picking a mark is still taken")
-	}
-	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
-		t.Fatalf("the mark after picking one: %v", out["mastery"])
-	}
-	// a backup from when the mark was a choice comes in, and its letters open at the one mark
-	if code, _ := call(t, h, "POST", "/api/import", `{"progress":{"letters":{},"mastery":85},"rounds":[]}`); code != 200 {
-		t.Fatalf("an old backup with its mark: %d", code)
-	}
-	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
-		t.Fatalf("the mark after an old backup: %v", out["mastery"])
+	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["fillFrom"] != 80.0 {
+		t.Fatalf("where a key fills faster from: %v", out["fillFrom"])
 	}
 	// a mistake in ten presses of each letter: not mastered at 95
 	keys := presses("asdfjk", 60)
 	wrong := strings.Replace(keys, `"errors":0`, `"errors":1`, 36)
 	call(t, h, "POST", "/api/learn/results", result(wrong, ""))
 	_, out := call(t, h, "GET", "/api/learn/stats", "")
-	if get(out, "letters").([]any)[0].(map[string]any)["mastered"] == true {
-		t.Fatal("mastered with nine presses in ten right")
+	if level := get(out, "letters").([]any)[0].(map[string]any)["level"].(float64); level >= 95 {
+		t.Fatalf("mastered with nine presses in ten right: %v", level)
 	}
 }
 
@@ -235,41 +213,55 @@ func TestPractice(t *testing.T) {
 	if st["goal"] != 50.0 || st["step"] != 2.0 {
 		t.Fatalf("the step is kept: %v", st["goal"])
 	}
-	// every goal there is, step by step, for the picker over the text
-	if goals, _ := st["goals"].([]any); len(goals) != int(st["lastStep"].(float64))+1 || goals[0] != 30.0 || goals[2] != 50.0 {
-		t.Fatalf("goals: %v, last step %v", st["goals"], st["lastStep"])
+	// every goal there is, step by step, for the picker
+	if goals, _ := st["goals"].([]any); len(goals) != 18 || goals[0] != 30.0 || goals[2] != 50.0 || goals[17] != 200.0 {
+		t.Fatalf("goals: %v", st["goals"])
 	}
 	if _, learn := call(t, h, "GET", "/api/learn/stats", ""); get(learn, "history", "count") != 0.0 {
 		t.Fatal("Practice's rounds are not Learn's")
 	}
 }
 
-// slowPair is n rounds' worth of "the", each h slow after its t: th the one weak pair.
-func slowPair(n int) string {
+// slowPair is n times the word, its second letter slow after the first: these two are the one weak pair.
+func slowPair(word string, n int) string {
 	var keys []string
 	for range n {
-		keys = append(keys, `{"char":"t","errors":0,"ms":200}`, `{"char":"h","errors":0,"ms":600}`, `{"char":"e","errors":0,"ms":200}`)
+		for i, c := range word {
+			ms := 200
+			if i == 1 {
+				ms = 600
+			}
+			keys = append(keys, fmt.Sprintf(`{"char":%q,"errors":0,"ms":%d}`, string(c), ms))
+		}
 	}
 	return "[" + strings.Join(keys, ",") + "]"
 }
 
 func TestPracticeResultNamesThePairsTheNextRoundLeansOn(t *testing.T) {
 	h := newApp(t)
-	code, out := call(t, h, "POST", "/api/practice/results", result(slowPair(20), `,"level":1`))
+	code, out := call(t, h, "POST", "/api/practice/results", result(slowPair("the", 20), `,"level":1`))
 	if code != 200 {
 		t.Fatalf("results: %d %v", code, out)
 	}
 	if next, _ := out["next"].([]any); len(next) != 1 || next[0] != "th" {
 		t.Fatalf("the next round leans on th: %v", out["next"])
 	}
-	// and it does: the next portion's words that came for a pair came for th, no other
-	_, p := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1}`)
-	for _, portion := range p["portions"].([]any) {
-		for _, why := range portion.(map[string]any)["why"].([]any) {
-			if s, _ := why.(string); strings.HasPrefix(s, "pair:") && s != "pair:th" {
-				t.Fatalf("a word of the next portion came for a pair the result did not name: %s", s)
-			}
-		}
+}
+
+// The page says of the pairs in the stats that the next round brings more of them. A round leans on the pairs of the
+// last rounds of both modes, so after enough rounds of Learn these are Learn's.
+func TestPracticeStatsNameThePairsTheNextRoundLeansOn(t *testing.T) {
+	h := newApp(t)
+	for range 3 {
+		call(t, h, "POST", "/api/practice/results", result(slowPair("the", 20), `,"level":1`))
+	}
+	for range config.Default().Levels.WeakRounds {
+		call(t, h, "POST", "/api/learn/results", result(slowPair("sad", 20), ""))
+	}
+	_, st := call(t, h, "GET", "/api/practice/stats", "")
+	pairs := st["pairs"].([]any)
+	if len(pairs) != 1 || get(pairs[0].(map[string]any), "pair") != "sa" {
+		t.Fatalf("the slow pairs of the last rounds of both modes: %v, want sa alone", pairs)
 	}
 }
 
@@ -530,14 +522,14 @@ func TestPracticeOffersLearnToWhomItsFirstRoundsAreHard(t *testing.T) {
 
 func TestExportImport(t *testing.T) {
 	h := newApp(t)
-	importOldFreetype(t, h)
+	importOnePractice(t, h)
 	call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), `,"id":"a"`))
 	_, file := call(t, h, "GET", "/api/export", "")
 	body, _ := json.Marshal(file)
 	if !strings.Contains(string(body), `"hits":"`) {
 		t.Fatal("the export holds each letter's recent presses")
 	}
-	if rounds := file["rounds"].([]any); len(rounds) != 2 || rounds[0].(map[string]any)["mode"] != "freetype-1000" ||
+	if rounds := file["rounds"].([]any); len(rounds) != 2 || rounds[0].(map[string]any)["mode"] != "practice" ||
 		rounds[1].(map[string]any)["mode"] != "learn" {
 		t.Fatalf("export, oldest first: %v", rounds)
 	}
@@ -555,7 +547,6 @@ func TestExportImport(t *testing.T) {
 	}
 	for _, bad := range []string{
 		strings.Replace(string(body), `"mode":"learn"`, `"mode":"climb"`, 1),
-		strings.Replace(string(body), `"mode":"freetype-1000"`, `"mode":"freetype-x"`, 1),
 		strings.Replace(string(body), `"unlocked":7`, `"unlocked":70`, 1),
 		strings.Replace(string(body), `"length":"words-30"`, `"length":"words-7"`, 1),
 		// a letter's recent presses: only 1 (right) and 0 (wrong), never more than the accuracy looks at
@@ -571,39 +562,9 @@ func TestExportImport(t *testing.T) {
 	}
 }
 
-// Freetype makes no new rounds, but the ones typed in it are the typist's
-// data: they must survive an import, an export and starting Learn over.
-func TestOldFreetypeRoundsKept(t *testing.T) {
-	h := newApp(t)
-	importOldFreetype(t, h)
-	freetype := func() []map[string]any {
-		t.Helper()
-		_, f := call(t, h, "GET", "/api/export", "")
-		var out []map[string]any
-		for _, r := range f["rounds"].([]any) {
-			if r := r.(map[string]any); strings.HasPrefix(r["mode"].(string), storage.FreetypePrefix) {
-				out = append(out, r)
-			}
-		}
-		return out
-	}
-	if rs := freetype(); len(rs) != 1 || rs[0]["mode"] != "freetype-1000" || rs[0]["consistency"] != 85.0 || rs[0]["id"] != "ft-1" {
-		t.Fatalf("the export holds the Freetype round as imported: %v", rs)
-	}
-	call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), ""))
-	call(t, h, "POST", "/api/learn/reset", "")
-	if rs := freetype(); len(rs) != 1 {
-		t.Fatalf("starting Learn over keeps the Freetype round: %v", rs)
-	}
-	call(t, h, "POST", "/api/reset", "")
-	if rs := freetype(); len(rs) != 0 {
-		t.Fatalf("a reset deletes it: %v", rs)
-	}
-}
-
 func TestResets(t *testing.T) {
 	h := newApp(t)
-	importOldFreetype(t, h)
+	importOnePractice(t, h)
 	call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), ""))
 	rounds := func() []any {
 		_, f := call(t, h, "GET", "/api/export", "")
@@ -612,7 +573,7 @@ func TestResets(t *testing.T) {
 	call(t, h, "POST", "/api/learn/reset", "")
 	_, learn := call(t, h, "GET", "/api/learn/stats", "")
 	if rs := rounds(); learn["unlocked"] != 6.0 || get(learn, "history", "count") != 0.0 || len(rs) != 1 {
-		t.Fatalf("Learn starts over, Freetype stays: %v %v", learn["unlocked"], rs)
+		t.Fatalf("Learn starts over, the Practice round stays: %v %v", learn["unlocked"], rs)
 	}
 	call(t, h, "POST", "/api/reset", "")
 	if rs := rounds(); len(rs) != 0 {
@@ -654,7 +615,7 @@ func TestRestartLearnKeepsPractice(t *testing.T) {
 		t.Errorf("Learn starts over: %v letters open, %v rounds", learn["unlocked"], get(learn, "history", "count"))
 	}
 	for _, l := range learn["letters"].([]any) {
-		if l := l.(map[string]any); l["count"] != 0.0 || l["level"] != 0.0 || l["mastered"] != false {
+		if l := l.(map[string]any); l["count"] != 0.0 || l["level"] != 0.0 {
 			t.Errorf("a letter of Learn is not new: %v", l)
 		}
 	}
@@ -721,14 +682,6 @@ func TestNewGuestSaid(t *testing.T) {
 	}
 }
 
-func TestPageNotBuilt(t *testing.T) {
-	rec := httptest.NewRecorder()
-	page(fstest.MapFS{}).ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
-	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "npm run build") {
-		t.Fatalf("no page: %d %s", rec.Code, rec.Body)
-	}
-}
-
 // No answer holds null where the page's types promise a list or an object:
 // a new typist's, and after a round of each mode. Only a consistency may be null.
 func TestNoNulls(t *testing.T) {
@@ -755,7 +708,7 @@ func TestNoNulls(t *testing.T) {
 		}
 	}
 	check("new")
-	importOldFreetype(t, h)
+	importOnePractice(t, h)
 	call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 3), ""))
 	call(t, h, "POST", "/api/practice/results", result(presses("the", 3), `,"level":1`))
 	check("after rounds")
@@ -951,11 +904,11 @@ type wholeReads struct {
 	reads []string
 }
 
-func (s *wholeReads) Rounds(user, prefix string, limit int) ([]storage.Round, error) {
+func (s *wholeReads) Rounds(user, mode string, limit int) ([]storage.Round, error) {
 	if limit <= 0 {
-		s.reads = append(s.reads, prefix)
+		s.reads = append(s.reads, mode)
 	}
-	return s.Store.Rounds(user, prefix, limit)
+	return s.Store.Rounds(user, mode, limit)
 }
 
 // The stats send the last rounds one by one, but the best round, today's rounds and Learn's days are counted over every

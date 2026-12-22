@@ -46,10 +46,9 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 
 // Result is what a finished round changed.
 type Result struct {
-	Unlocked    int      `json:"unlocked"`
-	NewLetter   string   `json:"newLetter"` // the letter the round opened, "" for none
-	Consistency *float64 `json:"consistency"`
-	Skilled     bool     `json:"skilled"` // the typist types already: Learn has nothing to teach them (config.Skilled)
+	Unlocked  int    `json:"unlocked"`
+	NewLetter string `json:"newLetter"` // the letter the round opened, "" for none
+	Skilled   bool   `json:"skilled"`   // the typist types already: Learn has nothing to teach them (config.Skilled)
 }
 
 func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
@@ -57,7 +56,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if !trainer.Read(w, r, m.t.Cfg.MaxBodyBytes, &res) {
 		return
 	}
-	if msg := m.t.Check(&res); msg != "" {
+	if msg := m.t.Check(res); msg != "" {
 		trainer.Bad(w, msg)
 		return
 	}
@@ -92,7 +91,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	trainer.JSON(w, Result{Unlocked: done.Progress.Unlocked, NewLetter: done.NewLetter, Consistency: round.Consistency, Skilled: skilled})
+	trainer.JSON(w, Result{Unlocked: done.Progress.Unlocked, NewLetter: done.NewLetter, Skilled: skilled})
 }
 
 // skilled is whether the typist's last Learn rounds, the one just saved
@@ -111,14 +110,14 @@ func (m mode) skilled(user string) (bool, error) {
 	return true, nil
 }
 
-// Stats is Learn's stats and what the typing screen shows over the text.
+// Stats is Learn's stats and what the keys show of it.
 type Stats struct {
 	Letters  []trainer.Letter `json:"letters"` // in the order they open
 	Unlocked int              `json:"unlocked"`
 	Start    int              `json:"start"`    // how many letters Learn begins with
 	Focus    string           `json:"focus"`    // the letter the next round leans on, "" where each portion draws its own
 	Mastery  float64          `json:"mastery"`  // the accuracy a letter is mastered at, in %
-	RingFrom int              `json:"ringFrom"` // the accuracy, in %, from which a key fills faster toward the mark
+	FillFrom int              `json:"fillFrom"` // the accuracy, in %, from which a key fills faster toward the mark
 	// how a letter's accuracy is counted, so the page can count it on as a round is typed: the last AccWindow presses,
 	// with AccPrior misses added; a window of 0 when a letter's level is not its accuracy (every letter open)
 	AccWindow  int                 `json:"accWindow"`
@@ -160,7 +159,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus:   gen.RoundFocus(p.Letters, open, params),
-		Mastery: float64(m.t.Mastery()), RingFrom: m.t.Cfg.Ring.From, History: trainer.HistoryOf(rounds, recent, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
+		Mastery: float64(m.t.Mastery()), FillFrom: m.t.Cfg.FillFrom, History: trainer.HistoryOf(rounds, recent, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
 		AccWindow: params.AccWindow, AccPrior: params.AccPrior,
 		Confusions: history.Confusions(recent, c.ConfusionMin, c.ConfusionShown), Tired: m.t.Tired(rounds),
 		Days: days(rounds), Finished: p.Finished, Restarts: p.Restarts,

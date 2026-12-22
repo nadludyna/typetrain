@@ -28,10 +28,10 @@ func round(words string, ms float64, slow, bad string) []Key {
 	return out
 }
 
-func owned(v Vocabulary) string {
+func owned(words map[string]bool) string {
 	var out []string
 	for _, w := range []string{"the", "quick", "brown", "fox", "jumps"} {
-		if v.Owned[w] {
+		if words[w] {
 			out = append(out, w)
 		}
 	}
@@ -40,8 +40,8 @@ func owned(v Vocabulary) string {
 
 func TestReadWords_NoData(t *testing.T) {
 	for _, rounds := range [][][]Key{nil, {}, {{{Char: " "}, {Char: "a"}, {Char: " "}}}} {
-		if v := ReadWords(rounds, wordParams); v.Owned == nil || len(v.Owned) != 0 || v.Usual != 0 {
-			t.Fatalf("nothing to read: %+v", v)
+		if got := ReadWords(rounds, wordParams); len(got) != 0 {
+			t.Fatalf("nothing to read: %v", got)
 		}
 	}
 }
@@ -53,8 +53,8 @@ func TestReadWords_ThreeCleanFastRoundsOwnAWord(t *testing.T) {
 		t.Fatalf("two rounds own nothing yet: %q", got)
 	}
 	three := append(two, round(text, 150, "", ""))
-	if v := ReadWords(three, wordParams); owned(v) != text || v.Usual != 150 || v.OwnedOf([]string{"the", "fox", "zebra"}) != 2 {
-		t.Fatalf("three clean rounds: %q, usual %v", owned(v), v.Usual)
+	if got := owned(ReadWords(three, wordParams)); got != text {
+		t.Fatalf("three clean rounds: %q", got)
 	}
 	// the same word three times in one round is one hit
 	if got := owned(ReadWords([][]Key{round("fox fox fox the the the", 150, "", "")}, wordParams)); got != "" {

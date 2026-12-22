@@ -5,7 +5,6 @@ package storage
 import (
 	"maps"
 	"slices"
-	"strings"
 	"sync"
 
 	"typetrain/internal/engine"
@@ -19,7 +18,6 @@ type MemoryStore struct {
 type typist struct {
 	progress Progress
 	rounds   []Round // oldest first
-	deleted  []Round // the rounds an import replaced: kept, never read
 }
 
 func NewMemoryStore() *MemoryStore { return &MemoryStore{users: map[string]*typist{}} }
@@ -68,13 +66,13 @@ func (t *typist) has(id string) bool {
 	return id != "" && slices.ContainsFunc(t.rounds, func(r Round) bool { return r.ID == id })
 }
 
-func (m *MemoryStore) Rounds(user, prefix string, limit int) ([]Round, error) {
+func (m *MemoryStore) Rounds(user, mode string, limit int) ([]Round, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := []Round{}
 	all := m.of(user).rounds
 	for i := len(all) - 1; i >= 0 && (limit <= 0 || len(out) < limit); i-- {
-		if strings.HasPrefix(all[i].Mode, prefix) {
+		if mode == "" || all[i].Mode == mode {
 			out = append(out, all[i])
 		}
 	}
@@ -93,8 +91,8 @@ func (m *MemoryStore) LearnChars(user string, unlocked int) (int, error) {
 	return n, nil
 }
 
-func (m *MemoryStore) Heads(user, prefix string) ([]Round, error) {
-	rounds, err := m.Rounds(user, prefix, 0)
+func (m *MemoryStore) Heads(user, mode string) ([]Round, error) {
+	rounds, err := m.Rounds(user, mode, 0)
 	for i := range rounds {
 		rounds[i].Keys = nil
 	}
@@ -113,28 +111,17 @@ func (m *MemoryStore) ResetLearn(user string) error {
 	defer m.mu.Unlock()
 	t := m.of(user)
 	t.progress = t.progress.StartOver()
-	learn := func(r Round) bool { return r.Mode == ModeLearn }
-	t.rounds = slices.DeleteFunc(t.rounds, learn)
-	t.deleted = slices.DeleteFunc(t.deleted, learn)
+	t.rounds = slices.DeleteFunc(t.rounds, func(r Round) bool { return r.Mode == ModeLearn })
 	return nil
 }
 
 func (m *MemoryStore) Import(user string, p Progress, rounds []Round) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	old := m.of(user)
-	t := &typist{progress: p, deleted: append(old.deleted, old.rounds...)}
+	t := &typist{progress: p, rounds: slices.Clone(rounds)}
 	t.progress.Letters = maps.Clone(p.Letters)
 	if t.progress.Letters == nil {
 		t.progress.Letters = map[string]engine.KeyStat{}
-	}
-	seen := make(map[string]bool, len(rounds))
-	for _, r := range rounds {
-		if r.ID != "" && seen[r.ID] {
-			continue
-		}
-		seen[r.ID] = true
-		t.rounds = append(t.rounds, r)
 	}
 	m.users[user] = t
 	return nil

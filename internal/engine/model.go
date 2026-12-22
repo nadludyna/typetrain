@@ -29,7 +29,6 @@ type Params struct {
 
 	StartLetters   int
 	MinWords       int
-	RepeatPenalty  float64
 	MinWordLetters int
 	MaxRepeats     int
 
@@ -71,7 +70,6 @@ type Sample struct {
 
 type KeyStat struct {
 	Count      int     `json:"count"`
-	Mistakes   int     `json:"mistakes"`
 	ErrEMA     float64 `json:"errEma"`
 	TimeEMA    float64 `json:"timeEma"`
 	TimedCount int     `json:"timedCount"`
@@ -104,20 +102,14 @@ func Update(s KeyStat, smp Sample, p Params) KeyStat {
 	miss := 0.0
 	if smp.Errors > 0 {
 		miss = 1
-		s.Mistakes++
 	}
-	s.ErrEMA += emaStep(s.Count, p.errAlpha()) * (miss - s.ErrEMA)
+	s.ErrEMA += emaStep(s.Count, p.ErrAlpha) * (miss - s.ErrEMA)
 
 	if smp.Errors == 0 && smp.Ms > 0 && smp.Ms <= p.MaxIntervalMs {
 		s.TimedCount++
 		s.TimeEMA += emaStep(s.TimedCount, p.Alpha) * (smp.Ms - s.TimeEMA)
 	}
 	if p.accuracyRules() {
-		if s.Hits == "" && s.Learnt() > 1 {
-			before := s
-			before.Count--
-			s.Hits = seedHits(before, p)
-		}
 		hit := "1"
 		if smp.Errors > 0 {
 			hit = "0"
@@ -133,23 +125,11 @@ func Update(s KeyStat, smp Sample, p Params) KeyStat {
 // Accuracy: correct presses over the last AccWindow presses plus AccPrior
 // imaginary misses (Laplace's rule of succession); 0 for an unseen letter.
 func Accuracy(s KeyStat, p Params) float64 {
-	hits := s.Hits
-	if hits == "" && s.Learnt() > 0 {
-		hits = seedHits(s, p)
-	}
-	n := float64(len(hits))
+	n := float64(len(s.Hits))
 	if n+p.AccPrior == 0 {
 		return 0
 	}
-	return float64(strings.Count(hits, "1")) / (n + p.AccPrior)
-}
-
-// seedHits stands in for the presses of a letter typed before the accuracy
-// rules: as many of the last presses as it has, missed at its error rate.
-func seedHits(s KeyStat, p Params) string {
-	n := min(s.Learnt(), p.AccWindow)
-	miss := int(math.Round(float64(n) * clamp01(s.ErrEMA)))
-	return strings.Repeat("0", miss) + strings.Repeat("1", n-miss)
+	return float64(strings.Count(s.Hits, "1")) / (n + p.AccPrior)
 }
 
 // ForStage turns the accuracy rules off once every letter is open: they are
@@ -165,13 +145,6 @@ func (p Params) ForStage(unlocked, all int) Params {
 func (p Params) practice() Params {
 	p.AccWindow = 0
 	return p
-}
-
-func (p Params) errAlpha() float64 {
-	if p.ErrAlpha > 0 {
-		return p.ErrAlpha
-	}
-	return p.Alpha
 }
 
 // Apply learns from a batch of presses. A batch is whole words (a round's

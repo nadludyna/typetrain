@@ -75,7 +75,7 @@ type Typist struct {
 	err    map[string]float64
 	time   map[string]float64
 	pairs  map[string]float64 // the extra time of a stumble pair's second letter, ms
-	hidden map[string]bool    // letters and pairs whose presses reach the trainer as average
+	hidden map[string]bool    // letters whose presses reach the trainer as average
 	rng    *rand.Rand
 	p      Params
 }
@@ -109,12 +109,9 @@ func (t *Typist) Weaken(c string, err, ms float64, hidden bool) {
 func (t *Typist) Ms(c string) float64 { return t.time[c] }
 
 // Stumble makes the second letter of the pair (two letters) ms slower when
-// it follows the first; the delay shrinks by LearnRate with every press of
-// the pair. Hidden, the pair's presses reach the trainer at the mean time.
-func (t *Typist) Stumble(pair string, ms float64, hidden bool) {
-	t.pairs[pair] = ms
-	t.hidden[pair] = hidden
-}
+// it follows the first; the delay shrinks by PairRate with every press of
+// the pair.
+func (t *Typist) Stumble(pair string, ms float64) { t.pairs[pair] = ms }
 
 // Delay is the pair's extra time now, ms.
 func (t *Typist) Delay(pair string) float64 { return t.pairs[pair] }
@@ -146,14 +143,13 @@ func (t *Typist) Type(text string) []engine.Sample {
 	return out
 }
 
-// Seen is the presses as the trainer gets them: a press of a hidden letter,
-// or of the second letter of a hidden pair, is clean and takes the mean time
-// of the other presses.
+// Seen is the presses as the trainer gets them: a press of a hidden letter is
+// clean and takes the mean time of the other presses.
 func (t *Typist) Seen(samples []engine.Sample) []engine.Sample {
 	hidden := make([]bool, len(samples))
 	ms, n := 0.0, 0
 	for i, s := range samples {
-		hidden[i] = t.hidden[s.Char] || i > 0 && t.hidden[samples[i-1].Char+s.Char]
+		hidden[i] = t.hidden[s.Char]
 		if s.Char != " " && !hidden[i] {
 			ms, n = ms+s.Ms, n+1
 		}

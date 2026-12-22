@@ -35,11 +35,9 @@ func main() {
 const (
 	learnRounds    = 37
 	practiceRounds = 21
-	freetypeRounds = 12
 	firstLetters   = 6
 	lastLetters    = 13
 	practiceLevel  = 2 // the 500 most common words
-	freetypeList   = 1000
 	days           = 60
 	roundWords     = 30
 )
@@ -50,7 +48,7 @@ func build(now time.Time, seed int64, clean bool) (app.File, error) {
 	if err != nil {
 		return app.File{}, err
 	}
-	order, words := w.Gen.Order(), w.Top(25000)
+	order, words := w.Gen.Order(), w.Common
 	rng := rand.New(rand.NewSource(seed))
 	f := app.File{Progress: storage.Progress{Unlocked: lastLetters, Letters: map[string]engine.KeyStat{}}}
 	at := func(i, n int) time.Time { // spread over the last `days` days, the last an hour ago
@@ -77,13 +75,6 @@ func build(now time.Time, seed int64, clean bool) (app.File, error) {
 	}
 	for _, r := range f.Rounds {
 		f.Progress.Letters = engine.Apply(f.Progress.Letters, r.Keys, cfg.Engine)
-	}
-	// Freetype rounds, typed before Freetype was merged into Practice: a typist's file may still hold them
-	for i := range freetypeRounds {
-		r := round(rng, words[:freetypeList], 0.95+rng.Float64()*0.03, 52+rng.Float64()*10, at(i, freetypeRounds), storage.FreetypeMode(freetypeList))
-		cons := 66 + 14*float64(i)/freetypeRounds + (rng.Float64()-0.5)*8
-		r.Consistency = &cons
-		f.Rounds = append(f.Rounds, r)
 	}
 	return f, nil
 }

@@ -30,13 +30,13 @@ const PACE: Scale = [
   [0.2, 0.56],
   [1, 0.88],
 ];
-/** The mastery of a letter in percent. The height is near the number on the key; accuracy starts high, so from ringFrom
+/** The mastery of a letter in percent. The height is near the number on the key; accuracy starts high, so from fillFrom
  * on it rises faster. */
-const mastery = (s: Pick<LearnStats, "ringFrom" | "mastery">): Scale => [
+const mastery = (s: Pick<LearnStats, "fillFrom" | "mastery">): Scale => [
   [0, 0.1],
   [50, 0.18],
   [50, 0.56],
-  [s.ringFrom, 0.68],
+  [s.fillFrom, 0.68],
   [s.mastery, 0.9],
 ];
 

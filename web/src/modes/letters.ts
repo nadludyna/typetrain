@@ -1,6 +1,5 @@
 // The words of Learn and Practice: portions the server builds from the
-// letter model, one request per portion typed, each with the round's id so
-// a request sent twice gets the same answer.
+// letter model, one request per portion typed.
 
 import { post, roundId, save } from "../core/api";
 import type { PortionRequest, Portions, Result } from "../core/api-types";
@@ -13,7 +12,6 @@ export const ROUND_WORDS = 30;
 // One stream gives every round of a source: each round starts with a new id.
 export class LetterStream {
   private id = "";
-  private received = 0;
 
   constructor(
     private path: "learn" | "practice",
@@ -23,38 +21,21 @@ export class LetterStream {
     private focus = "",
   ) {}
 
-  private async ask(req: Partial<PortionRequest>): Promise<Piece[]> {
-    const body: PortionRequest = {
-      round: this.id,
-      index: 0,
-      ack: this.received,
-      start: false,
-      last: false,
-      recent: [],
-      retry: [],
-      kind: this.kind,
-      level: this.level,
-      focus: this.focus,
-      ...req,
-    };
+  private async ask(req: Pick<PortionRequest, "start" | "recent" | "retry">): Promise<Piece[]> {
+    const body: PortionRequest = { ...req, kind: this.kind, level: this.level, focus: this.focus };
     return (await post<Portions>(`/api/${this.path}/portion`, body)).portions;
   }
 
   async start() {
-    const round = roundId();
-    const pieces = await this.ask({ round, ack: 0, start: true });
+    const pieces = await this.ask({ start: true, recent: [], retry: [] });
     // only once its words are here: without them the round before goes on, and is saved under its own id
-    this.id = round;
-    this.received = pieces.length;
+    this.id = roundId();
     return pieces;
   }
 
-  async next(k: number, r: Round, words: number) {
-    const last = r.wordsLoaded >= words;
-    const round = this.id;
-    const pieces = await this.ask({ index: k + 1, recent: r.recent(), retry: r.mistyped(k), last });
-    if (round === this.id) this.received += pieces.length;
-    return pieces;
+  /** next is the words after portion k; none once the round has its `words`. */
+  async next(k: number, r: Round, words: number): Promise<Piece[]> {
+    return r.wordsLoaded >= words ? [] : this.ask({ start: false, recent: r.recent(), retry: r.mistyped(k) });
   }
 
   /** result is the round's end as the server takes it. */
@@ -63,11 +44,9 @@ export class LetterStream {
     length: string,
     more: Pick<Result, "difficulty" | "struck"> = { difficulty: "", struck: false },
   ): Result {
-    const keys = r.typedSamples();
     return {
       id: this.id,
-      keys,
-      chars: keys.length,
+      keys: r.typedSamples(),
       wpm: Math.round((r.wpm() ?? 0) * 10) / 10,
       accuracy: Math.round(r.accuracy() * 10) / 10,
       perSecond: r.seconds(),

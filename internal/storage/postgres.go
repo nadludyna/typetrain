@@ -108,8 +108,8 @@ func progressOf(from interface {
 }, user string) (Progress, error) {
 	var letters []byte
 	out := Progress{Letters: map[string]engine.KeyStat{}}
-	err := from.QueryRow(`SELECT letters, unlocked, lap, mastery, finished, restarts FROM progress WHERE user_id = $1`, user).
-		Scan(&letters, &out.Unlocked, &out.Lap, &out.Mastery, &out.Finished, &out.Restarts)
+	err := from.QueryRow(`SELECT letters, unlocked, lap, finished, restarts FROM progress WHERE user_id = $1`, user).
+		Scan(&letters, &out.Unlocked, &out.Lap, &out.Finished, &out.Restarts)
 	if errors.Is(err, sql.ErrNoRows) {
 		return out, nil
 	}
@@ -141,10 +141,10 @@ func saveProgress(tx *sql.Tx, user string, pr Progress) error {
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(`INSERT INTO progress (user_id, letters, unlocked, lap, mastery, finished, restarts) VALUES ($1, $2, $3, $4, $5, $6, $7)
+	_, err = tx.Exec(`INSERT INTO progress (user_id, letters, unlocked, lap, finished, restarts) VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (user_id) DO UPDATE SET letters = EXCLUDED.letters, unlocked = EXCLUDED.unlocked, lap = EXCLUDED.lap,
-			mastery = EXCLUDED.mastery, finished = EXCLUDED.finished, restarts = EXCLUDED.restarts`,
-		user, letters, pr.Unlocked, pr.Lap, pr.Mastery, pr.Finished, pr.Restarts)
+			finished = EXCLUDED.finished, restarts = EXCLUDED.restarts`,
+		user, letters, pr.Unlocked, pr.Lap, pr.Finished, pr.Restarts)
 	return err
 }
 
@@ -178,19 +178,19 @@ func (p *PostgresStore) HasRound(user, id string) (bool, error) {
 	return found, err
 }
 
-func (p *PostgresStore) Rounds(user, prefix string, limit int) ([]Round, error) {
-	return p.read(user, prefix, limit, "keys")
+func (p *PostgresStore) Rounds(user, mode string, limit int) ([]Round, error) {
+	return p.read(user, mode, limit, "keys")
 }
 
-func (p *PostgresStore) Heads(user, prefix string) ([]Round, error) {
-	return p.read(user, prefix, 0, "NULL::jsonb")
+func (p *PostgresStore) Heads(user, mode string) ([]Round, error) {
+	return p.read(user, mode, 0, "NULL::jsonb")
 }
 
 // read is the typist's rounds, newest first; keys is the presses' column, or NULL to leave them out.
-func (p *PostgresStore) read(user, prefix string, limit int, keys string) ([]Round, error) {
+func (p *PostgresStore) read(user, mode string, limit int, keys string) ([]Round, error) {
 	query := `SELECT COALESCE(round_id, ''), mode, kind, level, lap, length, wpm, accuracy, chars, consistency, unlocked, finished_at, difficulty, struck, ` + keys + `
-		FROM rounds WHERE user_id = $1 AND deleted_at IS NULL AND starts_with(mode, $2) ORDER BY id DESC`
-	args := []any{user, prefix}
+		FROM rounds WHERE user_id = $1 AND deleted_at IS NULL AND ($2 = '' OR mode = $2) ORDER BY id DESC`
+	args := []any{user, mode}
 	if limit > 0 {
 		query += ` LIMIT $3`
 		args = append(args, limit)

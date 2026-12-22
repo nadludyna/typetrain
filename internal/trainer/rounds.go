@@ -23,7 +23,6 @@ type Result struct {
 	Keys       []engine.Sample `json:"keys"` // every press of the round: kept raw, learned from once
 	WPM        float64         `json:"wpm"`
 	Accuracy   float64         `json:"accuracy"`
-	Chars      int             `json:"chars"`
 	PerSecond  []int           `json:"perSecond"` // keypresses in each full second, for the consistency
 	Length     string          `json:"length"`
 	Kind       string          `json:"kind"`
@@ -33,14 +32,11 @@ type Result struct {
 }
 
 // Check is what is wrong with the result, "" when nothing is.
-func (t *Trainer) Check(res *Result) string {
-	if res.Chars == 0 {
-		res.Chars = len(res.Keys)
-	}
+func (t *Trainer) Check(res Result) string {
 	c := t.Cfg
 	switch {
-	case res.Chars < 1 || res.Chars > c.MaxRoundChars:
-		return "chars: out of range"
+	case len(res.Keys) == 0:
+		return "keys: none"
 	case res.WPM < 0 || res.WPM > 400 || res.Accuracy < 0 || res.Accuracy > 100:
 		return "wpm or accuracy: out of range"
 	case len(res.PerSecond) > c.MaxEvents || slices.ContainsFunc(res.PerSecond, func(n int) bool { return n < 0 || n > c.MaxEvents }):
@@ -91,38 +87,12 @@ func ValidID(id string) bool {
 // Round is the round to keep for the result, typed in mode.
 func (t *Trainer) Round(res Result, mode string) storage.Round {
 	r := storage.Round{ID: res.ID, Mode: mode, Kind: res.Kind, Difficulty: res.Difficulty, Struck: res.Struck, Length: res.Length, WPM: res.WPM, Accuracy: res.Accuracy,
-		Chars: res.Chars, Keys: res.Keys, FinishedAt: time.Now().UTC()}
+		Chars: len(res.Keys), Keys: res.Keys, FinishedAt: time.Now().UTC()}
 	if v, ok := engine.Consistency(res.PerSecond, t.Cfg.ConsistencyMinSeconds); ok {
 		r.Consistency = &v
 	}
 	return r
 }
-
-// Rounds is the typist's rounds of a mode, newest first ("" every mode, a
-// prefix such as storage.FreetypePrefix all of its lists), at most limit (0:
-// all). Learning is Learn's and Practice's together.
-func (t *Trainer) Rounds(user, mode string, limit int) ([]storage.Round, error) {
-	if mode != Learning {
-		return t.Store.Rounds(user, mode, limit)
-	}
-	learn, err := t.Store.Rounds(user, storage.ModeLearn, limit)
-	if err != nil {
-		return nil, err
-	}
-	practice, err := t.Store.Rounds(user, storage.ModePractice, limit)
-	if err != nil {
-		return nil, err
-	}
-	all := append(learn, practice...)
-	slices.SortStableFunc(all, func(a, b storage.Round) int { return b.FinishedAt.Compare(a.FinishedAt) })
-	if limit > 0 {
-		all = all[:min(limit, len(all))]
-	}
-	return all, nil
-}
-
-// Learning stands for Learn's and Practice's rounds together in Rounds.
-const Learning = "learning"
 
 // Whole is the rounds that ran to their end. A round its difficulty's mistake limit ended may be two letters long, so
 // its speed and accuracy say nothing of the typist: no record, average, goal or word level is read from it. It still

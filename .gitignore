@@ -1,8 +1,7 @@
 # Python bytecode (tools/wordlists)
 __pycache__/
 *.pyc
-# browser performance traces, built binaries
-*.trace.json
+# built binaries
 /typetrain
 /typetrain.exe
 *.wasm

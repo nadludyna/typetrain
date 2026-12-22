@@ -1,6 +1,4 @@
 {
-  "id": "qwerty-en",
-  "name": "QWERTY (English)",
   "fingers": {
     "lp": { "name": "Left pinky",  "color": "#c084fc", "light": "#9333ea" },
     "lr": { "name": "Left ring",   "color": "#60a5fa", "light": "#2563eb" },
@@ -12,19 +10,19 @@
     "rp": { "name": "Right pinky", "color": "#c084fc", "light": "#9333ea" },
     "th": { "name": "Thumb",       "color": "#a3abb5", "light": "#5f6673" }
   },
-  "offsets": [0, 0.25, 0.75, 2.75],
+  "offsets": [0, 0.25, 0.75],
   "rows": [
     [
       {"char":"q","finger":"lp"},{"char":"w","finger":"lr"},{"char":"e","finger":"lm"},
       {"char":"r","finger":"li"},{"char":"t","finger":"li"},{"char":"y","finger":"ri"},
       {"char":"u","finger":"ri"},{"char":"i","finger":"rm"},{"char":"o","finger":"rr"},
-      {"char":"p","finger":"rp"},{"char":"[","finger":"rp"},{"char":"]","finger":"rp"}
+      {"char":"p","finger":"rp"}
     ],
     [
       {"char":"a","finger":"lp"},{"char":"s","finger":"lr"},{"char":"d","finger":"lm"},
       {"char":"f","finger":"li","home":true},{"char":"g","finger":"li"},{"char":"h","finger":"ri"},
       {"char":"j","finger":"ri","home":true},{"char":"k","finger":"rm"},{"char":"l","finger":"rr"},
-      {"char":";","finger":"rp"},{"char":"'","finger":"rp"}
+      {"char":";","finger":"rp"}
     ],
     [
       {"char":"z","finger":"lp"},{"char":"x","finger":"lr"},{"char":"c","finger":"lm"},
@@ -33,7 +31,7 @@
       {"char":"/","finger":"rp"}
     ],
     [
-      {"char":" ","label":"space","finger":"th","width":6}
+      {"char":" ","finger":"th"}
     ]
   ]
 }

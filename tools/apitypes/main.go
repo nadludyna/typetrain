@@ -29,7 +29,6 @@ var types = []struct {
 	{"PortionRequest", trainer.PortionRequest{}},
 	{"Portions", trainer.Portions{}},
 	{"Result", trainer.Result{}},
-	{"OK", trainer.OK{}},
 	{"LearnResult", learn.Result{}},
 	{"LearnStats", learn.Stats{}},
 	{"Checkin", learn.Checkin{}},

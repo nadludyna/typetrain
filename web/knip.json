@@ -1,7 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "project": ["src/**/*.{ts,svelte}"],
+  "project": ["src/**/*.{ts,svelte,css}"],
   "ignore": ["src/core/api-types.ts"],
-  "ignoreDependencies": ["tailwindcss"],
   "ignoreBinaries": ["go"]
 }
