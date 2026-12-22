@@ -29,6 +29,28 @@ func TestServer_HasTimeouts(t *testing.T) {
 	}
 }
 
+// The address in the log is one that a browser on this computer opens, also from a server that listens on every one or
+// lets the system pick the port.
+func TestPageURL(t *testing.T) {
+	for _, c := range []struct {
+		addr string
+		port int // the one the server got
+		want string
+	}{
+		{"localhost:3000", 3000, "http://localhost:3000"},
+		{"0.0.0.0:3000", 3000, "http://localhost:3000"},
+		{"[::]:3000", 3000, "http://localhost:3000"},
+		{":3000", 3000, "http://localhost:3000"},
+		{"192.168.1.20:8080", 8080, "http://192.168.1.20:8080"},
+		{"[::1]:8080", 8080, "http://[::1]:8080"},
+		{"localhost:0", 41234, "http://localhost:41234"},
+	} {
+		if got := pageURL(c.addr, c.port); got != c.want {
+			t.Errorf("%s on port %d: %s, want %s", c.addr, c.port, got, c.want)
+		}
+	}
+}
+
 // A request that is running when the stop signal comes still gets its answer.
 func TestServer_StopsAfterRunningRequests(t *testing.T) {
 	started, release := make(chan struct{}), make(chan struct{})

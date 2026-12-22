@@ -11,6 +11,7 @@
 
 ## Run and check
 - Run: `cd web && npm ci && npm run build`, then `go run ./cmd/typetrain` from the root → http://localhost:3000. Data stays in memory unless `DATABASE_URL=postgres://…` is set.
+- With PostgreSQL: `docker compose up --build`.
 - Hot reload: `npm run dev` in `web/`, with the server running.
 - Before a PR: `npm run check` in `web/`, `npx playwright test -g "<name>"` for what you touched, `go test ./...` if Go changed. CI runs everything.
 - Another Chromium than Playwright's own: set `TT_CHROMIUM=<path>`.

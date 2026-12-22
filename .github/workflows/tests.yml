@@ -110,3 +110,21 @@ jobs:
           done
           { echo '```'; cat speed.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $status
+
+  # README's docker compose up --build: the site answers, and the progress is still there after a restart.
+  docker:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach --wait
+      - name: Keep the progress over a restart
+        run: |
+          site() { curl -sSf --retry 10 --retry-all-errors --retry-delay 1 -b tt_guest=ci "localhost:3000/api/learn/$1" "${@:2}"; }
+          site checkin -d '{"answer":"yes"}'
+          docker compose down
+          docker compose up --detach --wait
+          site stats | jq -e '.unlocked == 10' # a new typist has fewer letters open
+      - if: failure()
+        run: docker compose logs

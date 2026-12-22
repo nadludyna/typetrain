@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 
 	"typetrain/internal/app"
@@ -30,7 +31,7 @@ func main() {
 		log.Fatal(err)
 	}
 	if addr := os.Getenv("ADDR"); addr != "" {
-		cfg.Addr = addr // another address, as the browser checks run it
+		cfg.Addr = addr // another address, as the browser checks and the Docker image run it
 	}
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
@@ -38,11 +39,22 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	log.Printf("typeTrain running. Open http://%s in your browser", cfg.Addr)
+	log.Printf("typeTrain running. Open %s in your browser", pageURL(cfg.Addr, ln.Addr().(*net.TCPAddr).Port))
 	if err := serve(ctx, newServer(cfg, handler), ln, cfg.Server); err != nil {
 		log.Fatal(err)
 	}
 	log.Println("typeTrain stopped")
+}
+
+// pageURL is where a browser on this computer opens the page: a server that
+// listens on every address (0.0.0.0 in the Docker image) is on localhost too.
+// port is the one it got: addr may leave it to the system (localhost:0).
+func pageURL(addr string, port int) string {
+	host, _, _ := net.SplitHostPort(addr) // net.Listen has taken addr, so it splits
+	if ip := net.ParseIP(host); host == "" || ip != nil && ip.IsUnspecified() {
+		host = "localhost"
+	}
+	return "http://" + net.JoinHostPort(host, strconv.Itoa(port))
 }
 
 func openStore() (storage.Store, error) {

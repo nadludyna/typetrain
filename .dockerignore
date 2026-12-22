@@ -1,0 +1,13 @@
+# Only what the image is built from (Dockerfile)
+*
+!cmd
+!data
+!internal
+!web
+!go.mod
+!go.sum
+web/dist/page
+web/e2e
+web/node_modules
+web/playwright-report
+web/test-results
