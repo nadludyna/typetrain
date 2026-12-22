@@ -2068,6 +2068,22 @@ test("the import's question has the focus and the keys, Escape is a no, and what
   await expect(wrong).toHaveCount(0);
 });
 
+test("a slow start says that the page is loading, in the place of the key hints", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/**", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/");
+  await expect(page.getByText("Loading…")).toBeVisible();
+  await expect(page.locator("[data-keys] .kbd")).toHaveCount(0);
+  answer();
+  await expect(page.locator("[data-keys] .kbd").first()).toBeVisible();
+  await expect(page.getByText("Loading…")).toHaveCount(0);
+});
+
 test("a tab that comes back to the front shows the rounds another one saved", async ({ page }) => {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");

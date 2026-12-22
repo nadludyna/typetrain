@@ -175,7 +175,7 @@
       <Board {ready} />
     </div>
   </main>
-  <div class="tier rise"><Footer mode={viewMode} over={view.over} asking={view.asking} /></div>
+  <div class="tier rise"><Footer {ready} mode={viewMode} over={view.over} asking={view.asking} /></div>
 </div>
 {/if}
 

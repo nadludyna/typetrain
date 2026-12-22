@@ -65,6 +65,7 @@ function build(lang: Lang) {
       steps: s("footer.steps"),
       github: s("footer.github"),
       reset: s("footer.reset"),
+      loading: s("footer.loading"),
     },
     what: { basics: s("what.basics"), learn: s("what.learn"), practice: s("what.practice") },
     live: {

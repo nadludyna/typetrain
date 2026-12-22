@@ -1,14 +1,17 @@
 <script lang="ts">
   // The footer. In the middle the keys of the screen that no button names; a message of the page takes their place
-  // (ui/Toasts.svelte). In the right corner the source code or, while a mode's stats are open, the progress data (export
-  // and import). The outer columns are equal, so the keys stand in the middle of the page.
+  // (ui/Toasts.svelte), and a page still on its way says so there. In the right corner the source code or, while a mode's
+  // stats are open, the progress data (export and import). The outer columns are equal, so the keys stand in the middle
+  // of the page.
   import { app, type Mode } from "../core/state.svelte";
   import { cardUp } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import Data from "../screens/Data.svelte";
   import { toasts } from "./messages.svelte";
 
-  let { mode, over, asking }: {
+  let { ready, mode, over, asking }: {
+    /** the screen is on the page: until then it has no keys to name */
+    ready: boolean;
     mode: Mode | null;
     /** what is open over the screen */
     over: "" | "guide" | "stats";
@@ -19,6 +22,18 @@
 
   const away = $derived(app.calm ? "away" : "");
 
+  // only a slow start says that it is loading: a usual one is over before the word could be read
+  const LOADING_MS = 1000;
+  let slow = $state(false);
+  $effect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => (slow = true), LOADING_MS);
+    return () => {
+      clearTimeout(timer);
+      slow = false;
+    };
+  });
+
   // hints to read, not buttons: each key works by itself
   interface Hint {
     chip: string;
@@ -27,7 +42,7 @@
   // A card, the first question and the guide take the keys and name their own
   const hints: Hint[] = $derived.by(() => {
     if (over === "stats") return [{ chip: "esc", label: T.stats.back }];
-    if (cardUp() || asking || over) return [];
+    if (!ready || cardUp() || asking || over) return [];
     if (!mode)
       return [
         { chip: "← →", label: T.footer.steps },
@@ -44,7 +59,7 @@
   <!-- the height is fixed, so the footer is as tall with no keys to name as with them; a very narrow window has room for
        two rows of them -->
   <div class="calm flex h-8 flex-wrap content-center items-center justify-center gap-x-2 gap-y-1.5 max-sm:-ml-2 max-sm:justify-start max-[24.4rem]:h-14 phone:invisible {away} {toasts.length ? 'opacity-0' : ''}" data-keys>
-    {#each hints as h (h.chip + h.label)}
+    {#if slow}<span class="appear" role="status">{T.footer.loading}</span>{/if}{#each hints as h (h.chip + h.label)}
       <span class="appear flex items-center gap-1.5 px-2 whitespace-nowrap lowercase">
         <kbd class="kbd">{h.chip}</kbd>{h.label}
       </span>

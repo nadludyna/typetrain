@@ -17,6 +17,7 @@ export const en = {
   "footer.steps": "Steps",
   "footer.github": "Source code on GitHub",
   "footer.reset": "Start over",
+  "footer.loading": "Loading…",
   "live.wpm": "wpm",
   "live.seconds": "s",
   "live.ms": "ms",

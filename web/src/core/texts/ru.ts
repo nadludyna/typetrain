@@ -18,6 +18,7 @@ export const ru: Table = {
   "footer.steps": "Шаги",
   "footer.github": "Исходный код на GitHub",
   "footer.reset": "Начать заново",
+  "footer.loading": "Загружаю…",
   "live.wpm": "сл/мин",
   "live.seconds": "с",
   "live.ms": "мс",

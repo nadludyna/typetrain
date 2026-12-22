@@ -18,6 +18,7 @@ export const pl: Table = {
   "footer.steps": "Kroki",
   "footer.github": "Kod źródłowy na GitHubie",
   "footer.reset": "Zacznij od nowa",
+  "footer.loading": "Wczytuję…",
   "live.wpm": "sł./min",
   "live.seconds": "s",
   "live.ms": "ms",
