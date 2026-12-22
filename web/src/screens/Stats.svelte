@@ -9,6 +9,7 @@
   import { app, type Mode } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { roundsToday } from "../core/today";
+  import { UNMEASURED } from "../modes/chart";
   import { MEASURE } from "../modes/look";
   import { MODES } from "../modes/modes";
   import { mean, signed } from "../modes/result";
@@ -24,7 +25,7 @@
 
   const LATELY = 10; // the number shown is the mean of this many last rounds, its change is against as many before
   const OPENED = 18; // px a letter over the line needs to itself, across and down
-  let size = $state({ width: 590, height: 143 }); // of the chart; measured once it is on the page
+  let size = $state({ ...UNMEASURED }); // of the chart
 
   const rounds = $derived([...(app[mode]?.history.rounds ?? [])].reverse()); // oldest first
   const loaded = $derived(!!app[mode]); // until then nothing is said about the rounds, not even that there are none

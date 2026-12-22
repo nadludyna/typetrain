@@ -6,7 +6,7 @@
 import type { Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
-import { learnTarget, levelName, liveLevel } from "./learn";
+import { learnTarget, levelText, liveLevel } from "./learn";
 import type { RoundResult } from "./result";
 
 /** Two letters the user types slowly one after the other. */
@@ -131,7 +131,7 @@ export function aboutName(a: About): string {
   const parts = [
     a.char.toUpperCase(),
     a.ahead ? T.letter.opens(a.ahead) : "",
-    a.level === null ? "" : `${a.level}% ${levelName()}`,
+    a.level === null ? "" : levelText(a.level),
     a.ms === null ? "" : `${a.ms} ${T.live.ms} ${T.letter.perPress}`,
     `${a.presses} ${T.letter.presses(a.presses)}`,
     a.note,

@@ -34,7 +34,7 @@ const port = Number(args.port ?? 3300);
 const url = `http://localhost:${port}`;
 const SIZES = [
   { width: 1920, height: 1080 },
-  { width: 1366, height: 768 },
+  { width: 1320, height: 660 },
   { width: 390, height: 844 },
 ];
 const THEMES = ["dark", "light"];
@@ -49,7 +49,7 @@ async function typeSome(page: Page, n: number) {
   }
 }
 
-/** typeRound types the text shown to its end, as it grows, until the round's result stands under the next one (or
+/** typeRound types the text shown to its end, as it grows, until the round's result stands above the next one's text (or
  * until: what else ends it, a card); two of its letters are typed wrong, so the result has mistakes to show. */
 async function typeRound(page: Page, until = "[data-last-round]") {
   let n = 0;
@@ -216,7 +216,7 @@ const STATES: State[] = [
     kept: { screen: "practice", checkedIn: true, kind: { practice: "sprint" } },
     demo: true,
   },
-  // a typist some way in: the letter in work partly there, its ring part lit
+  // a typist some way in: the letter in work partly there, its key partly filled
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
   // a Learn round's whole result: its numbers, its line and what it did to the letters it typed
   {

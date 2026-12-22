@@ -199,6 +199,8 @@ let sending: Promise<Sent> | null = null;
 async function sendAll(): Promise<Sent> {
   const out = { sent: 0, refused: 0 };
   for (const u of waiting()) {
+    // dropped meanwhile: its data was erased (dropUnsaved)
+    if (!waiting().some((w) => w.body.id === u.body.id)) continue;
     try {
       await call("POST", u.path, u.body);
       out.sent++;

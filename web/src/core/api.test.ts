@@ -109,6 +109,18 @@ describe("sendUnsaved", () => {
     expect(unsaved().map((u: { body: { id: number } }) => u.body.id)).toEqual([2, 3]);
   });
 
+  it("does not send a round that was dropped while the one before it was on its way", async () => {
+    items.set("tt.unsaved", JSON.stringify([1, 2].map((n) => ({ path: "/api/learn/results", body: { id: n } }))));
+    let calls = 0;
+    vi.stubGlobal("fetch", async () => {
+      calls++;
+      dropUnsaved("all");
+      return new Response("{}", { status: 200 });
+    });
+    expect(await sendUnsaved()).toEqual({ sent: 1, refused: 0 });
+    expect(calls).toBe(1);
+  });
+
   it("keeps a round on a proxy's 404, and drops one the program turns down, which it reports", async () => {
     items.set("tt.unsaved", JSON.stringify([{ path: "/api/learn/results", body: { id: "a" } }]));
     vi.stubGlobal("fetch", answer(404, "<html>"));

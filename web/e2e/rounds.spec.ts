@@ -3,6 +3,7 @@
 
 import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
+import type { PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
 
 let demo = "";
@@ -69,6 +70,16 @@ async function holdSave(page: Page) {
   });
   return release;
 }
+
+/** cutFacts is the facts above the chart that have no room in their one line, so they are not shown. */
+const cutFacts = (page: Page) =>
+  page
+    .locator(".facts:not(.under)")
+    .evaluate((row) =>
+      [...row.children]
+        .filter((fact) => fact.getBoundingClientRect().top >= row.getBoundingClientRect().bottom)
+        .map((fact) => fact.textContent),
+    );
 
 /** strike ends a round of the hardest difficulty with a wrong letter. */
 async function strike(page: Page) {
@@ -323,4 +334,43 @@ test("with the board hidden Learn still names the letter in work and its level",
   await expect(count(page)).toHaveText("0 / 30");
   await expect(line).toBeVisible();
   await expect(line.getByText(/^\d+%$/)).toBeVisible();
+});
+
+for (const lang of ["pl", "ru"])
+  test(`a result that raises the word level names the pairs on its keys (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    // the round typed below ends its text early, passes a low goal and raises the level
+    await page.route("**/portion", (route) =>
+      route.request().postDataJSON().start ? route.continue() : route.abort(),
+    );
+    await page.route("**/api/practice/stats", async (route) => {
+      const response = await route.fetch();
+      const body: PracticeStats = await response.json();
+      body.standing = { ...body.standing, level: 3, moved: 1 };
+      body.goal = 240; // near the round's speed, so the chart draws its line and the row names it
+      await route.fulfill({ response, json: body });
+    });
+    await open(page, "practice", { lang, level: 2 });
+    await type(page, 1000);
+    await expect(result(page)).toBeVisible();
+    await page.keyboard.press("Enter");
+    const facts = page.locator(".facts:not(.under) > *");
+    await expect(facts).toHaveCount(3); // the new level, the goal reached, the pairs
+    await expect(page.locator(".facts:not(.under) .border-dashed")).toHaveCount(1);
+    await expect.poll(() => cutFacts(page)).toEqual([]);
+  });
+
+test("the stats name the ring of the best round, a speed of three digits too, in Russian", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.route("**/api/practice/stats", async (route) => {
+    const response = await route.fetch();
+    const body: PracticeStats = await response.json();
+    for (const r of body.history.rounds) r.wpm *= 2.1;
+    await route.fulfill({ response, json: body });
+  });
+  await open(page, "practice", { lang: "ru" });
+  await page.keyboard.press("Backquote");
+  const facts = page.locator(".facts:not(.under) > *");
+  await expect(facts.last()).toHaveText(/ 1\d\d$/);
+  await expect.poll(() => cutFacts(page)).toEqual([]);
 });

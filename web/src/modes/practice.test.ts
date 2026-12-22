@@ -24,7 +24,7 @@ const stats = (level: number, moved: number): PracticeStats => ({
 });
 
 /** roundAt ends a round at word level 1 or 2 and returns what it changed. */
-async function roundAt(from: number, now: PracticeStats, whileSaving = () => {}) {
+async function roundAt(from: number, now: PracticeStats, whileSaving = () => {}, here = true) {
   app.level = from;
   vi.stubGlobal("fetch", async (url: string) => {
     if (url.endsWith("/results")) whileSaving();
@@ -32,7 +32,7 @@ async function roundAt(from: number, now: PracticeStats, whileSaving = () => {})
     return new Response(JSON.stringify(url.endsWith("/stats") ? now : saved));
   });
   const source = practiceSource();
-  const end = await source.finish(new Round({ mark: () => {}, extras: () => {} }));
+  const end = await source.finish(new Round({ mark: () => {}, extras: () => {} }), () => here);
   return end && "result" in end ? end.result.changes : null;
 }
 
@@ -66,6 +66,11 @@ describe("the word level after a round of Practice", () => {
     expect(await roundAt(1, stats(2, 1), pickThird)).toEqual([]);
     expect(app.level).toBe(3);
   });
+
+  it("stays when another round is on the screen by the time this one is saved", async () => {
+    expect(await roundAt(1, stats(2, 1), undefined, false)).toEqual([]);
+    expect(app.level).toBe(1);
+  });
 });
 
 describe("a speed goal picked by hand", () => {
@@ -93,5 +98,27 @@ describe("a speed goal picked by hand", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(sent).toBe(2);
     expect(app.practice?.step).toBe(6);
+  });
+
+  it("goes back to the present one, not to an older one whose save was overtaken", async () => {
+    app.practice = stats(1, 0);
+    let sent = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.endsWith("/step")) {
+        sent++;
+        if (sent === 1) await new Promise((r) => setTimeout(r, 3000)); // slow
+        return new Response("{}", { status: sent === 3 ? 500 : 200 });
+      }
+      return new Response(JSON.stringify({ ...stats(1, 0), step: 7 }));
+    });
+    await vi.advanceTimersByTimeAsync(60_000); // past the wait after the goal sent by the test before
+    setStep(6);
+    await vi.advanceTimersByTimeAsync(600);
+    setStep(7);
+    await vi.advanceTimersByTimeAsync(5000);
+    setStep(8);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(sent).toBe(3);
+    expect(app.practice?.step).toBe(7);
   });
 });

@@ -25,7 +25,6 @@
   --default-transition-timing-function: var(--ease); /* the one easing, also where a class names none */
   --color-*: initial;
   --color-paper: var(--paper);
-  --color-surface: var(--surface); /* keys, the settings dialog, key chips */
   --color-ink: var(--ink);
   --color-sub: var(--sub); /* labels, notes, quiet buttons */
   --color-faint: var(--faint); /* quiet labels, the modes not open */
@@ -33,7 +32,6 @@
   --color-muted: var(--muted); /* text not typed yet */
   --color-accent: #e9c85e;
   --color-accent-text: var(--accent-text);
-  --color-accent-edge: var(--accent-edge);
   --color-on-accent: #141414;
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
@@ -530,10 +528,10 @@
 
 /* Hover of every quiet word control (modes, switches, card and data actions): text to ink on a soft fill. One hover
    for the whole page, so anything that lights up this way can be clicked. Icons only brighten (hover:text-ink).
-   --ctl-hover changes the text colour, e.g. red for a destructive action. Give each control its own rounded-*. */
+   Give each control its own rounded-*. */
 @utility ctl {
   &:hover:not(:disabled) {
-    color: var(--ctl-hover, var(--ink));
+    color: var(--ink);
     background-color: var(--hover);
   }
   /* a key chip is drawn in the fill's own colour: one step up, so it stays a chip on the fill, and its key lights */
@@ -638,15 +636,13 @@ html.vt-circle::view-transition-new(root) {
   }
   /* a button answers the pointer: its colours ease in, and it gives a little under a press (transform only) */
   button,
-  a,
-  label:has(> input[type="file"]) {
+  a {
     transition:
       color 120ms var(--ease),
       background-color 120ms var(--ease),
       scale 120ms var(--ease);
   }
-  button:not(:disabled):active,
-  label:has(> input[type="file"]):active {
+  button:not(:disabled):active {
     scale: 0.97;
   }
   :focus-visible {

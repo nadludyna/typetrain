@@ -9,7 +9,7 @@ const source = (mode: "learn" | "practice"): Source => ({
   length: () => ({ kind: "words", n: 30 }),
   start: async () => [],
   next: async () => [],
-  finish: async () => ({ show: "letter", letter: "a", finish: false }),
+  finish: () => Promise.reject(new Error("no round ends here")),
 });
 const kept = (s: Source): Kept => ({
   source: s,

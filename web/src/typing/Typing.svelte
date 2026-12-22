@@ -70,8 +70,8 @@
   let busy = $state(false);
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
   let late = $state(false); // the text is typed to its end and its next words are still on their way
-  // the last round's result, where the mode has one (Practice): one line under the next round's text, until that
-  // round is begun; Enter opens it as a screen in the round's place
+  // the last round's result: its numbers stand in the head row above the next round's text until that round is begun;
+  // Enter opens the whole result in the text's place
   let shown = $state<RoundResult | null>(null);
   let opened = $state(false);
   // the result on the screen. It opens and closes twice a second at most, so Enter pressed again and again does not make
@@ -305,22 +305,18 @@
     try {
       // words still on their way are not waited for: they are of no use to this round, and a mode opened meanwhile would
       // leave it unsaved
-      const a = await source.finish(mine).finally(() => {
+      const a = await source.finish(mine, () => id === generation).finally(() => {
         clearTimeout(slow);
         if (!passed()) saving = false;
       });
       if (passed()) return;
       // the saved levels hold the round's presses now: counted on again, a card that holds the next round back would
-      // show every letter the round typed higher than it is
-      app.liveLetters = {};
-      if (!a) {
-        // nothing to show: straight on
-      } else if (a.show === "strip") {
-        shown = a.result;
-        opened = false;
-        // what the round opened (a new letter, the finish) is an event: it is shown at once, not behind a key
-        if (a.next) await after(a.next);
-      } else await after(a);
+      // show every letter the round typed higher than it is. In a text begun since they are another round's
+      if (id === generation) app.liveLetters = {};
+      shown = a.result;
+      opened = false;
+      // what the round opened (a new letter, the finish) is an event: it is shown at once, not behind a key
+      if (a.next) await after(a.next);
     } catch (err) {
       // a round the server turned down is gone; one it could not take now waits in the browser (core/api.ts save)
       toast(err instanceof ApiError && !err.retryable ? T.save.refused : T.save.failed);
@@ -468,7 +464,7 @@
     ({ chars, marks, extras, cols, starts, pos, typed, missed } = k);
     app.liveLetters = k.letters;
     started = true;
-    pause = "away"; // "your round is kept": any key goes on
+    pause = "away"; // the next letter or space goes on
     if (round.lastKey !== null) showClock(round.lastKey);
     if (missed >= 0) more(missed); // words that were on their way when the screen closed
     return true;

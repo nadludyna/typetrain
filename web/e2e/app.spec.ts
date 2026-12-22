@@ -762,7 +762,7 @@ test("on a pause a key that types nothing wakes the round, and the page does not
   const chars = await untyped(page);
   for (const c of chars.slice(0, chars.indexOf(" ") + 1)) await page.keyboard.press(c === " " ? "Space" : c);
   test.slow(); // the long pause comes after 8 s of nothing
-  const paused = page.getByText("Still there? Your round is safe — press any key.");
+  const paused = page.getByText("Still there? Your round is safe — just keep typing.");
   await expect(paused).toBeVisible({ timeout: 12_000 });
   await page.keyboard.press("Space"); // at a word's start a space types nothing
   // the notice goes and stays gone, as after any key; the page around stays, as nothing was typed
@@ -791,7 +791,7 @@ test("on a non-Latin layout a key types the Latin letter on it, with no warning,
   await toLearn(page);
   for (const c of (await untyped(page)).slice(0, 3)) await pressOnRussian(page, c);
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(3);
-  await expect(page.getByText("Wrong keyboard layout")).toHaveCount(0);
+  await expect(page.locator("[data-toasts] > *")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Basics" }).click();
   const line = (await page.locator("main p[aria-label]").getAttribute("aria-label")) ?? "";
@@ -803,7 +803,7 @@ test("on a non-Latin layout a key types the Latin letter on it, with no warning,
       new KeyboardEvent("keydown", { key: "ą", code: "KeyA", ctrlKey: true, altKey: true, bubbles: true }),
     ),
   );
-  await expect(page.getByText("Wrong keyboard layout")).toHaveCount(0);
+  await expect(page.locator("[data-toasts] > *")).toHaveCount(0);
 });
 
 test("a wrong letter is marked, the caret moves on and Backspace takes it back", async ({ page }) => {
@@ -977,8 +977,8 @@ test("Practice's word level shows the rounds left to the next one, and its tip s
   await expect(level).toHaveAttribute("aria-valuetext", "top 200");
   await level.hover();
   const said = page.locator("#tip");
-  await expect(said).toHaveText(/(\d+) more rounds? at your goal speed opens? the top 500 words/);
-  const left = Number(/(\d+) more/.exec((await said.textContent()) ?? "")?.[1]);
+  await expect(said).toHaveText(/(\d+) accurate rounds? at your goal speed opens? the top 500 words/);
+  const left = Number(/(\d+) accurate/.exec((await said.textContent()) ?? "")?.[1]);
   // a part of the line in the value for each round needed, none filled yet
   await expect(level.locator("[data-progress]")).toHaveAttribute("data-progress", `0/${left}`);
   await expect(level.locator("[data-progress] > *")).toHaveCount(left);
@@ -988,7 +988,7 @@ test("Practice's word level shows the rounds left to the next one, and its tip s
   await page.keyboard.press("Shift"); // the focus is visible after a key, not after the click that opened Practice
   await level.focus();
   await expect(level).toHaveAccessibleName("Words");
-  await expect(level).toHaveAccessibleDescription(/more rounds? at your goal speed/);
+  await expect(level).toHaveAccessibleDescription(/accurate rounds? at your goal speed/);
 });
 
 test("Learn: a click on an open letter makes the rounds lean on it, and a click on it again gives the choice back", async ({
@@ -1315,8 +1315,8 @@ test("a new letter's card holds its words on a phone, in Polish: none spill out 
   await typeRound(page);
   const card = page.getByRole("status");
   await expect(card).toBeVisible();
-  // no block of the card is too small for its words: they would spill over what stands under it. Polled: while the
-  // card comes in (the letter grows out of the rail) a block can overflow for a moment; a real spill stays
+  // no block of the card is too small for its words: they would spill over what stands under it. Polled: the
+  // card may still be coming in
   const over = () =>
     card.evaluate((el) =>
       [...el.querySelectorAll("div")]
@@ -1778,7 +1778,7 @@ test("a mode's screen comes in whole: nothing of it shows before its text is the
   await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
 });
 
-test("a still moment is not announced, only that the typist is away is, and any key goes on", async ({ page }) => {
+test("a still moment is not announced, only that the typist is away is, and typing goes on", async ({ page }) => {
   test.slow(); // the message comes after 8 s of nothing
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
@@ -1788,7 +1788,7 @@ test("a still moment is not announced, only that the typist is away is, and any 
   const said = page.getByRole("region", { name: "Text to type" }).locator("[aria-live=polite]").last();
   await page.waitForTimeout(3000); // the clock has stopped by now
   await expect(said).toHaveText("");
-  await expect(said).toHaveText("Still there? Your round is safe — press any key.", { timeout: 11000 });
+  await expect(said).toHaveText("Still there? Your round is safe — just keep typing.", { timeout: 11000 });
   await page.keyboard.press((await untyped(page))[0] ?? "a");
   await expect(said).toHaveText("");
 });
@@ -1963,7 +1963,7 @@ test("stats open on the key left of 1, whatever the layout, and Escape closes th
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "ё", code: "Backquote" })));
   await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
-  await expect(page.getByText("Wrong layout")).toHaveCount(0); // the stats key, not a letter of another layout
+  await expect(page.locator("[data-toasts] > *")).toHaveCount(0); // the stats key, not a letter of another layout
   // the footer names what the keys do here: esc goes back
   const keys = page.getByRole("contentinfo").locator("[data-keys]");
   await expect(keys).toContainText("Back");
@@ -2377,7 +2377,7 @@ test("a round in progress waits in its mode while another mode is open", async (
   await page.keyboard.press("Alt+3");
   await expect(page.getByRole("spinbutton", { name: /^Speed goal/ })).toBeVisible();
   await page.keyboard.press("Alt+2");
-  await expect(page.getByText("Still there? Your round is safe — press any key.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Still there? Your round is safe — just keep typing.", { exact: true })).toBeVisible();
   expect((await text()).slice(0, 20)).toBe(before.slice(0, 20));
   await expect.poll(typedHere).toBe(8);
   await page.keyboard.press(before[8] === " " ? "Space" : (before[8] ?? "a"));
@@ -2513,10 +2513,10 @@ test("the first visit's question marks no mode open at the top: none is chosen y
   await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
   const modes = page.getByRole("navigation", { name: "Modes" });
   await expect(modes.locator("[aria-current]")).toHaveCount(0);
-  await expect(modes.locator("button.bg-ghost")).toHaveCount(0);
+  await expect(modes.locator("button.chosen")).toHaveCount(0);
 });
 
-/** demoLearn opens Learn on the demo's rounds: letters typed, one of them in work, a ring on the rail. */
+/** demoLearn opens Learn on the demo's rounds: letters typed, one of them in work. */
 async function demoLearn(page: Page) {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
@@ -2584,7 +2584,7 @@ test("a new letter's card comes in above the board, which stands still", async (
   await typeRound(page);
   const card = page.getByRole("status");
   await expect(card).toBeVisible();
-  // nothing that moves as the card comes holds the keyboard or the rail
+  // nothing that moves as the card comes contains the board
   const moving = await card.evaluate((el) => {
     const board = document.querySelector("section[aria-label='Keyboard']");
     if (!board || el.contains(board)) return ["no board, or a second one in the card"];

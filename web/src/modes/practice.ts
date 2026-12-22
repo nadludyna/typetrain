@@ -57,14 +57,18 @@ export function setStep(step: number) {
       asked = performance.now();
       try {
         await post<Step>("/api/practice/step", { step });
-        before = step;
+        if (before !== undefined) before = step;
         const stats = await get<PracticeStats>("/api/practice/stats");
         if (waiting !== mine) return;
         app.practice = stats;
       } catch {
         toast(T.server);
         if (waiting !== mine) return;
-        if (app.practice && before !== undefined) app.practice.step = before;
+        const s = app.practice;
+        if (s && before !== undefined) {
+          s.step = before;
+          s.goal = s.goals[before] ?? s.goal; // the stats of that goal may not have been read
+        }
       }
       before = undefined;
     },
@@ -112,7 +116,7 @@ export function practiceSource(): Source {
     length: () => lengthOf(length()),
     start: () => stream.start(),
     next: (k, r) => (kind === "sprint" ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, ROUND_WORDS)),
-    async finish(r) {
+    async finish(r, here) {
       const goal = app.practice?.goal ?? 0;
       const struck = limit() > 0 && r.mistakes >= limit();
       const res = await stream.send<PracticeResult>(r, length(), { difficulty, struck });
@@ -128,13 +132,12 @@ export function practiceSource(): Source {
       if (struck) changes.push({ kind: "struck" });
       else if (difficulty) changes.push({ kind: "passed" });
       if (res.newGoal) changes.push({ kind: "goal", from: goal, to: res.newGoal });
-      const moved = struck ? null : followLevel(level, kind);
+      // a new level makes a new text, which must not replace a round begun since
+      const moved = struck || !here() ? null : followLevel(level, kind);
       if (moved) changes.push(moved);
-      // after what the round itself did, which the line over the next round says first
       if (measuring) changes.push({ kind: "measuring", n, of });
       const values = { speed: r.wpm(), accuracy: r.accuracy(), steadiness: res.consistency };
       return {
-        show: "strip",
         result: {
           measures: measures(
             ["speed", "accuracy", "steadiness"],

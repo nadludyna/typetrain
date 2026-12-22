@@ -9,7 +9,7 @@
   import Plot from "../ui/Plot.svelte";
   import type { About } from "./about";
   import Chip from "./Chip.svelte";
-  import { roundChart } from "./chart";
+  import { roundChart, UNMEASURED } from "./chart";
   import { bestChip, changeChip, MEASURE } from "./look";
   import { reachedGoal, type RoundResult } from "./result";
 
@@ -31,7 +31,7 @@
 
   const CROSS = "M-4.5-4.5 4.5 4.5M4.5-4.5-4.5 4.5"; // a mistake, told from a slow word by its form too
 
-  let size = $state({ width: 590, height: 143 }); // of the chart; measured once it is on the page
+  let size = $state({ ...UNMEASURED }); // of the chart
   const line = $derived(roundChart(result.words, size.width, size.height, goal));
   const unit = $derived(MEASURE.speed.unit());
   const said = (n: number) => {

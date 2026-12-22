@@ -42,7 +42,7 @@
       .join(" "),
   );
   const lengths = $derived([
-    { value: 0, label: T.round.words(ROUND_WORDS), tip: T.round.tip.words },
+    { value: 0, label: T.round.words(ROUND_WORDS), tip: next ? T.round.tip.words : undefined },
     ...(s?.sprints ?? []).map((n) => ({ value: n, label: `${n} ${T.live.seconds}`, tip: T.round.tip.sprint })),
   ]);
   // only the limits the server has; the label is how many mistakes the round allows, one less than the one that ends it
