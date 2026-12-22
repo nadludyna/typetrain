@@ -24,9 +24,9 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 
 | On a key | Means |
 |---|---|
-| Fill | progress to its target: mastery in Learn, goal speed in Practice |
+| Fill | progress to its target: accuracy in Learn, goal speed in Practice |
 | Accent ring | in progress now, one per screen |
-| Dashed edge | unlocks next |
+| Dashed edge | opens next |
 | Lit | press it now |
 | Hue | the finger that types it, nothing else |
 
