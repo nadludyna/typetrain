@@ -3,12 +3,12 @@
   // over, Learn alone or everything, each with what it erases. The panel is the confirmation: a click on a way erases.
   // Esc, a click elsewhere or a typed key closes it. It comes and goes
   // twice a second at most, so a button hammered does not make a large area flash.
-  import { post } from "../core/api";
+  import { dropUnsaved, post } from "../core/api";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { refreshAll } from "../modes/refresh";
   import { settled, VIEW_MS } from "../typing/board.svelte";
-  import { toast } from "./messages.svelte";
+  import { dismiss, toast } from "./messages.svelte";
   import { tip } from "./tip";
 
   // a counter-clockwise arrow: back to the start
@@ -34,7 +34,9 @@
       toast(T.server);
       return;
     }
-    await refreshAll().catch(() => toast(T.server));
+    dropUnsaved(what);
+    dismiss(T.save.failed);
+    await refreshAll(true).catch(() => toast(T.server));
   }
 </script>
 

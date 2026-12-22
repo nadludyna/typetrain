@@ -169,6 +169,14 @@ export async function save<T>(path: string, body: Unsaved["body"]): Promise<T> {
   }
 }
 
+/** dropUnsaved forgets the waiting rounds of the data that was erased: sent later, they would be back in it. */
+export function dropUnsaved(erased: "learn" | "all") {
+  keep(
+    UNSAVED,
+    kept<Unsaved[]>(UNSAVED, []).filter((u) => erased === "learn" && !u.path.startsWith("/api/learn/")),
+  );
+}
+
 /** What became of the rounds that waited: how many the server took and how many it turned down. */
 interface Sent {
   sent: number;

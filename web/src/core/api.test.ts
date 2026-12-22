@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ANSWER_MS, ApiError, get, onServerBack, post, RETRY_MS, save, sendUnsaved } from "./api";
+import { ANSWER_MS, ApiError, dropUnsaved, get, onServerBack, post, RETRY_MS, save, sendUnsaved } from "./api";
 
 let items: Map<string, string>;
 
@@ -80,6 +80,17 @@ describe("save", () => {
       expect(await out).toBeInstanceOf(ApiError);
       expect(unsaved(), `${status}`).toHaveLength(waits);
     }
+  });
+});
+
+describe("dropUnsaved", () => {
+  it("drops the waiting rounds of the mode that was erased, or of all of them", () => {
+    const waiting = ["learn", "practice"].map((mode) => ({ path: `/api/${mode}/results`, body: { id: mode } }));
+    items.set("tt.unsaved", JSON.stringify(waiting));
+    dropUnsaved("learn");
+    expect(unsaved()).toEqual([waiting[1]]);
+    dropUnsaved("all");
+    expect(unsaved()).toEqual([]);
   });
 });
 

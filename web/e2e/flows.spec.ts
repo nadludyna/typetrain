@@ -80,6 +80,33 @@ test("a round that waits for the server goes once it is back, on Basics too", as
   await expect(page.getByText(en["save.failed"])).toHaveCount(0);
 });
 
+test("Reset all erases a round that waits for the server too", async ({ page }) => {
+  const back = await loseRound(page);
+  await page.getByRole("button", { name: "Start over" }).click();
+  await back();
+  await page.getByRole("button", { name: "Reset all" }).click();
+  await expect.poll(() => rounds(page)).toBe(0);
+  await expect(page.getByText(en["save.failed"])).toHaveCount(0);
+  await page.waitForTimeout(3500); // longer than the page waits before it sends a round again
+  expect(await rounds(page)).toBe(0);
+});
+
+test("Reset all forgets the letter picked in Learn, with one new text", async ({ page }) => {
+  await open(page, "learn", { learnPick: "e" });
+  const key = page.locator('[data-key="e"]');
+  await expect(key).toHaveAttribute("aria-pressed", "true");
+  let texts = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/portion") && r.postDataJSON().start) texts++;
+  });
+  await page.getByRole("button", { name: "Start over" }).click();
+  await page.getByRole("button", { name: "Reset all" }).click();
+  await expect(key).toHaveAttribute("aria-pressed", "false");
+  expect(await page.evaluate(() => localStorage.getItem("tt.learnPick"))).toBe('""');
+  await page.waitForTimeout(800);
+  expect(texts).toBe(1);
+});
+
 test("Learn's stats open on a backup in which the same letter opens twice", async ({ page }) => {
   const file = JSON.parse(demo());
   // as if a backup from before a restart were joined to the one after it
