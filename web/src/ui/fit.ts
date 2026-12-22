@@ -78,6 +78,7 @@ export function fit(node: HTMLElement, zoomed?: (zoom: number) => void) {
   const watch = new ResizeObserver(soon);
   watch.observe(parent);
   watch.observe(node);
+  zoomed?.(1); // a new node is not scaled yet
   update();
   return {
     destroy() {

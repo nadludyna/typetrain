@@ -92,6 +92,7 @@ interface State {
   noKeys?: boolean;
   act?: (page: Page) => Promise<void>;
 }
+const NO_KEYS = { learn: false, practice: false };
 const STATES: State[] = [
   { name: "first-visit", kept: {} }, // the question before any mode
   { name: "basics", kept: { checkedIn: true } },
@@ -182,6 +183,14 @@ const STATES: State[] = [
   },
   { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },
   { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, demo: true, act: typeRound },
+  // the round alone, in the middle of the room the keyboard leaves
+  { name: "practice-no-keys", kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS }, demo: true },
+  {
+    name: "practice-no-keys-done",
+    kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS },
+    demo: true,
+    act: typeRound,
+  },
   {
     // the round just typed on the left, and what it changed on the keys
     name: "practice-stats-after-round",

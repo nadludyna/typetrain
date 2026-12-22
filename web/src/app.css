@@ -601,12 +601,29 @@
   }
 }
 
+/* The round while the keyboard is hidden: it stands in the middle of the room over the strip. The room is the place above
+   the board (100%), the gap and the hidden keys, less the edge of the strip's tray; in a window that scrolls only as much
+   of it as the window's top shows, but never less than the round itself. It lies over the hidden board, or the board
+   would take the clicks */
+@utility low {
+  --over-strip: calc(100% + var(--kb-gap) + var(--board-h) * 1px * var(--fit));
+  --in-sight: calc(100vh / var(--zoom) - 8px - var(--strip));
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: calc(max(var(--text-room), min(var(--over-strip), var(--in-sight)) - 9px) + 2 * var(--brim, 0px));
+  & .round {
+    margin-block: auto;
+  }
+}
+
 /* A screen above the board that may be taller than its place in a small window: it scrolls there, so the board keeps its
    position. The padding keeps outlines and marks at the edges from being clipped. */
 @utility scrolls {
   @media (max-width: 47.94em), (max-height: 39.99em) {
-    margin: -4px -16px;
-    padding: 4px 16px;
+    --brim: 4px;
+    margin: calc(-1 * var(--brim)) -16px;
+    padding: var(--brim) 16px;
     overflow: hidden auto;
     scrollbar-width: thin;
     scrollbar-color: var(--ghost) transparent;
