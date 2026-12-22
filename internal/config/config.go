@@ -93,9 +93,8 @@ type Rate struct {
 	Burst int
 }
 
-// Ring is how Learn's rail shows the letter in work: a ring that fills from
-// From % accuracy, empty, to the mastery mark, closed. The way is short, so a
-// round moves it.
+// Ring is how Learn's keys show accuracy: from From % to the mastery mark a key
+// fills faster than below it, so a round on this short way visibly moves it.
 type Ring struct {
 	From int
 }

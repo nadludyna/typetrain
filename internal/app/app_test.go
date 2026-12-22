@@ -137,9 +137,9 @@ func TestLearnMarkIsFixed(t *testing.T) {
 	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
 		t.Fatalf("the mark: %v", out["mastery"])
 	}
-	// the rail's ring fills from 80 % up to the mark
+	// a key fills faster from 80 % up to the mark
 	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["ringFrom"] != 80.0 {
-		t.Fatalf("where the ring fills from: %v", out["ringFrom"])
+		t.Fatalf("where a key fills faster from: %v", out["ringFrom"])
 	}
 	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["masteries"] != nil {
 		t.Fatalf("marks to pick from: %v", out["masteries"])

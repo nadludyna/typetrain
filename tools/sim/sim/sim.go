@@ -28,7 +28,7 @@ func Default() Params {
 		ControlMs:      900,
 
 		PracticeRounds: 300,
-		ControlRounds:   30,
+		ControlRounds:  30,
 
 		StumblePairs: 6,
 		StumbleMs:    400,
@@ -61,7 +61,7 @@ type Params struct {
 	ControlMs      float64 // their time per press at the start, in Practice
 
 	PracticeRounds int // Practice rounds each typist types
-	ControlRounds   int // Practice rounds of the control group: later every letter is at the floor
+	ControlRounds  int // Practice rounds of the control group: later every letter is at the floor
 
 	StumblePairs int     // pairs a typist stumbles on, drawn among the CommonPairs most common
 	StumbleMs    float64 // the extra time of a stumble pair at the start

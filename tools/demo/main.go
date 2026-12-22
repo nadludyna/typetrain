@@ -1,8 +1,7 @@
 // Command demo prints a made-up history of every mode as an import file, to
 // look at the screens with data in them: go run ./tools/demo > demo.json,
 // then Import in the settings. The same seed gives the same file. -clean ends
-// Practice on a round without a miss: its stats show a clean streak at its
-// record, the longest words that tile has.
+// Practice on a round without a miss.
 package main
 
 import (
@@ -34,15 +33,15 @@ func main() {
 }
 
 const (
-	learnRounds     = 37
+	learnRounds    = 37
 	practiceRounds = 21
-	freetypeRounds  = 12
-	firstLetters    = 6
-	lastLetters     = 13
+	freetypeRounds = 12
+	firstLetters   = 6
+	lastLetters    = 13
 	practiceLevel  = 2 // the 500 most common words
-	freetypeList    = 1000
-	days            = 60
-	roundWords      = 30
+	freetypeList   = 1000
+	days           = 60
+	roundWords     = 30
 )
 
 func build(now time.Time, seed int64, clean bool) (app.File, error) {

@@ -40,7 +40,7 @@ type Round struct {
 }
 
 const (
-	ModeLearn     = "learn"
+	ModeLearn    = "learn"
 	ModePractice = "practice"
 	// FreetypePrefix starts the mode of every Freetype round: "freetype-1000".
 	FreetypePrefix = "freetype-"
