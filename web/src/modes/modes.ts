@@ -3,7 +3,7 @@
 
 import type { Component } from "svelte";
 import { app, type Mode } from "../core/state.svelte";
-import type { BoardState } from "../typing/board.svelte";
+import type { BoardState } from "../typing/boardState.svelte";
 import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
 import { type About, learnLetter, nextPairs, practiceLetter, type SlowPair } from "./about";
 import InWork from "./InWork.svelte";

@@ -12,7 +12,7 @@
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import Caret from "../typing/Caret.svelte";
-  import { board, Layer, VIEW_MS } from "../typing/board.svelte";
+  import { board, Layer, VIEW_MS } from "../typing/boardState.svelte";
   import Card from "../modes/Card.svelte";
   import { fullCaps } from "../typing/caps";
   import Strip, { type Item } from "../ui/Strip.svelte";

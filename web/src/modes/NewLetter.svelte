@@ -5,7 +5,7 @@
   import { fingerColor, homeKey } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { board, Layer } from "../typing/board.svelte";
+  import { board, Layer } from "../typing/boardState.svelte";
   import { openCaps } from "../typing/caps";
   import Card from "./Card.svelte";
 

@@ -2,7 +2,7 @@
   // The key in the board's top left corner, left of Q: Tab, where a real keyboard has it, or Esc in its place. It stands
   // small under the text while the keyboard is hidden.
   import KeyButton from "../ui/KeyButton.svelte";
-  import type { Corner } from "./board.svelte";
+  import type { Corner } from "./boardState.svelte";
 
   let { key, name, now, press, small = false }: Corner & { small?: boolean } = $props();
 

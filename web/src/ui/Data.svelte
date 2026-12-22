@@ -10,7 +10,7 @@
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { refreshAll } from "../modes/refresh";
-  import { settled, VIEW_MS } from "../typing/board.svelte";
+  import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import { dismiss, toast } from "./messages.svelte";
   import { tip } from "./tip";
 

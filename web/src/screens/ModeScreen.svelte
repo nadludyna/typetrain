@@ -12,7 +12,7 @@
   import Skilled from "../modes/Skilled.svelte";
   import type { Card } from "../modes/source";
   import ToLearn from "../modes/ToLearn.svelte";
-  import { settled, VIEW_MS } from "../typing/board.svelte";
+  import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Typing from "../typing/Typing.svelte";
   import { stack } from "../ui/stack";
 

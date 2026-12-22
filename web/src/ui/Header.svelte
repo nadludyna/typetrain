@@ -7,7 +7,7 @@
   // most.
   import { app, SCREENS, type Screen } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { settled, VIEW_MS } from "../typing/board.svelte";
+  import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Data from "./Data.svelte";
   import KeyMark from "./KeyMark.svelte";
   import Logo, { NAME } from "./Logo.svelte";

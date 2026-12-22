@@ -6,7 +6,7 @@ import type { PracticeResult, PracticeStats, Step } from "../core/api-types";
 import { app, keep } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
-import { VIEW_MS } from "../typing/board.svelte";
+import { VIEW_MS } from "../typing/boardState.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
 import type { Change } from "./result";

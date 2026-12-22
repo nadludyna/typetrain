@@ -6,7 +6,7 @@
 
 import { flushSync } from "svelte";
 import { EASE, reduced } from "../core/motion";
-import { VIEW_MS } from "../typing/board.svelte";
+import { VIEW_MS } from "../typing/boardState.svelte";
 
 const KINDS = ["vt-circle", "vt-fade"];
 // the change in motion now: a new one starts and the browser drops this one

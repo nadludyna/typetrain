@@ -5,7 +5,7 @@
   import { layer, Rank } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { board, Layer } from "../typing/board.svelte";
+  import { board, Layer } from "../typing/boardState.svelte";
   import { type Caps, fullCaps } from "../typing/caps";
   import { tip } from "../ui/tip";
 

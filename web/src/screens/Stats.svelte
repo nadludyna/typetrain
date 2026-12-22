@@ -16,7 +16,7 @@
   import { MEASURE } from "../modes/look";
   import { MODES } from "../modes/modes";
   import { type MeasureKind, signed, VALUE } from "../modes/result";
-  import { board, Layer, pointed } from "../typing/board.svelte";
+  import { board, Layer, pointed } from "../typing/boardState.svelte";
   import { explain } from "../typing/caps";
   import Band from "../ui/Band.svelte";
   import Figure from "../ui/Figure.svelte";

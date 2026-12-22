@@ -1,7 +1,7 @@
 <script lang="ts">
   // The board: a case with the keyboard and, on a strip under its keys, the page's header. Mounted once in App.svelte;
-  // what the keys show comes from the screen that controls them (typing/board.svelte.ts). They keep their DOM nodes for
-  // the life of the page, so a change of screen is a transition of the fills. The plates beside the letters carry the
+  // what the keys show comes from the screen that controls them (typing/boardState.svelte.ts). They keep their DOM nodes
+  // for the life of the page, so a change of screen is a transition of the fills. The plates beside the letters carry the
   // keys and controls of the page: in the corner Tab, which starts a new round, or Esc, which goes back to it, and beside
   // the space bar the controls of the site and the hand, which colours every key by its finger and names the fingers. The
   // strip has one place whether the keyboard is shown or hidden.
@@ -12,7 +12,7 @@
   import { fit } from "../ui/fit";
   import KeyButton from "../ui/KeyButton.svelte";
   import SiteControl from "../ui/SiteControl.svelte";
-  import { type BoardState, boardOwner, hideKeys, ownsBoard, point, settled, VIEW_MS } from "./board.svelte";
+  import { type BoardState, boardOwner, hideKeys, ownsBoard, point, settled, VIEW_MS } from "./boardState.svelte";
   import { type Caps, unchanged } from "./caps";
   import CornerKey from "./CornerKey.svelte";
   import Keyboard from "./Keyboard.svelte";
