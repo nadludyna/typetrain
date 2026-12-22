@@ -1092,11 +1092,17 @@ test("a picked goal shows at once, however slow the server, and every press coun
   expect(sent.length).toBeLessThanOrEqual(2);
   // a goal the server does not take goes back
   await page.unroute("**/api/practice/step");
-  await page.route("**/api/practice/step", (route) =>
-    route.fulfill({ status: 500, json: { error: "internal error" } }),
-  );
+  let refuse = () => {};
+  const seen = new Promise<void>((done) => {
+    refuse = done;
+  });
+  await page.route("**/api/practice/step", async (route) => {
+    await seen;
+    await route.fulfill({ status: 500, json: { error: "internal error" } });
+  });
   await page.keyboard.press("h");
   await expect(goal(80)).toHaveAttribute("aria-pressed", "true");
+  refuse();
   await expect(goal(70)).toHaveAttribute("aria-pressed", "true");
 });
 
