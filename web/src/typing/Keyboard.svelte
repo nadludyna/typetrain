@@ -99,8 +99,8 @@
     layout.rows.flatMap((row, r) => {
       let x = TAB + (layout.offsets[r] ?? 0);
       return row.slice(0, KEEP[r]).map((k) => {
-        const [at, wide] = k.char === " " ? [SPACE.x, SPACE.w] : [x, k.width ?? 1];
-        x += k.width ?? 1;
+        const [at, wide] = k.char === " " ? [SPACE.x, SPACE.w] : [x, 1];
+        x += 1;
         return {
           char: k.char,
           finger: k.finger,

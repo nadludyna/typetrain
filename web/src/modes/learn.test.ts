@@ -3,7 +3,7 @@ import type { Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { learnFocus, learnTarget, liveLevel } from "./learn";
 
-const letter = (char: string, open: boolean): Letter => ({ char, count: 0, level: 0, avgMs: 0, mastered: false, open });
+const letter = (char: string, open: boolean): Letter => ({ char, count: 0, level: 0, avgMs: 0, open });
 const learn = (unlocked: number, focus = "") => ({
   letters: ["s", "a", "l", "d", "f"].map((c, i) => letter(c, i < unlocked)),
   unlocked,
@@ -58,7 +58,6 @@ describe("liveLevel", () => {
     count,
     level,
     avgMs: 0,
-    mastered: false,
     open: true,
   });
 

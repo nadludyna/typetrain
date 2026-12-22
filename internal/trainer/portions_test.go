@@ -15,16 +15,15 @@ type wholeHistory struct {
 	reads []string
 }
 
-func (s *wholeHistory) Rounds(user, prefix string, limit int) ([]storage.Round, error) {
+func (s *wholeHistory) Rounds(user, mode string, limit int) ([]storage.Round, error) {
 	if limit <= 0 {
-		s.reads = append(s.reads, prefix)
+		s.reads = append(s.reads, mode)
 	}
-	return s.Store.Rounds(user, prefix, limit)
+	return s.Store.Rounds(user, mode, limit)
 }
 
-// A portion is asked for every few words, under the lock every typist's
-// writes wait for: with every letter of Learn open it must not read the
-// whole Learn history only to count its letters.
+// A portion is asked for every few words: with every letter of Learn open it
+// must not read the whole Learn history only to count its letters.
 func TestLetterPortions_EveryLetterOpenReadsNoWholeHistory(t *testing.T) {
 	cfg := config.Default()
 	words, err := LoadWords(cfg, 1)
@@ -38,7 +37,7 @@ func TestLetterPortions_EveryLetterOpenReadsNoWholeHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	tr := New(cfg, store, words)
-	if _, err := tr.LetterPortions("g1", PortionRequest{Round: "r1", Start: true}, false); err != nil {
+	if _, err := tr.LetterPortions("g1", PortionRequest{Start: true}, false); err != nil {
 		t.Fatal(err)
 	}
 	if len(store.reads) > 0 {

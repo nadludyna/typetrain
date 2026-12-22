@@ -2,6 +2,8 @@ package sim
 
 import (
 	"math/rand"
+	"strings"
+	"unicode/utf8"
 
 	"typetrain/internal/config"
 )
@@ -13,9 +15,9 @@ type Pictured struct {
 	Finger       string   // the weak finger, as the layout names it
 	Letters      []string // its letters
 	Pairs        []string // the stumble pairs
-	FoundFinger  string   // the weak finger Practice's stats name
-	FoundPairs   []string // the slow pairs they name
-	Words, Whys  []string // the next round's first words, and why each came
+	FoundFinger  string   // the weak finger the app found
+	FoundPairs   []string // the slow pairs it found
+	Words, Whys  []string // the next round's first words, and the weak spot each holds (why)
 	RoundsBefore int
 }
 
@@ -44,7 +46,7 @@ func Picture(cfg config.Config, p Params) ([]Pictured, error) {
 			t.Weaken(c, min(1, t.Err(c)+p.WeakFingerErr), 0, false)
 		}
 		for _, pr := range x.Pairs {
-			t.Stumble(pr, p.StumbleMs, false)
+			t.Stumble(pr, p.StumbleMs)
 		}
 		rng := rand.New(rand.NewSource(1))
 		for range pictureRounds {
@@ -53,10 +55,40 @@ func Picture(cfg config.Config, p Params) ([]Pictured, error) {
 			}
 		}
 		x.RoundsBefore = pictureRounds
-		x.FoundFinger, x.FoundPairs = app.WeakFinger(), append([]string(nil), app.SlowPairs()...)
-		if x.Words, x.Whys, err = app.NextPractice(); err != nil {
+		x.FoundFinger, x.FoundPairs = app.WeakFinger(), app.SlowPairs()
+		words, focus, err := app.NextPractice()
+		if err != nil {
 			return nil, err
+		}
+		x.Words = words
+		finger := strings.Join(app.Fingers()[x.FoundFinger], "")
+		for i, w := range words {
+			x.Whys = append(x.Whys, x.why(w, focus[i], finger, cfg.Engine.FingerShare))
 		}
 	}
 	return typists, nil
+}
+
+// why is the weak spot that makes the app bring the word more often: the first
+// slow pair in it, else the weak finger, when share of the word's letters or
+// more are among its letters (finger), else the letter in focus. "" for none.
+func (x *Pictured) why(word, focus, finger string, share float64) string {
+	for _, p := range x.FoundPairs {
+		if strings.Contains(word, p) {
+			return "pair:" + p
+		}
+	}
+	on := 0
+	for _, c := range word {
+		if strings.ContainsRune(finger, c) {
+			on++
+		}
+	}
+	switch {
+	case x.FoundFinger != "" && float64(on) >= share*float64(utf8.RuneCountInString(word)):
+		return "finger:" + x.FoundFinger
+	case focus != "" && strings.Contains(word, focus):
+		return "focus:" + focus
+	}
+	return ""
 }

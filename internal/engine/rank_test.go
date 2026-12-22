@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -48,15 +49,10 @@ func TestRankWeight_Off(t *testing.T) {
 
 // rankOf is the word's place in the generator's list, most common first;
 // -1 for a word not on it.
-func rankOf(g *Generator, word string) int {
-	if r, ok := g.rank[word]; ok {
-		return r
-	}
-	return -1
-}
+func rankOf(g *Generator, word string) int { return slices.Index(g.words, word) }
 
 func TestRank(t *testing.T) {
-	g := NewGenerator([]string{"the", "to", "the", "and"}, newRng(1), testParams)
+	g := NewGenerator([]string{"the", "to", "the", "and"}, nil, newRng(1), testParams)
 	for w, want := range map[string]int{"the": 0, "to": 1, "and": 3, "zebra": -1} {
 		if got := rankOf(g, w); got != want {
 			t.Errorf("Rank(%q) = %d, want %d", w, got, want)
@@ -65,7 +61,7 @@ func TestRank(t *testing.T) {
 }
 
 func TestMaxRank_FlatUntilEveryLetterIsOpen(t *testing.T) {
-	g := NewGenerator(abWords(), newRng(1), rampParams())
+	g := NewGenerator(abWords(), nil, newRng(1), rampParams())
 	g.SetWordParams(WordParams{RampLetters: 1000})
 	want := float64(rampParams().RankStart)
 	for _, unlocked := range []int{0, 1, g.Start(), len(g.Order()) - 1} {
@@ -79,7 +75,7 @@ func TestMaxRank_FlatUntilEveryLetterIsOpen(t *testing.T) {
 
 func TestMaxRank_RampAfterTheAlphabet(t *testing.T) {
 	p := rampParams()
-	g := NewGenerator(abWords(), newRng(1), p)
+	g := NewGenerator(abWords(), nil, newRng(1), p)
 	g.SetWordParams(WordParams{RampLetters: 1000})
 	all := len(g.Order())
 	start, end := float64(p.RankStart), float64(len(abWords()))
@@ -112,7 +108,7 @@ func TestMaxRank_RampAfterTheAlphabet(t *testing.T) {
 
 func TestMaxRank_NoRamp(t *testing.T) {
 	p := rampParams()
-	g := NewGenerator(abWords(), newRng(1), p)
+	g := NewGenerator(abWords(), nil, newRng(1), p)
 	if got := g.MaxRank(len(g.Order()), 0, p); !near(got, float64(len(abWords()))) {
 		t.Fatalf("MaxRank = %v, want the whole list", got)
 	}
@@ -122,7 +118,7 @@ func TestMaxRank_NothingToUnlock(t *testing.T) {
 	p := testParams
 	p.StartLetters, p.MinWords = 5, 0
 	p.RankStart = 1
-	g := NewGenerator([]string{"ab", "ba", "aab"}, newRng(1), p)
+	g := NewGenerator([]string{"ab", "ba", "aab"}, nil, newRng(1), p)
 	if got := g.MaxRank(0, 0, p); !near(got, 3) {
 		t.Fatalf("MaxRank = %v, want 3", got)
 	}
@@ -168,7 +164,7 @@ func meanRank(g *Generator, unlocked, typed int, p Params) float64 {
 func TestPortion_CommonWordsFirst(t *testing.T) {
 	p := rampParams()
 	gen := func(pp Params) *Generator {
-		g := NewGenerator(abWords(), newRng(7), pp)
+		g := NewGenerator(abWords(), nil, newRng(7), pp)
 		g.SetWordParams(WordParams{RampLetters: 100})
 		return g
 	}
@@ -217,7 +213,7 @@ func floorWords() []string {
 
 func TestLetterMaxRank(t *testing.T) {
 	p := rampParams()
-	g := NewGenerator(floorWords(), newRng(1), p)
+	g := NewGenerator(floorWords(), nil, newRng(1), p)
 	all := len(g.Order())
 	for _, c := range []struct {
 		floor int
@@ -245,7 +241,7 @@ func TestLetterMaxRank(t *testing.T) {
 
 func TestLetterMaxRank_FirstLesson(t *testing.T) {
 	p := rampParams()
-	g := NewGenerator(floorWords(), newRng(1), p)
+	g := NewGenerator(floorWords(), nil, newRng(1), p)
 	g.SetWordParams(WordParams{FloorWords: 10, RampLetters: 1e9})
 	pl := g.newPool(nil, 1, 0, p)
 	if got := pl.letterMaxRank(g.Order()[0]); !near(got, 50) {
@@ -256,7 +252,7 @@ func TestLetterMaxRank_FirstLesson(t *testing.T) {
 func TestPickWord_FloorSpreadsARareLetter(t *testing.T) {
 	p := rampParams()
 	share := func(floor int) map[string]float64 {
-		g := NewGenerator(floorWords(), newRng(1), p)
+		g := NewGenerator(floorWords(), nil, newRng(1), p)
 		g.SetWordParams(WordParams{FloorWords: floor, RampLetters: 1e9})
 		pl := g.newPool(nil, len(g.Order()), 0, p)
 		uses := make([]int, len(pl.words))
@@ -284,7 +280,7 @@ func TestPortion_NoCommonWords(t *testing.T) {
 	p.StartLetters, p.MinWords = 2, 1
 	p.RankStart, p.RankStep = 1, 1
 	words := append([]string{"xyz", "zyx", "yxz", "xzy", "zxy", "yzx", "xxz"}, "ab", "ba", "aab")
-	g := NewGenerator(words, newRng(3), p)
+	g := NewGenerator(words, nil, newRng(3), p)
 	por := g.Portion(nil, 0, 0, nil, nil, p)
 	if len(por.Words) != p.PortionWords {
 		t.Fatalf("got %v, want %d words", por.Words, p.PortionWords)
@@ -296,7 +292,7 @@ func TestPool_LessonFloor(t *testing.T) {
 	for i := 0; i < 600; i++ {
 		words = append(words, "ab"+strings.Repeat("a", i%5)+strings.Repeat("b", i/5))
 	}
-	g := NewGenerator(words, newRng(1), testParams)
+	g := NewGenerator(words, nil, newRng(1), testParams)
 	g.SetWordParams(WordParams{RampLetters: 1e9})
 	p := testParams
 	p.RankStart, p.MinWords = 200, 300
@@ -307,6 +303,6 @@ func TestPool_LessonFloor(t *testing.T) {
 	if got := g.newPool(nil, len(g.Order()), 0, p).maxRank; got != 200 {
 		t.Errorf("no floor: maxRank %v, want RankStart", got)
 	}
-	empty := NewGenerator([]string{"xy"}, newRng(1), testParams)
+	empty := NewGenerator([]string{"xy"}, nil, newRng(1), testParams)
 	_ = empty.newPool(nil, 0, 0, testParams)
 }

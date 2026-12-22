@@ -12,6 +12,7 @@ import (
 
 	"typetrain/internal/config"
 	"typetrain/internal/engine"
+	"typetrain/internal/levels"
 	"typetrain/internal/modes/learn"
 	"typetrain/internal/modes/practice"
 	"typetrain/internal/storage"
@@ -40,24 +41,19 @@ func (w Words) String() string {
 // App is Learn and Practice as one typist's browser sees them: the app's own
 // handlers and settings, over a store in memory.
 type App struct {
-	h      http.Handler
-	t      *trainer.Trainer
-	corpus []string // every word, the most common first
-	words  int      // a round's words
-	open   int      // Learn's open letters
-	level  int      // Practice's word level, 1..
-	step   int      // Practice's speed goal step
-	weak   string   // the weak finger Practice's stats name
-	slow   []string // the slow pairs Practice's stats name
-	sent   int
+	h     http.Handler
+	t     *trainer.Trainer
+	words int      // a round's words
+	open  int      // Learn's open letters
+	level int      // Practice's word level, 1..
+	step  int      // Practice's speed goal step
+	weak  string   // the weak finger the app found
+	slow  []string // the slow pairs Practice's stats name
+	sent  int
 }
 
 func NewApp(cfg config.Config, seed int64) (*App, error) {
 	words, err := trainer.LoadWords(cfg, seed)
-	if err != nil {
-		return nil, err
-	}
-	corpus, _, err := trainer.Corpus(cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +64,7 @@ func NewApp(cfg config.Config, seed int64) (*App, error) {
 	mux := http.NewServeMux()
 	learn.Register(mux, t)
 	practice.Register(mux, t)
-	return &App{h: mux, t: t, corpus: corpus, words: cfg.Engine.RoundPortions * cfg.Engine.PortionWords,
+	return &App{h: mux, t: t, words: cfg.Engine.RoundPortions * cfg.Engine.PortionWords,
 		open: words.Gen.Clamp(0), level: cfg.Levels.LevelStart}, nil
 }
 
@@ -76,44 +72,38 @@ func NewApp(cfg config.Config, seed int64) (*App, error) {
 func (a *App) Fingers() map[string][]string {
 	out := map[string][]string{}
 	for _, c := range a.Letters() {
-		if at, ok := a.t.Words.Places[c]; ok {
-			out[at.Finger] = append(out[at.Finger], c)
+		if finger, ok := a.t.Words.Fingers[c]; ok {
+			out[finger] = append(out[finger], c)
 		}
 	}
 	return out
 }
 
-// WeakFinger is the weak finger Practice's stats named after the last round,
+// WeakFinger is the weak finger the app found after the last Practice round,
 // "" for none.
 func (a *App) WeakFinger() string { return a.weak }
 
 // SlowPairs is the slow pairs Practice's stats named after the last round.
 func (a *App) SlowPairs() []string { return a.slow }
 
-// NextPractice is the words the next Practice round starts with, and why
-// each came ("" for a word that came by itself), as the app answers the
-// round's first request.
-func (a *App) NextPractice() (words, why []string, err error) {
+// NextPractice is the words the next Practice round starts with, and the
+// letter in focus for each, as the app answers the round's first request.
+func (a *App) NextPractice() (words, focus []string, err error) {
 	var got trainer.Portions
-	req := trainer.PortionRequest{Round: fmt.Sprintf("sim-%d", a.sent+1), Start: true, Level: a.level}
+	req := trainer.PortionRequest{Start: true, Level: a.level}
 	if err := a.post("/api/practice/portion", req, &got); err != nil {
 		return nil, nil, err
 	}
 	for _, p := range got.Portions {
-		words = append(words, p.Words...)
-		for i := range p.Words {
-			w := ""
-			if i < len(p.Why) {
-				w = p.Why[i]
-			}
-			why = append(why, w)
+		for _, w := range p.Words {
+			words, focus = append(words, w), append(focus, p.Focus)
 		}
 	}
-	return words, why, nil
+	return words, focus, nil
 }
 
 // Corpus is every word, the most common first.
-func (a *App) Corpus() []string { return a.corpus }
+func (a *App) Corpus() []string { return a.t.Words.Common }
 
 // Letters is every letter in the order Learn opens them.
 func (a *App) Letters() []string { return a.t.Words.Gen.Order() }
@@ -160,10 +150,12 @@ func (a *App) PracticeRound(t *Typist, from Words, rng *rand.Rand) error {
 	if st.Standing.Moved != 0 {
 		a.level = st.Standing.Level
 	}
-	a.weak, a.slow = st.Profile.Weak, a.slow[:0]
-	for _, x := range st.Pairs {
-		a.slow = append(a.slow, x.Pair)
+	a.slow = levels.Names(st.Pairs)
+	rounds, err := a.t.Store.Rounds(storage.LocalUser, "", a.t.Cfg.Profile.Rounds)
+	if err != nil {
+		return err
 	}
+	a.weak, _ = a.t.WeakFinger(rounds)
 	return nil
 }
 
@@ -171,36 +163,35 @@ func (a *App) PracticeRound(t *Typist, from Words, rng *rand.Rand) error {
 // of cands, and is the result as the page sends it.
 func (a *App) typeRound(t *Typist, from Words, rng *rand.Rand, mode string, cands []string) (trainer.Result, error) {
 	a.sent++
-	id := fmt.Sprintf("sim-%d", a.sent)
 	var keys []engine.Sample
 	if from == RandomWords {
 		keys = t.Type(strings.Join(pick(cands, a.words, rng), " "))
 	} else {
 		var err error
-		if keys, err = a.portions(t, id, mode); err != nil {
+		if keys, err = a.portions(t, mode); err != nil {
 			return trainer.Result{}, err
 		}
 	}
 	keys = t.Seen(keys)
 	keys[0].Ms = 0
-	res := trainer.Result{ID: id, Keys: keys, Chars: len(keys), Length: fmt.Sprintf("words-%d", a.words)}
+	res := trainer.Result{ID: fmt.Sprintf("sim-%d", a.sent), Keys: keys, Length: fmt.Sprintf("words-%d", a.words)}
 	res.WPM, res.Accuracy = score(keys)
 	return res, nil
 }
 
 // portions types the app's portions, asking for the next one after each
 // typed, with the words typed with a mistake, until the round has its words.
-func (a *App) portions(t *Typist, id, mode string) ([]engine.Sample, error) {
+func (a *App) portions(t *Typist, mode string) ([]engine.Sample, error) {
 	path := "/api/" + mode + "/portion"
 	level := 0
 	if mode == "practice" {
 		level = a.level
 	}
 	var got trainer.Portions
-	if err := a.post(path, trainer.PortionRequest{Round: id, Start: true, Level: level}, &got); err != nil {
+	if err := a.post(path, trainer.PortionRequest{Start: true, Level: level}, &got); err != nil {
 		return nil, err
 	}
-	pors, received := got.Portions, len(got.Portions)
+	pors := got.Portions
 	var loaded []string
 	for _, p := range pors {
 		loaded = append(loaded, p.Words...)
@@ -216,13 +207,12 @@ func (a *App) portions(t *Typist, id, mode string) ([]engine.Sample, error) {
 		if len(loaded) >= a.words {
 			continue
 		}
-		req := trainer.PortionRequest{Round: id, Index: i + 1, Ack: received, Level: level,
-			Recent: loaded[max(0, len(loaded)-recentWords):], Retry: mistyped(pors[i].Words, t.Seen(typed))}
+		req := trainer.PortionRequest{Level: level, Recent: loaded[max(0, len(loaded)-recentWords):], Retry: mistyped(pors[i].Words, t.Seen(typed))}
 		got = trainer.Portions{}
 		if err := a.post(path, req, &got); err != nil {
 			return nil, err
 		}
-		pors, received = append(pors, got.Portions...), received+len(got.Portions)
+		pors = append(pors, got.Portions...)
 		for _, p := range got.Portions {
 			loaded = append(loaded, p.Words...)
 		}

@@ -146,23 +146,13 @@ func TestTypist_StumblePairSlowsItsSecondLetterAndFades(t *testing.T) {
 	p := Default()
 	p.TimeMin, p.TimeMax, p.TimeNoise = 100, 100, 0
 	ty := NewTypist([]string{"a", "b"}, p, rand.New(rand.NewSource(1)))
-	ty.Stumble("ab", 400, false)
+	ty.Stumble("ab", 400)
 	s := ty.Type("ab ba")
 	if s[1].Ms != 500 || s[3].Ms >= 200 || s[4].Ms >= 200 {
 		t.Errorf("want b after a slowed by 400 ms, b and a after b not: %+v", s)
 	}
 	if d := ty.Delay("ab"); d >= 400 {
 		t.Errorf("the delay must shrink with a press of the pair, got %v", d)
-	}
-}
-
-func TestTypist_SeenHidesAHiddenPair(t *testing.T) {
-	ty := typist("a", "b", "c")
-	ty.Stumble("ab", 400, true)
-	in := []engine.Sample{{Char: "a", Ms: 100}, {Char: "b", Ms: 500, Errors: 1}, {Char: "c", Ms: 100}}
-	got := ty.Seen(in)
-	if got[1].Ms != 100 || got[1].Errors != 0 || got[0].Ms != 100 || got[2].Ms != 100 {
-		t.Errorf("want the pair's press at the others' mean, clean: %+v", got)
 	}
 }
 

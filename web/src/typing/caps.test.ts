@@ -18,7 +18,7 @@ const learn = (levels: number[]) => {
     unlocked: levels.length,
     focus: "a",
     mastery: 95,
-    ringFrom: 80,
+    fillFrom: 80,
   } as LearnStats;
 };
 const practice = (goal: number, ms: number[], calibrate = 0) => {
@@ -179,7 +179,7 @@ describe("explain", () => {
     learn([96, 94, 90, 88]);
     if (app.learn) app.learn.confusions = [{ want: "a", typed: "c", n: 4 }];
     practice(60, [200, 210, 220, 230]);
-    if (app.practice) app.practice.pairs = pairs.map(([pair, cost]) => ({ pair, cost, count: 20 }));
+    if (app.practice) app.practice.pairs = pairs.map(([pair, cost]) => ({ pair, cost }));
   };
   const chips = (caps: ReturnType<typeof learnCaps>) =>
     Object.fromEntries(Object.entries(caps).flatMap(([k, c]) => (c.pair ? [[k, c.pair.text]] : [])));
@@ -212,7 +212,7 @@ describe("explain", () => {
 
   it("after a round names the pairs the next one brings more of and keeps their usual time, not the round's", () => {
     known([["ab", 400]]);
-    const landed = { next: ["ab"], pairs: [{ pair: "ab", was: 420, now: 90, count: 3 }] } as RoundResult;
+    const landed = { next: ["ab"], pairs: [{ pair: "ab", was: 420, now: 90 }] } as RoundResult;
     expect(nextPairs(landed)).toEqual([{ pair: "ab", ms: 400, now: 90, next: true }]);
   });
 

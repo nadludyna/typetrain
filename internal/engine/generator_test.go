@@ -19,7 +19,7 @@ also around form three small set put end does another well large must big even s
 because turn here why ask went men read need land different home us move try kind hand`)
 
 func newTestGen(seed int64) *Generator {
-	return NewGenerator(testWords, rand.New(rand.NewSource(seed)), testParams)
+	return NewGenerator(testWords, nil, rand.New(rand.NewSource(seed)), testParams)
 }
 
 func TestWeightedPick(t *testing.T) {
@@ -127,29 +127,6 @@ func TestPortion_WeakLetterComesMoreOften(t *testing.T) {
 	}
 }
 
-func TestNextUnlocked(t *testing.T) {
-	g := newTestGen(4)
-	start := g.Start()
-	stats := map[string]KeyStat{}
-	if got := g.NextUnlocked(stats, 0, testParams); got != start {
-		t.Fatalf("no stats: got %d, want %d (nothing mastered yet)", got, start)
-	}
-	mastered := repeat(KeyStat{}, Sample{Ms: 250}, 30)
-	for _, c := range g.Order()[:start] {
-		stats[c] = mastered
-	}
-	if got := g.NextUnlocked(stats, start, testParams); got != start+1 {
-		t.Fatalf("all mastered: got %d, want %d", got, start+1)
-	}
-	stats[g.Order()[0]] = repeat(KeyStat{}, Sample{Errors: 1}, 30)
-	if got := g.NextUnlocked(stats, start, testParams); got != start {
-		t.Fatalf("one weak letter: got %d, want %d", got, start)
-	}
-	if got := g.NextUnlocked(stats, 999, testParams); got != len(g.Order()) {
-		t.Fatalf("clamp: got %d", got)
-	}
-}
-
 func TestPortion_MultiByteLetters(t *testing.T) {
 	for name, words := range map[string][]string{
 		"polish":    strings.Fields("się że jest już tak nie mnie coś będzie wiem pan może są tylko ją ta za na"),
@@ -158,7 +135,7 @@ func TestPortion_MultiByteLetters(t *testing.T) {
 	} {
 		p := testParams
 		p.StartLetters, p.MinWords = 4, 3
-		g := NewGenerator(words, rand.New(rand.NewSource(7)), p)
+		g := NewGenerator(words, nil, rand.New(rand.NewSource(7)), p)
 		for _, c := range g.Order() {
 			if n := len([]rune(c)); n != 1 {
 				t.Fatalf("%s: %q is %d letters, want 1", name, c, n)
@@ -168,7 +145,7 @@ func TestPortion_MultiByteLetters(t *testing.T) {
 		if len(por.Words) == 0 {
 			t.Fatalf("%s: empty portion", name)
 		}
-		open := strings.Join(por.Unlocked, "")
+		open := strings.Join(g.Order()[:g.Start()], "")
 		for _, w := range por.Words {
 			for _, r := range w {
 				if !strings.ContainsRune(open, r) {
@@ -220,9 +197,9 @@ func TestUnmasteredBonus_SlowLetterGetsTheFocus(t *testing.T) {
 
 func TestWithWords_ALevelDrawsOnlyItsWords(t *testing.T) {
 	g := newTestGen(1)
-	level := g.WithWords([]string{"then", "the", "a", "x9", "when", "the"}, testParams)
+	level := g.WithWords([]string{"then", "the", "a", "when", "the"}, testParams)
 	if len(level.words) != 4 || len(g.words) == 4 {
-		t.Fatalf("level size %d (want then, the, when, the: no 1-letter word, no foreign letter), base %d", len(level.words), len(g.words))
+		t.Fatalf("level size %d (want then, the, when, the: no 1-letter word), base %d", len(level.words), len(g.words))
 	}
 	all := len(g.Order())
 	seen := map[string]bool{}
@@ -266,7 +243,7 @@ func TestWithPairs_WeakPairsComeMoreOften(t *testing.T) {
 
 func TestSetHome_MostCommonOtherLetterClosesTheFirstLesson(t *testing.T) {
 	words := []string{"eee", "eee", "ttt", "aaaa", "sss", "dd", "ff"}
-	g := NewGenerator(words, newRng(1), testParams)
+	g := NewGenerator(words, nil, newRng(1), testParams)
 	p := testParams
 	p.StartLetters, p.MinWords = 3, 0
 	g.SetHome([]string{"a", "s", "d", "f"}, p)
@@ -283,7 +260,7 @@ func TestSetHome_MostCommonOtherLetterClosesTheFirstLesson(t *testing.T) {
 func TestPortion_FewFocusWordsDoNotRepeat(t *testing.T) {
 	words := []string{"aa", "ab", "ba", "aab", "bba", "abb", "baa", "aaa", "bbb", "bb", "jab"}
 	for seed := int64(1); seed <= 20; seed++ {
-		g := NewGenerator(words, newRng(seed), testParams)
+		g := NewGenerator(words, nil, newRng(seed), testParams)
 		p := testParams
 		p.StartLetters, p.MinWords = 3, 0
 		weak := map[string]KeyStat{"a": {Count: 100, TimeEMA: 100, TimedCount: 100}, "b": {Count: 100, TimeEMA: 100, TimedCount: 100}}
@@ -345,11 +322,11 @@ func TestWithFinger_ItsWordsComeMoreOften(t *testing.T) {
 		}
 		return
 	}
-	plain, weak := count(g), count(g.WithFinger([]string{"t", "h"}))
+	plain, weak := count(g), count(g.WithFinger("th"))
 	if weak <= plain*3/2 {
 		t.Errorf("words of the weak finger: %d with it, %d without", weak, plain)
 	}
-	if g.WithFinger(nil) != g {
+	if g.WithFinger("") != g {
 		t.Error("no weak finger: the same generator")
 	}
 }

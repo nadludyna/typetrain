@@ -5,6 +5,7 @@
 package profile
 
 import (
+	"maps"
 	"slices"
 
 	"typetrain/internal/engine"
@@ -21,91 +22,46 @@ type Params struct {
 // Key is one press, as the browser measured it.
 type Key = engine.Sample
 
-// Place is which finger presses a key.
-type Place struct {
-	Finger string
-}
-
-type Finger struct {
-	Finger   string  `json:"finger"`
-	Presses  int     `json:"presses"`
-	Mistakes int     `json:"mistakes"`
-	Rate     float64 `json:"rate"` // its share of mistakes, pulled toward the typist's own
-	Ms       float64 `json:"ms"`   // mean time of its clean presses, 0 with none
-	Weak     bool    `json:"weak"`
-}
-
-type Profile struct {
-	Presses int      `json:"presses"`
-	Rate    float64  `json:"rate"`    // the typist's own share of mistakes
-	Fingers []Finger `json:"fingers"` // in the order given
-	Weak    string   `json:"weak"`    // the weakest weak finger, "" with none
-	Letters []string `json:"letters"` // its letters
-}
-
-// Read reads the rounds (any order) against the layout's places; order is
-// the fingers as they are listed. Presses of keys the layout does not have
-// (space, marks) are not read.
-func Read(rounds [][]Key, places map[string]Place, order []string, p Params) Profile {
-	type sum struct {
-		n, bad, timed int
-		ms            float64
-	}
-	fingers := map[string]*sum{}
-	out := Profile{Fingers: []Finger{}, Letters: []string{}}
-	bad := 0
+// WeakFinger is the finger that misses the most in these rounds, and its
+// letters: "" and none unless it misses far more often than the typist does on
+// the whole. fingerOf is the finger of each key; presses of any other key (the
+// space, a mark) are not read.
+func WeakFinger(rounds [][]Key, fingerOf map[string]string, p Params) (weak string, letters []string) {
+	type sum struct{ n, bad int }
+	fingers, all := map[string]sum{}, sum{}
 	for _, keys := range rounds {
 		for _, k := range keys {
-			at, ok := places[k.Char]
+			finger, ok := fingerOf[k.Char]
 			if !ok {
 				continue
 			}
-			f := fingers[at.Finger]
-			if f == nil {
-				f = &sum{}
-				fingers[at.Finger] = f
-			}
+			f := fingers[finger]
 			f.n++
-			out.Presses++
-			if k.Errors == 0 {
-				if k.Ms > 0 {
-					f.timed++
-					f.ms += k.Ms
-				}
-				continue
+			all.n++
+			if k.Errors > 0 {
+				f.bad++
+				all.bad++
 			}
-			f.bad++
-			bad++
+			fingers[finger] = f
 		}
 	}
-	if out.Presses == 0 {
-		return out
+	if all.bad == 0 {
+		return "", nil
 	}
-	out.Rate = float64(bad) / float64(out.Presses)
-	worst := 0.0
-	for _, name := range order {
-		f := fingers[name]
-		if f == nil {
-			continue
+	own, worst := float64(all.bad)/float64(all.n), 0.0
+	// sorted, so of two that miss equally often it is always the same one
+	for _, finger := range slices.Sorted(maps.Keys(fingers)) {
+		f := fingers[finger]
+		rate := (float64(f.bad) + p.Prior*own) / (float64(f.n) + p.Prior)
+		if f.n >= p.MinPresses && rate >= p.WeakRatio*own && rate-own >= p.WeakMargin && rate > worst {
+			worst, weak = rate, finger
 		}
-		x := Finger{Finger: name, Presses: f.n, Mistakes: f.bad}
-		x.Rate = (float64(f.bad) + p.Prior*out.Rate) / (float64(f.n) + p.Prior)
-		if f.timed > 0 {
-			x.Ms = f.ms / float64(f.timed)
-		}
-		x.Weak = f.n >= p.MinPresses && out.Rate > 0 && x.Rate >= p.WeakRatio*out.Rate && x.Rate-out.Rate >= p.WeakMargin
-		if x.Weak && x.Rate > worst {
-			worst, out.Weak = x.Rate, name
-		}
-		out.Fingers = append(out.Fingers, x)
 	}
-	if out.Weak != "" {
-		for c, at := range places {
-			if at.Finger == out.Weak {
-				out.Letters = append(out.Letters, c)
-			}
+	for c, finger := range fingerOf {
+		if finger == weak {
+			letters = append(letters, c)
 		}
-		slices.Sort(out.Letters)
 	}
-	return out
+	slices.Sort(letters)
+	return weak, letters
 }

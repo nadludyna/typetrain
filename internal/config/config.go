@@ -17,9 +17,6 @@ type Config struct {
 	// of them add up to infinity, which JSON cannot carry
 	MaxKeyMs float64
 
-	PortionCacheTTL    time.Duration
-	PortionCacheRounds int
-
 	MaxBodyBytes      int
 	MaxSmallBodyBytes int
 	MaxRoundChars     int
@@ -46,12 +43,12 @@ type Config struct {
 	Words                 engine.WordParams
 	WordLevels            []int // Practice's word levels: each takes the n most common words. At most ten, a key each
 	Levels                levels.Params
-	WeakBoost             float64 // in a sprint an owned word weighs 1 + this
+	SprintBoost           float64 // in a sprint an owned word weighs 1 + this
 	Profile               profile.Params
 	Owned                 profile.WordParams // the words a typist owns
 	Time                  profile.TimeParams // forgetting, warm-up, tiredness
 	Checkin               Checkin
-	Ring                  Ring
+	FillFrom              int // from this accuracy, in %, to the mastery mark Learn's keys fill faster, so a round on this short way visibly moves them
 	Skilled               Skilled
 	ToLearn               ToLearn
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. At most two, a key each
@@ -91,12 +88,6 @@ type Limits struct {
 type Rate struct {
 	Every time.Duration
 	Burst int
-}
-
-// Ring is how Learn's keys show accuracy: from From % to the mastery mark a key
-// fills faster than below it, so a round on this short way visibly moves it.
-type Ring struct {
-	From int
 }
 
 // Checkin is Learn's first visit: one question sets the first letters.
@@ -142,9 +133,6 @@ func Default() Config {
 		MaxEvents: 5000,
 		MaxKeyMs:  3_600_000,
 
-		PortionCacheTTL:    10 * time.Minute,
-		PortionCacheRounds: 256,
-
 		MaxBodyBytes:      1 << 20,
 		MaxSmallBodyBytes: 1024,
 		MaxRoundChars:     1 << 20,
@@ -164,7 +152,7 @@ func Default() Config {
 		},
 
 		Alphabet: "abcdefghijklmnopqrstuvwxyz",
-		Lengths:  []string{"words-10", "words-15", "words-20", "words-30", "words-50", "words-100", "time-15", "time-30", "time-60"},
+		Lengths:  []string{"words-30", "time-15", "time-30", "time-60"},
 
 		ConsistencyMinSeconds: 5,
 		ConfusionMin:          3,
@@ -173,7 +161,7 @@ func Default() Config {
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		SprintSeconds:         []int{15, 30, 60},
 		Checkin:               Checkin{SomeLetters: 10},
-		Ring:                  Ring{From: 80},
+		FillFrom:              80,
 		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
 		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},
 		ConfusionShown:        6,
@@ -201,7 +189,6 @@ func Default() Config {
 
 			StartLetters:   6,
 			MinWords:       40,
-			RepeatPenalty:  0.3,
 			MinWordLetters: 2,
 			MaxRepeats:     2,
 
@@ -236,8 +223,8 @@ func Default() Config {
 			Sitting: 30 * time.Minute, TiredRuns: 3, TiredDrop: 3,
 			ColdAfter: 6 * time.Hour,
 		},
-		WeakBoost:  50,
-		WordLevels: []int{200, 500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000},
+		SprintBoost: 50,
+		WordLevels:  []int{200, 500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000},
 		Levels: levels.Params{
 			LevelStart:   1,
 			PassAccuracy: 96,

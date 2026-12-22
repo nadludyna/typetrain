@@ -96,7 +96,7 @@ func TestApply_SlipNeedsBothThresholds(t *testing.T) {
 
 func accGen(t *testing.T) (*Generator, Params) {
 	p := accParams()
-	g := NewGenerator(testWords, nil, p)
+	g := NewGenerator(testWords, nil, nil, p)
 	if g.Start() >= len(g.Order()) {
 		t.Skip("test list opens every letter at once")
 	}
@@ -181,17 +181,5 @@ func TestStartOver(t *testing.T) {
 	}
 	if len(was["a"].Hits) != 100 {
 		t.Error("the statistics given are changed")
-	}
-}
-
-func TestAccuracy_LetterTypedBeforeTheRules(t *testing.T) {
-	p := accParams()
-	old := KeyStat{Count: 50, ErrEMA: 0.1}
-	if a := Accuracy(old, p); !near(a, 45.0/53) {
-		t.Fatalf("seeded accuracy %v, want 45/53", a)
-	}
-	s := Update(old, Sample{Char: "a"}, p)
-	if len(s.Hits) != 51 || strings.Count(s.Hits, "0") != 5 {
-		t.Fatalf("hits %q: want the 50 earlier presses and the new one", s.Hits)
 	}
 }

@@ -6,13 +6,13 @@ import (
 )
 
 var testParams = Params{
-	Alpha: 0.1, MaxIntervalMs: 2000,
+	Alpha: 0.1, ErrAlpha: 0.1, MaxIntervalMs: 2000,
 	TargetWPM: 30, SlowMs: 1000, MaxErrorRate: 0.25, ErrorWeight: 0.6, SpeedWeight: 0.4,
 	PriorDifficulty: 0.7, PriorStrength: 5,
 	Temperature:       0.1,
 	MasteryMinSamples: 20, MasteryLevel: 80,
 	UnmasteredBonus: 0.2,
-	StartLetters:    6, MinWords: 30, RepeatPenalty: 0.3, MinWordLetters: 2, MaxRepeats: 2,
+	StartLetters:    6, MinWords: 30, MinWordLetters: 2, MaxRepeats: 2,
 	PortionWords: 6, AheadPortions: 2, RecentWords: 24, RetryWords: 2, RoundPortions: 5,
 	RankStart: 200, RankStep: 200, RankPenalty: 0.5,
 }
@@ -46,8 +46,8 @@ func TestUpdate_RecentDataWins(t *testing.T) {
 	if s.ErrEMA > 0.01 {
 		t.Fatalf("ErrEMA = %v, expected the old mistakes to fade", s.ErrEMA)
 	}
-	if s.Mistakes != 50 || s.Count != 100 {
-		t.Fatalf("lifetime counters wrong: %+v", s)
+	if s.Count != 100 {
+		t.Fatalf("every press counts: %+v", s)
 	}
 }
 

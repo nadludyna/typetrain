@@ -70,11 +70,6 @@ type WordParams struct {
 	Slack   float64 // "no slower than usual": at most this many times the typist's usual time per letter
 }
 
-type Vocabulary struct {
-	Usual float64         // the typist's usual time per letter inside a word, ms (the median over words)
-	Owned map[string]bool // never nil
-}
-
 // one word as typed in a round
 type typedWord struct {
 	word  string
@@ -82,11 +77,12 @@ type typedWord struct {
 	ms    float64 // mean time of its letters after the first, 0 when none is timed
 }
 
-// ReadWords reads the rounds, oldest first. The time of a word's first letter
-// holds the reading of the word and is left out. A word typed twice in a round
-// counts once, by its worst try, and one left unfinished is not clean.
-func ReadWords(rounds [][]Key, p WordParams) Vocabulary {
-	out := Vocabulary{Owned: map[string]bool{}}
+// ReadWords is the words the typist owns by these rounds, oldest first. The
+// time of a word's first letter holds the reading of the word and is left out.
+// A word typed twice in a round counts once, by its worst try, and one left
+// unfinished is not clean.
+func ReadWords(rounds [][]Key, p WordParams) map[string]bool {
+	owned := map[string]bool{}
 	perRound := make([][]typedWord, len(rounds))
 	var all []float64
 	for r, keys := range rounds {
@@ -103,13 +99,9 @@ func ReadWords(rounds [][]Key, p WordParams) Vocabulary {
 		})
 	}
 	if len(all) == 0 {
-		return out
+		return owned
 	}
-	slices.Sort(all)
-	out.Usual = all[len(all)/2]
-	if len(all)%2 == 0 {
-		out.Usual = (all[len(all)/2-1] + all[len(all)/2]) / 2
-	}
+	usual := Median(all) // the typist's time per letter inside a word, ms
 	hits := map[string]int{}
 	for _, words := range perRound {
 		good, bad := map[string]bool{}, map[string]bool{}
@@ -117,7 +109,7 @@ func ReadWords(rounds [][]Key, p WordParams) Vocabulary {
 			switch {
 			case !w.clean:
 				bad[w.word] = true
-			case w.ms > 0 && w.ms <= p.Slack*out.Usual:
+			case w.ms > 0 && w.ms <= p.Slack*usual:
 				good[w.word] = true
 			}
 		}
@@ -132,10 +124,10 @@ func ReadWords(rounds [][]Key, p WordParams) Vocabulary {
 	}
 	for w, n := range hits {
 		if n >= p.OwnHits {
-			out.Owned[w] = true
+			owned[w] = true
 		}
 	}
-	return out
+	return owned
 }
 
 func readWord(keys []Key) (typedWord, bool) {
@@ -160,13 +152,13 @@ func readWord(keys []Key) (typedWord, bool) {
 	return w, true
 }
 
-// OwnedOf counts the owned words among words.
-func (v Vocabulary) OwnedOf(words []string) int {
-	n := 0
-	for _, w := range words {
-		if v.Owned[w] {
-			n++
-		}
+// Median is the middle of vs, which it sorts; of an even count, the mean of the
+// two middle ones.
+func Median(vs []float64) float64 {
+	slices.Sort(vs)
+	mid := vs[len(vs)/2]
+	if len(vs)%2 == 0 {
+		mid = (vs[len(vs)/2-1] + mid) / 2
 	}
-	return n
+	return mid
 }

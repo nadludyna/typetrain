@@ -7,6 +7,7 @@ package practice
 import (
 	"net/http"
 	"slices"
+	"time"
 
 	"typetrain/internal/config"
 	"typetrain/internal/engine"
@@ -63,7 +64,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if !trainer.Read(w, r, m.t.Cfg.MaxBodyBytes, &res) {
 		return
 	}
-	if msg := m.t.Check(&res); msg != "" {
+	if msg := m.t.Check(res); msg != "" {
 		trainer.Bad(w, msg)
 		return
 	}
@@ -82,14 +83,12 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if again {
 		learnt = nil
 	}
-	// the pairs that were weak as the round's words were picked, from the rounds the portions read them from: read
-	// before the round is saved
-	before, err := m.t.Rounds(user, trainer.Learning, m.t.Cfg.Levels.WeakRounds)
+	// the pairs the round's words leaned on: read before the round is saved
+	weak, _, err := m.t.WeakSpots(user)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
 	}
-	pairs := levels.Moves(m.t.Pairs(before), res.Keys, m.t.Cfg.Levels)
 	speed := res.WPM
 	if res.Struck {
 		speed = 0
@@ -112,12 +111,13 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	next, err := m.t.NextPairs(user)
+	next, _, err := m.t.WeakSpots(user)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
 	}
-	trainer.JSON(w, Result{NewGoal: done.NewGoal, ToLearn: toLearn, Consistency: round.Consistency, Pairs: pairs, Next: next})
+	trainer.JSON(w, Result{NewGoal: done.NewGoal, ToLearn: toLearn, Consistency: round.Consistency,
+		Pairs: levels.Moves(weak, res.Keys, m.t.Cfg.Levels), Next: levels.Names(next)})
 }
 
 // Stats is Practice's stats and what the settings of a round show.
@@ -126,16 +126,14 @@ type Stats struct {
 	Goal         float64             `json:"goal"`      // the speed goal, wpm
 	Calibrate    int                 `json:"calibrate"` // the first rounds that set the goal where the typist is (config.Calibrate)
 	Step         int                 `json:"step"`
-	LastStep     int                 `json:"lastStep"`
-	Goals        []float64           `json:"goals"`        // the goal at each step, 0 to LastStep: the picker's choices
+	Goals        []float64           `json:"goals"`        // the goal at each step: the picker's choices
 	WordLevels   []int               `json:"wordLevels"`   // each level's words: the n most common
-	Standing     trainer.Standing    `json:"standing"`     // where the rounds leave the word level
-	Pairs        []levels.Pair       `json:"pairs"`        // the pairs that slow the last rounds down
+	Standing     Standing            `json:"standing"`     // where the rounds leave the word level
+	Pairs        []levels.Pair       `json:"pairs"`        // the slow pairs the next round leans on
 	Owned        []int               `json:"owned"`        // the words owned in each level
 	Difficulties []config.Difficulty `json:"difficulties"` // above the normal one: each ends a round at its mistakes
 	Sprints      []int               `json:"sprints"`      // how many seconds a sprint may be
 	History      trainer.History     `json:"history"`
-	Profile      profile.Profile     `json:"profile"`
 	Tired        bool                `json:"tired"`
 }
 
@@ -145,23 +143,23 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	// every round's head for the history and the level, and the presses of the rounds the pairs read only
+	// every round's head for the history and the level, and the presses of the last one only
 	rounds, err := m.t.Store.Heads(user, storage.ModePractice)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
 	}
-	recent, err := m.t.Store.Rounds(user, storage.ModePractice, m.t.Cfg.Levels.WeakRounds)
+	last, err := m.t.Store.Rounds(user, storage.ModePractice, 1)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
 	}
-	learning, err := m.t.Rounds(user, trainer.Learning, m.t.Cfg.Profile.Rounds)
+	pairs, _, err := m.t.WeakSpots(user)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
 	}
-	v, _, err := m.t.Vocabulary(user, true)
+	owned, _, err := m.t.Vocabulary(user, true)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -173,24 +171,40 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	sizes := m.t.Cfg.WordLevels[:len(m.t.Words.Levels)]
 	trainer.JSON(w, Stats{
-		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order())), Goal: m.t.Params(lap).TargetWPM, Calibrate: m.t.Cfg.Calibrate, Step: lap, LastStep: m.t.LastLap(), Goals: goals,
-		WordLevels: sizes, Standing: m.standing(rounds), Pairs: m.t.Pairs(recent),
-		Owned: m.t.OwnedPerList(v, sizes), Difficulties: m.t.Cfg.Difficulties, Sprints: m.t.Cfg.SprintSeconds,
-		History: trainer.HistoryOf(rounds, recent, trainer.Since(r), func(r storage.Round) float64 { return r.WPM }), Profile: m.t.Profile(learning), Tired: m.t.Tired(trainer.Whole(rounds)),
+		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order())), Goal: m.t.Params(lap).TargetWPM, Calibrate: m.t.Cfg.Calibrate, Step: lap, Goals: goals,
+		WordLevels: sizes, Standing: m.standing(rounds), Pairs: pairs,
+		Owned: m.t.OwnedPerList(owned, sizes), Difficulties: m.t.Cfg.Difficulties, Sprints: m.t.Cfg.SprintSeconds,
+		History: trainer.HistoryOf(rounds, last, trainer.Since(r), func(r storage.Round) float64 { return r.WPM }), Tired: m.t.Tired(trainer.Whole(rounds)),
 	})
 }
 
-// standing judges each whole round at the speed goal of its own step: it
-// passes at the goal with high accuracy, fails far under it (levels.Judge).
-// A round the mistake limit ended is not judged, but the typist was warm
-// after it.
-func (m mode) standing(rounds []storage.Round) trainer.Standing {
-	return m.t.StandingOf(rounds, len(m.t.Words.Levels), func(r storage.Round) (int, levels.Round) {
-		if r.Struck {
-			return 0, levels.Round{}
+// Standing is where the rounds leave the word level, and how many passes move
+// it up.
+type Standing struct {
+	levels.Place
+	PassAccuracy float64 `json:"passAccuracy"` // a round under it does not pass, however fast
+	PassesUp     int     `json:"passesUp"`
+}
+
+// standing judges each usual, whole round (newest first) at the speed goal of
+// its own step. A sprint and a round the mistake limit ended are not judged,
+// but the typist was warm after them.
+func (m mode) standing(rounds []storage.Round) Standing {
+	oldest := slices.Clone(rounds)
+	slices.Reverse(oldest)
+	ends := make([]time.Time, len(oldest))
+	for i, r := range oldest {
+		ends[i] = r.FinishedAt
+	}
+	cold := profile.Cold(ends, m.t.Cfg.Time)
+	var judged []levels.Round
+	for i, r := range oldest {
+		if r.Kind == "" && !r.Struck {
+			judged = append(judged, levels.Round{Level: r.Level, Accuracy: r.Accuracy, WPM: r.WPM, Goal: m.t.Params(r.Lap).TargetWPM, Cold: cold[i]})
 		}
-		return r.Level, levels.Round{Accuracy: r.Accuracy, WPM: r.WPM, Goal: m.t.Params(r.Lap).TargetWPM}
-	}, levels.Judge)
+	}
+	p := m.t.Cfg.Levels
+	return Standing{Place: levels.Standing(judged, len(m.t.Words.Levels), p), PassAccuracy: p.PassAccuracy, PassesUp: p.PassesUp}
 }
 
 // Step is the speed goal step picked and its goal, wpm.
@@ -252,8 +266,8 @@ func (m mode) calibrate(user string, done *trainer.Learned, res trainer.Result) 
 	for _, r := range before {
 		speeds, accuracies = append(speeds, r.WPM), append(accuracies, r.Accuracy)
 	}
-	middle := median(speeds)
-	toLearn = middle < m.t.Cfg.ToLearn.WPM || median(accuracies) < m.t.Cfg.ToLearn.Accuracy
+	middle := profile.Median(speeds)
+	toLearn = middle < m.t.Cfg.ToLearn.WPM || profile.Median(accuracies) < m.t.Cfg.ToLearn.Accuracy
 	step := 0
 	for step < m.t.LastLap() && m.t.Params(step+1).TargetWPM <= middle {
 		step++
@@ -265,14 +279,4 @@ func (m mode) calibrate(user string, done *trainer.Learned, res trainer.Result) 
 	done.Progress.Letters, done.Progress.Lap = engine.StartLap(done.Progress.Letters), step
 	done.NewGoal = m.t.Params(step).TargetWPM
 	return toLearn, nil
-}
-
-// median is the middle of vs, which it sorts; of an even count, the mean of the two middle ones.
-func median(vs []float64) float64 {
-	slices.Sort(vs)
-	mid := vs[len(vs)/2]
-	if len(vs)%2 == 0 {
-		mid = (vs[len(vs)/2-1] + mid) / 2
-	}
-	return mid
 }

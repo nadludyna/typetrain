@@ -2,11 +2,17 @@ package engine
 
 import (
 	"math/rand"
+	"slices"
 	"strings"
 	"testing"
 )
 
 func newRng(seed int64) *rand.Rand { return rand.New(rand.NewSource(seed)) }
+
+// Portion is the next portion of a round alone.
+func (g *Generator) Portion(stats map[string]KeyStat, unlocked, typed int, recent, retry []string, p Params) Portion {
+	return g.Portions(1, stats, unlocked, typed, recent, retry, p)[0]
+}
 
 func TestPortion_NewUserOpenLettersOnly(t *testing.T) {
 	g := newTestGen(2)
@@ -14,7 +20,7 @@ func TestPortion_NewUserOpenLettersOnly(t *testing.T) {
 	if len(por.Words) != testParams.PortionWords {
 		t.Fatalf("got %d words, want %d", len(por.Words), testParams.PortionWords)
 	}
-	open := strings.Join(por.Unlocked, "")
+	open := strings.Join(g.Order()[:g.Start()], "")
 	for _, w := range por.Words {
 		for _, r := range w {
 			if !strings.ContainsRune(open, r) {
@@ -25,17 +31,15 @@ func TestPortion_NewUserOpenLettersOnly(t *testing.T) {
 	if !strings.Contains(open, por.Focus) || por.Focus == "" {
 		t.Fatalf("focus %q is not an open letter", por.Focus)
 	}
-	if len(por.Unlocked) != g.Start() {
-		t.Fatalf("%d letters open, want the first lesson's %d", len(por.Unlocked), g.Start())
-	}
 }
 
 func TestPortion_EveryWordHasTheFocus(t *testing.T) {
 	g := newTestGen(5)
 	all := len(g.Order())
+	pl := g.newPool(nil, all, 0, testParams)
 	for i := 0; i < 100; i++ {
 		por := g.Portion(nil, all, 0, nil, nil, testParams)
-		if len(g.newPool(nil, all, 0, testParams).byLetter[por.Focus]) < 3 {
+		if len(pl.byLetter[slices.Index(pl.open, por.Focus)]) < 3 {
 			continue
 		}
 		for _, w := range por.Words {
@@ -132,7 +136,7 @@ func TestPortion_RecentWindow(t *testing.T) {
 	count := func(recent []string) int {
 		hit := 0
 		for seed := int64(0); seed < 400; seed++ {
-			g := NewGenerator(words, newRng(seed), p)
+			g := NewGenerator(words, nil, newRng(seed), p)
 			if g.Portion(nil, 2, 0, recent, nil, p).Words[0] == "aab" {
 				hit++
 			}
@@ -165,7 +169,7 @@ func TestPortion_MaxRepeatsInARound(t *testing.T) {
 	good := KeyStat{Count: 100, ErrEMA: 0.01, TimeEMA: 300, TimedCount: 100, Held: true}
 	stats := map[string]KeyStat{"a": good, "b": good, "c": {}}
 	for seed := int64(0); seed < 50; seed++ {
-		g := NewGenerator(words, newRng(seed), p)
+		g := NewGenerator(words, nil, newRng(seed), p)
 		var round []string
 		for i := 0; i < p.RoundPortions; i++ {
 			por := g.Portion(stats, 3, 0, round, nil, p)
@@ -187,40 +191,11 @@ func TestPortion_MaxRepeatsInARound(t *testing.T) {
 	}
 }
 
-// A mistyped word placed in a later slot counts before the slots in front of
-// it are filled, so it never comes a third time in a round, even in an early
-// lesson whose few words run out.
-func TestPortion_MaxRepeatsWithRetry(t *testing.T) {
-	p := testParams
-	p.StartLetters, p.MinWords = 3, 1
-	words := append(abWords()[2:20], "cab", "abc")
-	good := KeyStat{Count: 100, ErrEMA: 0.01, TimeEMA: 300, TimedCount: 100, Held: true}
-	stats := map[string]KeyStat{"a": good, "b": good, "c": {}}
-	for seed := int64(0); seed < 300; seed++ {
-		g := NewGenerator(words, newRng(seed), p)
-		var round []string
-		for i := 0; i < p.RoundPortions; i++ {
-			var retry []string
-			if n := len(round); n >= 2 {
-				retry = []string{round[n-1], round[n-2]}
-			}
-			round = append(round, g.Portion(stats, 3, 0, round, retry, p).Words...)
-		}
-		uses := map[string]int{}
-		for _, w := range round {
-			uses[w]++
-			if uses[w] > p.MaxRepeats {
-				t.Fatalf("seed %d: %q %d times in %v", seed, w, uses[w], round)
-			}
-		}
-	}
-}
-
 func TestNewGenerator_MinWordLetters(t *testing.T) {
 	words := strings.Fields("a i as is sa si ass")
 	p := testParams
 	p.StartLetters, p.MinWords = 1, 0
-	g := NewGenerator(words, newRng(1), p)
+	g := NewGenerator(words, nil, newRng(1), p)
 	for _, w := range g.Words(len(g.Order())) {
 		if len(w) < p.MinWordLetters {
 			t.Fatalf("short word %q in %v", w, g.Words(len(g.Order())))
@@ -230,7 +205,7 @@ func TestNewGenerator_MinWordLetters(t *testing.T) {
 		t.Fatalf("ranks: a %d (want -1), as %d (want 0)", rankOf(g, "a"), rankOf(g, "as"))
 	}
 	p.MinWordLetters = 0
-	if g = NewGenerator(words, newRng(1), p); len(g.Words(len(g.Order()))) != len(words) {
+	if g = NewGenerator(words, nil, newRng(1), p); len(g.Words(len(g.Order()))) != len(words) {
 		t.Fatalf("MinWordLetters 0 must keep every word: %v", g.Words(len(g.Order())))
 	}
 }
@@ -242,11 +217,11 @@ func TestPortion_ZeroAndEmpty(t *testing.T) {
 		t.Fatalf("PortionWords = 0: got %v", por.Words)
 	}
 	p.StartLetters, p.MinWords = 1, 0
-	g := NewGenerator(nil, newRng(1), p)
+	g := NewGenerator(nil, nil, newRng(1), p)
 	if por := g.Portion(nil, 0, 0, nil, nil, p); len(por.Words) != 0 {
 		t.Fatalf("no words: got %v", por.Words)
 	}
-	g = NewGenerator([]string{"aaa"}, newRng(1), p)
+	g = NewGenerator([]string{"aaa"}, nil, newRng(1), p)
 	if por := g.Portion(nil, 1, 0, []string{"aaa"}, []string{"aaa"}, testParams); len(por.Words) != testParams.PortionWords {
 		t.Fatalf("one word: got %v", por.Words)
 	}

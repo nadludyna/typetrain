@@ -55,9 +55,8 @@ type Place struct {
 	Moved  int `json:"moved"`
 }
 
-// Standing is where the last run of rounds at one level of 1..top leaves it,
-// each round judged by judge (Judge for Practice).
-func Standing(rounds []Round, judge func(Round, Params) Verdict, top int, p Params) Place {
+// Standing is where the last run of rounds at one level of 1..top leaves it.
+func Standing(rounds []Round, top int, p Params) Place {
 	top = max(top, 1)
 	if len(rounds) == 0 {
 		return Place{Level: clampLevel(p.LevelStart, top)}
@@ -70,7 +69,7 @@ func Standing(rounds []Round, judge func(Round, Params) Verdict, top int, p Para
 	var at Place
 	for _, r := range rounds[first:] {
 		at.Moved = 0
-		verdict := judge(r, p)
+		verdict := Judge(r, p)
 		if r.Cold && verdict == Fail {
 			verdict = Hold
 		}

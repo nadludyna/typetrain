@@ -53,7 +53,7 @@ func TestWeakPairs_SlowPairFirst(t *testing.T) {
 	text := strings.Repeat("the quick brown fox jumps ", 20)
 	round := keysOf(text, 150, 400, slowAt(text, "ck"), nil)
 	got := WeakPairs([][]Key{round}, testParams)
-	if len(got) == 0 || got[0].Pair != "ck" || got[0].Count != 20 || got[0].Cost != 400 {
+	if len(got) == 0 || got[0].Pair != "ck" || got[0].Cost != 400 {
 		t.Fatalf("slow ck: %v", got)
 	}
 	few := strings.Repeat("the quick brown fox ", 2) + strings.Repeat("the brown fox ", 20)
@@ -108,9 +108,9 @@ func TestWeakPairs_TopFew(t *testing.T) {
 func TestMoves(t *testing.T) {
 	text := strings.Repeat("the quick fox ", 4)
 	round := keysOf(text, 150, 300, slowAt(text, "ck"), nil)
-	weak := []Pair{{Pair: "ck", Cost: 400, Count: 20}, {Pair: "zz", Cost: 500, Count: 20}}
+	weak := []Pair{{Pair: "ck", Cost: 400}, {Pair: "zz", Cost: 500}}
 	got := Moves(weak, round, testParams)
-	if len(got) != 1 || got[0] != (Move{Pair: "ck", Was: 400, Now: 300, Count: 4}) {
+	if len(got) != 1 || got[0] != (Move{Pair: "ck", Was: 400, Now: 300}) {
 		t.Fatalf("moves: %v", got)
 	}
 	if got := Moves(weak, nil, testParams); got == nil || len(got) != 0 {

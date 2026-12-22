@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
-"""Builds data/words.txt, the word list, most common first."""
+"""Builds data/words.txt, the word list, most common first.
+
+  python3 tools/wordlists/free.py COUNTS en en_US.dic en_US.aff BAD
+
+COUNTS      the folder that holds en/en_50k.txt, how often each word occurs:
+            content/2018 of github.com/hermitdave/FrequencyWords
+en          the language
+en_US.dic   the words that are spelled right, and their endings: SCOWL's en_US
+en_US.aff   dictionary for Hunspell, wordlist.aspell.net
+BAD         words to leave out, one a line: the file "en" of LDNOOBW,
+            github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words
+"""
 import os
 import re
 import sys

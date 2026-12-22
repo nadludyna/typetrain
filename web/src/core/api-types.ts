@@ -20,15 +20,6 @@ export interface File {
   rounds: Round[];
 }
 
-export interface Finger {
-  finger: string;
-  presses: number;
-  mistakes: number;
-  rate: number;
-  ms: number;
-  weak: boolean;
-}
-
 export interface History {
   last?: LastRound | null;
   rounds: Round[];
@@ -44,17 +35,12 @@ export interface Imported {
 
 export interface Key {
   char: string;
-  label?: string;
   finger: string;
   home?: boolean;
-  width?: number;
-  alt?: string;
-  modifier?: boolean;
 }
 
 export interface KeyStat {
   count: number;
-  mistakes: number;
   errEma: number;
   timeEma: number;
   timedCount: number;
@@ -84,8 +70,6 @@ export interface LastRound {
 }
 
 export interface Layout {
-  id: string;
-  name: string;
   fingers: Record<string, LayoutFinger>;
   rows: Key[][];
   offsets: number[];
@@ -100,7 +84,6 @@ export interface LayoutFinger {
 export interface LearnResult {
   unlocked: number;
   newLetter: string;
-  consistency: number | null;
   skilled: boolean;
 }
 
@@ -110,7 +93,7 @@ export interface LearnStats {
   start: number;
   focus: string;
   mastery: number;
-  ringFrom: number;
+  fillFrom: number;
   accWindow: number;
   accPrior: number;
   history: History;
@@ -126,7 +109,6 @@ export interface Letter {
   count: number;
   level: number;
   avgMs: number;
-  mastered: boolean;
   open: boolean;
 }
 
@@ -134,32 +116,20 @@ export interface Move {
   pair: string;
   was: number;
   now: number;
-  count: number;
-}
-
-export interface OK {
-  ok: boolean;
 }
 
 export interface Pair {
   pair: string;
   cost: number;
-  count: number;
 }
 
 export interface Portion {
   words: string[];
   focus: string;
-  unlocked: string[];
-  why?: string[];
 }
 
 export interface PortionRequest {
-  round: string;
-  index: number;
-  ack: number;
   start: boolean;
-  last: boolean;
   recent: string[];
   retry: string[];
   kind: string;
@@ -169,7 +139,6 @@ export interface PortionRequest {
 
 export interface Portions {
   portions: Portion[];
-  round: number;
 }
 
 export interface PracticeResult {
@@ -185,7 +154,6 @@ export interface PracticeStats {
   goal: number;
   calibrate: number;
   step: number;
-  lastStep: number;
   goals: number[];
   wordLevels: number[];
   standing: Standing;
@@ -194,23 +162,13 @@ export interface PracticeStats {
   difficulties: Difficulty[];
   sprints: number[];
   history: History;
-  profile: Profile;
   tired: boolean;
-}
-
-export interface Profile {
-  presses: number;
-  rate: number;
-  fingers: Finger[];
-  weak: string;
-  letters: string[];
 }
 
 export interface Progress {
   letters: Record<string, KeyStat>;
   unlocked: number;
   lap: number;
-  mastery: number;
   finished: number;
   restarts: number;
 }
@@ -220,7 +178,6 @@ export interface Result {
   keys: Sample[];
   wpm: number;
   accuracy: number;
-  chars: number;
   perSecond: number[];
   length: string;
   kind: string;
@@ -262,7 +219,6 @@ export interface Standing {
   moved: number;
   passAccuracy: number;
   passesUp: number;
-  failsDown: number;
 }
 
 export interface Step {

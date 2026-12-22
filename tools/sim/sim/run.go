@@ -63,9 +63,9 @@ func RunUnlock(cfg config.Config, p Params, seed int64, from Words) (Unlock, err
 // next to them in the order that it does see. Both are measured when every
 // letter is open, or after MaxRounds.
 type Control struct {
-	Rounds         int
-	Seen, Hidden   float64 // mean share of mistakes of each group then
-	Others, Before float64 // of the other letters then, and of both groups at the start
+	Rounds       int
+	Seen, Hidden float64 // mean share of mistakes of each group then
+	Others       float64 // of the other letters then
 }
 
 func RunControl(cfg config.Config, p Params, seed int64, from Words) (Control, error) {
@@ -79,7 +79,7 @@ func RunControl(cfg config.Config, p Params, seed int64, from Words) (Control, e
 		t.Weaken(seen[i], p.ControlErr, 0, false)
 		t.Weaken(hidden[i], p.ControlErr, 0, true)
 	}
-	out := Control{Before: p.ControlErr}
+	out := Control{}
 	for out.Rounds < p.MaxRounds && app.Open() < len(letters) {
 		if err := app.Round(t, from, rng); err != nil {
 			return out, err

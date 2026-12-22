@@ -8,13 +8,11 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"sync"
 	"unicode/utf8"
 )
 
 type Generator struct {
 	words []string
-	rank  map[string]int
 	order []string
 	start int
 	wp    WordParams
@@ -23,8 +21,8 @@ type Generator struct {
 	pairs []string
 	weak  string // the letters of the typist's weak finger
 	owned map[string]bool
-	focus string // the letter the typist picked to practise, "" for Learn's own choice
-	bases *bases
+	focus string            // the letter the typist picked to practise, "" for Learn's own choice
+	bases map[int]*poolBase // by how many letters are open
 }
 
 type WordParams struct {
@@ -33,42 +31,31 @@ type WordParams struct {
 }
 
 func (g *Generator) SetWordParams(wp WordParams) {
-	g.wp = wp
-	g.floor = map[string]int{}
-	if wp.FloorWords <= 0 {
-		return
-	}
-	count := map[rune]int{}
-	for i, w := range g.words {
-		for at, r := range w {
-			// a word counts once for each of its letters
-			if count[r] < wp.FloorWords && !strings.ContainsRune(w[:at], r) {
-				count[r]++
-				g.floor[string(r)] = i
+	g.wp, g.floor = wp, map[string]int{}
+	for _, c := range g.order {
+		left := wp.FloorWords
+		for i, w := range g.words {
+			if left <= 0 {
+				break
+			}
+			if strings.Contains(w, c) {
+				g.floor[c], left = i, left-1
 			}
 		}
 	}
 }
 
-func NewGenerator(words []string, rng *rand.Rand, p Params) *Generator {
-	if p.MinWordLetters > 1 {
-		long := make([]string, 0, len(words))
-		for _, w := range words {
-			if utf8.RuneCountInString(w) >= p.MinWordLetters {
-				long = append(long, w)
-			}
-		}
-		words = long
-	}
-	g := &Generator{words: words, rng: rng, rank: make(map[string]int, len(words)), bases: newBases()}
-	for i, w := range words {
-		if _, ok := g.rank[w]; !ok {
-			g.rank[w] = i
-		}
-	}
-	g.order = letterOrder(words, nil)
-	g.start = g.firstLessonSize(p)
+// NewGenerator is a generator over the words, most frequent first, whose
+// first letters are the home ones (SetHome).
+func NewGenerator(words, home []string, rng *rand.Rand, p Params) *Generator {
+	g := &Generator{words: longWords(words, p), rng: rng}
+	g.SetHome(home, p)
 	return g
+}
+
+// longWords is the words of MinWordLetters letters or more.
+func longWords(words []string, p Params) []string {
+	return slices.DeleteFunc(slices.Clone(words), func(w string) bool { return utf8.RuneCountInString(w) < p.MinWordLetters })
 }
 
 // SetHome puts the letters under the resting fingers first, then every
@@ -82,7 +69,7 @@ func (g *Generator) SetHome(home []string, p Params) {
 		set[c] = true
 	}
 	g.order = letterOrder(g.words, set)
-	g.bases = newBases()
+	g.bases = map[int]*poolBase{}
 	homes := 0
 	for homes < len(g.order) && set[g.order[homes]] {
 		homes++
@@ -129,24 +116,11 @@ func (g *Generator) firstLessonSize(p Params) int {
 	return n
 }
 
-// WithWords is this generator over another word list, most frequent first:
-// a Practice word level. The letter order stays; words with a letter
-// outside it are dropped.
+// WithWords is this generator over some of its words, most frequent first: a
+// Practice word level. The letter order stays.
 func (g *Generator) WithWords(words []string, p Params) *Generator {
-	letters := strings.Join(g.order, "")
-	keep := make([]string, 0, len(words))
-	for _, w := range words {
-		if utf8.RuneCountInString(w) >= max(p.MinWordLetters, 1) && strings.Trim(w, letters) == "" {
-			keep = append(keep, w)
-		}
-	}
 	out := *g
-	out.words, out.rank, out.bases = keep, make(map[string]int, len(keep)), newBases()
-	for i, w := range keep {
-		if _, ok := out.rank[w]; !ok {
-			out.rank[w] = i
-		}
-	}
+	out.words, out.bases = longWords(words, p), map[int]*poolBase{}
 	out.SetWordParams(g.wp)
 	return &out
 }
@@ -188,12 +162,12 @@ func (g *Generator) WithOwned(owned map[string]bool) *Generator {
 // WithFinger is this generator with the letters of the learner's weak
 // finger: words made of them by FingerShare or more come more often
 // (FingerBoost).
-func (g *Generator) WithFinger(letters []string) *Generator {
-	if len(letters) == 0 {
+func (g *Generator) WithFinger(letters string) *Generator {
+	if letters == "" {
 		return g
 	}
 	out := *g
-	out.weak = strings.Join(letters, "")
+	out.weak = letters
 	return &out
 }
 
@@ -211,24 +185,15 @@ func (g *Generator) Clamp(unlocked int) int {
 	return unlocked
 }
 
+// NextUnlocked is how many letters are open after a round: one more once the
+// newest has AccMaster and no other is under AccSlip.
 func (g *Generator) NextUnlocked(stats map[string]KeyStat, unlocked int, p Params) int {
 	unlocked = g.Clamp(unlocked)
-	if unlocked == len(g.order) {
+	if unlocked == len(g.order) || Accuracy(stats[g.order[unlocked-1]], p) < p.AccMaster {
 		return unlocked
 	}
-	if p.accuracyRules() {
-		if Accuracy(stats[g.order[unlocked-1]], p) < p.AccMaster {
-			return unlocked
-		}
-		for _, c := range g.order[:unlocked] {
-			if Accuracy(stats[c], p) < p.AccSlip {
-				return unlocked
-			}
-		}
-		return unlocked + 1
-	}
 	for _, c := range g.order[:unlocked] {
-		if !Mastered(stats[c], p) {
+		if Accuracy(stats[c], p) < p.AccSlip {
 			return unlocked
 		}
 	}
@@ -245,9 +210,9 @@ func (g *Generator) RoundFocus(stats map[string]KeyStat, unlocked int, p Params)
 	return g.FocusLetter(stats, unlocked, p)
 }
 
-// FocusLetter is the focus of the accuracy rules (section 14.3): in the
-// first lesson the lowest letter under AccMaster; later a slipped letter,
-// the lowest first, else the newest letter.
+// FocusLetter is the focus of the accuracy rules: in the first lesson the
+// lowest letter under AccMaster; later a slipped letter, the lowest first,
+// else the newest letter.
 func (g *Generator) FocusLetter(stats map[string]KeyStat, unlocked int, p Params) string {
 	unlocked = g.Clamp(unlocked)
 	open := g.order[:unlocked]
@@ -293,69 +258,61 @@ func (g *Generator) eligible(n int) []string {
 }
 
 type pool struct {
-	open     []string
-	words    []string
-	index    map[string]int
-	letterW  []float64
-	byLetter map[string][]int
-	diffW    []float64
-	rank     []int
-	maxRank  float64
-	floor    map[string]int
+	*poolBase
+	open    []string
+	letterW []float64
+	diffW   []float64
+	maxRank float64
+	floor   map[string]int
 }
 
-// bases keeps the part of a word pool that depends only on how many letters
+// poolBase is the part of a word pool that depends only on how many letters
 // are open: the words, their places, which words have each letter and each
 // word's letters. It is built the first time a number of open letters is
-// asked for and kept; copies with the same words (WithPairs) share it.
-type bases struct {
-	mu sync.Mutex
-	by map[int]*poolBase
-}
-
+// asked for and kept; copies with the same words (WithPairs) share it. So,
+// as with the random source, only one portion may be built at a time.
 type poolBase struct {
 	words    []string
 	index    map[string]int
-	byLetter map[string][]int
+	all      []int     // every word's place, for a pick from all of them
+	byLetter [][]int   // the words with each letter, by its place in the open letters
 	letters  [][]uint8 // each word's letters, as places in the open letters
 	rank     []int
 }
 
-func newBases() *bases { return &bases{by: map[int]*poolBase{}} }
-
 func (g *Generator) base(unlocked int) *poolBase {
-	g.bases.mu.Lock()
-	defer g.bases.mu.Unlock()
-	if b := g.bases.by[unlocked]; b != nil {
+	if b := g.bases[unlocked]; b != nil {
 		return b
 	}
 	place := map[rune]uint8{}
 	for i, c := range g.order[:unlocked] {
 		place[letterRune(c)] = uint8(i)
 	}
-	b := &poolBase{words: g.eligible(unlocked), index: map[string]int{}, byLetter: map[string][]int{}}
+	b := &poolBase{words: g.eligible(unlocked), index: map[string]int{}, byLetter: make([][]int, unlocked)}
 	b.letters = make([][]uint8, len(b.words))
-	b.rank = make([]int, len(b.words))
+	b.rank, b.all = make([]int, len(b.words)), make([]int, len(b.words))
+	rank := 0
 	for i, w := range b.words {
-		b.index[w] = i
-		b.rank[i] = g.rank[w]
+		for g.words[rank] != w { // the open words stand in the order of all of them
+			rank++
+		}
+		b.index[w], b.rank[i], b.all[i] = i, rank, i
 		for at, r := range w {
-			b.letters[i] = append(b.letters[i], place[r])
-			if !strings.ContainsRune(w[:at], r) {
-				b.byLetter[string(r)] = append(b.byLetter[string(r)], i)
+			l := place[r]
+			b.letters[i] = append(b.letters[i], l)
+			if strings.IndexRune(w, r) == at { // once a word
+				b.byLetter[l] = append(b.byLetter[l], i)
 			}
 		}
 	}
-	g.bases.by[unlocked] = b
+	g.bases[unlocked] = b
 	return b
 }
 
 func (g *Generator) newPool(stats map[string]KeyStat, unlocked, typed int, p Params) *pool {
-	b := g.base(unlocked)
-	pl := &pool{open: g.order[:unlocked], words: b.words, index: b.index, byLetter: b.byLetter, rank: b.rank,
-		maxRank: g.MaxRank(unlocked, typed, p), floor: g.floor}
+	pl := &pool{poolBase: g.base(unlocked), open: g.order[:unlocked], maxRank: g.MaxRank(unlocked, typed, p), floor: g.floor}
 	if n := p.MinWords; n > 0 && len(pl.words) > 0 {
-		pl.maxRank = max(pl.maxRank, float64(g.rank[pl.words[min(n, len(pl.words))-1]]))
+		pl.maxRank = max(pl.maxRank, float64(pl.rank[min(n, len(pl.words))-1]))
 	}
 	diff := make([]float64, len(pl.open))
 	pl.letterW = make([]float64, len(pl.open))
@@ -370,7 +327,7 @@ func (g *Generator) newPool(stats map[string]KeyStat, unlocked, typed int, p Par
 	pl.diffW = make([]float64, len(pl.words))
 	for i, w := range pl.words {
 		sum := 0.0
-		for _, l := range b.letters[i] {
+		for _, l := range pl.letters[i] {
 			sum += diff[l]
 		}
 		pl.diffW[i] = SoftmaxWeight(sum/float64(len(w)), p)
@@ -434,37 +391,24 @@ func RankWeight(rank int, maxRank float64, p Params) float64 {
 
 func (pl *pool) pickFocus(r float64) string { return pl.open[WeightedPick(pl.letterW, r)] }
 
-func (pl *pool) pickWord(focus string, uses []int, p Params, r float64, avoid ...int) int {
-	neighbour := func(idx int) bool { return contains(avoid, idx) }
-	used := func(idx int) bool { return neighbour(idx) || uses[idx] > 0 }
-	capped := func(idx int) bool { return p.MaxRepeats > 0 && uses[idx] >= p.MaxRepeats }
-	all := make([]int, len(pl.words))
-	for i := range all {
-		all[i] = i
-	}
-	tries := []struct {
+// pickWord is a word with the focus, else any other, that is not among those
+// in use (the last RecentWords and the portion's own): there are always more
+// words than those (MinWords).
+func (pl *pool) pickWord(focus string, uses []int, p Params, r float64) int {
+	for _, try := range []struct {
 		cands   []int
 		maxRank float64
-		banned  func(int) bool
 	}{
-		{pl.byLetter[focus], pl.letterMaxRank(focus), used},
-		{all, pl.maxRank, used},
-		{all, pl.maxRank, func(i int) bool { return neighbour(i) || capped(i) }},
-		{all, pl.maxRank, neighbour},
-		{all, pl.maxRank, func(int) bool { return false }},
-	}
-	for _, try := range tries {
+		{pl.byLetter[slices.Index(pl.open, focus)], pl.letterMaxRank(focus)},
+		{pl.all, pl.maxRank},
+	} {
 		w := make([]float64, len(try.cands))
 		total := 0.0
 		for j, idx := range try.cands {
-			if try.banned(idx) {
-				continue
+			if uses[idx] == 0 {
+				w[j] = pl.diffW[idx] * RankWeight(pl.rank[idx], try.maxRank, p)
+				total += w[j]
 			}
-			w[j] = pl.diffW[idx] * RankWeight(pl.rank[idx], try.maxRank, p)
-			for u := 0; u < uses[idx]; u++ {
-				w[j] *= p.RepeatPenalty
-			}
-			total += w[j]
 		}
 		if total > 0 {
 			return try.cands[WeightedPick(w, r)]
@@ -474,16 +418,27 @@ func (pl *pool) pickWord(focus string, uses []int, p Params, r float64, avoid ..
 }
 
 type Portion struct {
-	Words    []string `json:"words"`
-	Focus    string   `json:"focus"`
-	Unlocked []string `json:"unlocked"`
-	Why      []string `json:"why,omitempty"` // a reason per word, set by the API
+	Words []string `json:"words"`
+	Focus string   `json:"focus"`
 }
 
-func (g *Generator) Portion(stats map[string]KeyStat, unlocked, typed int, recent, retry []string, p Params) Portion {
+// Portions is the next n portions of a round, all from the letters as they are
+// now: the words of each count as recent for the next, and the retries come in
+// the first.
+func (g *Generator) Portions(n int, stats map[string]KeyStat, unlocked, typed int, recent, retry []string, p Params) []Portion {
 	unlocked = g.Clamp(unlocked)
-	por := Portion{Unlocked: slices.Clone(g.order[:unlocked])}
 	pl := g.newPool(stats, unlocked, typed, p)
+	out := make([]Portion, n)
+	recent = slices.Clone(recent)
+	for i := range out {
+		out[i] = g.portion(pl, stats, unlocked, recent, retry, p)
+		recent, retry = append(recent, out[i].Words...), nil
+	}
+	return out
+}
+
+func (g *Generator) portion(pl *pool, stats map[string]KeyStat, unlocked int, recent, retry []string, p Params) Portion {
+	por := Portion{}
 	if len(pl.words) == 0 || p.PortionWords <= 0 {
 		return por
 	}
@@ -516,7 +471,7 @@ func (g *Generator) Portion(stats map[string]KeyStat, unlocked, typed int, recen
 	placed := 0
 	for _, w := range retry {
 		idx, ok := pl.index[w]
-		if !ok || placed >= p.RetryWords || contains(slots, idx) || (p.MaxRepeats > 0 && uses[idx] >= p.MaxRepeats) {
+		if !ok || placed >= p.RetryWords || slices.Contains(slots, idx) || (p.MaxRepeats > 0 && uses[idx] >= p.MaxRepeats) {
 			continue
 		}
 		free := []int{}
@@ -535,29 +490,15 @@ func (g *Generator) Portion(stats map[string]KeyStat, unlocked, typed int, recen
 
 	for i := range slots {
 		if slots[i] == -1 {
-			next := -1
-			if i+1 < len(slots) {
-				next = slots[i+1]
-			}
-			slots[i] = pl.pickWord(por.Focus, uses, p, g.rng.Float64(), last, next)
+			slots[i] = pl.pickWord(por.Focus, uses, p, g.rng.Float64())
 			uses[slots[i]]++
 		}
-		last = slots[i]
 	}
 	por.Words = make([]string, len(slots))
 	for i, idx := range slots {
 		por.Words[i] = pl.words[idx]
 	}
 	return por
-}
-
-func contains(xs []int, x int) bool {
-	for _, v := range xs {
-		if v == x {
-			return true
-		}
-	}
-	return false
 }
 
 func WeightedPick(weights []float64, r float64) int {

@@ -101,7 +101,7 @@ Each part is switched off with the app's own setting, everything else unchanged:
 
 <!-- sim:levels -->
 
-20 beginners who also stumble on 6 of the 30 most common pairs (+400 ms) and have a weak finger (+10 % mistakes on each of its letters) type Learn until every letter is open and, from a new start, Practice until the first speed goal. Medians of the rounds; after 10 Practice rounds, how many typists' weak finger the stats named and the mean share of its mistakes; after 30, the mean delay left on the pairs.
+20 beginners who also stumble on 6 of the 30 most common pairs (+400 ms) and have a weak finger (+10 % mistakes on each of its letters) type Learn until every letter is open and, from a new start, Practice until the first speed goal. Medians of the rounds; after 10 Practice rounds, how many typists' weak finger the app found and the mean share of its mistakes; after 30, the mean delay left on the pairs.
 
 | words | Learn: all letters | Practice: first goal | finger named | finger mistakes | pair delay left |
 |---|--:|--:|--:|--:|--:|
@@ -116,10 +116,10 @@ Each part is switched off with the app's own setting, everything else unchanged:
 - **Letters** carry most of the gain in Practice. In Learn they change little, because Learn's focus letter and the opening rule do the work there.
 - **Pairs** leave less delay than without them or with random words. The letter part pulls the words toward weak letters and away from the pairs, so without it the pairs improve fastest.
 - **Why `PairBoost` is 8.** A word with a slow pair weighs `PairBoost` + 1 times more. At 2 the app is no better on the pairs than random words; higher values help the pairs, but at 16 opening the letters in Learn slows down. 8 helps the pairs and leaves the rest where it was.
-- **The finger** gives nothing measurable on its own: the profile names the weak finger for few typists in the first rounds, and its letters are already among the weak letters, so the letter part targets them anyway. It stays because it costs nothing measurable either, and the stats show the typist which finger is weak.
+- **The finger** gives nothing measurable on its own: the app finds the weak finger of few typists in the first rounds, and its letters are already among the weak letters, so the letter part targets them anyway. It stays because it costs nothing measurable either.
 
 ## The picture: one trainer, two typists
 
 ![Two typists with different weak spots get different words from the same trainer](simulation.svg)
 
-Two typists with the same letters and different weak spots: A has a weak left pinky and stumbles on th and er; B has a weak right index finger and stumbles on in and ou. They do not learn, so the weak spots are still there after 20 Practice rounds. The picture shows what the app's stats found then and the first words of the next round, each coloured by the reason the app gives for it (`trainer.Spots.Why`), the letters behind the reason underlined. It is drawn by `go run ./tools/sim -svg data/simulation.svg`.
+Two typists with the same letters and different weak spots: A has a weak left pinky and stumbles on th and er; B has a weak right index finger and stumbles on in and ou. They do not learn, so the weak spots are still there after 20 Practice rounds. The picture shows what the app found then and the first words of the next round, each coloured by the weak spot it holds, the letters of that spot underlined. It is drawn by `go run ./tools/sim -svg data/simulation.svg`.

@@ -15,18 +15,25 @@ import (
 type Key = engine.Sample
 
 type Pair struct {
-	Pair  string  `json:"pair"`
-	Cost  float64 `json:"cost"`
-	Count int     `json:"count"`
+	Pair string  `json:"pair"`
+	Cost float64 `json:"cost"`
+}
+
+// Names is the pairs' letters alone. Never nil: the page gets [].
+func Names(pairs []Pair) []string {
+	out := make([]string, len(pairs))
+	for i, p := range pairs {
+		out[i] = p.Pair
+	}
+	return out
 }
 
 // Move is what one round did with a weak pair: the pair's cost over the
 // rounds before it, and its cost in this round alone.
 type Move struct {
-	Pair  string  `json:"pair"`
-	Was   float64 `json:"was"`
-	Now   float64 `json:"now"`
-	Count int     `json:"count"` // its presses in the round
+	Pair string  `json:"pair"`
+	Was  float64 `json:"was"`
+	Now  float64 `json:"now"`
 }
 
 type sum struct {
@@ -75,7 +82,7 @@ func Moves(weak []Pair, round []Key, p Params) []Move {
 	out := []Move{}
 	for _, w := range weak {
 		if s := typed[w.Pair]; s != nil {
-			out = append(out, Move{Pair: w.Pair, Was: w.Cost, Now: s.ms / float64(s.n), Count: s.n})
+			out = append(out, Move{Pair: w.Pair, Was: w.Cost, Now: s.ms / float64(s.n)})
 		}
 	}
 	return out
@@ -93,7 +100,7 @@ func WeakPairs(rounds [][]Key, p Params) []Pair {
 			continue
 		}
 		if cost := s.ms / float64(s.n); cost > mean {
-			out = append(out, Pair{Pair: k, Cost: cost, Count: s.n})
+			out = append(out, Pair{Pair: k, Cost: cost})
 		}
 	}
 	slices.SortFunc(out, func(x, y Pair) int {

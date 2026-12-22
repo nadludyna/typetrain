@@ -2086,17 +2086,6 @@ test("an import over rounds you have asks before it replaces them", async ({ pag
   await expect(question.getByText(`${mine} rounds`)).toBeVisible();
   await question.getByRole("button", { name: "Replace" }).click();
   await expect.poll(rounds).toBe(0);
-  // Freetype rounds are kept rounds too, even with nothing else
-  const keys = [..."the"].map((char) => ({ char, errors: 0, ms: 200 }));
-  const freetype = { mode: "freetype-200", length: "time-30", wpm: 60, accuracy: 99, chars: 3, consistency: 85 };
-  const old = { ...JSON.parse(empty), rounds: [{ ...freetype, finishedAt: "2026-01-02T03:04:05Z", keys }] };
-  expect((await page.request.post("/api/import", { data: old })).ok()).toBe(true);
-  await page.reload();
-  await page.keyboard.press("Backquote");
-  await backup.setInputFiles(file);
-  await expect(question.getByText("1 round")).toBeVisible();
-  await question.getByRole("button", { name: "Cancel" }).click();
-  expect(await rounds()).toBe(1);
 });
 
 test("the import's question has the focus and the keys, Escape is a no, and what fails is named for what it is", async ({
@@ -2981,7 +2970,7 @@ test("the hand on the board colours every key by its finger and names the finger
     await page.request.get("/api/layout").then((r) => r.json());
   for (const [char, finger] of layout.rows.flat().map((k) => [k.char, k.finger] as const)) {
     const key = board.locator(`[data-key=${JSON.stringify(char)}]`);
-    if (char === " " || !(await key.count())) continue; // the board leaves out the keys the trainer never asks for
+    if (char === " ") continue; // it says its finger in words
     expect(await key.evaluate((e) => e.style.getPropertyValue("--c")), char).toBe(layout.fingers[finger]?.color);
   }
   await expect(board.locator('[data-key=" "]')).toContainText(/thumb/i);
@@ -3156,9 +3145,9 @@ test("pointing at a key in the stats explains its letter above the board and on 
 
 test("a letter's slow pairs are on their other key while it is pointed at, with their time", async ({ page }) => {
   const pairs = [
-    { pair: "th", cost: 480, count: 20 },
-    { pair: "ee", cost: 390, count: 20 },
-    { pair: "he", cost: 370, count: 20 },
+    { pair: "th", cost: 480 },
+    { pair: "ee", cost: 390 },
+    { pair: "he", cost: 370 },
   ];
   await page.route("**/api/practice/stats?*", async (route) => {
     const response = await route.fetch();

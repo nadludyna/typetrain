@@ -11,16 +11,14 @@ const stats = (level: number, moved: number): PracticeStats => ({
   goal: 40,
   calibrate: 0,
   step: 5,
-  lastStep: 0,
   goals: [],
   wordLevels: [200, 500, 1000],
-  standing: { level, passes: 0, fails: 0, moved, passAccuracy: 96, passesUp: 2, failsDown: 2 },
+  standing: { level, passes: 0, fails: 0, moved, passAccuracy: 96, passesUp: 2 },
   pairs: [],
   owned: [],
   difficulties: [],
   sprints: [15, 30],
   history: { rounds: [], count: 5, best: 0, today: 0, since: 0 },
-  profile: { presses: 0, rate: 0, fingers: [], weak: "", letters: [] },
   tired: false,
 });
 

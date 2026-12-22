@@ -36,12 +36,6 @@ func TestMemoryStore(t *testing.T) {
 	runStoreTests(t, func(*testing.T) Store { return NewMemoryStore() })
 }
 
-func (m *MemoryStore) deletedRounds(_ *testing.T, user string) int {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return len(m.of(user).deleted)
-}
-
 const u = "g1"
 
 var at = time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
@@ -113,17 +107,20 @@ func testRoundsOnce(t *testing.T, s Store) {
 }
 
 func testRoundsByMode(t *testing.T, s Store) {
-	for i, mode := range []string{ModeLearn, ModePractice, FreetypeMode(200), FreetypeMode(1000), ModeLearn} {
+	for i, mode := range []string{ModeLearn, ModePractice, ModePractice, ModeLearn} {
 		r := round(mode, float64(10*(i+1)))
 		s.Save(u, nil, &r)
 	}
-	for prefix, want := range map[string]string{"": "50 40 30 20 10 ", ModeLearn: "50 10 ", ModePractice: "20 ", FreetypePrefix: "40 30 ", FreetypeMode(200): "30 "} {
-		if rs, _ := s.Rounds(u, prefix, 0); wpms(rs) != want {
-			t.Errorf("%q: %v, want %v", prefix, wpms(rs), want)
+	for mode, want := range map[string]string{"": "40 30 20 10 ", ModeLearn: "40 10 ", ModePractice: "30 20 "} {
+		if rs, _ := s.Rounds(u, mode, 0); wpms(rs) != want {
+			t.Errorf("%q: %v, want %v", mode, wpms(rs), want)
 		}
 	}
-	if rs, _ := s.Rounds(u, "", 2); wpms(rs) != "50 40 " {
+	if rs, _ := s.Rounds(u, "", 2); wpms(rs) != "40 30 " {
 		t.Errorf("the last two: %v", wpms(rs))
+	}
+	if rs, _ := s.Rounds(u, ModePractice, 1); wpms(rs) != "30 " {
+		t.Errorf("Practice's last: %v", wpms(rs))
 	}
 }
 
@@ -140,7 +137,7 @@ func testReset(t *testing.T, s Store) {
 }
 
 func testResetLearn(t *testing.T, s Store) {
-	for _, mode := range []string{ModeLearn, ModePractice, FreetypeMode(200)} {
+	for _, mode := range []string{ModeLearn, ModePractice} {
 		r := round(mode, 30)
 		letters := map[string]engine.KeyStat{"a": {Count: 40, ErrEMA: 0.1, TimeEMA: 210, TimedCount: 30, Held: true, Hits: "101", Slipped: true}}
 		s.Save(u, &Progress{Letters: letters, Unlocked: 9, Lap: 3, Finished: 2, Restarts: 4}, &r)
@@ -155,8 +152,8 @@ func testResetLearn(t *testing.T, s Store) {
 		left = append(left, r.Mode)
 	}
 	slices.Sort(left)
-	if p.Unlocked != 0 || !slices.Equal(left, []string{FreetypeMode(200), ModePractice}) {
-		t.Fatalf("Learn starts over, Practice's and Freetype's rounds stay: %+v, %v", p, left)
+	if p.Unlocked != 0 || !slices.Equal(left, []string{ModePractice}) {
+		t.Fatalf("Learn starts over, Practice's rounds stay: %+v, %v", p, left)
 	}
 	if want := (engine.KeyStat{Count: 40, ErrEMA: 0.1, TimeEMA: 210, TimedCount: 30, Held: true, Before: 40}); p.Lap != 3 || p.Letters["a"] != want {
 		t.Fatalf("Practice keeps its goal and what it knows of a letter: %+v, want %+v", p, want)
@@ -173,26 +170,26 @@ func testResetLearn(t *testing.T, s Store) {
 func testImport(t *testing.T, s Store) {
 	old := round(ModeLearn, 1)
 	s.Save(u, &Progress{Unlocked: 3}, &old)
-	in := []Round{round(ModeLearn, 10), round(FreetypeMode(200), 20)}
-	in[0].ID, in[1].ID = "a", "a" // the second is the first sent again
+	in := []Round{round(ModeLearn, 10), round(ModePractice, 20)}
+	in[0].ID, in[1].ID = "a", "b"
 	if err := s.Import(u, Progress{Unlocked: 12, Letters: map[string]engine.KeyStat{"e": {Count: 5}}}, in); err != nil {
 		t.Fatal(err)
 	}
 	p, _ := s.Progress(u)
 	rs, _ := s.Rounds(u, "", 0)
-	if p.Unlocked != 12 || p.Letters["e"].Count != 5 || wpms(rs) != "10 " {
+	if p.Unlocked != 12 || p.Letters["e"].Count != 5 || wpms(rs) != "20 10 " {
 		t.Fatalf("import replaces all: %+v, %v", p, wpms(rs))
 	}
 }
 
-// keepsDeleted is a Store that can count the rounds an import marked deleted;
-// each store's test file gives it the method.
+// keepsDeleted is a Store that outlives the program, so an import marks the
+// rounds it replaces deleted; its test file gives it this count of them.
 type keepsDeleted interface {
 	deletedRounds(t *testing.T, user string) int
 }
 
 // An import by mistake must not lose the history for good: the rounds it
-// replaces stay in the store, marked deleted, and no read returns them.
+// replaces stay in the database, marked deleted, and no read returns them.
 func testImportKeepsOld(t *testing.T, s Store) {
 	old, gone := round(ModeLearn, 1), round(ModeLearn, 2)
 	old.ID, gone.ID = "a", "gone"
@@ -214,8 +211,10 @@ func testImportKeepsOld(t *testing.T, s Store) {
 		if ok, _ := s.HasRound(u, "gone"); ok {
 			t.Fatalf("import %d: a deleted round still counts as kept", i+1)
 		}
-		if n := s.(keepsDeleted).deletedRounds(t, u); n != deleted {
-			t.Fatalf("import %d: %d rounds kept as deleted, want %d", i+1, n, deleted)
+		if k, ok := s.(keepsDeleted); ok {
+			if n := k.deletedRounds(t, u); n != deleted {
+				t.Fatalf("import %d: %d rounds kept as deleted, want %d", i+1, n, deleted)
+			}
 		}
 	}
 	again := round(ModeLearn, 30)
@@ -227,8 +226,10 @@ func testImportKeepsOld(t *testing.T, s Store) {
 	if err := s.Reset(u); err != nil {
 		t.Fatal(err)
 	}
-	if n := s.(keepsDeleted).deletedRounds(t, u); n != 0 {
-		t.Fatalf("a reset the typist asked for keeps %d deleted rounds", n)
+	if k, ok := s.(keepsDeleted); ok {
+		if n := k.deletedRounds(t, u); n != 0 {
+			t.Fatalf("a reset the typist asked for keeps %d deleted rounds", n)
+		}
 	}
 }
 
@@ -249,13 +250,13 @@ func testTypistsApart(t *testing.T, s Store) {
 
 func testRoundKeepsKeys(t *testing.T, s Store) {
 	cons := 87.5
-	r := Round{ID: "k", Mode: ModePractice, Kind: KindWeak, Difficulty: "master", Struck: true, Level: 3, Lap: 2, Length: "words-30", WPM: 55.5,
+	r := Round{ID: "k", Mode: ModePractice, Kind: KindSprint, Difficulty: "master", Struck: true, Level: 3, Lap: 2, Length: "words-30", WPM: 55.5,
 		Accuracy: 96, Chars: 3, Consistency: &cons, Unlocked: 26, FinishedAt: at,
 		Keys: []engine.Sample{{Char: "a", Ms: 120}, {Char: "b", Errors: 1, Ms: 300, Typed: "v"}}}
 	s.Save(u, nil, &r)
 	rs, _ := s.Rounds(u, "", 0)
 	got := rs[0]
-	if got.ID != "k" || got.Kind != KindWeak || got.Difficulty != "master" || !got.Struck || got.Level != 3 || got.Lap != 2 || got.WPM != 55.5 || *got.Consistency != 87.5 ||
+	if got.ID != "k" || got.Kind != KindSprint || got.Difficulty != "master" || !got.Struck || got.Level != 3 || got.Lap != 2 || got.WPM != 55.5 || *got.Consistency != 87.5 ||
 		got.Unlocked != 26 || !got.FinishedAt.Equal(at) || !slices.Equal(got.Keys, r.Keys) {
 		t.Fatalf("round read back: %+v", got)
 	}
@@ -289,17 +290,6 @@ func testLearnChars(t *testing.T, s Store) {
 	}
 }
 
-func TestFreetypeList(t *testing.T) {
-	if n, ok := FreetypeList(FreetypeMode(1000)); !ok || n != 1000 {
-		t.Errorf("FreetypeList = %d, %v", n, ok)
-	}
-	for _, bad := range []string{"", ModeLearn, "freetype-", "freetype-0", "freetype-01", "freetype-1000-long"} {
-		if _, ok := FreetypeList(bad); ok {
-			t.Errorf("%q is no Freetype list", bad)
-		}
-	}
-}
-
 // An import holds the store for everyone: the largest backup the server takes
 // (config.MaxImportRounds, 50 000 rounds) must go in at once, not in a time
 // that grows with the square of its rounds.
@@ -309,7 +299,6 @@ func TestMemoryStore_LargestImportIsQuick(t *testing.T) {
 		rounds[i] = round(ModeLearn, 30)
 		rounds[i].ID = fmt.Sprintf("r%d", i)
 	}
-	rounds[1].ID = rounds[0].ID // a round sent twice is still kept once
 	s := NewMemoryStore()
 	start := time.Now()
 	if err := s.Import(u, Progress{}, rounds); err != nil {
@@ -318,8 +307,8 @@ func TestMemoryStore_LargestImportIsQuick(t *testing.T) {
 	if took := time.Since(start); took > time.Second {
 		t.Fatalf("50 000 rounds took %v to import", took)
 	}
-	if rs, _ := s.Rounds(u, "", 0); len(rs) != len(rounds)-1 {
-		t.Fatalf("%d rounds kept, want %d", len(rs), len(rounds)-1)
+	if rs, _ := s.Rounds(u, "", 0); len(rs) != len(rounds) {
+		t.Fatalf("%d rounds kept, want %d", len(rs), len(rounds))
 	}
 }
 
