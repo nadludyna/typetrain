@@ -5,8 +5,9 @@
   // has the header at its edge, or near it: a message stands over that one, as the modes must stay free to click.
   import { fade } from "svelte/transition";
   import { ease, ms } from "../core/motion";
-  import { app } from "../core/state.svelte";
   import { dropSeen, toasts } from "./messages.svelte";
+
+  let { stats }: { /** the stats are on the screen */ stats: boolean } = $props();
 
   let lift = $state(0); // px from the window's lower edge to over the header; 0 where the footer is in sight
   function place() {
@@ -19,7 +20,7 @@
 <svelte:window onkeydowncapture={dropSeen} onpointerdowncapture={dropSeen} onscroll={place} onresize={place} />
 
 <div
-  class="tier pointer-events-none fixed inset-x-0 bottom-5 z-30 mx-auto flex max-w-[calc(var(--board-w)*1px+64px)] flex-col-reverse gap-2 px-8 max-sm:px-4 snug:bottom-1 tiny:bottom-0 {app.statsOpen ? 'items-start sm:pr-[325px]' : 'items-center'}"
+  class="tier pointer-events-none fixed inset-x-0 bottom-5 z-30 mx-auto flex max-w-[calc(var(--board-w)*1px+64px)] flex-col-reverse gap-2 px-8 max-sm:px-4 snug:bottom-1 tiny:bottom-0 {stats ? 'items-start sm:pr-[325px]' : 'items-center'}"
   style:bottom={lift ? `calc(${lift}px / var(--zoom))` : undefined}
   aria-live="polite"
   data-toasts

@@ -217,4 +217,4 @@
 </div>
 {/if}
 
-<Toasts />
+<Toasts stats={view.over === "stats"} />

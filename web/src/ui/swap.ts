@@ -12,12 +12,17 @@ const KINDS = ["vt-circle", "vt-fade"];
 // the change in motion now: a new one starts and the browser drops this one
 let current: ViewTransition | undefined;
 
+type Point = { x: number; y: number };
+
 let last = Number.NEGATIVE_INFINITY;
 let waiting: (() => void)[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** swap makes a change of the page's look, animated from the button that asked for it, if one is given. */
 export function swap(change: () => void, from?: HTMLElement) {
+  // read now: the button may have left the page when its change has its turn
+  const box = from?.getBoundingClientRect();
+  const at = box && { x: box.left + box.width / 2, y: box.top + box.height / 2 };
   waiting.push(change);
   clearTimeout(timer);
   timer = setTimeout(
@@ -27,7 +32,7 @@ export function swap(change: () => void, from?: HTMLElement) {
       waiting = [];
       animate(() => {
         for (const c of all) c();
-      }, from);
+      }, at);
     },
     Math.max(0, last + VIEW_MS - performance.now()),
   );
@@ -44,7 +49,7 @@ if (typeof window !== "undefined")
       .then(() => document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("button, a")?.click());
   });
 
-function animate(change: () => void, from?: HTMLElement) {
+function animate(change: () => void, from?: Point) {
   if (!document.startViewTransition || reduced()) {
     change();
     return;
@@ -65,9 +70,7 @@ function animate(change: () => void, from?: HTMLElement) {
     t.ready.catch(() => {});
     return;
   }
-  const b = from.getBoundingClientRect();
-  const x = b.left + b.width / 2;
-  const y = b.top + b.height / 2;
+  const { x, y } = from;
   const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   t.ready
     .then(() =>
