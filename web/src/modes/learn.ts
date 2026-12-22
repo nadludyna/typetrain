@@ -69,7 +69,8 @@ export function liveLevel(letter: Letter, s: Pick<LearnStats, "accWindow" | "acc
  * in as well (no accWindow), and the number is called mastery. */
 const isAccuracy = () => app.learn?.accWindow !== 0;
 export const levelName = () => (isAccuracy() ? T.result.accuracy : T.letter.mastery);
-const said = (level: number) => (isAccuracy() ? T.letter.accuracy(level) : T.letter.mastered(level));
+/** levelText is a level with its name, in the word order of the language. */
+export const levelText = (level: number) => (isAccuracy() ? T.letter.accuracy(level) : T.letter.mastered(level));
 
 /** learnNote says what a letter's level is for, in words. The newest letter opens the next at the mark (no other letter
  * is under the slip line then, or it would be in work); an older one, or one of the first lesson's, takes the rounds
@@ -78,13 +79,13 @@ export function learnNote(l: Letter, level: number): string {
   const s = app.learn;
   const t = learnTarget();
   const name = l.char.toUpperCase();
-  const only = `${name}: ${said(level)}.`;
+  const only = `${name}: ${levelText(level)}.`;
   if (!s || l !== t?.letter || l.char === app.learnPick) return only;
   // no press of it yet: an invitation, not a zero
   const next = t.holding ? "" : (t.next?.char.toUpperCase() ?? "");
   if (l.count === 0 && !app.liveLetters[l.char]) return T.letter.noteNew(name, s.mastery, next);
-  if (t.holding) return level < s.mastery ? T.letter.noteHold(name, said(level), s.mastery) : only;
-  return next ? T.letter.noteTip(name, said(level), s.mastery, next) : only;
+  if (t.holding) return level < s.mastery ? T.letter.noteHold(name, levelText(level), s.mastery) : only;
+  return next ? T.letter.noteTip(name, levelText(level), s.mastery, next) : only;
 }
 
 /** openNote says how many letters are open, and where to go once all of them are. */
