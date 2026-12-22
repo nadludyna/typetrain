@@ -10,7 +10,7 @@
   import { type Caps, unchanged } from "./caps";
   import Keyboard from "./Keyboard.svelte";
 
-  let { ready }: { ready: boolean } = $props();
+  let { ready }: { /** the page has been shown */ ready: boolean } = $props();
 
   // Limits on brightness changes (photosensitive users): the whole board changes at most every VIEW_MS and one key
   // lights at most once a second, however fast the user types or switches screens.

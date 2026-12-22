@@ -52,6 +52,28 @@ async function watch(page: Page, sign: string) {
     });
 }
 
+/** boardSeen notes the board's lowest opacity and every height it stood at, read once a frame. */
+async function boardSeen(page: Page) {
+  await page.evaluate(() => {
+    const seen = { opacity: 1, tops: new Set<number>() };
+    const frame = () => {
+      const board = document.querySelector("section[aria-label='Keyboard']");
+      let opacity = board ? 1 : 0;
+      for (let el = board; el; el = el.parentElement) opacity *= Number(getComputedStyle(el).opacity);
+      seen.opacity = Math.min(seen.opacity, opacity);
+      if (board) seen.tops.add(Math.round(board.getBoundingClientRect().top));
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    Object.assign(window, { seen });
+  });
+  return () =>
+    page.evaluate(() => {
+      const { seen } = window as unknown as { seen: { opacity: number; tops: Set<number> } };
+      return { opacity: seen.opacity, tops: seen.tops.size };
+    });
+}
+
 /** twiceASecond: the page changed, and never sooner than half a second after the change before (less a few frames, as
  * the times are read once a frame). */
 function twiceASecond({ count, gaps }: { count: number; gaps: number[] }) {
@@ -154,6 +176,25 @@ test("the stats' key, the guide and the modes hammered together leave one whole 
   await expect(page.getByRole("region", { name: "Practice Stats" })).toBeVisible();
   await clean(page);
 });
+
+for (const [from, checkedIn, key] of [
+  ["Basics", true, "Alt+2"],
+  ["the first visit's question", false, "3"],
+] as const)
+  test(`the board stays in sight and in place from ${from} to a mode whose first text is slow`, async ({ page }) => {
+    await page.route("**/portion", async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await route.continue();
+    });
+    await page.addInitScript((v) => localStorage.setItem("tt.checkedIn", JSON.stringify(v)), checkedIn);
+    await page.goto("/");
+    await ready(page);
+    const seen = await boardSeen(page);
+    await page.keyboard.press(key);
+    await expect(page.locator("[data-text] > span[data-m]").first()).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await seen()).toEqual({ opacity: 1, tops: 1 });
+  });
 
 test("the page has its keys back at once when the stats and the guide close, however soon", async ({ page }) => {
   await open(page, "practice");

@@ -46,6 +46,12 @@
   // loaded: whole, not part by part
   let asked = $state(false);
   const ready = $derived(asked && !app.unsure && (!viewMode || app.firstText || view.asking));
+  // The board, once shown, stays: a mode opened from Basics or from the first question has no text yet, and only its own
+  // screen waits for it
+  let boardShown = $state(false);
+  $effect.pre(() => {
+    if (ready) boardShown = true;
+  });
 
   const calm = settled(() => app.focus && !wanted.over, VIEW_MS);
   $effect.pre(() => {
@@ -204,7 +210,7 @@
         {/key}
         {#if view.over === "guide"}<div class="scrolls"><Guide /></div>{:else if view.over && viewMode}<div class="scrolls"><Stats mode={viewMode} /></div>{/if}
       </div>
-      <Board {ready} />
+      <Board ready={boardShown} />
     </div>
   </main>
   <div class="tier rise"><Footer {ready} mode={viewMode} over={view.over} asking={view.asking} /></div>
