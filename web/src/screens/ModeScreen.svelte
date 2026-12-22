@@ -50,7 +50,6 @@
       numbers={view.numbers}
       caps={view.caps}
       {after}
-      note={view.note}
       guide={view.guide}
       settings={view.settings}
       brief={view.brief && brief}

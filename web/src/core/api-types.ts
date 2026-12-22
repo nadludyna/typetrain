@@ -260,6 +260,7 @@ export interface Standing {
   passes: number;
   fails: number;
   moved: number;
+  passAccuracy: number;
   passesUp: number;
   failsDown: number;
 }

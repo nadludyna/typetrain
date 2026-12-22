@@ -4,6 +4,7 @@
 
 import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
+import type { LearnStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
 import { progress, startOver } from "./page.ts";
 
@@ -79,6 +80,23 @@ test("a round that waits for the server goes once it is back, on Basics too", as
   await expect(page.getByText(en["save.done"], { exact: true })).toBeVisible({ timeout: 8000 });
   expect(await rounds(page)).toBe(before + 1);
   await expect(page.getByText(en["save.failed"])).toHaveCount(0);
+});
+
+test("a letter opened by a round that was sent later is said, as it had no card", async ({ page }) => {
+  const back = await loseRound(page);
+  let opened = "";
+  await page.route("**/api/learn/stats?*", async (route) => {
+    const response = await route.fetch();
+    const s: LearnStats = await response.json();
+    const next = s.letters[s.unlocked];
+    if (next) next.open = true;
+    opened = next?.char.toUpperCase() ?? "";
+    await route.fulfill({ response, json: { ...s, unlocked: s.unlocked + 1 } });
+  });
+  await back();
+  const said = page.getByText(/^New letter: [A-Z]\. (Left|Right) \w+ finger\.$/);
+  await expect(said).toBeVisible({ timeout: 8000 });
+  await expect(said).toContainText(`: ${opened}.`);
 });
 
 test("Reset all erases a round that waits for the server too", async ({ page }) => {

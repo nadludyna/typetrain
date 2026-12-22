@@ -283,6 +283,60 @@ test("with the finger map on every key says its finger, and a click still picks 
   await expect(key("e")).toHaveClass(/work/);
 });
 
+test("the finger map leaves the space bar its count, lies aside in the stats and takes no accent while typing", async ({
+  page,
+}) => {
+  await open(page, "learn", {}, true);
+  const hand = page.getByRole("button", { name: "Which finger types which key" });
+  await hand.click();
+  const space = page.locator('[data-key=" "]');
+  await expect(space).toHaveText("thumb");
+  await expect(hand).toHaveClass(/\bon\b/);
+  const word = (await left(page)).split(" ")[0] ?? "";
+  await page.keyboard.type(`${word} `, { delay: 60 });
+  await expect(space).toHaveText("1 / 30");
+  await expect(hand).not.toHaveClass(/\bon\b/);
+  await expect(hand).toHaveAttribute("aria-pressed", "true");
+  // the stats mark the keys themselves
+  await page.keyboard.press("Backquote");
+  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
+  await expect(hand).toHaveCount(0);
+  await expect(page.locator(".board .name")).toHaveCount(0);
+  await expect(page.locator('[data-key="e"] .num')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".board .name")).toHaveCount(8);
+});
+
+test("the finger map does not hide why a round ended", async ({ page }) => {
+  await open(page, "practice", { difficulty: "master" }, true);
+  await page.getByRole("button", { name: "Which finger types which key" }).click();
+  const space = page.locator('[data-key=" "]');
+  await expect(space).toHaveText("thumb");
+  await page.keyboard.press((await left(page)).startsWith("x") ? "z" : "x");
+  await expect(space).toHaveText("Oops, mistake limit. One more go?");
+});
+
+test("a key with no time yet says so, and the arrow keys stop at it", async ({ page }) => {
+  await open(page, "practice", {}, true);
+  const key = page.locator('[data-key="q"]');
+  await expect(key).toHaveAccessibleName(/^Q: not timed yet\. Goal: \d+ ms\.$/);
+  await page.locator('[data-key="w"]').focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(key).toBeFocused();
+});
+
+test("the page has one ring: with the focus on a control no key is lit until the next letter", async ({ page }) => {
+  await open(page, "learn", {}, true);
+  const lit = page.locator("[data-key].now");
+  await expect(lit).toHaveCount(1);
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator(":focus-visible")).toHaveCount(1);
+  await expect(lit).toHaveCount(0);
+  await page.keyboard.press((await left(page))[0] ?? "a");
+  await expect(page.locator(":focus-visible")).toHaveCount(0);
+  await expect(lit).toHaveCount(1);
+});
+
 test("a mistake on the last round's line has a form of its own, and the marks stay in forced colours", async ({
   page,
 }) => {

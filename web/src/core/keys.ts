@@ -12,11 +12,11 @@ export function tone(f: Pick<LayoutFinger, "color" | "light"> = NONE): string {
   return app.theme === "light" ? f.light : f.color;
 }
 
-/** fingerColor is the colour of the finger that types ch, on the page as it is now. */
-export function fingerColor(ch: string): string {
-  const key = app.layout?.rows.flat().find((k) => k.char === ch);
-  return tone((key && app.layout?.fingers[key.finger]) || NONE);
-}
+/** fingerOf is the finger that types ch, by its code; "" while the layout is not here. */
+export const fingerOf = (ch: string): string => app.layout?.rows.flat().find((k) => k.char === ch)?.finger ?? "";
+
+/** fingerColor is the colour of that finger, on the page as it is now. */
+export const fingerColor = (ch: string): string => tone(app.layout?.fingers[fingerOf(ch)] ?? NONE);
 
 /** fingerName is a finger's name without its hand ("index"), for a place whose side of the board says which. */
 export const fingerName = (finger: string): string => (T.fingers[finger] ?? "").replace(/^\S+ (?=\S)/, "");

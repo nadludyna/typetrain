@@ -14,7 +14,7 @@ const stats = (level: number, moved: number): PracticeStats => ({
   lastStep: 0,
   goals: [],
   wordLevels: [200, 500, 1000],
-  standing: { level, passes: 0, fails: 0, moved, passesUp: 2, failsDown: 2 },
+  standing: { level, passes: 0, fails: 0, moved, passAccuracy: 96, passesUp: 2, failsDown: 2 },
   pairs: [],
   owned: [],
   difficulties: [],
@@ -133,6 +133,26 @@ describe("a round of Practice that its mistake limit ended", () => {
     expect(await measuring(0)).toEqual({ kind: "measuring", n: 0, of: 3 });
     expect(await measuring(2)).toEqual({ kind: "measuring", n: 2, of: 3 });
     expect(await measuring(3)).toBeUndefined();
+  });
+});
+
+describe("the first rounds of Practice", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    app.kind.practice = "";
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("are counted while they measure the speed; the last of them names the goal that they set", async () => {
+    const having = (n: number) => {
+      const rounds = Array(n).fill({ wpm: 50 });
+      return { ...stats(1, 0), calibrate: 3, history: { rounds, count: n, best: 50, today: 0, since: 0 } };
+    };
+    expect(await roundAt(1, having(2))).toEqual([{ kind: "measuring", n: 2, of: 3 }]);
+    expect(await roundAt(1, having(3))).toEqual([{ kind: "goal", to: 40 }]);
+    expect(await roundAt(1, having(4))).toEqual([]);
   });
 });
 

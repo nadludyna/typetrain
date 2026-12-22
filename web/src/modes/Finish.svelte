@@ -12,7 +12,7 @@
   const letters = $derived(app.learn?.letters ?? []);
   const all = $derived(fullCaps(letters.map((l) => l.char)));
   const LAST = 10; // the rounds the speed is the mean of
-  const speed = $derived(latest(app.learn?.history.rounds ?? [], LAST, (r) => r.wpm));
+  const speed = $derived(Math.round(latest(app.learn?.history.rounds ?? [], LAST, (r) => r.wpm)));
   const event = {}; // the wave runs once for this card
   board(Layer.card, () => ({ caps: all, wave: true, event }));
 </script>

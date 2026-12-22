@@ -13,14 +13,15 @@
   import { T } from "../core/texts.svelte";
   import { todayIn } from "../core/today";
   import { landed } from "../modes/landed.svelte";
-  import { MEASURE } from "../modes/look";
+  import { changeText, MEASURE } from "../modes/look";
   import { MODES } from "../modes/modes";
-  import { type MeasureKind, signed, VALUE } from "../modes/result";
+  import { LATELY, type MeasureKind, signed, VALUE } from "../modes/result";
   import { board, Layer, pointed } from "../typing/boardState.svelte";
   import { explain } from "../typing/caps";
   import Band from "../ui/Band.svelte";
   import Figure from "../ui/Figure.svelte";
   import Plot from "../ui/Plot.svelte";
+  import { tip as hint } from "../ui/tip";
   import { spaced, trendChart, typedShare, UNMEASURED, wordLine } from "./trend";
 
   let { mode }: { mode: Mode } = $props();
@@ -53,47 +54,60 @@
   // --- the last round ---
   const figure = (kind: MeasureKind) => {
     const value = last ? VALUE[kind](last) : null;
-    return { value: value === null ? null : Math.round(value), unit: MEASURE[kind].unit(), label: MEASURE[kind].label() };
+    const { whole, unit, label } = MEASURE[kind];
+    // speed and accuracy say what they are
+    const tip = kind === "steadiness" ? T.result.tip[kind] : undefined;
+    return { value: value === null ? null : whole(value), unit: unit(), label: label(), tip };
   };
   let strip = $state({ width: 252, height: 28 }); // the size of its line
   const words = $derived(last ? wordLine(last.words, strip.width, strip.height, typedShare(last)) : null);
+  let aim = $state<number | null>(null);
+  const word = $derived(aim === null ? undefined : words?.points[aim]?.word); // the one pointed at on its line
   const CROSS = "M-3-3 3 3M3-3-3 3";
 
   // --- all rounds ---
   const OPENED = 18; // px a letter over the line needs to itself, across and down
   let size = $state({ ...UNMEASURED });
   const values = $derived(rounds.map((r) => VALUE[main](r) ?? 0));
+  const whole = $derived(MEASURE[main].whole);
   const goal = $derived(view.goal() || undefined);
-  const trend = $derived(trendChart(values, size.width, size.height, { ...view.scale, mark: goal, head: view.opens ? OPENED : 0 }));
+  const head = $derived(view.opens ? OPENED : 0);
+  const trend = $derived(trendChart(values, size.width, size.height, { ...view.scale, mark: goal, head }));
   const change = $derived(trend.average?.change ?? 0);
-  const newGoal = $derived(landed()?.changes.find((c) => c.kind === "goal"));
+  const newGoal = $derived(landed()?.changes.find((c) => c.kind === "goal" && c.from));
   const measuring = $derived(view.measured?.());
   // the record may be older than the rounds on the chart: then no round there has its ring
-  const record = $derived(Math.round(history?.best ?? 0));
-  const ringed = $derived(Math.round(values[trend.best] ?? 0) === record ? trend.points[trend.best] : undefined);
+  const record = $derived(whole(history?.best ?? 0));
+  const ringed = $derived(whole(values[trend.best] ?? 0) === record ? trend.points[trend.best] : undefined);
   // a round that the mistake limit ended is not on the chart
   const newest = $derived(last && !last.struck ? trend.points.at(-1) : undefined);
   const side = (r: Round | undefined) => {
     const kind = view.numbers[1];
     const value = r && VALUE[kind](r);
-    return value ? `${Math.round(value)}${kind === "speed" ? ` ${T.live.wpm}` : "%"}` : "";
+    return value ? `${MEASURE[kind].whole(value)}${kind === "speed" ? ` ${T.live.wpm}` : "%"}` : "";
   };
   const typed = $derived([history?.count ? T.stats.all(history.count) : "", todayIn(mode) ? T.stats.today(todayIn(mode)) : ""].filter(Boolean).join(", "));
 
-  // The rounds in which a letter opened, marked over the line. A round keeps the number of letters open after it, and the
-  // letters open in their order. In a backup joined by hand a letter can open twice: only the first time counts.
-  const opens = $derived.by(() => {
+  // The letters and the rounds they opened in. A round keeps the number of letters open after it, and the letters open in
+  // their order. In a backup joined by hand a letter can open twice: only the first time counts.
+  const opened = $derived.by(() => {
     const learn = app.learn;
     if (!view.opens || !learn) return [];
-    const out: { char: string; x: number }[] = [];
-    rounds.forEach((r, n) => {
-      const before = rounds[n - 1]?.unlocked;
+    const out: { char: string; round: number }[] = [];
+    rounds.forEach((r, round) => {
+      const before = rounds[round - 1]?.unlocked;
       if (r.unlocked === undefined || before === undefined || r.unlocked <= before) return;
       for (const { char } of learn.letters.slice(before, r.unlocked))
-        if (!out.some((o) => o.char === char)) out.push({ char, x: trend.points[n]?.x ?? 0 });
+        if (!out.some((o) => o.char === char)) out.push({ char, round });
     });
-    return spaced(out, OPENED, (o) => o.char === letter?.char);
+    return out;
   });
+  // those over the line, where they have room
+  const above = $derived(spaced(opened.map((o) => ({ ...o, x: trend.points[o.round]?.x ?? 0 })), OPENED, (o) => o.char === letter?.char));
+  const openedIn = (round: number) => {
+    const chars = opened.filter((o) => o.round === round).map((o) => o.char.toUpperCase());
+    return chars.length ? `${T.letter.newTitle} ${chars.join(" ")}` : "";
+  };
 
   layer(
     Rank.stats,
@@ -107,24 +121,23 @@
   );
 </script>
 
-<section class="h-full" aria-label="{T.nav[mode]} {T.nav.stats}">
+<section class="relative h-full" aria-label="{T.nav[mode]} {T.nav.stats}">
+  {#if none}<h2 class="headline absolute top-(--head-room) left-0 transition-opacity {letter ? 'opacity-0' : ''}">{T.stats.none}</h2>{/if}
   <Band {letter} hint={pointed() === " " ? space?.tip : ""}>
     {#snippet name()}
-      {#if newest}<span class="mr-2 size-[11px] rounded-full bg-accent-text"></span>{/if}{T.stats.last}{#if last?.struck}<span class="whitespace-pre text-bad">, {T.stats.struck}</span>{/if}
+      {#if word}
+        <b class="min-w-0 truncate font-mono font-semibold text-ink">{word.word}</b><span class="ml-3 flex-none font-mono">{word.wpm} {T.live.wpm}</span>{#if word.accuracy < 100}<span class="ml-3 flex-none font-mono text-bad">{word.accuracy}%</span>{/if}
+      {:else if last}{#if newest}<span class="mr-2 size-[11px] rounded-full bg-accent-text forced-color-adjust-none forced-colors:bg-[CanvasText]"></span>{/if}<span>{T.stats.last} · {#if last.struck}<span class="text-bad">{T.stats.struck}</span>{:else}{MEASURE[main].label()}{/if}</span>{/if}
     {/snippet}
     {#snippet numbers()}
-      <Figure {...figure(main)} main />
+      {#if last}<Figure {...figure(main)} main />{/if}
       {#if words}
-        <div class="mt-auto short:hidden stacked:block">
-          <Plot name={T.result.byWord} points={words.points} line={words.line} behind={words.left} small bind:size={strip} said={(n) => {
+        <div class="mt-auto short:hidden">
+          <Plot name={T.result.byWord} points={words.points} line={words.line} behind={words.left} small bind:size={strip} bind:picked={aim} said={(n) => {
             const w = words.points[n]?.word;
             return w ? `${w.word}: ${w.wpm} ${T.live.wpm}, ${w.accuracy} %` : "";
           }}>
-            {#snippet tip(n)}
-              {@const w = words.points[n]?.word}
-              {#if w}<span>{w.word}</span><span>{w.wpm} <span class="text-sub">{T.live.wpm}</span></span><span class={w.accuracy < 100 ? "text-bad" : ""}>{w.accuracy}%</span>{/if}
-            {/snippet}
-            {#snippet over(picked)}
+            {#snippet marks(picked)}
               {#each words.points as p, n (n)}
                 {#if n !== picked && p.word.accuracy < 100}
                   <svg class="pointer-events-none absolute size-3.5 -translate-1/2 stroke-bad" style:left="{p.x}px" style:top="{p.y}px" viewBox="-7 -7 14 14" fill="none" stroke-linecap="round" aria-hidden="true" data-miss
@@ -136,31 +149,36 @@
           </Plot>
         </div>
       {/if}
-      <div class="others">{#each view.numbers.slice(1).map(figure).filter((f) => !last || f.value !== null) as f (f.label)}<Figure {...f} />{/each}</div>
+      <div class="others">{#each view.numbers.slice(1).map(figure).filter((f) => f.value !== null) as f (f.label)}<Figure {...f} />{/each}</div>
     {/snippet}
     {#snippet row()}
       {#if landed() && app[mode]?.tired}<span>{T.tired}</span>{/if}
       {#if trend.average}
-        <span class="lowercase"
-          ><span class="w-4 rounded-full border-t-[3px] border-accent-text"></span>{T.stats.average} <b class="font-mono font-semibold text-ink">{trend.average.now}{percent}</b>{#if change}<span class={change > 0 ? "text-ink" : "text-bad"}>{signed(change)}</span>{/if}</span
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex (it takes the focus to show its tip) -->
+        <span class="-mx-1.5 rounded-md px-1.5 -outline-offset-2 lowercase" role="img" aria-label="{T.stats.average}: {whole(trend.average.now)}{percent}{change ? `, ${signed(change)}` : ''}" tabindex="0" use:hint={T.stats.lately(LATELY)}
+          ><span class="w-4 rounded-full border-t-[3px] border-accent-text"></span>{T.stats.average} <b class="font-mono font-semibold text-ink">{whole(trend.average.now)}{percent}</b>{#if change}<span class="font-mono {change > 0 ? '' : 'text-bad'}">{change > 0 ? "↑" : "↓"}{Math.abs(change)}</span>{/if}</span
         >
       {/if}
-      {#if measuring}<span>{T.result.measuring(measuring.n, measuring.of)}</span>
-      {:else if goal}
-        <span class="lowercase"
-          ><span class="w-4 border-t-2 border-dashed border-faint"></span>{#if newGoal}<b class="font-semibold text-accent-text">{T.result.goalUp(newGoal.from, newGoal.to)}</b>{:else}{T.goal.label} <b class="font-mono font-semibold text-ink">{goal}{percent}</b>{/if}</span
-        >
-      {/if}
-      {#if work?.slips.length}<span><b class="chip slips">{work.slips.reduce((n, s) => n + s.n, 0)}</b>{T.letter.instead(work.char)}</span>{/if}
-      {#if pairs.length}<span><b class="chip next">{T.live.ms}</b>{T.letter.slowPairs}</span>{/if}
       {#if rounds.length}<span>{#if ringed}<span class="size-[11px] rounded-full border-[2.5px] border-accent-text" data-ring></span>{/if}{T.stats.record} <b class="font-mono font-semibold text-ink">{record}{percent}</b></span>{/if}
+      {#if measuring}<span>{T.result.measuring(measuring.n, measuring.of)}</span>
+      {:else if goal && rounds.length}
+        <span class="lowercase"
+          ><span class="w-4 border-t-2 border-dashed border-faint"></span>{#if newGoal}<b class="font-semibold text-accent-text">{changeText(newGoal)}</b>{:else}{T.goal.label} <b class="font-mono font-semibold text-ink">{goal}{percent}</b>{/if}</span
+        >
+      {/if}
+      {#if work?.slips.length}<span><b class="chip slips">{work.slips.reduce((n, s) => n + s.n, 0)}×</b>{T.letter.instead(work.char)}</span>{/if}
+      {#if pairs[0]}<span><b class="chip next" aria-hidden="true">{pairs[0].pair}</b>{T.letter.slowPairs}</span>{/if}
     {/snippet}
     {#snippet chart()}
-      <Plot name="{MEASURE[main].label()}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={history ? trend.ticks : []} unit={percent} mark={trend.mark} bind:size said={(n) => [`${Math.round(values[n] ?? 0)} ${unit}`, side(rounds[n]), day(rounds[n])].filter(Boolean).join(", ")}>
-        {#snippet tip(n)}<span>{Math.round(values[n] ?? 0)}<span class="text-sub">{percent || ` ${unit}`}</span></span>{#if side(rounds[n])}<span>{side(rounds[n])}</span>{/if}<span class="font-normal text-sub">{day(rounds[n])}</span>{/snippet}
+      <Plot name="{MEASURE[main].label()}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={rounds.length ? trend.ticks : []} unit={percent} mark={rounds.length ? trend.mark : null} {head} bind:size said={(n) => [`${whole(values[n] ?? 0)} ${unit}`, side(rounds[n]), day(rounds[n]), openedIn(n)].filter(Boolean).join(", ")}>
+        {#snippet tip(n)}{#if openedIn(n)}<span class="font-ui">{openedIn(n)}</span>{/if}<span>{whole(values[n] ?? 0)}<span class="text-sub">{percent || ` ${unit}`}</span></span>{#if side(rounds[n])}<span>{side(rounds[n])}</span>{/if}<span class="font-normal text-sub">{day(rounds[n])}</span>{/snippet}
+        {#snippet marks()}
+          {#if ringed}<span class="dot border-[2.5px] border-accent-text bg-paper" style:left="{ringed.x}px" style:top="{ringed.y}px" data-ring></span>{/if}
+          {#if newest}<span class="dot bg-accent-text {newest === ringed ? 'both' : ''}" style:left="{newest.x}px" style:top="{newest.y}px" data-newest></span>{/if}
+        {/snippet}
         {#snippet over()}
           <!-- a letter over the round it opened in, in its finger's colour; while one is pointed at, the others are grey -->
-          {#each opens as o (o.char)}
+          {#each above as o (o.char)}
             <span
               class="pointer-events-none absolute top-0 -translate-x-1/2 -translate-y-1 font-mono text-[15px] leading-none font-semibold uppercase max-md:hidden {letter && letter.char !== o.char ? 'text-faint' : 'finger-text'}"
               style:--finger={fingerColor(o.char)}
@@ -168,12 +186,9 @@
               data-opened={o.char}>{o.char}</span
             >
           {/each}
-          {#if ringed}<span class="dot border-[2.5px] border-accent-text bg-paper" style:left="{ringed.x}px" style:top="{ringed.y}px" data-ring></span>{/if}
-          {#if newest}<span class="dot bg-accent-text {newest === ringed ? 'both' : ''}" style:left="{newest.x}px" style:top="{newest.y}px" data-newest></span>{/if}
-          {#if none}<p class="absolute bottom-7 left-0 bg-paper text-[17px] whitespace-normal text-ink max-md:text-[15px] short:bottom-4">{T.stats.none}</p>{/if}
         {/snippet}
         {#snippet foot()}
-          <span>{day(rounds[0])}</span><span>{typed}</span>{#if day(rounds.at(-1)) !== day(rounds[0])}<span>{day(rounds.at(-1))}</span>{/if}
+          {#if day(rounds.at(-1)) !== day(rounds[0])}<span>{day(rounds.at(-1))}</span>{/if}<span>{typed}</span><span>{day(rounds[0])}</span>
         {/snippet}
       </Plot>
     {/snippet}
@@ -181,10 +196,11 @@
 </section>
 
 <style>
-  /* the last round is the record too: its dot stands inside the ring */
+  /* the last round is the record too: its dot stands inside the ring, and no line between the two */
   .both {
     outline: 2.5px solid var(--accent-text);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--paper);
   }
   /* the system does not replace the colours of an svg */
   @media (forced-colors: active) {
@@ -193,6 +209,10 @@
     }
     [data-miss] > path:last-child {
       stroke: CanvasText;
+    }
+    .both {
+      outline-color: CanvasText;
+      box-shadow: 0 0 0 2px Canvas;
     }
   }
 </style>

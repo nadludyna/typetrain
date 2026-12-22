@@ -34,7 +34,7 @@
   // the numbers of the letter: the mode's own first, as on its keys
   const level = $derived({ value: letter?.level ?? null, unit: "%", label: levelName() });
   const pace = $derived({ value: letter?.ms ?? null, unit: T.live.ms, label: T.letter.perPress });
-  const [first, second] = $derived(letter?.main === "ms" ? [pace, level] : [level, pace]);
+  const [first, second] = $derived(letter?.main === "ms" ? [{ ...pace, label: T.letter.time }, level] : [level, pace]);
 
   const dark = $derived(app.layout?.fingers[app.layout.rows.flat().find((k) => k.char === letter?.char)?.finger ?? ""]?.color);
 </script>
@@ -54,9 +54,9 @@
     {#if letter}
       <div class="facts">
         {#if letter.ahead}<span class="lowercase">{T.letter.opens(letter.ahead)}</span>{/if}
-        {#if letter.note && !pairsNow(letter)}<span>{letter.note}</span>{/if}
-        {#if letter.slips.length}<span><b class="chip slips">{letter.slips.reduce((n, s) => n + s.n, 0)}</b>{T.letter.instead(letter.char)}</span>{/if}
-        {#if letter.pairs.length}<span><b class="chip {letter.pairs.some((p) => p.next) ? 'next' : ''}">{T.live.ms}</b>{T.letter.slowPairs}</span>{/if}
+        {#if letter.goal && !pairsNow(letter)}<span>{letter.goal.says} <b class="font-mono font-semibold text-ink">{letter.goal.at}</b></span>{/if}
+        {#if letter.slips.length}<span><b class="chip slips">{letter.slips.reduce((n, s) => n + s.n, 0)}×</b>{T.letter.instead(letter.char)}</span>{/if}
+        {#if letter.pairs[0]}<span><b class="chip {letter.pairs[0].next ? 'next' : ''}" aria-hidden="true">{letter.pairs[0].pair}</b>{T.letter.slowPairs}</span>{/if}
         {#if pairsNow(letter)}<span>{pairsNow(letter)}</span>{/if}
         {#if letter.pick}<span class="text-ink md:ml-auto">{letter.char === app.learnPick ? T.letter.clickUndo : T.letter.click}</span>{/if}
       </div>
@@ -68,8 +68,8 @@
       <div class="column" data-letter={letter.char}>
         <Figure {...first} main />
         <div class="others">
-          <Figure {...second} />
           <Figure value={letter.presses} label={T.letter.presses(letter.presses)} />
+          {#if second.value !== null}<Figure {...second} />{/if}
         </div>
       </div>
     {/if}
@@ -98,10 +98,13 @@
   .named :global(.legend) {
     text-transform: uppercase;
   }
-  /* one line, always: a fact that has no room is left out whole. The order says which stay */
+  /* one line, always: a fact that has no room is left out whole. The order says which stay. Its sides reach out by the
+     focus ring of a fact with a tip */
   .facts {
     display: flex;
     height: 30px;
+    margin-inline: -6px;
+    padding-inline: 6px;
     flex-wrap: wrap;
     column-gap: 18px;
     overflow: hidden;
@@ -111,6 +114,10 @@
     height: 30px;
     align-items: center;
     gap: 8px;
+  }
+  /* a chip stands on the page here, not on a key: on a dark page it needs an edge */
+  .facts :global(.chip.next) {
+    box-shadow: 0 0 0 1px var(--ghost);
   }
   /* the top of the number is level with the top of the text's letters */
   .column {
@@ -128,11 +135,15 @@
     margin-top: auto;
     gap: 20px;
   }
-  /* only the drawing: the text on the chart stays readable */
-  .chart :global(:is(svg, .dot)) {
+  /* the second number has one place, whichever letter is pointed at */
+  .column > :global(.others > *) {
+    min-width: 84px;
+  }
+  /* only the drawing, as one: the text on the chart stays readable */
+  .chart :global(.drawn) {
     transition: opacity 180ms var(--ease);
   }
-  .chart.aside :global(:is(svg, .dot)) {
+  .chart.aside :global(.drawn) {
     opacity: 0.35;
   }
   /* narrow, but still two columns: the facts take two lines, from the chart's height */
@@ -160,12 +171,14 @@
       height: 40px;
       column-gap: 14px;
     }
+    .column > :global(.others) {
+      gap: 16px;
+    }
+  }
+  @media (min-width: 39.95em) and (max-width: 47.94em) and (max-height: 39.99em) {
     .numbers {
       height: calc(var(--text-room) - 26px);
       align-self: end;
-    }
-    .column > :global(.others) {
-      gap: 16px;
     }
   }
   /* the variant stacked (app.css) */

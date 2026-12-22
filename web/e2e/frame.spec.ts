@@ -393,6 +393,19 @@ const roundAt = (page: Page) =>
     return { over, under: tray - round.bottom, top: round.top, text: box("[data-text-window]").top };
   });
 
+test("the keyboard's shortcut hammered: the round goes to its other place twice a second at most", async ({ page }) => {
+  await open(page, "practice");
+  const changes = await watch(page, "!!document.querySelector('main .scrolls.low')");
+  for (let i = 0; i < 24; i++) {
+    await page.keyboard.press("Alt+k");
+    await page.waitForTimeout(90);
+  }
+  await page.waitForTimeout(700);
+  twiceASecond(await changes());
+  await expect(page.locator(".board")).toBeVisible(); // an even number of presses
+  await expect(page.locator("main .scrolls.low")).toHaveCount(0);
+});
+
 test("with the keyboard hidden the round stands in the middle of the free room, with the row above it", async ({
   page,
 }) => {
@@ -477,7 +490,7 @@ test("with the keyboard hidden the keys under the text take a click up to their 
   await page.keyboard.press("Alt+k");
   await page.waitForTimeout(700);
   const settings = page.locator("[data-text-block]").getByRole("button", { name: /Round settings$/ });
-  const words = page.getByRole("button", { name: "Words: top 200" });
+  const words = page.getByRole("button", { name: "top words: 200" });
   for (const edge of ["top", "bottom"]) {
     const box = await settings.boundingBox();
     if (!box) throw new Error("no key under the text");
@@ -827,6 +840,28 @@ test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async 
   }
 });
 
+test("the first key of a round moves nothing, in a zoomed window too", async ({ page }) => {
+  await open(page, "practice");
+  for (const [width, height] of [
+    [1320, 660],
+    [960, 540],
+    [683, 384],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(700);
+    await page.keyboard.press("Tab");
+    await expect(page.locator("section[aria-busy=false]")).toBeVisible();
+    const top = () =>
+      page.locator("[data-text-window]").evaluate((el) => [Math.round(el.getBoundingClientRect().top), scrollY]);
+    const before = await top();
+    const first = await page.locator("[data-text] > span[data-m]").first().textContent();
+    await page.keyboard.press(first ?? "a");
+    await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
+    await page.waitForTimeout(400);
+    expect(await top(), `${width}×${height}`).toEqual(before);
+  }
+});
+
 test("a short window gives up air first, then lines of text, and the board last", async ({ page }) => {
   await open(page, "practice");
   const at = async (height: number) => {
@@ -903,7 +938,9 @@ test("nothing stands under the board: no hint, no button, no message", async ({ 
   }
 });
 
-test("a message stands over the board and covers no letter, no key and none of the header", async ({ page }) => {
+test("a message stands over the board and covers no letter, no key, no finger's name and none of the header", async ({
+  page,
+}) => {
   await open(page, "practice");
   await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
   const message = page.getByText("The server is daydreaming");
@@ -912,7 +949,9 @@ test("a message stands over the board and covers no letter, no key and none of t
       const at = el.getBoundingClientRect();
       if (at.top < 0 || at.bottom > innerHeight) return ["the message is out of sight"];
       const lines = document.querySelector("[data-text-window]")?.getBoundingClientRect().bottom ?? 0;
-      return [...document.querySelectorAll("[data-text] > span[data-m], .board .cap, header :is(a, button)")]
+      return [
+        ...document.querySelectorAll("[data-text] > span[data-m], .board .cap, .board .name, header :is(a, button)"),
+      ]
         .filter((part) => part.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
         .filter((part) => {
           const r = part.getBoundingClientRect();
@@ -948,6 +987,22 @@ test("a message stands over the board and covers no letter, no key and none of t
   await page.waitForTimeout(600);
   expect(await covered(), "the stats").toEqual([]);
   await page.keyboard.press("Escape");
+  // the names of the finger map have the message's place, and leave it; in Basics it stands over them
+  const names = page.locator(".board .name:not(.off)");
+  await page.waitForTimeout(600);
+  await page.getByRole("button", { name: "Which finger types which key" }).click();
+  await expect(page.locator(".board .name")).toHaveCount(8);
+  await page.keyboard.press("Tab");
+  await expect(message).toBeVisible();
+  await expect(names).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(await covered(), "the finger map").toEqual([]);
+  await page.keyboard.press("Alt+1");
+  await expect(names).toHaveCount(8);
+  await page.waitForTimeout(600);
+  expect(await covered(), "Basics").toEqual([]);
+  await page.keyboard.press("Alt+3");
+  await page.waitForTimeout(600);
   // the server is back, and the text asked for comes by itself. The message stays five seconds at least, and goes with
   // the next key
   await page.unroute("**/api/*/portion*");
@@ -989,7 +1044,7 @@ test("a tip comes from the keyboard too, stays inside the window and goes with E
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
   }
   await page.keyboard.press("Escape");
-  await expect(tip).toHaveCSS("opacity", "0");
+  await expect(tip).toHaveCount(0);
 });
 
 test("the panel of the data is inside every window, whatever it shows", async ({ page }) => {

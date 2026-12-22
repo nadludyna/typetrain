@@ -21,11 +21,13 @@
   // explains the keys itself gets the key pointed at, focused or pressed in `aim` instead, and there are no tips; Enter
   // then does what a click on it does.
   import { type Snippet, tick } from "svelte";
+  import { fade } from "svelte/transition";
   import type { Layout } from "../core/api-types";
   import { fingerName, homeKey, letterOf, tone } from "../core/keys";
-  import { EASE, reduced } from "../core/motion";
+  import { EASE, ms, reduced } from "../core/motion";
   import { T } from "../core/texts.svelte";
   import Cap, { type CapState } from "../ui/Cap.svelte";
+  import { toasts } from "../ui/messages.svelte";
   import { type Space, spaceName } from "./boardState.svelte";
   import type { Caps } from "./caps";
 
@@ -120,9 +122,13 @@
     const { pick, picked, work } = caps[k.char] ?? {};
     return { fill: 1, pick, picked, work, name: `${k.char.toUpperCase()}, ${T.fingers[k.finger] ?? ""}` };
   };
+  // the map names the thumb on the space bar, but not over the count of a round or what the last one changed
+  const thumb = $derived(map && !space?.fill && !space?.news);
   const used = $derived(new Set(named ? keys.filter((k) => caps[k.char]).map((k) => k.finger) : []));
   // the finger names above the top row: all of them with the map, those of the open keys with `named`; an index finger
-  // covers two columns
+  // covers two columns. A message has their place while it is there, but in Basics, where it stands above them
+  // (ui/Toasts.svelte)
+  const nameless = $derived(!named && toasts.length > 0);
   const names = $derived.by(() => {
     const out: { finger: string; x: number; w: number; tone: string }[] = [];
     for (const k of keys.slice(0, KEEP[0])) {
@@ -241,7 +247,6 @@
     const [dx, dy] = [to.x - from.x, to.y - from.y];
     return { from, dx, dy, color: to.color, length: Math.hypot(dx, dy), turn: Math.atan2(dy, dx) };
   });
-  const homeChar = $derived(born ? homeKey(layout.rows, born) : "");
   let hand: HTMLElement | undefined = $state();
   let trail: HTMLElement | undefined = $state();
   const COMES = 620; // ms until the key is filled and the fingertip starts
@@ -254,11 +259,9 @@
     const opts = { duration: TRIP * 2, delay: COMES, easing: "linear", fill: "both" } as const;
     // there, a press, back, a pause, and there again to stay
     const at = [0, 0.14, 0.26, 0.42, 0.56, 0.72, 1];
-    const go = (vals: string[], prop: "translate" | "scale") => vals.map((v, i) => ({ [prop]: v, offset: at[i], easing: EASE }));
-    const runs = [
-      hand.animate(go(["0 0", there, there, "0 0", "0 0", there, there], "translate"), opts),
-      trail.animate(go(["0 1", "1 1", "1 1", "0 1", "0 1", "1 1", "1 1"], "scale"), opts),
-    ];
+    const go = (home: string, away: string) =>
+      [home, away, away, home, home, away, away].map((translate, i) => ({ translate, offset: at[i], easing: EASE }));
+    const runs = [hand.animate(go("0 0", there), opts), trail.animate(go("-100% 0", "0 0"), opts)];
     if (r.length) {
       void tick().then(() => {
         dip(key, COMES + TRIP * 2 * 0.1);
@@ -277,21 +280,20 @@
 <section bind:this={section} aria-label={T.page.keyboard} class="board" class:wave={wave && playing} class:playing class:counted class:walked style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
-    <span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>
+    {#if !w.of || !plates[w.of]}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/if}
     {#if w.of === "corner"}{@render plate(w)}{/if}
   {/each}
   {#if unit}<span class="unit" style:left="{PAD + (TAB + 10) * PITCH}px" style:top="{PAD}px" style:width="{0.75 * PITCH - GAP}px" style:height="{TALL}px">{unit}</span>{/if}
   {#each keys as k (k.char)}
     {@const blank = k.char === " "}
     {@const alive = k.char === born}
-    {@const state = alive ? { fill: 1 } : blank ? { ...space, label: undefined, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: spaceName(space) } : map ? mapped(k) : caps[k.char]}
+    {@const state = alive ? { fill: 1 } : blank ? { ...space, fill: thumb ? undefined : space?.fill, sign: thumb ? undefined : space?.sign, label: undefined, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: spaceName(space) } : map ? mapped(k) : caps[k.char]}
     {@const now = alive || (k.char === next && next !== "" && !born)}
     <div
       class="at sharp-layer"
       class:alive
       class:aside={!now && (only ? !only.includes(k.char) : dimmed || born)}
       class:aimed={k.char === aimed}
-      class:home={k.char === homeChar && !alive}
       style:left="{k.x}px"
       style:top="{k.y}px"
       style:width="{k.w}px"
@@ -301,7 +303,7 @@
     >
       <Cap
         key={k.char}
-        label={blank ? (map ? (T.fingers[k.finger] ?? "") : (space?.label ?? "")) : k.char}
+        label={blank ? (thumb ? (T.fingers[k.finger] ?? "") : (space?.label ?? "")) : k.char}
         {state}
         color={blank ? undefined : k.color}
         turns={k.turns}
@@ -312,20 +314,20 @@
         tabindex={!canFocus(k.char) ? null : k.char === tabStop ? 0 : -1}
       />
       <!-- the marks of the letter pointed at, which its own key's name tells: beside this key, not in its name -->
-      {#if state?.pair}<span class="chip pair" class:next={state.pair.next} aria-hidden="true">{state.slips ? state.pair.text.replace(/ \d+$/, "") : state.pair.text}</span>{/if}
-      {#if state?.slips}<span class="chip slips" aria-hidden="true">{state.slips}</span>{/if}
+      {#if state?.pair}<span class="chip pair appear" class:next={state.pair.next} aria-hidden="true">{state.slips ? state.pair.text.replace(/ \d+$/, "") : state.pair.text}</span>{/if}
+      {#if state?.slips}<span class="chip slips appear" aria-hidden="true">{state.slips}×</span>{/if}
     </div>
   {/each}
   {#if map || named}
-    {#each names as n (n.finger)}<span class="name tick" class:named={!map} class:off={!map && !used.has(n.finger)} style:left="{n.x}px" style:width="{n.w}px" style:color={n.tone}>{fingerName(n.finger)}</span>{/each}
+    {#each names as n (n.finger)}<span class="name tick" class:named={!map} class:off={nameless || (!map && !used.has(n.finger))} style:left="{n.x}px" style:width="{n.w}px" style:color={n.tone}>{fingerName(n.finger)}</span>{/each}
   {/if}
   {#each wells as w (`${w.x} ${w.y}`)}{#if w.of !== "corner"}{@render plate(w)}{/if}{/each}
   {#if reach && reach.length}
     <!-- the fingertip, and the path from its home key to the new one -->
-    <span class="path" aria-hidden="true" style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:rotate="{reach.turn}rad"
-      ><i bind:this={trail} style:width="{reach.length + 30}px" style:background={reach.color}></i></span
+    <span class="path" aria-hidden="true" out:fade={{ duration: ms(120) }} style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:width="{reach.length + 30}px" style:rotate="{reach.turn}rad"
+      ><i bind:this={trail} style:background={reach.color}></i></span
     >
-    <span class="hand" bind:this={hand} aria-hidden="true" style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:translate="{reach.dx}px {reach.dy}px"></span>
+    <span class="hand" bind:this={hand} aria-hidden="true" out:fade={{ duration: ms(120) }} style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:translate="{reach.dx}px {reach.dy}px"></span>
   {/if}
 </section>
 
@@ -356,6 +358,7 @@
   }
   .at {
     position: absolute;
+    transition: scale 180ms var(--ease); /* the new letter's key goes back to the size of the others */
   }
   /* on the key's upper half, clear of its letter and number */
   .at > .chip {
@@ -372,7 +375,6 @@
   /* a dimmed key: only its colour fades, its letter and number stay readable */
   .aside :global(.pour) {
     opacity: 0.2;
-    transition-delay: 0ms;
   }
   .aside :global(.open) {
     --side: color-mix(in srgb, var(--open-side) 40%, var(--key-side));
@@ -383,13 +385,18 @@
     outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
+  .aimed > :global(.pick:hover:not(:active) > .face) {
+    translate: 0 0; /* it does not rise into its outline */
+  }
   @media (forced-colors: active) {
     .aside :global(.cap:not(.across) :is(.legend, .num)) {
       color: GrayText;
     }
   }
-  /* every key shows its number while the board is hovered or focused */
-  .board:is(:hover, .walked) :global(.num) {
+  /* every key shows its number while the board is hovered or focused, and while the page changes its look under the
+     pointer (ui/swap.ts), which the browser does not count as hovered then */
+  .board:is(:hover, .walked) :global(.num),
+  :global(.vt-over) .board :global(.num) {
     opacity: 1;
   }
   .name {
@@ -397,7 +404,7 @@
     top: -24px;
     display: flex;
     justify-content: center;
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 600;
     line-height: 20px;
     white-space: nowrap;
@@ -409,18 +416,11 @@
     opacity: 0;
     visibility: hidden;
   }
-  /* the home key of the finger that types the new letter */
-  .home::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 12px;
-    border: 2px solid var(--c);
-  }
   /* the new key: it grows, fills from below and stays a little larger than the others */
   .alive {
     z-index: 2;
     scale: 1.16;
+    transition: none;
     animation: alive 900ms var(--ease) backwards;
   }
   @keyframes alive {
@@ -439,20 +439,21 @@
       translate: 0 100%;
     }
   }
+  /* it clips the trail, which slides out of its start, so both ends are round at any length */
   .path {
     position: absolute;
     z-index: 1;
-    height: 0;
-    transform-origin: 0 0;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+    border-radius: 15px;
+    transform-origin: 15px 50%;
+    overflow: hidden;
   }
   .path i {
     position: absolute;
-    top: -15px;
-    left: -15px;
-    height: 30px;
+    inset: 0;
     border-radius: 15px;
     opacity: 0.55;
-    transform-origin: 15px 50%;
   }
   .hand {
     position: absolute;

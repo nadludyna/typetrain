@@ -8,6 +8,7 @@ import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
+import { refreshStats } from "./refresh";
 import type { Change } from "./result";
 import { lengthOf, type Source } from "./source";
 
@@ -29,10 +30,6 @@ export function setRound(seconds: number) {
   if (!seconds) return;
   app.sprint = seconds;
   keep("sprint", seconds);
-}
-
-export async function refreshPractice() {
-  app.practice = await get<PracticeStats>(statsOf("practice"));
 }
 
 /** limitOf is the mistake that ends a round of a difficulty; 0 for the one that has none. */
@@ -91,7 +88,7 @@ export function toNext(): { passes: number; up: number; words: number; said: str
   if (!s || !words) return null;
   const passes = s.standing.level === app.level ? s.standing.passes : 0;
   const up = s.standing.passesUp;
-  return { passes, up, words, said: T.toNext(Math.max(0, up - passes), T.words(words)) };
+  return { passes, up, words, said: T.toNext(Math.max(0, up - passes), s.standing.passAccuracy, words) };
 }
 
 /** measured is how many of the first rounds are typed, which measure where the typist is and then set the goal there;
@@ -111,7 +108,7 @@ export function ownedCount() {
   const own = app.practice?.owned[app.level - 1] ?? 0;
   const of = app.practice?.wordLevels[app.level - 1];
   if (!of) return undefined;
-  return { fill: own / of, label: `${own} / ${of} ${T.stats.owned}`, tip: toNext()?.said ?? T.stats.topLevel };
+  return { fill: own / of, label: T.stats.owned(own, of), tip: toNext()?.said ?? T.stats.topLevel };
 }
 
 export function practiceSource(): Source {
@@ -135,11 +132,12 @@ export function practiceSource(): Source {
     async finish(r, here) {
       const goal = app.practice?.goal ?? 0;
       const passes = toNext()?.passes ?? 0;
+      const best = Math.round(app.practice?.history.best ?? 0);
       const struck = limit() > 0 && r.mistakes >= limit();
       const sent = stream.result(r, length(), { difficulty, struck });
       const res = await stream.send<PracticeResult>(sent);
       // the round is saved: stats that do not come say so, not that the round is lost
-      await refreshPractice().catch(() => toast(T.server));
+      await refreshStats().catch(() => toast(T.server));
       const s = app.practice;
       const changes: Change[] = [];
       // the first rounds measure where the typist is, and then set the goal there: until they are through, the old
@@ -147,12 +145,15 @@ export function practiceSource(): Source {
       const of = s?.calibrate ?? 0;
       const n = s?.history.rounds.length ?? 0;
       const measuring = struck ? n < of : of > 0 && n <= of;
+      // the last of them sets it: what those rounds were typed for is said before anything else
+      const set = measuring && !struck && n === of;
       if (struck) changes.push({ kind: "struck" });
+      if (set && s) changes.push({ kind: "goal", to: s.goal });
       // a new level makes a new text, which must not replace a round begun since
       const moved = struck || !here() ? null : followLevel(level, kind);
       if (moved) changes.push(moved);
-      if (res.newGoal) changes.push({ kind: "goal", from: goal, to: res.newGoal });
-      if (measuring) changes.push({ kind: "measuring", n, of });
+      if (res.newGoal && !set) changes.push({ kind: "goal", from: goal, to: res.newGoal });
+      if (measuring && !set) changes.push({ kind: "measuring", n, of });
       const next = toNext();
       if (!moved && next && next.passes > passes)
         changes.push({ kind: "closer", left: next.up - next.passes, of: next.up, words: next.words });
@@ -162,6 +163,7 @@ export function practiceSource(): Source {
           round: { ...sent, consistency: res.consistency },
           // a round its limit ended failed, however fast
           reached: !struck && !measuring && goal > 0 && sent.wpm >= goal,
+          best: best > 0 && Math.round(s?.history.best ?? 0) > best,
           changes,
           pairs: res.pairs,
           next: res.next,

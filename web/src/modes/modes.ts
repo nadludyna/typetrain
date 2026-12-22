@@ -7,7 +7,7 @@ import type { Space } from "../typing/boardState.svelte";
 import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
 import { type About, learnLetter, nextPairs, practiceLetter, type SlowPair } from "./about";
 import InWork from "./InWork.svelte";
-import { learnCount, learnSource, learnTarget, openNote } from "./learn";
+import { learnCount, learnSource, learnTarget } from "./learn";
 import { measured, ownedCount, practiceSource, speedGoal } from "./practice";
 import RoundSettings from "./RoundSettings.svelte";
 import type { MeasureKind, RoundResult } from "./result";
@@ -39,8 +39,6 @@ interface ModeView {
   /** lights the next key while the user types; Practice trains typing without looking, so it does not */
   guide?: boolean;
 
-  /** the tip of the space bar on the typing screen */
-  note?: () => string;
   settings?: Settings;
   /** the state of the mode in a few words, where the board is hidden or too small to read the keys */
   brief?: Component;
@@ -67,7 +65,6 @@ export const MODES: Record<Mode, ModeView> = {
     about: learnLetter,
     work: () => learnLetter(learnTarget()?.letter.char ?? ""),
     guide: true,
-    note: openNote,
     brief: InWork,
     numbers: ["accuracy", "speed"],
     goal: () => app.learn?.mastery,

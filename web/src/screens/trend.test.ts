@@ -19,8 +19,8 @@ describe("trendChart", () => {
   });
   it("draws the rounds, and over them the mean of the ten up to each", () => {
     const t = trendChart([40, 60], 800, 100, { step: 10 });
-    expect(t.rounds).toBe("M8.0 75.0 L792.0 25.0");
-    expect(t.line).toBe("M8.0 75.0 L792.0 50.0");
+    expect(t.rounds).toBe("M1.5 75.0 L790.0 25.0");
+    expect(t.line).toBe("M1.5 75.0 L790.0 50.0");
     const long = trendChart([...Array(10).fill(40), ...Array(10).fill(60)], 800, 100, { step: 10 });
     expect(long.line.endsWith(" 25.0")).toBe(true); // the last ten only: none of the slow ones is in it
   });
@@ -32,7 +32,7 @@ describe("trendChart", () => {
     expect(average([...Array(10).fill(60), ...Array(10).fill(41)])).toEqual({ now: 41, change: -19 });
   });
   it("keeps every number finite with one round, and with none it is the scale and the line to reach", () => {
-    expect(trendChart([40], 800, 150, { step: 10 }).points).toEqual([{ x: 8, y: 75, value: 40 }]);
+    expect(trendChart([40], 800, 150, { step: 10 }).points).toEqual([{ x: 10, y: 75, value: 40 }]);
     const none = trendChart([], 800, 150, { step: 5, most: 100, mark: 95 });
     expect(none).toMatchObject({ points: [], line: "", best: -1, average: null });
     expect(none.ticks.map((k) => k.value)).toEqual([100, 90]);
@@ -44,9 +44,9 @@ describe("wordLine", () => {
   it("draws the timed words over the whole field, the slowest at its foot", () => {
     const l = wordLine([word(60), word(0), word(40), word(50)], 252, 28);
     expect(l?.points.map((p) => [p.x, p.y])).toEqual([
-      [8, 0],
+      [1.5, 0],
       [126, 28],
-      [244, 14],
+      [250.5, 14],
     ]);
     expect(l?.points[1]?.word.wpm).toBe(40); // the untimed one has no place on it
   });
@@ -56,11 +56,11 @@ describe("wordLine", () => {
     expect(wordLine([], 252, 28)).toBeNull();
   });
   it("goes as far as a round did that its mistake limit ended, and then the rest of the way", () => {
-    const l = wordLine([word(60), word(40)], 216, 28, 0.25);
-    expect(l?.line).toBe("M8.0 0.0 L58.0 28.0");
-    expect(l?.left).toBe("M58.0 28.0 L208.0 28.0");
-    expect(wordLine([word(60)], 216, 28, 0.1)?.line).toBe("M28.0 14.0"); // its one word has a place
-    expect(wordLine([word(60), word(40)], 216, 28)?.left).toBe("");
+    const l = wordLine([word(60), word(40)], 203, 28, 0.25);
+    expect(l?.line).toBe("M1.5 0.0 L51.5 28.0");
+    expect(l?.left).toBe("M51.5 28.0 L201.5 28.0");
+    expect(wordLine([word(60)], 203, 28, 0.1)?.line).toBe("M21.5 14.0"); // its one word has a place
+    expect(wordLine([word(60), word(40)], 203, 28)?.left).toBe("");
   });
 });
 

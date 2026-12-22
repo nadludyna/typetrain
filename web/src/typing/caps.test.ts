@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { LearnStats, Letter, PracticeStats } from "../core/api-types";
+import type { LearnStats, Letter, PracticeStats, Round } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { learnLetter, nextPairs, practiceLetter } from "../modes/about";
 import type { RoundResult } from "../modes/result";
@@ -21,9 +21,11 @@ const learn = (levels: number[]) => {
     ringFrom: 80,
   } as LearnStats;
 };
-const practice = (goal: number, ms: number[]) => {
+const practice = (goal: number, ms: number[], calibrate = 0) => {
   app.practice = {
     goal,
+    calibrate,
+    history: { rounds: [] as Round[] },
     letters: ms.map((avgMs, i) => letter(String.fromCharCode(97 + i), { avgMs })),
   } as PracticeStats;
 };
@@ -138,9 +140,20 @@ describe("practiceCaps", () => {
     expect(practiceCaps().a?.fill).toBeCloseTo(0.1);
   });
 
-  it("says the time of the three slowest keys short of the goal, and of none at it", () => {
-    practice(60, [150, 210, 260, 230, 300]);
-    expect(Object.entries(practiceCaps()).flatMap(([k, c]) => (c.show ? [k] : []))).toEqual(["c", "d", "e"]);
+  it("says how fast a key is, or that it is not timed yet, and the pace that fills it", () => {
+    practice(60, [260, 0]);
+    expect(practiceCaps().a?.tip).toBe("A: 260 ms a press. Goal: 200 ms.");
+    expect(practiceCaps().b?.tip).toBe("B: not timed yet. Goal: 200 ms.");
+  });
+
+  it("names no goal while the first rounds measure for one: every typed key has the same low fill", () => {
+    practice(30, [120, 390, 0], 3);
+    const { a, b, c } = practiceCaps();
+    expect(a?.fill).toBeGreaterThan(0);
+    expect(a?.fill).toBeLessThan(0.5);
+    expect(b?.fill).toBe(a?.fill);
+    expect(c?.fill).toBe(0);
+    expect(a?.tip).toBe("A: 120 ms a press.");
   });
 
   it("is full when every key typed keeps the goal's pace", () => {
@@ -210,7 +223,7 @@ describe("explain", () => {
     for (const l of app.learn.letters.slice(2)) l.open = false;
     expect(learnLetter(";")).toBeNull();
     expect(learnLetter("c")).toMatchObject({ ahead: 1, pick: false });
-    expect(learnLetter("d")).toMatchObject({ ahead: 2, pick: false, note: "" });
+    expect(learnLetter("d")).toMatchObject({ ahead: 2, pick: false, goal: null });
     expect(practiceLetter("d")).toMatchObject({ level: 88, ahead: 0 });
   });
 });

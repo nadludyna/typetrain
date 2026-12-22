@@ -19,6 +19,14 @@ const up = (s: string) => s.toUpperCase();
 /** sentence starts a text with a capital. */
 const sentence = (s: string) => up(s.slice(0, 1)) + s.slice(1);
 
+/** bound keeps a dash off the start of a line and, in Polish and Russian, a word of one letter off its end. */
+const bound = (text: string, lang: Lang) =>
+  text
+    .split(" ")
+    .reduce(
+      (line, word) => line + (word === "—" || (lang !== "en" && /(^|\s)\p{L}$/u.test(line)) ? "\u00a0" : " ") + word,
+    );
+
 /** words reads a language's texts: s(key, fill, count) is the text with its gaps filled, in the form for count. */
 function words(lang: Lang) {
   const rules = new Intl.PluralRules(lang);
@@ -27,14 +35,16 @@ function words(lang: Lang) {
     const text = tables[lang][key] ?? en[key];
     const forms = text.split(" | ");
     const form = count === undefined ? 0 : Math.max(0, order.indexOf(rules.select(count)));
-    return (forms[Math.min(form, forms.length - 1)] ?? text).replace(/\{(\w+)\}/g, (m, name: string) =>
+    const filled = (forms[Math.min(form, forms.length - 1)] ?? text).replace(/\{(\w+)\}/g, (m, name: string) =>
       name in fill ? String(fill[name]) : m,
     );
+    return bound(filled, lang);
   };
 }
 
 function build(lang: Lang) {
   const s = words(lang);
+  const written = (n: number) => n.toLocaleString(lang, { useGrouping: "min2" });
   // a finger's name by its code (lp … rp, th), for the stats
   const fingers: Record<string, string> = {
     lp: s("fingers.lp"),
@@ -76,20 +86,20 @@ function build(lang: Lang) {
       label: s("round.label"),
       words: (n: number) => s("round.words", { n }, n),
       unit: (n: number) => s("round.unit", {}, n),
-      tip: { words: s("round.tip.words"), sprint: s("round.tip.sprint") },
+      tip: { words: (p: number) => s("round.tip.words", { p }), sprint: s("round.tip.sprint") },
     },
     mistakes: {
       label: s("mistakes.label"),
       none: s("mistakes.none"),
-      allowed: (n: number) => s("mistakes.allowed", { n }, n),
+      allowed: (n: number) => (n ? s("mistakes.allowed", { n }, n) : s("mistakes.zero")),
       tip: { none: s("mistakes.tip.none"), limit: (n: number) => s("mistakes.tip.limit", { n }, n) },
     },
-    words: (n: number) => (n >= 1000 ? `${n / 1000}k` : `${n}`),
+    /** a number of words, short as it is on a key; a sentence has it written out */
+    words: (n: number) => (n >= 1000 ? `${written(n / 1000)}k` : `${n}`),
     level: {
       label: s("level.label"),
-      caption: s("level.caption"),
       top: (n: string) => s("level.top", { n }),
-      tip: (n: string) => s("level.tip", { n }),
+      tip: (n: number) => s("level.tip", { n: written(n) }),
     },
     goal: {
       label: s("goal.label"),
@@ -100,7 +110,7 @@ function build(lang: Lang) {
       faster: s("goal.faster"),
       slower: s("goal.slower"),
     },
-    toNext: (left: number, w: string) => s("toNext", { left, words: w }, left),
+    toNext: (left: number, p: number, words: number) => s("toNext", { left, p, words: written(words) }, left),
     keyboard: {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
@@ -126,15 +136,16 @@ function build(lang: Lang) {
       mastered: (p: number) => s("letter.mastered", { p }),
       pick: s("letter.pick"),
       unpick: s("letter.unpick"),
-      pace: (l: string, ms: number, g: number) => s("letter.pace", { L: up(l), ms, g }),
+      pace: (l: string, ms: number) => s("letter.pace", { L: up(l), ms }),
+      untimed: (l: string) => s("letter.untimed", { L: up(l) }),
+      paceGoal: (g: number) => s("letter.paceGoal", { g }),
       mastery: s("letter.mastery"),
       perPress: s("letter.perPress"),
+      time: s("letter.time"),
       presses: (n: number) => s("letter.presses", {}, n),
       instead: (l: string) => s("letter.instead", { L: up(l) }),
       slowPairs: s("letter.slowPairs"),
-      opensAt: (n: string, m: number) => s("letter.opensAt", { N: up(n), m }),
-      workUntil: (m: number) => s("letter.workUntil", { m }),
-      fullAt: (g: string) => s("letter.fullAt", { g }),
+      opensAt: (n: string) => s("letter.opensAt", { N: up(n) }),
       click: s("letter.click"),
       clickUndo: s("letter.clickUndo"),
       noteTip: (l: string, level: string, m: number, n: string) => s("letter.noteTip", { L: l, level, m, N: n }),
@@ -175,20 +186,25 @@ function build(lang: Lang) {
       go: s("toLearn.go"),
     },
     result: {
-      next: s("result.next"),
       again: s("result.again"),
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
       steadiness: s("result.steadiness"),
+      tip: {
+        accuracy: s("result.tip.accuracy"),
+        speed: s("result.tip.speed"),
+        steadiness: s("result.tip.steadiness"),
+      },
       now: s("result.now"),
       byWord: s("result.byWord"),
       goalUp: (from: number, to: number) => s("result.goalUp", { from, to }),
-      levelUp: (n: string) => s("result.levelUp", { n }),
-      levelDown: (n: string) => s("result.levelDown", { n }),
+      goalSet: (n: number) => s("result.goalSet", { n }),
+      levelUp: (n: number) => s("result.levelUp", { n: written(n) }),
+      levelDown: (n: number) => s("result.levelDown", { n: written(n) }),
       struck: s("result.struck"),
       passed: s("result.passed"),
       measuring: (n: number, of: number) => s("result.measuring", { n, of }),
-      closer: (left: number, words: string) => s("result.closer", { left, words }, left),
+      closer: (left: number, words: number) => s("result.closer", { left, words: written(words) }, left),
     },
     stats: {
       none: s("stats.none"),
@@ -200,11 +216,12 @@ function build(lang: Lang) {
       last: s("stats.last"),
       struck: s("stats.struck"),
       average: s("stats.average"),
+      lately: (n: number) => s("stats.lately", { n }),
       record: s("stats.record"),
       byRound: s("stats.byRound"),
       all: (n: number) => s("stats.all", { n }, n),
       today: (n: number) => s("stats.today", { n }),
-      owned: s("stats.owned"),
+      owned: (n: number, all: number) => s("stats.owned", { n, all }),
       back: s("stats.back"),
     },
     data: {
@@ -226,12 +243,12 @@ function build(lang: Lang) {
       step: [0, 1, 2, 3, 4].map((i) => s(`welcome.step.${i}` as Key)),
       doneTitle: s("welcome.doneTitle"),
       doneText: (n: number) => s("welcome.doneText", { n }, n),
-      skip: s("welcome.skip"),
+      doneKeys: s("welcome.doneKeys"),
       lines: (n: number, of: number) => s("welcome.lines", { n, of }),
       start: s("welcome.start"),
     },
     warn: { caps: s("warn.caps") },
-    pause: { words: s("pause.words"), away: s("pause.away") },
+    pause: { words: s("pause.words"), away: s("pause.away"), kept: s("pause.kept") },
     tired: s("tired"),
     save: {
       failed: s("save.failed"),

@@ -33,6 +33,20 @@ describe("texts", () => {
     useLang("en");
   });
 
+  it("keeps a dash off the start of a line, and a word of one letter off its end", () => {
+    const shown = (s: string) => s.replaceAll("\u00a0", "_");
+    useLang("en");
+    expect(shown(T.server)).toBe("The server is daydreaming_— try again in a moment.");
+    useLang("pl");
+    expect(shown(T.guide.practice)).toMatch(/cel_— klawisz pełny\. Spacja_— ustawienia\.$/);
+    useLang("ru");
+    expect(shown(T.guide.learn)).toBe(
+      "Сначала точность: освой букву с_процентом на клавише_— откроется та, что с_пунктиром.",
+    );
+    expect(shown(T.welcome.step[0] ?? "")).toMatch(/^Указательные на F_и_J: /);
+    useLang("en");
+  });
+
   it("puts every count in its own form, the rounds of Learn's finish too", () => {
     useLang("en");
     expect(T.finish.took(1, 1, 38)).toBe("1 day · 1 round · 38 wpm");

@@ -10,7 +10,7 @@ const e: About = {
   presses: 5,
   slips: [],
   pairs: [],
-  note: "",
+  goal: null,
   ahead: 0,
   pick: true,
 };
