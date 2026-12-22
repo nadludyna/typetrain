@@ -8,8 +8,8 @@ import { untrack } from "svelte";
 /** A handler says it took the key by returning true or by preventing its default. */
 type Handler = (e: KeyboardEvent) => unknown;
 
-/** How high a layer stands: a card under the stats, the first visit over all. */
-export const Rank = { card: 0, stats: 1, first: 2 } as const;
+/** How high a layer stands: a card under the stats, and over both a screen on its way (App.svelte). */
+export const Rank = { card: 0, stats: 1, coming: 2 } as const;
 
 const layers: { handler: Handler; rank: number; open: () => boolean }[] = [];
 let cards = $state(0);
@@ -40,7 +40,11 @@ function toPage(e: KeyboardEvent) {
 }
 
 function route(e: KeyboardEvent) {
-  if (e.defaultPrevented || forControl(e)) return;
+  if (!e.defaultPrevented && !forControl(e)) deliver(e);
+}
+
+/** deliver gives a key to the layer on top, or to the page. */
+export function deliver(e: KeyboardEvent) {
   if (opensMode(e)) return toPage(e);
   let top: (typeof layers)[number] | undefined;
   for (const l of layers) if (l.open() && (!top || l.rank >= top.rank)) top = l;
