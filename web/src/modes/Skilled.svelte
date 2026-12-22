@@ -1,49 +1,28 @@
 <script lang="ts">
-  // A typist whose last Learn rounds were fast and right (config.Skilled): Learn teaches from zero, Reinforce is
-  // where their speed goes on. Said once; Enter goes, Esc stays in Learn.
-  import type { Snippet } from "svelte";
-  import { layer, Rank } from "../core/route.svelte";
+  // Shown once in Learn to a user whose last rounds were already fast and accurate (config.Skilled): Practice suits
+  // them better.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import Board from "../typing/Board.svelte";
+  import { board, Layer } from "../typing/board.svelte";
+  import { openCaps } from "../typing/caps";
+  import Card from "./Card.svelte";
+  import { latest } from "./result";
 
-  let { done, rail }: { done: () => void; rail?: Snippet } = $props();
+  let { done }: { done: () => void } = $props();
 
-  /** The rounds the server judged by: config.Skilled.Rounds, the last three. */
+  /** The rounds the server judged by: config.Skilled.Rounds. */
   const LAST = 3;
-  const last = $derived((app.learn?.history.rounds ?? []).slice(-LAST));
-  const mean = (f: (r: (typeof last)[number]) => number) =>
-    last.length ? Math.round(last.reduce((s, r) => s + f(r), 0) / last.length) : 0;
-  const open = $derived(new Set((app.learn?.letters ?? []).filter((l) => l.open).map((l) => l.char)));
-  layer(Rank.card, (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      app.go("reinforce");
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      done();
-    }
-  });
+  const rounds = $derived(app.learn?.history.rounds ?? []);
+  const caps = openCaps();
+  board(Layer.card, () => ({ caps }));
 </script>
 
-<!-- in the places of the typing screen, as the finish card: the words where the text stands, the keyboard where it stands -->
-<section class="flex w-full min-h-0 flex-1 flex-col">
-  <!-- the card in the middle of the text's room, where a round's text stands; the mode's rail and the keyboard
-       under it -->
-  <div class="flex flex-none flex-col justify-center-safe h-(--text-room) phone:h-auto">
-  <!-- Animate only the card: the rail and keyboard must not move when it appears -->
-  <div class="enter flex flex-col items-center justify-center gap-5 text-center">
-    <div class="flex flex-col items-center gap-1.5">
-      <h2 class="text-[30px] leading-tight font-semibold tracking-[-0.01em]">{T.skilled.title}</h2>
-      <p class="font-mono text-sm text-sub">{T.skilled.rounds(mean((r) => r.wpm), mean((r) => r.accuracy))}</p>
-    </div>
-    <p class="max-w-[520px] text-base text-balance text-sub">{T.skilled.why}</p>
-    <span class="mt-1 flex items-center gap-6 font-mono text-[13px] font-medium text-sub">
-      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={() => app.go("reinforce")}><kbd class="kbd">enter</kbd>{T.finish.start}</button>
-      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
-    </span>
-  </div>
-  </div>
-
-  <Board {open} below={rail} />
-</section>
+<Card
+  title={T.skilled.title}
+  actions={[
+    { keys: ["Enter"], chip: "enter", label: T.finish.start, go: () => app.go("practice") },
+    { keys: ["Escape"], chip: "esc", label: T.finish.stay, go: done },
+  ]}
+>
+  {T.skilled.why(latest(rounds, LAST, (r) => r.wpm), latest(rounds, LAST, (r) => r.accuracy))}
+</Card>

@@ -1,6 +1,6 @@
-// Package levels moves a mode's level by its rounds: Reinforce's word level
+// Package levels moves a mode's level by its rounds: Practice's word level
 // judged by speed (Judge) over the last run at one level (Standing); and the
-// weak letter pairs Reinforce brings more often (WeakPairs).
+// weak letter pairs Practice brings more often (WeakPairs).
 package levels
 
 type Params struct {
@@ -56,7 +56,7 @@ type Place struct {
 }
 
 // Standing is where the last run of rounds at one level of 1..top leaves it,
-// each round judged by judge (Judge for Reinforce).
+// each round judged by judge (Judge for Practice).
 func Standing(rounds []Round, judge func(Round, Params) Verdict, top int, p Params) Place {
 	top = max(top, 1)
 	if len(rounds) == 0 {

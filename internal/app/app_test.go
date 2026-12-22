@@ -137,9 +137,9 @@ func TestLearnMarkIsFixed(t *testing.T) {
 	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
 		t.Fatalf("the mark: %v", out["mastery"])
 	}
-	// the rail's ring fills from 80 % up to the mark
+	// a key fills faster from 80 % up to the mark
 	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["ringFrom"] != 80.0 {
-		t.Fatalf("where the ring fills from: %v", out["ringFrom"])
+		t.Fatalf("where a key fills faster from: %v", out["ringFrom"])
 	}
 	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["masteries"] != nil {
 		t.Fatalf("marks to pick from: %v", out["masteries"])
@@ -184,33 +184,33 @@ func TestLearnRejects(t *testing.T) {
 	}
 }
 
-func TestReinforce(t *testing.T) {
+func TestPractice(t *testing.T) {
 	h := newApp(t)
-	if code, _ := call(t, h, "POST", "/api/reinforce/portion", `{"start":true}`); code != 400 {
-		t.Fatal("Reinforce needs a word level")
+	if code, _ := call(t, h, "POST", "/api/practice/portion", `{"start":true}`); code != 400 {
+		t.Fatal("Practice needs a word level")
 	}
-	if code, _ := call(t, h, "POST", "/api/reinforce/portion", `{"start":true,"level":1,"kind":"weak"}`); code != 400 {
-		t.Fatal("a round kind Reinforce does not make")
+	if code, _ := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1,"kind":"weak"}`); code != 400 {
+		t.Fatal("a round kind Practice does not make")
 	}
-	code, out := call(t, h, "POST", "/api/reinforce/portion", `{"start":true,"level":1,"kind":"sprint"}`)
+	code, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1,"kind":"sprint"}`)
 	if code != 200 || len(out["portions"].([]any)) != 4 {
 		t.Fatalf("portions: %d %v", code, out)
 	}
 	pass := result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`)
 	for i := range 3 {
-		if code, out := call(t, h, "POST", "/api/reinforce/results", pass); code != 200 {
+		if code, out := call(t, h, "POST", "/api/practice/results", pass); code != 200 {
 			t.Fatalf("round %d: %d %v", i, code, out)
 		}
 	}
-	_, st := call(t, h, "GET", "/api/reinforce/stats", "")
+	_, st := call(t, h, "GET", "/api/practice/stats", "")
 	// and, the typist's first three, set the goal where they are: 40, the step under 45 wpm
 	if get(st, "standing", "level") != 2.0 || get(st, "standing", "moved") != 1.0 || st["goal"] != 40.0 {
 		t.Fatalf("three rounds over the goal move the level up: %v, goal %v", st["standing"], st["goal"])
 	}
-	if code, out := call(t, h, "POST", "/api/reinforce/step", `{"step":2}`); code != 200 || out["goal"] != 50.0 {
+	if code, out := call(t, h, "POST", "/api/practice/step", `{"step":2}`); code != 200 || out["goal"] != 50.0 {
 		t.Fatalf("step by hand: %d %v", code, out)
 	}
-	_, st = call(t, h, "GET", "/api/reinforce/stats", "")
+	_, st = call(t, h, "GET", "/api/practice/stats", "")
 	if st["goal"] != 50.0 || st["step"] != 2.0 {
 		t.Fatalf("the step is kept: %v", st["goal"])
 	}
@@ -219,7 +219,7 @@ func TestReinforce(t *testing.T) {
 		t.Fatalf("goals: %v, last step %v", st["goals"], st["lastStep"])
 	}
 	if _, learn := call(t, h, "GET", "/api/learn/stats", ""); get(learn, "history", "count") != 0.0 {
-		t.Fatal("Reinforce's rounds are not Learn's")
+		t.Fatal("Practice's rounds are not Learn's")
 	}
 }
 
@@ -232,9 +232,9 @@ func slowPair(n int) string {
 	return "[" + strings.Join(keys, ",") + "]"
 }
 
-func TestReinforceResultNamesThePairsTheNextRoundLeansOn(t *testing.T) {
+func TestPracticeResultNamesThePairsTheNextRoundLeansOn(t *testing.T) {
 	h := newApp(t)
-	code, out := call(t, h, "POST", "/api/reinforce/results", result(slowPair(20), `,"level":1`))
+	code, out := call(t, h, "POST", "/api/practice/results", result(slowPair(20), `,"level":1`))
 	if code != 200 {
 		t.Fatalf("results: %d %v", code, out)
 	}
@@ -242,7 +242,7 @@ func TestReinforceResultNamesThePairsTheNextRoundLeansOn(t *testing.T) {
 		t.Fatalf("the next round leans on th: %v", out["next"])
 	}
 	// and it does: the next portion's words that came for a pair came for th, no other
-	_, p := call(t, h, "POST", "/api/reinforce/portion", `{"start":true,"level":1}`)
+	_, p := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1}`)
 	for _, portion := range p["portions"].([]any) {
 		for _, why := range portion.(map[string]any)["why"].([]any) {
 			if s, _ := why.(string); strings.HasPrefix(s, "pair:") && s != "pair:th" {
@@ -252,12 +252,12 @@ func TestReinforceResultNamesThePairsTheNextRoundLeansOn(t *testing.T) {
 	}
 }
 
-func TestReinforceGoalWaitsForTheRounds(t *testing.T) {
+func TestPracticeGoalWaitsForTheRounds(t *testing.T) {
 	h := newApp(t)
 	mastered := presses("abcdefghijklmnopqrstuvwxyz", 40)
 	round := func(wpm int) float64 {
 		t.Helper()
-		code, out := call(t, h, "POST", "/api/reinforce/results", result(mastered, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":100`, wpm)))
+		code, out := call(t, h, "POST", "/api/practice/results", result(mastered, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":100`, wpm)))
 		if code != 200 {
 			t.Fatalf("round: %d %v", code, out)
 		}
@@ -277,14 +277,14 @@ func TestReinforceGoalWaitsForTheRounds(t *testing.T) {
 	}
 }
 
-// A typist's first Reinforce rounds set the speed goal where they are: the
+// A typist's first Practice rounds set the speed goal where they are: the
 // highest step at or under the middle of their speeds, never under the
 // first; it is not set again, and a slow typist's stays the first.
-func TestReinforceGoalStartsWhereTheTypistIs(t *testing.T) {
+func TestPracticeGoalStartsWhereTheTypistIs(t *testing.T) {
 	few := presses("sad", 3) // too few presses for any letter to be mastered: the laps' own step up stays out
 	round := func(h http.Handler, wpm int) float64 {
 		t.Helper()
-		code, out := call(t, h, "POST", "/api/reinforce/results", result(few, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":100`, wpm)))
+		code, out := call(t, h, "POST", "/api/practice/results", result(few, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":100`, wpm)))
 		if code != 200 {
 			t.Fatalf("round: %d %v", code, out)
 		}
@@ -292,11 +292,11 @@ func TestReinforceGoalStartsWhereTheTypistIs(t *testing.T) {
 		return goal
 	}
 	goal := func(h http.Handler) float64 {
-		_, st := call(t, h, "GET", "/api/reinforce/stats", "")
+		_, st := call(t, h, "GET", "/api/practice/stats", "")
 		return st["goal"].(float64)
 	}
 	fast := newApp(t)
-	if _, st := call(t, fast, "GET", "/api/reinforce/stats", ""); st["calibrate"] != float64(3) {
+	if _, st := call(t, fast, "GET", "/api/practice/stats", ""); st["calibrate"] != float64(3) {
 		t.Fatalf("the stats say how many first rounds set the goal, for the result to say it measures: %v", st["calibrate"])
 	}
 	for i, wpm := range []int{80, 92, 85} {
@@ -322,14 +322,14 @@ func TestReinforceGoalStartsWhereTheTypistIs(t *testing.T) {
 	}
 }
 
-func TestReinforceOffersLearnToWhomItsFirstRoundsAreHard(t *testing.T) {
+func TestPracticeOffersLearnToWhomItsFirstRoundsAreHard(t *testing.T) {
 	few := presses("sad", 3)
 	offers := func(rounds [][2]int) []bool {
 		t.Helper()
 		h := newApp(t)
 		var got []bool
 		for _, r := range rounds {
-			code, out := call(t, h, "POST", "/api/reinforce/results", result(few, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":%d`, r[0], r[1])))
+			code, out := call(t, h, "POST", "/api/practice/results", result(few, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":%d`, r[0], r[1])))
 			if code != 200 {
 				t.Fatalf("round: %d %v", code, out)
 			}
@@ -509,7 +509,7 @@ func TestPageNotBuilt(t *testing.T) {
 // a new typist's, and after a round of each mode. Only a consistency may be null.
 func TestNoNulls(t *testing.T) {
 	h := newApp(t)
-	paths := []string{"/api/learn/stats", "/api/reinforce/stats", "/api/export"}
+	paths := []string{"/api/learn/stats", "/api/practice/stats", "/api/export"}
 	check := func(when string) {
 		for _, p := range paths {
 			code, out := call(t, h, "GET", p, "")
@@ -522,7 +522,7 @@ func TestNoNulls(t *testing.T) {
 		}
 		for _, req := range [][2]string{
 			{"/api/learn/portion", `{"start":true}`},
-			{"/api/reinforce/portion", `{"start":true,"level":1}`},
+			{"/api/practice/portion", `{"start":true,"level":1}`},
 		} {
 			_, out := call(t, h, "POST", req[0], req[1])
 			if where := nullIn(out, ""); where != "" {
@@ -533,7 +533,7 @@ func TestNoNulls(t *testing.T) {
 	check("new")
 	importOldFreetype(t, h)
 	call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 3), ""))
-	call(t, h, "POST", "/api/reinforce/results", result(presses("the", 3), `,"level":1`))
+	call(t, h, "POST", "/api/practice/results", result(presses("the", 3), `,"level":1`))
 	check("after rounds")
 }
 
@@ -694,9 +694,9 @@ func TestStatsReadNoWholeHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	callAs(t, h, "one", "POST", "/api/learn/results", result(presses("saldfe", 30), ""))
-	callAs(t, h, "one", "POST", "/api/reinforce/results", result(presses("the", 30), `,"level":1`))
+	callAs(t, h, "one", "POST", "/api/practice/results", result(presses("the", 30), `,"level":1`))
 	store.reads = nil
-	for _, path := range []string{"/api/learn/stats", "/api/reinforce/stats"} {
+	for _, path := range []string{"/api/learn/stats", "/api/practice/stats"} {
 		if code, _ := callAs(t, h, "one", "GET", path, ""); code != 200 {
 			t.Fatalf("%s: %d", path, code)
 		}
@@ -733,7 +733,7 @@ func TestKeyTimeBeyondTypingRefused(t *testing.T) {
 	if code, _ := call(t, h, "POST", "/api/learn/results", result(huge, "")); code != 400 {
 		t.Fatalf("a round of 1e308 ms keys: %d, want 400", code)
 	}
-	for _, path := range []string{"/api/learn/stats", "/api/reinforce/stats"} {
+	for _, path := range []string{"/api/learn/stats", "/api/practice/stats"} {
 		if code, out := call(t, h, "GET", path, ""); code != 200 || len(out) == 0 {
 			t.Fatalf("%s after it: %d %v, want 200 with the stats", path, code, out)
 		}

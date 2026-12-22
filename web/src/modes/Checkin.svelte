@@ -1,95 +1,101 @@
 <script lang="ts">
-  // The first visit, before any mode: one question sends the typist to their own stretch of the way. "Not yet" goes
-  // to Basics, and Learn, after it, starts with its first letters; "a little" goes to Learn, past them; "yes", you
-  // type blind already, to Reinforce (Learn keeps those letters open, should you come back). Speed cannot tell touch
-  // typing from fast hunting, so it is asked, not measured. 1, 2 or 3 answers from the keyboard.
+  // The first visit: one question picks where to start. "Not yet" opens Basics, "a little" opens Learn with its first
+  // letters unlocked, "yes" opens Practice. It is asked, not measured: speed cannot tell touch typing from fast
+  // hunting. The keys 1, 2 and 3 answer too.
+  import { OPEN } from "../core/basics";
   import { keys } from "../core/route.svelte";
   import { post } from "../core/api";
   import type { Checkin } from "../core/api-types";
-  import { fingerColor } from "../core/keys";
   import { app, keep } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { toast } from "../ui/messages.svelte";
+  import { board, Layer, settled, VIEW_MS } from "../typing/board.svelte";
+  import { fullCaps } from "../typing/caps";
+  import Cap from "../ui/Cap.svelte";
   import { refreshLearn } from "./learn";
 
   const ANSWERS = ["no", "little", "yes"] as const;
-  const SOME = 10; // internal/config Checkin.SomeLetters: "a little" and "yes" start here
+  type Answer = (typeof ANSWERS)[number];
+  const SOME = 10; // Checkin.SomeLetters in internal/config
 
-  const start = $derived(app.learn?.unlocked ?? 6);
-  // "a little" starts Learn past its first letters: these, in their fingers' colours
-  const some = $derived((app.learn?.letters ?? []).slice(0, Math.max(start, SOME)));
-
-  async function answer(a: (typeof ANSWERS)[number]) {
+  // the answer on its way to the server: a second one would open its own mode a moment after the first
+  let sent = $state<Answer | "">("");
+  async function answer(a: Answer) {
+    if (sent) return;
+    sent = a;
     try {
       await post<Checkin>("/api/learn/checkin", { answer: a });
       await refreshLearn();
     } catch {
-      // the question stays: the answer did not get through
       toast(T.server);
+      sent = "";
       return;
     }
+    if (app.checkedIn) return; // a mode was opened at the top meanwhile
     app.checkedIn = true;
     keep("checkedIn", true);
-    app.go(a === "no" ? "welcome" : a === "little" ? "learn" : "reinforce");
+    app.go(a === "no" ? "welcome" : a === "little" ? "learn" : "practice");
   }
   keys((e) => {
-    // alt and a number picks a mode at the top, which is no answer
+    // alt and a number opens a mode
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const i = ["1", "2", "3"].indexOf(e.key);
-    const a = ANSWERS[i];
+    // by its place: on a French or a Czech keyboard these keys give a digit only with Shift
+    const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
+    const a = n ? ANSWERS[Number(n[1]) - 1] : undefined;
     if (a) {
       e.preventDefault();
       answer(a);
       return true;
     }
   });
+
+  // While an answer is hovered, focused or on its way to the server it is lit, and the board shows the letters it starts
+  // with; before that, every letter in its finger's colour. The answers have gaps between them: only leaving the whole
+  // group resets the board.
+  let pointed = $state<Answer | "">("");
+  const all = $derived((app.learn?.letters ?? []).map((l) => l.char));
+  const shown = settled(() => sent || pointed, VIEW_MS); // the pointer may cross the answers fast
+  const caps = $derived(fullCaps(shown() === "no" ? (OPEN[0] ?? "") : shown() === "little" ? all.slice(0, SOME) : all));
+  board(Layer.screen, () => ({ caps, named: true, help: false }));
 </script>
 
-
-<!-- in the middle of the room, as nothing else stands on this screen (at the top on a phone, as every screen there).
-     Three answers in a row, no boxes: each its key, drawn as a key to press, then its word, where it goes (Basics, Learn,
-     Reinforce) and what that is, or the letters Learn starts with -->
-<section class="enter my-auto flex w-full flex-col items-center gap-12 py-6 max-md:gap-8 phone:my-0 phone:py-0">
-  <div class="flex flex-col items-center gap-2 text-center">
-    <h2 class="text-[30px] font-semibold tracking-[-0.01em] text-balance">{T.checkin.title}</h2>
-    <p class="text-[17px] font-medium text-balance text-sub">{T.checkin.why}</p>
-  </div>
-  <div class="grid w-full grid-cols-3 gap-4 max-md:grid-cols-1">
+<section class="flex flex-col pt-(--head-room) short:pt-2 tiny:pt-1 phone:pt-0">
+  <h2 class="headline">{T.checkin.title}</h2>
+  <p class="note">{T.checkin.calm}
+    <button type="button" class="ctl -mx-1 rounded-md px-1 text-accent-text" onclick={() => (app.guideOpen = true)}>{T.guide.open}</button></p>
+  <div class="mt-3 grid w-full grid-cols-3 gap-3 snug:mt-2 tiny:mt-1 max-sm:grid-cols-1" role="group" aria-label={T.checkin.title} onpointerleave={() => (pointed = "")}>
     {#each ANSWERS as a, i (a)}
-      <button type="button" class="ctl flex items-start gap-3.5 rounded-2xl p-4 text-left text-pretty" onclick={() => answer(a)}>
-        <kbd class="key grid size-11 flex-none place-items-center rounded-[10px] bg-surface font-mono text-lg font-semibold text-ink phone:hidden" aria-hidden="true"
-          >{i + 1}</kbd
-        >
-        <span class="flex flex-col gap-1.5 pt-1">
-          <b class="text-[22px] leading-7 font-semibold">{T.checkin[a]}</b>
-          <span class="text-[15px] font-semibold text-ink">
-            {a === "yes" ? T.checkin.toReinforce : a === "no" ? T.checkin.toBasics : T.checkin.start(some.length)}
+      <button
+        type="button"
+        class="answer h-[74px] rounded-xl snug:h-[64px]"
+        aria-keyshortcuts={`${i + 1}`}
+        onclick={() => answer(a)}
+        onpointerenter={() => (pointed = a)}
+        onfocus={() => (pointed = a)}
+        onblur={() => (pointed = "")}
+      >
+        <Cap label="" color="var(--color-accent)" now={shown() === a}>
+          <span class="absolute inset-0 z-[2] flex flex-col justify-center pl-4 text-left max-lg:pl-3">
+            <span class="text-[20px] leading-7 font-semibold short:leading-6">{T.checkin[a]}</span>
+            <span class="text-[15px] leading-snug font-medium max-lg:text-[14px]">{T.checkin.to[a]}</span>
+            <span class="absolute top-3 right-3.5 font-mono text-[14px] leading-none font-semibold phone:hidden" aria-hidden="true">{i + 1}</span>
           </span>
-          {#if a === "little"}
-            <span class="mt-1 flex flex-wrap gap-x-2 font-mono text-lg font-semibold">
-              {#each some as l (l.char)}<span class="finger-text" style:--finger={fingerColor(l.char)}>{l.char}</span>{/each}
-            </span>
-          {:else}
-            <span class="text-[15px] font-medium text-sub">{a === "yes" ? T.what.reinforce : T.what.basics}</span>
-          {/if}
-        </span>
+        </Cap>
       </button>
     {/each}
-  </div>
-  <div class="flex flex-col items-center gap-3">
-    <p class="text-center text-[15px] font-medium text-balance text-sub">{T.checkin.calm}</p>
-    <!-- the first visit's way to how the site teaches, before any answer: the header's ? keeps it at hand after, and
-         this one wears that ? -->
-    <button type="button" class="ctl flex items-center gap-2 rounded-md px-2 py-1 text-[15px] font-medium text-accent-text lowercase" onclick={() => (app.guideOpen = true)}
-      ><span class="grid size-5 place-items-center rounded-full border-[1.5px] border-current font-mono text-[11px] font-semibold" aria-hidden="true">?</span
-      >{T.guide.open}</button
-    >
   </div>
 </section>
 
 <style>
-  /* a key to press, as the drawn keyboard's keys stand: a darker edge under its face */
-  .key {
-    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+  .answer :global(.cap) {
+    color: var(--ink);
+    --lit: var(--color-accent);
+    --lit-side: var(--accent-edge);
+  }
+  .answer :global(.cap.now) {
+    color: var(--on-key);
+  }
+  .answer:active :global(.face) {
+    translate: 0 4px;
   }
 </style>

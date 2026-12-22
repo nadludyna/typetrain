@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { keptOneOf, keptRecord } from "./stored";
+import { keep, kept, keptOneOf, keptRecord } from "./stored";
 
 // Values an older page may have kept: a screen or a mode this page no longer has.
 let items: Map<string, string>;
@@ -16,8 +16,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("keep", () => {
+  it("holds a value for the visit when the browser refuses it, until it takes one again", () => {
+    const setItem = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new DOMException("", "QuotaExceededError");
+    };
+    items.set("tt.unsaved", "[1]");
+    keep("unsaved", [1, 2]);
+    expect(kept("unsaved", [])).toEqual([1, 2]);
+    localStorage.setItem = setItem;
+    keep("unsaved", [3]);
+    expect(kept("unsaved", [])).toEqual([3]);
+    expect(items.get("tt.unsaved")).toBe("[3]");
+  });
+});
+
 describe("keptOneOf", () => {
-  const screens = ["welcome", "learn", "reinforce"];
+  const screens = ["welcome", "learn", "practice"];
 
   it("is the kept value when it is one of the options", () => {
     items.set("tt.screen", '"learn"');
@@ -35,22 +51,22 @@ describe("keptOneOf", () => {
 });
 
 describe("keptRecord", () => {
-  const def = { learn: true, reinforce: false };
+  const def = { learn: true, practice: false };
 
   it("drops a key the default lacks and fills a missing one", () => {
-    items.set("tt.keyboard", JSON.stringify({ reinforce: true, climb: true }));
-    expect(keptRecord("keyboard", def)).toEqual({ learn: true, reinforce: true });
+    items.set("tt.keyboard", JSON.stringify({ practice: true, climb: true }));
+    expect(keptRecord("keyboard", def)).toEqual({ learn: true, practice: true });
   });
 
   it("takes the default for a value of another type or not one of the options", () => {
-    items.set("tt.keyboard", JSON.stringify({ learn: "no", reinforce: true }));
-    expect(keptRecord("keyboard", def)).toEqual({ learn: true, reinforce: true });
-    items.set("tt.kind", JSON.stringify({ learn: "", reinforce: "climb" }));
-    expect(keptRecord("kind", { learn: "", reinforce: "" }, ["", "sprint"])).toEqual({ learn: "", reinforce: "" });
-    items.set("tt.kind", JSON.stringify({ learn: "", reinforce: "sprint" }));
-    expect(keptRecord("kind", { learn: "", reinforce: "" }, ["", "sprint"])).toEqual({
+    items.set("tt.keyboard", JSON.stringify({ learn: "no", practice: true }));
+    expect(keptRecord("keyboard", def)).toEqual({ learn: true, practice: true });
+    items.set("tt.kind", JSON.stringify({ learn: "", practice: "climb" }));
+    expect(keptRecord("kind", { learn: "", practice: "" }, ["", "sprint"])).toEqual({ learn: "", practice: "" });
+    items.set("tt.kind", JSON.stringify({ learn: "", practice: "sprint" }));
+    expect(keptRecord("kind", { learn: "", practice: "" }, ["", "sprint"])).toEqual({
       learn: "",
-      reinforce: "sprint",
+      practice: "sprint",
     });
   });
 

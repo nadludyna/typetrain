@@ -3,39 +3,38 @@
 /* Two themes, dark by default. Only these colours, sizes and fonts exist:
    a class Tailwind cannot build from them is not written. The values live
    on :root so the theme switch is one attribute on <html>. */
-/* a phone: a touch screen in a narrow window. It has no keys to press, so the page says so and names none */
-@custom-variant phone (@media (pointer: coarse) and (max-width: 767px));
-/* a short window, a laptop's or one zoomed in: the page draws closer together; a tiny one sums Learn's rail up in a
-   line. In em, so the browser's zoom and its font size count (the same heights as --lines) */
-@custom-variant short (@media (max-height: 43.74em));
+/* a phone: a touch screen in a narrow window, or in a low one (a phone on its side). It has no keys to press, so the page
+   says so and names none */
+@custom-variant phone (@media (pointer: coarse) and ((max-width: 767px) or (max-height: 500px)));
+/* Window heights, from tall to short. A shorter window gives up first the space around the frame (snug), then a line of
+   text (short), then the rest of the space (tiny), and only then the size of the board. In em, so the browser's zoom
+   and font size count */
+@custom-variant snug (@media (max-height: 47.49em));
+@custom-variant short (@media (max-height: 39.99em));
 @custom-variant tiny (@media (max-height: 34.99em));
+/* a screen above the board puts its parts under each other: in a narrow window, unless it is short and not very narrow (a
+   laptop at 200 % zoom), where two columns leave more in sight */
+@custom-variant stacked {
+  @media (max-width: 39.94em), (max-width: 47.94em) and (min-height: 40em) {
+    @slot;
+  }
+}
 
 @theme inline {
   --default-transition-duration: 100ms; /* a hover or press */
   --default-transition-timing-function: var(--ease); /* the one easing, also where a class names none */
   --color-*: initial;
   --color-paper: var(--paper);
-  --color-surface: var(--surface); /* keys, the settings dialog, key chips */
-  --color-raised: var(--raised); /* chips and buttons on the surface */
   --color-ink: var(--ink);
-  --color-sub: var(--sub); /* labels and notes */
-  --color-dim: var(--dim); /* icons and quiet buttons */
+  --color-sub: var(--sub); /* labels, notes, quiet buttons */
   --color-faint: var(--faint); /* quiet labels, the modes not open */
   --color-ghost: var(--ghost); /* a track, a chosen segment */
   --color-muted: var(--muted); /* text not typed yet */
-  --color-line: var(--line);
-  --color-track: var(--track);
   --color-accent: #e9c85e;
   --color-accent-text: var(--accent-text);
-  --color-accent-edge: var(--accent-edge);
   --color-on-accent: #141414;
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
-  --color-good: var(--good);
-  --color-good-text: var(--good-text); /* text in green: deeper on paper, to read */
-  --color-clean: var(--clean); /* clean rounds, in the stats */
-  --color-steady: var(--steady); /* steadiness in a round's result, and a new letter's chip */
-  --color-white: #ffffff;
   --color-transparent: transparent;
 
   --ease-out: var(--ease); /* the one easing */
@@ -47,64 +46,105 @@
 
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing; core/motion.ts for script */
-  /* the lines of text a typing screen shows: fewer in a short window (a laptop zoomed in), which keeps the text's
-     size and the keyboard on the screen; in em, so the browser's zoom and its font size count */
-  --lines: 3;
-  /* A typing screen's three places, the same on every screen whatever it shows, so nothing stands anywhere else from
-     one screen to the next: the text's room on top (a round's count and its lines of text, typing/Typing.svelte; a
-     step of Basics, a card), the rail's room right under it, read with the text, and the keyboard under that, as big
-     as its room lets it be up to --kb-most (typing/Board.svelte). Their heights come from the window alone, never from what they hold */
-  --text-room: calc(40px + var(--lines) * 34px * 1.55);
-  --kb-gap: 48px; /* between the text and the keyboard */
-  --kb-most: 250px; /* the keyboard at its biggest, about three quarters of its own size: the text leads, the keys follow */
-  /* the rail's room: the gap between it and the text, the numbers over its letters, the stations, and a line under them */
-  --rail-gap: 36px;
-  --rail-room: calc(var(--rail-gap) + 100px);
-  /* the frame at most: its places at their fullest; a bigger window leaves the rest round it, top and bottom alike */
-  --frame-most: calc(var(--text-room) + var(--kb-gap) + var(--kb-most) + var(--rail-room));
+  --hover: color-mix(in srgb, var(--key) 55%, transparent); /* under the pointer: less than the chosen one's key */
+  /* The page frame, the same on every screen: a head row, the text, a gap, the board. The heights depend on the window
+     only, never on the content, so nothing moves when the screen changes */
+  --font-scale: 1; /* the browser's font size over the usual 16px (public/theme.js): the page is drawn that much bigger */
+  /* the text to type (the utility typed): its letters, of 0.64em each a whole number of pixels, and its lines */
+  --text-size: 37.5px;
+  --text-line: 57px;
+  --lines: 3; /* lines of text shown */
+  --head-room: 60px; /* the row above the text (numbers, switches, steps) and the space under it */
+  --text-room: calc(var(--head-room) + var(--lines) * var(--text-line));
+  --room: var(--text-room); /* the place above the board, where there is height for it */
+  --kb-gap: 44px; /* the finger names stand in it, just over the board */
+  /* the board's height at full width; its size, --board-w and --board-h, is set by main.ts */
+  --board-wide: calc(100cqw * var(--board-h) / var(--board-w));
+  --board: min(var(--board-h) * 1px, var(--board-wide));
+  --board-least: min(140px, var(--board-wide)); /* under this the page scrolls instead */
+  --frame-most: calc(var(--room) + var(--kb-gap) + var(--board));
+  --frame-least: calc(var(--text-room) + var(--kb-gap) + var(--board-least));
   color-scheme: dark;
   --paper: #0e0e10;
   --surface: #232327;
-  --key-edge: #19191d; /* a key's lower edge, the keycap's side: darker than its top, lighter than the page */
-  --key-top: rgb(255 255 255 / 0.05); /* light on a keycap's upper rim */
-  --key-line: transparent; /* a key's outline: none on the dark page, where the key is lighter than it */
-  --key-off: #86868f; /* the legend of a key not open yet: closed, and still read (4.3:1 on its key) */
-  --key-mod: #1b1b1f; /* a key round the letters (tab, shift, the ones by the space bar): a step darker than a letter's */
-  --case: #151518; /* the keyboard's case, low and matte, a step off the page */
-  --case-line: rgb(255 255 255 / 0.04);
-  --ink: #ececec;
+  /* the board: the tray its keys stand on, and the keys of a real board that teach nothing here, left as blank wells */
+  --tray: #161619;
+  --well: #1c1c20;
+  /* a key: its cap, the light on its upper edge, the side it stands on, its legend while it is closed */
+  --key: #2a2a2f;
+  --key-edge: rgb(255 255 255 / 0.07);
+  --open-edge: rgb(255 255 255 / 0.14);
+  --key-side: #1b1b1f;
+  --key-off: #96969f; /* 4.8:1 on the cap */
+  --key-on: #ffffff; /* and while it is open, before its colour stands over it */
+  --key-dim: #c6c6cd; /* and on an open key that is dimmed */
+  --gain: #fafafa; /* what a round gave a key, on a dark chip in either theme */
+  --key-plain: #a9a9b2; /* poured where no finger has a say: the levels, the steps */
+  --on-key: #141416; /* on a key lit whole */
+  --tip: #fafafa; /* the fingertip that shows a new letter's reach */
+  --ink: #f1f1f3;
   --sub: #a2a2aa;
   --faint: #94949c;
   --ghost: #3a3a41;
-  --muted: #98989f; /* text not typed yet: reads at 6.7:1, and the typed ink still stands out over it */
-  /* the older names, on the same palette */
-  --raised: var(--ghost);
-  --dim: var(--sub);
-  --line: var(--ghost);
-  --track: var(--ghost);
+  --muted: #a4a4ac; /* text not typed yet: bright enough to lead the board under it, the typed ink still over it */
   --accent-text: #e9c85e;
   --accent-edge: #84702c;
-  --day: #e9c85e; /* a day typed, on the stats' calendar: the accent, deeper on the light page so its pale shades still show */
   --bad: #f28885;
   --bad-soft: rgb(242 136 133 / 0.16);
-  --good: #69c27e;
-  --good-text: #69c27e;
-  --clean: #cd90e0;
-  --steady: #5db2f7;
+  --mark: #e9c85e; /* the accent as a mark: the ring round the letter in work */
+}
+/* A key's own colours, worked out where its finger's colour (--c) is known: what is poured in a key is its finger's
+   colour nearly whole, the bare cap over it a deep shade of the same. A key on the light page has the dark theme's
+   colour too (ui/Cap.svelte): it is a surface, not text. Whole and bright it is only while it says "now": the
+   key to press, a key that has just filled */
+.cap {
+  --open-face: oklch(from var(--c) 0.33 calc(c * 0.34) h);
+  --open-side: oklch(from var(--c) 0.45 calc(c * 0.68) h);
+  --poured: oklch(from var(--c) calc(l * 0.94) calc(c * 0.97) h);
+  --surface-line: oklch(from var(--c) calc(l + 0.1) calc(c * 0.8) h);
+  --lit-face: oklch(from var(--c) 0.66 calc(c * 0.92) h);
+  --lit: oklch(from var(--c) calc(l + 0.05) c h);
+  --lit-side: oklch(from var(--c) 0.52 calc(c * 0.85) h);
+}
+:root[data-theme="light"] .cap {
+  --open-face: oklch(from var(--c) 0.94 calc(c * 0.3) h);
+  --open-side: oklch(from var(--c) 0.62 calc(c * 0.85) h);
+  --poured: oklch(from var(--c) calc(l + 0.03) calc(c * 0.95) h);
+  --surface-line: oklch(from var(--c) 0.55 c h); /* 3:1 on the empty part of the key */
+  --lit-face: oklch(from var(--c) 0.82 calc(c * 0.8) h);
+  --lit: var(--c);
+  --lit-side: oklch(from var(--c) 0.55 c h);
+}
+/* the space bar has no finger colour: a neutral grey, as the formulas above would give a grey a tint */
+.cap.across {
+  --lit: #d9d9dd;
+  --lit-side: #8b8b92;
+}
+:root[data-theme="light"] .cap.across {
+  --lit: #b9bbc2;
+  --lit-side: #8d9098;
 }
 
-@media (max-height: 43.74em) {
+@media (min-height: 56em) {
   :root {
-    --lines: 2;
-    --kb-gap: 32px;
-    --rail-gap: 24px;
+    --kb-gap: 64px;
   }
 }
-/* the rail goes from the typing screen (screens/ModeScreen.svelte, brief) */
+@media (max-height: 47.49em) {
+  :root {
+    --head-room: 48px;
+    --kb-gap: 26px;
+  }
+}
+@media (max-height: 39.99em) {
+  :root {
+    --lines: 2;
+  }
+}
 @media (max-height: 34.99em) {
   :root {
-    --kb-gap: 20px;
-    --rail-room: 0px;
+    --head-room: 44px;
+    --kb-gap: 22px;
   }
 }
 @media (max-height: 26.24em) {
@@ -112,32 +152,107 @@
     --lines: 1;
   }
 }
+/* narrow windows: the settings of a round wrap into two rows, then three and four. Under 768 px the screens stack their
+   parts, so there is more room for them above the board, which is small there. Under 640 px the text is smaller */
+@media (max-width: 59.94em) {
+  :root {
+    --head-room: 90px;
+  }
+}
+@media (max-width: 59.94em) and (max-height: 34.99em) {
+  :root {
+    --head-room: 80px;
+  }
+}
+/* A window this narrow on a computer is a zoomed one: the board keeps the size that makes its letters bigger with the
+   zoom, and the page scrolls. It still leaves room for a line of text above it */
+@media (max-width: 59.94em) {
+  :root {
+    --board-least: min(var(--board-wide), 60vh / var(--font-scale));
+  }
+}
+@media (max-width: 47.94em) {
+  :root {
+    --room: 460px;
+  }
+}
+@media (max-width: 39.94em) {
+  :root {
+    --text-size: 28.125px;
+    --text-line: 44px;
+    --head-room: 132px;
+    --room: 420px;
+  }
+}
+/* wide enough for the Russian settings in three rows */
+@media (max-width: 23.94em) {
+  :root {
+    --head-room: 172px;
+  }
+}
+/* narrow and tall: the text fills the place down to the board */
+@media (max-width: 47.94em) and (min-height: 56em) {
+  :root {
+    --lines: 5;
+  }
+}
+@media (max-width: 39.94em) and (min-height: 50em) {
+  :root {
+    --lines: 6;
+  }
+}
 
 :root[data-theme="light"] {
   color-scheme: light;
   --paper: #eeeeec;
   --surface: #ffffff;
-  --key-edge: #c8c8cd;
-  --key-top: transparent;
-  --key-line: #d9d9de; /* a white key's outline on the light page */
+  --tray: #e2e2df;
+  --well: #dadad7;
+  --key: #fdfdfc;
+  --key-edge: rgb(255 255 255 / 0.9);
+  --open-edge: rgb(255 255 255 / 0.4);
+  --key-side: #c9c9c7;
   --key-off: #6a6a72;
-  --key-mod: #f1f1f3;
-  --case: #e0e0e3;
-  --case-line: #d2d2d7;
+  --key-on: #18181b;
+  --key-dim: #4c4c54;
+  --key-plain: #b9b9bf;
+  --tip: #18181b;
   --ink: #18181b;
   --sub: #52525a;
   --faint: #6b6b73;
   --ghost: #d0d0d5;
   --muted: #62626a; /* 5.2:1 on the light page */
-  --accent-text: #6b4e00;
+  --accent-text: #7f6000;
   --accent-edge: #c99c06;
-  --day: #c99c06;
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
-  --good: #2f9a44;
-  --good-text: #1a5e2a;
-  --clean: #8e4aa6;
-  --steady: #1f6fd6;
+  --mark: #977300; /* 3:1 on the tray */
+}
+
+/* the system asks for more contrast: the quiet texts and edges of both themes come close to the ink */
+@media (prefers-contrast: more) {
+  :root {
+    --ink: #ffffff;
+    --sub: #d2d2d8;
+    --faint: #c6c6cd;
+    --muted: #c0c0c7;
+    --key-off: #d2d2d8;
+    --key-dim: #e2e2e6;
+    --ghost: #6a6a74;
+    --key-side: #4a4a52;
+  }
+  :root[data-theme="light"] {
+    --ink: #000000;
+    --sub: #33333a;
+    --faint: #3f3f46;
+    --muted: #4a4a52;
+    --key-off: #3f3f46;
+    --key-dim: #26262b;
+    --ghost: #85858e;
+    --key-side: #85858c;
+    --accent-text: #5c4500;
+    --mark: #5c4500;
+  }
 }
 
 @font-face {
@@ -165,13 +280,22 @@
   font-display: swap;
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
 }
-/* Space Grotesk has no left and right arrows (← →, beside "Next" and in "goal 30 → 35"): Geist Mono's */
+/* Space Grotesk has no arrows (← →, beside "Next" and in "goal 30 → 35"): Geist Mono's */
 @font-face {
   font-family: "Space Grotesk";
   src: url("/fonts/GeistMono-Medium.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
   unicode-range: U+2190, U+2192;
+}
+/* nor ∞ (no mistake limit), which Geist Mono draws half as tall as a number */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/GeistMono-Medium.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 150%;
+  unicode-range: U+221E;
 }
 @font-face {
   font-family: "Geist Mono";
@@ -203,32 +327,88 @@
    island in the middle: by steps of the window's size in em, never in proportion to it, so the browser's zoom still
    makes everything bigger (the next zoom drops a step at most, and grows the page by more than it) */
 @utility tier {
-  @media (min-width: 100em) and (min-height: 50em) {
-    zoom: 1.15;
+  --zoom: var(--font-scale);
+  zoom: var(--zoom);
+  @media (min-width: 100em) and (min-height: 54em) {
+    --zoom: calc(1.15 * var(--font-scale));
+  }
+  @media (min-width: 112em) and (min-height: 62em) {
+    --zoom: calc(1.25 * var(--font-scale));
   }
   @media (min-width: 140em) and (min-height: 75em) {
-    zoom: 1.3;
+    --zoom: calc(1.5 * var(--font-scale));
   }
 }
 
-/* A label: small lowercase mono, quiet beside what it names. */
-@utility caption {
+/* The text to type, in every mode. A character cell is 0.6em of the font and the letter spacing: 24px, a whole number, so
+   every letter is drawn alike (core/lines.ts counts in these cells, typing/Caret.svelte moves by them). In a window too
+   narrow for the longest word, 19 letters, the font is smaller; the parent is a size container */
+@utility typed {
   font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 500;
-  text-transform: lowercase;
-  color: var(--sub);
+  font-size: min(var(--text-size), 100cqw / 19 / 0.64);
+  line-height: var(--text-line);
+  letter-spacing: 0.04em;
+  text-rendering: geometricPrecision; /* no rounding of a letter's own width, 22.5px */
+  /* the letters to come: forced colours would draw them as the typed ones */
+  @media (forced-colors: active) {
+    & .text-muted {
+      color: GrayText;
+    }
+  }
 }
 
-/* The stats' line (screens/Stats.svelte): as tall as its own proportions on a big screen, lower on a laptop's and
-   lower still on a short window, so the stats fit one screen */
-@utility stats-line {
-  height: 300px;
-  @media (max-height: 51.24em) {
-    height: 220px;
+/* A screen that speaks above the board (a card, the first question, the guide, a step of Basics) has the same rows: its
+   headline is centred on the text's first line, its note is under it. */
+@utility headline {
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 57px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  @media (max-width: 1023px) {
+    font-size: 32px;
   }
-  @media (max-height: 43.74em) {
-    height: 190px;
+  @media (max-height: 39.99em) {
+    font-size: 30px;
+    line-height: 44px;
+  }
+  @media (max-width: 767px) {
+    font-size: 26px;
+    line-height: 34px;
+    white-space: normal;
+  }
+}
+@utility note {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 28px;
+  color: var(--sub);
+  @media (max-height: 39.99em) {
+    font-size: 16px;
+    line-height: 26px;
+  }
+}
+
+/* A mark on a key, and the same mark in the legend above the board: what a round changed on it, or in the accent a slow
+   pair that the next round brings more of, or in red how often it was hit by mistake. Dark on both pages: the keys'
+   colours are the same on both. */
+@utility chip {
+  padding: 2px 5px 3px;
+  border-radius: 7px;
+  background: var(--on-key);
+  color: var(--gain);
+  font: 600 14px/1 var(--font-mono);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  &.next {
+    color: var(--color-accent);
+  }
+  &.slips {
+    background: #f28885;
+    color: var(--on-key);
+  }
+  @media (forced-colors: active) {
+    outline: 1px solid;
   }
 }
 
@@ -239,13 +419,68 @@
   justify-content: center;
   min-width: 22px;
   height: 22px;
-  padding: 0 6px;
-  border-radius: 5px;
-  background: var(--surface);
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--key);
+  box-shadow: 0 3px 0 var(--key-side);
   color: var(--sub);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
+}
+
+/* The controls of a round: a tray, as the board's, with the chosen value on it as a key. */
+@utility tray {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 3px 3px 5px;
+  border-radius: 10px;
+  background: var(--tray);
+}
+
+/* The chosen thing among a few (the mode, a round's length, a goal): a small key, as every key of the page. */
+@utility chosen {
+  background: var(--key);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--key-side);
+  /* forced colours drop the fill, which is all that marks the choice */
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* An icon that is a button: all of them have one size, so they stand in fixed slots. */
+@utility icon-button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--faint);
+  &:hover:not(:disabled) {
+    background-color: var(--hover);
+    color: var(--ink);
+  }
+  @media (max-width: 39.94em) {
+    width: 36px;
+  }
+}
+
+/* What floats over the page: a tip, a message, the panel of a button. */
+@utility floating {
+  border: 1px solid var(--ghost);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
 }
 
 /* text in a finger's colour (--finger): the shade for the page it is on, from core/keys.ts */
@@ -253,12 +488,12 @@
   color: var(--finger);
 }
 
-/* The page coming in: after the intro, and on every later visit. */
+/* The page when it is opened. */
 @utility rise {
   animation: rise 200ms var(--ease) backwards;
 }
 
-/* What stands round the text while you type: it fades out (slowly, so the eye is not pulled) and comes back quickly. */
+/* The controls around the text: hidden while the user types. */
 @utility calm {
   transition: opacity 120ms var(--ease);
   &.away {
@@ -293,28 +528,16 @@
 
 /* Hover of every quiet word control (modes, switches, card and data actions): text to ink on a soft fill. One hover
    for the whole page, so anything that lights up this way can be clicked. Icons only brighten (hover:text-ink).
-   --ctl-hover changes the text colour, e.g. red for a destructive action. Give each control its own rounded-*. */
+   Give each control its own rounded-*. */
 @utility ctl {
   &:hover:not(:disabled) {
-    color: var(--ctl-hover, var(--ink));
-    background-color: var(--surface);
+    color: var(--ink);
+    background-color: var(--hover);
   }
   /* a key chip is drawn in the fill's own colour: one step up, so it stays a chip on the fill, and its key lights */
   &:hover:not(:disabled) .kbd {
-    background-color: var(--raised);
+    background-color: var(--ghost);
     color: var(--ink);
-  }
-}
-
-/* A screen coming in when you switch to it: short, so switching fast never feels held. */
-@utility enter {
-  animation: enter 140ms var(--ease) backwards;
-}
-
-@keyframes enter {
-  from {
-    opacity: 0;
-    translate: 0 8px;
   }
 }
 
@@ -324,10 +547,50 @@
   }
 }
 
-/* Screen motion shows how two screens relate: what both share stays still, what changes comes from where it belongs. */
+/* Children that take turns in one place, one visible at a time. A new child fades in; a covered one (`under`) stays
+   mounted and fades out; ui/stack.ts fades out a removed one. Opacity only: nothing moves when a screen changes. */
+@utility stack {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  & > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    animation: fade 180ms var(--ease) backwards;
+    transition:
+      opacity 180ms var(--ease),
+      visibility 180ms;
+  }
+  & > .under {
+    opacity: 0;
+    visibility: hidden;
+    transition-duration: 120ms;
+  }
+  & > .picture {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: none;
+  }
+  & > .picture * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 
-/* A screen in the place of another (one mode for another): it only fades in, so the places both share (the header,
-   the text's and the keyboard's) do not move. */
+/* A screen above the board that may be taller than its place in a small window: it scrolls there, so the board keeps its
+   position. The padding keeps outlines and marks at the edges from being clipped. */
+@utility scrolls {
+  @media (max-width: 47.94em), (max-height: 39.99em) {
+    margin: -4px -16px;
+    padding: 4px 16px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ghost) transparent;
+  }
+}
+
+/* A text replaced in place: it only fades in. */
 @utility appear {
   animation: fade 180ms var(--ease) backwards;
 }
@@ -359,6 +622,7 @@ html.vt-circle::view-transition-new(root) {
 
 @layer base {
   html {
+    font-size: 16px; /* the browser's font size is in --font-scale already */
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-ui);
@@ -372,15 +636,13 @@ html.vt-circle::view-transition-new(root) {
   }
   /* a button answers the pointer: its colours ease in, and it gives a little under a press (transform only) */
   button,
-  a,
-  label:has(> input[type="file"]) {
+  a {
     transition:
       color 120ms var(--ease),
       background-color 120ms var(--ease),
       scale 120ms var(--ease);
   }
-  button:not(:disabled):active,
-  label:has(> input[type="file"]):active {
+  button:not(:disabled):active {
     scale: 0.97;
   }
   :focus-visible {
@@ -399,8 +661,9 @@ html.vt-circle::view-transition-new(root) {
 }
 
 /* the key chips beside buttons and hints: a phone has no keys to press */
-@media (pointer: coarse) and (max-width: 767px) {
-  .kbd {
+.kbd {
+  @variant phone {
     display: none;
   }
 }
+

@@ -1,18 +1,50 @@
-// A change of the whole page's look, drawn as a motion: the browser takes a
-// picture of the page before and after and moves between them on the
-// compositor, so nothing is laid out again per frame. A new language
-// cross-fades; a new theme opens as a circle from the button that asked for it.
-// Without the browser's support, or with reduced motion, the change is
-// simply made.
+// A change of the whole page's look: the browser takes a picture of the page before and after and animates between them
+// on the compositor, so nothing is laid out again per frame. A new language cross-fades; a new theme opens as a circle
+// from the button that was pressed. Without the browser's support, or with reduced motion, the change is made at once.
+// The page changes its look twice a second at most, as a flash of the whole screen can harm a photosensitive user:
+// changes that come sooner wait and are made together.
 
 import { flushSync } from "svelte";
 import { EASE, reduced } from "../core/motion";
+import { VIEW_MS } from "../typing/board.svelte";
 
 const KINDS = ["vt-circle", "vt-fade"];
-// the change in motion now: a second click starts a new one and the browser drops the first
+// the change in motion now: a new one starts and the browser drops this one
 let current: ViewTransition | undefined;
 
+let last = Number.NEGATIVE_INFINITY;
+let waiting: (() => void)[] = [];
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+/** swap makes a change of the page's look, animated from the button that asked for it, if one is given. */
 export function swap(change: () => void, from?: HTMLElement) {
+  waiting.push(change);
+  clearTimeout(timer);
+  timer = setTimeout(
+    () => {
+      last = performance.now();
+      const all = waiting;
+      waiting = [];
+      animate(() => {
+        for (const c of all) c();
+      }, from);
+    },
+    Math.max(0, last + VIEW_MS - performance.now()),
+  );
+}
+
+// While the browser shows its pictures nothing under them can be clicked: the click lands on the page itself. The
+// animation ends at once then, and the click goes to the button it was meant for.
+if (typeof window !== "undefined")
+  window.addEventListener("click", (e) => {
+    if (!current || e.target !== document.documentElement) return;
+    current.skipTransition();
+    current.finished
+      .catch(() => {})
+      .then(() => document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("button, a")?.click());
+  });
+
+function animate(change: () => void, from?: HTMLElement) {
   if (!document.startViewTransition || reduced()) {
     change();
     return;
@@ -25,7 +57,9 @@ export function swap(change: () => void, from?: HTMLElement) {
   t.finished
     .catch(() => {})
     .then(() => {
-      if (current === t) root.classList.remove(...KINDS);
+      if (current !== t) return;
+      current = undefined;
+      root.classList.remove(...KINDS);
     });
   if (!from) {
     t.ready.catch(() => {});

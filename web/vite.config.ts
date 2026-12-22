@@ -9,7 +9,11 @@ import { defineConfig } from "vite";
 export default defineConfig(({ mode }) => ({
   base: mode === "pages" ? "./" : "/",
   plugins: [svelte(), tailwindcss()],
-  define: { __PAGES__: JSON.stringify(mode === "pages") },
+  // __BUILD__ names this build of the pages: the program is built after the page, so its content cannot name it
+  define: {
+    __PAGES__: JSON.stringify(mode === "pages"),
+    __BUILD__: JSON.stringify(mode === "pages" ? Date.now().toString(36) : ""),
+  },
   server: { proxy: { "/api": "http://localhost:3000" } },
   build: { outDir: "dist/page", emptyOutDir: true, target: "es2023" }, // dist/.keep stays for go:embed
   test: { environment: "node", include: ["src/**/*.test.ts", "e2e/**/*.test.ts"] },

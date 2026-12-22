@@ -60,7 +60,7 @@ func picture(w io.Writer, ps []sim.Pictured) error {
 	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" font-family="ui-sans-serif, system-ui, sans-serif">`+"\n", svgW, svgH, svgW, svgH)
 	fmt.Fprintf(&b, `<rect width="%d" height="%d" fill="%s"/>`+"\n", svgW, svgH, paper)
 	text(&b, margin, 64, 30, 700, ink, "One trainer, two typists")
-	text(&b, margin, 96, 18, 400, muted, fmt.Sprintf("Reinforce, after %d rounds: the words of the next round", ps[0].RoundsBefore))
+	text(&b, margin, 96, 18, 400, muted, fmt.Sprintf("Practice, after %d rounds: the words of the next round", ps[0].RoundsBefore))
 
 	colW := float64(svgW-2*margin-colGap) / float64(len(ps))
 	seen, bottom := map[string]bool{}, 0.0

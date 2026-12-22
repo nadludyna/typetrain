@@ -147,24 +147,7 @@ export interface Portions {
   round: number;
 }
 
-export interface Profile {
-  presses: number;
-  rate: number;
-  fingers: Finger[];
-  weak: string;
-  letters: string[];
-}
-
-export interface Progress {
-  letters: Record<string, KeyStat>;
-  unlocked: number;
-  lap: number;
-  mastery: number;
-  finished: number;
-  restarts: number;
-}
-
-export interface ReinforceResult {
+export interface PracticeResult {
   newGoal: number;
   toLearn: boolean;
   consistency: number | null;
@@ -172,7 +155,7 @@ export interface ReinforceResult {
   next: string[];
 }
 
-export interface ReinforceStats {
+export interface PracticeStats {
   letters: Letter[];
   goal: number;
   calibrate: number;
@@ -188,6 +171,23 @@ export interface ReinforceStats {
   history: History;
   profile: Profile;
   tired: boolean;
+}
+
+export interface Profile {
+  presses: number;
+  rate: number;
+  fingers: Finger[];
+  weak: string;
+  letters: string[];
+}
+
+export interface Progress {
+  letters: Record<string, KeyStat>;
+  unlocked: number;
+  lap: number;
+  mastery: number;
+  finished: number;
+  restarts: number;
 }
 
 export interface Result {

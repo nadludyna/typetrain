@@ -1,24 +1,27 @@
 <script lang="ts">
-  // The progress data: export and import, as quiet words in one line, in the footer's corner while the stats are open,
-  // or under the empty stats' one sentence. An import over rounds you have asks first, in that same line: the
-  // question, then cancel and the act again. Starting over is in the header, at hand on every screen (ui/Reset.svelte).
-  import { get, post } from "../core/api";
+  // The progress data: export and import, as quiet words in one line, in the footer's right corner while the stats are
+  // open. An import over rounds you have asks first, in a panel over that line: the question, then cancel and import
+  // again. The keys are the panel's while it is open, and Esc is a no.
+  // Starting over is in the header, on every screen (ui/Reset.svelte).
+  import { tick } from "svelte";
+  import { canRetry, get, post } from "../core/api";
   import type { File, Imported } from "../core/api-types";
+  import { layer, Rank } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { refreshAll } from "../modes/refresh";
   import { toast } from "../ui/messages.svelte";
 
-  // centred under the one sentence of empty stats; otherwise in the footer's right corner
-  let { center = false }: { center?: boolean } = $props();
-
+  let picker: HTMLInputElement | undefined = $state();
+  let opener: HTMLButtonElement | undefined = $state();
+  let no: HTMLButtonElement | undefined = $state();
   let asking = $state(false);
   // a backup read and waiting for a yes: an import replaces every round you have
   let pending: unknown = null;
   // the rounds an import replaces: every kept round, whatever mode it was typed in, so counted from the export
   let mine = $state(0);
 
-  const anyRounds = $derived((app.learn?.history.count ?? 0) > 0 || (app.reinforce?.history.count ?? 0) > 0);
+  const anyRounds = $derived((app.learn?.history.count ?? 0) > 0 || (app.practice?.history.count ?? 0) > 0);
 
   const act = "ctl rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap lowercase";
 
@@ -42,56 +45,82 @@
     const f = input.files?.[0];
     input.value = ""; // the same file can be picked again after a cancel
     if (!f) return;
+    let data: unknown;
     try {
-      const data: unknown = JSON.parse(await f.text());
-      // every export holds a progress: a file without one is no backup, and is not worth a question
-      if (typeof data !== "object" || data === null || !("progress" in data) || typeof data.progress !== "object" || data.progress === null)
-        throw new Error("not a backup");
-      mine = (await get<File>("/api/export")).rounds.length;
-      if (mine > 0) {
-        pending = data;
-        asking = true;
-      } else await send(data);
-    } catch {
+      data = JSON.parse(await f.text());
+    } catch {}
+    if (!isBackup(data)) {
       toast(T.settings.importFail);
+      return;
     }
+    try {
+      mine = (await get<File>("/api/export")).rounds.length;
+    } catch {
+      toast(T.server);
+      return;
+    }
+    if (!mine) {
+      await send(data);
+      return;
+    }
+    pending = data;
+    asking = true;
+    await tick();
+    no?.focus();
   }
+
+  /** isBackup: every export holds a progress and a list of rounds. Another program's file may hold one of them, and
+   * taken for a backup it would replace every round with nothing. */
+  const isBackup = (data: unknown) =>
+    typeof data === "object" && data !== null &&
+    "progress" in data && typeof data.progress === "object" && data.progress !== null &&
+    "rounds" in data && Array.isArray(data.rounds);
 
   async function send(data: unknown) {
+    let out: Imported;
     try {
-      const out = await post<Imported>("/api/import", data);
-      await refreshAll();
-      toast(T.settings.imported(out.rounds));
-    } catch {
-      toast(T.settings.importFail);
+      out = await post<Imported>("/api/import", data);
+    } catch (err) {
+      toast(canRetry(err) ? T.server : T.settings.importFail);
+      return;
     }
+    // the file is in: stats that do not come say so, not that the import failed
+    await refreshAll().catch(() => toast(T.server));
+    toast(T.settings.imported(out.rounds));
   }
 
-  async function confirm() {
+  /** answer closes the question, and the focus goes back to where it came from. */
+  function answer(yes: boolean) {
     const data = pending;
     asking = false;
     pending = null;
-    await send(data);
+    opener?.focus();
+    if (yes) void send(data);
   }
+
+  layer(
+    Rank.question,
+    (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      answer(false);
+    },
+    () => asking,
+  );
 </script>
 
-<div class="flex min-h-8 flex-wrap items-center gap-x-1.5 gap-y-1 text-sub {center ? 'justify-center' : 'justify-end max-md:justify-start'}" role="group" aria-label={T.settings.progress} data-progress>
+<div class="relative flex min-h-8 items-center justify-end gap-x-1.5 gap-y-1 text-sub" role="group" aria-label={T.settings.progress} data-progress>
   {#if asking}
-    <span class="mr-3 font-ui text-sm text-ink">{T.settings.confirmImport(mine)}</span>
-    <button
-      type="button"
-      class="{act}"
-      onclick={() => {
-        asking = false;
-        pending = null;
-      }}>{T.settings.cancel}</button
-    >
-    <button type="button" class="{act} font-semibold text-bad" onclick={confirm}>{T.settings.import}</button>
-  {:else}
-    <!-- Export only when there are rounds; import always -->
-    {#if anyRounds}<button type="button" class="{act}" onclick={exportFile}>{T.settings.export}</button>{/if}
-    <label class="{act} cursor-pointer"
-      >{T.settings.import}<input type="file" accept="application/json" class="hidden" onchange={importFile} /></label
-    >
+    <!-- over the corner of the footer, which has no room for a sentence -->
+    <div role="alertdialog" aria-label={T.settings.import} aria-describedby="import-asks" class="pop floating absolute right-0 bottom-[calc(100%+8px)] z-30 flex w-[340px] max-w-[calc(100vw-32px)] flex-wrap justify-end gap-1.5 p-3">
+      <span id="import-asks" class="mr-3 font-ui text-sm text-ink">{T.settings.confirmImport(mine)}</span>
+      <button bind:this={no} type="button" class="{act}" onclick={() => answer(false)}>{T.settings.cancel}</button>
+      <button type="button" class="{act} font-semibold text-bad" onclick={() => answer(true)}>{T.settings.import}</button>
+    </div>
   {/if}
+  <!-- Export only when there are rounds; import always -->
+  {#if anyRounds}<button type="button" class="{act}" onclick={exportFile}>{T.settings.export}</button>{/if}
+  <!-- a button, as a label takes no focus from the keyboard -->
+  <button bind:this={opener} type="button" class="{act}" onclick={() => picker?.click()}>{T.settings.import}</button>
+  <input bind:this={picker} type="file" accept="application/json" class="hidden" onchange={importFile} />
 </div>

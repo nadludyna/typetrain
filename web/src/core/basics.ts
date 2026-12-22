@@ -1,6 +1,5 @@
-// The lines of Basics. Each step has its first line, the one the lesson
-// opens with, and after it as many fresh lines as you want, made from the
-// same keys in a new order: the step stays the same, the keys change.
+// The lines of Basics. Each step has a fixed first line; the lines after it are made from the same keys in a random
+// order, so they are typed by looking at the text and not from memory.
 
 /** The first line of each step: find home, rest every finger, keep a rhythm, reach up, first words. */
 export const FIRST = [
@@ -12,6 +11,10 @@ export const FIRST = [
 ];
 
 export const STEPS = FIRST.length;
+
+/** The keys open in each step. A step keeps the keys of the steps before it, and they stay the same for all its lines,
+ * so the board changes only when a new step brings new keys. */
+export const OPEN = ["fj", "asdfjkl;", "asdfjkl;", "asdfjkl;eruiwo", "asdfjkl;eruiwo"];
 
 const HOME = ["asdf", "jkl;"]; // each hand's home keys, pinky to index
 const MIRROR = ["fj", "dk", "sl", "a;"]; // the same finger of each hand
@@ -38,6 +41,32 @@ export const WIDEST = FIRST.map((first, step) => {
   ];
   return Math.max(first.length, made[step] ?? 0);
 });
+
+/** REPS is the lines in a step. */
+export const REPS = 5;
+
+/** Progress is how far Basics has come. The browser keeps it, so a look at another mode does not lose it. */
+export interface Progress {
+  /** the open step, 0 to STEPS-1 */
+  step: number;
+  /** its lines typed through */
+  reps: number;
+  /** the steps typed through to the end */
+  done: number[];
+}
+
+/** progressOf reads what the browser kept: a value that Basics cannot have starts from the beginning. */
+export function progressOf(kept: unknown): Progress {
+  const has = new Map<string, unknown>(typeof kept === "object" && kept ? Object.entries(kept) : []);
+  const upTo = (n: unknown, end: number) => (Number.isInteger(n) && Number(n) >= 0 && Number(n) < end ? Number(n) : 0);
+  const step = upTo(has.get("step"), STEPS);
+  const done = has.get("done");
+  return {
+    step,
+    reps: step === has.get("step") ? upTo(has.get("reps"), REPS) : 0,
+    done: FIRST.flatMap((_, i) => (Array.isArray(done) && done.includes(i) ? [i] : [])),
+  };
+}
 
 type Rand = () => number;
 

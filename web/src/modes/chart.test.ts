@@ -14,8 +14,8 @@ test("a round's line runs the field's width but for its sides, in the order type
 
 test("the scale is in tens around the round, and takes in the goal", () => {
   const c = roundChart([word("a", 52), word("b", 68)], 200, 100, 90);
-  expect(c?.ticks.map((t) => t.value)).toEqual([100, 70, 40]);
-  expect(c?.ticks.map((t) => t.y)).toEqual([0, 50, 100]);
+  expect(c?.ticks.map((t) => t.value)).toEqual([100, 40]);
+  expect(c?.ticks.map((t) => t.y)).toEqual([0, 100]);
   expect(c?.goal).toBeCloseTo(100 - ((90 - 40) / 60) * 100);
   expect(roundChart([word("a", 52), word("b", 68)], 200, 100)?.goal).toBeNull();
 });
@@ -29,30 +29,43 @@ test("a goal far under the round stays off its scale, so the round's ups and dow
   expect(roundChart(words, 200, 100, 100)?.goal).not.toBeNull();
 });
 
-test("a word that was not timed is left out, and one timed word makes no line", () => {
+test("a word that was not timed is left out; one timed word is a point, and none make no chart", () => {
   expect(roundChart([word("a", 40), word("b", null), word("c", 50)], 200, 100)?.points).toHaveLength(2);
-  expect(roundChart([word("a", 40), word("b", null)], 200, 100)).toBeNull();
+  expect(roundChart([word("a", 40), word("b", null)], 200, 100)?.points.map((p) => p.x)).toEqual([8]);
+  expect(roundChart([word("b", null)], 200, 100)).toBeNull();
 });
 
-test("the three slowest words are marked; of two side by side only the slower is named", () => {
+test("the scale has a height at any speed, also when every word is as fast", () => {
+  for (const wpm of [0, 5, 250]) {
+    const c = roundChart([word("a", wpm), word("b", wpm)], 200, 100);
+    expect(c?.points.every((p) => p.y >= 0 && p.y <= 100)).toBe(true);
+  }
+});
+
+const names = (c: ReturnType<typeof roundChart>) =>
+  c?.points.flatMap((p) => (p.name === null ? [] : [{ word: p.word.word, left: p.name }]));
+
+test("the three slowest words are marked; of two whose names would meet only the slower is named", () => {
   const speeds = [80, 30, 35, 80, 80, 80, 80, 80, 80, 40, 80];
   const c = roundChart(
     speeds.map((s, i) => word(`w${i}`, s)),
-    1000,
+    500,
     100,
   );
   expect(c?.points.filter((p) => p.slow).map((p) => p.word.word)).toEqual(["w1", "w2", "w9"]);
-  expect(c?.points.filter((p) => p.named).map((p) => p.word.word)).toEqual(["w1", "w9"]);
+  expect(names(c)?.map((n) => n.word)).toEqual(["w1", "w9"]);
 });
 
-test("a name at a side stands inward and takes the room of two: a slow word close to it keeps no name", () => {
-  // w20 is at the right side, its name left of it; w17, 148 px away, would be named into it
+test("a name takes the room of its letters, and at a side it stays inside the chart", () => {
   const speeds = Array.from({ length: 21 }, (_, i) => ({ 20: 20, 17: 30, 5: 40 })[i] ?? 80);
-  const c = roundChart(
-    speeds.map((s, i) => word(`w${i}`, s)),
-    1000,
-    100,
-  );
-  expect(c?.points.at(-1)?.anchor).toBe("end");
-  expect(c?.points.filter((p) => p.named).map((p) => p.word.word)).toEqual(["w5", "w20"]);
+  const c = (long: string) =>
+    roundChart(
+      speeds.map((s, i) => word(i === 20 ? long : `w${i}`, s)),
+      520,
+      100,
+    );
+  expect(names(c("me"))?.map((n) => n.word)).toEqual(["w5", "w17", "me"]);
+  const wide = names(c("internationalization"));
+  expect(wide?.map((n) => n.word)).toEqual(["w5", "internationalization"]);
+  expect(wide?.at(-1)?.left).toBeCloseTo(520 - 23 * 8.4);
 });

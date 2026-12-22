@@ -1,145 +1,217 @@
 <script lang="ts">
-  // The page: the header with the modes, and the screen of the one you are in.
-  // ~ opens that mode's stats, alt+k shows or hides its keyboard, alt+1 to
-  // alt+3 open the modes.
-  import { onMount } from "svelte";
-  import { get, onChangedElsewhere, onNewGuest, sendUnsaved } from "./core/api";
+  // The page: the header, the footer and between them the frame, a column with two places: what the open screen shows,
+  // and the board under it. The screens change in the first place; the board stays (typing/board.svelte.ts).
+  import { onMount, tick } from "svelte";
+  import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
-  import { app, type Mode, SCREENS } from "./core/state.svelte";
-  import { keys } from "./core/route.svelte";
+  import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
+  import { cardUp, deliver, keys, layer, Rank } from "./core/route.svelte";
   import { T } from "./core/texts.svelte";
 
-  import { refreshLearn } from "./modes/learn";
-  import { refreshReinforce } from "./modes/reinforce";
+  import { refreshStats } from "./modes/refresh";
   import Checkin from "./modes/Checkin.svelte";
   import ModeScreen from "./screens/ModeScreen.svelte";
   import Guide from "./screens/Guide.svelte";
   import Stats from "./screens/Stats.svelte";
   import Welcome from "./screens/Welcome.svelte";
+  import Board from "./typing/Board.svelte";
+  import { settled, VIEW_MS } from "./typing/board.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
   import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";
+  import { NAME } from "./ui/Logo.svelte";
   import Toasts from "./ui/Toasts.svelte";
-  import { toast } from "./ui/messages.svelte";
+  import { dismiss, toast } from "./ui/messages.svelte";
+  import { scrollKey } from "./ui/scroll";
+  import { stack } from "./ui/stack";
 
-  const mode = $derived<Mode | null>(app.screen === "welcome" ? null : app.screen);
-  // a screen comes in whole, once its first text (or the first visit's question) is there: not its frame first
-  const whole = $derived(!app.unsure && (!mode || app.firstText || app.asking));
+  const modeOf = (screen: Screen): Mode | null => (screen === "welcome" ? null : screen);
+  const mode = $derived(modeOf(app.screen));
 
-  // the stats (or the guide) were open once: from then on the screen fades back in each time they close
-  let backFromStats = $state(false);
-  const over = $derived(app.guideOpen || app.statsOpen);
-  $effect(() => {
-    if (over) backFromStats = true;
+  // what stands above the board: a screen and what is open over it
+  interface View {
+    screen: Screen;
+    asking: boolean;
+    over: "" | "guide" | "stats";
+  }
+  const asking = $derived(app.asking);
+  const wanted = $derived<View>({ screen: app.screen, asking, over: app.guideOpen ? "guide" : app.statsOpen ? "stats" : "" });
+  // it changes twice a second at most, as the board does: a shortcut pressed again and again must not make it flicker
+  const settledView = settled(() => wanted, VIEW_MS);
+  const view = $derived(settledView() ?? wanted);
+  const viewMode = $derived(modeOf(view.screen));
+  // the page is shown once its numbers and its first text (or the first visit's question) are there, or could not be
+  // loaded: whole, not part by part
+  let asked = $state(false);
+  const ready = $derived(asked && !app.unsure && (!viewMode || app.firstText || view.asking));
+  // The board, once shown, stays: a mode opened from Basics or from the first question has no text yet, and only its own
+  // screen waits for it
+  let boardShown = $state(false);
+  $effect.pre(() => {
+    if (ready) boardShown = true;
   });
 
-  const refreshAll = () => Promise.all([refreshLearn(), refreshReinforce()]);
+  const calm = settled(() => app.focus && !wanted.over, VIEW_MS);
+  $effect.pre(() => {
+    app.calm = calm() ?? false;
+  });
+  // The mouse shows the controls again, and so does Shift+Tab, which puts the focus on one of them. A move of the mouse in
+  // the middle of typing does not: a hand that brushes it must not make them come and go with every letter
+  let keyAt = Number.NEGATIVE_INFINITY;
+  const REST_MS = 500;
 
-  // rounds that did not get through to the server go when the page opens and
-  // whenever the browser is online again; the stats follow them
+  // a window too short for the whole page scrolls; a round that starts brings the text and the board into it
+  let frame = $state<HTMLElement>();
+  $effect(() => {
+    if (!app.focus || !frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
+    frame.scrollIntoView({ block: "end" });
+    frame.querySelector("[data-text]")?.parentElement?.scrollIntoView({ block: "nearest" });
+  });
+  // and what opens over the round after it, a card or the result, is brought back into it from its first line
+  $effect(() => {
+    if ((cardUp() || app.resultOpen || view.over) && frame && frame.getBoundingClientRect().top < 0) frame.scrollIntoView();
+  });
+
+  // rounds that could not be saved are sent again when the page opens, when the browser is back online and when the
+  // server answers again
   async function resend() {
     try {
-      if ((await sendUnsaved()) > 0) {
+      const { sent, refused } = await sendUnsaved();
+      if (refused) toast(T.save.refused);
+      if (sent) {
         toast(T.save.done);
-        await refreshAll();
+        await refreshStats();
       }
     } catch {
       toast(T.server);
     }
   }
 
-  // the guest cookie went (expired or cleared): the page is a new guest's now, so say so and show its data;
-  // the round in front of you goes on and is kept for the new guest
+  onServerBack(resend);
+
+  // the guest cookie expired or was cleared: the server made a new guest, so load its data. The round on the screen
+  // goes on and is saved for the new guest
   onNewGuest(() => {
     toast(T.session.new);
-    refreshAll().catch(() => toast(T.server));
+    refreshStats().catch(() => toast(T.server));
   });
 
-  // on GitHub Pages, back to a tab after rounds in another: it shows them
-  onChangedElsewhere(() => refreshAll().catch(() => toast(T.server)));
+  // rounds typed in another tab show when this one is opened again. Nobody asked for it, so a failure says nothing:
+  // the numbers stay as they were until the next return
+  onChangedElsewhere(() => refreshStats().catch(() => {}));
+
+  onNotKept(() => toast(T.save.notKept));
+
+  // without the board and the numbers there is nothing on the page to try again with, so it asks again by itself
+  async function load() {
+    try {
+      app.layout ??= await get<Layout>("/api/layout");
+      await refreshStats();
+      asked = true;
+      dismiss(T.server); // from the load that failed before this one
+      await resend();
+    } catch {
+      asked = true;
+      toast(T.server);
+      setTimeout(load, RETRY_MS);
+    }
+  }
 
   onMount(() => {
-    (async () => {
-      try {
-        app.layout = await get<Layout>("/api/layout");
-        await refreshAll();
-      } catch {
-        toast(T.server);
-      }
-      await resend();
-    })();
+    load();
     addEventListener("online", resend);
     return () => removeEventListener("online", resend);
   });
 
-
-  // the page's own keys; a layer over the page (the stats, a card) takes them instead
-  keys((e) => {
+  // the shortcuts of the page; a layer (the stats, a card) takes the keys instead while it is open. A held key counts
+  // once: repeating, it would switch the board on and off many times a second
+  function shortcut(e: KeyboardEvent) {
     const n = e.altKey && !e.ctrlKey && !e.metaKey ? /^Digit([1-9])$/.exec(e.code) : null;
     const to = n ? SCREENS[Number(n[1]) - 1] : undefined;
     if (to) {
-      // the modes from the keyboard alone: Tab is the typing screen's new round
       e.preventDefault();
-      app.choose(to);
+      if (!e.repeat) app.choose(to);
     } else if (mode && e.altKey && e.code === "KeyK") {
       e.preventDefault();
-      app.toggleKeyboard(mode);
+      // an opened result needs the board, as the stats and the guide do (ui/Header.svelte)
+      if (!e.repeat && !app.resultOpen) app.toggleKeyboard(mode);
     } else if (mode && e.code === "Backquote") {
       // the key left of 1, whatever the system layout prints on it (` or ё)
       e.preventDefault();
-      app.statsOpen = true;
+      if (!e.repeat) app.toggleStats();
+    } else if (e.key === "Escape" && wanted.over) {
+      // what was asked for and is not on the screen yet (VIEW_MS) has no keys of its own to close it with
+      e.preventDefault();
+      app.statsOpen = app.guideOpen = false;
     }
+  }
+  keys(shortcut);
+
+  // A screen asked for so soon after a change that it is not shown yet (VIEW_MS): the keys typed meanwhile are meant for
+  // it, not for the text still on the page. They wait and are given to it when it comes, with the times they were typed at
+  const coming = () => view.screen !== wanted.screen || (wanted.over !== "" && view !== wanted);
+  let early: { e: KeyboardEvent; to: View }[] = [];
+  layer(
+    Rank.coming,
+    (e) => {
+      shortcut(e);
+      if (e.defaultPrevented) return;
+      if (e.key === "Tab" || e.key === " ") e.preventDefault(); // no jump of the focus or the page meanwhile
+      early.push({ e, to: wanted });
+    },
+    coming,
+  );
+  $effect(() => {
+    if (coming()) return;
+    void tick().then(() => {
+      const typed = early.filter(({ to }) => to === view);
+      early = [];
+      for (const { e } of typed) deliver(e);
+    });
   });
 </script>
 
-<!-- a button clicked with the mouse lets go of the focus, so the next Space or Enter goes to the text, not to it -->
-<!-- the mouse brings the page back while you type -->
+<!-- a click with the mouse does not keep the focus: the next Space or Enter belongs to the text, not to the button -->
 <svelte:window
+  onkeydown={(e) => scrollKey(e, frame?.querySelector(".stack > .scrolls:not(.under, .picture)"))}
+  onkeydowncapture={() => (keyAt = performance.now())}
   onmousemove={() => {
-    if (app.focus) app.focus = false;
+    if (app.focus && performance.now() - keyAt > REST_MS) app.focus = false;
   }}
+  onfocusin={() => (app.focus = false)}
   onclick={(e) => {
-    if (e.detail > 0 && e.target instanceof Element) e.target.closest("button")?.blur();
+    if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>("button, [role=button], [data-key]")?.blur();
   }}
 />
 
-<!-- One screen: the page is as tall as the window. The text and the page around it are drawn at their own size, so
-     the browser's zoom makes them bigger, as it should; a window too short for the text, the rail and a keyboard
-     takes fewer lines of text (app.css, --lines), then a smaller keyboard (typing/Board.svelte), and only then
-     scrolls. Every screen lives in the same frame, one column with fixed places (the text, the rail, the keyboard;
-     app.css), whose heights come from the window and never from what a screen holds: so nothing moves between
-     screens, and nothing a screen holds can push the page a pixel past the window. -->
 {#if noKeys()}
-  <!-- a phone with no keyboard has nothing to type on: no round is started for it, and nothing of the page that
-       serves a round (the modes, the stats) is shown -->
-  <main class="grid min-h-dvh place-items-center px-5"><NoKeyboard /></main>
+  <!-- a phone without a keyboard cannot type: no round is started and no mode is shown -->
+  <main class="grid min-h-dvh grid-cols-[minmax(0,1fr)] place-items-center px-5"><NoKeyboard /></main>
 {:else}
+<!-- The page is as tall as the window. Every size in it comes from the window (app.css), none from the content: a
+     shorter window has less space around the frame, then fewer lines of text, then a smaller board (ui/fit.ts), and
+     only then does the page scroll. -->
 <div class="page flex min-h-dvh flex-col">
-  <div class="tier calm {app.calm ? 'away' : ''}"><Header /></div>
+  <div class="tier calm {app.calm ? 'away' : ''}"><Header screen={view.asking ? null : view.screen} over={view.over} /></div>
 
-  <main class="flex flex-1 flex-col items-center px-8 pt-1 pb-2 max-md:px-4 tiny:py-0 rise">
-    <!-- a phone has no keyboard drawn and room to spare below: the screen starts at the top there, under the modes -->
-    <!-- back from the stats, the screen under them fades back in (display: none to shown restarts the animation) -->
-    <div class="flex w-full flex-1 flex-col items-center justify-center phone:justify-start phone:pt-6 {over ? 'hidden' : backFromStats ? 'appear' : ''}">
-        <!-- the first visit's question has no places to keep, only its own height: the frame is as tall as it, and a
-             window too short for it scrolls -->
-        <div data-frame class="tier flex max-h-(--frame-most) w-full max-w-[894px] flex-1 flex-col phone:max-h-none phone:flex-none {app.asking ? 'min-h-fit' : 'min-h-0'}">
-          <!-- a new screen comes in at once, the old one simply goes: switching fast never waits on a motion. It only
-               fades in: the header, the text's place and the keyboard's stay where they were -->
-          {#key app.screen}
-            <div class="relative flex min-h-0 w-full flex-1 flex-col {whole ? 'appear' : 'invisible'}">
-              {#if app.asking}<Checkin />{:else if app.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={app.screen} />{/if}
-            </div>
-          {/key}
-        </div>
+  <main class="rise flex flex-1 flex-col items-center justify-center px-8 py-1.5 [container-type:inline-size] max-sm:px-4 snug:py-0">
+    <h1 class="sr-only">{view.asking ? NAME : T.nav[view.screen]}</h1>
+    <!-- size containment: nothing in the frame changes its height -->
+    <div bind:this={frame} data-frame class="tier flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-[calc(var(--board-w)*1px)] flex-1 flex-col [contain:size]">
+      <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board -->
+      <div class="stack min-h-(--text-room) flex-[0_9999_var(--room)]" use:stack>
+        {#key view.asking ? "asking" : view.screen}
+          <div class="scrolls {!ready ? 'invisible' : view.over ? 'under' : ''}">
+            {#if view.asking}<Checkin />{:else if view.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={view.screen} />{/if}
+          </div>
+        {/key}
+        {#if view.over === "guide"}<div class="scrolls"><Guide /></div>{:else if view.over && viewMode}<div class="scrolls"><Stats mode={viewMode} /></div>{/if}
+      </div>
+      <Board ready={boardShown} />
     </div>
-    <!-- a margin, not a padding: the stats stand clear of the header and the footer; a page too short for them scrolls -->
-    {#if app.guideOpen}<div class="tier my-3 flex w-full flex-1 justify-center"><Guide /></div>
-    {:else if app.statsOpen && mode}<div class="tier my-3 flex w-full flex-1 justify-center"><Stats {mode} /></div>{/if}
   </main>
-  <!-- the footer steps back while you type (ui/Footer.svelte) -->
-  <div class="tier rise"><Footer {mode} /></div>
+  <div class="tier rise"><Footer {ready} mode={viewMode} over={view.over} asking={view.asking} /></div>
 </div>
 {/if}
 

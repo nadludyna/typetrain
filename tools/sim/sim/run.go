@@ -90,7 +90,7 @@ func RunControl(cfg config.Config, p Params, seed int64, from Words) (Control, e
 	return out, nil
 }
 
-// Speed is where ReinforceRounds rounds of Reinforce leave a typist.
+// Speed is where PracticeRounds rounds of Practice leave a typist.
 type Speed struct {
 	First int     // rounds to master every letter at the first speed goal; 0 for not reached
 	Step  int     // the speed goal step then, 0..
@@ -98,15 +98,15 @@ type Speed struct {
 	WPM   float64 // the typist's own speed then, from the mean time per letter
 }
 
-// RunSpeed types Reinforce rounds from the first one, every letter open.
+// RunSpeed types Practice rounds from the first one, every letter open.
 func RunSpeed(cfg config.Config, p Params, seed int64, from Words) (Speed, error) {
 	app, t, rng, err := start(cfg, p, seed)
 	if err != nil {
 		return Speed{}, err
 	}
 	out := Speed{}
-	for r := 1; r <= p.ReinforceRounds; r++ {
-		if err := app.ReinforceRound(t, from, rng); err != nil {
+	for r := 1; r <= p.PracticeRounds; r++ {
+		if err := app.PracticeRound(t, from, rng); err != nil {
 			return out, err
 		}
 		if out.First == 0 && app.Step() > 0 {
@@ -118,7 +118,7 @@ func RunSpeed(cfg config.Config, p Params, seed int64, from Words) (Speed, error
 	return out, nil
 }
 
-// SpeedControl is the control group of Reinforce: ControlLetters slow
+// SpeedControl is the control group of Practice: ControlLetters slow
 // letters whose presses the trainer gets at the round's mean time, and as
 // many equally slow letters next to them that it sees as they are; the time
 // per press of each group after ControlRounds rounds.
@@ -138,7 +138,7 @@ func RunSpeedControl(cfg config.Config, p Params, seed int64, from Words) (Speed
 		t.Weaken(hidden[i], t.Err(hidden[i]), p.ControlMs, true)
 	}
 	for range p.ControlRounds {
-		if err := app.ReinforceRound(t, from, rng); err != nil {
+		if err := app.PracticeRound(t, from, rng); err != nil {
 			return SpeedControl{}, err
 		}
 	}

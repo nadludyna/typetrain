@@ -1,105 +1,53 @@
 <script lang="ts">
-  // How the site teaches, in the screen's place as the stats stand: the three stages in their order, a sentence or two
-  // each; then what the marks on the screen mean, each beside a small drawing of the mark as the screen draws it. Esc
-  // goes back to where you were.
-  import { fingerColor } from "../core/keys";
+  // How the site teaches: the three stages in a sentence each, above the board, which shows an example of what the
+  // sentences are about: mastered keys, the one in progress, the one that unlocks next. Esc closes it.
   import { layer, Rank } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
+  import { board, Layer } from "../typing/board.svelte";
+  import { type Caps, fullCaps } from "../typing/caps";
 
   const mark = $derived(app.learn?.mastery ?? 95);
   const stages = $derived([
     { name: T.nav.welcome, text: T.guide.basics },
-    { name: T.nav.learn, text: T.guide.learn(mark) },
-    { name: T.nav.reinforce, text: T.guide.reinforce },
+    { name: T.nav.learn, text: T.guide.learn },
+    { name: T.nav.practice, text: T.guide.practice },
   ]);
-  // a left hand's fingers, pinky to index, in their colours, as the keyboard's map of the fingers draws them
-  const FINGERS = ["lp", "lr", "lm", "li"];
-  const TOPS = [10, 2, 0, 4];
-  const color = (f: string) => app.layout?.fingers[f]?.color ?? "var(--ghost)";
-  // the rail's first letters: two behind you, yours, the next, one ahead
-  const RAIL = ["s", "a", "l", "d", "f"];
-  const TEXT = "text-[15px] leading-[1.55] font-medium text-pretty text-sub";
 
-  layer(Rank.stats, (e) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      app.guideOpen = false;
-    }
+  // the example: Learn after its first letters, in the real order of the letters
+  const order = $derived((app.learn?.letters ?? []).map((l) => l.char));
+  const caps = $derived.by((): Caps => {
+    const [work, next] = [order[10], order[11]];
+    const out = fullCaps(order.slice(0, 10));
+    if (work) out[work] = { fill: 0.81, num: "89%", show: true, work: true, tip: T.guide.ring(mark), name: `${work.toUpperCase()}. ${T.guide.ring(mark)}` };
+    if (next) out[next] = { fill: 0, ahead: true, tip: T.letter.opens(1), name: `${next.toUpperCase()}. ${T.letter.opens(1)}` };
+    return out;
   });
+  board(Layer.page, () => ({ caps }));
+
+  const close = () => (app.guideOpen = false);
+  layer(
+    Rank.stats,
+    (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      close();
+    },
+    () => app.guideOpen,
+  );
 </script>
 
-<section class="appear flex w-full max-w-[960px] flex-col gap-8 self-center" aria-label={T.guide.title}>
-  <div class="flex flex-col gap-2">
-    <h2 class="text-[28px] font-semibold tracking-[-0.01em] text-balance">{T.guide.title}</h2>
-    <p class="text-[17px] font-medium text-balance text-sub">{T.guide.lead}</p>
+<section class="flex flex-col pt-(--head-room) short:pt-2 phone:pt-0" aria-labelledby="guide-title">
+  <div class="flex items-center justify-between gap-6">
+    <h2 id="guide-title" class="headline">{T.guide.open}</h2>
+    <button type="button" class="ctl -mr-2 flex flex-none items-center gap-2 rounded-lg px-2 py-1.5 text-[16px] leading-6 font-medium text-sub" onclick={close}><kbd class="kbd">esc</kbd>{T.stats.back}</button>
   </div>
-
-  <ol class="grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-6">
-    {#each stages as s, i (i)}
-      <li class="flex flex-col gap-2">
-        <span class="flex items-baseline gap-3">
-          <span class="font-mono text-sm font-semibold text-accent-text">{i + 1}</span>
-          <b class="text-xl font-semibold">{s.name}</b>
-        </span>
-        <p class={TEXT}>{s.text}</p>
+  <ol class="mt-1 grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-5">
+    {#each stages as s (s.name)}
+      <li>
+        <b class="text-[20px] leading-7 font-semibold">{s.name}</b>
+        <p class="note text-pretty">{s.text}</p>
       </li>
     {/each}
   </ol>
-
-  <div class="flex flex-col gap-5">
-    <h3 class="font-mono text-sm font-medium text-faint lowercase">{T.guide.screen}</h3>
-    <ul class="grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-6">
-      <li class="flex flex-col gap-3">
-        <!-- Learn's letters, as the rail draws them: the open ones in their fingers' colours on their bars, yours with a
-             dot by it, the next ringed by a dashed line, the rest grey -->
-        <svg viewBox="0 0 132 40" class="h-12 w-[158px]" aria-hidden="true">
-          {#each RAIL as ch, i (ch)}
-            {@const x = 7 + i * 29.5}
-            {#if i === 3}<rect x={x - 8} y="3" width="16" height="19" rx="4" fill="none" stroke="var(--accent-edge)" stroke-width="1.2" stroke-dasharray="2 2" />{/if}
-            <text {x} y="17" text-anchor="middle" class="ch" fill={i < 3 ? fingerColor(ch) : "var(--faint)"}>{ch}</text>
-            <rect x={x - 7} y="29" width="14" height="3" rx="1.5" fill={i < 3 ? fingerColor(ch) : "var(--ghost)"} />
-          {/each}
-          <circle cx="72.5" cy="6" r="2" fill="var(--rail-mark)" />
-        </svg>
-        <p class={TEXT}>{T.guide.rail}</p>
-      </li>
-      <li class="flex flex-col gap-3">
-        <!-- the letter in work, as the rail draws it: its number over it, on a chip, its bar under it part filled -->
-        <svg viewBox="0 0 40 40" class="h-12 w-12" aria-hidden="true">
-          <text x="20" y="7" text-anchor="middle" class="pct">62%</text>
-          <rect x="11" y="10" width="18" height="16" rx="4" fill="var(--raised)" />
-          <text x="20" y="22" text-anchor="middle" class="ch" fill="var(--ink)">s</text>
-          <rect x="8" y="32" width="24" height="3" rx="1.5" fill="var(--ghost)" />
-          <rect x="8" y="32" width="14.9" height="3" rx="1.5" fill="var(--rail-mark)" />
-        </svg>
-        <p class={TEXT}>{T.guide.ring(mark)}</p>
-      </li>
-      <li class="flex flex-col gap-3">
-        <!-- a hand's fingers in their colours -->
-        <svg viewBox="0 0 54 40" class="h-12 w-[65px]" aria-hidden="true">
-          {#each FINGERS as f, i (f)}
-            <rect x={i * 14} y={12 + (TOPS[i] ?? 0)} width="10" height={28 - (TOPS[i] ?? 0)} rx="5" fill={color(f)} />
-          {/each}
-        </svg>
-        <p class={TEXT}>{T.guide.colors}</p>
-      </li>
-    </ul>
-  </div>
 </section>
-
-<style>
-  section {
-    --rail-mark: var(--color-accent);
-  }
-  :global([data-theme="light"]) section {
-    --rail-mark: var(--accent-edge);
-  }
-  .pct {
-    font: 600 8px var(--font-mono);
-    fill: var(--rail-mark);
-  }
-  .ch {
-    font: 600 12px var(--font-mono);
-  }
-</style>

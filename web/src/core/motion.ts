@@ -1,5 +1,6 @@
-// The one easing every motion of the page uses: quick out,
-// soft landing, no bounce. CSS has it as var(--ease) and Tailwind's ease-out.
+// The easing of every motion of the page: quick out, soft landing, no bounce.
+// CSS has it as var(--ease) and Tailwind's ease-out. Only the caret's glide has
+// its own, nearly even: with a quick one it would dash and stop at every key.
 export const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /** reduced says the system asks for no motion: every change is applied at once. */

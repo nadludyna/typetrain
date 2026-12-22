@@ -9,17 +9,10 @@ describe("texts", () => {
     for (const table of [pl, ru]) expect(Object.keys(table).sort()).toEqual(Object.keys(en).sort());
   });
 
-  it("gives Reinforce's switches, which stand in one row, names that differ in more than an ending", () => {
-    // "Обычный" beside "Обычная" reads as one choice made twice
+  it("gives Practice's settings, which stand in one row, names that differ in more than an ending", () => {
     const stem = (w = "") => w.toLowerCase().slice(0, 5);
     for (const t of [en, pl, ru]) {
-      const names = [
-        t["kind.usual"],
-        t["kind.sprint"],
-        t["difficulty.normal"],
-        t["difficulty.expert"],
-        t["difficulty.master"],
-      ];
+      const names = [t["goal.label"], t["level.label"], t["round.label"], t["mistakes.label"]];
       expect(new Set(names.map(stem)).size, names.join(" · ")).toBe(names.length);
     }
   });
@@ -38,23 +31,27 @@ describe("texts", () => {
 
   it("fills the gaps, with letters in capitals", () => {
     useLang("en");
-    expect(T.letter.home("f", true)).toBe(
-      "F is on the home row — keep your finger right here. Feel the bump on the key without looking.",
-    );
-    expect(T.letter.reach("up", "d")).toBe("Reach up from D, then return right back.");
+    expect(T.letter.reach("up", "d")).toBe("Reach up from D.");
+    expect(T.letter.by("lm")).toBe("Left middle finger");
+    // the card of a new letter names the finger by this line alone, so it says what "right middle" is
+    useLang("pl");
+    expect(T.letter.by("rm")).toBe("Palec: prawy środkowy");
+    useLang("ru");
+    expect(T.letter.by("rm")).toBe("Палец: правый средний");
+    useLang("en");
   });
 
   it("puts every count in its own form, the rounds of Learn's finish too", () => {
     useLang("en");
-    expect(T.finish.took(26, 1, 1)).toBe("All 26 letters in 1 day · 1 round");
-    expect(T.stats.slips("j", 1)).toBe("miss on J");
-    expect(T.stats.slips("j", 3)).toBe("misses on J");
+    expect(T.finish.took(1, 1, 38)).toBe("1 day · 1 round · 38 wpm");
+    expect(T.finish.took(null, 80, 38)).toBe("80 rounds · 38 wpm"); // the days are not known
+    expect([1, 3].map(T.letter.presses)).toEqual(["press", "presses"]);
     useLang("ru");
-    expect(T.finish.took(26, 21, 21)).toBe("Все 26 букв за 21 день · 21 раунд");
-    expect(T.finish.took(26, 3, 22)).toBe("Все 26 букв за 3 дня · 22 раунда");
-    expect(T.stats.slips("j", 5)).toBe("промахов мимо J");
+    expect(T.finish.took(21, 21, 38)).toBe("21 день · 21 раунд · 38 сл/мин");
+    expect(T.finish.took(3, 22, 38)).toBe("3 дня · 22 раунда · 38 сл/мин");
+    expect([1, 3, 5].map(T.letter.presses)).toEqual(["нажатие", "нажатия", "нажатий"]);
     useLang("pl");
-    expect(T.finish.took(26, 5, 22)).toBe("Wszystkie 26 liter w 5 dni · 22 rundy");
+    expect(T.finish.took(5, 22, 38)).toBe("5 dni · 22 rundy · 38 sł./min");
     useLang("en");
   });
 });

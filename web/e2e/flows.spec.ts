@@ -1,22 +1,22 @@
 // Flows walked start to finish that the other checks do not take: a backup
-// going round through the stats' foot and the footer's start over, and the
-// theme kept across visits.
+// going round through the stats' foot and the footer's start over, what starting
+// over forgets, a round that waits for the server, and the theme kept across visits.
 
 import { execFileSync } from "node:child_process";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { en } from "../src/core/texts/en.ts";
 
 test("a backup goes round: export, reset everything, import it back, and every round is there again", async ({
   page,
 }) => {
-  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   await page.goto("/");
-  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  expect((await page.request.post("/api/import", { data: demo() })).ok()).toBe(true);
   const before = await page.request.get("/api/export").then((r) => r.json());
   expect(before.rounds.length).toBeGreaterThan(0);
 
   await page.evaluate(() => {
     localStorage.setItem("tt.checkedIn", "true");
-    localStorage.setItem("tt.screen", JSON.stringify("reinforce"));
+    localStorage.setItem("tt.screen", JSON.stringify("practice"));
   });
   await page.reload();
   await page.keyboard.press("Backquote");
@@ -38,6 +38,87 @@ test("a backup goes round: export, reset everything, import it back, and every r
   await expect(page.getByText(`Loaded ${before.rounds.length} rounds.`)).toBeVisible();
   const after = await page.request.get("/api/export").then((r) => r.json());
   expect(after.rounds).toEqual(before.rounds);
+});
+
+/** open opens a mode on a backup's rounds, with the first visit's question answered. */
+async function open(page: Page, screen: "learn" | "practice", kept: Record<string, unknown> = {}, data = demo()) {
+  await page.goto("/");
+  expect((await page.request.post("/api/import", { data })).ok()).toBe(true);
+  await page.evaluate(
+    (all) => {
+      for (const [k, v] of Object.entries(all)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
+    },
+    { checkedIn: true, screen, ...kept },
+  );
+  await page.reload();
+  await expect(page.locator("[data-text] > span[data-m]").first()).toBeVisible();
+}
+
+const demo = () => execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+const rounds = async (page: Page) =>
+  (await page.request.get("/api/export").then((r) => r.json())).rounds.length as number;
+
+/** loseRound ends a round of Practice whose save does not get through, and goes to Basics, which asks the server for
+ * nothing. The server is back once the returned function is called. */
+async function loseRound(page: Page) {
+  await open(page, "practice", { difficulty: "master" });
+  await page.route("**/results", (route) => route.abort());
+  const first = await page.locator("[data-text] > span[data-m]").first().textContent();
+  await page.keyboard.press(first === "x" ? "z" : "x"); // one mistake ends it
+  await expect(page.getByText(en["save.failed"])).toBeVisible();
+  await page.keyboard.press("Alt+1");
+  await expect(page.getByRole("button", { name: "Basics", exact: true })).toHaveAttribute("aria-current", "page");
+  return () => page.unroute("**/results");
+}
+
+test("a round that waits for the server goes once it is back, on Basics too", async ({ page }) => {
+  const back = await loseRound(page);
+  const before = await rounds(page);
+  await back();
+  await expect(page.getByText(en["save.done"], { exact: true })).toBeVisible({ timeout: 8000 });
+  expect(await rounds(page)).toBe(before + 1);
+  await expect(page.getByText(en["save.failed"])).toHaveCount(0);
+});
+
+test("Reset all erases a round that waits for the server too", async ({ page }) => {
+  const back = await loseRound(page);
+  await page.getByRole("button", { name: "Start over" }).click();
+  await back();
+  await page.getByRole("button", { name: "Reset all" }).click();
+  await expect.poll(() => rounds(page)).toBe(0);
+  await expect(page.getByText(en["save.failed"])).toHaveCount(0);
+  await page.waitForTimeout(3500); // longer than the page waits before it sends a round again
+  expect(await rounds(page)).toBe(0);
+});
+
+test("Reset all forgets the letter picked in Learn, with one new text", async ({ page }) => {
+  await open(page, "learn", { learnPick: "e" });
+  const key = page.locator('[data-key="e"]');
+  await expect(key).toHaveAttribute("aria-pressed", "true");
+  let texts = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/portion") && r.postDataJSON().start) texts++;
+  });
+  await page.getByRole("button", { name: "Start over" }).click();
+  await page.getByRole("button", { name: "Reset all" }).click();
+  await expect(key).toHaveAttribute("aria-pressed", "false");
+  expect(await page.evaluate(() => localStorage.getItem("tt.learnPick"))).toBe('""');
+  await page.waitForTimeout(800);
+  expect(texts).toBe(1);
+});
+
+test("Learn's stats open on a backup in which the same letter opens twice", async ({ page }) => {
+  const file = JSON.parse(demo());
+  // as if a backup from before a restart were joined to the one after it
+  file.rounds = [...file.rounds.slice(0, 6), ...file.rounds];
+  await open(page, "learn", {}, JSON.stringify(file));
+  await page.keyboard.press("Backquote");
+  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
+  const opened = await page
+    .locator("[data-opened]")
+    .evaluateAll((all) => all.map((el) => el.getAttribute("data-opened")));
+  expect(opened.length).toBeGreaterThan(3);
+  expect(new Set(opened).size).toBe(opened.length);
 });
 
 test("the theme button turns the page light and back, and the choice stays after a reload", async ({ page }) => {

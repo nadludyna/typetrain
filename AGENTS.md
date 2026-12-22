@@ -4,33 +4,55 @@
 
 ## Work
 - One topic = one branch from fresh `main` = one PR. Never push to `main`.
-- Ask before adding a dependency, removing or adding a feature, or changing a mode's algorithm.
-- Reproduce a bug with a failing test first, then fix it, then show the test passing.
-- README, repo settings and the social preview follow the profile repo, [nadludyna/nadludyna](https://github.com/nadludyna/nadludyna); read its `AGENTS.md` before changing them.
+- Ask before adding a dependency, adding or removing a feature, or changing a mode's algorithm.
+- Reproduce a bug with a failing test, fix it, show the test passing.
+- Commits, PRs and docs in English: imperative subject, point first.
+- Read the profile repo's [AGENTS.md](https://github.com/nadludyna/nadludyna/blob/main/AGENTS.md) before changing the README, repo settings or social preview.
 
 ## Run and check
-- Run: `cd web && npm ci && npm run build`, then `go run ./cmd/typetrain` → http://localhost:3000. Hot reload: `npm run dev` in `web/`. `DATABASE_URL=postgres://…` keeps data in PostgreSQL, otherwise in memory.
-- Before a PR: quick checks only. In `web/`: `npx svelte-check --fail-on-warnings`, `npx biome check .`, `npx knip`, `npx vitest run`, plus the browser tests of what you touched (`npx playwright test -g "<name>"`). `go test ./...` when Go changed. CI runs the rest.
-- Quote only output you have read.
-- Code that runs on every key press: measure against `main` (`node e2e/perf.ts --against main`). CI fails the typing screen over 15 % slow frames.
-- Word selection changes: `go run ./tools/sim` before and after; `go run ./tools/sim -write data/simulation.md` puts the new tables into the doc.
-- Any UI change: look at the changed screen yourself at 1320×660 and 1920 (`node e2e/look.ts --only <state>`). A phone types only with a keyboard attached, so it is not polished by hand: look.ts's layout check catches what breaks at 390, and you look at a phone only when the screen without a keyboard changes. In the PR: two lines, what you checked and what you found.
+- Run: `cd web && npm ci && npm run build`, then `go run ./cmd/typetrain` from the root → http://localhost:3000. Data stays in memory unless `DATABASE_URL=postgres://…` is set.
+- Hot reload: `npm run dev` in `web/`, with the server running.
+- Before a PR: `npm run check` in `web/`, `npx playwright test -g "<name>"` for what you touched, `go test ./...` if Go changed. CI runs everything.
+- Another Chromium than Playwright's own: set `TT_CHROMIUM=<path>`.
+- Changed code that runs on a key press: `node e2e/perf.ts --against main`. CI fails above 15 % slow frames.
+- Changed word selection: run `go run ./tools/sim` before and after, then `go run ./tools/sim -write data/simulation.md`.
+- Changed the UI: look at the screens yourself with `node e2e/look.ts --only <state>` at 1320×660 and 1920, both themes. Say in the PR what you checked and what you found.
+- Report only output you have read.
 
 ## Interface
-- Every element earns its place: it shows something the typist acts on, or it goes.
-- Text and keyboard stay put on every screen; nothing pushes its neighbours.
-- One scale for the whole page.
+The keyboard is the interface. One instance (the board) stays mounted under every screen; a screen only sets what its keys show and what is above them.
+
+| On a key | Means |
+|---|---|
+| Fill | progress to its target: accuracy in Learn, goal speed in Practice |
+| Accent ring | in progress now, one per screen |
+| Dashed edge | opens next |
+| Lit | press it now |
+| Hue | the finger that types it, nothing else |
+
+- Show it before you write it. Do not repeat in words what a key already shows; put details in a tip that opens on hover and on focus.
+- Every element carries information the typist acts on. Remove the rest.
+- Nothing moves its neighbours: the board, the first line of text and its left edge keep one position on every screen.
+- One caret in every mode: same shape, size and colour, always visible, no blink, 85 ms per letter.
+- A key press changes colours and moves the caret. It never changes layout; text scrolls one line at a time.
+- Motion shows what changed. Animate only `transform` and `opacity` with `EASE` (`core/motion.ts`).
 - No dropdowns: a scroll picker for many options, a segmented control for two to four.
-- Dark theme stays dark. Space separates groups, not divider lines.
-- A key press moves only the caret, and the text a line at a time.
-- Motion: only `transform` and `opacity`, the one easing `EASE` (`core/motion.ts`), none with reduced motion. The caret is Monkeytype's: its fast smooth caret (85 ms, a gentle in-out), its blink, its size.
-- UI text is final in en/pl/ru (`web/src/core/texts/`), no placeholders.
+- Keep the dark theme near-black. Separate groups with space, not lines.
+- A phone needs a keyboard attached to type, so check it with `look.ts` at 390 px only; polish the no-keyboard screen.
+- UI text is final in en, pl and ru (`web/src/core/texts/`).
+
+## Accessibility
+- Nothing flashes or pulses quickly, however fast the user types.
+- Colour is never the only signal.
+- Everything works from the keyboard, with visible focus and an accessible name.
+- Text contrast is at least 4.5:1. The page works at 400 % zoom, in forced colours and with reduced motion.
+- No time limits: a card stays until the user closes it.
 
 ## Code
-- Tunable numbers go in `internal/config`.
-- Delete data only when the user asks; otherwise mark it deleted.
+- Tunable numbers go in `internal/config`; colours and sizes in `web/src/app.css`.
+- Mark data as deleted; erase it only when the user asks.
 - Call the server only through `core/api.ts`. No new `as` except where external data enters.
-- Commits and PRs in English: imperative subject, point first, one topic each. Comments say why, not history.
+- Comments explain why, not what changed.
 
 ## Shared with every nadludyna project
 

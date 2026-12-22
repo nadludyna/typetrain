@@ -1,6 +1,6 @@
 // What every mode gives the typing screen: where its words come from and what
 // happens at the end of a round. The typing screen knows no mode; a mode is
-// one of these (learn.ts, reinforce.ts), picked in screens/ModeScreen.svelte.
+// one of these (learn.ts, practice.ts), named in the table of the modes (modes.ts).
 
 import type { Round } from "../core/round";
 import type { Mode } from "../core/state.svelte";
@@ -10,8 +10,6 @@ import type { RoundResult } from "./result";
 export interface Piece {
   words: string[];
   focus?: string;
-  /** why each word came, "" for one that came by itself: "pair:th" for a weak pair it holds */
-  why?: string[];
 }
 
 export interface Length {
@@ -19,30 +17,29 @@ export interface Length {
   n: number;
 }
 
-/** A card the mode screen shows between rounds: a letter just opened, or, once, word that Learn has nothing to teach. */
+/** A card the mode screen shows between rounds: a letter just opened, or the advice, given once, to change from Learn to
+ * Practice (skilled) or from Practice to Learn (toLearn). */
 export type Card = { show: "letter"; letter: string; finish: boolean } | { show: "skilled" } | { show: "toLearn" };
 
-/**
- * What the end of a round leads to: a card, or the result where the text
- * stands, which the next round's first letter takes away, then the card that
- * follows it, if any; or nothing, straight on to the next round.
- */
-type After = Card | { show: "strip"; result: RoundResult; next: Card | null } | null;
+/** What a saved round leads to: its result, and the card that is shown at once, before the next round, if there is one. */
+interface RoundEnd {
+  result: RoundResult;
+  next: Card | null;
+}
 
 export interface Source {
   mode: Mode;
   length(): Length;
-  /** The round ends at this many mistakes (Reinforce's difficulty), 0 for never. */
+  /** The round ends at this many mistakes (Practice's difficulty), 0 for never. */
   maxMistakes: number;
   start(): Promise<Piece[]>;
   /** next is the words after portion k is typed; none when the round has all it needs. */
   next(k: number, r: Round): Promise<Piece[]>;
-  finish(r: Round): Promise<After>;
+  /** finish saves the round. `here`: it is still the one on the screen; the save may outlast a change of mode or text. */
+  finish(r: Round, here: () => boolean): Promise<RoundEnd>;
   /** holds: the round's result stays until Tab, and a letter types nothing under it: a key pressed as the round ends
    * (a sprint's time up mid-word) would put it away unread. Without it the next round's first key puts it away. */
   holds?: boolean;
-  /** A round against the time whose length is a choice (a sprint): the seconds to choose from, and the choosing. */
-  seconds?: { options: number[]; pick(n: number): void };
 }
 
 /** lengthOf reads a length id: "words-30", "time-60". */

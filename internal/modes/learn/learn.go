@@ -117,8 +117,8 @@ type Stats struct {
 	Start    int              `json:"start"`    // how many letters Learn begins with
 	Focus    string           `json:"focus"`    // the letter the next round leans on, "" where each portion draws its own
 	Mastery  float64          `json:"mastery"`  // the accuracy a letter is mastered at, in %
-	RingFrom int              `json:"ringFrom"` // the accuracy, in %, the rail's ring fills from toward the mark
-	// how a letter's accuracy is counted, so the rail can count it on as a round is typed: the last AccWindow presses,
+	RingFrom int              `json:"ringFrom"` // the accuracy, in %, from which a key fills faster toward the mark
+	// how a letter's accuracy is counted, so the page can count it on as a round is typed: the last AccWindow presses,
 	// with AccPrior misses added; a window of 0 when a letter's level is not its accuracy (every letter open)
 	AccWindow  int                 `json:"accWindow"`
 	AccPrior   float64             `json:"accPrior"`
@@ -207,7 +207,7 @@ func (m mode) checkin(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Checkin{Unlocked: open})
 }
 
-// reset starts Learn over: its letters and rounds, and Reinforce's, go;
+// reset starts Learn over: its letters and rounds, and Practice's, go;
 // Freetype stays.
 func (m mode) reset(w http.ResponseWriter, r *http.Request, user string) {
 	m.t.Write.Lock()

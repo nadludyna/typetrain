@@ -1,15 +1,18 @@
-<script lang="ts" generics="V extends string | number | boolean">
-  // A choice of two to four, all in sight: the options side by side as words, the chosen one in ink on a ghost
-  // segment, drawn as the header's modes are, so every switch on the page looks one way. The mouse wheel over it
-  // steps through them (more options take a Picker).
+<script lang="ts" generics="V extends string | number">
+  // A choice of two to four, all visible on one tray, the chosen one drawn as a key. The mouse wheel steps through
+  // them. More options need a Picker.
   import { tip } from "./tip";
   import { wheel } from "./wheel";
 
   interface Option {
     value: V;
     label: string;
-    /** what this choice means, said when the pointer rests on it */
+    /** the name for a screen reader, where the label is a sign */
+    name?: string;
+    /** what this choice means, in its tip */
     tip?: string;
+    /** a text colour, to mark the option */
+    tone?: string;
   }
   let {
     label,
@@ -25,12 +28,13 @@
   }
 </script>
 
-<div role="group" aria-label={label} use:wheel={step} class="flex gap-1 max-md:gap-0">
-  {#each options as o (o.label)}
+<div role="group" aria-label={label} use:wheel={step} class="tray">
+  {#each options as o (o.value)}
     {@const on = o.value === value}
     <button
       type="button"
-      class="h-7 rounded-lg px-2.5 font-mono max-md:px-1.5 text-[14px] font-medium whitespace-nowrap lowercase {on ? 'bg-ghost text-ink' : 'ctl text-faint'}"
+      class="h-full min-w-7 rounded-[7px] px-1.5 font-ui text-[14px] leading-none font-medium whitespace-nowrap {on ? 'chosen' : 'ctl text-sub'} {o.tone ?? ''}"
+      aria-label={o.name}
       aria-pressed={on}
       use:tip={o.tip}
       onclick={() => pick(o.value)}>{o.label}</button

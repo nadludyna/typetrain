@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "@playwright/test";
-import type { LearnResult, LearnStats } from "../src/core/api-types.ts";
+import type { LearnResult, LearnStats, PracticeResult } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
 import { stale } from "./ref.ts";
 
@@ -34,7 +34,7 @@ const port = Number(args.port ?? 3300);
 const url = `http://localhost:${port}`;
 const SIZES = [
   { width: 1920, height: 1080 },
-  { width: 1366, height: 768 },
+  { width: 1320, height: 660 },
   { width: 390, height: 844 },
 ];
 const THEMES = ["dark", "light"];
@@ -49,14 +49,12 @@ async function typeSome(page: Page, n: number) {
   }
 }
 
-/** typeRound types the text shown to its end, as it grows, until the round's result stands under the next one (or
+/** typeRound types the text shown to its end, as it grows, until the round's result stands above the next one's text (or
  * until: what else ends it, a card); two of its letters are typed wrong, so the result has mistakes to show. */
 async function typeRound(page: Page, until = "[data-last-round]") {
   let n = 0;
   for (let tries = 0; tries < 40 && !(await page.locator(until).count()); tries++) {
-    const left = await page.$$eval("[data-text] > span[data-m='0']:not(.invisible)", (s) =>
-      s.map((e) => e.textContent).join(""),
-    );
+    const left = await page.$$eval("[data-text] > span[data-m='0']", (s) => s.map((e) => e.textContent).join(""));
     for (const ch of left) {
       const wrong = (n === 7 || n === 40) && ch !== " ";
       n++;
@@ -111,26 +109,35 @@ const STATES: State[] = [
       for (let i = 0; i < 5; i++) await p.keyboard.press("ArrowRight");
     },
   },
+  { name: "guide", kept: {}, act: (p) => p.getByRole("main").getByRole("button", { name: "How it works" }).click() },
   { name: "learn-checkin", kept: { screen: "learn" } },
   { name: "learn", kept: { screen: "learn", checkedIn: true } },
   { name: "learn-typing", kept: { screen: "learn", checkedIn: true }, act: (p) => typeSome(p, 8) },
+  {
+    name: "learn-mistakes", // letters typed past a word, a wrong letter, a word skipped
+    kept: { screen: "learn", checkedIn: true },
+    act: async (p) => {
+      const text = await p.$$eval("[data-text] > span[data-m]", (s) => s.map((e) => e.textContent).join(""));
+      const [first = ""] = text.split(" ");
+      const next = text[first.length + 1] === "x" ? "z" : "x";
+      for (const k of [...first, "n", "t", "Space", next, "Space"]) await p.keyboard.press(k);
+    },
+  },
   {
     name: "learn-pause",
     kept: { screen: "learn", checkedIn: true },
     act: async (p) => {
       await typeSome(p, 6);
-      await p.waitForTimeout(2600);
+      await p.evaluate(() => window.dispatchEvent(new Event("blur"))); // away in another window
     },
   },
   {
-    // the round opens a letter: its card, held with Esc so it stays for the photo
+    // the round opens a letter: its card
     name: "learn-new-letter",
     kept: { screen: "learn", checkedIn: true },
     act: async (p) => {
       await opensLetter(p);
-      // stop at the card: it closes by itself in a few seconds
       await typeRound(p, "[role=status]");
-      await p.keyboard.press("Escape");
     },
   },
   {
@@ -140,12 +147,13 @@ const STATES: State[] = [
     act: async (p) => {
       await opensLetter(p, true);
       await typeRound(p, "[role=status]");
+      await p.waitForTimeout(600); // a key sooner than half a second was meant for the round, and the card ignores it
       await p.keyboard.press("Enter");
-      await p.getByRole("heading", { level: 2 }).waitFor();
+      await p.getByRole("heading", { name: "All 26 letters are yours" }).waitFor();
     },
   },
   {
-    // a typist who types already: the server says so after the round, and Learn points them to Reinforce, once
+    // a typist who types already: the server says so after the round, and Learn points them to Practice, once
     name: "learn-skilled",
     kept: { screen: "learn", checkedIn: true },
     act: async (p) => {
@@ -158,11 +166,25 @@ const STATES: State[] = [
       await typeRound(p, "h2");
     },
   },
-  { name: "reinforce", kept: { screen: "reinforce", checkedIn: true }, demo: true },
-  { name: "reinforce-round-done", kept: { screen: "reinforce", checkedIn: true }, demo: true, act: typeRound },
   {
-    name: "reinforce-result",
-    kept: { screen: "reinforce", checkedIn: true },
+    // a slow start in Practice: the server says so after the round, and Practice points to Learn, once
+    name: "practice-to-learn",
+    kept: { screen: "practice", checkedIn: true },
+    act: async (p) => {
+      await p.route("**/api/practice/results", async (route) => {
+        const response = await route.fetch();
+        const body: PracticeResult = await response.json();
+        body.toLearn = true;
+        await route.fulfill({ response, json: body });
+      });
+      await typeRound(p, "h2");
+    },
+  },
+  { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },
+  { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, demo: true, act: typeRound },
+  {
+    name: "practice-result",
+    kept: { screen: "practice", checkedIn: true },
     demo: true,
     act: async (p) => {
       await typeRound(p);
@@ -170,19 +192,19 @@ const STATES: State[] = [
     },
   },
   {
-    name: "reinforce-typing",
-    kept: { screen: "reinforce", checkedIn: true },
+    name: "practice-typing",
+    kept: { screen: "practice", checkedIn: true },
     demo: true,
     act: (p) => typeSome(p, 12),
   },
   {
-    name: "reinforce-expert",
-    kept: { screen: "reinforce", checkedIn: true, difficulty: "expert" },
+    name: "practice-expert",
+    kept: { screen: "practice", checkedIn: true, difficulty: "expert" },
     demo: true,
   },
   {
-    name: "reinforce-expert-typing",
-    kept: { screen: "reinforce", checkedIn: true, difficulty: "expert" },
+    name: "practice-expert-typing",
+    kept: { screen: "practice", checkedIn: true, difficulty: "expert" },
     demo: true,
     act: async (p) => {
       await typeSome(p, 5);
@@ -190,11 +212,11 @@ const STATES: State[] = [
     },
   },
   {
-    name: "reinforce-sprint",
-    kept: { screen: "reinforce", checkedIn: true, kind: { reinforce: "sprint" } },
+    name: "practice-sprint",
+    kept: { screen: "practice", checkedIn: true, kind: { practice: "sprint" } },
     demo: true,
   },
-  // a typist some way in: the letter in work partly there, its ring part lit
+  // a typist some way in: the letter in work partly there, its key partly filled
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
   // a Learn round's whole result: its numbers, its line and what it did to the letters it typed
   {
@@ -207,7 +229,7 @@ const STATES: State[] = [
       await p.waitForTimeout(1200);
       const card = p.getByRole("status");
       if (await card.isVisible()) {
-        await p.keyboard.press("Space");
+        await p.keyboard.press("Enter");
         await card.waitFor({ state: "detached" });
         await p.waitForTimeout(500); // the next round's text loads behind the card: keys wait for it
       }
@@ -222,10 +244,22 @@ const STATES: State[] = [
     act: (p) => p.keyboard.press("Backquote"),
   },
   {
-    name: "reinforce-stats",
-    kept: { screen: "reinforce", checkedIn: true },
+    name: "practice-stats",
+    kept: { screen: "practice", checkedIn: true },
     demo: true,
     act: (p) => p.keyboard.press("Backquote"),
+  },
+  // a key pointed at: its letter's numbers above, and its marks on the keys it goes with
+  {
+    name: "learn-stats-letter",
+    kept: { screen: "learn", checkedIn: true },
+    demo: true,
+    act: async (p) => {
+      await p.keyboard.press("Backquote");
+      await p.waitForTimeout(600); // the board has changed to the stats
+      await p.locator('[data-key="e"]').hover();
+      await p.locator('[data-letter="e"]').waitFor();
+    },
   },
   // the stats before any round: what there is to say, and the progress data at their foot
   { name: "stats-empty", kept: { screen: "learn", checkedIn: true }, act: (p) => p.keyboard.press("Backquote") },

@@ -1,8 +1,7 @@
 // Command demo prints a made-up history of every mode as an import file, to
 // look at the screens with data in them: go run ./tools/demo > demo.json,
 // then Import in the settings. The same seed gives the same file. -clean ends
-// Reinforce on a round without a miss: its stats show a clean streak at its
-// record, the longest words that tile has.
+// Practice on a round without a miss.
 package main
 
 import (
@@ -23,7 +22,7 @@ import (
 )
 
 func main() {
-	clean := flag.Bool("clean", false, "end Reinforce on a round without a miss")
+	clean := flag.Bool("clean", false, "end Practice on a round without a miss")
 	flag.Parse()
 	f, err := build(time.Now(), 1, *clean)
 	if err != nil {
@@ -34,15 +33,15 @@ func main() {
 }
 
 const (
-	learnRounds     = 37
-	reinforceRounds = 21
-	freetypeRounds  = 12
-	firstLetters    = 6
-	lastLetters     = 13
-	reinforceLevel  = 2 // the 500 most common words
-	freetypeList    = 1000
-	days            = 60
-	roundWords      = 30
+	learnRounds    = 37
+	practiceRounds = 21
+	freetypeRounds = 12
+	firstLetters   = 6
+	lastLetters    = 13
+	practiceLevel  = 2 // the 500 most common words
+	freetypeList   = 1000
+	days           = 60
+	roundWords     = 30
 )
 
 func build(now time.Time, seed int64, clean bool) (app.File, error) {
@@ -57,7 +56,7 @@ func build(now time.Time, seed int64, clean bool) (app.File, error) {
 	at := func(i, n int) time.Time { // spread over the last `days` days, the last an hour ago
 		return now.Add(-time.Hour - time.Duration(float64(n-1-i)/float64(max(n-1, 1))*float64(days)*24)*time.Hour).UTC()
 	}
-	all := learnRounds + reinforceRounds
+	all := learnRounds + practiceRounds
 	for i := range learnRounds {
 		open := min(lastLetters, firstLetters+i*(lastLetters-firstLetters+1)/learnRounds)
 		acc := 0.86 + 0.10*float64(i)/learnRounds + (rng.Float64()-0.5)*0.04
@@ -66,20 +65,20 @@ func build(now time.Time, seed int64, clean bool) (app.File, error) {
 		r.Unlocked = open
 		f.Rounds = append(f.Rounds, r)
 	}
-	for i := range reinforceRounds {
+	for i := range practiceRounds {
 		acc := 0.95 + rng.Float64()*0.03
-		wpm := 38 + 16*float64(i)/reinforceRounds + (rng.Float64()-0.5)*8
-		if clean && i == reinforceRounds-1 {
+		wpm := 38 + 16*float64(i)/practiceRounds + (rng.Float64()-0.5)*8
+		if clean && i == practiceRounds-1 {
 			acc = 1
 		}
-		r := round(rng, words[:500], acc, wpm, at(learnRounds+i, all), storage.ModeReinforce)
-		r.Unlocked, r.Level = lastLetters, reinforceLevel
+		r := round(rng, words[:500], acc, wpm, at(learnRounds+i, all), storage.ModePractice)
+		r.Unlocked, r.Level = lastLetters, practiceLevel
 		f.Rounds = append(f.Rounds, r)
 	}
 	for _, r := range f.Rounds {
 		f.Progress.Letters = engine.Apply(f.Progress.Letters, r.Keys, cfg.Engine)
 	}
-	// Freetype rounds, typed before Freetype was merged into Reinforce: a typist's file may still hold them
+	// Freetype rounds, typed before Freetype was merged into Practice: a typist's file may still hold them
 	for i := range freetypeRounds {
 		r := round(rng, words[:freetypeList], 0.95+rng.Float64()*0.03, 52+rng.Float64()*10, at(i, freetypeRounds), storage.FreetypeMode(freetypeList))
 		cons := 66 + 14*float64(i)/freetypeRounds + (rng.Float64()-0.5)*8

@@ -28,7 +28,7 @@ func TestDemoImports(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("import: %d %s", rec.Code, rec.Body)
 	}
-	for _, path := range []string{"/api/learn/stats", "/api/reinforce/stats"} {
+	for _, path := range []string{"/api/learn/stats", "/api/practice/stats"} {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 		var st struct {
@@ -57,7 +57,7 @@ func TestDemoImports(t *testing.T) {
 	}
 }
 
-// -clean ends Reinforce on a round without a miss, and changes nothing before it.
+// -clean ends Practice on a round without a miss, and changes nothing before it.
 func TestDemoClean(t *testing.T) {
 	now := time.Now()
 	plain, err := build(now, 1, false)
@@ -68,12 +68,12 @@ func TestDemoClean(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	last := learnRounds + reinforceRounds - 1
-	if r := clean.Rounds[last]; r.Mode != storage.ModeReinforce || r.Accuracy != 100 {
-		t.Errorf("the last Reinforce round: %s at %v%%, want reinforce at 100%%", r.Mode, r.Accuracy)
+	last := learnRounds + practiceRounds - 1
+	if r := clean.Rounds[last]; r.Mode != storage.ModePractice || r.Accuracy != 100 {
+		t.Errorf("the last Practice round: %s at %v%%, want practice at 100%%", r.Mode, r.Accuracy)
 	}
 	if plain.Rounds[last].Accuracy == 100 {
-		t.Error("the plain demo ends Reinforce on a clean round too")
+		t.Error("the plain demo ends Practice on a clean round too")
 	}
 	for i := range last {
 		if plain.Rounds[i].Accuracy != clean.Rounds[i].Accuracy {

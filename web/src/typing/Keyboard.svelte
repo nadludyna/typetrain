@@ -1,442 +1,468 @@
+<script module lang="ts">
+  // sizes in px: the tray holds 10.75 keys with their gaps
+  const GAP = 8;
+  const PAD = 14;
+  const ROW = 78;
+  const TALL = ROW - GAP;
+  const FOOT = 54; // height of the space bar's row
+  /** The size of the drawing. main.ts gives it to the styles too, as --board-w and --board-h. */
+  export const WIDTH = 894;
+  export const HEIGHT = 2 * PAD + 3 * ROW + FOOT;
+</script>
+
 <script lang="ts">
-  // The keyboard. On a typing screen a whole 60 % board in a brushed case, its keycaps standing up: a letter open
-  // wears its finger's colour on its cap, the next key is a shade brighter, raised and ringed, and a key pressed dips.
-  // As a map of the fingers every cap, the modifiers too, wears its finger's colour.
-  // As a heatmap (stats) the letters alone, flat, wear the colour of their measure with the value small under the
-  // letter, one key is marked, and the keys hit instead of it carry how many times.
+  // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with blank plates where a
+  // real keyboard has other keys. caps says what each key shows (typing/caps.ts). The next key is lit, a pressed key
+  // moves down. `born` plays the animation of a letter that has just unlocked. The keys are one tab stop; the arrow
+  // keys move between them, and a focused key shows its tip. A screen that explains the keys itself gets the key
+  // pointed at, focused or pressed in `aim` instead, and there are no tips; Enter then does what a click on it does.
+  import { type Snippet, tick } from "svelte";
   import type { Layout } from "../core/api-types";
-  import { letterOf, tone } from "../core/keys";
+  import { fingerName, homeKey, letterOf, tone } from "../core/keys";
   import { EASE, reduced } from "../core/motion";
-  import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { tip } from "../ui/tip";
+  import Cap, { type CapState } from "../ui/Cap.svelte";
+  import type { Caps } from "./caps";
 
   let {
     layout,
+    caps,
     next = "",
-    from = "",
     pulse = false,
-    open = null,
-    heat = null,
-    labels = null,
-    mark = "",
-    slips = {},
-    showPct = true,
     map = false,
+    named = false,
+    space,
+    dimmed = false,
+    born = "",
+    wave = false,
+    playing = false,
+    counted = false,
+    only = "",
+    explained = false,
+    aim = $bindable(""),
+    aimed = "",
+    corner,
   }: {
     layout: Layout;
+    caps: Caps;
     next?: string;
-    /** from: the key a finger reaches out from for the next one (a new letter's card), ringed dashed in its colour */
-    from?: string;
-    /** pulse: the bumps on F and J pulse, to be felt for (Basics' first step, before its first key) */
+    /** pulses the bumps on F and J */
     pulse?: boolean;
-    /** open: the letters in their finger's colour; null, every letter */
-    open?: Set<string> | null;
-    heat?: Record<string, number> | null;
-    /** what a heatmap's keys say in place of their share (the stats' time per key) */
-    labels?: Record<string, string> | null;
-    mark?: string;
-    slips?: Record<string, number>;
-    showPct?: boolean;
-    /** map: every key in its finger's colour, open or not: which finger types which key (Board's help button) */
+    /** colours every key by its finger and names the fingers above their columns */
     map?: boolean;
+    /** names the fingers of the open keys above their columns */
+    named?: boolean;
+    space?: { fill: number; label: string; tip?: string };
+    /** dims the keys while the user types, all but the lit one */
+    dimmed?: boolean;
+    /** a letter that has just unlocked */
+    born?: string;
+    /** runs a light over the open keys while `playing` */
+    wave?: boolean;
+    /** plays the one-time animations: filled keys, their changes, the wave */
+    playing?: boolean;
+    /** hides the space bar's label on a phone */
+    counted?: boolean;
+    /** the keys that stay bright while the rest are dimmed; "" for all */
+    only?: string;
+    /** the screen explains the key in `aim`; whether there is anything to say about that key is not checked here */
+    explained?: boolean;
+    aim?: string;
+    /** the key explained now: `aim` after the limit on brightness changes, "" when nothing is known about it */
+    aimed?: string;
+    /** the button in the tray's lower right corner */
+    corner?: Snippet;
   } = $props();
 
-  const KEY = 46;
-  const GAP = 7;
-  const PITCH = KEY + GAP;
+  const PITCH = (WIDTH - 2 * PAD + GAP) / 10.75;
+  const KEEP = [10, 10, 10, 1]; // keys drawn in each row
+  // the space bar's place on a real keyboard, in keys: from C to the comma
+  const SPACE = { x: 2.25, w: 6.25 };
+  // the blank plates of each row: [start, width] in keys
+  const WELLS = [
+    [[10, 0.75]],
+    [[0, 0.25], [10.25, 0.5]],
+    [[0, 0.75]],
+    [[0, 1], [1, 1.25], [8.5, 1.25], [9.75, 1]],
+  ];
+  const wells = WELLS.flatMap((row, r) => row.map(([x = 0, w = 0]) => ({ x: PAD + x * PITCH, y: PAD + r * ROW, w: w * PITCH - GAP, h: r === 3 ? FOOT : TALL })));
 
-  type Cap = { id: string; char: string; color: string; finger: string; bump: boolean; x: number; y: number; width: number };
-
-  // a standard board's main block, in keys: the width of every row, the keys left of the letters on each, and the
-  // space bar with the modifiers beside it
-  const ROW = 15;
-  const BEFORE = [1.5, 1.75, 2.25];
-  const SPACE = 6.25;
-  const MODS = 1.25;
-
-  // Where each key stands comes from the layout: its row's offset and the widths of the keys before it. A heatmap
-  // keeps the letters alone, in the stagger of the real board; a typing screen draws every key of the main block.
-  const board = $derived.by(() => {
-    const caps: Cap[] = [];
-    const blank = (id: string, x: number, y: number, units: number) =>
-      caps.push({ id, char: "", color: "", finger: "", bump: false, x: x * PITCH, y, width: units * PITCH - GAP });
-    let y = 0;
-    layout.rows.forEach((row, r) => {
-      const whole = !heat;
-      const space = row.length === 1 && row[0]?.char === " ";
-      let x = whole ? (space ? 0 : (BEFORE[r] ?? 0)) : (layout.offsets[r] ?? 0);
-      if (whole && space) {
-        for (let i = 0; i < 3; i++) blank(`mod-${r}-l${i}`, i * MODS, y, MODS);
-        x = 3 * MODS;
-      } else if (whole) blank(`mod-${r}-l`, 0, y, x);
-      let kept = false;
-      for (const k of row) {
-        const units = whole && space ? SPACE : (k.width ?? 1);
-        if (whole || /^[a-z]$/.test(k.char)) {
-          const color = tone(layout.fingers[k.finger]);
-          caps.push({ id: k.char, char: k.char, color, finger: k.finger, bump: !!k.home, x: x * PITCH, y, width: units * PITCH - GAP });
-          kept = true;
-        }
-        x += units;
-      }
-      if (whole && space) for (let i = 0; i < 4; i++) blank(`mod-${r}-r${i}`, x + i * MODS, y, MODS);
-      else if (whole && ROW - x >= 0.75) blank(`mod-${r}-r`, x, y, ROW - x);
-      if (kept) y += PITCH;
-    });
-    const left = Math.min(...caps.map((c) => c.x));
-    for (const c of caps) c.x -= left;
-    return { caps, width: Math.max(0, ...caps.map((c) => c.x + c.width)), height: Math.max(0, y - GAP) };
+  const keys = $derived(
+    layout.rows.flatMap((row, r) => {
+      let x = layout.offsets[r] ?? 0;
+      return row.slice(0, KEEP[r]).map((k) => {
+        const [at, wide] = k.char === " " ? [SPACE.x, SPACE.w] : [x, k.width ?? 1];
+        x += k.width ?? 1;
+        return {
+          char: k.char,
+          finger: k.finger,
+          home: !!k.home,
+          color: layout.fingers[k.finger]?.color ?? "",
+          x: PAD + at * PITCH,
+          y: PAD + r * ROW,
+          w: wide * PITCH - GAP,
+          h: k.char === " " ? FOOT : TALL,
+          col: at,
+        };
+      });
+    }),
+  );
+  // the finger map: every key is full and its name says the finger. A click still picks the letter, and the ring shows it
+  const mapped = (k: { char: string; finger: string }): CapState => {
+    const { pick, picked, work } = caps[k.char] ?? {};
+    return { fill: 1, pick, picked, work, name: `${k.char.toUpperCase()}, ${T.fingers[k.finger] ?? ""}` };
+  };
+  const used = $derived(new Set(named ? keys.filter((k) => caps[k.char]).map((k) => k.finger) : []));
+  // the finger names above the top row: all of them with the map, those of the open keys with `named`; an index finger
+  // covers two columns
+  const names = $derived.by(() => {
+    const out: { finger: string; x: number; w: number; tone: string }[] = [];
+    for (const k of keys.slice(0, KEEP[0])) {
+      const last = out.at(-1);
+      if (last?.finger === k.finger) last.w = k.x + k.w - last.x;
+      else out.push({ finger: k.finger, x: k.x, w: k.w, tone: tone(layout.fingers[k.finger]) });
+    }
+    return out;
   });
 
-  // a key pressed dips and comes back: scale and a pixel down, on the compositor (each key is a layer of its own)
+  // the unit of the numbers on the keys, named once, on the blank plate at the end of the top row
+  const unit = $derived(map || born ? "" : Object.values(caps).find((c) => c.show && c.unit)?.unit);
+
   let section: HTMLElement | undefined = $state();
-  function dip(e: KeyboardEvent) {
-    if (heat || e.repeat || e.altKey || e.ctrlKey || e.metaKey || !section || reduced()) return;
-    const ch = e.key === " " ? " " : letterOf(e).toLowerCase();
-    const cap = [...section.querySelectorAll<HTMLElement>("[data-key]")].find((k) => k.dataset.key === ch);
-    cap?.animate([{ scale: "1", translate: "0 0" }, { scale: "0.93", translate: "0 1px", offset: 0.3 }, { scale: "1", translate: "0 0" }], {
-      duration: 180,
-      easing: EASE,
-    });
+  const capOf = (ch: string) => [...(section?.querySelectorAll<HTMLElement>("[data-key]") ?? [])].find((k) => k.dataset.key === ch);
+  // the press animation runs on the compositor, so it costs no style recalculation
+  function dip(ch: string, delay = 0) {
+    capOf(ch)
+      ?.querySelector(".face")
+      ?.animate([{ translate: "0 0" }, { translate: "0 5px", offset: 0.25 }, { translate: "0 0" }], { duration: 200, delay, easing: EASE });
+  }
+  // A key moves at most once a second, however fast it is pressed: its side and the tray behind it differ in brightness,
+  // and an area must not flicker (photosensitive users)
+  const DIP_MS = 1000;
+  const dipped = new Map<string, number>();
+  const inert = () => !!section?.closest("[inert]");
+  function press(e: KeyboardEvent) {
+    if (inert() || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+    const ch = letterOf(e).toLowerCase();
+    // the shortest way to a key without a mouse; the same key again ends it
+    if (explained && ch.length === 1 && ch !== " ") aim = aim === ch ? "" : ch;
+    if (reduced() || e.timeStamp - (dipped.get(ch) ?? Number.NEGATIVE_INFINITY) < DIP_MS) return;
+    dipped.set(ch, e.timeStamp);
+    dip(ch);
   }
 
-  const heatColor = (p: number) => (p >= 96 ? "#69c27e" : p >= 93 ? "#98b958" : p >= 89 ? "#e9c85e" : p >= 80 ? "#e99355" : "#f28885");
+  // before the page's own Enter: a key pressed on the keyboard is not focused, so its button does not get this one
+  function enter(e: KeyboardEvent) {
+    const pick = explained && e.key === "Enter" && !e.repeat && document.activeElement === document.body && caps[aimed]?.pick;
+    if (!pick || inert()) return;
+    e.preventDefault();
+    pick();
+  }
 
-  // --- the typing screen's board: rows of caps, as a real 60 % board has them ---
-  const U = 57; // px: a 52 px cap and its 5 px gap
-  const units = (n: number) => Math.round(n * U - 5);
-  const SHIFTED: Record<string, string> = {
-    "`": "~", "1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")",
-    "-": "_", "=": "+", "[": "{", "]": "}", ";": ":", "'": '"', ",": "<", ".": ">", "/": "?", "\\": "|",
+  // --- the key pointed at ---
+  const REST = 120; // ms on a key before it counts, so a pointer on its way over the board changes nothing
+  let under = ""; // the key under the pointer
+  let resting = 0;
+  let at = ""; // where the pointer was: the browser also sends moves when only the page under it has changed
+  function rest(key: string) {
+    clearTimeout(resting);
+    under = key;
+    resting = window.setTimeout(() => {
+      resting = 0;
+      aim = key;
+    }, REST);
+  }
+  function hover(e: PointerEvent) {
+    const here = `${e.clientX} ${e.clientY}`;
+    if (!explained || here === at || !(e.target instanceof Element)) return;
+    at = here;
+    const key = e.target.closest<HTMLElement>("[data-key]")?.dataset.key;
+    // between two keys the last one stays
+    if (key === undefined && !e.target.closest(".corner")) return;
+    const now = key ?? "";
+    if (now !== under || (now !== aim && !resting)) rest(now);
+  }
+  function left(e: PointerEvent) {
+    if (explained && e.pointerType !== "touch") rest("");
+  }
+  $effect(() => () => clearTimeout(resting));
+
+  // --- focus: one tab stop, moved by the arrow keys ---
+  let stop = $state("");
+  let walked = $state(false);
+  const canFocus = (ch: string) => (ch === " " ? !!space?.tip : !!(caps[ch]?.pick || (explained ? caps[ch]?.name : caps[ch]?.tip)));
+  const tabStop = $derived(
+    canFocus(stop) ? stop : ((keys.find((k) => caps[k.char]?.work) ?? keys.find((k) => canFocus(k.char)))?.char ?? ""),
+  );
+  const STEPS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  function walk(e: KeyboardEvent) {
+    const step = STEPS[e.key];
+    const from = keys.find((k) => k.char === (e.target instanceof HTMLElement ? e.target.dataset.key : undefined));
+    if (!step || !from || e.altKey || e.ctrlKey || e.metaKey) return;
+    const [dx, dy] = step;
+    const mid = from.x + from.w / 2;
+    const off = (k: (typeof keys)[number]) => Math.abs(k.x + k.w / 2 - mid);
+    const rows = (k: (typeof keys)[number]) => (k.y - from.y) * dy;
+    const to = keys
+      .filter((k) => canFocus(k.char) && (dy ? rows(k) > 0 : k.y === from.y && (k.x - from.x) * dx > 0))
+      .sort((a, b) => rows(a) - rows(b) || off(a) - off(b))[0];
+    e.preventDefault();
+    if (to) capOf(to.char)?.focus();
+  }
+  function focused(e: FocusEvent) {
+    if (!(e.target instanceof HTMLElement)) return;
+    // a class, not :has(:focus-visible), which would be checked again on every key press
+    walked = e.target.matches(":focus-visible");
+    if (e.target.dataset.key) stop = e.target.dataset.key;
+    if (explained && walked) aim = e.target.dataset.key ?? "";
+  }
+  function blurred() {
+    if (explained && walked) aim = "";
+    walked = false;
+  }
+
+  // --- a letter unlocks ---
+  const middle = (ch: string) => {
+    const k = keys.find((c) => c.char === ch);
+    return k && { x: k.x + k.w / 2 + 12, y: k.y + 24, color: k.color };
   };
-  type Key3 = { id: string; char: string; label: string; width: number; mod: boolean; finger: string; bump: boolean };
-  const typed = (char: string, finger: string, bump = false): Key3 => ({ id: char, char, label: char === " " ? "" : char, width: 52, mod: false, finger, bump });
-  // the keys out of the layout's rows, with the finger a touch typist gives them: the number row by column, the
-  // backslash and the modifiers to the pinky of their side, the alts to the thumbs
-  const REACH: Record<string, string> = {
-    "`": "lp", "1": "lp", "2": "lr", "3": "lm", "4": "li", "5": "li", "6": "ri", "7": "ri", "8": "rm", "9": "rr", "0": "rp",
-    "-": "rp", "=": "rp", "\\": "rp",
-  };
-  const plain = (char: string): Key3 => typed(char, REACH[char] ?? "");
-  const modKey = (label: string, n: number, finger: string, id = label): Key3 => ({ id, char: "", label, width: units(n), mod: true, finger, bump: false });
-  const rows = $derived.by((): Key3[][] => {
-    const [top = [], home = [], bottom = []] = layout.rows;
-    const of = (r: typeof top) => r.map((k) => typed(k.char, k.finger, !!k.home));
-    const space = layout.rows[3]?.find((k) => k.char === " ");
-    const full = [
-      [..."`1234567890-="].map(plain).concat(modKey("backspace", 2, "rp")),
-      [modKey("tab", 1.5, "lp"), ...of(top), { ...plain("\\"), width: units(1.5) }],
-      [modKey("caps", 1.75, "lp"), ...of(home), modKey("enter", 2.25, "rp")],
-      [modKey("shift", 2.25, "lp", "lshift"), ...of(bottom), modKey("shift", 2.75, "rp", "rshift")],
-      [
-        modKey("ctrl", 1.25, "lp", "lctrl"), modKey("win", 1.25, "lp", "lwin"), modKey("alt", 1.25, "th", "lalt"),
-        { ...typed(" ", space?.finger ?? "th"), width: units(6.25) },
-        modKey("alt", 1.25, "th", "ralt"), modKey("win", 1.25, "rp", "rwin"), modKey("menu", 1.25, "rp"), modKey("ctrl", 1.25, "rp", "rctrl"),
-      ],
-    ];
-    // rounding can leave a row a pixel off: its last cap takes up the difference, so all rows end flush
-    for (const row of full) {
-      const total = row.reduce((sum, c) => sum + c.width, 0) + 5 * (row.length - 1);
-      const last = row[row.length - 1];
-      if (last) last.width += units(15) - total;
-    }
-    return full;
+  const reach = $derived.by(() => {
+    const to = born ? middle(born) : undefined;
+    const from = born ? middle(homeKey(layout.rows, born)) : undefined;
+    if (!to || !from) return null;
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    return { from, dx, dy, color: to.color, length: Math.hypot(dx, dy), turn: Math.atan2(dy, dx) };
   });
-
-  // a cap's colours: its top, its side (a shade darker) and its legend, which takes black or white, whichever reads
-  // better on the top
-  const hex = (c: string) => {
-    const h = c.replace("#", "");
-    return [0, 2, 4].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
-  };
-  const css = (c: number[]) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")}`;
-  const mix = (a: string, b: string, share: number) => {
-    const [x, y] = [hex(a), hex(b)];
-    return css(x.map((v, i) => (v * share + (y[i] ?? 0) * (100 - share)) / 100));
-  };
-  const lum = (c: string) => {
-    const [r = 0, g = 0, b = 0] = hex(c).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (a: string, b: string) => {
-    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
-    return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
-  };
-  const inkOn = (top: string) => (contrast(top, "#f5f5f7") >= contrast(top, "#16161a") ? "#f5f5f7" : "#16161a");
-  /** a lit top with its legend: a colour in the middle, that neither black nor white reads on at 4.5:1, steps away from
-   * its legend's until one does */
-  function readable(color: string): { top: string; ink: string } {
-    let top = color;
-    const ink = inkOn(top);
-    for (let i = 0; i < 20 && contrast(top, ink) < 4.5; i++) top = mix(top, ink === "#16161a" ? "#ffffff" : "#000000", 95);
-    return { top, ink };
-  }
-  const dark = $derived(app.theme === "dark");
-  type Look = { top: string; side: string; ink: string };
-  function lookOf(c: Key3, lit: boolean, next: boolean): Look {
-    const color = layout.fingers[c.finger]?.color ?? "#a3abb5";
-    const base = dark ? "#2d2e33" : "#8a8a8a";
-    if (next || lit) {
-      const { top, ink } = readable(mix(color, base, next ? 84 : 70));
-      return { top, side: mix(top, "#000000", next ? 66 : 68), ink };
+  const homeChar = $derived(born ? homeKey(layout.rows, born) : "");
+  let hand: HTMLElement | undefined = $state();
+  let trail: HTMLElement | undefined = $state();
+  const COMES = 620; // ms until the key is filled and the fingertip starts
+  const TRIP = 1500; // ms to the key, a press, and back
+  $effect(() => {
+    const r = reach;
+    const key = born;
+    if (!r || !key || !hand || !trail || reduced()) return;
+    const there = `${r.dx}px ${r.dy}px`;
+    const opts = { duration: TRIP * 2, delay: COMES, easing: "linear", fill: "both" } as const;
+    // there, a press, back, a pause, and there again to stay
+    const at = [0, 0.14, 0.26, 0.42, 0.56, 0.72, 1];
+    const go = (vals: string[], prop: "translate" | "scale") => vals.map((v, i) => ({ [prop]: v, offset: at[i], easing: EASE }));
+    const runs = [
+      hand.animate(go(["0 0", there, there, "0 0", "0 0", there, there], "translate"), opts),
+      trail.animate(go(["0 1", "1 1", "1 1", "0 1", "0 1", "1 1", "1 1"], "scale"), opts),
+    ];
+    if (r.length) {
+      void tick().then(() => {
+        dip(key, COMES + TRIP * 2 * 0.1);
+        dip(key, COMES + TRIP * 2 * 0.68);
+      });
     }
-    if (c.mod) return dark ? { top: "#131316", side: "#0b0b0d", ink: "#7d7f87" } : { top: "#dedcd5", side: "#c4c2ba", ink: "#6b6a70" };
-    return dark ? { top: "#18181b", side: "#101012", ink: "#c9cad0" } : { top: "#f4f3ef", side: "#d6d4cc", ink: "#2a2a2e" };
-  }
-  const isOpen = (c: Key3) => !c.mod && (c.char === " " || ((!open || open.has(c.char)) && /^[a-z;]$/.test(c.char)));
-  const vars = (l: Look, n: Look) => `--top:${l.top};--side:${l.side};--ink:${l.ink};--top-now:${n.top};--side-now:${n.side};--ink-now:${n.ink}`;
+    return () => {
+      for (const a of runs) a.cancel();
+    };
+  });
 </script>
 
-<!-- a heatmap's padding, taken back by the margin, is room for the badges past the outer keys: the board's paint stops
-     at its box. Each key is a layer of its own (sharp-layer): a key that lights is drawn again alone, not with a strip
-     of the board (measured on the old board: 175 ms against 710 ms of the graphics card's work for 60 keys). -->
-<svelte:window onkeydown={dip} />
+<svelte:window onkeydown={press} onkeydowncapture={enter} />
 
-{#if heat}
-<section
-  bind:this={section}
-  aria-label={T.footer.keyboard}
-  class="relative -m-3 box-content p-3 font-mono [contain:layout_paint]"
-  style:width="{board.width}px"
-  style:height="{board.height}px"
->
-  {#each board.caps as c (c.id)}
-    {#if c.char !== ""}
-    {@const value = heat ? heat[c.char] : undefined}
-    {@const lit = heat ? value !== undefined : c.char === " " || ((!open || open.has(c.char)) && /^[a-z;]$/.test(c.char))}
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
+<section bind:this={section} aria-label={T.footer.keyboard} class="board" class:wave={wave && playing} class:playing class:counted class:walked style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
+  {#each wells as w (`${w.x} ${w.y}`)}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/each}
+  {#if unit}<span class="unit" style:left="{PAD + 10 * PITCH}px" style:top="{PAD}px" style:width="{0.75 * PITCH - GAP}px" style:height="{TALL}px">{unit}</span>{/if}
+  {#each keys as k (k.char)}
+    {@const blank = k.char === " "}
+    {@const alive = k.char === born}
+    {@const state = alive ? { fill: 1 } : blank ? { fill: space?.fill ?? 0, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: [space?.label || T.name.space, space?.tip].filter(Boolean).join(". ") } : map ? mapped(k) : caps[k.char]}
+    {@const now = alive || (k.char === next && next !== "" && !born)}
     <div
-      class="key sharp-layer"
-      class:lit
-      class:bump={c.bump && !heat}
-      class:pulse={pulse && c.bump && !heat}
-      class:heat={value !== undefined}
-      class:now={!heat && c.char === next}
-      class:from={!heat && from !== "" && c.char === from}
-      class:marked={!!heat && mark !== "" && c.char === mark}
-      data-key={c.char}
-      data-lit={(lit && c.char !== " ") || undefined}
-      aria-disabled={!lit || undefined}
-      aria-label={!heat && c.char === next ? `${c.char === " " ? T.name.space : c.char}: ${T.fingers[c.finger] ?? ""}` : undefined}
-      style:left="{c.x}px"
-      style:top="{c.y}px"
-      style:width="{c.width}px"
-      style:height="{KEY}px"
-      style:--c={value === undefined ? c.color : heatColor(value)}
-      use:tip={value !== undefined && !showPct ? `${c.char}: ${labels?.[c.char] ? `${labels[c.char]} ${T.live.ms}` : `${value}%`}` : undefined}
+      class="at sharp-layer"
+      class:alive
+      class:aside={!now && (only ? !only.includes(k.char) : dimmed || born)}
+      class:aimed={k.char === aimed}
+      class:home={k.char === homeChar && !alive}
+      style:left="{k.x}px"
+      style:top="{k.y}px"
+      style:width="{k.w}px"
+      style:height="{k.h}px"
+      style:--col={k.col}
+      style:--c={k.color}
     >
-      {#if c.char !== " "}<span>{c.char}</span>{/if}
-      {#if value !== undefined && showPct}<span class="text-[10px] font-normal" data-value>{labels?.[c.char] ?? `${value}%`}</span>{/if}
-      {#if slips[c.char]}
-        <span class="absolute -top-2.5 -right-2.5 grid h-6 min-w-6 place-items-center rounded-full bg-bad px-1.5 text-[13px] font-bold text-on-accent"
-          >{slips[c.char]}</span
-        >
-      {/if}
+      <Cap
+        key={k.char}
+        label={blank ? (map ? (T.fingers[k.finger] ?? "") : (space?.label ?? "")) : k.char}
+        {state}
+        color={blank ? undefined : k.color}
+        {now}
+        bump={k.home}
+        pulse={pulse && k.home}
+        across={blank}
+        tabindex={!canFocus(k.char) ? null : k.char === tabStop ? 0 : -1}
+      />
+      <!-- the marks of the letter pointed at, which its own key's name tells: beside this key, not in its name -->
+      {#if state?.pair}<span class="chip pair" class:next={state.pair.next} aria-hidden="true">{state.slips ? state.pair.text.replace(/ \d+$/, "") : state.pair.text}</span>{/if}
+      {#if state?.slips}<span class="chip slips" aria-hidden="true">{state.slips}</span>{/if}
     </div>
-    {/if}
   {/each}
+  {#if map || named}
+    {#each names as n (n.finger)}<span class="name tick" class:named={!map} class:off={!map && !used.has(n.finger)} style:left="{n.x}px" style:width="{n.w}px" style:color={n.tone}>{fingerName(n.finger)}</span>{/each}
+  {/if}
+  {#if corner}<div class="at corner" style:left="{PAD + 9.75 * PITCH}px" style:top="{PAD + 3 * ROW}px" style:width="{PITCH - GAP}px" style:height="{FOOT}px">{@render corner()}</div>{/if}
+  {#if reach && reach.length}
+    <!-- the fingertip, and the path from its home key to the new one -->
+    <span class="path" aria-hidden="true" style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:rotate="{reach.turn}rad"
+      ><i bind:this={trail} style:width="{reach.length + 30}px" style:background={reach.color}></i></span
+    >
+    <span class="hand" bind:this={hand} aria-hidden="true" style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:translate="{reach.dx}px {reach.dy}px"></span>
+  {/if}
 </section>
-{:else}
-<section
-  bind:this={section}
-  aria-label={T.footer.keyboard}
-  class="relative inline-flex rounded-[18px] p-4 font-ui sharp-layer [contain:layout_paint] {dark
-    ? 'bg-[repeating-linear-gradient(0deg,rgb(255_255_255/.022)_0_1px,rgb(0_0_0/.05)_1px_2px),linear-gradient(180deg,#19191c_0%,#121214_55%,#0c0c0e_100%)] shadow-[inset_0_1px_0_rgb(255_255_255/.16),inset_0_0_0_1px_rgb(255_255_255/.05),inset_0_-3px_0_rgb(0_0_0/.35),0_1px_0_#09090b,0_24px_48px_rgb(0_0_0/.6)]'
-    : 'bg-[repeating-linear-gradient(0deg,rgb(255_255_255/.05)_0_1px,rgb(0_0_0/.035)_1px_2px),linear-gradient(180deg,#e2e3e7_0%,#c9cbd0_55%,#b4b6bc_100%)] shadow-[inset_0_1px_0_#fff,inset_0_0_0_1px_rgb(255_255_255/.35),inset_0_-3px_0_rgb(0_0_0/.18),0_1px_0_#7d8087,0_24px_48px_rgb(0_0_0/.25)]'}"
->
-  <!-- the well the caps stand in -->
-  <div class="flex flex-col gap-[5px] rounded-md p-1.5 {dark ? 'bg-[#050506] shadow-[inset_0_2px_6px_rgb(0_0_0/.85),0_1px_0_rgb(255_255_255/.06)]' : 'bg-[#a9a8a2] shadow-[inset_0_2px_6px_rgb(0_0_0/.25),0_1px_0_rgb(255_255_255/.6)]'}">
-    {#each rows as row, r (r)}
-      <div class="flex gap-[5px]">
-        {#each row as c (c.id)}
-          {@const lit = map ? c.finger !== "" : isOpen(c)}
-          <div
-            class="cap sharp-layer"
-            class:mod={c.mod}
-            class:now={c.char !== "" && c.char === next}
-            class:bump={c.bump}
-            class:pulse={pulse && c.bump}
-            class:from={from !== "" && c.char === from}
-            data-key={c.char || undefined}
-            data-lit={(lit && c.char !== " " && c.char !== "") || undefined}
-            aria-disabled={(c.char !== "" && !lit) || undefined}
-            aria-hidden={c.char === "" || undefined}
-            aria-label={c.char !== "" && c.char === next ? `${c.char === " " ? T.name.space : c.char}: ${T.fingers[c.finger] ?? ""}` : undefined}
-            style:width="{c.width}px"
-            style={vars(lookOf(c, lit && (map || c.char !== " "), false), lookOf(c, true, true))}
-          >
-            {#if c.label}<span class="legend">
-                {#if !c.mod && SHIFTED[c.char]}<span class="text-xs opacity-75">{SHIFTED[c.char]}</span>{/if}
-                <span>{c.label}</span>
-              </span>{/if}
-          </div>
-        {/each}
-      </div>
-    {/each}
-  </div>
-</section>
-{/if}
 
 <style>
-  .key {
+  .board {
+    position: relative;
+    flex: none;
+    border-radius: 24px;
+    background: var(--tray);
+  }
+  .well {
     position: absolute;
+    border-radius: 12px;
+    background: var(--well);
+  }
+  .unit {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    color: var(--sub);
+    font: 500 14px/1 var(--font-mono);
+  }
+  .at {
+    position: absolute;
+  }
+  /* on the key's upper half, clear of its letter and number */
+  .at > .chip {
+    position: absolute;
+    z-index: 2;
+    top: 5px;
+    right: 5px;
+    pointer-events: none;
+  }
+  .at > .slips {
+    right: auto;
+    left: 5px;
+  }
+  /* a dimmed key: only its colour fades, its letter and number stay readable */
+  .aside :global(.pour) {
+    opacity: 0.2;
+    transition-delay: 0ms;
+  }
+  .aside :global(.open) {
+    --side: color-mix(in srgb, var(--open-side) 40%, var(--key-side));
+    color: var(--key-dim);
+  }
+  /* the key explained above the board: an empty key would look the same as the dimmed ones */
+  .aimed > :global(.cap:not(:focus-visible)) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    .aside :global(.cap:not(.across) :is(.legend, .num)) {
+      color: GrayText;
+    }
+  }
+  /* every key shows its number while the board is hovered or focused */
+  .board:is(:hover, .walked) :global(.num) {
+    opacity: 1;
+  }
+  .name {
+    position: absolute;
+    top: -24px;
     display: flex;
-    flex-direction: column;
-    align-items: center;
     justify-content: center;
-    gap: 2px;
-    border-radius: 9px;
-    background: var(--surface);
-    /* a keycap: its top, a rim of light over it and its side under it, 3px, so it reads as a key standing on the page */
-    box-shadow:
-      inset 0 0 0 1px var(--key-line),
-      inset 0 1px 0 var(--key-top),
-      inset 0 -3px 0 var(--key-edge);
-    color: var(--key-off);
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 1;
-  }
-  /* an open letter in its colour and bold: open and closed differ in weight too, not in hue alone */
-  .lit {
-    color: var(--c);
+    font-size: 13.5px;
     font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+    transition:
+      opacity 180ms var(--ease),
+      visibility 180ms;
   }
-  .bump::after {
-    content: "";
-    position: absolute;
-    bottom: 8px;
-    width: 10px;
-    height: 2px;
-    border-radius: 1px;
-    background: currentColor;
-    opacity: 0.6;
+  .name.off {
+    opacity: 0;
+    visibility: hidden;
   }
-  /* the bump pulses in opacity alone; none with reduced motion (app.css) */
-  .pulse::after {
-    animation: bump-pulse 1100ms var(--ease) infinite alternate;
-  }
-  @keyframes bump-pulse {
-    from {
-      opacity: 0.25;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-  .from {
-    outline: 2px dashed var(--c);
-    outline-offset: -2px;
-  }
-  /* the next key: its light is a layer over the key that fades in and out, opacity alone, so a key press repaints
-     nothing and moves nothing; the legend stays over it */
-  .key::before {
+  /* the home key of the finger that types the new letter */
+  .home::after {
     content: "";
     position: absolute;
     inset: 0;
-    border-radius: inherit;
-    background: color-mix(in srgb, var(--c) 22%, transparent);
-    box-shadow: inset 0 0 0 2px var(--c);
-    opacity: 0;
-    transition: opacity 120ms var(--ease);
+    border-radius: 12px;
+    border: 2px solid var(--c);
   }
-  .key > span {
-    position: relative;
+  /* the new key: it grows, fills from below and stays a little larger than the others */
+  .alive {
+    z-index: 2;
+    scale: 1.16;
+    animation: alive 900ms var(--ease) backwards;
   }
-  .now {
-    color: var(--c);
+  @keyframes alive {
+    0% {
+      scale: 0.9;
+    }
+    45% {
+      scale: 1.42;
+    }
   }
-  .now::before {
-    opacity: 1;
+  .alive :global(.pour) {
+    animation: pour 560ms var(--ease) 120ms backwards;
   }
-  /* a heatmap's key: filled with its measure's colour, the legend dark on it in either theme */
-  .heat {
-    background: color-mix(in srgb, var(--c) 80%, var(--surface));
-    color: #141414;
+  @keyframes pour {
+    from {
+      translate: 0 100%;
+    }
   }
-  :global([data-theme="light"]) .heat {
-    color: #141414;
-  }
-  .marked {
-    box-shadow: inset 0 0 0 2px var(--ink);
-  }
-  /* a keycap seen from above: its top in one colour with a soft light on it, its side a thin band round it, widest
-     at the front; it stands on the well with a hard dark edge and a soft shadow */
-  .cap {
-    position: relative;
-    height: 52px;
-    flex: none;
-    border-radius: 7px;
-    color: var(--ink);
-    background-color: var(--top);
-    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.07), transparent 45%, rgb(0 0 0 / 0.06));
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
-      inset 0 -6px 0 var(--side),
-      inset 0 0 0 3px var(--side),
-      0 0 0 1px rgb(0 0 0 / 0.5),
-      0 3px 6px rgb(0 0 0 / 0.4);
-  }
-  :global([data-theme="light"]) .cap {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.5),
-      inset 0 -6px 0 var(--side),
-      inset 0 0 0 3px var(--side),
-      0 0 0 1px rgb(0 0 0 / 0.22),
-      0 3px 6px rgb(0 0 0 / 0.18);
-  }
-  .legend {
+  .path {
     position: absolute;
-    top: 7px;
-    left: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 15px;
-    font-weight: 500;
-    line-height: 1;
-    text-transform: uppercase;
+    z-index: 1;
+    height: 0;
+    transform-origin: 0 0;
   }
-  .cap.mod .legend {
-    font-size: 13px;
-    letter-spacing: 0.02em;
-    text-transform: none;
-  }
-  .cap.bump::after {
-    content: "";
+  .path i {
     position: absolute;
-    bottom: 11px;
-    left: calc(50% - 5px);
-    width: 10px;
-    height: 2px;
-    border-radius: 1px;
-    background: currentColor;
-    opacity: 0.6;
+    top: -15px;
+    left: -15px;
+    height: 30px;
+    border-radius: 15px;
+    opacity: 0.55;
+    transform-origin: 15px 50%;
   }
-  .cap.pulse::after {
-    animation: bump-pulse 1100ms var(--ease) infinite alternate;
+  .hand {
+    position: absolute;
+    z-index: 4;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    border-radius: 50%;
+    background: var(--tip);
   }
-  /* the next key: a shade brighter, a step up, ringed */
-  .cap.now {
-    z-index: 1;
-    color: var(--ink-now);
-    background-color: var(--top-now);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.18),
-      inset 0 -6px 0 var(--side-now),
-      inset 0 0 0 3px var(--side-now),
-      0 0 0 1px rgb(0 0 0 / 0.5),
-      0 3px 6px rgb(0 0 0 / 0.4);
-    translate: 0 -2px;
-    outline: 2px solid var(--ink-ring, #f2f2f2);
-    outline-offset: 2px;
+  /* a light over the open keys, column by column */
+  .wave :global(.open > .face::before) {
+    animation: run 1000ms var(--ease) calc(200ms + var(--col) * 60ms) backwards;
   }
-  :global([data-theme="light"]) .cap.now {
-    --ink-ring: #18181b;
+  @keyframes run {
+    0% {
+      opacity: 0;
+    }
+    25% {
+      opacity: 1;
+    }
   }
-  .cap.from {
-    z-index: 1;
-    outline: 2px dashed var(--top-now);
-    outline-offset: 2px;
+  @media (pointer: coarse) and (max-width: 767px) {
+    /* too small to read on a phone's board; the map, which the user opens, keeps them */
+    .named {
+      display: none;
+    }
+    .counted :global(.cap.across .legend) {
+      display: none;
+    }
   }
 </style>

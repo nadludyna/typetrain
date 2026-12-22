@@ -1,68 +1,87 @@
 <script lang="ts">
-  // The footer: the keys of the page that no button names, in the middle; in the right corner the source code, or,
-  // while the stats of a mode with rounds are open, the progress data (export, import: screens/Data.svelte). The
-  // left column is as wide as the right one, so the keys stand in the middle of the page and not of what is left of it.
-  // The page's own buttons stand in the header (ui/Header.svelte), each with its key in its tip. The footer shrinks
-  // with the window (ui/fit.ts); where it is still too narrow for every key, only the first stays. While you type it
-  // steps back.
+  // The footer. In the middle the keys of the screen that no button names; a message of the page takes their place
+  // (ui/Toasts.svelte), and a page still on its way says so there. In the right corner the source code or, while a mode's
+  // stats are open, the progress data (export and import). The outer columns are equal, so the keys stand in the middle
+  // of the page.
   import { app, type Mode } from "../core/state.svelte";
   import { cardUp } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import Data from "../screens/Data.svelte";
+  import { toasts } from "./messages.svelte";
 
-  let { mode }: { mode: Mode | null } = $props();
-  // the stats have rounds to export: before any, the stats hold their own way to import, under their one sentence
-  const data = $derived(app.statsOpen && !!mode && (app[mode]?.history.count ?? 0) > 0);
+  let { ready, mode, over, asking }: {
+    /** the screen is on the page: until then it has no keys to name */
+    ready: boolean;
+    mode: Mode | null;
+    /** what is open over the screen */
+    over: "" | "guide" | "stats";
+    /** the first visit's question is on the screen */
+    asking: boolean;
+  } = $props();
+  const data = $derived(over === "stats" && !!mode);
 
   const away = $derived(app.calm ? "away" : "");
 
-  // The keys of the page, named: a hint to read, not a button. Each does its
-  // job from the keyboard alone.
+  // only a slow start says that it is loading: a usual one is over before the word could be read
+  const LOADING_MS = 1000;
+  let slow = $state(false);
+  $effect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => (slow = true), LOADING_MS);
+    return () => {
+      clearTimeout(timer);
+      slow = false;
+    };
+  });
+
+  // hints to read, not buttons: each key works by itself
   interface Hint {
     chip: string;
     label: string;
+    /** the hint that takes turns with this one: its room is kept, so the hints beside them do not move */
+    turns?: Hint;
   }
-  // A round's own keys: tab, a new round; while a round's numbers stand over the next round, tab, the way on, and
-  // enter, its whole result; that result open, esc back to the numbers. A card takes every key and names its own; the
-  // stats, the keyboard and the modes are buttons in the header, their keys in their tips.
-  const hints: Hint[] = $derived(
-    app.statsOpen || app.guideOpen
-      ? // the stats (or the guide) take the keys while they are open: esc goes back to the round
-        [{ chip: "esc", label: T.stats.back }]
-      : cardUp() || app.asking
-        ? []
-        : mode
-          ? app.lastRound || app.resultOpen
-            ? [
-                { chip: "tab", label: T.result.next },
-                ...(app.lastRound ? [{ chip: "enter", label: T.result.details }] : []),
-                ...(app.resultOpen ? [{ chip: "esc", label: T.stats.back }] : []),
-              ]
-            : [{ chip: "tab", label: T.result.again }]
-          : [{ chip: "← →", label: T.footer.steps }],
-  );
+  // A card, the first question and the guide take the keys and name their own
+  const hints: Hint[] = $derived.by(() => {
+    if (over === "stats") return [{ chip: "esc", label: T.stats.back }];
+    if (!ready || cardUp() || asking || over) return [];
+    if (!mode)
+      return [
+        { chip: "← →", label: T.footer.steps },
+        { chip: "esc", label: T.welcome.skip },
+      ];
+    const next = { chip: "tab", label: T.result.next };
+    const details = { chip: "enter", label: T.result.details };
+    const back = { chip: "esc", label: T.stats.back };
+    if (app.resultOpen) return [next, { ...back, turns: details }];
+    if (app.lastRound) return [next, { ...details, turns: back }];
+    return [{ chip: "tab", label: T.result.again }];
+  });
 </script>
 
-<footer class="@container mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 pt-3 pb-6 short:pt-1 short:pb-2 tiny:pt-0 tiny:pb-1.5 font-ui text-[14px] font-medium text-faint phone:grid-cols-[1fr_auto] phone:gap-4 phone:px-4 phone:py-3">
-  <span></span>
-  <!-- as tall with no keys to name as with them: the footer does not shrink when a card comes -->
-  <div class="calm flex min-h-7 flex-wrap items-center justify-center gap-x-2 gap-y-2 phone:hidden {away}" data-keys>
-    {#each hints as h, i (h.label)}
-      <!-- a key that comes (a round's tab and enter) slides in as a changed value does -->
-      <span class="tick flex h-7 items-center gap-1.5 px-2 whitespace-nowrap lowercase {i > 0 ? '@max-[960px]:hidden' : ''}">
-        <kbd class="kbd">{h.chip}</kbd>{h.label}
-      </span>
+{#snippet hint(h: Hint, look = "")}
+  <span class="flex items-center gap-1.5 px-2 [grid-area:1/1] {look}"><kbd class="kbd">{h.chip}</kbd>{h.label}</span>
+{/snippet}
+
+<footer class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 pt-3 pb-6 font-ui text-[14px] font-medium text-faint max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2 max-sm:px-4 max-sm:pb-3 snug:pt-0.5 snug:pb-2 tiny:pb-1">
+  <span class="max-sm:hidden"></span>
+  <!-- the height is fixed, so the footer is as tall with no keys to name as with them; a very narrow window has room for
+       two rows of them -->
+  <div class="calm flex h-8 flex-wrap content-center items-center justify-center gap-x-2 gap-y-1.5 max-sm:-ml-2 max-sm:justify-start max-[24.4rem]:h-14 phone:invisible {away} {toasts.length ? 'opacity-0' : ''}" data-keys>
+    {#if slow}<span class="appear" role="status">{T.footer.loading}</span>{/if}{#each hints as h (h.chip + h.label)}
+      <span class="appear grid whitespace-nowrap lowercase">{@render hint(h)}{#if h.turns}{@render hint(h.turns, "invisible")}{/if}</span>
     {/each}
   </div>
 
-  <!-- the same 40 px box on the same right edge as the header's last button, so both corners line up; the negative margin keeps the footer as slim as its text -->
-  <div class="calm flex items-center justify-self-end phone:col-start-2 {away}">
+  <!-- the last button's box is the one of the header's last, so both corners line up; the negative margins keep the
+       footer as slim as its text, and a short window, with no space around the footer, has a lower button -->
+  <div class="calm flex items-center justify-self-end {away}">
     {#if data}<Data />{:else}<a
       href="https://github.com/nadludyna/typetrain"
       target="_blank"
       rel="noreferrer"
       aria-label={T.footer.github}
-      class="-my-1.5 grid size-10 place-items-center rounded-[10px] hover:text-ink"
+      class="icon-button -my-1.5 snug:my-0 snug:h-8"
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
         ><path

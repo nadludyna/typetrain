@@ -11,7 +11,7 @@ const SIZES = [
   { width: 390, height: 844 },
 ];
 const THEMES = ["dark", "light"];
-const SCREENS: ("welcome" | "learn" | "reinforce")[] = ["welcome", "learn", "reinforce"];
+const SCREENS: ("welcome" | "learn" | "practice")[] = ["welcome", "learn", "practice"];
 
 let demo = "";
 test.beforeAll(() => {
@@ -22,7 +22,7 @@ test.beforeAll(() => {
 async function scan(page: Page, state: string) {
   await page.waitForTimeout(450); // the screen's entrance is over
   const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"])
     .analyze();
   const found = violations.flatMap((v) =>
     v.nodes.map((n) => `${v.id} (${v.impact}): ${n.target.join(" ")} — ${n.failureSummary?.split("\n")[1]?.trim()}`),
@@ -31,9 +31,8 @@ async function scan(page: Page, state: string) {
 }
 
 /**
- * lowContrast lists the heatmap's keys whose letter or value reads under
- * 4.5:1 on the key. A key's colour is mixed in CSS (color-mix), which axe
- * may leave unchecked. Runs in the page.
+ * lowContrast lists the board's keys whose letter or number reads under 4.5:1 on what is drawn under it: the fill, or
+ * the empty key above it. axe skips text over a positioned layer. Runs in the page.
  */
 function lowContrast(): string[] {
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -53,24 +52,24 @@ function lowContrast(): string[] {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
   const out: string[] = [];
-  for (const key of document.querySelectorAll("section[aria-label] [data-key]")) {
-    const letter = key.firstElementChild;
-    const value = key.querySelector(":scope > [data-value]");
-    if (!letter || !value) continue; // only the keys with a value under the letter are the heatmap's
-    const bg = rgba(getComputedStyle(key).backgroundColor);
+  for (const key of document.querySelectorAll<HTMLElement>(".board [data-key][data-lit]")) {
+    const [letter, value] = [key.querySelector(".legend"), key.querySelector(".num")];
+    const under = key.querySelector(key.classList.contains("poured") ? ".pour" : ".face");
+    if (!letter || !under) continue;
+    const bg = rgba(getComputedStyle(under).backgroundColor);
     if (!bg[3]) {
-      out.push(`${key.getAttribute("data-key")}: its colour not read`);
+      out.push(`${key.dataset.key}: its colour not read`);
       continue;
     }
     for (const text of [letter, value]) {
+      if (!text) continue;
       const s = getComputedStyle(text);
       const [r, g, b, a] = rgba(s.color);
       const k = a * Number(s.opacity);
       const ink = [r, g, b].map((v, i) => v * k + (bg[i] ?? 0) * (1 - k));
       const [hi, lo] = [lum(ink), lum(bg)].sort((x, y) => y - x);
       const ratio = ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
-      if (ratio < 4.5)
-        out.push(`${key.getAttribute("data-key")} ${text === value ? "value" : "letter"}: ${ratio.toFixed(1)}:1`);
+      if (ratio < 4.5) out.push(`${key.dataset.key} ${text === value ? "value" : "letter"}: ${ratio.toFixed(1)}:1`);
     }
   }
   return out;
@@ -84,7 +83,7 @@ for (const size of SIZES) {
         (kept) => {
           for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
         },
-        { welcomed: true, theme },
+        { theme },
       );
       await page.goto("/");
       await scan(page, "a new visitor's Basics");
@@ -97,7 +96,10 @@ for (const size of SIZES) {
         if (screen !== "welcome") {
           await page.keyboard.press("Backquote");
           await scan(page, `${screen}: stats`);
-          expect(await page.evaluate(lowContrast), `${screen}: the heatmap`).toEqual([]);
+          expect(await page.evaluate(lowContrast), `${screen}: the board`).toEqual([]);
+          await page.locator('[data-key="e"]').hover();
+          await expect(page.locator('[data-letter="e"]')).toBeVisible();
+          await scan(page, `${screen}: stats, a letter pointed at`);
           await page.keyboard.press("Escape");
         }
       }

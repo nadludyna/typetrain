@@ -24,9 +24,9 @@ type Result struct {
 	PerSecond  []int           `json:"perSecond"` // keypresses in each full second, for the consistency
 	Length     string          `json:"length"`
 	Kind       string          `json:"kind"`
-	Difficulty string          `json:"difficulty"` // Reinforce's, "" for the normal one
+	Difficulty string          `json:"difficulty"` // Practice's, "" for the normal one
 	Struck     bool            `json:"struck"`     // the difficulty's mistake limit ended the round
-	Level      int             `json:"level"`      // Reinforce's word level
+	Level      int             `json:"level"`      // Practice's word level
 }
 
 // Check is what is wrong with the result, "" when nothing is.
@@ -92,7 +92,7 @@ func (t *Trainer) Round(res Result, mode string) storage.Round {
 
 // Rounds is the typist's rounds of a mode, newest first ("" every mode, a
 // prefix such as storage.FreetypePrefix all of its lists), at most limit (0:
-// all). Learning is Learn's and Reinforce's together.
+// all). Learning is Learn's and Practice's together.
 func (t *Trainer) Rounds(user, mode string, limit int) ([]storage.Round, error) {
 	if mode != Learning {
 		return t.Store.Rounds(user, mode, limit)
@@ -101,11 +101,11 @@ func (t *Trainer) Rounds(user, mode string, limit int) ([]storage.Round, error) 
 	if err != nil {
 		return nil, err
 	}
-	reinforce, err := t.Store.Rounds(user, storage.ModeReinforce, limit)
+	practice, err := t.Store.Rounds(user, storage.ModePractice, limit)
 	if err != nil {
 		return nil, err
 	}
-	all := append(learn, reinforce...)
+	all := append(learn, practice...)
 	slices.SortStableFunc(all, func(a, b storage.Round) int { return b.FinishedAt.Compare(a.FinishedAt) })
 	if limit > 0 {
 		all = all[:min(limit, len(all))]
@@ -113,7 +113,7 @@ func (t *Trainer) Rounds(user, mode string, limit int) ([]storage.Round, error) 
 	return all, nil
 }
 
-// Learning stands for Learn's and Reinforce's rounds together in Rounds.
+// Learning stands for Learn's and Practice's rounds together in Rounds.
 const Learning = "learning"
 
 // History is what each mode's stats show of its rounds.

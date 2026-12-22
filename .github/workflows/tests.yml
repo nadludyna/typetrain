@@ -73,7 +73,7 @@ jobs:
           retention-days: 7
 
   # The typing screen's speed goal (AGENTS.md, Interface) on CI's
-  # browser: perf.ts types into Learn and a Reinforce sprint (its whole text
+  # browser: perf.ts types into Learn and a Practice sprint (its whole text
   # shown) with the CPU slowed 6× and fails over 15 % slow frames. The
   # numbers go to the run's summary.
   speed:
@@ -101,8 +101,8 @@ jobs:
         shell: bash # with pipefail: tee keeps perf.ts's failure
         run: |
           status=0
-          for mode in learn reinforce; do
-            kind=""; [ "$mode" = reinforce ] && kind="--kind sprint"
+          for mode in learn practice; do
+            kind=""; [ "$mode" = practice ] && kind="--kind sprint"
             node e2e/perf.ts --mode "$mode" $kind --goal 15 2>&1 | tee "$mode.txt" || status=1
             # the three numbers on the pull request too, as a note
             echo "::notice title=speed, $mode::$(grep -E 'recalc|caret|slow frames' "$mode.txt" | tr -s ' ' | paste -sd ';')"

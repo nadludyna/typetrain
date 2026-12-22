@@ -43,11 +43,11 @@ type Params struct {
 	RankStep    float64
 	RankPenalty float64
 
-	PairBoost float64 // a word's weight grows by this for each weak pair in it (Reinforce)
+	PairBoost float64 // a word's weight grows by this for each weak pair in it (Practice)
 	// A word with at least FingerShare of its letters on the weak finger weighs 1 + FingerBoost.
 	FingerShare  float64
 	FingerBoost  float64
-	OwnedPenalty float64 // a word the typist owns weighs this much of its weight (Reinforce)
+	OwnedPenalty float64 // a word the typist owns weighs this much of its weight (Practice)
 	OwnedBoost   float64 // in a sprint an owned word weighs 1 + this instead; 0 outside a sprint
 
 	// Accuracy rules of Learn; off while AccWindow is 0.
@@ -137,7 +137,7 @@ func seedHits(s KeyStat, p Params) string {
 }
 
 // ForStage turns the accuracy rules off once every letter is open: they are
-// Learn's; Reinforce adds speed.
+// Learn's; Practice adds speed.
 func (p Params) ForStage(unlocked, all int) Params {
 	if unlocked >= all {
 		p.AccWindow = 0

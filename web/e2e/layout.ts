@@ -4,8 +4,8 @@
 
 /** layoutProblems: text cut by its box, boxes sticking out of the window,
  * controls overlapping, text drawn over text, empty holes around the text, a
- * button's label off its centre, a caption on more than one line, and text in a
- * font other than the two of the theme, or a letter the theme's font cannot draw. */
+ * button's label off its centre, and text in a font other than the two of the
+ * theme, or a letter the theme's font cannot draw. */
 export function layoutProblems(fonts: string[]): string[] {
   const out: string[] = [];
   const letters = new Map<string, Set<string>>(); // the letters each font is asked to draw
@@ -35,6 +35,20 @@ export function layoutProblems(fonts: string[]): string[] {
     const label = el.getAttribute("aria-label");
     return `${el.tagName.toLowerCase()}${label ? `[${label}]` : ""} "${(el.textContent ?? "").trim().slice(0, 30)}"`;
   };
+  // what an ancestor that hides or scrolls its overflow cuts off is not drawn (the text window's lines past the last,
+  // what a scrolled box holds below its fold)
+  const drawn = (el: Element, r: DOMRect, from: Element | null = el.parentElement) => {
+    let { left, top, right, bottom } = r;
+    for (let at = from; at; at = at.parentElement) {
+      if (!/hidden|clip|auto|scroll/.test(getComputedStyle(at).overflowX + getComputedStyle(at).overflowY)) continue;
+      const c = at.getBoundingClientRect();
+      left = Math.max(left, c.left);
+      top = Math.max(top, c.top);
+      right = Math.min(right, c.right);
+      bottom = Math.min(bottom, c.bottom);
+    }
+    return new DOMRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
+  };
   // under a modal dialog the page is inert (showModal): only the dialog counts
   const top = document.querySelector("dialog:modal") ?? document.body;
   const all = [...top.querySelectorAll("*")].filter(shown);
@@ -45,10 +59,13 @@ export function layoutProblems(fonts: string[]): string[] {
       out.push(`sticks out: ${name(el)} at ${Math.round(r.left)}..${Math.round(r.right)} of ${innerWidth}`);
     }
     // the text window shows its lines and hides the rest on purpose
-    const textWindow = el.querySelector(":scope > [data-text]") !== null;
-    const clips = /hidden|clip/.test(s.overflowX + s.overflowY);
-    const over = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
-    if (clips && over && !textWindow && s.textOverflow !== "ellipsis" && (el.textContent ?? "").trim()) {
+    const textWindow = el.matches("[data-text-window]");
+    // each direction by itself: what scrolls down is not cut, and must still not be cut at its side
+    const clips = (o: string) => /hidden|clip/.test(o);
+    const over =
+      (clips(s.overflowX) && el.scrollWidth > el.clientWidth + 1) ||
+      (clips(s.overflowY) && el.scrollHeight > el.clientHeight + 1);
+    if (over && !textWindow && s.textOverflow !== "ellipsis" && (el.textContent ?? "").trim()) {
       out.push(`cut: ${name(el)}, ${el.scrollWidth}×${el.scrollHeight} in ${el.clientWidth}×${el.clientHeight}`);
     }
     const ownText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim());
@@ -61,20 +78,12 @@ export function layoutProblems(fonts: string[]): string[] {
       weights.set(font, s.fontWeight);
     }
   }
-  // a caption is a label on one line: one that takes two pushes down what is under it, and only for some of the
-  // values beside it, at some zooms
-  for (const el of all.filter((e) => e.classList.contains("caption"))) {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const lines = new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.bottom)));
-    if (lines.size > 1) out.push(`wraps: ${name(el)} takes ${lines.size} lines`);
-  }
   const controls = all.filter((el) =>
     el.matches("button, a[href], input, select, textarea, [role=spinbutton], [role=radio], [role=tab]"),
   );
   // empty holes: the text window shows lines it has no words for, or the text stands away from its place
   const text = document.querySelector("[data-text]");
-  const pane = text?.parentElement;
+  const pane = document.querySelector("[data-text-window]");
   if (text && pane && shown(pane)) {
     const letters = [...text.children].filter((el) => getComputedStyle(el).visibility !== "hidden");
     const last = Math.max(...letters.map((el) => el.getBoundingClientRect().bottom));
@@ -83,19 +92,18 @@ export function layoutProblems(fonts: string[]): string[] {
     const words = letters.length > 1; // a round still loading has no words yet
     if (words && w.bottom - Math.min(last, w.bottom) > line * 0.6)
       out.push(`hole: ${Math.round(w.bottom - last)} px of empty lines under the text`);
-    // the mode's rail stands in its own place under the keyboard's, whether the keyboard is shown or not: never over
-    // the text
-    const rail = document.querySelector("[data-mode-line]");
-    if (rail && shown(rail) && rail.getBoundingClientRect().top < w.bottom)
-      out.push("overlap: the mode's rail over the text");
+    // the board has its own place under the text
+    const board = document.querySelector(".board");
+    if (board && shown(board) && board.getBoundingClientRect().top < w.bottom)
+      out.push("overlap: the board over the text");
   }
   // a layer over the page (a dialog) stands over it on purpose
   const layer = (el: Element) => el.closest("dialog, [role=dialog]");
   for (const [i, a] of controls.entries()) {
     for (const b of controls.slice(i + 1)) {
       if (a.contains(b) || b.contains(a) || layer(a) !== layer(b)) continue;
-      const x = a.getBoundingClientRect();
-      const y = b.getBoundingClientRect();
+      const x = drawn(a, a.getBoundingClientRect());
+      const y = drawn(b, b.getBoundingClientRect());
       const w = Math.min(x.right, y.right) - Math.max(x.left, y.left);
       const h = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
       if (w > 1 && h > 1) out.push(`overlap: ${name(a)} and ${name(b)}`);
@@ -105,7 +113,7 @@ export function layoutProblems(fonts: string[]): string[] {
   for (const frame of document.querySelectorAll("body > * header, body > * footer")) {
     const f = frame.getBoundingClientRect();
     for (const part of all.filter((el) => el.matches("section[aria-label]") && !frame.contains(el))) {
-      const r = part.getBoundingClientRect();
+      const r = drawn(part, part.getBoundingClientRect());
       const h = Math.min(r.bottom, f.bottom) - Math.max(r.top, f.top);
       const w = Math.min(r.right, f.right) - Math.max(r.left, f.left);
       if (h > 1 && w > 1)
@@ -119,23 +127,8 @@ export function layoutProblems(fonts: string[]): string[] {
       .flatMap((n) => {
         const range = document.createRange();
         range.selectNodeContents(n);
-        // what an ancestor that hides or scrolls its overflow cuts off is not drawn (the text window's lines past
-        // the second, what a scrolled box holds below its fold)
-        let box = new DOMRect(-1e6, -1e6, 2e6, 2e6);
-        for (let at: Element | null = el; at; at = at.parentElement) {
-          if (!/hidden|clip|auto|scroll/.test(getComputedStyle(at).overflowX + getComputedStyle(at).overflowY))
-            continue;
-          const c = at.getBoundingClientRect();
-          const left = Math.max(box.left, c.left);
-          const top = Math.max(box.top, c.top);
-          box = new DOMRect(left, top, Math.min(box.right, c.right) - left, Math.min(box.bottom, c.bottom) - top);
-        }
         return [...range.getClientRects()]
-          .map((r) => {
-            const left = Math.max(r.left, box.left);
-            const top = Math.max(r.top, box.top);
-            return new DOMRect(left, top, Math.min(r.right, box.right) - left, Math.min(r.bottom, box.bottom) - top);
-          })
+          .map((r) => drawn(el, r, el))
           .filter((r) => r.width > 1 && r.height > 1)
           .map((r) => ({ el, r }));
       }),

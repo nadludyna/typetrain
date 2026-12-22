@@ -61,8 +61,8 @@ func run(cfg config.Config, p sim.Params, svg, write string) error {
 const (
 	learnOpen      = "learn-open"
 	learnControl   = "learn-control"
-	speedGoal      = "reinforce-goal"
-	speedControl   = "reinforce-control"
+	speedGoal      = "practice-goal"
+	speedControl   = "practice-control"
 	levelsSwitched = "levels"
 )
 
@@ -145,7 +145,7 @@ func speed(cfg config.Config, p sim.Params) ([]table, error) {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%d typists of each kind type %d rounds. First goal: rounds until the goal first steps up from %.0f wpm "+
 		"(median; stuck: not in %d rounds). The other columns are medians after the last round; own wpm is the typist's "+
-		"real speed, from the mean time per letter.\n\n", p.Runs, p.ReinforceRounds, goal, p.ReinforceRounds)
+		"real speed, from the mean time per letter.\n\n", p.Runs, p.PracticeRounds, goal, p.PracticeRounds)
 	fmt.Fprintf(&b, "| typist | words | first goal | stuck | goal then, wpm | word level then | own wpm then |\n|---|---|--:|--:|--:|--:|--:|\n")
 	for _, k := range sim.Kinds(p) {
 		for _, from := range sources {
@@ -156,13 +156,13 @@ func speed(cfg config.Config, p sim.Params) ([]table, error) {
 			var first, steps, lvls, wpm []int
 			stuck := 0
 			for _, r := range res {
-				first = append(first, orMax(r.First, p.ReinforceRounds+1))
+				first = append(first, orMax(r.First, p.PracticeRounds+1))
 				if r.First == 0 {
 					stuck++
 				}
 				steps, lvls, wpm = append(steps, r.Step), append(lvls, r.Level), append(wpm, int(r.WPM+0.5))
 			}
-			fmt.Fprintf(&b, "| %s | %s | %s | %d | %.0f | %d (%d words) | %d |\n", k.Name, from, median(first, p.ReinforceRounds+1), stuck,
+			fmt.Fprintf(&b, "| %s | %s | %s | %d | %.0f | %d (%d words) | %d |\n", k.Name, from, median(first, p.PracticeRounds+1), stuck,
 				goal+float64(mid(steps))*cfg.Laps.StepWPM, mid(lvls), cfg.WordLevels[mid(lvls)-1], mid(wpm))
 		}
 	}
@@ -190,11 +190,11 @@ func speed(cfg config.Config, p sim.Params) ([]table, error) {
 func levels(cfg config.Config, p sim.Params) ([]table, error) {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%d beginners who also stumble on %d of the %d most common pairs (+%.0f ms) and have a weak finger (+%.0f %% mistakes "+
-		"on each of its letters) type Learn until every letter is open and, from a new start, Reinforce until the first "+
-		"speed goal. Medians of the rounds; after %d Reinforce rounds, how many typists' weak finger the stats named "+
+		"on each of its letters) type Learn until every letter is open and, from a new start, Practice until the first "+
+		"speed goal. Medians of the rounds; after %d Practice rounds, how many typists' weak finger the stats named "+
 		"and the mean share of its mistakes; after %d, the mean delay left on the pairs.\n\n",
 		p.Runs, p.StumblePairs, p.CommonPairs, p.StumbleMs, 100*p.WeakFingerErr, p.LevelRounds, p.ControlRounds)
-	fmt.Fprintf(&b, "| words | Learn: all letters | Reinforce: first goal | finger named | finger mistakes | pair delay left |\n"+
+	fmt.Fprintf(&b, "| words | Learn: all letters | Practice: first goal | finger named | finger mistakes | pair delay left |\n"+
 		"|---|--:|--:|--:|--:|--:|\n")
 	for _, v := range sim.Variants() {
 		res, err := each(p.Runs, func(seed int64) (sim.Levels, error) { return sim.RunLevels(cfg, p, seed, v) })
@@ -205,7 +205,7 @@ func levels(cfg config.Config, p sim.Params) ([]table, error) {
 		named, finger, pairs := 0, 0.0, 0.0
 		for _, r := range res {
 			learn = append(learn, orMax(r.LearnRounds, p.MaxRounds))
-			goal = append(goal, orMax(r.FirstGoal, p.ReinforceRounds+1))
+			goal = append(goal, orMax(r.FirstGoal, p.PracticeRounds+1))
 			if r.Named {
 				named++
 			}
@@ -213,7 +213,7 @@ func levels(cfg config.Config, p sim.Params) ([]table, error) {
 		}
 		n := float64(len(res))
 		fmt.Fprintf(&b, "| %s | %s | %s | %d of %d | %.1f %% | %.0f ms |\n", v.Name, median(learn, p.MaxRounds),
-			median(goal, p.ReinforceRounds+1), named, len(res), 100*finger/n, pairs/n)
+			median(goal, p.PracticeRounds+1), named, len(res), 100*finger/n, pairs/n)
 	}
 	return []table{{levelsSwitched, b.String()}}, nil
 }

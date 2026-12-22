@@ -42,9 +42,9 @@ type Config struct {
 	GuestDays             int  // how long a guest cookie lasts
 	Engine                engine.Params
 	Laps                  engine.LapParams
-	Calibrate             int // Reinforce's first rounds: after this many the speed goal starts where the typist is
+	Calibrate             int // Practice's first rounds: after this many the speed goal starts where the typist is
 	Words                 engine.WordParams
-	WordLevels            []int // Reinforce's word levels: each takes the n most common words
+	WordLevels            []int // Practice's word levels: each takes the n most common words
 	Levels                levels.Params
 	WeakBoost             float64 // in a sprint an owned word weighs 1 + this
 	Profile               profile.Params
@@ -54,11 +54,11 @@ type Config struct {
 	Ring                  Ring
 	Skilled               Skilled
 	ToLearn               ToLearn
-	Difficulties          []Difficulty // Reinforce's difficulties above the normal one, the mildest first
+	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first
 	SprintSeconds         []int        // how long a sprint may be: the picker's choices, the first by default; each is a "time-n" of Lengths
 }
 
-// Difficulty ends a round of Reinforce at a number of mistakes; the normal
+// Difficulty ends a round of Practice at a number of mistakes; the normal
 // one, which has no name here, ends none.
 type Difficulty struct {
 	Name     string `json:"name"`
@@ -93,9 +93,8 @@ type Rate struct {
 	Burst int
 }
 
-// Ring is how Learn's rail shows the letter in work: a ring that fills from
-// From % accuracy, empty, to the mastery mark, closed. The way is short, so a
-// round moves it.
+// Ring is how Learn's keys show accuracy: from From % to the mastery mark a key
+// fills faster than below it, so a round on this short way visibly moves it.
 type Ring struct {
 	From int
 }
@@ -105,8 +104,8 @@ type Checkin struct {
 	SomeLetters int // Learn's start for "a little" and "yes"
 }
 
-// ToLearn is a typist Reinforce comes too early for: the middle of their
-// first Calibrate Reinforce rounds under WPM or under Accuracy %. The page
+// ToLearn is a typist Practice comes too early for: the middle of their
+// first Calibrate Practice rounds under WPM or under Accuracy %. The page
 // offers them Learn, once; Skilled the other way.
 type ToLearn struct {
 	WPM      float64
@@ -115,7 +114,7 @@ type ToLearn struct {
 
 // Skilled is a typist Learn has nothing to teach: their last Rounds Learn
 // rounds each at WPM or faster and Accuracy % or more. The page offers them
-// Reinforce.
+// Practice.
 type Skilled struct {
 	Rounds   int
 	WPM      float64

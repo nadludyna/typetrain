@@ -82,7 +82,7 @@ type vocabCache struct {
 type vocabAt struct {
 	at   time.Time
 	v    profile.Vocabulary
-	seen profile.Seen // when each letter was last typed in Learn and Reinforce
+	seen profile.Seen // when each letter was last typed in Learn and Practice
 }
 
 // vocabKept is how long a typist's owned words are kept between the
@@ -90,7 +90,7 @@ type vocabAt struct {
 const vocabKept = time.Hour
 
 // Vocabulary is the words the typist owns, read from the last Owned.Rounds
-// rounds of Learn and Reinforce and as many of Freetype, and when each letter
+// rounds of Learn and Practice and as many of Freetype, and when each letter
 // was last typed. It is read again when a round starts (fresh) and kept for
 // the round's other portions.
 func (t *Trainer) Vocabulary(user string, fresh bool) (profile.Vocabulary, profile.Seen, error) {

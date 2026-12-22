@@ -1,5 +1,5 @@
 // The text is a stream of short portions, a few words each, built while the
-// typist types. Learn and Reinforce build theirs from the letter model here.
+// typist types. Learn and Practice build theirs from the letter model here.
 
 package trainer
 
@@ -26,7 +26,7 @@ type PortionRequest struct {
 	Recent []string `json:"recent"` // the words of the round so far
 	Retry  []string `json:"retry"`  // words typed with a mistake, to come back
 	Kind   string   `json:"kind"`
-	Level  int      `json:"level"` // Reinforce's word level, 1..
+	Level  int      `json:"level"` // Practice's word level, 1..
 	Focus  string   `json:"focus"` // Learn: the letter the typist picked to practise, "" for Learn's own choice
 }
 
@@ -54,27 +54,27 @@ func (t *Trainer) CheckPortion(req PortionRequest) string {
 	return ""
 }
 
-// LetterPortions builds Learn's (reinforce false) or Reinforce's portions
+// LetterPortions builds Learn's (practice false) or Practice's portions
 // from the letter model as it is: the round's presses reach it only at the
 // end, so every portion of a round reads the same numbers.
-func (t *Trainer) LetterPortions(user string, req PortionRequest, reinforce bool) (Portions, error) {
+func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool) (Portions, error) {
 	if out, ok := t.portions.get(user, req); ok {
 		return out, nil
 	}
 	t.Write.Lock()
 	defer t.Write.Unlock()
-	now, err := t.Learn(user, nil, 0, reinforce)
+	now, err := t.Learn(user, nil, 0, practice)
 	if err != nil {
 		return Portions{}, err
 	}
 	gen, all := t.Words.Gen, len(t.Words.Gen.Order())
 	open := now.Progress.Unlocked
-	if reinforce {
+	if practice {
 		open = all
 	}
 	p := t.ParamsOf(now.Progress).ForStage(open, all)
 	typed := 0
-	if reinforce {
+	if practice {
 		gen, typed = t.Words.Levels[req.Level-1], math.MaxInt32
 		if req.Kind == storage.KindSprint {
 			p.OwnedBoost = t.Cfg.WeakBoost
@@ -95,10 +95,10 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, reinforce bool
 		return Portions{}, err
 	}
 	gen = gen.WithPairs(append(slices.Clone(returning), spots.Pairs...)).WithFinger(strings.Split(spots.Letters, ""))
-	if !reinforce {
+	if !practice {
 		gen = gen.WithFocus(req.Focus)
 	}
-	if reinforce {
+	if practice {
 		gen = gen.WithOwned(owned.Owned)
 		if req.Kind == storage.KindSprint {
 			spots.Owned = owned.Owned

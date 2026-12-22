@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { type Go, type Lock, type Store, tab } from "./pages";
+import { describe, expect, it, vi } from "vitest";
+import { type Go, type Lock, once, type Store, tab } from "./pages";
 
 /** program is a Go program in one tab, as far as keeping matters: rounds kept, the whole of them exported and
  * imported; while refuse is set, it turns an import down. */
@@ -41,7 +41,7 @@ function browser(): { store: Store; lock: Lock } {
   };
 }
 
-const open = (b: ReturnType<typeof browser>, p = program()) => tab(p.go, b.store, b.lock);
+const open = (b: ReturnType<typeof browser>, p = program(), notKept = () => {}) => tab(p.go, b.store, b.lock, notKept);
 const history = async (t: ReturnType<typeof open>) => JSON.parse((await t.call("GET", "/api/learn/stats", "")).body);
 
 describe("pages", () => {
@@ -105,5 +105,47 @@ describe("pages", () => {
     expect(await b.store.file()).toBeNull();
     await t.call("POST", "/api/learn/results", "one");
     expect(await b.store.file()).toBe('["one"]');
+  });
+
+  it("goes on with its own copy when the browser refuses to keep it, and says so once", async () => {
+    const b = browser();
+    const notKept = vi.fn();
+    const t = open(b, program(), notKept);
+    await t.call("POST", "/api/learn/results", "one");
+    const { put } = b.store;
+    b.store.put = async () => {
+      throw new DOMException("", "QuotaExceededError");
+    };
+    expect((await t.call("POST", "/api/learn/results", "two")).status).toBe(200);
+    expect(await history(t)).toEqual(["one", "two"]);
+    await t.call("POST", "/api/learn/results", "three");
+    expect(notKept).toHaveBeenCalledOnce();
+    b.store.put = put; // room again: the next change keeps them all
+    await t.call("POST", "/api/learn/results", "four");
+    expect(await history(open(b))).toEqual(["one", "two", "three", "four"]);
+  });
+
+  it("takes in a round finished while the clock was ahead as finished now", async () => {
+    const b = browser();
+    const past = '{"id":"a","finishedAt":"2026-01-02T03:04:05.123456789Z"}';
+    const ahead = `{"id":"b","finishedAt":"${new Date(Date.now() + 3_600_000).toISOString()}"}`;
+    await b.store.put(`[${past},${ahead}]`, 1);
+    const [first, second] = await history(open(b));
+    expect(first).toEqual(JSON.parse(past));
+    expect(Date.parse(second.finishedAt)).toBeLessThanOrEqual(Date.now());
+    expect(Date.parse(second.finishedAt)).toBeGreaterThan(Date.now() - 60_000);
+  });
+});
+
+describe("once", () => {
+  it("makes one thing for all who ask, and makes it again after a failure", async () => {
+    let made = 0;
+    const get = once(async () => {
+      if (++made === 1) throw new Error("app.wasm did not load");
+      return made;
+    });
+    await expect(Promise.all([get(), get()])).rejects.toThrow();
+    expect(made).toBe(1);
+    expect(await Promise.all([get(), get()])).toEqual([2, 2]);
   });
 });

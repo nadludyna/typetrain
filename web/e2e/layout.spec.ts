@@ -24,13 +24,13 @@ const touch = (size: { width: number }) => size.width === 390;
 const THEMES = ["dark", "light"];
 const LANGS = { en, pl, ru };
 const FONTS = ["Geist Mono", "Space Grotesk"];
-const SCREENS: ("welcome" | "learn" | "reinforce")[] = ["welcome", "learn", "reinforce"];
+const SCREENS: ("welcome" | "learn" | "practice")[] = ["welcome", "learn", "practice"];
 
 let demo = "";
-let clean = ""; // Reinforce ends on a clean round: its stats show a clean streak at its record
+let perfect = ""; // Practice ends on a round without a miss: the stats and their chart reach 100 %
 test.beforeAll(() => {
   demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
-  clean = execFileSync("go", ["-C", "..", "run", "./tools/demo", "-clean"], { encoding: "utf8" });
+  perfect = execFileSync("go", ["-C", "..", "run", "./tools/demo", "-clean"], { encoding: "utf8" });
 });
 
 /** settled waits until every animation that ends has ended. */
@@ -41,8 +41,8 @@ async function settled(page: Page) {
         () =>
           document
             .getAnimations()
-            // a looping animation (the key a screen waits for) never ends
-            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity).length,
+            // one that repeats (the bumps of F and J, the key a screen waits for) changes nothing's place
+            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
       ),
     )
     .toBe(0);
@@ -103,7 +103,7 @@ for (const size of SIZES) {
             (kept) => {
               for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
             },
-            { welcomed: true, theme, lang },
+            { theme, lang },
           );
           // a phone shows what the page needs until a key is pressed on it: a keyboard is connected, and the page comes
           const keyboard = async () => {
@@ -152,15 +152,15 @@ for (const size of SIZES) {
             }
           }
 
-          // the stats at the longest words their tiles have: the demo's "none yet" above, here "personal best"
-          expect((await page.request.post("/api/import", { data: clean })).ok()).toBe(true);
-          await page.evaluate(() => localStorage.setItem("tt.screen", JSON.stringify("reinforce")));
+          // the stats once more, after a round without a miss
+          expect((await page.request.post("/api/import", { data: perfect })).ok()).toBe(true);
+          await page.evaluate(() => localStorage.setItem("tt.screen", JSON.stringify("practice")));
           await page.reload();
           await keyboard();
           await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
           await page.keyboard.press("Backquote");
-          await expect(page.getByRole("region", { name: `${t("nav.reinforce")} ${t("nav.stats")}` })).toBeVisible();
-          await check(page, "reinforce: stats of a clean streak at its record");
+          await expect(page.getByRole("region", { name: `${t("nav.practice")} ${t("nav.stats")}` })).toBeVisible();
+          await check(page, "practice: stats after a round without a miss");
         });
       }
     }
@@ -181,9 +181,9 @@ for (const [kind, words] of Object.entries(WORDS)) {
       (kept) => {
         for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
       },
-      { welcomed: true, checkedIn: true, screen: "reinforce" },
+      { checkedIn: true, screen: "practice" },
     );
-    await page.route("**/api/reinforce/portion", async (route) => {
+    await page.route("**/api/practice/portion", async (route) => {
       const response = await route.fetch();
       const body: Portions = await response.json();
       let n = 0;
@@ -194,7 +194,7 @@ for (const [kind, words] of Object.entries(WORDS)) {
     const text = page.getByRole("region", { name: "Text to type" });
     await expect(text).toHaveAttribute("aria-busy", "false");
     const shown = async () =>
-      (await page.locator("[data-text] > span[data-m]:not(.invisible)").allTextContents()).join("").trim().split(" ");
+      (await page.locator("[data-text] > span[data-m]").allTextContents()).join("").trim().split(" ");
     const holes = async () => (await page.evaluate(layoutProblems, FONTS)).filter((p) => p.startsWith("hole"));
     await settled(page);
     // through the first line of the text, a word at a time

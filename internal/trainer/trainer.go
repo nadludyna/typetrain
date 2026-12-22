@@ -1,5 +1,5 @@
 // Package trainer is what the three modes share: the words and the keyboard,
-// the store, the letter model of Learn and Reinforce, the weak spots read
+// the store, the letter model of Learn and Practice, the weak spots read
 // from a typist's rounds, and the HTTP helpers. Each mode is its own package
 // under internal/modes and only uses this one.
 package trainer
@@ -21,7 +21,7 @@ import (
 // Words is the word list and the keyboard, read once at start.
 type Words struct {
 	Gen     *engine.Generator   // Learn's words, the most common first
-	Levels  []*engine.Generator // Reinforce's word levels
+	Levels  []*engine.Generator // Practice's word levels
 	Common  []string            // every word, the most common first
 	Layout  []byte              // the keyboard layout, as the page gets it
 	Places  map[string]profile.Place

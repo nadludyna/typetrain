@@ -1,309 +1,141 @@
 <script lang="ts">
-  // The stats of the mode you are in, over the typing screen, read top down as three questions and no more. Where
-  // am I: the mode's rail, as over the text. Am I getting better: three numbers, then the mode's own measure round
-  // by round against the line to reach. What holds me back: the letter keys coloured by how right or how fast each
-  // is. No cards: groups stand apart by space. Esc, ~ or Tab goes back to the round; a round on the line says more
-  // when pointed at. The progress data (export, import) is in the footer's corner while the stats are open
-  // (ui/Footer.svelte); before any round, under the one sentence the stats have.
-  import { layer, Rank } from "../core/route.svelte";
+  // The stats of the open mode, above the board. The board shows every key's number and, for the letter in progress in
+  // Learn or the slow pairs in Practice, which keys go with it; pointing at a key shows what is known about its letter.
+  // The space bar counts letters or words. Above: the mode's main measure, two or three others, and the measure round
+  // by round with the line to reach. Esc or ~ closes them, and Tab goes to the controls. Export and import are in the footer.
   import type { Round } from "../core/api-types";
+  import { fingerColor } from "../core/keys";
+  import { layer, Rank } from "../core/route.svelte";
   import { app, type Mode } from "../core/state.svelte";
-  import { roundsToday } from "../core/today";
   import { T } from "../core/texts.svelte";
-  import { learnTarget } from "../modes/learn";
-  import LearnLine from "../modes/LearnLine.svelte";
-  import ReinforceLine from "../modes/ReinforceLine.svelte";
-  import Keyboard from "../typing/Keyboard.svelte";
-  import { edge, nearest } from "../ui/nearest";
-  import Data from "./Data.svelte";
-  import { trendChart } from "./trend";
+  import { roundsToday } from "../core/today";
+  import { UNMEASURED } from "../modes/chart";
+  import { MEASURE } from "../modes/look";
+  import { MODES } from "../modes/modes";
+  import { mean, signed } from "../modes/result";
+  import { board, Layer, pointed } from "../typing/board.svelte";
+  import { explain } from "../typing/caps";
+  import Band from "../ui/Band.svelte";
+  import Figure from "../ui/Figure.svelte";
+  import Plot from "../ui/Plot.svelte";
+  import { spaced, trendChart } from "./trend";
 
   let { mode }: { mode: Mode } = $props();
+  const view = $derived(MODES[mode]);
 
-  const W = 520; // the line's field, in its own units: the page scales it to the room
-  const H = 170;
   const LATELY = 10; // the number shown is the mean of this many last rounds, its change is against as many before
-  const SMOOTH = 5; // the line's mean is taken over this many rounds: one round's luck is not the way it goes
-  // a key's time against the typist's usual one, as the board's five colours: from 8 % faster to 20 % slower
-  const PACE = [
-    { upTo: 0.92, shade: 98 },
-    { upTo: 1, shade: 94 },
-    { upTo: 1.08, shade: 90 },
-    { upTo: 1.2, shade: 85 },
-  ];
-  // the heatmap's five colours, worst to best, as its legend shows them (typing/Keyboard.svelte draws the keys)
-  const SCALE = ["#f28885", "#e99355", "#e9c85e", "#98b958", "#69c27e"];
+  const OPENED = 18; // px a letter over the line needs to itself, across and down
+  let size = $state({ ...UNMEASURED }); // of the chart
 
-  const history = $derived(mode === "learn" ? app.learn?.history : app.reinforce?.history);
-  const empty = $derived(!history || history.count === 0);
-  const rounds = $derived([...(history?.rounds ?? [])].reverse()); // oldest first
-  const day = (r: Round) => new Date(r.finishedAt).toLocaleDateString(app.lang, { day: "numeric", month: "short" });
+  const rounds = $derived([...(app[mode]?.history.rounds ?? [])].reverse()); // oldest first
+  const loaded = $derived(!!app[mode]); // until then nothing is said about the rounds, not even that there are none
+  const empty = $derived(rounds.length === 0);
+  const none = $derived(loaded && empty); // before the first round the main number and its name have nothing to say
+  const thisYear = new Date().getFullYear();
+  const day = (r: Round | undefined) => {
+    const at = new Date(r?.finishedAt ?? 0);
+    const year = at.getFullYear() === thisYear ? undefined : "numeric";
+    return r ? at.toLocaleDateString(app.lang, { day: "numeric", month: "short", year }) : "";
+  };
 
-  const learn = $derived(app.learn);
-  // the letter that holds the next one back, as the rail's note names it: its key is marked on the board
-  const target = $derived(mode === "learn" ? learnTarget() : null);
-  const reinforce = $derived(mode === "reinforce" ? app.reinforce : null);
+  const letter = $derived(view.about(pointed()));
+  const work = $derived(view.work?.());
+  const pairs = $derived(view.pairs?.(null) ?? []);
+  const caps = $derived(view.caps(null, true));
+  const space = $derived(view.count());
+  const marked = $derived(explain(caps, letter, { slips: work?.slips ?? [], pairs }));
+  board(Layer.page, () => ({ ...marked, explained: true, space }));
 
-  // the board, each mode by its own measure: Learn's open letters by how right they are, Reinforce's by how long
-  // a key takes against the typist's usual time for one
-  const letters = $derived((mode === "learn" ? (learn?.letters ?? []) : (app.reinforce?.letters ?? [])).filter((l) => l.open && l.count > 0));
-  const timed = $derived(letters.filter((l) => l.avgMs > 0));
-  const usual = $derived(timed.reduce((s, l) => s + l.avgMs * l.count, 0) / Math.max(1, timed.reduce((s, l) => s + l.count, 0)));
-  const bySpeed = $derived(mode === "reinforce" && usual > 0);
-  // Learn's board has no colours: the rail over the stats already gives every letter's mastery. It shows only where
-  // the letter in work gets missed, so it is drawn only when there are such slips
-  const heat = $derived(
-    mode === "learn"
-      ? {}
-      : Object.fromEntries(
-          bySpeed
-            ? timed.map((l) => [l.char, PACE.find((p) => l.avgMs / usual <= p.upTo)?.shade ?? 70])
-            : letters.map((l) => [l.char, Math.round(l.level)]),
-        ),
-  );
-  const labels = $derived(bySpeed ? Object.fromEntries(timed.map((l) => [l.char, `${Math.round(l.avgMs)}`])) : null);
-  const mark = $derived(target?.letter.char ?? "");
-  const slips = $derived(
-    Object.fromEntries((mode === "learn" ? (learn?.confusions ?? []) : []).filter((c) => c.want === mark).map((c) => [c.typed, c.n])),
-  );
-  const mostSlips = $derived(Math.max(0, ...Object.values(slips)));
-  const board = $derived(mode !== "learn" || mostSlips > 0);
-
-  const avg = (vs: number[]) => (vs.length ? vs.reduce((s, v) => s + v, 0) / vs.length : 0);
+  const VALUE = { accuracy: (r: Round) => r.accuracy, speed: (r: Round) => r.wpm };
   /** measure is one number over the rounds: what it is lately and how that changed. */
-  function measure(label: string, unit: string, f: (r: Round) => number) {
-    const vs = rounds.map(f);
-    const now = avg(vs.slice(-LATELY));
-    const before = vs.length > LATELY ? avg(vs.slice(-2 * LATELY, -LATELY)) : null;
-    const d = before === null ? 0 : Math.round(now - before);
+  function measure(kind: keyof typeof VALUE) {
+    const values = rounds.map(VALUE[kind]);
+    const now = values.slice(-LATELY);
+    const before = values.slice(-2 * LATELY, -LATELY);
+    const d = before.length ? Math.round(mean(now) - mean(before)) : 0;
     return {
-      label,
-      unit,
-      values: vs,
-      now: Math.round(now),
-      note: d > 0 ? T.stats.up(d) : d < 0 ? T.stats.down(d) : T.stats.steady,
-      tone: d > 0 ? "text-good-text" : d < 0 ? "text-bad" : "",
+      label: MEASURE[kind].label(),
+      unit: MEASURE[kind].unit(),
+      values,
+      now: now.length ? Math.round(mean(now)) : null,
+      note: !before.length ? "" : d ? T.stats.lately(signed(d)) : T.stats.steady,
+      change: d ? signed(d) : "",
+      tone: d > 0 ? "text-ink" : d < 0 ? "text-bad" : "",
     };
   }
-  const accuracy = $derived(measure(T.result.accuracy, "%", (r) => r.accuracy));
-  const speed = $derived(measure(T.result.speed, T.live.wpm, (r) => r.wpm));
-  // the mode's own measure is the first number, in the accent, and the line; the other stands beside it
-  const main = $derived(mode === "learn" ? accuracy : speed);
-  const other = $derived(mode === "learn" ? speed : accuracy);
-  const trend = $derived(
-    trendChart(
-      rounds.map((r, n) => ({ value: main.values[n] ?? 0, day: day(r) })),
-      W,
-      H,
-      mode === "learn" ? { step: 5, most: 100, mark: learn?.mastery, smooth: SMOOTH } : { step: 10, mark: reinforce?.goal, smooth: SMOOTH },
-    ),
-  );
-  const last = $derived(trend?.points.at(-1));
-  const best = $derived(trend?.points.find((p) => p.best));
+  // the mode's own measure is the main number and the line; the other stands under it
+  const first = $derived(measure(view.main));
+  const other = $derived(measure(view.main === "speed" ? "accuracy" : "speed"));
+  const mark = $derived(view.goal() || undefined);
+  const trend = $derived(trendChart(first.values, size.width, size.height, { ...view.scale, mark, head: view.opens ? OPENED : 0 }));
+  const said = (n: number) => `${Math.round(first.values[n] ?? 0)} ${first.unit}, ${day(rounds[n])}`;
 
-  // The rounds where a letter opened in Learn: the line marks them. A round keeps the number of letters open after
-  // it; the letters open in their order.
+  // The rounds in which a letter opened, marked over the line. A round keeps the number of letters open after it, and the
+  // letters open in their order. In a backup joined by hand a letter can open twice: only the first time counts.
   const opens = $derived.by(() => {
-    if (mode !== "learn" || !learn) return [];
-    const out: { char: string; round: number }[] = [];
+    const learn = app.learn;
+    if (!view.opens || !learn) return [];
+    const out: { char: string; x: number }[] = [];
     rounds.forEach((r, n) => {
       const before = rounds[n - 1]?.unlocked;
-      if (n === 0 || r.unlocked === undefined || before === undefined || r.unlocked <= before) return;
-      for (const l of learn.letters.slice(before, r.unlocked)) out.push({ char: l.char, round: n });
+      if (r.unlocked === undefined || before === undefined || r.unlocked <= before) return;
+      for (const { char } of learn.letters.slice(before, r.unlocked))
+        if (!out.some((o) => o.char === char)) out.push({ char, x: trend.points[n]?.x ?? 0 });
     });
-    return out;
+    return spaced(out, OPENED, (o) => o.char === letter?.char);
   });
 
-  // three numbers in one row: the mode's own measure, then the other one, then the rounds typed in both modes;
-  // beside each name, what moved lately or what today added
-  const numbers = $derived.by(() => {
-    const all = [app.learn, app.reinforce].reduce((n, s) => n + (s?.history.count ?? 0), 0);
-    return [
-      { label: main.label, value: main.now, unit: main.unit, note: main.note, tone: main.tone },
-      { label: other.label, value: other.now, unit: other.unit, note: other.note, tone: other.tone },
-      { label: T.footer.rounds(all), value: all, unit: "", note: `${roundsToday()} ${T.stats.today}`, tone: "" },
-      // Reinforce's words owned of its level's: said nowhere else. Learn's letters open are its rail already
-      ...(mode === "reinforce"
-        ? [
-            {
-              label: T.stats.owned,
-              value: app.reinforce?.owned[app.level - 1] ?? 0,
-              unit: `/ ${app.reinforce?.wordLevels[app.level - 1] ?? 0}`,
-              note: "",
-              tone: "",
-            },
-          ]
-        : []),
-    ];
-  });
+  const all = $derived([app.learn, app.practice].reduce((n, s) => n + (s?.history.count ?? 0), 0));
 
-  // the round of the line the pointer is over: its number and its day stand by its point
-  let pointed = $state<number | null>(null);
-  const shown = $derived(pointed === null ? null : trend?.points[pointed]);
-
-  layer(Rank.stats, (e) => {
-    if (e.key === "Escape" || e.code === "Backquote" || e.key === "Tab") {
-      e.preventDefault();
-      app.statsOpen = false;
-    }
-  });
+  layer(
+    Rank.stats,
+    (e) => {
+      if (e.key === "Escape" || e.code === "Backquote") {
+        e.preventDefault();
+        if (!e.repeat) app.statsOpen = false;
+      }
+    },
+    () => app.statsOpen,
+  );
 </script>
 
-<!-- how many times Learn was finished and restarted: only once there is something to count, a restart with no round after it too -->
-{#snippet times()}
-  {#if mode === "learn" && learn && (learn.finished || learn.restarts)}
-    <p class="text-sm font-medium text-sub">
-      {[learn.finished ? T.stats.finished(learn.finished) : "", learn.restarts ? T.stats.restarts(learn.restarts) : ""].filter(Boolean).join(" · ")}
-    </p>
-  {/if}
-{/snippet}
-
-<!-- as wide as the typing screen's column, so the rail stands where it stands over the text; drawn at its own size,
-     so the browser's zoom makes it bigger. A lower window draws the line lower (stats-line in app.css), so the stats
-     fit one screen of a laptop; a window lower still scrolls -->
-<div class="flex w-full justify-center">
-<section class="appear flex w-full max-w-[960px] flex-col gap-11 short:gap-7 max-md:gap-9 {empty ? 'self-center' : 'self-start'}" aria-label="{T.nav[mode]} {T.nav.stats}">
-  {#if empty}
-    <!-- nothing typed yet: one sentence, in the middle of the room -->
-    <div class="flex flex-col items-center gap-5 py-16 text-center">
-      <p class="text-lg font-medium text-balance text-sub">{T.stats.none}</p>
-      {@render times()}
-    </div>
-    <Data center />
-  {:else}
-    <!-- 1. Where I am: the rail, as over the text; on a phone in from the edges, where its end stations would be cut -->
-    <div class="flex flex-col gap-3 max-md:px-3">
-      {#if mode === "learn"}<LearnLine plain />{:else}<ReinforceLine stats />{/if}
-      {@render times()}
-    </div>
-
-    <!-- 2. The numbers, side by side from the left as on a round's result: the mode's own measure in the accent, the
-         other one, the rounds typed and, in Reinforce, the words of its level owned -->
-    <div class="flex items-end gap-x-16 max-md:flex-wrap max-md:gap-x-10 max-md:gap-y-6" data-numbers>
-      {#each numbers as n, i (n.label)}
-        <div class="flex flex-col gap-1.5">
-          <b class="font-mono text-[52px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap max-md:text-[40px] {i ? 'text-ink' : 'text-accent-text'}"
-            >{n.value}{#if n.unit}<small class="{n.unit === '%' ? '' : 'ml-1'} text-lg font-medium tracking-normal text-sub">{n.unit}</small>{/if}</b
-          >
-          <span class="text-sm font-medium whitespace-nowrap text-sub lowercase">{n.label}{#if n.note}{", "}<span class={n.tone}>{n.note}</span>{/if}</span>
-        </div>
-      {/each}
-    </div>
-
-    <!-- 3. Two columns. Left, what moves: the mode's measure round by round against the line to reach. Right, what
-         holds me back: the letter keys, coloured by the mode's own measure. -->
-    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-14 max-md:grid-cols-1 max-md:gap-9">
-      {#if trend}
-        <!-- room over the line for the letters that opened, which stand over their rounds -->
-        <div class="flex flex-col {opens.length ? 'gap-7' : 'gap-3'}">
-          <div class="flex items-center justify-between gap-4 pl-[38px] text-sm font-medium whitespace-nowrap text-sub">
-            <span class="lowercase">{main.label}<span class="max-md:hidden">, {T.stats.byRound}</span></span>
-            <span class="flex items-center gap-5">
-              <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-clean"></span>{T.stats.record}</span>
-              {#if trend.mark !== null}<span class="flex items-center gap-1.5"
-                  ><span class="w-4 border-t-2 border-dashed border-faint"></span><span class="lowercase">{mode === "learn" ? T.stats.mark : T.goal.label}</span></span
-                >{/if}
-            </span>
-          </div>
-          <div class="grid grid-cols-[26px_1fr] gap-x-3">
-            <div class="relative font-mono text-xs text-faint" aria-hidden="true">
-              {#each trend.ticks as t (t.value)}<span class="absolute right-0 -translate-y-1/2 leading-none" style:top="{(t.y / H) * 100}%">{t.value}</span>{/each}
-            </div>
-            <div class="stats-line relative max-md:aspect-[5/2] max-md:h-auto" use:nearest={{ xs: trend.points.map((p) => p.x), width: W, pick: (i) => (pointed = i) }} data-trend>
-              <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
-                {#each trend.ticks as t (t.value)}<line x1="0" x2={W} y1={t.y} y2={t.y} stroke="var(--ghost)" vector-effect="non-scaling-stroke" />{/each}
-                {#if trend.mark !== null}<line
-                    x1="0"
-                    x2={W}
-                    y1={trend.mark}
-                    y2={trend.mark}
-                    stroke="var(--faint)"
-                    stroke-dasharray="4 5"
-                    vector-effect="non-scaling-stroke"
-                  />{/if}
-                <g class="rise">
-                  <path d={trend.area} fill="var(--accent-text)" fill-opacity="0.07" />
-                  <path d={trend.line} fill="none" stroke="var(--accent-text)" stroke-opacity="0.3" stroke-width="1.25" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-                  <path d={trend.mean} fill="none" stroke="var(--accent-text)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-                </g>
-                {#if shown}<line x1={shown.x} x2={shown.x} y1="0" y2={H} stroke="var(--faint)" vector-effect="non-scaling-stroke" />{/if}
-              </svg>
-              <!-- Learn: the round a letter opened in, the letter over it: in grey, as the keys under it colour by accuracy -->
-              {#each opens as o (o.char)}
-                {@const p = trend.points[o.round]}
-                {#if p}<span
-                    class="pointer-events-none absolute -top-6 -translate-x-1/2 font-mono text-xs font-semibold text-sub max-md:hidden"
-                    style:left="{(p.x / W) * 100}%">{o.char}</span
-                  >{/if}
-              {/each}
-              <!-- the marked rounds are dots of the page, not of the drawing: they stay round where the line is stretched -->
-              {#each [{ p: best, color: "var(--clean)" }, { p: last === best ? undefined : last, color: "var(--accent-text)" }, { p: shown, color: "var(--ink)" }] as dot, n (n)}
-                {#if dot.p}<span
-                    class="pointer-events-none absolute size-2.5 -translate-1/2 rounded-full shadow-[0_0_0_2px_var(--paper)]"
-                    style:left="{(dot.p.x / W) * 100}%"
-                    style:top="{(dot.p.y / H) * 100}%"
-                    style:background={dot.color}
-                  ></span>{/if}
-              {/each}
-              {#if shown}
-                <span
-                  class="pointer-events-none absolute z-10 -translate-y-full rounded-lg {edge(shown.x / W)} bg-surface px-2.5 py-1 font-mono text-[13px] font-semibold whitespace-nowrap"
-                  style:left="{(shown.x / W) * 100}%"
-                  style:top="calc({(shown.y / H) * 100}% - 10px)"
-                  >{Math.round(shown.value)}<span class="{main.unit === '%' ? '' : 'ml-1'} text-sub">{main.unit}</span><span class="ml-2 font-normal text-sub">{shown.day}</span></span
-                >
-              {/if}
-            </div>
-            <div class="relative col-start-2 mt-2 h-4 font-mono text-xs text-faint max-md:hidden" aria-hidden="true">
-              {#each trend.days as d (d.x)}<span class="absolute whitespace-nowrap" style:left="{(d.x / W) * 100}%">{d.label}</span>{/each}
-            </div>
-            <!-- a phone has room for the two ends only -->
-            <div class="col-start-2 mt-2 hidden justify-between font-mono text-xs text-faint max-md:flex" aria-hidden="true">
-              <span>{trend.points[0]?.day}</span><span>{last?.day}</span>
-            </div>
-          </div>
-        </div>
-      {:else}<span></span>{/if}
-      {#if app.layout && board}
-        <div class="flex flex-col gap-3">
-          {#if mode !== "learn"}<div class="flex items-center justify-between gap-6 text-sm font-medium whitespace-nowrap text-sub">
-            <span class="lowercase">{bySpeed ? T.stats.byKeySpeed : T.stats.byKey}</span>
-            <!-- the five colours, worst to best: five dots, not a gradient -->
-            <span class="flex items-center gap-2 text-xs">
-              {bySpeed ? `${Math.round(usual * 1.2)} ${T.live.ms}` : "80%"}
-              <span class="flex gap-1">{#each SCALE as c (c)}<span class="size-2 rounded-full" style:background={c}></span>{/each}</span>
-              {bySpeed ? `${Math.round(usual * 0.92)} ${T.live.ms}` : "98%"}
-            </span>
-          </div>{/if}
-          <!-- drawn smaller than over the text: here it shares the row with the line -->
-          <div class="self-center pt-1 max-md:hidden" style:zoom="0.8"><Keyboard layout={app.layout} {heat} {labels} {mark} {slips} showPct={false} /></div>
-          <!-- a phone's column is narrower than the board: drawn smaller, its values left out as too small to read -->
-          <div class="hidden h-[95px] w-[326px] self-center max-md:block">
-            <div class="origin-top-left scale-[.62]"><Keyboard layout={app.layout} {heat} {mark} {slips} showPct={false} /></div>
-          </div>
-          {#if mostSlips}
-            <span class="flex items-center gap-2.5 self-center text-sm font-medium text-sub">
-              <span class="grid h-6 min-w-6 place-items-center rounded-full bg-bad px-1.5 text-[13px] font-bold text-on-accent">{mostSlips}</span>
-              {T.stats.slips(mark, mostSlips)}
-            </span>
-          {/if}
-        </div>
-      {:else}<span></span>{/if}
-    </div>
-  {/if}
+<section class="h-full" aria-label="{T.nav[mode]} {T.nav.stats}">
+  <Band {letter} hint={pointed() === " " ? space?.tip : ""}>
+    {#snippet name()}{none ? "" : first.label}{#if first.note}<span class="whitespace-pre {first.tone}">, {first.note}</span>{/if}{/snippet}
+    {#snippet main()}{#if !none}<Figure value={first.now} unit={first.unit} label={first.label} main />{/if}{/snippet}
+    {#snippet others()}
+      <Figure value={other.now} unit={other.unit} label={other.label} change={other.change} tone={other.tone} />
+      <Figure value={loaded ? all : null} label={T.footer.rounds(all)} />
+      {#if loaded && all}<Figure value={roundsToday()} label={T.stats.today} />{/if}
+    {/snippet}
+    {#snippet row()}
+      <span class="lowercase">{first.label}, {first.unit}</span>
+      {#if mark}<span class="lowercase"><span class="w-5 border-t-2 border-dashed border-faint"></span>{T.goal.label} <b class="font-mono font-semibold text-ink">{mark}</b></span>{/if}
+      {#if work?.slips.length}<span><b class="chip slips">{work.slips.reduce((n, s) => n + s.n, 0)}</b>{T.letter.instead(work.char)}</span>{/if}
+      {#if pairs.length}<span><b class="chip next">{T.live.ms}</b>{T.letter.slowPairs}</span>{/if}
+      {#if !empty}<span><span class="size-[11px] rounded-full border-[2.5px] border-accent-text"></span>{T.stats.record} <b class="font-mono font-semibold text-ink">{Math.round(Math.max(...first.values))}</b></span>{/if}
+    {/snippet}
+    {#snippet chart()}
+      <Plot name="{first.label}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={loaded ? trend.ticks : []} unit={first.unit === "%" ? "%" : ""} mark={trend.mark} bind:size {said}>
+        {#snippet tip(n)}<span>{Math.round(first.values[n] ?? 0)}<span class="text-sub">{first.unit === "%" ? "" : " "}{first.unit}</span></span><span class="font-normal text-sub">{day(rounds[n])}</span>{/snippet}
+        {#snippet over()}
+          {@const best = trend.points[trend.best]}
+          <!-- a letter over the round it opened in, in its finger's colour; while one is pointed at, the others are grey -->
+          {#each opens as o (o.char)}
+            <span
+              class="pointer-events-none absolute top-0 -translate-x-1/2 -translate-y-1 font-mono text-[15px] leading-none font-semibold uppercase max-md:hidden {letter && letter.char !== o.char ? 'text-faint' : 'finger-text'}"
+              style:--finger={fingerColor(o.char)}
+              style:left="{o.x}px"
+              data-opened={o.char}>{o.char}</span
+            >
+          {/each}
+          {#if best}<span class="dot border-[2.5px] border-accent-text bg-paper" style:left="{best.x}px" style:top="{best.y}px"></span>{/if}
+          {#if none}<p class="absolute bottom-7 left-0 bg-paper text-[17px] whitespace-normal text-ink max-md:text-[15px] short:bottom-4">{T.stats.none}</p>{/if}
+        {/snippet}
+        {#snippet foot()}
+          <span>{day(rounds[0])}</span>{#if day(rounds.at(-1)) !== day(rounds[0])}<span>{day(rounds.at(-1))}</span>{/if}
+        {/snippet}
+      </Plot>
+    {/snippet}
+  </Band>
 </section>
-</div>
-
-<style>
-  .rise {
-    transform-origin: 0 100%;
-    transform-box: fill-box;
-    animation: rise 420ms var(--ease) backwards;
-  }
-  @keyframes rise {
-    from {
-      transform: scaleY(0.2);
-      opacity: 0;
-    }
-  }
-</style>
