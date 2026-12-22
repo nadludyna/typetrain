@@ -157,7 +157,7 @@ export function learnSource(): Source {
         letters: (s?.letters ?? []).flatMap((l) => {
           const was = before.find((b) => b.char === l.char);
           const d = was && l.count > was.count ? Math.floor(l.level) - Math.floor(was.level) : 0;
-          return d ? [{ char: l.char, now: Math.floor(l.level), d }] : [];
+          return d ? [{ char: l.char, d }] : [];
         }),
       };
       const finish = s?.letters.every((l) => l.open) ?? false;

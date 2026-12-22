@@ -190,7 +190,6 @@ function build(lang: Lang) {
       byWord: s("result.byWord"),
       goalReached: (n: number) => s("result.goalReached", { n }),
       goalUp: (from: number, to: number) => s("result.goalUp", { from, to }),
-      letter: (l: string) => s("result.letter", { L: up(l) }),
       levelUp: (n: number) => s("result.levelUp", { n }),
       levelDown: (n: number) => s("result.levelDown", { n }),
       struck: s("result.struck"),

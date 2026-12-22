@@ -75,13 +75,13 @@
   } = $props();
 
   const open = $derived(!!s && !s.ahead && !s.closed);
-  // 106 %: an empty fill is moved past the edge, or a scaled board would show a line of it
   const pick = $derived(s?.pick);
   function act(e: KeyboardEvent) {
     if (!pick || e.repeat || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
     pick();
   }
+  // 106 %: an empty fill is moved past the edge, or a scaled board would show a line of it
   const left = $derived(open && s?.fill ? `${Math.round((1 - s.fill) * 1000) / 10}%` : "106%");
 </script>
 
@@ -192,8 +192,6 @@
   }
   .pick:hover > .face {
     transition: translate 120ms var(--ease);
-  }
-  .pick:hover > .face {
     translate: 0 -2px;
   }
   .pick:active > .face {

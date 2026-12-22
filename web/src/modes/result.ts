@@ -19,7 +19,6 @@ export interface Measure {
 
 /** What a round changed. */
 export type Change =
-  | { kind: "letter"; letter: string }
   | { kind: "level"; up: boolean; words: number } // Practice's word level
   | { kind: "goal"; from: number; to: number }
   | { kind: "struck" } // its difficulty's mistake limit ended the round
@@ -33,8 +32,8 @@ export interface RoundResult {
   words: WordSpeed[]; // the round's words, in the order typed
   pairs: Move[]; // the weak letter pairs the round typed, with what each cost in the round
   next?: string[]; // Practice's weak pairs the next round leans on
-  /** letters: Learn's letters whose mastery the round changed, in the order they open: mastery after it and the change */
-  letters?: { char: string; now: number; d: number }[];
+  /** letters: Learn's letters whose mastery the round changed, in the order they open, with the change in % */
+  letters?: { char: string; d: number }[];
 }
 
 /** previous is the rounds before this one, oldest first, from a history that holds this round first. */

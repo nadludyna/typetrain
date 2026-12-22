@@ -113,7 +113,6 @@ export const en = {
   "result.byWord": "Speed, word by word",
   "result.goalReached": "goal {n} reached",
   "result.goalUp": "goal {from} → {to}",
-  "result.letter": "{L} unlocked",
   "result.levelUp": "level up: top {n} words",
   "result.levelDown": "level down: top {n} words",
   "result.struck": "Oops, mistake limit. One more go?",

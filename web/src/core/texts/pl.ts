@@ -115,7 +115,6 @@ export const pl: Table = {
   "result.byWord": "Prędkość, słowo po słowie",
   "result.goalReached": "cel {n} osiągnięty",
   "result.goalUp": "cel {from} → {to}",
-  "result.letter": "{L} odblokowana",
   "result.levelUp": "nowy poziom: top {n} słów",
   "result.levelDown": "poziom niżej: top {n} słów",
   "result.struck": "Ups, limit błędów. Jeszcze raz?",

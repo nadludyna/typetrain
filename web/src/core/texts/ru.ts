@@ -115,7 +115,6 @@ export const ru: Table = {
   "result.byWord": "Скорость, слово за словом",
   "result.goalReached": "цель {n} взята",
   "result.goalUp": "цель {from} → {to}",
-  "result.letter": "{L} открыта",
   "result.levelUp": "новый уровень: топ-{n} слов",
   "result.levelDown": "уровень ниже: топ-{n} слов",
   "result.struck": "Упс, лимит ошибок. Ещё разок?",
