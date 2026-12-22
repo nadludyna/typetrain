@@ -137,6 +137,30 @@ test("at the end of the text the page says that the next words are on their way,
   await expect(right(page)).toHaveCount(typed + 2);
 });
 
+test("the first key of a sprint starts its own time, though the text came before the stats", async ({ page }) => {
+  await open(page, "practice", { kind: { learn: "", practice: "sprint" }, sprint: 60 });
+  await page.route("**/api/practice/stats", async (route) => {
+    await new Promise((done) => setTimeout(done, 500));
+    await route.continue();
+  });
+  await page.reload();
+  await expect(page.locator('[data-key=" "]')).toContainText("60 s");
+  await expect(letters(page).first()).toBeVisible();
+  await page.evaluate(() => {
+    const said = new Set<string>();
+    const frame = () => {
+      said.add(document.querySelector("[data-count]")?.textContent?.trim() ?? "");
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    Object.assign(window, { said });
+  });
+  await type(page, 3);
+  await page.waitForTimeout(400);
+  const said = await page.evaluate(() => [...(window as unknown as { said: Set<string> }).said]);
+  expect(said.filter((s) => s !== "60 s" && s !== "59 s")).toEqual([]);
+});
+
 test("Tab with no server leaves the round in progress to be typed on", async ({ page }) => {
   await open(page, "learn");
   await type(page, 5);

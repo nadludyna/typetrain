@@ -79,7 +79,7 @@
   const onScreen = settled<RoundResult | null>(() => (opened ? shown : null), VIEW_MS);
   const full = $derived(onScreen() ?? null);
   let reached = $state(0); // how far the last round got: its words, or its seconds for a sprint
-  let left = $state(0); // a time round's seconds left
+  let gone = $state(0); // a time round's whole seconds gone
   let queue: Promise<void> = Promise.resolve();
   let asked: number[] = []; // the round's portions asked for and not in yet, oldest first
   let missed = -1; // a portion that did not come: asked again when the next one is done, instead of it
@@ -101,6 +101,8 @@
   const scroll = $derived(Math.max(0, row - (shownLines >= 3 ? 1 : 0)));
 
   const length = $derived(source.length());
+  // a time round's seconds left, from the present length: a sprint's comes with the stats, which may be later than its text
+  const left = $derived(length.kind === "time" ? Math.max(0, length.n - gone) : 0);
   const next = $derived(chars[pos] ?? "");
 
   // what the round marks is drawn here
@@ -172,7 +174,6 @@
       if (id !== generation) return;
       round = new Round(draw, l.kind === "words" ? l.n : 0);
       clear();
-      left = l.kind === "time" ? l.n : 0;
       texts++;
       add(first);
     } catch {
@@ -193,7 +194,7 @@
     marks = [];
     extras = {};
     starts = [];
-    pos = typed = 0;
+    pos = typed = gone = 0;
     app.liveLetters = {};
     started = false;
     pause = "";
@@ -395,7 +396,7 @@
   /** showClock sets a time round's countdown to the time at. */
   function showClock(at: number) {
     if (round.startTime === null) return;
-    if (length.kind === "time") left = Math.max(0, Math.ceil(length.n - round.elapsed(at) / 1000));
+    gone = Math.floor(round.elapsed(at) / 1000);
   }
 
   // The clock: a time round ends when its time is up. A still moment stops the clock of a words round at its last key
@@ -456,7 +457,7 @@
     generation++;
     round = k.round;
     round.redraw(draw);
-    ({ chars, marks, extras, cols, starts, pos, typed, left, missed } = k);
+    ({ chars, marks, extras, cols, starts, pos, typed, missed } = k);
     app.liveLetters = k.letters;
     started = true;
     pause = "away"; // "your round is kept": any key goes on
@@ -482,7 +483,6 @@
       starts,
       pos,
       typed,
-      left,
       missed: asked[0] ?? missed,
       letters: { ...app.liveLetters },
     });
