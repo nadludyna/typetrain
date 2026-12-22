@@ -3138,6 +3138,15 @@ for (const [kind, count, wpm, accuracy] of [
         const met = () => stats.evaluate(textProblems);
         expect(await met(), `${screen}, ${width}, at rest`).toEqual([]);
         await aimAt(page, "e");
+test("the stats say how both measures changed lately", async ({ page }) => {
+  await demoLearn(page);
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Learn Stats" });
+  // the main measure in the row over its number, the second one with its name
+  await expect(stats.getByText(/^accuracy, [+−]\d+ lately$/)).toBeVisible();
+  await expect(stats.getByText(/^speed [+−]\d+$/)).toBeVisible();
+});
+
         await page.waitForTimeout(300); // the numbers at rest have faded out
         expect(await met(), `${screen}, ${width}, a letter pointed at`).toEqual([]);
         await page.mouse.move(1, 1);

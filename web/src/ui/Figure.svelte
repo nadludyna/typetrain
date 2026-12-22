@@ -31,6 +31,6 @@
 {:else}
   <span class="flex flex-col gap-1.5 short:gap-0.5">
     <b class="font-mono text-[30px] leading-none font-semibold tracking-[-0.04em] text-ink tabular-nums short:text-[22px]">{@render number("text-sm")}</b>
-    <span class="leading-[18px] lowercase">{label}{#if change}<span class="whitespace-pre {tone}"> {change}</span>{/if}</span>
+    <span class="leading-[18px] lowercase">{label}{#if change}{" "}<span class={tone}>{change}</span>{/if}</span>
   </span>
 {/if}

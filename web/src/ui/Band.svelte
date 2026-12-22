@@ -131,7 +131,7 @@
   }
   .others {
     display: flex;
-    gap: 24px;
+    gap: 20px;
   }
   /* only the drawing: the text on the chart stays readable */
   .chart :global(:is(svg, .dot)) {
