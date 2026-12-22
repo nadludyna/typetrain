@@ -357,7 +357,7 @@ test("at 200 % zoom what a screen says is in sight, and the scroll keys reach wh
         )
       );
     }, selector);
-  await expect.poll(() => whole("h1.note"), "what the step asks for").toBe(true);
+  await expect.poll(() => whole("h2.note"), "what the step asks for").toBe(true);
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("heading", { name: "You know the basics" })).toBeVisible();
   await expect.poll(() => whole("[data-frame] .scrolls button"), "the card's buttons").toBe(true);
