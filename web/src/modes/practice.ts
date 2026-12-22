@@ -5,6 +5,7 @@ import { get, post } from "../core/api";
 import type { PracticeResult, PracticeStats, Step } from "../core/api-types";
 import { app, keep } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
+import { VIEW_MS } from "../typing/board.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
 import { type Change, measures } from "./result";
@@ -39,11 +40,36 @@ export function setLevel(level: number) {
   keep("level", level);
 }
 
-/** setStep is the speed goal picked by hand: the server keeps the step, and the stats follow. */
+let asked = Number.NEGATIVE_INFINITY; // when a goal was last sent
+let waiting: ReturnType<typeof setTimeout> | undefined;
+let before: number | undefined; // the goal the server has, while another one is on its way
+
+/** setStep is the speed goal picked by hand. The page shows it at once; the server keeps it, and the stats follow. It is
+ * sent twice a second at most, the last one picked, as every key takes a new fill from it. */
 export function setStep(step: number) {
-  post<Step>("/api/practice/step", { step })
-    .then(refreshPractice)
-    .catch(() => toast(T.server));
+  const s = app.practice;
+  if (!s) return;
+  before ??= s.step;
+  s.step = step;
+  clearTimeout(waiting);
+  const mine = setTimeout(
+    async () => {
+      asked = performance.now();
+      try {
+        await post<Step>("/api/practice/step", { step });
+        const stats = await get<PracticeStats>("/api/practice/stats");
+        if (waiting !== mine) return;
+        app.practice = stats;
+      } catch {
+        toast(T.server);
+        if (waiting !== mine) return;
+        if (app.practice && before !== undefined) app.practice.step = before;
+      }
+      before = undefined;
+    },
+    Math.max(0, asked + VIEW_MS - performance.now()),
+  );
+  waiting = mine;
 }
 
 /** toNext is how far the rounds at the goal have come toward the next word level, and that said in words; null at the
