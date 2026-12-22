@@ -5,13 +5,14 @@ import type { LearnResult, LearnStats, Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { keep } from "../core/stored";
 import { T } from "../core/texts.svelte";
+import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
 import { measures } from "./result";
 import type { Source } from "./source";
 
 export async function refreshLearn() {
-  app.learn = await get<LearnStats>("/api/learn/stats");
+  app.learn = await get<LearnStats>(statsOf("learn"));
 }
 
 /** learnFocus is the letter the round leans on: the one the server gave the round, before a round the one its stats

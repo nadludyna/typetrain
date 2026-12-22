@@ -75,7 +75,7 @@ async function opensLetter(page: Page, last = false) {
     await route.fulfill({ response, json: body });
   });
   if (!last) return;
-  await page.route("**/api/learn/stats", async (route) => {
+  await page.route("**/api/learn/stats?*", async (route) => {
     const response = await route.fetch();
     const body: LearnStats = await response.json();
     for (const l of body.letters) l.open = true;

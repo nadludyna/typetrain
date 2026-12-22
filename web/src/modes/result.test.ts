@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Round } from "../core/api-types";
-import { best, type Change, daysOf, latest, measures, previous, type RoundResult, reachedGoal, short } from "./result";
+import { best, type Change, latest, measures, previous, type RoundResult, reachedGoal, short } from "./result";
 
 const round = (wpm: number): Round => ({
   mode: "practice",
@@ -31,20 +31,6 @@ describe("latest", () => {
     expect(latest(history, 3, (r) => r.wpm)).toBe(80);
     expect(latest(history, 6, (r) => r.wpm)).toBe(50);
     expect(latest([], 3, (r) => r.wpm)).toBe(0);
-  });
-});
-
-describe("daysOf", () => {
-  const now = Date.parse("2026-01-31T12:00:00Z");
-  const days = (n: number) => ({ ...round(30), finishedAt: new Date(now - n * 86_400_000).toISOString() });
-
-  it("counts the days from the first round to now", () => {
-    expect(daysOf({ rounds: [days(0), days(5.5)], count: 2 }, now)).toBe(6);
-    expect(daysOf({ rounds: [days(0)], count: 1 }, now)).toBe(1);
-  });
-
-  it("is not known when the server left the first rounds out", () => {
-    expect(daysOf({ rounds: [days(0), days(49)], count: 80 }, now)).toBeNull();
   });
 });
 

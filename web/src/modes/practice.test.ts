@@ -18,7 +18,7 @@ const stats = (level: number, moved: number): PracticeStats => ({
   owned: [],
   difficulties: [],
   sprints: [15, 30],
-  history: { rounds: [], count: 5 },
+  history: { rounds: [], count: 5, best: 0, today: 0, since: 0 },
   profile: { presses: 0, rate: 0, fingers: [], weak: "", letters: [] },
   tired: false,
 });
@@ -29,7 +29,7 @@ async function roundAt(from: number, now: PracticeStats, whileSaving = () => {},
   vi.stubGlobal("fetch", async (url: string) => {
     if (url.endsWith("/results")) whileSaving();
     const saved = { newGoal: 0, toLearn: false, consistency: null, pairs: [], next: [] };
-    return new Response(JSON.stringify(url.endsWith("/stats") ? now : saved));
+    return new Response(JSON.stringify(url.includes("/stats") ? now : saved));
   });
   const source = practiceSource();
   const end = await source.finish(new Round({ mark: () => {}, extras: () => {} }), () => here);

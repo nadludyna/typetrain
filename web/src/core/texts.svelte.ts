@@ -157,15 +157,9 @@ function build(lang: Lang) {
     },
     finish: {
       title: (n: number) => s("finish.title", { n }),
-      /** each count in its own form for the number; the days are left out when they are not known */
-      took: (days: number | null, rounds: number, wpm: number) =>
-        [
-          days === null ? "" : s("finish.took", { days }, days),
-          `${rounds} ${s("footer.rounds", {}, rounds)}`,
-          `${wpm} ${s("live.wpm")}`,
-        ]
-          .filter(Boolean)
-          .join(" · "),
+      /** each count in its own form for the number */
+      took: (days: number, rounds: number, wpm: number) =>
+        `${s("finish.took", { days }, days)} · ${rounds} ${s("footer.rounds", {}, rounds)} · ${wpm} ${s("live.wpm")}`,
       start: s("finish.start"),
       stay: s("finish.stay"),
     },

@@ -32,6 +32,9 @@ export interface Finger {
 export interface History {
   rounds: Round[];
   count: number;
+  best: number;
+  today: number;
+  since: number;
 }
 
 export interface Imported {
@@ -93,6 +96,7 @@ export interface LearnStats {
   history: History;
   confusions: Confusion[];
   tired: boolean;
+  days: number;
   finished: number;
   restarts: number;
 }

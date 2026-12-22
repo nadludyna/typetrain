@@ -4,7 +4,9 @@
 package trainer
 
 import (
+	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -116,19 +118,36 @@ func (t *Trainer) Rounds(user, mode string, limit int) ([]storage.Round, error) 
 // Learning stands for Learn's and Practice's rounds together in Rounds.
 const Learning = "learning"
 
-// History is what each mode's stats show of its rounds.
+// History is what each mode's stats show of its rounds: the last ones one by one, and what is counted over every one.
 type History struct {
 	Rounds []storage.Round `json:"rounds"` // the last 50, newest first, without their presses
 	Count  int             `json:"count"`
+	Best   float64         `json:"best"`  // the highest of the mode's main measure, 0 with no rounds
+	Today  int             `json:"today"` // the rounds finished since Since
+	Since  int64           `json:"since"` // when the typist's day began, in ms, as the page asked (Since)
 }
 
-// HistoryOf is the history of these rounds, newest first.
-func HistoryOf(rounds []storage.Round) History {
-	h := History{Rounds: []storage.Round{}, Count: len(rounds)}
-	for _, r := range rounds[:min(len(rounds), 50)] {
-		h.Rounds = append(h.Rounds, r.Summary())
+// HistoryOf is the history of these rounds, newest first. since is when the typist's day began; main is the mode's main
+// measure: Learn's accuracy, Practice's speed.
+func HistoryOf(rounds []storage.Round, since int64, main func(storage.Round) float64) History {
+	h := History{Rounds: []storage.Round{}, Count: len(rounds), Since: since}
+	for i, r := range rounds {
+		if i < 50 {
+			h.Rounds = append(h.Rounds, r.Summary())
+		}
+		h.Best = max(h.Best, main(r))
+		if since > 0 && r.FinishedAt.UnixMilli() >= since {
+			h.Today++
+		}
 	}
 	return h
+}
+
+// Since is when the typist's day began, in ms, as a request for stats says it (?since=): only their browser knows when
+// midnight was. 0 when it says none.
+func Since(r *http.Request) int64 {
+	ms, _ := strconv.ParseInt(r.URL.Query().Get("since"), 10, 64)
+	return ms
 }
 
 // Keys is the presses of these rounds, one slice per round.

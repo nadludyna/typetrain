@@ -1,7 +1,7 @@
 // What a round did, as its result shows it: the mode's own measure first,
 // then what the round changed, on the screen that takes the round's place (Result.svelte).
 
-import type { History, Move, Round } from "../core/api-types";
+import type { Move, Round } from "../core/api-types";
 import type { WordSpeed } from "../core/round";
 
 /** How many rounds before this one a result compares it with. */
@@ -49,14 +49,6 @@ export const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) 
 /** latest is the mean of one number over the newest n rounds of a history, rounded; 0 with no rounds. */
 export function latest(history: Round[], n: number, of: (r: Round) => number): number {
   return history.length ? Math.round(mean(history.slice(0, n).map(of))) : 0;
-}
-
-/** daysOf is how many days the rounds took, from the first one to now. The server sends only the last rounds: null when
- * the first one is not among them. */
-export function daysOf({ rounds, count }: History, now = Date.now()): number | null {
-  const first = rounds.at(-1);
-  if (!first || count > rounds.length) return null;
-  return Math.max(1, Math.ceil((now - Date.parse(first.finishedAt)) / 86_400_000));
 }
 
 const read: Record<MeasureKind, (r: Round) => number | null | undefined> = {
