@@ -2,7 +2,7 @@
 
 Simulated typists of known skill type rounds through the app's own handlers and settings; the tables compare the app's words with random words.
 
-The tables are written by the simulator: `go run ./tools/sim -write data/simulation.md` from the repository root (a few minutes on 4 cores). `go test ./tools/sim/...` checks the claims below on 3 typists: the app needs at most a third of the rounds random words need, and the letters it never sees stay weaker.
+The tables are written by the simulator: `go run ./tools/sim -write data/simulation.md` from the repository root (a few minutes on 4 cores). `go test ./tools/sim/...` checks the claims below on 3 beginners: with the app they need at most a third of the rounds they need with random words, and the letters it never sees stay weaker.
 
 ## How it works
 
@@ -61,16 +61,16 @@ Every letter is open from the first round and the store is empty, as for a typis
 
 | typist | words | first goal | stuck | goal then, wpm | word level then | own wpm then |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 33 | 0 | 60 | 10 (25000 words) | 60 |
-| beginner | random words | 231 | 3 | 60 | 10 (25000 words) | 59 |
-| middle | the app | 22 | 0 | 60 | 9 (15000 words) | 60 |
+| beginner | the app | 32 | 0 | 60 | 9 (15000 words) | 60 |
+| beginner | random words | 223 | 0 | 60 | 10 (25000 words) | 59 |
+| middle | the app | 21 | 0 | 60 | 9 (15000 words) | 60 |
 | middle | random words | 129 | 0 | 60 | 10 (25000 words) | 59 |
-| fast, steady | the app | 24 | 0 | 60 | 10 (25000 words) | 64 |
-| fast, steady | random words | 140 | 0 | 60 | 10 (25000 words) | 64 |
+| fast, steady | the app | 3 | 0 | 60 | 10 (25000 words) | 64 |
+| fast, steady | random words | 3 | 0 | 60 | 10 (25000 words) | 64 |
 
 <!-- /sim -->
 
-After the first goal, the goal follows the typist and stops where their rounds are, and the word level climbs.
+The first three rounds set the goal where the typist is, so the fast typist has theirs after them with any words. A slower typist reaches the first goal by typing. From then on the goal follows the typist and stops where their rounds are, and the word level climbs.
 
 **Why the goal needs both the letters and the rounds.** Mastered letters alone overestimate speed: a letter's time leaves out reading a word and the spaces, and its time part is scaled against a fixed `SlowMs`, so at a high goal a letter well slower than the goal still reads as mastered. On letters alone the goal runs away from the typist, every round fails, and the word level falls to the first one. The rounds must reach part of the *next* goal, not the current one: otherwise a typist who stopped improving steps up by chance once and then fails every round for good.
 
@@ -82,7 +82,7 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 253 ms | 316 ms | 241 ms |
+| the app | 252 ms | 309 ms | 241 ms |
 | random words | 319 ms | 332 ms | 292 ms |
 
 <!-- /sim -->
@@ -105,11 +105,11 @@ Each part is switched off with the app's own setting, everything else unchanged:
 
 | words | Learn: all letters | Practice: first goal | finger named | finger mistakes | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 146 | 35 | 8 of 20 | 10.3 % | 159 ms |
+| the app | 146 | 33 | 8 of 20 | 10.1 % | 167 ms |
 | without the letters | 151 | 83 | 6 of 20 | 11.7 % | 114 ms |
-| without the pairs | 148 | 34 | 9 of 20 | 10.5 % | 214 ms |
-| without the finger | 152 | 34 | 8 of 20 | 10.5 % | 158 ms |
-| random words | stuck | 244 | 10 of 20 | 13.2 % | 188 ms |
+| without the pairs | 148 | 33 | 9 of 20 | 10.4 % | 215 ms |
+| without the finger | 152 | 32 | 8 of 20 | 10.5 % | 163 ms |
+| random words | stuck | 229 | 10 of 20 | 13.2 % | 188 ms |
 
 <!-- /sim -->
 

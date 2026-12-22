@@ -124,6 +124,24 @@ func TestApp_PracticeRoundsRaiseTheWordLevel(t *testing.T) {
 	}
 }
 
+// The first rounds may set the goal several steps up at once.
+func TestApp_StepIsTheStepOfTheGoal(t *testing.T) {
+	cfg, p := config.Default(), Default()
+	p.ErrMin, p.ErrMax, p.TimeMin, p.TimeMax, p.LearnRate = 0.01, 0.02, 150, 200, 0
+	app, ty, rng, err := start(cfg, p, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range cfg.Calibrate {
+		if err := app.PracticeRound(ty, AppWords, rng); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if app.Step() < 2 {
+		t.Errorf("a typist at 60 wpm and more is at the goal's step %d after %d rounds", app.Step(), cfg.Calibrate)
+	}
+}
+
 func TestTypist_StumblePairSlowsItsSecondLetterAndFades(t *testing.T) {
 	p := Default()
 	p.TimeMin, p.TimeMax, p.TimeNoise = 100, 100, 0

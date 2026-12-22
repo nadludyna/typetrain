@@ -92,7 +92,7 @@ func RunControl(cfg config.Config, p Params, seed int64, from Words) (Control, e
 
 // Speed is where PracticeRounds rounds of Practice leave a typist.
 type Speed struct {
-	First int     // rounds to master every letter at the first speed goal; 0 for not reached
+	First int     // rounds until the speed goal first steps up; 0 for never
 	Step  int     // the speed goal step then, 0..
 	Level int     // the word level then, 1..
 	WPM   float64 // the typist's own speed then, from the mean time per letter
