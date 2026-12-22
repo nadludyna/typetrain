@@ -1,0 +1,30 @@
+# The site with PostgreSQL: docker compose up --build, then http://localhost:3000.
+# Progress is in the volume "progress": it stays until docker compose down -v.
+services:
+  site:
+    build: .
+    ports:
+      - 127.0.0.1:3000:3000 # this computer only
+    environment:
+      DATABASE_URL: postgres://typetrain:typetrain@db/typetrain
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db: # no port on this computer is opened for it
+    image: postgres:16
+    environment:
+      POSTGRES_USER: typetrain
+      POSTGRES_PASSWORD: typetrain
+      POSTGRES_DB: typetrain
+    volumes:
+      - progress:/var/lib/postgresql/data
+    healthcheck:
+      # over TCP: while it sets up a new volume, the database answers on its socket only
+      test: pg_isready --host 127.0.0.1 --username typetrain
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  progress:

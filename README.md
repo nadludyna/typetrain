@@ -20,6 +20,18 @@ In active development.
 
 ---
 
+### // Run with Docker
+
+Needs [Docker](https://docs.docker.com/get-started/get-docker/).
+
+```sh
+docker compose up --build
+```
+
+Open http://localhost:3000. Progress is kept in PostgreSQL, in a Docker volume: it is there after a restart, and `docker compose down -v` deletes it.
+
+---
+
 ### // Run from source
 
 Needs [Go](https://go.dev/dl/) 1.27.5+ and [Node.js](https://nodejs.org) 24+.
