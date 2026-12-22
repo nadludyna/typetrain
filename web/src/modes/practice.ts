@@ -57,6 +57,7 @@ export function setStep(step: number) {
       asked = performance.now();
       try {
         await post<Step>("/api/practice/step", { step });
+        before = step;
         const stats = await get<PracticeStats>("/api/practice/stats");
         if (waiting !== mine) return;
         app.practice = stats;

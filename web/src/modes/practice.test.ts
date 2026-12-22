@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PracticeStats } from "../core/api-types";
 import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { practiceSource } from "./practice";
+import { practiceSource, setStep } from "./practice";
 
 /** What the server says after a round: the place in the word levels that it has moved to. */
 const stats = (level: number, moved: number): PracticeStats => ({
@@ -65,5 +65,33 @@ describe("the word level after a round of Practice", () => {
     };
     expect(await roundAt(1, stats(2, 1), pickThird)).toEqual([]);
     expect(app.level).toBe(3);
+  });
+});
+
+describe("a speed goal picked by hand", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("goes back to the last one the server took when the next one is not saved", async () => {
+    app.practice = stats(1, 0);
+    let sent = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.endsWith("/step")) return new Response("{}", { status: ++sent === 1 ? 200 : 500 });
+      await new Promise((r) => setTimeout(r, 2000)); // the stats of the first goal are slow
+      return new Response(JSON.stringify(stats(1, 0)));
+    });
+    setStep(6);
+    await vi.advanceTimersByTimeAsync(100);
+    setStep(7);
+    expect(app.practice.step).toBe(7);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(sent).toBe(2);
+    expect(app.practice?.step).toBe(6);
   });
 });
