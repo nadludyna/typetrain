@@ -71,6 +71,9 @@ class State {
   replaced = $state(0);
   /** focus: a round is being typed: the controls are hidden until a pause, the end of the round or a mouse move */
   focus = $state(false);
+  /** calm: the page around the text is faded, as a round is typed and nothing is open over it. App.svelte sets it, twice
+   * a second at most */
+  calm = $state(false);
   /** liveLetters: this round's presses of each letter, [right, all] */
   liveLetters = $state<Record<string, [number, number]>>({});
 
@@ -83,11 +86,6 @@ class State {
   /** unsure: not answered, and the stats that say whether to ask are not here yet: no screen is shown meanwhile */
   get unsure() {
     return !this.checkedIn && (!this.learn || !this.practice);
-  }
-
-  /** calm: the page around the text fades while you type and nothing else is open */
-  get calm() {
-    return this.focus && !this.statsOpen && !this.guideOpen;
   }
 
   setTheme(theme: Theme) {

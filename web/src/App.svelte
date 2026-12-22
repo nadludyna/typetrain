@@ -45,6 +45,15 @@
   let asked = $state(false);
   const ready = $derived(asked && !app.unsure && (!viewMode || app.firstText || view.asking));
 
+  const calm = settled(() => app.focus && !wanted.over, VIEW_MS);
+  $effect.pre(() => {
+    app.calm = calm() ?? false;
+  });
+  // The mouse shows the controls again, and so does Shift+Tab, which puts the focus on one of them. A move of the mouse in
+  // the middle of typing does not: a hand that brushes it must not make them come and go with every letter
+  let keyAt = Number.NEGATIVE_INFINITY;
+  const REST_MS = 500;
+
   // a window too short for the whole page scrolls; a round that starts brings the text and the board into it
   let frame = $state<HTMLElement>();
   $effect(() => {
@@ -122,11 +131,12 @@
 </script>
 
 <!-- a click with the mouse does not keep the focus: the next Space or Enter belongs to the text, not to the button -->
-<!-- moving the mouse while typing shows the controls again -->
 <svelte:window
+  onkeydowncapture={() => (keyAt = performance.now())}
   onmousemove={() => {
-    if (app.focus) app.focus = false;
+    if (app.focus && performance.now() - keyAt > REST_MS) app.focus = false;
   }}
+  onfocusin={() => (app.focus = false)}
   onclick={(e) => {
     if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>("button, [data-key]")?.blur();
   }}

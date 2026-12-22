@@ -73,7 +73,8 @@
   });
 
   let mapped = $state(false);
-  const map = $derived(mapped && help);
+  const mapNow = settled(() => mapped && help, VIEW_MS);
+  const map = $derived(mapNow() ?? false);
   // an open hand
   const HAND =
     "M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.9L7 15";
@@ -83,9 +84,9 @@
   <button
     type="button"
     class="help size-full"
-    class:on={map}
+    class:on={mapped}
     aria-label={T.keyboard.fingers}
-    aria-pressed={map}
+    aria-pressed={mapped}
     use:tip={T.keyboard.fingers}
     data-finger-help
     onclick={() => (mapped = !mapped)}
