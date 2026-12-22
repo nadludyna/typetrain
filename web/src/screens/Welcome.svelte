@@ -176,7 +176,7 @@
   {#if !finished}
     <div bind:this={lineEl} class="line typed relative" style:--widest={WIDEST[stage] ?? 1}>
       <Caret col={ticked ? line.length : at} line={shown} />
-      {#key shown}<p class="appear relative flex w-fit" aria-label={line}>
+      {#key shown}<p class="appear relative flex w-fit" role="img" aria-label={line}>
         {#each line as ch, i (i)}
           {@const now = i === at && !ticked}
           <span
@@ -211,7 +211,7 @@
       >
     </div>
   {:else}
-    {#key stage}<h1 class="note appear text-ink text-pretty">{T.welcome.step[stage]}</h1>{/key}
+    {#key stage}<h2 class="note appear text-ink text-pretty">{T.welcome.step[stage]}</h2>{/key}
   {/if}
 </section>
 

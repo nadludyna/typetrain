@@ -25,7 +25,7 @@
 {#snippet number(size: string)}{said}{#if unit}<small class="{unit === '%' ? 'ml-1' : 'ml-1.5'} {size} font-medium tracking-normal text-sub">{unit}</small>{/if}{/snippet}
 
 {#if main}
-  <b class="font-mono text-[72px] leading-[0.86] font-semibold tracking-[-0.05em] text-accent-text tabular-nums short:text-[56px] max-md:text-[56px]" aria-label="{label}: {said} {unit}"
+  <b class="font-mono text-[72px] leading-[0.86] font-semibold tracking-[-0.05em] text-accent-text tabular-nums short:text-[56px] max-md:text-[56px]" role="img" aria-label="{label}: {said} {unit}"
     >{@render number("text-xl")}</b
   >
 {:else}

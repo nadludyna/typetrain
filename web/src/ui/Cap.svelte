@@ -20,6 +20,7 @@
     closed?: boolean;
     /** the action of a click, Enter or Space; without it the key is not a button */
     pick?: () => void;
+    /** the click switched it on; none for a key that only opens something */
     picked?: boolean;
     tip?: string;
     /** the accessible name; the label by default */
@@ -102,7 +103,7 @@
   data-lit={(open && key !== " ") || undefined}
   data-fill={open ? (s?.fill ?? 0).toFixed(2) : undefined}
   aria-label={s?.name ?? (key ? label || key : undefined)}
-  aria-pressed={pick ? !!s?.picked : undefined}
+  aria-pressed={pick ? s?.picked : undefined}
   aria-current={s?.work && !key ? "step" : undefined}
   style:--c={color}
   style:--order={s?.order ?? 0}

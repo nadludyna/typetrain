@@ -51,9 +51,10 @@ export function unchanged(before: Caps, now: Caps): Caps {
 const typed = (l: Letter) => l.count > 0 || (app.liveLetters[l.char]?.[1] ?? 0) > 0;
 
 /** learnCaps shows the level of every open letter, the letter in progress and the one that opens next; the other locked
- * letters only say when their turn comes. The letter in progress changes while the user types; the others change at the end of the round. `landed` is the round just
- * finished: its changes show on the keys, and a key it brought to the target lights. `explained`: every key shows its
- * number, and the screen explains the key pointed at itself (explain, below), so the keys have no tips. */
+ * letters only say when their turn comes. The letter in progress changes while the user types; the others change at the
+ * end of the round. `landed` is the round just finished: its changes show on the keys, and a key it brought to the
+ * target lights. `explained`: every key shows its number, and the screen explains the key pointed at itself (explain,
+ * below), so the keys have no tips. */
 export function learnCaps(landed: RoundResult | null = null, explained = false): Caps {
   const s = app.learn;
   const target = learnTarget();
@@ -76,6 +77,7 @@ export function learnCaps(landed: RoundResult | null = null, explained = false):
     const work = l === target.letter;
     const level = work ? liveLevel(l) : Math.floor(l.level);
     const d = landed?.letters?.find((x) => x.char === l.char)?.d;
+    const gain = d ? signed(d) : undefined;
     const picked = l.char === app.learnPick;
     const pressed = work ? typed(l) : l.count > 0;
     const note = pressed || work ? learnNote(l, level) : "";
@@ -83,7 +85,7 @@ export function learnCaps(landed: RoundResult | null = null, explained = false):
       fill: pressed ? poured(ringFill(level, s)) : 0,
       num: pressed ? `${level}%` : undefined,
       show: explained || work,
-      gain: d ? signed(d) : undefined,
+      gain,
       filled: !!d && level >= s.mastery && level - d < s.mastery,
       work,
       order: i,
@@ -91,7 +93,12 @@ export function learnCaps(landed: RoundResult | null = null, explained = false):
       pick: () => app.pickLetter(l.char),
       // the letter in progress is practiced already
       tip: known ? undefined : [note, picked ? T.letter.unpick : work ? "" : T.letter.pick].filter(Boolean).join(" "),
-      name: known ? aboutName(known) : `${l.char.toUpperCase()}. ${note}`.trim(),
+      name: [
+        known ? aboutName(known) : `${l.char.toUpperCase()}. ${note}`.trim(),
+        gain ? `${T.result.now}: ${gain}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
     };
   });
   return out;

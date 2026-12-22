@@ -83,6 +83,10 @@ describe("learnCaps after a round", () => {
     expect(b).toMatchObject({ gain: "+1", filled: false }); // it was at the mark before
     expect(c).toMatchObject({ gain: "−2", filled: false });
     expect(d?.gain).toBeUndefined();
+    // the change is on the key, so it is in its name too
+    expect(a?.name).toMatch(/^A\. .*[^.]\. this round: \+3\.$/);
+    expect(learnCaps(landed, true).c?.name).toMatch(/[^.]\. this round: −2\.$/);
+    expect(d?.name).not.toContain("this round");
   });
 });
 
