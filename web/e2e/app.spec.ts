@@ -829,6 +829,7 @@ test("Learn has the caret of every mode, and the letter to type in its finger's 
     });
   const practice = await caret();
   await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await expect(page.locator("[data-switches]")).toBeEmpty(); // Learn's text is on the screen, not Practice's
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   const fingers: { color: string; light: string }[] = Object.values(
     (await (await page.request.get("/api/layout")).json()).fingers,
@@ -2002,7 +2003,8 @@ test("an import over rounds you have asks before it replaces them", async ({ pag
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(await rounds()).toBe(mine);
   await dialog.locator("input[type=file]").setInputFiles(file);
-  await dialog.getByRole("button", { name: "Import" }).last().click();
+  await expect(dialog.getByText(`${mine} rounds`, { exact: false })).toBeVisible();
+  await dialog.getByRole("button", { name: "Import" }).first().click(); // the question's own, before the footer's
   await expect.poll(rounds).toBe(0);
   // Freetype rounds are kept rounds too, even with nothing else
   const keys = [..."the"].map((char) => ({ char, errors: 0, ms: 200 }));
@@ -2599,8 +2601,19 @@ const fades = (el: Element) =>
 
 test("the stats fade in over the mode, and the mode fades back in when they close", async ({ page }) => {
   await toLearn(page);
+  // heard, not looked up after the key: a busy machine finds the stats once the fade is over
+  const faded = page.evaluate(
+    () =>
+      new Promise((done) =>
+        addEventListener("animationstart", (e) => {
+          const stats =
+            e.target instanceof Element && e.target.querySelector(":scope > section[aria-label='Learn stats' i]");
+          if (stats && e.animationName === "fade") done(true);
+        }),
+      ),
+  );
   await page.keyboard.press("Backquote");
-  expect(await page.getByRole("region", { name: "Learn Stats" }).locator("..").evaluate(fades)).toBe(true);
+  expect(await faded).toBe(true);
   await page.waitForTimeout(400);
   await page.keyboard.press("Escape");
   const text = page.getByRole("region", { name: "Text to type" });

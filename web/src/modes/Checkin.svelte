@@ -63,7 +63,7 @@
   <h2 class="headline">{T.checkin.title}</h2>
   <p class="note">{T.checkin.calm}
     <button type="button" class="ctl -mx-1 rounded-md px-1 text-accent-text" onclick={() => (app.guideOpen = true)}>{T.guide.open}</button></p>
-  <div class="mt-3 grid w-full grid-cols-3 gap-3 short:mt-2 max-md:grid-cols-1" role="group" aria-label={T.checkin.title} onpointerleave={() => (pointed = "")}>
+  <div class="mt-3 grid w-full grid-cols-3 gap-3 short:mt-2 max-sm:grid-cols-1" role="group" aria-label={T.checkin.title} onpointerleave={() => (pointed = "")}>
     {#each ANSWERS as a, i (a)}
       <button
         type="button"

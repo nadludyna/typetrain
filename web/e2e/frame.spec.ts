@@ -261,7 +261,7 @@ test("a short window gives up air first, then lines of text, and the board last"
     await page.setViewportSize({ width: 1366, height });
     await page.waitForTimeout(200);
     return page.evaluate(() => {
-      const box = document.querySelector("[data-text]")?.parentElement;
+      const box = document.querySelector("[data-text-window]");
       const board = document.querySelector(".board")?.getBoundingClientRect();
       const text = box?.getBoundingClientRect();
       return {

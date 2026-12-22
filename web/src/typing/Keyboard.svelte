@@ -115,7 +115,7 @@
   });
 
   // the unit of the numbers on the keys, named once, on the blank plate at the end of the top row
-  const unit = $derived(map || born ? "" : Object.values(caps).find((c) => c.unit)?.unit);
+  const unit = $derived(map || born ? "" : Object.values(caps).find((c) => c.show && c.unit)?.unit);
 
   let section: HTMLElement | undefined = $state();
   const capOf = (ch: string) => [...(section?.querySelectorAll<HTMLElement>("[data-key]") ?? [])].find((k) => k.dataset.key === ch);
