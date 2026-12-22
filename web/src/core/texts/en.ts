@@ -80,7 +80,7 @@ export const en = {
   "toLearn.go": "Go to Learn",
   "round.label": "Round",
   "round.words": "{n} word | {n} words",
-  "round.tip.words": "Counts toward more words when you hit your speed goal.",
+  "round.tip.words": "At your goal speed, it brings the next set of words closer.",
   "round.tip.sprint": "A sprint: a short burst on words you already know.",
   "mistakes.label": "Mistakes",
   "mistakes.none": "No limit",
