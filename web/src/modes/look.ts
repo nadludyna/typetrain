@@ -36,7 +36,9 @@ export function bestChip(m: Measure): Chip | null {
 export function changeChip(c: Change): Chip {
   switch (c.kind) {
     case "level":
-      return { text: c.up ? T.result.levelUp(c.words) : T.result.levelDown(c.words), tone: c.up ? TONE.up : TONE.flat };
+      return c.up
+        ? { text: T.result.levelUp(T.words(c.words)), tone: TONE.up }
+        : { text: T.result.levelDown(T.words(c.words)), tone: TONE.flat };
     case "goal":
       return { text: T.result.goalUp(c.from, c.to), tone: TONE.gold };
     case "struck":
