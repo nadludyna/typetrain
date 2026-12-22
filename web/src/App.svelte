@@ -154,7 +154,7 @@
 
   <main class="rise flex flex-1 flex-col items-center justify-center px-8 py-1.5 [container-type:inline-size] max-sm:px-4 snug:py-0">
     <!-- size containment: nothing in the frame changes its height -->
-    <div bind:this={frame} data-frame class="tier flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-[894px] flex-1 flex-col [contain:size]">
+    <div bind:this={frame} data-frame class="tier flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-[calc(var(--board-w)*1px)] flex-1 flex-col [contain:size]">
       <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board -->
       <div class="stack min-h-(--text-room) flex-[0_9999_var(--room)]" use:stack>
         {#key view.asking ? "asking" : view.screen}

@@ -1,3 +1,15 @@
+<script module lang="ts">
+  // sizes in px: the tray holds 10.75 keys with their gaps
+  const GAP = 8;
+  const PAD = 14;
+  const ROW = 78;
+  const TALL = ROW - GAP;
+  const FOOT = 54; // height of the space bar's row
+  /** The size of the drawing. main.ts gives it to the styles too, as --board-w and --board-h. */
+  export const WIDTH = 894;
+  export const HEIGHT = 2 * PAD + 3 * ROW + FOOT;
+</script>
+
 <script lang="ts">
   // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with blank plates where a
   // real keyboard has other keys. caps says what each key shows (typing/caps.ts). The next key is lit, a pressed key
@@ -61,15 +73,8 @@
     corner?: Snippet;
   } = $props();
 
-  // sizes in px: the tray is as wide as the text column and holds 10.75 keys with their gaps
-  const GAP = 8;
-  const PAD = 14;
-  const PITCH = (894 - 2 * PAD + GAP) / 10.75;
-  const ROW = 78;
-  const TALL = ROW - GAP;
-  const FOOT = 54; // height of the space bar's row
+  const PITCH = (WIDTH - 2 * PAD + GAP) / 10.75;
   const KEEP = [10, 10, 10, 1]; // keys drawn in each row
-  const HEIGHT = 2 * PAD + 3 * ROW + FOOT;
   // the space bar's place on a real keyboard, in keys: from C to the comma
   const SPACE = { x: 2.25, w: 6.25 };
   // the blank plates of each row: [start, width] in keys
@@ -249,7 +254,7 @@
 <svelte:window onkeydown={press} onkeydowncapture={enter} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.footer.keyboard} class="board {dimmed}" class:opening={born !== ""} class:wave={wave && playing} class:playing class:counted class:walked style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
+<section bind:this={section} aria-label={T.footer.keyboard} class="board" class:wave={wave && playing} class:playing class:counted class:walked style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
   {#each wells as w (`${w.x} ${w.y}`)}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/each}
   {#if unit}<span class="unit" style:left="{PAD + 10 * PITCH}px" style:top="{PAD}px" style:width="{0.75 * PITCH - GAP}px" style:height="{TALL}px">{unit}</span>{/if}
   {#each keys as k (k.char)}
@@ -302,7 +307,6 @@
 <style>
   .board {
     position: relative;
-    width: 894px;
     flex: none;
     border-radius: 24px;
     background: var(--tray);

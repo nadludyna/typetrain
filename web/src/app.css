@@ -59,9 +59,11 @@
   --head-room: 60px; /* the row above the text (numbers, switches, steps) and the space under it */
   --text-room: calc(var(--head-room) + var(--lines) * var(--text-line));
   --room: var(--text-room); /* the place above the board, where there is height for it */
-  --kb-gap: 44px; /* the finger names stand in it, 22px over the board */
-  --board: min(316px, 35.35cqw); /* the board's height at full width */
-  --board-least: min(140px, 35.35cqw); /* under this the page scrolls instead */
+  --kb-gap: 44px; /* the finger names stand in it, just over the board */
+  /* the board's height at full width; its size, --board-w and --board-h, is set by main.ts */
+  --board-wide: calc(100cqw * var(--board-h) / var(--board-w));
+  --board: min(var(--board-h) * 1px, var(--board-wide));
+  --board-least: min(140px, var(--board-wide)); /* under this the page scrolls instead */
   --frame-most: calc(var(--room) + var(--kb-gap) + var(--board));
   --frame-least: calc(var(--text-room) + var(--kb-gap) + var(--board-least));
   color-scheme: dark;
