@@ -387,6 +387,9 @@ test("a Learn round is typed and saved, its numbers over the next one until that
   // Learn's own measure, the accuracy, first; the footer names the way on
   const line = page.locator("[data-last-round]");
   await expect(line).toHaveText(/^\d+%.*\d+wpm/);
+  await expect(page.locator("[aria-live=polite]").filter({ hasText: /^accuracy \d+ %, speed \d+ wpm$/ })).toHaveCount(
+    1,
+  );
   await expect(page.getByRole("contentinfo").locator("kbd").filter({ hasText: /^tab$/ })).toHaveCount(1);
   const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
   expect(stats.history.count).toBe(1);
@@ -1681,6 +1684,12 @@ test("the stats' foot exports; starting Learn over, from the footer, is counted 
     data.getByRole("button", { name: "Export" }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/^typetrain-.*\.json$/);
+  // import from the keyboard; listen first, as the browser gives a file dialog to a listener only once it is set up
+  const chooser = page.waitForEvent("filechooser");
+  await data.getByRole("button", { name: "Import" }).focus();
+  await expect(data.getByRole("button", { name: "Import" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await chooser;
   // starting over is the footer's, not the stats': its panel says what each way erases, and a click on one is the yes
   await expect(data.getByRole("button", { name: "Restart Learn" })).toHaveCount(0);
   await page.getByRole("button", { name: "Start over" }).click();
@@ -2504,6 +2513,30 @@ test("a new letter's card waits for a key: no countdown starts the round by itse
   await expect(card).toHaveCount(0);
 });
 
+test("the hand button pressed again and again changes the board twice a second at most", async ({ page }) => {
+  await toLearn(page);
+  const help = page.getByRole("button", { name: "Which finger types which key" });
+  await expect(help).toBeVisible();
+  await page.evaluate(() => {
+    const at: number[] = [];
+    Object.assign(window, { at });
+    new MutationObserver(() => at.push(performance.now())).observe(
+      document.querySelector('[data-key="z"]') as Element,
+      {
+        attributeFilter: ["data-fill"],
+      },
+    );
+  });
+  await help.focus();
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(60);
+  }
+  const at = await page.evaluate(() => (window as unknown as { at: number[] }).at);
+  expect(at.length).toBeGreaterThan(1);
+  for (const [i, t] of at.slice(1).entries()) expect(t - (at[i] ?? 0)).toBeGreaterThan(450);
+});
+
 test("the hand on the board colours every key by its finger and names the fingers over their keys, until it is pressed again", async ({
   page,
 }) => {
@@ -2797,6 +2830,30 @@ test("a click on a letter in Learn's stats practises it at once", async ({ page 
   await round;
   await expect(page.getByRole("region", { name: "Learn Stats" })).toHaveCount(0);
   await expect(page.locator('[data-key="a"]')).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Enter practises the letter pressed in Learn's stats, and only it", async ({ page }) => {
+  await demoLearn(page);
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Learn Stats" });
+  await expect(stats).toBeVisible();
+  await page.keyboard.press("Enter"); // no letter yet
+  await page.keyboard.press("a");
+  await expect(page.locator('[data-letter="a"]')).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(stats).toHaveCount(0);
+  await expect(page.locator('[data-key="a"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-key][aria-pressed="true"]')).toHaveCount(1);
+});
+
+test("the stats do not call the rounds none before they have come", async ({ page }) => {
+  await demoLearn(page);
+  await page.route("**/api/learn/stats", (r) => r.fulfill({ status: 500 }));
+  await page.reload();
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Learn Stats" });
+  await expect(stats.locator("[data-numbers]")).toHaveText(/^\s*–%\s*–wpm speed\s*– rounds\s*$/);
+  await expect(stats.getByText("Nothing here yet")).toHaveCount(0);
 });
 
 test("the stats before any round are the same instrument, waiting: dashes for numbers and one line of what fills it", async ({
