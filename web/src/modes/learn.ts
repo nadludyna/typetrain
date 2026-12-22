@@ -65,13 +65,6 @@ export function liveLevel(letter: Letter, s: Pick<LearnStats, "accWindow" | "acc
   return Math.floor(((typed + right * (fresh / all)) / (kept + fresh + s.accPrior)) * 100);
 }
 
-/** ringFill is the progress of a letter to the mastery mark, 0 to 1, counted from ringFrom: accuracy starts high, so
- * counting from 0 would show every letter as nearly done. */
-export function ringFill(level: number, s: Pick<LearnStats, "ringFrom" | "mastery">): number {
-  const way = s.mastery - s.ringFrom;
-  return way > 0 ? Math.min(1, Math.max(0, (level - s.ringFrom) / way)) : 1;
-}
-
 /** learnNote says what a letter's level is for, in words. The newest letter opens the next at the mark (no other letter
  * is under the slip line then, or it would be in work); an older one, or one of the first lesson's, takes the rounds
  * until it reaches the mark; one picked by hand, or the last, says only its level. */

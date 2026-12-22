@@ -19,7 +19,7 @@
   const caps = $derived.by((): Caps => {
     const [work, next] = [order[10], order[11]];
     const out = fullCaps(order.slice(0, 10));
-    if (work) out[work] = { fill: 0.76, num: "89%", show: true, work: true, tip: T.guide.ring(mark), name: `${work.toUpperCase()}. ${T.guide.ring(mark)}` };
+    if (work) out[work] = { fill: 0.81, num: "89%", show: true, work: true, tip: T.guide.ring(mark), name: `${work.toUpperCase()}. ${T.guide.ring(mark)}` };
     if (next) out[next] = { fill: 0, ahead: true, tip: T.letter.next, name: `${next.toUpperCase()}. ${T.letter.next}` };
     return out;
   });
