@@ -116,7 +116,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Result{NewGoal: done.NewGoal, ToLearn: toLearn, Consistency: round.Consistency, Pairs: pairs, Next: next})
 }
 
-// Stats is Practice's stats and what its bar over the text shows.
+// Stats is Practice's stats and what the settings of a round show.
 type Stats struct {
 	Letters      []trainer.Letter    `json:"letters"`   // every letter, at the current goal
 	Goal         float64             `json:"goal"`      // the speed goal, wpm

@@ -37,7 +37,7 @@
      modes stand in the middle of what is left and the stats are an icon; under 820 px the logo is a key; under 640 px
      the modes have a row of their own -->
 <header class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-x-6 px-8 pt-7 pb-3 max-lg:grid-cols-[auto_1fr_auto] max-lg:gap-x-4 max-[43.7rem]:gap-x-3 max-sm:grid-cols-[auto_1fr] max-sm:gap-x-2 max-sm:gap-y-2 max-sm:px-4 max-sm:pt-3 snug:pt-2.5 snug:pb-2.5 tiny:pt-1 tiny:pb-1.5">
-  <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typeTrain/. A click opens Basics
+  <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typetrain/. A click opens Basics
        without a reload -->
   <a
     href={import.meta.env.BASE_URL}

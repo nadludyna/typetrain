@@ -70,8 +70,8 @@
   let busy = $state(false);
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
   let late = $state(false); // the text is typed to its end and its next words are still on their way
-  // the last round's result, where the mode has one (Practice): one line under the next round's text, until that
-  // round is begun; Enter opens it as a screen in the round's place
+  // the last round's result: its numbers stand in the head row above the next round's text until that round is begun;
+  // Enter opens the whole result in the text's place
   let shown = $state<RoundResult | null>(null);
   let opened = $state(false);
   // the result on the screen. It opens and closes twice a second at most, so Enter pressed again and again does not make
@@ -455,7 +455,7 @@
     ({ chars, marks, extras, cols, starts, pos, typed, left, missed } = k);
     app.liveLetters = k.letters;
     started = true;
-    pause = "away"; // "your round is kept": any key goes on
+    pause = "away"; // the next letter or space goes on
     if (round.lastKey !== null) showClock(round.lastKey);
     if (missed >= 0) more(missed); // words that were on their way when the screen closed
     return true;

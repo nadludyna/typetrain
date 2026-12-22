@@ -1315,8 +1315,8 @@ test("a new letter's card holds its words on a phone, in Polish: none spill out 
   await typeRound(page);
   const card = page.getByRole("status");
   await expect(card).toBeVisible();
-  // no block of the card is too small for its words: they would spill over what stands under it. Polled: while the
-  // card comes in (the letter grows out of the rail) a block can overflow for a moment; a real spill stays
+  // no block of the card is too small for its words: they would spill over what stands under it. Polled: the
+  // card may still be coming in
   const over = () =>
     card.evaluate((el) =>
       [...el.querySelectorAll("div")]
@@ -2516,7 +2516,7 @@ test("the first visit's question marks no mode open at the top: none is chosen y
   await expect(modes.locator("button.chosen")).toHaveCount(0);
 });
 
-/** demoLearn opens Learn on the demo's rounds: letters typed, one of them in work, a ring on the rail. */
+/** demoLearn opens Learn on the demo's rounds: letters typed, one of them in work. */
 async function demoLearn(page: Page) {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
@@ -2584,7 +2584,7 @@ test("a new letter's card comes in above the board, which stands still", async (
   await typeRound(page);
   const card = page.getByRole("status");
   await expect(card).toBeVisible();
-  // nothing that moves as the card comes holds the keyboard or the rail
+  // nothing that moves as the card comes contains the board
   const moving = await card.evaluate((el) => {
     const board = document.querySelector("section[aria-label='Keyboard']");
     if (!board || el.contains(board)) return ["no board, or a second one in the card"];

@@ -30,7 +30,7 @@ class State {
   learn = $state<LearnStats | null>(null);
   /** learnFocus: the letter Learn's words lean on this round, as the server picked it */
   learnFocus = $state("");
-  /** learnPick: the open letter the typist picked on Learn's line to practise, "" while Learn chooses */
+  /** learnPick: the open letter the typist picked on the board to practice, "" while Learn chooses */
   learnPick = $state<string>(kept("learnPick", ""));
   practice = $state<PracticeStats | null>(null);
   statsOpen = $state(false);
