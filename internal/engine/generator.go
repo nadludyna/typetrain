@@ -40,13 +40,9 @@ func (g *Generator) SetWordParams(wp WordParams) {
 	}
 	count := map[rune]int{}
 	for i, w := range g.words {
-		seen := map[rune]bool{}
-		for _, r := range w {
-			if seen[r] {
-				continue
-			}
-			seen[r] = true
-			if count[r] < wp.FloorWords {
+		for at, r := range w {
+			// a word counts once for each of its letters
+			if count[r] < wp.FloorWords && !strings.ContainsRune(w[:at], r) {
 				count[r]++
 				g.floor[string(r)] = i
 			}
@@ -64,7 +60,7 @@ func NewGenerator(words []string, rng *rand.Rand, p Params) *Generator {
 		}
 		words = long
 	}
-	g := &Generator{words: words, rng: rng, rank: map[string]int{}, bases: newBases()}
+	g := &Generator{words: words, rng: rng, rank: make(map[string]int, len(words)), bases: newBases()}
 	for i, w := range words {
 		if _, ok := g.rank[w]; !ok {
 			g.rank[w] = i
@@ -100,22 +96,22 @@ func (g *Generator) SetHome(home []string, p Params) {
 }
 
 func letterOrder(words []string, home map[string]bool) []string {
-	count := map[string]float64{}
+	count := map[rune]int{}
 	for _, w := range words {
 		for _, r := range w {
-			count[string(r)]++
+			count[r]++
 		}
 	}
 	order := make([]string, 0, len(count))
-	for c := range count {
-		order = append(order, c)
+	for r := range count {
+		order = append(order, string(r))
 	}
 	sort.Slice(order, func(i, j int) bool {
 		if home[order[i]] != home[order[j]] {
 			return home[order[i]]
 		}
-		if count[order[i]] != count[order[j]] {
-			return count[order[i]] > count[order[j]]
+		if a, b := count[letterRune(order[i])], count[letterRune(order[j])]; a != b {
+			return a > b
 		}
 		return order[i] < order[j]
 	})
@@ -137,22 +133,15 @@ func (g *Generator) firstLessonSize(p Params) int {
 // a Practice word level. The letter order stays; words with a letter
 // outside it are dropped.
 func (g *Generator) WithWords(words []string, p Params) *Generator {
-	in := map[rune]bool{}
-	for _, c := range g.order {
-		in[letterRune(c)] = true
-	}
+	letters := strings.Join(g.order, "")
 	keep := make([]string, 0, len(words))
 	for _, w := range words {
-		ok := utf8.RuneCountInString(w) >= max(p.MinWordLetters, 1)
-		for _, r := range w {
-			ok = ok && in[r]
-		}
-		if ok {
+		if utf8.RuneCountInString(w) >= max(p.MinWordLetters, 1) && strings.Trim(w, letters) == "" {
 			keep = append(keep, w)
 		}
 	}
 	out := *g
-	out.words, out.rank, out.bases = keep, map[string]int{}, newBases()
+	out.words, out.rank, out.bases = keep, make(map[string]int, len(keep)), newBases()
 	for i, w := range keep {
 		if _, ok := out.rank[w]; !ok {
 			out.rank[w] = i
@@ -293,20 +282,10 @@ func letterRune(c string) rune {
 }
 
 func (g *Generator) eligible(n int) []string {
-	open := map[rune]bool{}
-	for _, c := range g.order[:n] {
-		open[letterRune(c)] = true
-	}
+	open := strings.Join(g.order[:n], "")
 	var out []string
 	for _, w := range g.words {
-		ok := true
-		for _, r := range w {
-			if !open[r] {
-				ok = false
-				break
-			}
-		}
-		if ok {
+		if strings.Trim(w, open) == "" {
 			out = append(out, w)
 		}
 	}
@@ -360,11 +339,9 @@ func (g *Generator) base(unlocked int) *poolBase {
 	for i, w := range b.words {
 		b.index[w] = i
 		b.rank[i] = g.rank[w]
-		seen := map[rune]bool{}
-		for _, r := range w {
+		for at, r := range w {
 			b.letters[i] = append(b.letters[i], place[r])
-			if !seen[r] {
-				seen[r] = true
+			if !strings.ContainsRune(w[:at], r) {
 				b.byLetter[string(r)] = append(b.byLetter[string(r)], i)
 			}
 		}

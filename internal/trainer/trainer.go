@@ -20,10 +20,10 @@ import (
 
 // Words is the word list and the keyboard, read once at start.
 type Words struct {
-	Gen     *engine.Generator   // Learn's words, the most common first
-	Levels  []*engine.Generator // Practice's word levels
-	Common  []string            // every word, the most common first
-	Layout  []byte              // the keyboard layout, as the page gets it
+	Gen     *engine.Generator          // Learn's words, the most common first
+	Levels  []func() *engine.Generator // Practice's word levels, each built when it is first typed
+	Common  []string                   // every word, the most common first
+	Layout  []byte                     // the keyboard layout, as the page gets it
 	Places  map[string]profile.Place
 	Fingers []string // left little to right little
 }
@@ -62,10 +62,10 @@ func Corpus(cfg config.Config) (words, home []string, err error) {
 	return words, lay.RestingKeys(), nil
 }
 
-// LoadWords builds the words and the keyboard from the data built in.
 // Top is the n most common words.
 func (w *Words) Top(n int) []string { return w.Common[:min(max(n, 0), len(w.Common))] }
 
+// LoadWords builds the words and the keyboard from the data built in.
 func LoadWords(cfg config.Config, seed int64) (*Words, error) {
 	words, home, err := Corpus(cfg)
 	if err != nil {
@@ -84,7 +84,9 @@ func LoadWords(cfg config.Config, seed int64) (*Words, error) {
 		w.Places[c] = profile.Place{Finger: at.Finger}
 	}
 	for _, n := range cfg.WordLevels {
-		w.Levels = append(w.Levels, gen.WithWords(words[:min(n, len(words))], cfg.Engine))
+		w.Levels = append(w.Levels, sync.OnceValue(func() *engine.Generator {
+			return gen.WithWords(words[:min(n, len(words))], cfg.Engine)
+		}))
 	}
 	return w, nil
 }

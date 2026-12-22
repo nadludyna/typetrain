@@ -4,8 +4,8 @@ import { defineConfig } from "vite";
 
 // npm run dev: the page with hot reload on :5173, /api/ sent to the Go
 // server on :3000. npm run build: the page into dist/page, built into the server.
-// --mode pages: the GitHub Pages build, which talks to the Go program running
-// in the page as WebAssembly instead (src/core/pages.ts).
+// --mode pages: the GitHub Pages build, which talks to the Go program as
+// WebAssembly in a worker of the page instead (src/core/pages.ts).
 export default defineConfig(({ mode }) => ({
   base: mode === "pages" ? "./" : "/",
   plugins: [svelte(), tailwindcss()],

@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -26,14 +27,16 @@ type Imported struct {
 }
 
 func registerData(mux *http.ServeMux, t *trainer.Trainer) {
-	// an export holds a whole history in memory, as an import does: a few at a time, however many ask
+	// an export holds a whole history in memory, as an import does: a few at a time, however many ask. With ?last=n it
+	// holds only the n newest rounds
 	exports := trainer.OneAtATime(t.Cfg.Limits.ExportsAtOnce, t.Cfg.Limits.ImportWait, func(w http.ResponseWriter, r *http.Request, user string) {
 		p, err := t.Store.Progress(user)
 		if err != nil {
 			trainer.Fail(w, err)
 			return
 		}
-		rounds, err := t.Store.Rounds(user, "", 0)
+		last, _ := strconv.Atoi(r.URL.Query().Get("last"))
+		rounds, err := t.Store.Rounds(user, "", last)
 		if err != nil {
 			trainer.Fail(w, err)
 			return

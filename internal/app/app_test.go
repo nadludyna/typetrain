@@ -541,6 +541,11 @@ func TestExportImport(t *testing.T) {
 		rounds[1].(map[string]any)["mode"] != "learn" {
 		t.Fatalf("export, oldest first: %v", rounds)
 	}
+	_, last := call(t, h, "GET", "/api/export?last=1", "")
+	if rounds := last["rounds"].([]any); len(rounds) != 1 || rounds[0].(map[string]any)["id"] != "a" ||
+		fmt.Sprint(last["progress"]) != fmt.Sprint(file["progress"]) {
+		t.Fatalf("export of the last round, with the whole progress: %v", last)
+	}
 	other := newApp(t)
 	if code, out := call(t, other, "POST", "/api/import", string(body)); code != 200 || out["rounds"] != 2.0 {
 		t.Fatalf("import: %d %v", code, out)
