@@ -40,7 +40,8 @@
     if (o && o.value !== value) pick(o.value);
   }
 
-  const arrow = "grid h-full w-[18px] place-items-center rounded-md hover:text-ink disabled:opacity-30";
+  // 24 px wide to click; the negative margin keeps it slim to look at
+  const arrow = "-mx-[3px] grid h-full w-6 place-items-center rounded-md hover:text-ink disabled:opacity-30";
 </script>
 
 {#snippet button(by: 1 | -1, name: string, d: string, tone: string)}
@@ -70,7 +71,7 @@
   }}
 >
   {@render button(-1, T.picker.back, "M15 6l-6 6 6 6", "text-dim")}
-  <span class="chosen relative grid h-full place-items-center rounded-[7px] px-[7px] font-ui text-[14px] tabular-nums leading-none font-medium {accent ? 'text-accent-text' : ''}">
+  <span class="chosen relative grid h-full place-items-center rounded-[7px] px-1.5 font-ui text-[14px] tabular-nums leading-none font-medium {accent ? 'text-accent-text' : ''}">
     <!-- the widest value sets the width, so the arrows stay under the pointer while it steps -->
     <span class="invisible [grid-area:1/1]" aria-hidden="true">{options.reduce((a, o) => (o.label.length > a.length ? o.label : a), "")}</span>
     {#key at}<span class="tick [grid-area:1/1]">{options[at]?.label}</span>{/key}

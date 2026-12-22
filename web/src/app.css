@@ -159,8 +159,8 @@
     --lines: 1;
   }
 }
-/* narrow windows: the switches of a round wrap into two rows, then three and four; under 640 px the text is smaller and
-   there is more room above the board, which is small there, for the screens that stack their parts */
+/* narrow windows: the settings of a round wrap into two rows, then three and four. Under 768 px the screens stack their
+   parts, so there is more room for them above the board, which is small there. Under 640 px the text is smaller */
 @media (max-width: 959px) {
   :root {
     --head-room: 90px;
@@ -171,6 +171,11 @@
     --head-room: 80px;
   }
 }
+@media (max-width: 767px) {
+  :root {
+    --room: 460px;
+  }
+}
 @media (max-width: 639px) {
   :root {
     --text-size: 28px;
@@ -179,12 +184,18 @@
     --room: 420px;
   }
 }
-@media (max-width: 359px) {
+/* wide enough for the Russian settings in three rows */
+@media (max-width: 383px) {
   :root {
     --head-room: 172px;
   }
 }
 /* narrow and tall: the text fills the place down to the board */
+@media (max-width: 767px) and (min-height: 56em) {
+  :root {
+    --lines: 5;
+  }
+}
 @media (max-width: 639px) and (min-height: 50em) {
   :root {
     --lines: 6;
@@ -465,7 +476,7 @@
 /* A screen above the board that may be taller than its place in a small window: it scrolls there, so the board keeps its
    position. The padding keeps outlines and marks at the edges from being clipped. */
 @utility scrolls {
-  @media (max-width: 639px), (max-height: 39.99em) {
+  @media (max-width: 767px), (max-height: 39.99em) {
     margin: -4px -16px;
     padding: 4px 16px;
     overflow: hidden auto;

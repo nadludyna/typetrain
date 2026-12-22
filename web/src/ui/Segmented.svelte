@@ -33,7 +33,7 @@
     {@const on = o.value === value}
     <button
       type="button"
-      class="h-full min-w-7 rounded-[7px] px-[7px] font-ui text-[14px] leading-none font-medium whitespace-nowrap {on ? 'chosen' : 'ctl text-sub'} {o.tone ?? ''}"
+      class="h-full min-w-7 rounded-[7px] px-1.5 font-ui text-[14px] leading-none font-medium whitespace-nowrap {on ? 'chosen' : 'ctl text-sub'} {o.tone ?? ''}"
       aria-label={o.name}
       aria-pressed={on}
       use:tip={o.tip}

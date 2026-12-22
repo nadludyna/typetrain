@@ -99,7 +99,7 @@
 {/snippet}
 
 {#if s}
-  <span class="flex items-center justify-end gap-x-2.5 gap-y-2 max-[959px]:max-w-[420px] max-[959px]:flex-wrap max-sm:justify-start">
+  <span class="flex items-center justify-end gap-x-4 gap-y-2 max-[959px]:max-w-[420px] max-[959px]:flex-wrap max-sm:justify-start">
     {@render setting(T.goal.label, goal)}
     {@render setting(T.level.label, level)}
     {@render length()}
