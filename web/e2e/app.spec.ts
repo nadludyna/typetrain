@@ -154,6 +154,76 @@ test("the first visit's board shows every letter, and under an answer the letter
   await expect(lit).toHaveCount(2);
 });
 
+test("the first visit takes one answer: a second one while the first is on its way opens nothing", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let answers = 0;
+  await page.route("**/api/learn/checkin", async (route) => {
+    answers++;
+    await held;
+    await route.continue();
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
+  await page.keyboard.press("1");
+  await expect(page.locator("[data-key][data-lit]")).toHaveCount(2); // the board shows the answer that was taken
+  await page.keyboard.press("3");
+  release();
+  await expect(page.getByRole("heading", { name: STEP[0] })).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("heading", { name: STEP[0] })).toBeVisible();
+  expect(answers).toBe(1);
+});
+
+test("Basics: hammered arrow keys change the text twice a second at most, and it ends on the step picked last", async ({
+  page,
+}) => {
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: STEP[0] })).toBeVisible();
+  await page.evaluate(() => {
+    const times: number[] = [];
+    let line = document.querySelector("main p[aria-label]");
+    const look = () => {
+      const now = document.querySelector("main p[aria-label]");
+      if (now !== line) times.push(performance.now());
+      line = now;
+      requestAnimationFrame(look);
+    };
+    look();
+    Object.assign(window, { times });
+  });
+  for (let n = 0; n < 24; n++) {
+    await page.keyboard.press(n % 2 ? "ArrowLeft" : "ArrowRight");
+    await page.waitForTimeout(60);
+  }
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("heading", { name: STEP[2] })).toBeVisible();
+  const times = await page.evaluate(() => (window as unknown as { times: number[] }).times);
+  const gaps = times.slice(1).map((t, i) => t - (times[i] ?? 0));
+  expect(gaps.length).toBeGreaterThan(1);
+  expect(Math.min(...gaps), `ms between two texts: ${gaps.map(Math.round)}`).toBeGreaterThan(400);
+});
+
+test("in forced colours, which remove every background, the keys have an edge and the one to press is filled", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: STEP[0] })).toBeVisible();
+  const face = (key: string) =>
+    page.locator(`[data-key="${key}"] > .face`).evaluate((el) => {
+      const { outlineStyle, backgroundColor } = getComputedStyle(el);
+      return { outlineStyle, backgroundColor };
+    });
+  await expect.poll(async () => (await face("f")).backgroundColor).not.toBe((await face("j")).backgroundColor);
+  for (const key of ["f", "j", "q", " "]) expect((await face(key)).outlineStyle, `the edge of ${key}`).toBe("solid");
+});
+
 test("Basics: five lines a step, then the next opens by itself; arrows go back and on; it ends in Learn", async ({
   page,
 }) => {
@@ -184,7 +254,11 @@ test("Basics: five lines a step, then the next opens by itself; arrows go back a
   // the click leaves no focus on the step: Space is typed into the line, and does not open the step again
   for (const key of ["s", "a", "d", "Space"]) await page.keyboard.press(key);
   await expect(shown.locator("span.text-ink")).toHaveCount(4);
+  // Enter is next to the ; of the lines: a slip onto it leaves the step as it is
   await page.keyboard.press("Enter");
+  await page.waitForTimeout(600);
+  await expect(shown.locator("span.text-ink")).toHaveCount(4);
+  await page.keyboard.press("ArrowRight");
   await step("You know the basics");
   await page.waitForTimeout(600); // the card takes no key in its first half second
   await page.keyboard.press("ArrowLeft"); // back to the last step, and on again
@@ -322,6 +396,7 @@ test("Basics: a step's tab is ticked only when its five lines are typed through"
   await expect(page.getByRole("heading", { name: STEP[1] })).toBeVisible();
   await expect(tab).not.toHaveAccessibleName(/5 of 5 lines$/);
   await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("heading", { name: STEP[0] })).toBeVisible();
   for (let n = 0; n < 5; n++) await typeLine();
   await expect(page.getByRole("heading", { name: STEP[1] })).toBeVisible();
   await expect(tab).toHaveAccessibleName(/5 of 5 lines$/);
@@ -1141,6 +1216,20 @@ test("typing on through a new letter's card closes nothing; the letter does, onc
   await expect(card).toBeVisible();
   // the space of a slow typist, out of habit after the last word
   await page.waitForTimeout(700);
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(600);
+  await expect(card).toBeVisible();
+  // a shortcut of the round under the card does nothing here
+  await page.keyboard.press("Alt+k");
+  await expect(page.getByRole("banner").getByRole("button", { name: "Keyboard" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // Tab is the key for a new round, pressed out of habit too: it goes to the card's button, not into the header, and a
+  // letter typed after it takes the focus away again, so the next Space is not a press of the button
+  await page.keyboard.press("Tab");
+  await expect(card.getByRole("button")).toBeFocused();
+  await page.keyboard.press("s");
   await page.keyboard.press("Space");
   await page.waitForTimeout(600);
   await expect(card).toBeVisible();
@@ -2609,6 +2698,15 @@ test("how the site teaches opens from the first visit's question and from the he
   await button.click();
   await guide.getByRole("button", { name: "Back" }).click();
   await expect(guide).toHaveCount(0);
+  // the keys of the modes work over it too
+  await button.click();
+  await expect(guide).toBeVisible();
+  await page.keyboard.press("Alt+3");
+  await expect(guide).toHaveCount(0);
+  await expect(page.getByRole("banner").getByRole("button", { name: "Practice" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
 test("Learn's rail says in words what its letter in work is for and how many letters are open, and not while you type", async ({
