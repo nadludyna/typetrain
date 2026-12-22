@@ -149,17 +149,14 @@ func (a *App) PracticeRound(t *Typist, from Words, rng *rand.Rand) error {
 		return err
 	}
 	res.Level = a.level
-	var out practice.Result
-	if err := a.post("/api/practice/results", res, &out); err != nil {
+	if err := a.post("/api/practice/results", res, &practice.Result{}); err != nil {
 		return err
-	}
-	if out.NewGoal > 0 {
-		a.step++
 	}
 	var st practice.Stats
 	if err := a.get("/api/practice/stats", &st); err != nil {
 		return err
 	}
+	a.step = st.Step
 	if st.Standing.Moved != 0 {
 		a.level = st.Standing.Level
 	}

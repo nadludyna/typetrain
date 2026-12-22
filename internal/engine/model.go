@@ -74,7 +74,7 @@ type KeyStat struct {
 	ErrEMA     float64 `json:"errEma"`
 	TimeEMA    float64 `json:"timeEma"`
 	TimedCount int     `json:"timedCount"`
-	Held       bool    `json:"held,omitempty"`
+	Held       bool    `json:"held,omitempty"`    // met the speed goal: mastered in Practice until the goal changes
 	Hits       string  `json:"hits,omitempty"`    // last AccWindow presses, 1 = correct
 	Slipped    bool    `json:"slipped,omitempty"` // under AccSlip, back at AccMaster clears it
 	Before     int     `json:"before,omitempty"`  // presses made before Learn was last started over: Practice's, not Learn's
@@ -155,8 +155,14 @@ func seedHits(s KeyStat, p Params) string {
 // Learn's; Practice adds speed.
 func (p Params) ForStage(unlocked, all int) Params {
 	if unlocked >= all {
-		p.AccWindow = 0
+		return p.practice()
 	}
+	return p
+}
+
+// practice is the model without Learn's accuracy rules.
+func (p Params) practice() Params {
+	p.AccWindow = 0
 	return p
 }
 
@@ -185,20 +191,16 @@ func Apply(stats map[string]KeyStat, samples []Sample, p Params) map[string]KeyS
 		touched[smp.Char] = true
 	}
 	for c := range touched {
+		s := out[c]
 		if p.accuracyRules() {
-			s := out[c]
 			if a := Accuracy(s, p); a < p.AccSlip {
 				s.Slipped = true
 			} else if a >= p.AccMaster {
 				s.Slipped = false
 			}
-			out[c] = s
-			continue
 		}
-		if s := out[c]; !s.Held && MeetsGoal(s, p) {
-			s.Held = true
-			out[c] = s
-		}
+		s.Held = s.Held || MeetsGoal(s, p.practice())
+		out[c] = s
 	}
 	return out
 }
@@ -233,8 +235,8 @@ func Level(s KeyStat, p Params) float64 {
 }
 
 // MeetsGoal: enough presses, one of them timed, and the level high enough.
-// Apply checks it once per batch of presses (a round); once met, the letter
-// stays mastered (KeyStat.Held).
+// Apply checks the speed goal once per batch of presses (a round), at every
+// stage of Learn; once met, the letter stays mastered in Practice (KeyStat.Held).
 func MeetsGoal(s KeyStat, p Params) bool {
 	if p.accuracyRules() {
 		return Accuracy(s, p) >= p.AccMaster

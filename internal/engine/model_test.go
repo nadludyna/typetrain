@@ -152,6 +152,18 @@ func TestHeld_MasteredIsNeverTakenBack(t *testing.T) {
 	}
 }
 
+// Learn's accuracy rules decide when the next letter opens. Whether a letter met the speed goal is for Practice, so it
+// is kept at every stage of Learn.
+func TestHeld_AtEveryStageOfLearn(t *testing.T) {
+	learning := accParams()
+	practice := learning.ForStage(1, 1)
+	s := Apply(nil, cleanPresses(25, 300), learning)
+	s = Apply(s, cleanPresses(60, 900), learning) // slower again: under the goal now
+	if MeetsGoal(s["a"], practice) || !Mastered(s["a"], practice) {
+		t.Errorf("a letter that met the speed goal while Learn had letters left is mastered in Practice: %+v", s["a"])
+	}
+}
+
 func TestLevel_OneSlipMovesItALittle(t *testing.T) {
 	p := testParams
 	p.ErrAlpha = 0.05

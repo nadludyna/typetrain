@@ -279,6 +279,28 @@ func TestPracticeGoalWaitsForTheRounds(t *testing.T) {
 	}
 }
 
+// The letters reach the goal one after another, not all at once, whether or not Learn has every letter open.
+func TestPracticeGoalStepsUpAlikeAtEveryStageOfLearn(t *testing.T) {
+	missed := strings.ReplaceAll(presses("abcdefghijklm", 10), `"errors":0`, `"errors":1`)
+	for _, open := range []int{6, 26} {
+		h := newApp(t)
+		if code, out := call(t, h, "POST", "/api/import", fmt.Sprintf(`{"progress":{"letters":{},"unlocked":%d},"rounds":[]}`, open)); code != 200 {
+			t.Fatalf("import: %d %v", code, out)
+		}
+		var goals []any
+		for _, keys := range []string{presses("abcdefghijklm", 40), presses("nopqrstuvwxyz", 40), missed} {
+			code, out := call(t, h, "POST", "/api/practice/results", result(keys, `,"level":1,"wpm":36,"accuracy":100`))
+			if code != 200 {
+				t.Fatalf("round: %d %v", code, out)
+			}
+			goals = append(goals, out["newGoal"])
+		}
+		if got := fmt.Sprint(goals); got != "[0 0 40]" {
+			t.Errorf("%d letters open in Learn: goals after each round %s, want [0 0 40]", open, got)
+		}
+	}
+}
+
 // A typist's first Practice rounds set the speed goal where they are: the
 // highest step at or under the middle of their speeds, never under the
 // first; it is not set again, and a slow typist's stays the first.
