@@ -412,4 +412,38 @@
   .small.pick:active > .face {
     translate: 0 3px;
   }
+  /* forced colours remove every background, and with it the keys: here a key is an outline, its fill a line at its
+     level, and the key to press has the system's highlight */
+  @media (forced-colors: active) {
+    .face {
+      outline: 1px solid GrayText;
+      outline-offset: -1px;
+    }
+    .open > .face,
+    .pick > .face,
+    .across > .face {
+      outline-color: CanvasText;
+    }
+    .ahead > .face {
+      outline: none;
+    }
+    .pour {
+      border-top: 3px solid CanvasText;
+      background: none;
+    }
+    .way i {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+    .now > .face,
+    .now:not(.open) > .face {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    .now .pour {
+      border-color: HighlightText;
+      background: none;
+    }
+  }
 </style>
