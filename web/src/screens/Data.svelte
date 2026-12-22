@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The progress data: export and import, as quiet words in one line, in the footer's corner while the stats are open,
-  // or under the empty stats' one sentence. An import over rounds you have asks first, in that same line: the
-  // question, then cancel and the act again. Starting over is in the header, at hand on every screen (ui/Reset.svelte).
+  // The progress data: export and import, as quiet words in one line, in the footer's right corner while the stats are
+  // open. An import over rounds you have asks first, in that same line: the question, then cancel and import again.
+  // Starting over is in the header, on every screen (ui/Reset.svelte).
   import { get, post } from "../core/api";
   import type { File, Imported } from "../core/api-types";
   import { app } from "../core/state.svelte";
@@ -9,9 +9,7 @@
   import { refreshAll } from "../modes/refresh";
   import { toast } from "../ui/messages.svelte";
 
-  // under the one sentence of empty stats, on its left edge; otherwise in the footer's right corner
-  let { start = false }: { start?: boolean } = $props();
-
+  let picker: HTMLInputElement | undefined = $state();
   let asking = $state(false);
   // a backup read and waiting for a yes: an import replaces every round you have
   let pending: unknown = null;
@@ -75,7 +73,7 @@
   }
 </script>
 
-<div class="flex min-h-8 flex-wrap items-center gap-x-1.5 gap-y-1 text-sub {start ? '-ml-1.5 justify-start' : 'justify-end max-md:justify-start'}" role="group" aria-label={T.settings.progress} data-progress>
+<div class="flex min-h-8 flex-wrap items-center gap-x-1.5 gap-y-1 justify-end text-sub max-md:justify-start" role="group" aria-label={T.settings.progress} data-progress>
   {#if asking}
     <span class="mr-3 font-ui text-sm text-ink">{T.settings.confirmImport(mine)}</span>
     <button
@@ -90,8 +88,8 @@
   {:else}
     <!-- Export only when there are rounds; import always -->
     {#if anyRounds}<button type="button" class="{act}" onclick={exportFile}>{T.settings.export}</button>{/if}
-    <label class="{act} cursor-pointer"
-      >{T.settings.import}<input type="file" accept="application/json" class="hidden" onchange={importFile} /></label
-    >
+    <!-- a button, as a label takes no focus from the keyboard -->
+    <button type="button" class="{act}" onclick={() => picker?.click()}>{T.settings.import}</button>
+    <input bind:this={picker} type="file" accept="application/json" class="hidden" onchange={importFile} />
   {/if}
 </div>

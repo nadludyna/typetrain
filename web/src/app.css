@@ -185,7 +185,7 @@
   --good: #2f9a44;
   --good-text: #1a5e2a;
   --steady: #1f6fd6;
-  --mark: #c99c06;
+  --mark: #977300; /* 3:1 on the tray */
   --mark-text: #6b4e00;
 }
 
@@ -318,6 +318,29 @@
   @media (max-height: 43.74em) {
     font-size: 16px;
     line-height: 26px;
+  }
+}
+
+/* A mark on a key, and the same mark in the legend above the board: what a round changed on it, or in the accent a slow
+   pair that the next round brings more of, or in red how often it was hit by mistake. Dark on both pages: the keys'
+   colours are the same on both. */
+@utility chip {
+  padding: 2px 5px 3px;
+  border-radius: 7px;
+  background: var(--on-key);
+  color: var(--gain);
+  font: 600 14px/1 var(--font-mono);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  &.next {
+    color: var(--color-accent);
+  }
+  &.slips {
+    background: #f28885;
+    color: var(--on-key);
+  }
+  @media (forced-colors: active) {
+    outline: 1px solid;
   }
 }
 

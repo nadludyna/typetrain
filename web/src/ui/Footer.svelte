@@ -11,8 +11,7 @@
   import Data from "../screens/Data.svelte";
 
   let { mode }: { mode: Mode | null } = $props();
-  // the stats have rounds to export: before any, the stats hold their own way to import, under their one sentence
-  const data = $derived(app.statsOpen && !!mode && (app[mode]?.history.count ?? 0) > 0);
+  const data = $derived(app.statsOpen && !!mode);
 
   const away = $derived(app.calm ? "away" : "");
 

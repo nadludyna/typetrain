@@ -249,6 +249,18 @@ const STATES: State[] = [
     demo: true,
     act: (p) => p.keyboard.press("Backquote"),
   },
+  // a key pointed at: its letter's numbers above, and its marks on the keys it goes with
+  {
+    name: "learn-stats-letter",
+    kept: { screen: "learn", checkedIn: true },
+    demo: true,
+    act: async (p) => {
+      await p.keyboard.press("Backquote");
+      await p.waitForTimeout(600); // the board has changed to the stats
+      await p.locator('[data-key="e"]').hover();
+      await p.locator('[data-letter="e"]').waitFor();
+    },
+  },
   // the stats before any round: what there is to say, and the progress data at their foot
   { name: "stats-empty", kept: { screen: "learn", checkedIn: true }, act: (p) => p.keyboard.press("Backquote") },
   { name: "phone-no-keyboard", kept: { screen: "learn", checkedIn: true }, noKeys: true },

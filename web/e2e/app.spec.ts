@@ -522,10 +522,13 @@ test("a Learn round is typed and saved, its numbers over the next one until that
   await toLearn(page);
   await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
   await typeRound(page, 3);
-  // the next round stands at once, with the keyboard, the round's speed and accuracy over it in the count's place,
-  // numbers alone; the footer names the way on
+  // the next round stands at once, with the keyboard, the round's numbers over it in the count's place, alone,
+  // Learn's own measure, the accuracy, first; the footer names the way on
   const line = page.locator("[data-last-round]");
-  await expect(line).toHaveText(/^\d+wpm.*\d+%/);
+  await expect(line).toHaveText(/^\d+%.*\d+wpm/);
+  await expect(page.locator("[aria-live=polite]").filter({ hasText: /^accuracy \d+ %, speed \d+ wpm$/ })).toHaveCount(
+    1,
+  );
   await expect(page.getByRole("contentinfo").locator("kbd").filter({ hasText: /^tab$/ })).toHaveCount(1);
   const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
   expect(stats.history.count).toBe(1);
@@ -676,7 +679,7 @@ test("Practice: a round's result stays until Tab, whatever else is pressed; Ente
   await expect(result.getByText("measuring your speed: 1 of 3")).toBeVisible();
   await expect(result.getByText("goal reached")).toHaveCount(0);
   await expect(result.locator("svg line[stroke-dasharray]")).toHaveCount(0); // and no goal's line on the chart
-  await expect(result.locator("svg path")).toHaveCount(2); // the round as a line, and the field under it
+  await expect(result.locator("[data-plot] path")).toHaveCount(1); // the round as one line
   await expect(page.locator("kbd:visible").filter({ hasText: /^tab$/ })).toHaveCount(1); // the screen names the way on, once
   await expect(result.locator("kbd")).toHaveCount(0); // in the footer, as every screen's keys are
   await expect(text).toBeHidden();
@@ -944,40 +947,39 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
   page,
 }) => {
   await toLearn(page);
-  const letters = page.locator("[data-mode-line]");
+  const key = page.locator('[data-key="a"]');
   const round = (focus: string) =>
     page.waitForResponse((r) => {
       const body = r.url().endsWith("/api/learn/portion") ? r.request().postDataJSON() : null;
       return body?.start === true && body.focus === focus;
     });
+  await expect(key).toHaveRole("button");
   const picked = round("a");
-  await letters.getByRole("button", { name: "a", exact: true }).click();
+  await key.click();
   expect((await (await picked).json()).portions[0].focus).toBe("a");
-  await expect(letters.getByRole("button", { name: "a", exact: true })).toHaveAttribute("aria-pressed", "true");
-  // the pick is shown as a fill under the letter, not as an underline (an underline marks a link)
-  await page.mouse.move(0, 0);
-  const label = letters.getByRole("button", { name: "a", exact: true }).locator("> span");
-  await expect(label).toHaveClass(/picked/);
-  expect(await label.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe("none");
+  await expect(key).toHaveAttribute("aria-pressed", "true");
+  // the ring of the letter in work goes to it, and to no other key
+  await expect(key).toHaveClass(/\bwork\b/);
+  await expect(page.locator("[data-key].work")).toHaveCount(1);
   // the pick is kept: the next visit leans on the same letter
   const again = round("a");
   await page.reload();
   await again;
-  await expect(letters.getByRole("button", { name: "a", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(key).toHaveAttribute("aria-pressed", "true");
   const back = round("");
-  await letters.getByRole("button", { name: "a", exact: true }).click();
+  await key.click();
   await back;
-  await expect(letters.getByRole("button", { name: "a", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await expect(key).toHaveAttribute("aria-pressed", "false");
   // a letter that is not open yet is no switch
-  await expect(letters.getByRole("button", { name: "q", exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-key="q"]')).not.toHaveRole("button");
 });
 
 test("an open key wears its finger's colour, and its letter reads on it, on both pages and as the next key", async ({
   page,
 }) => {
   await toLearn(page);
-  // each key's face and legend as the screen shows them, at rest and as the next key: a colour drawn on a canvas reads back
-  // as sRGB, whatever the CSS says
+  // each key's colours under its letter and the letter's own: empty, filled and as the next key. A colour drawn on a
+  // canvas reads back as sRGB, whatever the CSS says
   const read = () =>
     page.locator("[data-lit]").evaluateAll((els) => {
       const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -993,10 +995,12 @@ test("an open key wears its finger's colour, and its letter reads on it, on both
         const v = (name: string) => rgb(css.getPropertyValue(name).trim());
         return {
           key: el.getAttribute("data-key"),
-          face: v("--top"),
-          ink: v("--ink"),
-          nowFace: v("--top-now"),
-          nowInk: v("--ink-now"),
+          looks: {
+            empty: [v("--open-face"), v("--key-on")],
+            filled: [v("--poured"), v("--on-key")],
+            "next, empty": [v("--lit-face"), v("--on-key")],
+            "next, filled": [v("--lit"), v("--on-key")],
+          },
         };
       });
     });
@@ -1019,13 +1023,13 @@ test("an open key wears its finger's colour, and its letter reads on it, on both
     if (theme === "light") await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     const keys = await read();
     expect(keys.length).toBeGreaterThan(0);
-    for (const k of keys) {
-      // the finger's colour on the key itself, not a grey with a coloured letter
-      expect.soft(chroma(k.face), `${theme}: ${k.key}'s colour`).toBeGreaterThan(0.05);
-      expect.soft(ratio(k.face, k.ink), `${theme}: ${k.key} on its key`).toBeGreaterThanOrEqual(4.5);
-      // any open key may be the next one: it must read then too, not only when the round happens to start with it
-      expect.soft(ratio(k.nowFace, k.nowInk), `${theme}: ${k.key} as the next key`).toBeGreaterThanOrEqual(4.5);
-    }
+    // any open key may be the next one: it must read then too, not only when the round happens to start with it
+    for (const { key, looks } of keys)
+      for (const [look, [face = [], ink = []]] of Object.entries(looks)) {
+        // the finger's colour on the key itself, not a grey with a coloured letter; an empty key has less of it
+        expect.soft(chroma(face), `${theme}: ${key}'s colour, ${look}`).toBeGreaterThan(look === "empty" ? 0.03 : 0.05);
+        expect.soft(ratio(face, ink), `${theme}: ${key} on its key, ${look}`).toBeGreaterThanOrEqual(4.5);
+      }
   }
 });
 
@@ -1048,41 +1052,34 @@ test("the modes' tips name the keys that open them, and the keyboard's button th
   await expect(tipped.locator("kbd")).toHaveText(["alt", "k"]);
 });
 
-test("Learn's rail shows how far every open letter is mastered over it, and rings the letter in work, filling to the mark", async ({
+test("Learn's board shows how far every open letter is mastered, and rings the letter in work, its number always seen", async ({
   page,
 }) => {
-  await answered(page); // not the first visit: its question is answered
-  await page.goto("/");
-  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
-  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
-  await page.evaluate(() => localStorage.setItem("tt.checkedIn", "true"));
-  await page.reload();
-  await page.getByRole("button", { name: "Learn", exact: true }).click();
-  const letters = page.locator("[data-mode-line]");
-  const s = await page.request.get("/api/learn/stats").then((r) => r.json());
-  const open: { char: string; level: number; count: number; open: boolean }[] = s.letters.filter(
-    (l: { open: boolean }) => l.open,
-  );
-  // a number over every open letter typed, none over the others
-  await expect(letters.locator(".pct")).toHaveCount(open.filter((l) => l.count > 0).length);
-  for (const l of open.slice(0, 3))
-    await expect(letters.getByRole("button", { name: l.char, exact: true }).locator(".pct")).toHaveText(
-      `${Math.round(l.level)}%`,
-    );
-  // one ring on the rail: the letter the rounds lean on, short of the mark, filled as far as it has come from where
-  // the ring starts
-  const ring = letters.locator("[data-fill]");
+  await demoLearn(page);
+  const s: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
+  const open = s.letters.filter((l) => l.open);
+  const typed = open.filter((l) => l.count > 0);
+  const board = page.getByRole("region", { name: "Keyboard" });
+  // a number on every open letter typed, none on the others
+  await expect(board.locator("[data-key] .num")).toHaveCount(typed.length);
+  for (const l of typed.slice(0, 3))
+    await expect(board.locator(`[data-key="${l.char}"] .num`)).toHaveText(`${Math.floor(l.level)}%`);
+  // one ring on the board: the letter the rounds lean on, short of the mark and not full
+  const ring = board.locator(".cap.work");
   await expect(ring).toHaveCount(1);
-  const char = (await letters.locator("button:has([data-fill]) span").first().textContent()) ?? "";
-  const letter = open.find((l) => l.char === char);
-  const level = Math.round(letter?.level ?? 0);
-  expect(level, `${char} is short of the mark`).toBeLessThan(s.mastery);
-  const fill = Math.min(1, Math.max(0, (level - s.ringFrom) / (s.mastery - s.ringFrom)));
-  await expect(ring).toHaveAttribute("data-fill", fill.toFixed(2));
-  // under the rail, the ringed letter in words, with the mark it is filling toward
-  await expect(page.locator("[data-mode-line] [data-rail-note]")).toContainText(`${char}: `);
-  await expect(page.locator("[data-mode-line] [data-rail-note]")).toContainText(`${s.mastery}%`);
-  await letters.getByRole("button", { name: "s", exact: true }).hover();
+  const letter = open.find((l) => l.char === s.focus);
+  await expect(ring).toHaveAttribute("data-key", s.focus);
+  expect(letter?.level, `${s.focus} is short of the mark`).toBeLessThan(s.mastery);
+  const fill = Number(await ring.getAttribute("data-fill"));
+  expect(fill).toBeGreaterThan(0);
+  expect(fill).toBeLessThan(1);
+  // its number stands on it with no pointer near; the others' come with the pointer
+  await page.mouse.move(1, 1);
+  await expect(ring.locator(".num")).toHaveCSS("opacity", "1");
+  const other = board.locator(`[data-key="${typed.find((l) => l.char !== s.focus)?.char}"] .num`);
+  await expect(other).toHaveCSS("opacity", "0");
+  await board.locator('[data-key="s"]').hover();
+  await expect(other).toHaveCSS("opacity", "1");
   await expect(page.locator("#tip")).toContainText(/\d+% mastered/);
 });
 
@@ -1343,14 +1340,22 @@ test("after a round, while a card holds the next one, the board's numbers are th
   await expect.poll(shown).toEqual(saved.sort());
 });
 
-test("Learn's stats give a letter's mastery once, on the rail: the keyboard prints no percent", async ({ page }) => {
-  test.slow(); // a whole round at a human pace, beside the other tests
-  await toLearn(page);
-  await typeRound(page);
+test("Learn's stats give a letter's mastery once, on its key: every number is there with nothing pointed at", async ({
+  page,
+}) => {
+  await demoLearn(page);
   await page.keyboard.press("Backquote");
-  const stats = page.getByRole("region", { name: "Learn Stats" });
-  await expect(stats.locator(".rail .pct").first()).toBeVisible();
-  await expect(stats.locator("[data-value]")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
+  const s: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
+  await page.mouse.move(1, 1);
+  for (const l of s.letters.filter((x) => x.open && x.count > 0)) {
+    const num = page.locator(`[data-key="${l.char}"] .num`);
+    await expect(num).toHaveText(`${Math.floor(l.level)}%`);
+    await expect(num).toHaveCSS("opacity", "1");
+  }
+  // how many letters are open is on the space bar, and not said above as well
+  await expect(page.locator('[data-key=" "]')).toContainText(`${s.unlocked} of ${s.letters.length} unlocked`);
+  await expect(page.locator("[data-numbers]")).not.toContainText("unlocked");
   // the progress data stands in the footer's corner while the stats are open
   await expect(page.getByRole("contentinfo").getByRole("button", { name: "export" })).toBeVisible();
 });
@@ -1907,15 +1912,19 @@ test("the stats' foot exports; starting Learn over, from the footer, is counted 
   await toLearn(page);
   await typeRound(page);
   await page.keyboard.press("Backquote");
-  // the letters open are on the rail at the top already: the numbers don't count them again
   await expect(page.locator("[data-numbers]")).toBeVisible();
-  await expect(page.locator("[data-numbers]").getByText("letters open")).toHaveCount(0);
   const data = page.getByRole("group", { name: "Progress" });
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     data.getByRole("button", { name: "Export" }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/^typetrain-.*\.json$/);
+  // import from the keyboard; listen first, as the browser gives a file dialog to a listener only once it is set up
+  const chooser = page.waitForEvent("filechooser");
+  await data.getByRole("button", { name: "Import" }).focus();
+  await expect(data.getByRole("button", { name: "Import" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await chooser;
   // starting over is the footer's, not the stats': its panel says what each way erases, and a click on one is the yes
   await expect(data.getByRole("button", { name: "Restart Learn" })).toHaveCount(0);
   await page.getByRole("button", { name: "Start over" }).click();
@@ -1925,8 +1934,9 @@ test("the stats' foot exports; starting Learn over, from the footer, is counted 
   await expect(panel).toHaveCount(0);
   const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
   expect(stats.history.count).toBe(0);
-  // the restart is counted, and Learn's stats say so
-  await expect(page.getByText("restarted 1 time", { exact: true })).toBeVisible();
+  // the restart is counted, and the space bar, which counts the letters, says so when it is pointed at
+  await page.locator('[data-key=" "]').hover();
+  await expect(page.getByRole("region", { name: "Learn Stats" }).getByText("restarted 1 time")).toBeVisible();
 });
 
 test("replacing the data (Restart Learn) starts a new round from it", async ({ page }) => {
@@ -2042,7 +2052,9 @@ test("a round whose next words do not come ends with what is typed and is saved,
   await expect.poll(saved).toBe(1);
 });
 
-test("Practice's result says which pairs the next round brings more of, as the server names them", async ({ page }) => {
+test("Practice's result shows the pairs the next round brings more of on their keys, as the server names them", async ({
+  page,
+}) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.route("**/api/practice/results", async (route) => {
     const response = await route.fetch();
@@ -2050,14 +2062,16 @@ test("Practice's result says which pairs the next round brings more of, as the s
     body.next = ["th", "er"];
     await route.fulfill({ response, json: body });
   });
-  await answered(page); // not the first visit: its question is answered
-  await page.goto("/");
-  await page.getByRole("button", { name: "Practice" }).click();
-  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await toPractice(page);
   await typeRound(page);
   await expect(page.locator("[data-last-round]")).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(page.locator("[data-more]")).toHaveText("next round, more of th · er");
+  await page.mouse.move(1, 1);
+  // each on the key it ends on, with nothing pointed at, and the row above says what the mark means
+  await expect(page.locator('[data-key="h"] ~ .pair')).toContainText("th");
+  await expect(page.locator('[data-key="r"] ~ .pair')).toContainText("er");
+  await expect(page.locator("[data-key] ~ .pair")).toHaveCount(2);
+  await expect(page.getByRole("region", { name: "Result" }).getByText("more next round")).toBeVisible();
 });
 
 test("a slow connection: a round's end says it is saving until its result comes", async ({ page }) => {
@@ -2346,38 +2360,46 @@ async function demoLearn(page: Page) {
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
 }
 
-test("Learn's rail fills an open letter under the mouse, with no underline, a letter with its number over it too", async ({
+test("on Learn's board an open letter rises under the mouse, and a locked one does not", async ({ page }) => {
+  await demoLearn(page);
+  const face = (key: string) =>
+    page.locator(`[data-key="${key}"] > .face`).evaluate((el) => getComputedStyle(el).translate);
+  await expect(page.locator('[data-key="e"]')).toHaveRole("button");
+  const rest = await face("e");
+  await page.locator('[data-key="e"]').hover();
+  await expect.poll(() => face("e")).not.toBe(rest);
+  const locked = await face("q");
+  await page.locator('[data-key="q"]').hover();
+  await page.waitForTimeout(300);
+  expect(await face("q")).toBe(locked);
+});
+
+test("the ring of the letter in work stands out from the board on the dark page and on the light one", async ({
   page,
 }) => {
   await demoLearn(page);
-  const station = page.locator("[data-mode-line] button.st:has(.pct)").first();
-  const look = () =>
-    station.locator("> span").evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { line: s.textDecorationLine, fill: s.backgroundColor };
+  const ring = page.locator("[data-key].work");
+  await expect(ring).toHaveCount(1);
+  const contrast = () =>
+    ring.evaluate((el) => {
+      const light = (color: string) => {
+        const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+        if (!context) return Number.NaN;
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        const [r = 0, g = 0, b = 0] = [...context.getImageData(0, 0, 1, 1).data].map((v) =>
+          v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+        );
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+      };
+      const mark = light(getComputedStyle(el, "::before").borderTopColor);
+      const tray = light(getComputedStyle(el.closest(".board") as Element).backgroundColor);
+      return Math.max(mark, tray) / Math.min(mark, tray);
     });
-  const rest = await look();
-  await station.hover();
-  await expect.poll(async () => (await look()).fill).not.toBe(rest.fill);
-  expect((await look()).line).toBe("none");
-});
-
-test("on the light page the rail's marks are drawn in the accent's deeper shade, as its ring is", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("tt.theme", JSON.stringify("light")));
-  await demoLearn(page);
+  expect(await contrast(), "dark").toBeGreaterThanOrEqual(3);
+  await page.getByRole("button", { name: "Switch theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  const rail = page.locator("[data-mode-line]");
-  const deep = await rail
-    .locator(".lit")
-    .first()
-    .evaluate((el) => getComputedStyle(el).stroke);
-  // Learn's letters: the bar of the letter in work fills in it, and the next letter is ringed in it
-  const marks = await rail.evaluate((el) => ({
-    bar: getComputedStyle(el.querySelector(".st.ringed i") as Element).backgroundImage,
-    next: getComputedStyle(el.querySelector(".next > span") as Element).outlineColor,
-  }));
-  expect(marks.bar).toContain(deep);
-  expect(marks.next).toBe(deep);
+  await expect.poll(contrast, "light").toBeGreaterThanOrEqual(3);
 });
 
 test("a new letter's card comes in above the board, which stands still", async ({ page }) => {
@@ -2423,18 +2445,22 @@ test("the keyboard's button shows only where a keyboard is: not on the first que
   await expect(button).toHaveCount(0);
 });
 
-test("Learn's rail marks one letter in the accent: the newest letter's dot is grey while another is in work", async ({
+test("Learn's board has one accent ring, on the letter in work, and a dashed edge on the one that unlocks next", async ({
   page,
 }) => {
   await demoLearn(page);
-  const rail = page.locator("[data-mode-line]");
-  await expect(rail.locator("[data-fill]")).toHaveCount(1);
-  const [dot, bar] = await rail.evaluate((el) => [
-    getComputedStyle(el.querySelector(".here > span") as Element, "::after").backgroundColor,
-    getComputedStyle(el.querySelector(".st.ringed i") as Element).backgroundImage,
-  ]);
-  expect(dot).not.toBe("rgba(0, 0, 0, 0)");
-  expect(bar).not.toContain(dot);
+  const s: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
+  const keys = (cls: string) =>
+    page.locator(`[data-key].${cls}`).evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key));
+  for (const screen of ["round", "stats"]) {
+    if (screen === "stats") {
+      await page.keyboard.press("Backquote");
+      await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
+    }
+    // the board follows the screen within half a second
+    await expect.poll(() => keys("work"), screen).toEqual([s.focus]);
+    await expect.poll(() => keys("ahead"), screen).toEqual([s.letters[s.unlocked]?.char]);
+  }
 });
 
 test("only what applies is offered: no export or start over before any round, and start over is not red at rest", async ({
@@ -2486,21 +2512,20 @@ test("a round's chart names the word nearest the pointer, between the marks too"
   await typeRound(page);
   await page.keyboard.press("Enter");
   const result = page.getByRole("region", { name: "Result" });
-  const chart = result.locator("svg").first().locator("..");
+  const chart = result.locator("[data-plot]");
   const box = await chart.boundingBox();
   if (!box) throw new Error("no chart");
   // a third of the way in and low down: on no mark
   await page.mouse.move(box.x + box.width / 3, box.y + box.height - 2);
-  await expect(result.getByRole("tooltip")).toBeVisible();
+  await expect(result.locator("[data-point]")).toBeVisible();
   // at the right end the name keeps inside the chart
-  // the chart is measured on each try: once the round is saved, the column beside it can grow and narrow it
   await expect
     .poll(async () => {
       const now = await chart.boundingBox();
       if (!now) return "no chart";
       await page.mouse.move(now.x + now.width - 1, now.y + now.height - 2);
       const tip = await result
-        .getByRole("tooltip")
+        .locator("[data-point]")
         .boundingBox({ timeout: 1000 })
         .catch(() => null);
       return tip ? tip.x + tip.width - (now.x + now.width) : "no tooltip";
@@ -2549,21 +2574,21 @@ test("switching modes fades the new screen in where the old one stood: the keybo
   expect(tops[0]).toBe(Math.round(before?.y ?? 0));
 });
 
+/** fades is whether something fades in the page now: by the animation of a new screen or the transition of a covered one. */
+const fades = (el: Element) =>
+  el
+    .getAnimations({ subtree: true })
+    .some((a) => (a as CSSAnimation).animationName === "fade" || (a as CSSTransition).transitionProperty === "opacity");
+
 test("the stats fade in over the mode, and the mode fades back in when they close", async ({ page }) => {
   await toLearn(page);
-  const running = () =>
-    page.evaluate(() =>
-      document
-        .getAnimations()
-        .map((a) => (a as CSSAnimation).animationName)
-        .filter(Boolean),
-    );
   await page.keyboard.press("Backquote");
-  expect(await running()).toContain("fade");
+  expect(await page.getByRole("region", { name: "Learn Stats" }).locator("..").evaluate(fades)).toBe(true);
   await page.waitForTimeout(400);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("region", { name: "Text to type" })).toBeVisible();
-  expect(await running()).toContain("fade");
+  const text = page.getByRole("region", { name: "Text to type" });
+  expect(await text.locator("xpath=ancestor::main").evaluate(fades)).toBe(true);
+  await expect(text).toBeVisible();
 });
 
 test("a round's result closes as the stats do: the round under it fades back in", async ({ page }) => {
@@ -2572,13 +2597,11 @@ test("a round's result closes as the stats do: the round under it fades back in"
   await typeRound(page);
   await expect(page.locator("[data-last-round]")).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("speed, word by word")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Result" })).toBeVisible();
   await page.waitForTimeout(400);
   await page.keyboard.press("Escape");
-  const fading = await page
-    .locator("[data-text-block]")
-    .evaluate((el) => el.getAnimations().map((a) => (a as CSSAnimation).animationName));
-  expect(fading).toContain("fade");
+  expect(await page.locator("main").evaluate(fades)).toBe(true);
+  await expect(page.locator("[data-text-block]")).toBeVisible();
 });
 
 test("the first tip fades in as every later one does", async ({ page }) => {
@@ -2674,52 +2697,71 @@ test("a new letter's card waits for a key: no countdown starts the round by itse
   await expect(card).toHaveCount(0);
 });
 
-test("the help button on the keyboard shows which finger types which key while it is hovered or focused, and only then", async ({
+test("the hand button pressed again and again changes the board twice a second at most", async ({ page }) => {
+  await toLearn(page);
+  const help = page.getByRole("button", { name: "Which finger types which key" });
+  await expect(help).toBeVisible();
+  await page.evaluate(() => {
+    const at: number[] = [];
+    Object.assign(window, { at });
+    new MutationObserver(() => at.push(performance.now())).observe(
+      document.querySelector('[data-key="z"]') as Element,
+      {
+        attributeFilter: ["data-fill"],
+      },
+    );
+  });
+  await help.focus();
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(60);
+  }
+  const at = await page.evaluate(() => (window as unknown as { at: number[] }).at);
+  expect(at.length).toBeGreaterThan(1);
+  for (const [i, t] of at.slice(1).entries()) expect(t - (at[i] ?? 0)).toBeGreaterThan(450);
+});
+
+test("the hand on the board colours every key by its finger and names the fingers over their keys, until it is pressed again", async ({
   page,
 }) => {
   await toLearn(page);
-  const help = page.locator("[data-finger-help]");
-  const keys = page.locator("section[aria-label='Keyboard'] [data-key]");
-  const lit = page.locator("section[aria-label='Keyboard'] [data-lit]");
-  const resting = await lit.count();
-  // at rest: no map, and only Learn's open letters lit
-  await expect(page.locator("#finger-map")).toHaveCount(0);
-  expect(resting).toBeLessThan((await keys.count()) - 1);
-  await help.hover();
-  await expect(page.locator("#finger-map")).toBeVisible();
-  const legend = await page.locator("#finger-map").boundingBox();
-  const board = await page.locator("section[aria-label='Keyboard']").boundingBox();
-  const text = await page.getByRole("region", { name: "Text to type" }).boundingBox();
-  // under the keys, or where the window has no room left there, over the rail: never over the keys or the text
-  expect(legend && board && (legend.y >= board.y + board.height || legend.y + legend.height <= board.y)).toBe(true);
-  expect(legend && text && legend.y >= text.y + text.height).toBe(true);
-  expect(legend && legend.y + legend.height <= (page.viewportSize()?.height ?? 0)).toBe(true);
-  // every key that types a character, the number row and the backslash too, in a finger's colour; the space bar is the thumb's
-  await expect(lit).toHaveCount((await keys.count()) - 1);
-  // every cap, the modifiers too: a key with no finger would be grey, a colour no letter and not the space bar has
-  const grey = await page.evaluate(() => {
-    const caps = [...document.querySelectorAll<HTMLElement>("section[aria-label='Keyboard'] .cap")];
-    const top = (k: HTMLElement) => k.style.getPropertyValue("--top");
-    const fingers = new Set(caps.filter((k) => /^[a-z ]$/.test(k.dataset.key ?? "")).map(top));
-    return caps.filter((k) => !fingers.has(top(k))).map((k) => k.dataset.key ?? k.textContent?.trim());
-  });
-  expect(grey).toEqual([]);
-  // two hands, each finger in its own finger's colour, the thumbs in theirs: the colours the keys are drawn from
-  const layout: { fingers: Record<string, { color: string }> } = await page.request
-    .get("/api/layout")
-    .then((r) => r.json());
-  const fills = await page
-    .locator("#finger-map svg rect:not(.palm)")
-    .evaluateAll((rects) => rects.map((r) => r.getAttribute("fill")));
-  expect(fills).toHaveLength(10);
-  expect(new Set(fills)).toEqual(new Set(Object.values(layout.fingers).map((f) => f.color)));
-  await page.mouse.move(0, 0);
-  await expect(page.locator("#finger-map")).toHaveCount(0);
-  await expect(lit).toHaveCount(resting);
+  const help = page.getByRole("button", { name: "Which finger types which key" });
+  const board = page.getByRole("region", { name: "Keyboard" });
+  const keys = board.locator("[data-key]");
+  const lit = board.locator("[data-lit]");
+  const names = board.locator(".name");
+  // at rest only Learn's open letters are lit, once the board has changed to Learn's
+  const s: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
+  await expect(lit).toHaveCount(s.unlocked);
+  await expect(names).toHaveCount(0);
+  // from the keyboard as by a click
   await help.focus();
-  await expect(page.locator("#finger-map")).toBeVisible();
-  await help.blur();
-  await expect(page.locator("#finger-map")).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(help).toHaveAttribute("aria-pressed", "true");
+  // every key that types a character, whole in its finger's colour; the space bar is the thumb's, and says so
+  await expect(lit).toHaveCount((await keys.count()) - 1);
+  for (const fill of await lit.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.fill)))
+    expect(fill).toBe("1.00");
+  const layout: { fingers: Record<string, { color: string }>; rows: { char: string; finger: string }[][] } =
+    await page.request.get("/api/layout").then((r) => r.json());
+  for (const [char, finger] of layout.rows.flat().map((k) => [k.char, k.finger] as const)) {
+    const key = board.locator(`[data-key=${JSON.stringify(char)}]`);
+    if (char === " " || !(await key.count())) continue; // the board leaves out the keys the trainer never asks for
+    expect(await key.evaluate((e) => e.style.getPropertyValue("--c")), char).toBe(layout.fingers[finger]?.color);
+  }
+  await expect(board.locator('[data-key=" "]')).toContainText(/thumb/i);
+  // the eight fingers by name, over the keys: never on them or on the text
+  await expect(names).toHaveCount(8);
+  const q = await board.locator('[data-key="q"]').boundingBox();
+  const text = await page.locator("[data-text]").locator("..").boundingBox();
+  for (const n of await names.all()) {
+    const box = await n.boundingBox();
+    expect(box && q && box.y + box.height <= q.y).toBe(true);
+    expect(box && text && box.y >= text.y + text.height).toBe(true);
+  }
+  await page.keyboard.press("Enter");
+  await expect(names).toHaveCount(0);
+  await expect(lit).toHaveCount(s.unlocked);
 });
 
 test("how the site teaches opens from the first visit's question and from the header, says Learn's mark, and goes back", async ({
@@ -2778,25 +2820,25 @@ test("how the site teaches opens from the first visit's question and from the he
   );
 });
 
-test("Learn's rail says in words what its letter in work is for and how many letters are open, and not while you type", async ({
+test("Learn's board says in words what its letter in work is for, on its key, and counts the open letters on the space bar", async ({
   page,
 }) => {
   await toLearn(page);
   const stats: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
-  const note = page.locator("[data-mode-line] [data-rail-note]");
-  await expect(note).toContainText(`${stats.unlocked} of ${stats.letters.length} unlocked`);
-  // the letter with the ring, in words: the newest opens the next at the mark; any other takes the rounds until it
-  // reaches it
-  const ringed = (await page.locator("[data-mode-line] .st.ringed > span").textContent()) ?? "";
-  const next = stats.letters[stats.unlocked]?.char ?? "";
-  await expect(note.locator("span").first()).toHaveText(
+  await expect(page.locator('[data-key=" "]')).toHaveAccessibleName(
+    new RegExp(`${stats.unlocked} of ${stats.letters.length} unlocked`),
+  );
+  // the newest letter opens the next at the mark; any other takes the rounds until it reaches it; one not typed yet is new
+  const ring = page.locator("[data-key].work");
+  await expect(ring).toHaveCount(1);
+  const l = ((await ring.getAttribute("data-key")) ?? "").toUpperCase();
+  const next = stats.letters[stats.unlocked]?.char.toUpperCase() ?? "";
+  await ring.hover();
+  await expect(page.locator("#tip")).toHaveText(
     new RegExp(
-      `^${ringed}: \\d+% mastered\\. (At ${stats.mastery}% ${next} opens|Rounds lean on it until it reaches ${stats.mastery}%)\\.$`,
+      `^${l}( is new\\. Bring it to ${stats.mastery}%( and ${next} opens)?|: \\d+% mastered\\. (At ${stats.mastery}% ${next} opens|Rounds lean on it until it reaches ${stats.mastery}%))\\.`,
     ),
   );
-  await page.mouse.move(1, 1);
-  for (const c of (await untyped(page)).slice(0, 4)) await page.keyboard.press(c === " " ? "Space" : c);
-  await expect.poll(() => note.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
 });
 
 test("the footer's start over goes with Esc, a click elsewhere or a key typed, and erases nothing then", async ({
@@ -2828,3 +2870,277 @@ test("the footer's start over goes with Esc, a click elsewhere or a key typed, a
   await expect(panel).toHaveCount(0);
   expect((await page.request.get("/api/export").then((r) => r.json())).rounds.length).toBe(before);
 });
+
+/** aimAt puts the pointer on a key and waits until its letter is explained above the board. */
+async function aimAt(page: Page, key: string) {
+  await page.locator(`[data-key="${key}"]`).hover();
+  await expect(page.locator(`[data-letter="${key}"]`)).toBeVisible();
+}
+
+test("pointing at a key in the stats explains its letter above the board and on the keys it goes with, and moves nothing", async ({
+  page,
+}) => {
+  await demoLearn(page);
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Learn Stats" });
+  await expect(stats).toBeVisible();
+  const s: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
+  const want = s.confusions[0]?.want ?? "";
+  const slips = s.confusions.filter((c) => c.want === want);
+  const letter = s.letters.find((l) => l.char === want);
+  const places = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("[data-plot], [data-board], [data-key]:not(.pick), header, footer")].map((e) => {
+        const b = e.getBoundingClientRect();
+        return [b.x, b.y, b.width, b.height].map(Math.round).join(" ");
+      }),
+    );
+  await page.waitForTimeout(400); // the stats have faded in
+  const before = await places();
+  await aimAt(page, want);
+  const said = page.locator(`[data-letter="${want}"]`);
+  await expect(said).toContainText(`${Math.floor(letter?.level ?? 0)}%`);
+  await expect(said).toContainText(`${Math.round(letter?.avgMs ?? 0)}`);
+  await expect(said).toContainText((letter?.count ?? 0).toLocaleString("en", { useGrouping: "min2" }));
+  // the keys hit instead of it carry how often, and stay bright while the rest dims
+  for (const c of slips) await expect(page.locator(`[data-key="${c.typed}"] ~ .slips`)).toHaveText(`${c.n}`);
+  await expect(page.locator("[data-key] ~ .slips")).toHaveCount(slips.length);
+  const bright = await page
+    .locator(".at:not(.aside) > [data-key]")
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key));
+  expect(bright.sort()).toEqual([want, ...slips.map((c) => c.typed)].sort());
+  await expect(page.locator("#tip:visible")).toHaveCount(0); // one place for it: no tip over the keys beside it
+  expect(await places()).toEqual(before);
+  // the pointer away, the numbers of the whole come back
+  await page.mouse.move(1, 1);
+  await expect(page.locator("[data-letter]")).toHaveCount(0);
+  await expect(page.locator(".at.aside")).toHaveCount(0);
+  expect(await places()).toEqual(before);
+});
+
+test("a letter's slow pairs are on their other key while it is pointed at, with their time", async ({ page }) => {
+  const pairs = [
+    { pair: "th", cost: 480, count: 20 },
+    { pair: "ee", cost: 390, count: 20 },
+    { pair: "he", cost: 370, count: 20 },
+  ];
+  await page.route("**/api/practice/stats", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), pairs } });
+  });
+  await demoLearn(page);
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await page.keyboard.press("Backquote");
+  await expect(page.getByRole("region", { name: "Practice Stats" })).toBeVisible();
+  await page.mouse.move(1, 1);
+  const chips = () =>
+    page
+      .locator("[data-key] ~ .pair")
+      .evaluateAll((els) =>
+        els
+          .map((e) => `${e.parentElement?.querySelector<HTMLElement>("[data-key]")?.dataset.key}: ${e.textContent}`)
+          .sort(),
+      );
+  // at rest a pair is on the key it ends on; two pairs on one key are named there without their times
+  await expect.poll(chips).toEqual(["e: ee he", "h: th 480"]);
+  await aimAt(page, "h");
+  await expect.poll(chips).toEqual(["e: he 370", "t: th 480"]);
+  await aimAt(page, "e");
+  await expect.poll(chips).toEqual(["e: ee 390", "h: he 370"]);
+});
+
+test("the keyboard reaches a key's letter as the pointer does: by its focus, or by pressing the letter", async ({
+  page,
+}) => {
+  await demoLearn(page);
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Learn Stats" });
+  await expect(stats).toBeVisible();
+  await page.mouse.move(1, 1);
+  // a letter pressed is explained; pressed again, it is put away. The text under the stats takes none of them
+  await page.keyboard.press("e");
+  await expect(page.locator('[data-letter="e"]')).toBeVisible();
+  await page.keyboard.press("e");
+  await expect(page.locator("[data-letter]")).toHaveCount(0);
+  // the focused key, and from it the arrow keys
+  const key = page.locator('[data-key][tabindex="0"]');
+  await expect(key).toHaveCount(1);
+  await page.getByRole("contentinfo").getByRole("button", { name: "export" }).focus();
+  for (let i = 0; i < 8 && !(await key.evaluate((e) => e === document.activeElement)); i++)
+    await page.keyboard.press("Shift+Tab");
+  const first = (await key.getAttribute("data-key")) ?? "";
+  await expect(page.locator(`[data-letter="${first}"]`)).toBeVisible();
+  await expect(key).toHaveAccessibleName(/% mastery.*presses/);
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator(`[data-letter="${first}"]`)).toHaveCount(0);
+  await expect(page.locator("[data-letter]")).toHaveCount(1);
+  await expect(stats).toBeVisible();
+});
+
+test("the stats' chart is one tab stop, and the arrow keys go from round to round with the round's number and day", async ({
+  page,
+}) => {
+  await demoLearn(page);
+  await page.keyboard.press("Backquote");
+  const chart = page.getByRole("region", { name: "Learn Stats" }).getByRole("slider");
+  await expect(chart).toBeVisible();
+  const point = page.locator("[data-point]");
+  await expect(point).toHaveCount(0);
+  await page.keyboard.press("Shift+Tab"); // the keyboard is in use, so the focus is shown
+  await chart.focus();
+  await expect(point).toContainText("%");
+  const rounds = await chart.getAttribute("aria-valuemax");
+  await expect(chart).toHaveAttribute("aria-valuenow", rounds ?? "");
+  await page.keyboard.press("Home");
+  await expect(chart).toHaveAttribute("aria-valuenow", "1");
+  await page.keyboard.press("ArrowLeft");
+  await expect(chart).toHaveAttribute("aria-valuenow", "1");
+  await page.keyboard.press("ArrowRight");
+  await expect(chart).toHaveAttribute("aria-valuenow", "2");
+  await expect(chart).toHaveAttribute("aria-valuetext", /^\d+ %, \w+ \d+/);
+  await chart.blur();
+  await expect(point).toHaveCount(0);
+});
+
+test("a pointer that sweeps over the keys changes nothing until it rests", async ({ page }) => {
+  await demoLearn(page);
+  await page.keyboard.press("Backquote");
+  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
+  await page.evaluate(() => {
+    const w = window as unknown as { changes: number };
+    w.changes = 0;
+    new MutationObserver((all) => {
+      w.changes += all.filter((m) => m.type === "childList").length;
+    }).observe(document.querySelector("[aria-label='Learn Stats']") as Element, { subtree: true, childList: true });
+  });
+  const board = await page.locator("[data-board] .board").boundingBox();
+  if (!board) throw new Error("no board");
+  await page.mouse.move(board.x + 10, board.y + 40);
+  await page.mouse.move(board.x + board.width - 10, board.y + 60, { steps: 40 });
+  await page.mouse.move(board.x + board.width / 2, 2);
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => (window as unknown as { changes: number }).changes)).toBe(0);
+});
+
+test("a click on a letter in Learn's stats practises it at once", async ({ page }) => {
+  await demoLearn(page);
+  await page.keyboard.press("Backquote");
+  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
+  const round = page.waitForResponse((r) => {
+    const body = r.url().endsWith("/api/learn/portion") ? r.request().postDataJSON() : null;
+    return body?.start === true && body.focus === "a";
+  });
+  // the key the stats explain, not the one of the screen before them
+  await page.getByRole("button", { name: /^A\. .*presses/ }).click();
+  await round;
+  await expect(page.getByRole("region", { name: "Learn Stats" })).toHaveCount(0);
+  await expect(page.locator('[data-key="a"]')).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Enter practises the letter pressed in Learn's stats, and only it", async ({ page }) => {
+  await demoLearn(page);
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Learn Stats" });
+  await expect(stats).toBeVisible();
+  await page.keyboard.press("Enter"); // no letter yet
+  await page.keyboard.press("a");
+  await expect(page.locator('[data-letter="a"]')).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(stats).toHaveCount(0);
+  await expect(page.locator('[data-key="a"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-key][aria-pressed="true"]')).toHaveCount(1);
+});
+
+test("the stats do not call the rounds none before they have come", async ({ page }) => {
+  await demoLearn(page);
+  await page.route("**/api/learn/stats", (r) => r.fulfill({ status: 500 }));
+  await page.reload();
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Learn Stats" });
+  await expect(stats.locator("[data-numbers]")).toHaveText(/^\s*–%\s*–wpm speed\s*– rounds\s*$/);
+  await expect(stats.getByText("Nothing here yet")).toHaveCount(0);
+});
+
+test("the stats before any round are the same instrument, waiting: dashes for numbers and one line of what fills it", async ({
+  page,
+}) => {
+  await toPractice(page);
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Practice Stats" });
+  await expect(stats.getByText("Nothing here yet")).toBeVisible();
+  await expect(stats.locator("[data-numbers]")).toContainText("–");
+  await expect(stats).not.toContainText(/NaN|Infinity|undefined|Invalid/);
+  await expect(stats.locator("[data-plot]")).not.toHaveAttribute("tabindex", "0"); // no point to step through
+  await expect(page.locator("[data-key] .num")).toHaveCount(0);
+});
+
+for (const [kind, count, wpm, accuracy] of [
+  ["one round", 1, 42, 93],
+  ["two rounds", 2, 5, 0],
+  ["five hundred rounds", 500, 250, 100],
+] as const) {
+  test(`the stats' texts stay clear of each other with ${kind}, at ${wpm} wpm and ${accuracy} %`, async ({ page }) => {
+    const demo = JSON.parse(execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" }));
+    const round = demo.rounds.find((r: { mode: string }) => r.mode === "learn");
+    demo.rounds = Array.from({ length: count }, (_, i) => {
+      const finishedAt = new Date(Date.now() - (count - i) * 3_600_000).toISOString();
+      return { ...round, keys: round.keys.slice(0, 60), wpm, accuracy, finishedAt };
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem("tt.checkedIn", "true");
+      localStorage.setItem("tt.lang", JSON.stringify("ru")); // its words are the longest
+    });
+    await page.goto("/");
+    expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+    for (const [width, height] of [
+      [1320, 660],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      for (const screen of ["learn", "practice"]) {
+        await page.evaluate((s) => localStorage.setItem("tt.screen", JSON.stringify(s)), screen);
+        await page.reload();
+        await expect(page.getByRole("region", { name: named("name.text") })).toHaveAttribute("aria-busy", "false");
+        await page.keyboard.press("Backquote");
+        const stats = page.locator("section:has([data-numbers])");
+        await expect(stats).toBeVisible();
+        const met = () => stats.evaluate(textProblems);
+        expect(await met(), `${screen}, ${width}, at rest`).toEqual([]);
+        await aimAt(page, "e");
+        await page.waitForTimeout(300); // the numbers at rest have faded out
+        expect(await met(), `${screen}, ${width}, a letter pointed at`).toEqual([]);
+        await page.mouse.move(1, 1);
+      }
+    }
+  });
+}
+
+/** textProblems lists the visible texts of a section that are under 12 px or lie over one another. */
+function textProblems(section: Element): string[] {
+  const out: string[] = [];
+  const boxes: { text: string; box: DOMRect }[] = [];
+  const texts = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const el = texts.currentNode.parentElement;
+    const text = texts.currentNode.textContent?.trim();
+    if (!el || !text || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(texts.currentNode);
+    const box = range.getBoundingClientRect();
+    // a fact with no room wraps out of its row, which cuts it off
+    const row = el.closest(".facts")?.getBoundingClientRect();
+    if (box.width < 2 || (row && box.top >= row.bottom - 1)) continue;
+    if (Number.parseFloat(getComputedStyle(el).fontSize) < 12) out.push(`${text} is under 12 px`);
+    boxes.push({ text, box });
+  }
+  boxes.forEach(({ text, box: a }, i) => {
+    for (const { text: other, box: b } of boxes.slice(i + 1)) {
+      const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      // a text's box is taller than its letters
+      if (across > 1 && down > 0.4 * Math.min(a.height, b.height)) out.push(`${text} lies over ${other}`);
+    }
+  });
+  return out;
+}

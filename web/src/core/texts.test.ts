@@ -45,12 +45,11 @@ describe("texts", () => {
   it("puts every count in its own form, the rounds of Learn's finish too", () => {
     useLang("en");
     expect(T.finish.took(1, 1, 38)).toBe("1 day · 1 round · 38 wpm");
-    expect(T.stats.slips("j", 1)).toBe("miss on J");
-    expect(T.stats.slips("j", 3)).toBe("misses on J");
+    expect([1, 3].map(T.letter.presses)).toEqual(["press", "presses"]);
     useLang("ru");
     expect(T.finish.took(21, 21, 38)).toBe("21 день · 21 раунд · 38 сл/мин");
     expect(T.finish.took(3, 22, 38)).toBe("3 дня · 22 раунда · 38 сл/мин");
-    expect(T.stats.slips("j", 5)).toBe("промахов мимо J");
+    expect([1, 3, 5].map(T.letter.presses)).toEqual(["нажатие", "нажатия", "нажатий"]);
     useLang("pl");
     expect(T.finish.took(5, 22, 38)).toBe("5 dni · 22 rundy · 38 sł./min");
     useLang("en");

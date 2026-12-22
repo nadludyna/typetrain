@@ -25,6 +25,10 @@ export interface BoardState {
   help?: boolean;
   /** The screen also shows the space bar's label above the text on a phone, so the small board leaves it out. */
   counted?: boolean;
+  /** The screen shows what is known about the key pointed at (see pointed), so the keys have no tips. */
+  explained?: boolean;
+  /** The keys to keep bright while the rest are dimmed: the key pointed at and those its marks are on; "" for all. */
+  only?: string;
   /** One-time animations (filled keys, changes, the wave) play once per event object, not each time a screen is
    * opened again. */
   event?: object;
@@ -33,6 +37,14 @@ export interface BoardState {
 }
 
 export const Layer = { screen: 0, result: 1, card: 2, page: 3 } as const;
+
+// the key pointed at, set by typing/Board.svelte
+let aimed = $state("");
+/** pointed is the key under the pointer, focused or pressed on a board that is `explained`; "" for none. */
+export const pointed = () => aimed;
+export const point = (key: string) => {
+  aimed = key;
+};
 
 interface Owner {
   layer: number;

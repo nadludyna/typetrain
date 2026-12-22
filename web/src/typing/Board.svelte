@@ -6,7 +6,7 @@
   import { T } from "../core/texts.svelte";
   import { fit } from "../ui/fit";
   import { tip } from "../ui/tip";
-  import { type BoardState, boardOwner, ownsBoard, settled } from "./board.svelte";
+  import { type BoardState, boardOwner, ownsBoard, point, settled } from "./board.svelte";
   import { type Caps, unchanged } from "./caps";
   import Keyboard from "./Keyboard.svelte";
 
@@ -42,6 +42,19 @@
   const shown = settled(() => now.shown !== false, BOARD_MS);
   const next = $derived(shown() ? (now.next ?? "") : "");
 
+  // the key pointed at, for a screen that explains it; another screen starts with none. The marks and the dimming
+  // follow it, so it changes as rarely as the whole board. The keys report it from the moment such a screen opens: a
+  // pointer that came to rest before the board has changed sends no second event
+  const explained = $derived(!!boardOwner()?.state().explained);
+  let aim = $state("");
+  $effect.pre(() => {
+    void boardOwner();
+    aim = "";
+  });
+  const known = $derived(aim === " " ? !!space?.tip : !!caps[aim]?.name);
+  const aimed = settled(() => (now.explained && known ? aim : ""), BOARD_MS);
+  $effect.pre(() => point(aimed() ?? ""));
+
   let lit = $state("");
   const litAt = new Map<string, number>();
   $effect.pre(() => {
@@ -74,7 +87,7 @@
   });
 
   let mapped = $state(false);
-  const map = $derived(mapped && help);
+  const map = settled(() => mapped && help, BOARD_MS);
   // an open hand
   const HAND =
     "M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.9L7 15";
@@ -84,9 +97,9 @@
   <button
     type="button"
     class="help size-full"
-    class:on={map}
+    class:on={mapped}
     aria-label={T.keyboard.fingers}
-    aria-pressed={map}
+    aria-pressed={mapped}
     use:tip={T.keyboard.fingers}
     data-finger-help
     onclick={() => (mapped = !mapped)}
@@ -104,7 +117,7 @@
   <div class="absolute inset-0 flex items-end justify-center phone:items-start">
     {#if app.layout}
       <div use:fit class="place w-fit flex-none" class:off={!ready || !shown()} inert={!ready || !shown()}>
-        <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} named={now.named} {map} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} corner={help ? hand : undefined} />
+        <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} named={now.named} map={map()} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} only={now.only} {explained} bind:aim aimed={aimed()} corner={help ? hand : undefined} />
       </div>
     {/if}
   </div>

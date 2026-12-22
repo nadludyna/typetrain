@@ -108,9 +108,11 @@ class State {
     keep("keyboard", this.keyboard);
   }
 
-  /** pickLetter makes Learn's rounds lean on a letter; the same letter again gives the choice back to Learn. */
+  /** pickLetter makes Learn's rounds lean on a letter; the same letter again gives the choice back to Learn.
+   * Picked in the stats, the letter is practised at once: the stats close on its new round. */
   pickLetter(letter: string) {
     this.learnPick = this.learnPick === letter ? "" : letter;
+    this.statsOpen = false;
     keep("learnPick", this.learnPick);
   }
 
