@@ -4,6 +4,7 @@
 
 import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
+import { progress } from "./page.ts";
 
 declare global {
   interface Window {
@@ -37,8 +38,10 @@ test("the first visit, every mode and its stats run under the policy", async ({ 
     await page.getByRole("button", { name: mode, exact: true }).click();
     await page.keyboard.press("Backquote");
     await expect(page.getByRole("region", { name: `${mode} Stats` })).toBeVisible();
-    await expect(page.getByRole("group", { name: "Progress" })).toBeVisible();
+    await expect(await progress(page)).toBeVisible();
     await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("region", { name: `${mode} Stats` })).toHaveCount(0);
   }
   await page.getByRole("button", { name: "Switch theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");

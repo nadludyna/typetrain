@@ -80,7 +80,6 @@ async function check(page: Page, state: string) {
         zoom: region instanceof HTMLElement ? region.style.zoom : "",
         region: box(region),
         room: region?.parentElement?.clientHeight,
-        footer: box(document.querySelector("footer")),
         fonts: [...document.fonts].filter((f) => f.status !== "loaded").map((f) => `${f.family} ${f.status}`),
       };
     });
@@ -145,8 +144,7 @@ for (const size of SIZES) {
               await expect(stats).toBeVisible();
               await check(page, `${screen}: stats`);
               if (size.width >= 1280 && size.height >= 720) {
-                // on a laptop, a small one too, the stats are one screen: the page does not scroll, nothing hides
-                // below the footer
+                // on a laptop, a small one too, the stats are one screen: the page does not scroll
                 // read until the stats are scaled to the room (ui/fit.ts follows their height a frame later)
                 const hidden = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
                 await expect

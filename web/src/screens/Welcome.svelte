@@ -48,7 +48,8 @@
     ...FIRST.map((_, i) => ({
       label: String(i + 1),
       name: `${i + 1}. ${T.welcome.step[i]} ${T.welcome.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
-      tip: i === stage ? undefined : T.welcome.step[i], // the open step's sentence is on the screen
+      // the open step's sentence is on the screen
+      tip: i === stage ? undefined : { text: T.welcome.step[i], keys: { [stage - 1]: "←", [stage + 1]: "→" }[i] ?? "" },
       fill: done.has(i) ? 1 : 0,
       work: i === stage,
       ahead: i === stage + 1 && !done.has(i),
@@ -58,7 +59,7 @@
     {
       label: T.nav.learn,
       name: finished ? T.welcome.start : T.welcome.skip,
-      tip: finished ? undefined : T.welcome.skip,
+      tip: finished ? undefined : { text: T.welcome.skip, keys: "esc" },
       fill: 0,
       work: finished,
       ahead: stage === STEPS - 1,
@@ -171,7 +172,7 @@
 
 <!-- a container: the size of the line depends on its width -->
 <section class="[container-type:inline-size]" aria-label={T.name.line}>
-  <div class="min-h-(--head-room) max-md:pb-3 short:max-md:min-h-0"><Strip {items} label={T.footer.steps} /></div>
+  <div class="min-h-(--head-room) max-md:pb-3 short:max-md:min-h-0"><Strip {items} label={T.page.steps} /></div>
   <!-- all lines of a step have one size: the text's, or less where the longest would not fit (a letter is 0.6 em) -->
   {#if !finished}
     <div bind:this={lineEl} class="line typed relative" style:--widest={WIDEST[stage] ?? 1}>

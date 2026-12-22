@@ -1,9 +1,10 @@
 <script lang="ts">
   // The board: a case with the keyboard and, on a strip under its keys, the page's header. Mounted once in App.svelte;
   // what the keys show comes from the screen that controls them (typing/board.svelte.ts). They keep their DOM nodes for
-  // the life of the page, so a change of screen is a transition of the fills. The blank plates beside the space bar carry
-  // the controls of the site and the hand, which colours every key by its finger and names the fingers. The strip has one
-  // place whether the keyboard is shown or hidden.
+  // the life of the page, so a change of screen is a transition of the fills. The plates beside the letters carry the
+  // keys and controls of the page: in the corner Tab, which starts a new round, or Esc, which goes back to it, and beside
+  // the space bar the controls of the site and the hand, which colours every key by its finger and names the fingers. The
+  // strip has one place whether the keyboard is shown or hidden.
   import { type Snippet, tick } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { app } from "../core/state.svelte";
@@ -13,6 +14,7 @@
   import SiteControl from "../ui/SiteControl.svelte";
   import { type BoardState, boardOwner, hideKeys, ownsBoard, point, settled, VIEW_MS } from "./board.svelte";
   import { type Caps, unchanged } from "./caps";
+  import CornerKey from "./CornerKey.svelte";
   import Keyboard from "./Keyboard.svelte";
 
   let { ready, guide, strip, zoom = $bindable() }: {
@@ -52,6 +54,7 @@
   const born = $derived(now.born ?? "");
   const event = $derived(now.event);
   const help = $derived(now.help !== false);
+  const corner = $derived(now.corner);
   const shown = settled(() => now.shown !== false, VIEW_MS);
   $effect.pre(() => hideKeys(!shown()));
   const next = $derived(shown() ? (now.next ?? "") : "");
@@ -126,6 +129,7 @@
     >
   </KeyButton>
 {/snippet}
+{#snippet cornerKey()}{#if corner}<CornerKey {...corner} />{/if}{/snippet}
 {#snippet themeKey()}<SiteControl of="theme" key {guide} />{/snippet}
 {#snippet langKey()}<SiteControl of="lang" key {guide} />{/snippet}
 {#snippet guideKey()}<SiteControl of="guide" key {guide} />{/snippet}
@@ -137,7 +141,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div use:fit={(z) => (zoom = z)} class="place w-fit flex-none" class:off inert={off}>
-          <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} named={now.named} map={map()} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} only={now.only} {explained} bind:aim aimed={aimed()} plates={[...(keyed ? [themeKey, langKey, guideKey] : [undefined, undefined, undefined]), help ? hand : undefined]} />
+          <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} named={now.named} map={map()} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} only={now.only} {explained} bind:aim aimed={aimed()} plates={{ corner: corner && cornerKey, ...(keyed && { theme: themeKey, lang: langKey, guide: guideKey }), hand: help ? hand : undefined }} />
         </div>
       {/if}
     </div>

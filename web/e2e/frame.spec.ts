@@ -1,4 +1,4 @@
-// The frame of the page (header, footer, messages, the site's controls) in every window, and what a hammered shortcut or
+// The frame of the page (header, messages, the site's controls) in every window, and what a hammered shortcut or
 // button leaves on the screen.
 
 import { execFileSync } from "node:child_process";
@@ -133,14 +133,14 @@ test("the header follows hammered shortcuts with the page, twice a second at mos
   twiceASecond(await board());
 });
 
-test("the panel of Start over hammered comes and goes twice a second at most, and takes no click once closed", async ({
+test("the panel of the data hammered comes and goes twice a second at most, and takes no click once closed", async ({
   page,
 }) => {
   await open(page, "practice");
   await page.keyboard.press("Backquote");
-  const panel = page.locator("#reset");
-  const changes = await watch(page, "!!document.querySelector('#reset')");
-  const button = page.getByRole("button", { name: "Start over" });
+  const panel = page.locator("#progress");
+  const changes = await watch(page, "!!document.querySelector('#progress')");
+  const button = page.getByRole("button", { name: "Progress", exact: true });
   await button.click(); // open at once
   await expect(panel).toBeVisible();
   await button.click(); // closed, and on the screen until its half second is over
@@ -151,7 +151,7 @@ test("the panel of Start over hammered comes and goes twice a second at most, an
     await page.waitForTimeout(40);
   }
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  await expect(panel.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Load from a file" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   twiceASecond(await changes());
@@ -332,7 +332,7 @@ test("the site's controls are keys of the board, and stand in the header while i
   await expect.poll(where, "the keyboard shown again").toEqual([3, 0]);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(where, "a narrow window").toEqual([0, 3]);
-  await page.setViewportSize({ width: 1366, height: 480 });
+  await page.setViewportSize({ width: 1366, height: 440 });
   await expect.poll(where, "a low window with small keys").toEqual([0, 3]);
 });
 
@@ -378,7 +378,8 @@ test("the header has one place under the keys, with the keyboard shown or hidden
   }
 });
 
-/** roundAt: the room over the round, the room under it down to the header's tray, and the place of its text. */
+/** roundAt: the room over the round, the room under it, with its Tab key, down to the header's tray, and the place of its
+ * text. */
 const roundAt = (page: Page) =>
   page.evaluate(() => {
     const box = (query: string) => document.querySelector(query)?.getBoundingClientRect() ?? new DOMRect();
@@ -386,9 +387,9 @@ const roundAt = (page: Page) =>
     const tray =
       box(".strip").top +
       (strip ? Number.parseFloat(getComputedStyle(strip, "::before").top) : 0) * (strip?.currentCSSZoom ?? 1);
-    const text = box("[data-text-window]");
-    const top = box("[data-text-block] > section").top;
-    return { over: top - box("[data-frame]").top, under: tray - text.bottom, top, text: text.top };
+    const round = box("[data-text-block] > section");
+    const over = round.top - box("[data-frame]").top;
+    return { over, under: tray - round.bottom, top: round.top, text: box("[data-text-window]").top };
   });
 
 test("with the keyboard hidden the round stands in the middle of the free room, with the row above it", async ({
@@ -439,6 +440,34 @@ test("in a window zoomed in far the round with the keyboard hidden starts at the
     await page.keyboard.press("Alt+k");
     await page.waitForTimeout(700);
   }
+});
+
+test("with the keyboard hidden the Tab key stands under the text and goes from sight while typing", async ({
+  page,
+}) => {
+  await open(page, "practice", { lang: "ru" }); // the longest settings
+  await page.keyboard.press("Alt+k");
+  await expect(page.locator(".board")).toBeHidden();
+  const tab = page.getByRole("button", { name: "Новый раунд" });
+  await expect(tab).toHaveCount(1);
+  for (const [width, height] of [
+    [1366, 768],
+    [683, 384],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    const [key, text] = [await tab.boundingBox(), await page.locator("[data-text-window]").boundingBox()];
+    expect(key?.y, `${width} px`).toBeGreaterThanOrEqual((text?.y ?? 0) + (text?.height ?? 0));
+  }
+  await type(page, 3);
+  const typed = page.locator("[data-text] > span[data-m='1']");
+  await expect(typed).toHaveCount(3);
+  await expect(tab.locator("..")).toHaveCSS("opacity", "0");
+  await page.mouse.move(5, 5); // the mouse brings the page back
+  await page.mouse.move(50, 50);
+  await tab.click();
+  await expect(typed).toHaveCount(0);
 });
 
 test("with the keyboard hidden the settings of the round take a click up to their edges", async ({ page }) => {
@@ -610,7 +639,7 @@ test("in a zoomed window a message leaves the modes free", async ({ page }) => {
   }
 });
 
-test("the board keeps its place when the stats open, however long the words in their corner", async ({ page }) => {
+test("the board keeps its place when the stats open", async ({ page }) => {
   for (const lang of ["pl", "ru"]) {
     await open(page, "practice", { lang });
     await page.evaluate((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
@@ -629,11 +658,11 @@ test("the board keeps its place when the stats open, however long the words in t
       const top = () => page.locator(".board").evaluate((el) => el.getBoundingClientRect().top);
       const was = await top();
       await page.keyboard.press("Backquote");
-      await expect(page.locator("footer [data-progress]")).toBeVisible();
+      await expect(page.locator("header [data-progress]")).toBeVisible();
       await page.waitForTimeout(600);
       expect(await top(), `${lang}, ${width} px`).toBe(was);
       await page.keyboard.press("Backquote");
-      await expect(page.locator("footer [data-progress]")).toHaveCount(0);
+      await expect(page.locator("header [data-progress]")).toHaveCount(0);
       await page.waitForTimeout(600);
     }
   }
@@ -676,44 +705,21 @@ test("a window too small for the whole page opens at its top: the page's entranc
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
-test("a message with the stats open covers none of the words in their corner", async ({ page }) => {
-  for (const lang of ["pl", "ru"]) {
-    await open(page, "practice", { lang });
-    await page.keyboard.press("Backquote");
-    const words = page.locator("footer [data-progress]");
-    await expect(words).toBeVisible();
-    await words
-      .locator("input")
-      .setInputFiles({ name: "notes.json", mimeType: "application/json", buffer: Buffer.from("{}") });
-    const message = page.locator("[data-toasts] > *");
-    await expect(message).toHaveCount(1);
-    for (const [width, height] of [
-      [1366, 768],
-      [900, 700],
-      [700, 800],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      const right = await message.evaluate((el) => el.getBoundingClientRect().right);
-      const left = await words
-        .locator("button")
-        .first()
-        .evaluate((el) => el.getBoundingClientRect().left);
-      expect(right, `${lang}, ${width} px`).toBeLessThan(left);
-    }
-  }
-});
-
 test("a message moves no more often than the screen changes, with the stats' key hammered", async ({ page }) => {
+  // the keyboard is hidden and the stats bring it back: the message has a place of its own in each
   await open(page, "practice");
+  await page.keyboard.press("Alt+k");
+  await expect(page.locator(".board")).toBeHidden();
+  await page.waitForTimeout(600);
   await page.keyboard.press("Backquote");
   await page
-    .locator("footer [data-progress] input")
+    .locator("[data-progress] input")
     .setInputFiles({ name: "notes.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(page.locator("[data-toasts] > *")).toHaveCount(1);
   await page.waitForTimeout(600);
   const moves = await watch(
     page,
-    "Math.round(document.querySelector('[data-toasts] > *')?.getBoundingClientRect().left ?? 0)",
+    "Math.round(document.querySelector('[data-toasts] > *')?.getBoundingClientRect().top ?? 0)",
   );
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press("Backquote");
@@ -798,9 +804,7 @@ test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async 
         const off = await page.evaluate(() => {
           const strip = document.querySelector(".strip")?.getBoundingClientRect() ?? new DOMRect();
           const out = [
-            ...document.querySelectorAll(
-              "[data-board] button, header a, main button, [role=spinbutton], footer :is(a, button)",
-            ),
+            ...document.querySelectorAll("[data-board] button, :is(header, main) a, main button, [role=spinbutton]"),
           ]
             .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
             .filter((el) => {
@@ -847,20 +851,121 @@ test("a short window gives up air first, then lines of text, and the board last"
   expect(least.board).toBeGreaterThan(200);
 });
 
-test("a message takes the place of the footer's hints and covers nothing", async ({ page }) => {
+/** below names what the page shows under the board: a word, a link or a control. */
+const below = (page: Page) =>
+  page.evaluate(() => {
+    const edge = document.querySelector("[data-board]")?.getBoundingClientRect().bottom ?? 0;
+    const said = (el: Element) =>
+      [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+    return [...document.querySelectorAll("body *")]
+      .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+      .filter((el) => el.matches("a, button") || said(el))
+      .filter((el) => el.getBoundingClientRect().bottom > edge + 1)
+      .map((el) => el.getAttribute("aria-label") ?? el.textContent);
+  });
+
+test("nothing stands under the board: no hint, no button, no message", async ({ page }) => {
   await open(page, "practice");
-  await page.route("**/api/export", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
-  await page.keyboard.press("Backquote");
-  await page.getByRole("button", { name: "Export" }).click();
+  await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
+  for (const [width, height] of [
+    [1366, 768],
+    [1320, 660],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(700);
+    expect(await below(page), `a round at ${width}`).toEqual([]);
+    await page.keyboard.press("Backquote");
+    await expect(page.getByRole("region", { name: "Practice Stats" })).toBeVisible();
+    await page.waitForTimeout(600);
+    expect(await below(page), `the stats at ${width}`).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(600);
+    await page.getByRole("button", { name: "How it works" }).click();
+    await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+    await page.waitForTimeout(600);
+    expect(await below(page), `the guide at ${width}`).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(600);
+    await page.keyboard.press("Alt+k");
+    await expect(page.locator(".board")).toBeHidden();
+    await page.keyboard.press("Tab"); // the next text does not come, and a message says so
+    await expect(page.getByText("The server is daydreaming")).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await below(page), `the keyboard hidden, with a message, at ${width}`).toEqual([]);
+    await page.keyboard.press("Alt+k");
+    await expect(page.locator(".board")).toBeVisible();
+  }
+});
+
+test("a message stands over the board and covers no letter, no key and none of the header", async ({ page }) => {
+  await open(page, "practice");
+  await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
   const message = page.getByText("The server is daydreaming");
-  await expect(message).toBeVisible();
-  await expect(page.locator("[data-keys]")).toHaveCSS("opacity", "0");
-  const [said, board] = [await message.boundingBox(), await page.locator(".board").boundingBox()];
-  expect(said?.y).toBeGreaterThanOrEqual((board?.y ?? 0) + (board?.height ?? 0));
+  const covered = () =>
+    message.evaluate((el) => {
+      const at = el.getBoundingClientRect();
+      if (at.top < 0 || at.bottom > innerHeight) return ["the message is out of sight"];
+      const lines = document.querySelector("[data-text-window]")?.getBoundingClientRect().bottom ?? 0;
+      return [...document.querySelectorAll("[data-text] > span[data-m], .board .cap, header :is(a, button)")]
+        .filter((part) => part.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+        .filter((part) => {
+          const r = part.getBoundingClientRect();
+          if (part.matches("[data-m]") && r.top >= lines) return false; // a line that is not shown yet
+          return r.left < at.right && r.right > at.left && r.top < at.bottom && r.bottom > at.top;
+        })
+        .map((part) => part.getAttribute("aria-label") ?? part.textContent);
+    });
+  for (const [width, height] of [
+    [1366, 768],
+    [1320, 660],
+    [1366, 480],
+    [1366, 380],
+    [1920, 1080],
+    [768, 1024],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    await page.keyboard.press("Tab");
+    await expect(message).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await covered(), `a round at ${width}×${height}`).toEqual([]);
+    await page.keyboard.press("Alt+k");
+    await expect(page.locator(".board")).toBeHidden();
+    await page.waitForTimeout(600);
+    expect(await covered(), `the keyboard hidden at ${width}×${height}`).toEqual([]);
+    await page.keyboard.press("Alt+k");
+    await expect(page.locator(".board")).toBeVisible();
+    await page.waitForTimeout(600);
+  }
+  await page.keyboard.press("Backquote");
+  await expect(page.getByRole("region", { name: "Practice Stats" })).toBeVisible();
+  await page.waitForTimeout(600);
+  expect(await covered(), "the stats").toEqual([]);
+  await page.keyboard.press("Escape");
+  // the server is back, and the text asked for comes by itself. The message stays five seconds at least, and goes with
+  // the next key
+  await page.unroute("**/api/*/portion*");
+  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
   await page.waitForTimeout(5200);
   await page.keyboard.press("Shift");
   await expect(message).toHaveCount(0);
-  await expect(page.locator("[data-keys]")).toHaveCSS("opacity", "1");
+});
+
+test("a message is in sight wherever a window too low for the page is scrolled to", async ({ page }) => {
+  await page.setViewportSize({ width: 683, height: 384 });
+  await open(page, "practice");
+  await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
+  await page.keyboard.press("Tab");
+  const message = page.getByText("The server is daydreaming");
+  await expect(message).toBeVisible();
+  for (const to of [0, 80, 1000]) {
+    await page.evaluate((y) => scrollTo(0, y), to);
+    await page.waitForTimeout(100);
+    const box = await message.boundingBox();
+    expect(box?.y, `scrolled to ${to}`).toBeGreaterThanOrEqual(0);
+    expect((box?.y ?? 0) + (box?.height ?? 0), `scrolled to ${to}`).toBeLessThanOrEqual(384);
+  }
 });
 
 test("a tip comes from the keyboard too, stays inside the window and goes with Escape", async ({ page }) => {
@@ -882,22 +987,37 @@ test("a tip comes from the keyboard too, stays inside the window and goes with E
   await expect(tip).toHaveCSS("opacity", "0");
 });
 
-test("starting over: the panel is inside every window", async ({ page }) => {
+test("the panel of the data is inside every window, whatever it shows", async ({ page }) => {
   await open(page, "practice", { lang: "ru" });
   await page.keyboard.press("Backquote");
+  const panel = page.locator("#progress");
+  const backup = { name: "backup.json", mimeType: "application/json", buffer: Buffer.from(demo) };
   for (const [width, height] of [
     [320, 640],
     [683, 400],
     [1366, 768],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.locator("[data-reset] button").first().click();
-    const box = await page.getByRole("dialog").boundingBox();
-    expect(box?.x, `${width} px`).toBeGreaterThanOrEqual(0);
-    expect((box?.x ?? 0) + (box?.width ?? 0), `${width} px`).toBeLessThanOrEqual(width);
-    expect((box?.y ?? 0) + (box?.height ?? 0), `${width} px`).toBeLessThanOrEqual(height);
+    const inside = async (role: string) => {
+      const shown = page.locator(`#progress[role=${role}]`);
+      await expect(shown).toBeVisible();
+      await page.waitForTimeout(600); // it has come in, and may change again
+      const box = await shown.boundingBox();
+      expect(box?.x, `${role} at ${width} px`).toBeGreaterThanOrEqual(0);
+      expect(box?.y, `${role} at ${width} px`).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? 0), `${role} at ${width} px`).toBeLessThanOrEqual(width);
+      expect((box?.y ?? 0) + (box?.height ?? 0), `${role} at ${width} px`).toBeLessThanOrEqual(height);
+    };
+    await page.locator("[data-progress] button").first().click();
+    await inside("group");
+    await panel.getByRole("button").last().click(); // starting over
+    await inside("dialog");
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(panel).toHaveCount(0);
+    await page.locator("[data-progress] input").setInputFiles(backup);
+    await inside("alertdialog");
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
   }
 });
 
@@ -924,7 +1044,7 @@ async function type(page: Page, most = Number.POSITIVE_INFINITY) {
   }
 }
 
-test("after a round the numbers, the settings and the key hints have room in a narrow window", async ({ page }) => {
+test("after a round the numbers and the settings have room in a narrow window", async ({ page }) => {
   await open(page, "practice", { lang: "ru" }); // the longest words
   await type(page);
   await expect(page.locator("[data-last-round]")).toBeVisible();

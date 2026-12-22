@@ -23,6 +23,8 @@ export interface BoardState {
   pulse?: boolean;
   /** The button that shows the finger map; on by default. */
   help?: boolean;
+  /** The key in the corner, left of Q; none where neither Tab nor Esc has something of the page's own to do. */
+  corner?: Corner;
   /** The screen also shows the space bar's label above the text on a phone, so the small board leaves it out. */
   counted?: boolean;
   /** The screen shows what is known about the key pointed at (see pointed), so the keys have no tips. */
@@ -34,6 +36,16 @@ export interface BoardState {
   event?: object;
   /** Runs a light over the open keys, once per event. */
   wave?: boolean;
+}
+
+/** Corner is the page's one key beside the letters: Tab begins a round, Esc goes back to it. */
+export interface Corner {
+  key: "tab" | "esc";
+  /** what it does, as its name and its tip */
+  name: string;
+  /** it is the key to press now */
+  now?: boolean;
+  press: () => void;
 }
 
 export const Layer = { screen: 0, card: 1, page: 2 } as const;

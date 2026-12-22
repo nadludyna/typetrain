@@ -84,6 +84,20 @@ async function opensLetter(page: Page, last = false) {
   });
 }
 
+/** openData opens the stats and the panel of the progress data. */
+async function openData(page: Page) {
+  await page.keyboard.press("Backquote");
+  await page.getByRole("button", { name: "Progress", exact: true }).click();
+  await page.locator("#progress").waitFor();
+}
+
+/** loseServer cuts the page off its server and asks it for a new round. */
+async function loseServer(page: Page) {
+  await page.route("**/api/**", (route) => route.abort());
+  await page.keyboard.press("Tab");
+  await page.locator("[data-toasts] > *").waitFor();
+}
+
 interface State {
   name: string;
   kept: Record<string, unknown>;
@@ -280,8 +294,40 @@ const STATES: State[] = [
       await p.locator('[data-letter="e"]').waitFor();
     },
   },
-  // the stats before any round: what there is to say, and the progress data at their foot
+  // the stats before any round
   { name: "stats-empty", kept: { screen: "learn", checkedIn: true }, act: (p) => p.keyboard.press("Backquote") },
+  // the progress data: what can be done with it, and its two questions
+  { name: "data", kept: { screen: "learn", checkedIn: true }, demo: true, act: openData },
+  {
+    name: "data-start-over",
+    kept: { screen: "learn", checkedIn: true },
+    demo: true,
+    act: async (p) => {
+      await openData(p);
+      await p.getByRole("button", { name: "Start over" }).click();
+      await p.getByRole("dialog").waitFor();
+    },
+  },
+  {
+    name: "data-import",
+    kept: { screen: "learn", checkedIn: true },
+    demo: true,
+    act: async (p) => {
+      await openData(p);
+      const buffer = await (await p.request.get(`${url}/api/export`)).body();
+      const backup = { name: "backup.json", mimeType: "application/json", buffer };
+      await p.locator("[data-progress] input").setInputFiles(backup);
+      await p.getByRole("alertdialog").waitFor();
+    },
+  },
+  // a message: the next words did not come
+  { name: "message", kept: { screen: "practice", checkedIn: true }, demo: true, act: loseServer },
+  {
+    name: "message-no-keys",
+    kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS },
+    demo: true,
+    act: loseServer,
+  },
   { name: "phone-no-keyboard", kept: { screen: "learn", checkedIn: true }, noKeys: true },
 ].filter(
   (s) =>

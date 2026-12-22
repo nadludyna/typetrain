@@ -1,6 +1,7 @@
 <script lang="ts">
-  // The page: the frame, a column with two places, and the footer under it. In the first place the screens change; in the
-  // second the board stays (typing/board.svelte.ts), with the header on the strip under its keys.
+  // The page: one frame, a column with two places and nothing under them. In the first place the screens change; in the
+  // second the board stays (typing/board.svelte.ts), with the header on the strip under its keys. A message comes between
+  // the two (ui/Toasts.svelte).
   import { onMount, tick, untrack } from "svelte";
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
@@ -19,7 +20,6 @@
   import Board from "./typing/Board.svelte";
   import { keysHidden, settled, VIEW_MS } from "./typing/board.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
-  import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";
   import { NAME } from "./ui/Logo.svelte";
   import Toasts from "./ui/Toasts.svelte";
@@ -46,6 +46,17 @@
   // loaded: whole, not part by part
   let asked = $state(false);
   const ready = $derived(asked && !app.unsure && (!viewMode || app.firstText || view.asking));
+  // only a slow start says that it is loading: a usual one is over before the word could be read
+  const LOADING_MS = 1000;
+  let slow = $state(false);
+  $effect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => (slow = true), LOADING_MS);
+    return () => {
+      clearTimeout(timer);
+      slow = false;
+    };
+  });
   // The board, once shown, stays: a mode opened from Basics or from the first question has no text yet, and only its own
   // screen waits for it
   let boardShown = $state(false);
@@ -212,34 +223,32 @@
 {#if noKeys()}
   <!-- a phone without a keyboard cannot type: no round is started and no mode is shown -->
   <main class="grid min-h-dvh grid-cols-[minmax(0,1fr)] place-items-center px-5"><NoKeyboard /></main>
+  <div class="tier fixed inset-x-4 top-0"><Toasts top /></div>
 {:else}
 <!-- The page is as tall as the window. Every size in it comes from the window (app.css), none from the content: a
      shorter window has less space around the frame, then fewer lines of text, then a smaller board (ui/fit.ts), and
      only then does the page scroll. -->
-<div class="page flex min-h-dvh flex-col">
-  <div class="rise flex flex-1 flex-col items-center justify-center px-8 py-1.5 [container-type:inline-size] max-sm:px-4 snug:pt-2 snug:pb-0">
-    <!-- size containment: nothing in the frame changes its height -->
-    <div bind:this={frame} data-frame class="tier flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-[calc(var(--board-w)*1px)] flex-1 flex-col [contain:size]" style:--fit={fit}>
-      <main class="flex min-h-(--text-room) flex-[0_9999_var(--room)] flex-col">
-        <h1 class="sr-only">{view.asking ? NAME : T.nav[view.screen]}</h1>
-        <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board. With the keyboard
-             hidden the round has the board's place too -->
-        <div class="stack min-h-0 flex-1" use:stack>
-          {#key view.asking ? "asking" : view.screen}
-            <div class="scrolls {!ready ? 'invisible' : view.over ? 'under' : ''} {low ? 'low' : ''}">
-              {#if view.asking}<Checkin />{:else if view.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={view.screen} />{/if}
-            </div>
-          {/key}
-          {#if view.over === "guide"}<div class="scrolls"><Guide /></div>{:else if view.over && viewMode}<div class="scrolls"><Stats mode={viewMode} /></div>{/if}
-        </div>
-      </main>
-      <Board ready={boardShown} guide={view.over === "guide"} bind:zoom={fit}>
-        {#snippet strip(site)}<Header screen={view.asking ? null : view.screen} over={view.over} {site} />{/snippet}
-      </Board>
-    </div>
+<div class="rise flex min-h-dvh flex-col items-center justify-center px-8 py-3 [container-type:inline-size] max-sm:px-4 snug:py-2">
+  <!-- size containment: nothing in the frame changes its height -->
+  <div bind:this={frame} data-frame class="tier relative flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-[calc(var(--board-w)*1px)] flex-1 flex-col [contain:size]" style:--fit={fit}>
+    <main class="flex min-h-(--text-room) flex-[0_9999_var(--room)] flex-col">
+      <h1 class="sr-only">{view.asking ? NAME : T.nav[view.screen]}</h1>
+      <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board. With the keyboard
+           hidden the round has the board's place too -->
+      <div class="stack min-h-0 flex-1" use:stack>
+        {#key view.asking ? "asking" : view.screen}
+          <div class="scrolls {!ready ? 'invisible' : view.over ? 'under' : ''} {low ? 'low' : ''}">
+            {#if view.asking}<Checkin />{:else if view.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={view.screen} />{/if}
+          </div>
+        {/key}
+        {#if view.over === "guide"}<div class="scrolls"><Guide /></div>{:else if view.over && viewMode}<div class="scrolls"><Stats mode={viewMode} /></div>{/if}
+        {#if slow}<p class="headline pt-(--head-room) text-sub" role="status">{T.page.loading}</p>{/if}
+      </div>
+    </main>
+    <Toasts top={low} />
+    <Board ready={boardShown} guide={view.over === "guide"} bind:zoom={fit}>
+      {#snippet strip(site)}<Header screen={view.asking ? null : view.screen} over={view.over} {site} />{/snippet}
+    </Board>
   </div>
-  <div class="tier rise"><Footer {ready} mode={viewMode} over={view.over} asking={view.asking} /></div>
 </div>
 {/if}
-
-<Toasts stats={view.over === "stats"} />
