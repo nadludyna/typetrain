@@ -12,6 +12,7 @@
   import { about, slowPairs } from "../modes/about";
   import { learnTarget, openNote } from "../modes/learn";
   import { toNext } from "../modes/practice";
+  import { mean } from "../modes/result";
   import { board, Layer, pointed } from "../typing/board.svelte";
   import { explain, learnCaps, practiceCaps } from "../typing/caps";
   import Band from "../ui/Band.svelte";
@@ -57,7 +58,6 @@
   const marked = $derived(explain(caps, letter, { slips: work?.slips ?? [], pairs }));
   board(Layer.page, () => ({ ...marked, explained: true, space }));
 
-  const mean = (vs: number[]) => vs.reduce((s, v) => s + v, 0) / vs.length;
   /** measure is one number over the rounds: what it is lately and how that changed. */
   function measure(label: string, unit: string, values: number[]) {
     const now = values.slice(-LATELY);

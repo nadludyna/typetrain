@@ -1,6 +1,8 @@
 // The rounds as a line on the stats: a point per round, in the order typed. The scale is rounded out to whole steps
 // around the rounds and the line to reach (Learn's minimum, Practice's goal), so both are always on it.
 
+import { mean } from "../modes/result";
+
 /** The line keeps this far, in px, from the sides of the chart, so the mark of a point at an end stays inside it. */
 const SIDE = 8;
 /** With this many rounds or more the line is a mean over neighbours, and the rounds themselves are a faint line. */
@@ -44,10 +46,7 @@ export function trendChart(
   const path = (vs: number[]) => vs.map((v, n) => `${n ? "L" : "M"}${x(n).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
   const many = values.length >= MANY;
   const side = Math.floor(Math.max(SMOOTH, values.length * SMOOTH_SHARE) / 2);
-  const means = values.map((_, n) => {
-    const near = values.slice(Math.max(0, n - side), n + side + 1);
-    return near.reduce((s, v) => s + v, 0) / near.length;
-  });
+  const means = values.map((_, n) => mean(values.slice(Math.max(0, n - side), n + side + 1)));
   return {
     points: values.map((value, n) => ({ x: x(n), y: y(value), value })),
     line: path(many ? means : values),

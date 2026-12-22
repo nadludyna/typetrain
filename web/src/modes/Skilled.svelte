@@ -6,14 +6,13 @@
   import { board, Layer } from "../typing/board.svelte";
   import { openCaps } from "../typing/caps";
   import Card from "./Card.svelte";
+  import { latest } from "./result";
 
   let { done }: { done: () => void } = $props();
 
-  /** The rounds the server judged by: config.Skilled.Rounds, the last three. */
+  /** The rounds the server judged by: config.Skilled.Rounds. */
   const LAST = 3;
-  const last = $derived((app.learn?.history.rounds ?? []).slice(-LAST));
-  const mean = (f: (r: (typeof last)[number]) => number) =>
-    last.length ? Math.round(last.reduce((s, r) => s + f(r), 0) / last.length) : 0;
+  const rounds = $derived(app.learn?.history.rounds ?? []);
   const caps = openCaps();
   board(Layer.card, () => ({ caps }));
 </script>
@@ -25,5 +24,5 @@
     { keys: ["Escape"], chip: "esc", label: T.finish.stay, go: done },
   ]}
 >
-  {T.skilled.why(mean((r) => r.wpm), mean((r) => r.accuracy))}
+  {T.skilled.why(latest(rounds, LAST, (r) => r.wpm), latest(rounds, LAST, (r) => r.accuracy))}
 </Card>
