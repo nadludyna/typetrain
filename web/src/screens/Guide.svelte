@@ -33,7 +33,7 @@
   });
 </script>
 
-<section class="flex flex-col pt-(--head-room) short:pt-4 phone:pt-0" aria-labelledby="guide-title">
+<section class="flex flex-col pt-(--head-room) short:pt-2 phone:pt-0" aria-labelledby="guide-title">
   <div class="flex items-center justify-between gap-6">
     <h2 id="guide-title" class="headline">{T.guide.open}</h2>
     <button type="button" class="ctl -mr-2 flex flex-none items-center gap-2 rounded-lg px-2 py-1.5 text-[16px] leading-6 font-medium text-sub" onclick={close}><kbd class="kbd">esc</kbd>{T.stats.back}</button>

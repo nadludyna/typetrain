@@ -18,14 +18,20 @@
   type Answer = (typeof ANSWERS)[number];
   const SOME = 10; // Checkin.SomeLetters in internal/config
 
+  // the answer on its way to the server: a second one would open its own mode a moment after the first
+  let sent = $state<Answer | "">("");
   async function answer(a: Answer) {
+    if (sent) return;
+    sent = a;
     try {
       await post<Checkin>("/api/learn/checkin", { answer: a });
       await refreshLearn();
     } catch {
       toast(T.server);
+      sent = "";
       return;
     }
+    if (app.checkedIn) return; // a mode was opened at the top meanwhile
     app.checkedIn = true;
     keep("checkedIn", true);
     app.go(a === "no" ? "welcome" : a === "little" ? "learn" : "practice");
@@ -42,17 +48,18 @@
     }
   });
 
-  // The board shows the letters an answer starts with, while it is hovered or focused; before that, every letter in its
-  // finger's colour. The answers have gaps between them: only leaving the whole group resets the board.
+  // While an answer is hovered, focused or on its way to the server it is lit, and the board shows the letters it starts
+  // with; before that, every letter in its finger's colour. The answers have gaps between them: only leaving the whole
+  // group resets the board.
   let pointed = $state<Answer | "">("");
   const all = $derived((app.learn?.letters ?? []).map((l) => l.char));
-  const BOARD_MS = 500; // the whole board changes at most this often, however fast the pointer moves over the answers
-  const shown = settled(() => pointed, BOARD_MS);
+  const BOARD_MS = 500; // the answers and the board change at most this often, however fast the pointer moves
+  const shown = settled(() => sent || pointed, BOARD_MS);
   const caps = $derived(fullCaps(shown() === "no" ? (OPEN[0] ?? "") : shown() === "little" ? all.slice(0, SOME) : all));
   board(Layer.screen, () => ({ caps, named: true, help: false }));
 </script>
 
-<section class="flex flex-col pt-(--head-room) short:pt-4 phone:pt-0">
+<section class="flex flex-col pt-(--head-room) short:pt-2 phone:pt-0">
   <h2 class="headline">{T.checkin.title}</h2>
   <p class="note">{T.checkin.calm}
     <button type="button" class="ctl -mx-1 rounded-md px-1 text-accent-text" onclick={() => (app.guideOpen = true)}>{T.guide.open}</button></p>
@@ -61,12 +68,13 @@
       <button
         type="button"
         class="answer h-[74px] rounded-xl short:h-[64px]"
+        aria-keyshortcuts={`${i + 1}`}
         onclick={() => answer(a)}
         onpointerenter={() => (pointed = a)}
         onfocus={() => (pointed = a)}
         onblur={() => (pointed = "")}
       >
-        <Cap label="" color="var(--color-accent)" now={pointed === a}>
+        <Cap label="" color="var(--color-accent)" now={shown() === a}>
           <span class="absolute inset-0 z-[2] flex flex-col justify-center pl-4 text-left max-lg:pl-3">
             <span class="text-[20px] leading-7 font-semibold short:leading-6">{T.checkin[a]}</span>
             <span class="text-[15px] leading-snug font-medium max-lg:text-[14px]">{T.checkin.to[a]}</span>
