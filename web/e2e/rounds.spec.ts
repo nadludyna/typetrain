@@ -1,40 +1,16 @@
 // What a round in progress survives: another mode opened and left, a slow or missing server, the stats over it, a key
 // pressed out of habit. And what the stats show of it when it is over.
 
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { bar, startOver } from "./page.ts";
-
-let demo = "";
-test.beforeAll(() => {
-  demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
-});
+import { bar, letters, open, startOver, untyped } from "./page.ts";
 
 const DELAY = 40; // ms between presses: under the server's 400 wpm
 
-/** open opens a mode on the demo's rounds, with the first visit's question answered. */
-async function open(page: Page, screen: "learn" | "practice", kept: Record<string, unknown> = {}) {
-  await page.addInitScript(
-    (all) => {
-      for (const [k, v] of Object.entries(all))
-        if (localStorage.getItem(`tt.${k}`) === null) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
-    },
-    { checkedIn: true, screen, ...kept },
-  );
-  await page.goto("/");
-  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
-  await page.reload();
-  await expect(page.locator(".board")).toBeVisible();
-  await expect(letters(page).first()).toBeVisible();
-}
-
-/** letters is the letters of the text; right and wrong are those typed. */
-const letters = (page: Page) => page.locator("[data-text] > span[data-m]");
+/** right and wrong are the letters typed. */
 const right = (page: Page) => page.locator("[data-text] > span[data-m='1']");
 const wrong = (page: Page) => page.locator("[data-text] > span[data-m='2']");
-const untyped = async (page: Page) => (await page.locator("[data-text] > span[data-m='0']").allTextContents()).join("");
 const type = async (page: Page, n: number) => page.keyboard.type((await untyped(page)).slice(0, n), { delay: DELAY });
 const result = (page: Page) => page.locator("[data-last-round]");
 const stats = (page: Page) => page.getByRole("region", { name: "Practice Stats" });
@@ -58,6 +34,10 @@ async function holdWords(page: Page) {
   });
   return { release, asked: () => asked };
 }
+
+/** wordsEnd lets only a round's first words come: the round ends where they do, which is sooner. */
+const wordsEnd = (page: Page) =>
+  page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
 
 /** holdSave keeps the answer to a round's end on its way until the returned function is called. */
 async function holdSave(page: Page) {
@@ -100,8 +80,7 @@ async function strike(page: Page) {
 
 test("Learn: a space typed out of habit after the last word leaves the round's numbers", async ({ page }) => {
   await open(page, "learn");
-  // a round whose next words do not come ends where its text does, which is sooner
-  await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
+  await wordsEnd(page);
   await page.route("**/api/learn/results", async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...(await response.json()), newLetter: "" } }); // no card after it
@@ -177,8 +156,7 @@ test("at the end of the text the page says that the next words are on their way,
 test("a Learn round whose save is slow does not come over the next one, begun meanwhile", async ({ page }) => {
   await open(page, "learn");
   const release = await holdSave(page);
-  // a round whose next words do not come ends where its text does, which is sooner
-  await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
+  await wordsEnd(page);
   await type(page, 1000);
   await expect(page.getByText(en["save.saving"])).toBeVisible();
   await page.keyboard.press("Backquote");
@@ -354,8 +332,8 @@ test("with the board hidden Learn still names the letter in work and its level",
 });
 
 test("the space bar says what the last round changed, in the accent, until the next one begins", async ({ page }) => {
-  // the round typed below ends its text early and raises the level
-  await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
+  await wordsEnd(page);
+  // the round typed below raises the level
   await page.route("**/api/practice/stats?*", async (route) => {
     const response = await route.fetch();
     const body: PracticeStats = await response.json();
@@ -455,10 +433,8 @@ for (const lang of ["pl", "ru"])
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
-    // the round typed below ends its text early and passes a low goal
-    await page.route("**/portion", (route) =>
-      route.request().postDataJSON().start ? route.continue() : route.abort(),
-    );
+    await wordsEnd(page);
+    // the round typed below passes a low goal
     await page.route("**/api/practice/results", async (route) => {
       const response = await route.fetch();
       const body: PracticeResult = await response.json();

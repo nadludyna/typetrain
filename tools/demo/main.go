@@ -1,7 +1,7 @@
 // Command demo prints a made-up history of every mode as an import file, to
 // look at the screens with data in them: go run ./tools/demo > demo.json,
-// then Import in the settings. The same seed gives the same file. -clean ends
-// Practice on a round without a miss.
+// then "Load from a file" in the stats, behind the button with three dots. The
+// same seed gives the same file. -clean ends Practice on a round without a miss.
 package main
 
 import (

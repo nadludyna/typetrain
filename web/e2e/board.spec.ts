@@ -1,50 +1,8 @@
 // The board as it is seen: its colours and marks in both themes, its size when the page is zoomed, and how often a key
 // changes its brightness.
 
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
-
-let demo = "";
-test.beforeAll(() => {
-  demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
-});
-
-type Screen = "basics" | "learn" | "practice";
-
-/** open opens a mode with the first visit's question answered; `rounds` brings the demo's rounds. */
-async function open(page: Page, screen: Screen, kept: Record<string, unknown> = {}, rounds = false) {
-  await page.addInitScript(
-    (all) => {
-      for (const [k, v] of Object.entries(all))
-        if (localStorage.getItem(`tt.${k}`) === null) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
-    },
-    { checkedIn: true, screen, ...kept },
-  );
-  await page.goto("/");
-  if (rounds) {
-    expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
-    await page.reload();
-  }
-  await expect(page.locator(".board")).toBeVisible();
-  if (screen !== "basics")
-    await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-}
-
-const left = (page: Page) =>
-  page.locator("[data-text] > span[data-m='0']").evaluateAll((all) => all.map((el) => el.textContent).join(""));
-
-/** still waits until no animation runs, but for the ones that repeat (the bumps of F and J). */
-const still = (page: Page) =>
-  expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          document
-            .getAnimations()
-            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
-      ),
-    )
-    .toBe(0);
+import { demo, open, still, untyped } from "./page.ts";
 
 /** contrast gives the contrast of colours written as CSS, each a colour and what is under it, from the top down. */
 const contrast = (page: Page, pairs: Record<string, [string, string]>) =>
@@ -113,11 +71,7 @@ for (const theme of ["dark", "light"]) {
     page,
   }) => {
     for (const screen of ["learn", "practice"] as const) {
-      await page.goto("about:blank");
-      await open(page, screen, { theme }, screen === "practice");
-      await page.evaluate((s) => localStorage.setItem("tt.screen", JSON.stringify(s)), screen);
-      await page.reload();
-      await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+      await open(page, screen, { theme }, screen === "learn" ? "" : demo()); // the keys empty, then with their fills
       const lit = page.locator(".cap.now");
       await expect(lit).toHaveCount(1);
       // hue is not the only sign of the lit key: it has a ring in the caret's colour. No other key has one, and no key
@@ -136,7 +90,7 @@ for (const theme of ["dark", "light"]) {
         }),
       );
       expect(outlines, screen).toEqual([`${await lit.getAttribute("data-key")}: ring ${caret}`]);
-      await page.keyboard.type((await left(page)).slice(0, 8), { delay: 60 });
+      await page.keyboard.type((await untyped(page)).slice(0, 8), { delay: 60 });
       await expect(page.locator(".board .at.aside").first()).toBeAttached();
       await still(page);
       expect(await page.evaluate(unreadable), screen).toEqual([]);
@@ -144,7 +98,7 @@ for (const theme of ["dark", "light"]) {
   });
 
   test(`the marks of the board and the stats' chart stand out, ${theme}`, async ({ page }) => {
-    await open(page, "learn", { theme }, true);
+    await open(page, "learn", { theme });
     await page.keyboard.press("Backquote");
     const behind = page.locator("[data-plot] path").first();
     await expect(behind).toBeVisible();
@@ -183,7 +137,7 @@ for (const theme of ["dark", "light"]) {
 }
 
 test("a letter turns dark only when its key's fill has reached it", async ({ page }) => {
-  await open(page, "basics", {}, true);
+  await open(page, "basics");
   await still(page);
   await page.evaluate(() => {
     const w = window as unknown as { early: string[]; seen: number };
@@ -214,9 +168,9 @@ test("a letter turns dark only when its key's fill has reached it", async ({ pag
 test("the light over the keys after a round at the goal speed leaves out those with a light letter", async ({
   page,
 }) => {
-  await open(page, "practice", {}, true); // Q and J have not been typed yet
+  await open(page, "practice"); // Q and J have not been typed yet
   while (!(await page.locator("[data-last-round]").count())) {
-    await page.keyboard.type(await left(page), { delay: 30 }); // the server turns down a faster round
+    await page.keyboard.type(await untyped(page), { delay: 40 }); // the server turns down a faster round
     await page.waitForTimeout(100); // the next words, or the round's numbers, come
   }
   const keys = await page.locator(".board .cap.open").evaluateAll((all) =>
@@ -272,7 +226,7 @@ test("one key lights and moves at most once a second, however fast it is pressed
 });
 
 test("with the finger map on every key says its finger, and a click still picks the letter", async ({ page }) => {
-  await open(page, "learn", {}, true);
+  await open(page, "learn");
   await page.getByRole("button", { name: "Which finger types which key" }).click();
   const key = (ch: string) => page.locator(`[data-key="${ch}"]`);
   await expect(key("e")).toHaveAccessibleName("E, left middle");
@@ -286,13 +240,13 @@ test("with the finger map on every key says its finger, and a click still picks 
 test("the finger map leaves the space bar its count, lies aside in the stats and takes no accent while typing", async ({
   page,
 }) => {
-  await open(page, "learn", {}, true);
+  await open(page, "learn");
   const hand = page.getByRole("button", { name: "Which finger types which key" });
   await hand.click();
   const space = page.locator('[data-key=" "]');
   await expect(space).toHaveText("thumb");
   await expect(hand).toHaveClass(/\bon\b/);
-  const word = (await left(page)).split(" ")[0] ?? "";
+  const word = (await untyped(page)).split(" ")[0] ?? "";
   await page.keyboard.type(`${word} `, { delay: 60 });
   await expect(space).toHaveText("1 / 30");
   await expect(hand).not.toHaveClass(/\bon\b/);
@@ -308,16 +262,16 @@ test("the finger map leaves the space bar its count, lies aside in the stats and
 });
 
 test("the finger map does not hide why a round ended", async ({ page }) => {
-  await open(page, "practice", { difficulty: "master" }, true);
+  await open(page, "practice", { difficulty: "master" });
   await page.getByRole("button", { name: "Which finger types which key" }).click();
   const space = page.locator('[data-key=" "]');
   await expect(space).toHaveText("thumb");
-  await page.keyboard.press((await left(page)).startsWith("x") ? "z" : "x");
+  await page.keyboard.press((await untyped(page)).startsWith("x") ? "z" : "x");
   await expect(space).toHaveText("Oops, mistake limit. One more go?");
 });
 
 test("a key with no time yet says so, and the arrow keys stop at it", async ({ page }) => {
-  await open(page, "practice", {}, true);
+  await open(page, "practice");
   const key = page.locator('[data-key="q"]');
   await expect(key).toHaveAccessibleName(/^Q: not timed yet\. Goal: \d+ ms\.$/);
   await page.locator('[data-key="w"]').focus();
@@ -326,13 +280,13 @@ test("a key with no time yet says so, and the arrow keys stop at it", async ({ p
 });
 
 test("the page has one ring: with the focus on a control no key is lit until the next letter", async ({ page }) => {
-  await open(page, "learn", {}, true);
+  await open(page, "learn");
   const lit = page.locator("[data-key].now");
   await expect(lit).toHaveCount(1);
   await page.keyboard.press("Shift+Tab");
   await expect(page.locator(":focus-visible")).toHaveCount(1);
   await expect(lit).toHaveCount(0);
-  await page.keyboard.press((await left(page))[0] ?? "a");
+  await page.keyboard.press((await untyped(page))[0] ?? "a");
   await expect(page.locator(":focus-visible")).toHaveCount(0);
   await expect(lit).toHaveCount(1);
 });
@@ -340,12 +294,12 @@ test("the page has one ring: with the focus on a control no key is lit until the
 test("a mistake on the last round's line has a form of its own, and the marks stay in forced colours", async ({
   page,
 }) => {
-  await open(page, "practice", {}, true);
-  const wrong = (await left(page))[1] === "x" ? "z" : "x";
+  await open(page, "practice");
+  const wrong = (await untyped(page))[1] === "x" ? "z" : "x";
   for (let n = 0; !(await page.locator("[data-last-round]").count()); n++) {
-    const text = await left(page);
+    const text = await untyped(page);
     // the server turns down a faster round
-    await page.keyboard.type(n ? text : `${text[0]}${wrong}${text.slice(2)}`, { delay: 30 });
+    await page.keyboard.type(n ? text : `${text[0]}${wrong}${text.slice(2)}`, { delay: 40 });
     await page.waitForTimeout(100); // the next words, or the round's numbers, come
   }
   await page.keyboard.press("Backquote");
@@ -400,7 +354,7 @@ test("the finger names stand between the board and what is above it, in every wi
 });
 
 test("the browser's zoom makes the letters on the keys bigger", async ({ page }) => {
-  await open(page, "learn", {}, true);
+  await open(page, "learn");
   // a letter's size on the glass: its CSS size times the zoom. A zoomed window has fewer CSS pixels
   const letter = async (zoom: number) => {
     await page.setViewportSize({ width: Math.round(1366 / zoom), height: Math.round(768 / zoom) });
@@ -422,7 +376,7 @@ test("the browser's zoom makes the letters on the keys bigger", async ({ page })
 
 test("at 200 % zoom what a screen says is in sight, and the scroll keys reach what is not", async ({ page }) => {
   await page.setViewportSize({ width: 683, height: 384 });
-  await open(page, "basics", {}, true);
+  await open(page, "basics");
   /** whole: the element is inside its scrolled place above the board */
   const whole = (selector: string) =>
     page.evaluate((q) => {

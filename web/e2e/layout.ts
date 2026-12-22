@@ -6,7 +6,8 @@
  * controls overlapping, text drawn over text, empty holes around the text, a
  * button's label off its centre, and text in a font other than the two of the
  * theme, or a letter the theme's font cannot draw. */
-export function layoutProblems(fonts: string[]): string[] {
+export function layoutProblems(): string[] {
+  const fonts = ["Geist Mono", "Space Grotesk"]; // the theme's, app.css
   const out: string[] = [];
   const letters = new Map<string, Set<string>>(); // the letters each font is asked to draw
   // a weight each font is drawn in here: the browser has loaded that file, and may have loaded no other
@@ -59,9 +60,7 @@ export function layoutProblems(fonts: string[]): string[] {
     }
     return new DOMRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
   };
-  // under a modal dialog the page is inert (showModal): only the dialog counts
-  const top = document.querySelector("dialog:modal") ?? document.body;
-  const all = [...top.querySelectorAll("*")].filter(shown);
+  const all = [...document.body.querySelectorAll("*")].filter(shown);
   for (const el of all) {
     const s = getComputedStyle(el);
     const r = el.getBoundingClientRect();
@@ -105,8 +104,8 @@ export function layoutProblems(fonts: string[]): string[] {
     if (board && shown(board) && board.getBoundingClientRect().top < w.bottom)
       out.push("overlap: the board over the text");
   }
-  // a layer over the page (a dialog) stands over it on purpose
-  const layer = (el: Element) => el.closest("dialog, [role=dialog]");
+  // the panel of the progress data stands over the page on purpose
+  const layer = (el: Element) => el.closest("#progress");
   for (const [i, a] of controls.entries()) {
     for (const b of controls.slice(i + 1)) {
       if (a.contains(b) || b.contains(a) || layer(a) !== layer(b)) continue;

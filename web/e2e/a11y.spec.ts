@@ -2,9 +2,9 @@
 // and layer with a history in it, in both themes (contrast differs) and on a
 // laptop and a phone.
 
-import { execFileSync } from "node:child_process";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { bring, keep, set } from "./page.ts";
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -12,11 +12,6 @@ const SIZES = [
 ];
 const THEMES = ["dark", "light"];
 const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
-
-let demo = "";
-test.beforeAll(() => {
-  demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
-});
 
 /** scan lists what axe finds on the page as it is now, one line each. */
 async function scan(page: Page, state: string) {
@@ -82,18 +77,12 @@ for (const size of SIZES) {
   for (const theme of THEMES) {
     test(`accessibility at ${size.width}×${size.height}, ${theme}`, async ({ page }) => {
       await page.setViewportSize(size);
-      await page.addInitScript(
-        (kept) => {
-          for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
-        },
-        { theme },
-      );
+      await keep(page, { theme });
       await page.goto("/");
-      await scan(page, "a new visitor's Basics");
-      expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
-      await page.evaluate(() => localStorage.setItem("tt.checkedIn", "true"));
+      await scan(page, "the first visit's question");
+      await bring(page);
       for (const screen of SCREENS) {
-        await page.evaluate((s) => localStorage.setItem("tt.screen", JSON.stringify(s)), screen);
+        await set(page, { checkedIn: true, screen });
         await page.reload();
         await scan(page, screen);
         if (screen === "practice") {

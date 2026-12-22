@@ -1,32 +1,13 @@
 // The settings of Practice's round on the other side of the keys: how they open and close, what a key picks, and what a
 // hand that types on, another layout or a small window does to them.
 
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import { layoutProblems } from "./layout.ts";
-import { bar, pick } from "./page.ts";
-
-let demo = "";
-test.beforeAll(() => {
-  demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
-});
+import { bar, letters, pick, open as show } from "./page.ts";
 
 /** open opens Practice on the demo's rounds. */
-async function open(page: Page, kept: Record<string, unknown> = {}) {
-  await page.addInitScript(
-    (all) => {
-      for (const [k, v] of Object.entries(all))
-        if (localStorage.getItem(`tt.${k}`) === null) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
-    },
-    { checkedIn: true, screen: "practice", ...kept },
-  );
-  await page.goto("/");
-  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
-  await page.reload();
-  await expect(letters(page).first()).toBeVisible();
-}
+const open = (page: Page, kept: Record<string, unknown> = {}) => show(page, "practice", kept);
 
-const letters = (page: Page) => page.locator("[data-text] > span[data-m]");
 const typed = (page: Page) => page.locator("[data-text] > span:not([data-m='0'])");
 const text = async (page: Page) => (await letters(page).allTextContents()).join("");
 const board = (page: Page) => page.getByRole("region", { name: "Keyboard" });
@@ -343,7 +324,7 @@ for (const [lang, shown] of [
         }
         return out;
       });
-      expect([...cut, ...(await page.evaluate(layoutProblems, ["Geist Mono", "Space Grotesk"]))], state).toEqual([]);
+      expect([...cut, ...(await page.evaluate(layoutProblems))], state).toEqual([]);
     };
     for (const size of SIZES) {
       await page.setViewportSize(size);

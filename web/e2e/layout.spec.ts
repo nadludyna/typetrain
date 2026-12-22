@@ -9,6 +9,7 @@ import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
 import { layoutProblems } from "./layout.ts";
+import { bring, keep, letters, open, set, still, untyped } from "./page.ts";
 
 // a laptop, a small laptop, a desktop, a phone (which shows a round only once a key is pressed on it)
 const LAPTOP = { width: 1366, height: 768 };
@@ -23,30 +24,17 @@ const SIZES = [
 const touch = (size: { width: number }) => size.width === 390;
 const THEMES = ["dark", "light"];
 const LANGS = { en, pl, ru };
-const FONTS = ["Geist Mono", "Space Grotesk"];
 const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
 
-let demo = "";
 let perfect = ""; // Practice ends on a round without a miss: the stats and their chart reach 100 %
 test.beforeAll(() => {
-  demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   perfect = execFileSync("go", ["-C", "..", "run", "./tools/demo", "-clean"], { encoding: "utf8" });
 });
 
-/** settled waits until every animation that ends has ended. */
+/** settled waits until every animation that ends has ended, and the keyboard has its size. */
 async function settled(page: Page) {
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          document
-            .getAnimations()
-            // one that repeats (the bumps of F and J, the key a screen waits for) changes nothing's place
-            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
-      ),
-    )
-    .toBe(0);
-  // and the keyboard's zoom stays the same for a few frames. It follows its place in the frame after (ui/fit.ts), and one
+  await still(page);
+  // the keyboard's zoom stays the same for a few frames. It follows its place in the frame after (ui/fit.ts), and one
   // that goes on changing, frame after frame, is broken even in the frames it looks right
   await expect
     .poll(
@@ -70,7 +58,7 @@ async function check(page: Page, state: string) {
   // what the page looked like when it was off, should it not settle by itself: in the failure's message, which
   // every reporter prints (CI's github reporter shows no console output)
   let atFirst = "";
-  const first = await page.evaluate(layoutProblems, FONTS);
+  const first = await page.evaluate(layoutProblems);
   if (first.length) {
     const sizes = await page.evaluate(() => {
       const box = (el: Element | null) => el && JSON.stringify(el.getBoundingClientRect().toJSON());
@@ -85,9 +73,7 @@ async function check(page: Page, state: string) {
     atFirst = `; at first ${JSON.stringify(first)}, ${JSON.stringify(sizes)}`;
   }
   // the keyboard is scaled a frame after its place has changed: what is off for good fails
-  await expect
-    .poll(() => page.evaluate(layoutProblems, FONTS), { message: `${state}${atFirst}`, timeout: 3000 })
-    .toEqual([]);
+  await expect.poll(() => page.evaluate(layoutProblems), { message: `${state}${atFirst}`, timeout: 3000 }).toEqual([]);
 }
 
 for (const size of SIZES) {
@@ -97,12 +83,7 @@ for (const size of SIZES) {
       for (const [lang, table] of Object.entries(LANGS)) {
         const t = (k: Key) => table[k];
         test(`layout at ${size.width}×${size.height}, ${theme}, ${lang}`, async ({ page }) => {
-          await page.addInitScript(
-            (kept) => {
-              for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
-            },
-            { theme, lang },
-          );
+          await keep(page, { theme, lang });
           // a phone shows what the page needs until a key is pressed on it: a keyboard is connected, and the page comes
           const keyboard = async () => {
             if (!touch(size)) return;
@@ -111,24 +92,18 @@ for (const size of SIZES) {
           };
           await page.goto("/");
           await keyboard();
-          await check(page, "a new visitor's Basics");
-          await page.evaluate(() => localStorage.setItem("tt.screen", JSON.stringify("learn")));
-          await page.reload();
-          await keyboard();
-          await check(page, "Learn's check-in");
+          await check(page, "the first visit's question");
 
-          expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
-          await page.evaluate(() => localStorage.setItem("tt.checkedIn", "true"));
+          await bring(page);
           for (const screen of SCREENS) {
-            await page.evaluate((s) => localStorage.setItem("tt.screen", JSON.stringify(s)), screen);
+            await set(page, { checkedIn: true, screen });
             await page.reload();
             await keyboard();
             await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
             await check(page, screen);
             if (screen !== "basics") {
               // mid-round and in a pause, where the row under the text changes its words
-              const text = await page.$$eval("[data-text] > span[data-m]", (l) => l.map((e) => e.textContent).join(""));
-              for (const ch of text.slice(0, 6)) await page.keyboard.press(ch === " " ? "Space" : ch);
+              await page.keyboard.type((await untyped(page)).slice(0, 6));
               await check(page, `${screen}: typing`);
               await page.waitForTimeout(2600);
               await check(page, `${screen}: a pause`);
@@ -162,8 +137,7 @@ for (const size of SIZES) {
           }
 
           // the stats once more, after a round without a miss
-          expect((await page.request.post("/api/import", { data: perfect })).ok()).toBe(true);
-          await page.evaluate(() => localStorage.setItem("tt.screen", JSON.stringify("practice")));
+          await bring(page, perfect);
           await page.reload();
           await keyboard();
           await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
@@ -188,7 +162,7 @@ for (const size of [
     await page.setViewportSize(size);
     for (const [lang, table] of Object.entries(LANGS)) {
       const t = (k: Key) => table[k];
-      await page.addInitScript((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
+      await keep(page, { lang });
       await page.goto("/");
       await expect(page.getByRole("heading", { name: t("checkin.title") })).toBeVisible();
       await check(page, `${lang}: the first question`);
@@ -211,7 +185,7 @@ test("the first question is whole with a larger font in the browser", async ({ p
   await client.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
   for (const [lang, table] of Object.entries(LANGS)) {
     const t = (k: Key) => table[k];
-    await page.addInitScript((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
+    await keep(page, { lang });
     for (const size of [
       { width: 800, height: 700 },
       { width: 1000, height: 700 },
@@ -227,16 +201,8 @@ test("the first question is whole with a larger font in the browser", async ({ p
 test("under the stats' chart the count and the dates stay apart, and only the first date goes for want of room", async ({
   page,
 }) => {
-  await page.goto("/");
-  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
-  await page.evaluate(() => {
-    for (const [k, v] of Object.entries({ checkedIn: true, screen: "practice" }))
-      localStorage.setItem(`tt.${k}`, JSON.stringify(v));
-  });
   for (const lang of Object.keys(LANGS)) {
-    await page.evaluate((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
-    await page.reload();
-    await expect(page.locator("[data-text] > span[data-m]").first()).toBeVisible();
+    await open(page, "practice", { lang });
     await page.keyboard.press("Backquote");
     const row = page.locator("[data-plot]:not(.h-7) + div");
     await expect(row).toBeVisible();
@@ -276,12 +242,7 @@ const WORDS = {
 for (const [kind, words] of Object.entries(WORDS)) {
   test(`every line of the text has words when the words are ${kind}`, async ({ page }) => {
     await page.setViewportSize(LAPTOP);
-    await page.addInitScript(
-      (kept) => {
-        for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
-      },
-      { checkedIn: true, screen: "practice" },
-    );
+    await keep(page, { checkedIn: true, screen: "practice" });
     await page.route("**/api/practice/portion", async (route) => {
       const response = await route.fetch();
       const body: Portions = await response.json();
@@ -292,16 +253,15 @@ for (const [kind, words] of Object.entries(WORDS)) {
     await page.goto("/");
     const text = page.getByRole("region", { name: "Text to type" });
     await expect(text).toHaveAttribute("aria-busy", "false");
-    const shown = async () =>
-      (await page.locator("[data-text] > span[data-m]").allTextContents()).join("").trim().split(" ");
-    const holes = async () => (await page.evaluate(layoutProblems, FONTS)).filter((p) => p.startsWith("hole"));
+    const shown = async () => (await letters(page).allTextContents()).join("").trim().split(" ");
+    const holes = async () => (await page.evaluate(layoutProblems)).filter((p) => p.startsWith("hole"));
     await settled(page);
     // through the first line of the text, a word at a time
     for (let typed = 0; typed < 6; typed++) {
       await expect.poll(holes, { message: `${typed} words typed` }).toEqual([]);
       const all = await shown();
       expect(words, "every word shown is whole").toEqual(expect.arrayContaining(all));
-      for (const ch of `${all[typed] ?? ""} `) await page.keyboard.press(ch === " " ? "Space" : ch);
+      await page.keyboard.type(`${all[typed] ?? ""} `);
     }
     // the last key may have asked for more words: that answer is no longer waited for
     await page.unrouteAll({ behavior: "ignoreErrors" });

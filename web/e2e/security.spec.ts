@@ -2,9 +2,8 @@
 // anything the policy blocks, and text from an imported file reaches the page
 // as text.
 
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
-import { progress } from "./page.ts";
+import { bring, progress } from "./page.ts";
 
 declare global {
   interface Window {
@@ -32,8 +31,7 @@ test("the first visit, every mode and its stats run under the policy", async ({ 
   await page.keyboard.press("2");
   await expect(page.getByRole("heading", { name: "Can you type without looking at the keys?" })).toHaveCount(0);
 
-  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
-  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  await bring(page);
   for (const mode of ["Learn", "Practice"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
     await page.keyboard.press("Backquote");
