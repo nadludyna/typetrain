@@ -42,6 +42,32 @@ export const WIDEST = FIRST.map((first, step) => {
   return Math.max(first.length, made[step] ?? 0);
 });
 
+/** REPS is the lines in a step. */
+export const REPS = 5;
+
+/** Progress is how far Basics has come. The browser keeps it, so a look at another mode does not lose it. */
+export interface Progress {
+  /** the open step, 0 to STEPS-1 */
+  step: number;
+  /** its lines typed through */
+  reps: number;
+  /** the steps typed through to the end */
+  done: number[];
+}
+
+/** progressOf reads what the browser kept: a value that Basics cannot have starts from the beginning. */
+export function progressOf(kept: unknown): Progress {
+  const has = new Map<string, unknown>(typeof kept === "object" && kept ? Object.entries(kept) : []);
+  const upTo = (n: unknown, end: number) => (Number.isInteger(n) && Number(n) >= 0 && Number(n) < end ? Number(n) : 0);
+  const step = upTo(has.get("step"), STEPS);
+  const done = has.get("done");
+  return {
+    step,
+    reps: step === has.get("step") ? upTo(has.get("reps"), REPS) : 0,
+    done: FIRST.flatMap((_, i) => (Array.isArray(done) && done.includes(i) ? [i] : [])),
+  };
+}
+
 type Rand = () => number;
 
 const pick = <T>(xs: readonly T[], rand: Rand): T => xs[Math.floor(rand() * xs.length) % xs.length] as T;

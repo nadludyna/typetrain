@@ -462,6 +462,38 @@ test("Basics: a step's tab is ticked only when its five lines are typed through"
   await expect(tab).toHaveAccessibleName(/5 of 5 lines$/);
 });
 
+test("Basics: a look at another mode, or a reload, keeps the open step, its lines and the finished steps", async ({
+  page,
+}) => {
+  await answered(page); // not the first visit: its question is answered
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("tt.basics"))
+      localStorage.setItem("tt.basics", JSON.stringify({ step: 0, reps: 4, done: [] }));
+  });
+  await page.goto("/");
+  const shown = page.locator("main p[aria-label]");
+  const typeLine = async () => {
+    const line = (await shown.getAttribute("aria-label")) ?? "";
+    for (const ch of line) await page.keyboard.press(ch === " " ? "Space" : ch);
+    await expect(shown).not.toHaveAttribute("aria-label", line);
+  };
+  await typeLine(); // the fifth line of the first step
+  await expect(page.getByRole("heading", { name: STEP[1] })).toBeVisible();
+  await typeLine();
+  const kept = async (when: string) => {
+    await expect(page.getByRole("heading", { name: STEP[1] }), when).toBeVisible();
+    await expect(page.getByRole("button", { name: STEP[1] }), when).toHaveAccessibleName(/1 of 5 lines$/);
+    await expect(page.getByRole("button", { name: STEP[0] }), when).toHaveAccessibleName(/5 of 5 lines$/);
+  };
+  await kept("before");
+  await page.keyboard.press("Alt+2");
+  await expect(page.locator("[data-text]")).toBeVisible();
+  await page.keyboard.press("Alt+1");
+  await kept("after Learn");
+  await page.reload();
+  await kept("after a reload");
+});
+
 test("Basics: the space bar counts the lines of a step and moves on with every letter; the step's name says it too", async ({
   page,
 }) => {
@@ -1102,7 +1134,9 @@ test("Basics ends with the letters Learn starts with, however many are open by n
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("heading", { name: "You know the basics" })).toBeVisible();
   await expect(page.getByText("Learn starts with these 6 letters", { exact: false })).toBeVisible();
+  // open and empty, as Learn shows them a moment later: a full key is one that is mastered
   await expect(page.locator("[data-key][data-lit]")).toHaveCount(6);
+  await expect(page.locator('[data-key][data-lit][data-fill="0.00"]')).toHaveCount(6);
   // a card takes the keys, but a mode still opens by alt and its number
   await page.keyboard.press("Alt+3");
   await expect(page.getByRole("button", { name: "Practice", exact: true })).toHaveAttribute("aria-current", "page");
@@ -3104,6 +3138,15 @@ test("the stats do not call the rounds none before they have come", async ({ pag
   await expect(stats.getByText("Nothing here yet")).toHaveCount(0);
 });
 
+test("the stats say how both measures changed lately", async ({ page }) => {
+  await demoLearn(page);
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Learn Stats" });
+  // the main measure in the row over its number, the second one with its name
+  await expect(stats.getByText(/^accuracy, [+−]\d+ lately$/)).toBeVisible();
+  await expect(stats.getByText(/^speed [+−]\d+$/)).toBeVisible();
+});
+
 test("the stats before any round are the same instrument, waiting: dashes for numbers and one line of what fills it", async ({
   page,
 }) => {
@@ -3150,15 +3193,6 @@ for (const [kind, count, wpm, accuracy] of [
         const met = () => stats.evaluate(textProblems);
         expect(await met(), `${screen}, ${width}, at rest`).toEqual([]);
         await aimAt(page, "e");
-test("the stats say how both measures changed lately", async ({ page }) => {
-  await demoLearn(page);
-  await page.keyboard.press("Backquote");
-  const stats = page.getByRole("region", { name: "Learn Stats" });
-  // the main measure in the row over its number, the second one with its name
-  await expect(stats.getByText(/^accuracy, [+−]\d+ lately$/)).toBeVisible();
-  await expect(stats.getByText(/^speed [+−]\d+$/)).toBeVisible();
-});
-
         await page.waitForTimeout(300); // the numbers at rest have faded out
         expect(await met(), `${screen}, ${width}, a letter pointed at`).toEqual([]);
         await page.mouse.move(1, 1);

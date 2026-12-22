@@ -83,7 +83,7 @@ for (const size of SIZES) {
         (kept) => {
           for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
         },
-        { welcomed: true, theme },
+        { theme },
       );
       await page.goto("/");
       await scan(page, "a new visitor's Basics");
