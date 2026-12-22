@@ -280,6 +280,9 @@
     background: #f28885;
     color: var(--on-key);
   }
+  @media (forced-colors: active) {
+    outline: 1px solid;
+  }
 }
 
 /* A key named in a hint. */

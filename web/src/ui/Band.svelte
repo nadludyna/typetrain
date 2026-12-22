@@ -1,7 +1,8 @@
 <script lang="ts">
   // The numbers above the board (a result, the stats). Left: the main measure with its name above it and smaller ones
   // below. Right: a chart with the row that explains it. The left column has one width on every screen, so the chart
-  // never moves. While a key is pointed at, its letter takes the place of the numbers and of the row; the chart stays.
+  // never moves. While a key is pointed at, its letter takes the place of the numbers and of the row; the chart is
+  // dimmed, as it is not about that letter.
   import type { Snippet } from "svelte";
   import { fingerColor } from "../core/keys";
   import { app, type Mode } from "../core/state.svelte";
@@ -78,7 +79,7 @@
       </div>
     {/if}
   </div>
-  <div class="chart flex min-h-0 min-w-0 flex-col">{@render chart()}</div>
+  <div class="chart flex min-h-0 min-w-0 flex-col" class:aside={letter}>{@render chart()}</div>
 </div>
 
 <style>
@@ -131,6 +132,13 @@
   .others {
     display: flex;
     gap: 24px;
+  }
+  /* only the drawing: the text on the chart stays readable */
+  .chart :global(:is(svg, .dot)) {
+    transition: opacity 180ms var(--ease);
+  }
+  .chart.aside :global(:is(svg, .dot)) {
+    opacity: 0.35;
   }
   @media (max-width: 767px) {
     .band {

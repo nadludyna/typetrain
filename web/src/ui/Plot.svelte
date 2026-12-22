@@ -78,10 +78,10 @@
   bind:clientHeight={size.height}
   data-plot
 >
-  <svg class="absolute inset-0 size-full overflow-visible" fill="none" stroke-linejoin="round" aria-hidden="true">
+  <svg class="lines absolute inset-0 size-full overflow-visible" fill="none" stroke-linejoin="round" aria-hidden="true">
     {#if mark !== null}<line x1="0" x2={size.width} y1={mark} y2={mark} stroke="var(--faint)" stroke-dasharray="4 5" />{/if}
     {#if behind}<path d={behind} stroke="var(--ghost)" stroke-width="1.5" />{/if}
-    <path d={line} stroke="var(--accent-text)" stroke-width="3" stroke-linecap="round" />
+    <path class="main" d={line} stroke="var(--accent-text)" stroke-width="3" stroke-linecap="round" />
     {#if at}<line x1={at.x} x2={at.x} y1="0" y2={size.height} stroke="var(--faint)" />{/if}
   </svg>
   {#each ticks as t (t.y)}<span class="absolute right-full -translate-y-1/2 pr-3 font-mono text-[13px] text-faint max-md:hidden" style:top="{t.y}px" aria-hidden="true">{t.value}{unit}</span>{/each}
@@ -107,5 +107,14 @@
     translate: -50% -50%;
     pointer-events: none;
     box-shadow: 0 0 0 3px var(--paper);
+  }
+  /* the system does not replace the colours of an svg */
+  @media (forced-colors: active) {
+    .lines > * {
+      stroke: GrayText;
+    }
+    .lines > .main {
+      stroke: CanvasText;
+    }
   }
 </style>
