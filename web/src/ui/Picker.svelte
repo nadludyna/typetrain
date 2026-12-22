@@ -16,7 +16,7 @@
     pick,
     note = "",
     progress,
-    accent = false,
+    changed = false,
     invite = false,
   }: {
     label: string;
@@ -28,7 +28,7 @@
     /** rounds done of the rounds needed until the value changes by itself, drawn as the space bar draws its count */
     progress?: { n: number; of: number };
     /** the last round changed the value */
-    accent?: boolean;
+    changed?: boolean;
     /** the next value is recommended: its arrow is in the accent (the note says why) */
     invite?: boolean;
   } = $props();
@@ -71,13 +71,13 @@
   }}
 >
   {@render button(-1, T.picker.back, "M15 6l-6 6 6 6", "text-sub")}
-  <span class="chosen relative grid h-full place-items-center rounded-[7px] px-1.5 font-ui text-[14px] tabular-nums leading-none font-medium {accent ? 'text-accent-text' : ''}">
+  <span class="chosen relative grid h-full place-items-center rounded-[7px] px-1.5 font-ui text-[14px] tabular-nums leading-none font-medium {changed ? 'changed' : ''}">
     <!-- the widest value sets the width, so the arrows stay under the pointer while it steps -->
     <span class="invisible [grid-area:1/1]" aria-hidden="true">{options.reduce((a, o) => (o.label.length > a.length ? o.label : a), "")}</span>
     {#key at}<span class="tick [grid-area:1/1]">{options[at]?.label}</span>{/key}
     {#if progress}
       <span class="absolute inset-x-1.5 bottom-px flex gap-0.5" data-progress={`${progress.n}/${progress.of}`} aria-hidden="true">
-        {#each { length: progress.of }, i (i)}<i class="h-0.5 flex-1 rounded-full {i < progress.n ? 'bg-(--mark)' : 'bg-ghost'}"></i>{/each}
+        {#each { length: progress.of }, i (i)}<i class="h-0.5 flex-1 rounded-full {i < progress.n ? 'bg-accent-text' : 'bg-ghost'}"></i>{/each}
       </span>
     {/if}
   </span>

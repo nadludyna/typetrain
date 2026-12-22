@@ -322,6 +322,7 @@
     flex: none;
     border-radius: 24px;
     background: var(--tray);
+    box-shadow: var(--board-shadow);
   }
   .well {
     position: absolute;

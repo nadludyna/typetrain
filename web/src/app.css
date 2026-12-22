@@ -70,6 +70,8 @@
   /* the board: the tray its keys stand on, and the keys of a real board that teach nothing here, left as blank wells */
   --tray: #161619;
   --well: #1c1c20;
+  --board-shadow: none;
+  --track: #161619; /* the space bar's line where it is not filled yet */
   /* a key: its cap, the light on its upper edge, the side it stands on, its legend while it is closed */
   --key: #2a2a2f;
   --key-edge: rgb(255 255 255 / 0.07);
@@ -87,11 +89,10 @@
   --faint: #94949c;
   --ghost: #3a3a41;
   --muted: #a4a4ac; /* text not typed yet: bright enough to lead the board under it, the typed ink still over it */
-  --accent-text: #e9c85e;
+  --accent-text: #e9c85e; /* the accent as text and as a line: the caret, the ring round the key to press */
   --accent-edge: #84702c;
   --bad: #f28885;
   --bad-soft: rgb(242 136 133 / 0.16);
-  --mark: #e9c85e; /* the accent as a mark: the ring round the key to press */
 }
 /* A key's own colours, worked out where its finger's colour (--c) is known: what is poured in a key is its finger's
    colour nearly whole, the bare cap over it a deep shade of the same. A key on the light page has the dark theme's
@@ -107,13 +108,13 @@
   --lit-side: oklch(from var(--c) 0.52 calc(c * 0.85) h);
 }
 :root[data-theme="light"] .cap {
-  --open-face: oklch(from var(--c) 0.94 calc(c * 0.3) h);
-  --open-side: oklch(from var(--c) 0.62 calc(c * 0.85) h);
-  --poured: oklch(from var(--c) calc(l + 0.03) calc(c * 0.95) h);
-  --surface-line: oklch(from var(--c) 0.55 c h); /* 3:1 on the empty part of the key */
-  --lit-face: oklch(from var(--c) 0.82 calc(c * 0.8) h);
-  --lit: var(--c);
-  --lit-side: oklch(from var(--c) 0.55 c h);
+  --open-face: oklch(from var(--c) 0.935 calc(c * 0.36) h);
+  --open-side: oklch(from var(--c) 0.55 calc(c * 0.95) h);
+  --poured: oklch(from var(--c) calc(l - 0.035) calc(c * 1.04) h);
+  --surface-line: oklch(from var(--c) 0.55 calc(c * 0.95) h); /* 3:1 on the empty part of the key */
+  --lit-face: oklch(from var(--c) 0.88 calc(c * 0.7) h);
+  --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
+  --lit-side: oklch(from var(--c) 0.52 c h);
 }
 /* the space bar has no finger colour: a neutral grey, as the formulas above would give a grey a tint */
 .cap.across {
@@ -121,8 +122,8 @@
   --lit-side: #8b8b92;
 }
 :root[data-theme="light"] .cap.across {
-  --lit: #b9bbc2;
-  --lit-side: #8d9098;
+  --lit: #c9c9d1;
+  --lit-side: #a4a4ae;
 }
 
 @media (min-height: 56em) {
@@ -202,31 +203,40 @@
   }
 }
 
+/* The light page: a white board on soft grey. A key is white on the page and grey on the board, so a closed one stays
+   quiet and the fingers' colours lead. Yellow is too pale there for text and lines, so these are in the ink; the accent
+   stays as a fill and on the dark chips */
 :root[data-theme="light"] {
   color-scheme: light;
-  --paper: #eeeeec;
+  --paper: #f3f3f5;
   --surface: #ffffff;
-  --tray: #e2e2df;
-  --well: #dadad7;
-  --key: #fdfdfc;
-  --key-edge: rgb(255 255 255 / 0.9);
-  --open-edge: rgb(255 255 255 / 0.4);
-  --key-side: #c9c9c7;
-  --key-off: #6a6a72;
-  --key-on: #18181b;
-  --key-dim: #4c4c54;
+  --tray: #e7e7eb;
+  --well: #f7f7f9;
+  --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
+  --track: #d9d9df;
+  --key: #ffffff;
+  --key-edge: #ffffff;
+  --open-edge: rgb(255 255 255 / 0.45);
+  --key-side: #d2d2d9;
+  --key-off: #5f5f68;
+  --key-on: #141417;
+  --key-dim: #3f3f46;
   --key-plain: #b9b9bf;
-  --tip: #18181b;
-  --ink: #18181b;
-  --sub: #52525a;
-  --faint: #6b6b73;
-  --ghost: #d0d0d5;
-  --muted: #62626a; /* 5.2:1 on the light page */
-  --accent-text: #7f6000;
+  --tip: #141417;
+  --ink: #141417;
+  --sub: #54545d;
+  --faint: #64646d;
+  --ghost: #d6d6dc;
+  --muted: #5f5f69; /* 5.7:1 on the light page */
+  --accent-text: #141417;
   --accent-edge: #c99c06;
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
-  --mark: #977300; /* 3:1 on the tray */
+}
+:root[data-theme="light"] .board {
+  --tray: #ffffff;
+  --key: #f0f0f3;
+  --key-side: #d6d6dd;
 }
 
 /* the system asks for more contrast: the quiet texts and edges of both themes come close to the ink */
@@ -249,9 +259,11 @@
     --key-off: #3f3f46;
     --key-dim: #26262b;
     --ghost: #85858e;
+    --accent-text: #000000;
+  }
+  :root[data-theme="light"],
+  :root[data-theme="light"] .board {
     --key-side: #85858c;
-    --accent-text: #5c4500;
-    --mark: #5c4500;
   }
 }
 
@@ -444,6 +456,16 @@
   background: var(--key);
   color: var(--ink);
   box-shadow: 0 3px 0 var(--key-side);
+  /* the last round changed it: in the accent, as text on the dark page and as the fill on the light one */
+  @media (forced-colors: none) {
+    &.changed {
+      color: var(--accent-text);
+      :root[data-theme="light"] & {
+        background: var(--color-accent);
+        box-shadow: 0 3px 0 var(--accent-edge);
+      }
+    }
+  }
   /* forced colours drop the fill, which is all that marks the choice */
   @media (forced-colors: active) {
     forced-color-adjust: none;

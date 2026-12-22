@@ -156,7 +156,7 @@ for (const theme of ["dark", "light"]) {
     const found = await contrast(page, {
       "the surface of a fill on the empty part": ["var(--surface-line)", "var(--open-face)"],
       "the edge of the key that opens next": [dashes[0] ?? "", "var(--tray)"],
-      "the space bar's line on its track": ["var(--mark)", "var(--tray)"],
+      "the space bar's line on its track": ["var(--accent-text)", "var(--track)"],
       "the rounds behind the mean": [drawn, "var(--paper)"],
     });
     for (const [name, ratio] of Object.entries(found)) expect.soft(ratio, name).toBeGreaterThanOrEqual(2.99);

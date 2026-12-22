@@ -383,7 +383,7 @@
     left: 14px;
     height: 4px;
     border-radius: 2px;
-    background: var(--tray);
+    background: var(--track);
     overflow: hidden;
   }
   .way.none {
@@ -393,7 +393,7 @@
     position: absolute;
     inset: 0;
     border-radius: 2px;
-    background: var(--mark);
+    background: var(--accent-text);
     transition: translate 260ms var(--ease);
   }
   .across.now {

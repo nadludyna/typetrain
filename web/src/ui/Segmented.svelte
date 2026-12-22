@@ -11,7 +11,7 @@
     name?: string;
     /** what this choice means, in its tip */
     tip?: string;
-    /** a text colour, to mark the option */
+    /** a class that marks the option: a text colour, or `changed` (app.css, chosen) */
     tone?: string;
   }
   let {

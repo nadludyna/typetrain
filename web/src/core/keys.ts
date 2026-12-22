@@ -5,7 +5,7 @@ import type { Key, LayoutFinger } from "./api-types";
 import { app } from "./state.svelte";
 import { T } from "./texts.svelte";
 
-const NONE = { color: "#a3abb5", light: "#6b7280" };
+const NONE = { color: "#a3abb5", light: "#5f6673" };
 
 /** tone is a finger's colour on the page as it is now, light or dark. */
 export function tone(f: Pick<LayoutFinger, "color" | "light"> = NONE): string {
