@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIRST, line, OPEN, STEPS, WIDEST } from "./basics";
+import { FIRST, line, OPEN, progressOf, REPS, STEPS, WIDEST } from "./basics";
 
 /** seeded is a small repeatable random, so a failing line can be seen again. */
 function seeded(seed: number) {
@@ -9,6 +9,21 @@ function seeded(seed: number) {
     return s / 2 ** 31;
   };
 }
+
+describe("progressOf", () => {
+  const start = { step: 0, reps: 0, done: [] };
+
+  it("reads back what was kept", () => {
+    const kept = { step: 1, reps: 3, done: [0, 2] };
+    expect(progressOf(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
+  });
+
+  it("starts from the beginning for what Basics cannot have", () => {
+    for (const bad of [null, "1", 3, [], {}, { step: STEPS, reps: 2 }, { step: -1, reps: 1, done: 1 }])
+      expect(progressOf(bad), JSON.stringify(bad)).toEqual(start);
+    expect(progressOf({ step: 2, reps: REPS, done: [9, "1", 4] })).toEqual({ step: 2, reps: 0, done: [4] });
+  });
+});
 
 describe("Basics lines", () => {
   it("has a first line for every step", () => {

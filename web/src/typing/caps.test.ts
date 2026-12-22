@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { LearnStats, Letter, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
-import { about, slowPairs } from "../modes/about";
+import { learnLetter, nextPairs, practiceLetter } from "../modes/about";
 import type { RoundResult } from "../modes/result";
-import { boardFull, explain, learnCaps, practiceCaps, unchanged } from "./caps";
+import { boardFull, explain, learnCaps, openCaps, practiceCaps, unchanged } from "./caps";
 
 const letter = (char: string, over: Partial<Letter>): Letter => ({
   ...({} as Letter),
@@ -41,6 +41,52 @@ describe("learnCaps", () => {
     expect(fill[1]).toBe(1);
     expect(fill[2]).toBeLessThan(fill[0] ?? 0);
     expect(fill[3]).toBe(0);
+  });
+});
+
+describe("learnCaps with locked letters", () => {
+  const lock = (open: number) => {
+    learn([96, 94, 0, 0, 0]);
+    if (!app.learn) throw new Error("no stats");
+    app.learn.unlocked = open;
+    for (const l of app.learn.letters.slice(open)) l.open = false;
+  };
+
+  it("says on every locked key when it opens, and draws only the next one's edge", () => {
+    lock(2);
+    const { c, d, e } = learnCaps();
+    expect(c).toMatchObject({ ahead: true, closed: false, tip: "Opens next" });
+    expect(d).toMatchObject({ ahead: false, closed: true, tip: "Opens after 1 more letter" });
+    expect(e).toMatchObject({ ahead: false, closed: true, tip: "Opens after 2 more letters" });
+    // in the stats the screen says it, so the key has only its name
+    expect(learnCaps(null, true).e).toMatchObject({ tip: undefined, name: expect.stringContaining("Opens after 2") });
+  });
+
+  it("are not on the board of a card between two rounds", () => {
+    lock(2);
+    expect(Object.keys(openCaps())).toEqual(["a", "b"]);
+  });
+});
+
+describe("learnCaps after a round", () => {
+  it("shows what the round changed, and lights only a key that it brought to the mark", () => {
+    learn([95, 96, 90, 88]);
+    const landed = {
+      letters: [
+        { char: "a", d: 3 },
+        { char: "b", d: 1 },
+        { char: "c", d: -2 },
+      ],
+    } as RoundResult;
+    const { a, b, c, d } = learnCaps(landed);
+    expect(a).toMatchObject({ gain: "+3", filled: true });
+    expect(b).toMatchObject({ gain: "+1", filled: false }); // it was at the mark before
+    expect(c).toMatchObject({ gain: "−2", filled: false });
+    expect(d?.gain).toBeUndefined();
+    // the change is on the key, so it is in its name too
+    expect(a?.name).toMatch(/^A\. .*[^.]\. this round: \+3\.$/);
+    expect(learnCaps(landed, true).c?.name).toMatch(/[^.]\. this round: −2\.$/);
+    expect(d?.name).not.toContain("this round");
   });
 });
 
@@ -91,7 +137,7 @@ describe("explain", () => {
       ["aa", 380],
       ["cd", 360],
     ]);
-    const of = about("a", "practice");
+    const of = practiceLetter("a");
     expect(of).toMatchObject({ level: 96, ms: 200, presses: 50, slips: [{ key: "c", n: 4 }] });
     const { caps, only } = explain(practiceCaps(null, true), of, { slips: [], pairs: [] });
     expect(chips(caps)).toEqual({ a: "aa 380", b: "ab 400" });
@@ -106,7 +152,7 @@ describe("explain", () => {
       ["cd", 360],
       ["ad", 350],
     ]);
-    const { caps, only } = explain(practiceCaps(null, true), null, { slips: [], pairs: slowPairs("practice", null) });
+    const { caps, only } = explain(practiceCaps(null, true), null, { slips: [], pairs: nextPairs(null) });
     expect(chips(caps)).toEqual({ b: "bb 380", a: "ab 400", d: "cd ad" });
     expect(only).toBe("");
   });
@@ -114,17 +160,17 @@ describe("explain", () => {
   it("after a round names the pairs the next one brings more of and keeps their usual time, not the round's", () => {
     known([["ab", 400]]);
     const landed = { next: ["ab"], pairs: [{ pair: "ab", was: 420, now: 90, count: 3 }] } as RoundResult;
-    expect(slowPairs("practice", landed)).toEqual([{ pair: "ab", ms: 400, now: 90, next: true }]);
+    expect(nextPairs(landed)).toEqual([{ pair: "ab", ms: 400, now: 90, next: true }]);
   });
 
-  it("knows nothing of a key that is no letter, nor of a locked letter in Learn but the next one", () => {
+  it("knows nothing of a key that is no letter, and of a locked letter in Learn when its turn comes", () => {
     known([]);
     if (!app.learn) throw new Error("no stats");
     app.learn.unlocked = 2;
     for (const l of app.learn.letters.slice(2)) l.open = false;
-    expect(about(";", "learn")).toBeNull();
-    expect(about("c", "learn")?.ahead).toBe(true);
-    expect(about("d", "learn")).toBeNull();
-    expect(about("d", "practice")).toMatchObject({ level: 88, ahead: false });
+    expect(learnLetter(";")).toBeNull();
+    expect(learnLetter("c")).toMatchObject({ ahead: 1, pick: false });
+    expect(learnLetter("d")).toMatchObject({ ahead: 2, pick: false, note: "" });
+    expect(practiceLetter("d")).toMatchObject({ level: 88, ahead: 0 });
   });
 });

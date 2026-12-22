@@ -35,8 +35,6 @@ export function bestChip(m: Measure): Chip | null {
 /** changeChip is one change the round made; a level going down is quiet, not red: it follows the rounds. */
 export function changeChip(c: Change): Chip {
   switch (c.kind) {
-    case "letter":
-      return { text: T.result.letter(c.letter), tone: TONE.gold };
     case "level":
       return { text: c.up ? T.result.levelUp(c.words) : T.result.levelDown(c.words), tone: c.up ? TONE.up : TONE.flat };
     case "goal":

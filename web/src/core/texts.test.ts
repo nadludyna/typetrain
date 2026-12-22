@@ -33,11 +33,18 @@ describe("texts", () => {
     useLang("en");
     expect(T.letter.reach("up", "d")).toBe("Reach up from D.");
     expect(T.letter.by("lm")).toBe("Left middle finger");
+    // the card of a new letter names the finger by this line alone, so it says what "right middle" is
+    useLang("pl");
+    expect(T.letter.by("rm")).toBe("Palec: prawy środkowy");
+    useLang("ru");
+    expect(T.letter.by("rm")).toBe("Палец: правый средний");
+    useLang("en");
   });
 
   it("puts every count in its own form, the rounds of Learn's finish too", () => {
     useLang("en");
     expect(T.finish.took(1, 1, 38)).toBe("1 day · 1 round · 38 wpm");
+    expect(T.finish.took(null, 80, 38)).toBe("80 rounds · 38 wpm"); // the days are not known
     expect([1, 3].map(T.letter.presses)).toEqual(["press", "presses"]);
     useLang("ru");
     expect(T.finish.took(21, 21, 38)).toBe("21 день · 21 раунд · 38 сл/мин");

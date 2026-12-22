@@ -2,7 +2,7 @@
   // The page: the header, the footer and between them the frame, a column with two places: what the open screen shows,
   // and the board under it. The screens change in the first place; the board stays (typing/board.svelte.ts).
   import { onMount } from "svelte";
-  import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, sendUnsaved } from "./core/api";
+  import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
   import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
@@ -21,6 +21,7 @@
   import NoKeyboard from "./screens/NoKeyboard.svelte";
   import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";
+  import { NAME } from "./ui/Logo.svelte";
   import Toasts from "./ui/Toasts.svelte";
   import { toast } from "./ui/messages.svelte";
   import { stack } from "./ui/stack";
@@ -95,7 +96,6 @@
   onNotKept(() => toast(T.save.notKept));
 
   // without the board and the numbers there is nothing on the page to try again with, so it asks again by itself
-  const RETRY_MS = 3000;
   async function load() {
     try {
       app.layout ??= await get<Layout>("/api/layout");
@@ -158,9 +158,10 @@
      shorter window has less space around the frame, then fewer lines of text, then a smaller board (ui/fit.ts), and
      only then does the page scroll. -->
 <div class="page flex min-h-dvh flex-col">
-  <div class="tier calm {app.calm ? 'away' : ''}"><Header /></div>
+  <div class="tier calm {app.calm ? 'away' : ''}"><Header screen={view.asking ? null : view.screen} over={view.over} /></div>
 
   <main class="rise flex flex-1 flex-col items-center justify-center px-8 py-1.5 [container-type:inline-size] max-sm:px-4 snug:py-0">
+    <h1 class="sr-only">{view.asking ? NAME : T.nav[view.screen]}</h1>
     <!-- size containment: nothing in the frame changes its height -->
     <div bind:this={frame} data-frame class="tier flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-[894px] flex-1 flex-col [contain:size]">
       <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board -->

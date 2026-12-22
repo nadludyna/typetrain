@@ -2,9 +2,11 @@
   // The header. Left: the logo, which opens Basics. Middle: the modes, the open one drawn as a key. Right: the buttons
   // of the open mode (its stats, its keyboard, starting over), then those of the whole site (language, theme, how it
   // teaches). Every button has a slot of its own, kept empty where the button does not apply, so none of them moves
-  // from screen to screen.
-  import { app, SCREENS } from "../core/state.svelte";
+  // from screen to screen. It shows the view App.svelte has on the screen, not what was asked for last, so with a key
+  // hammered it changes with the page, twice a second at most.
+  import { app, SCREENS, type Screen } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
+  import { settled, VIEW_MS } from "../typing/board.svelte";
   import Logo, { NAME } from "./Logo.svelte";
   import PageControls from "./PageControls.svelte";
   import Reset from "./Reset.svelte";
@@ -13,11 +15,17 @@
   const BARS = "M5 20v-8M12 20V5M19 20v-5";
   // a keyboard: its case, two rows of keys and the space bar
   const KEYBOARD = "M3 6.5h18v11H3zM7 10h.01M11 10h.01M15 10h.01M19 10h.01M8 14h8";
-  // no mode is open while the first visit's question stands on the screen
-  const mode = $derived(app.asking || app.screen === "welcome" ? null : app.screen);
-  const shown = $derived(!!mode && app.keyboard[mode]);
+  let { screen, over }: {
+    /** the screen under the header; null for the first visit's question, where no mode is chosen yet */
+    screen: Screen | null;
+    /** what is open over it */
+    over: "" | "guide" | "stats";
+  } = $props();
+  const mode = $derived(screen === "welcome" ? null : screen);
+  const keyboard = settled(() => ({ ...app.keyboard }), VIEW_MS);
+  const shown = $derived(!!mode && !!keyboard()?.[mode]);
   // the stats, the guide and a result need the board, so it cannot be hidden there
-  const needed = $derived(app.statsOpen || app.resultOpen || app.guideOpen);
+  const needed = $derived(over !== "" || app.resultOpen);
 
   function toggleStats() {
     app.guideOpen = false;
@@ -44,9 +52,8 @@
   </a>
 
   <nav aria-label={T.footer.modes} class="flex items-center gap-1 justify-self-center max-sm:order-last max-sm:col-span-full max-sm:justify-self-stretch">
-    <!-- no mode is marked while the first visit's question stands on the screen: none is chosen yet -->
     {#each SCREENS as id, i (id)}
-      {@const on = !app.asking && app.screen === id}
+      {@const on = screen === id}
       <button
         type="button"
         class="flex h-9 items-center rounded-[11px] px-4 font-ui text-[16px] font-medium whitespace-nowrap lowercase max-lg:px-3 max-[43.7rem]:px-2.5 max-[22.4rem]:px-2 max-sm:flex-auto max-sm:justify-center {on
@@ -68,12 +75,12 @@
     <div class="flex items-center {mode ? '' : 'invisible'}" data-mode-buttons>
       <button
         type="button"
-        class="ctl flex h-10 items-center gap-2 rounded-[10px] px-2.5 font-ui text-[14px] font-medium whitespace-nowrap lowercase max-lg:hidden {app.statsOpen ? 'text-ink' : 'text-faint'}"
+        class="ctl flex h-10 items-center gap-2 rounded-[10px] px-2.5 font-ui text-[14px] font-medium whitespace-nowrap lowercase max-lg:hidden {over === 'stats' ? 'text-ink' : 'text-faint'}"
         aria-keyshortcuts="Backquote"
-        aria-pressed={app.statsOpen}
+        aria-pressed={over === "stats"}
         onclick={toggleStats}><kbd class="kbd" aria-hidden="true">~</kbd>{T.nav.stats}</button
       >
-      <button type="button" class="icon-button lg:hidden {app.statsOpen ? 'text-ink' : ''}" aria-label={T.nav.stats} aria-pressed={app.statsOpen} use:tip={{ text: T.nav.stats, keys: "~" }} onclick={toggleStats}>
+      <button type="button" class="icon-button lg:hidden {over === 'stats' ? 'text-ink' : ''}" aria-label={T.nav.stats} aria-pressed={over === "stats"} use:tip={{ text: T.nav.stats, keys: "~" }} onclick={toggleStats}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
           ><path d={BARS} /></svg
         >
@@ -94,6 +101,6 @@
       </button>
     </div>
     <Reset />
-    <PageControls />
+    <PageControls guide={over === "guide"} />
   </div>
 </header>

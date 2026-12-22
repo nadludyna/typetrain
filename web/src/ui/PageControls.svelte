@@ -9,6 +9,8 @@
   const SUN =
     "M12 3v2M12 19v2M5 5l1.4 1.4M17.6 17.6 19 19M3 12h2M19 12h2M5 19l1.4-1.4M17.6 6.4 19 5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z";
 
+  let { guide }: { /** the guide is on the screen */ guide: boolean } = $props();
+
   // what the clicks so far ask for: the page follows them at its own pace (ui/swap.ts), so a click counts from here
   let lang = app.lang;
   let theme = app.theme;
@@ -38,9 +40,9 @@
 </button>
 <button
   type="button"
-  class="icon-button {app.guideOpen ? 'text-ink' : ''}"
+  class="icon-button {guide ? 'text-ink' : ''}"
   aria-label={T.guide.open}
-  aria-pressed={app.guideOpen}
+  aria-pressed={guide}
   use:tip={T.guide.open}
   onclick={() => {
     app.statsOpen = false;

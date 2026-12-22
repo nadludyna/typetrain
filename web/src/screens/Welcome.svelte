@@ -4,34 +4,36 @@
   // left and right arrow keys open any of them, Esc goes on to Learn. Enter does nothing: it is next to the ; of the
   // lines, and a slip of the finger must not end the step. The line to type is where every mode has its text,
   // the board shows the keys of the step with the names of their fingers, and the space bar counts the lines. Nothing
-  // here is saved to the stats.
-  import { FIRST, line as freshLine, OPEN, STEPS, WIDEST } from "../core/basics";
+  // here is saved to the stats; the browser keeps the open step and the finished ones.
+  import { FIRST, line as freshLine, OPEN, progressOf, REPS, STEPS, WIDEST } from "../core/basics";
   import { fingerColor, letterOf } from "../core/keys";
   import { app, keep } from "../core/state.svelte";
+  import { kept } from "../core/stored";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import Caret from "../typing/Caret.svelte";
-  import { board, Layer } from "../typing/board.svelte";
+  import { board, Layer, VIEW_MS } from "../typing/board.svelte";
   import Card from "../modes/Card.svelte";
   import { fullCaps } from "../typing/caps";
   import Strip, { type Item } from "../ui/Strip.svelte";
 
   const PAUSE = 300; // ms the tick shows before the next line
-  const REPS = 5; // lines in a step
-  const OPEN_MS = 500; // a step opens at most this often: with an arrow key hammered, the text must not flicker
+  const from = progressOf(kept("basics", null));
 
-  let picked = $state(0); // the step asked for; its key has the ring at once
-  let stage = $state(0); // the step on the screen
-  let line = $state(FIRST[0] ?? "");
+  // the step asked for. With an arrow key hammered it runs ahead of the one on the screen, which changes twice a second
+  // at most, and the ring with it
+  let picked = from.step;
+  let stage = $state(from.step); // the step on the screen
+  let line = $state(from.reps ? freshLine(from.step) : (FIRST[from.step] ?? ""));
   let lineEl = $state<HTMLElement>();
   let shown = $state(0); // the lines shown so far
   let at = $state(0);
   let miss = $state(false);
   let ticked = $state(false);
-  let reps = $state(0); // lines typed through in this visit of the step
-  let done = $state(new Set<number>()); // the steps whose five lines were typed through in one visit
-  const opened = new Set<number>([0]); // the steps whose first line was shown
-  let pending: ReturnType<typeof setTimeout> | undefined; // the end of the tick, or a step that waits for OPEN_MS
+  let reps = $state(from.reps); // lines typed through since the step was opened
+  let done = $state(new Set(from.done)); // the steps whose lines were typed through one after another
+  const opened = new Set([from.step]); // the steps whose first line was shown
+  let pending: ReturnType<typeof setTimeout> | undefined; // the end of the tick, or a step that waits for its turn
   let openedAt = Number.NEGATIVE_INFINITY;
 
   const finished = $derived(stage >= STEPS);
@@ -46,31 +48,31 @@
     ...FIRST.map((_, i) => ({
       label: String(i + 1),
       name: `${i + 1}. ${T.welcome.step[i]} ${T.welcome.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
-      tip: i === picked ? undefined : T.welcome.step[i], // the open step's sentence is on the screen
+      tip: i === stage ? undefined : T.welcome.step[i], // the open step's sentence is on the screen
       fill: done.has(i) ? 1 : 0,
-      work: i === picked,
-      ahead: i === picked + 1 && !done.has(i),
-      closed: i !== picked && !done.has(i),
+      work: i === stage,
+      ahead: i === stage + 1 && !done.has(i),
+      closed: i !== stage && !done.has(i),
       pick: () => go(i),
     })),
     {
       label: T.nav.learn,
-      name: picked === STEPS ? T.welcome.start : T.welcome.skip,
-      tip: picked === STEPS ? undefined : T.welcome.skip,
+      name: finished ? T.welcome.start : T.welcome.skip,
+      tip: finished ? undefined : T.welcome.skip,
       fill: 0,
-      work: picked === STEPS,
-      ahead: picked === STEPS - 1,
-      closed: picked !== STEPS,
+      work: finished,
+      ahead: stage === STEPS - 1,
+      closed: !finished,
       wide: 2,
       pick: start,
     },
   ]);
 
-  /** go picks a step (STEPS is the end) and opens it, at once or OPEN_MS after the one before. */
+  /** go picks a step (STEPS is the end) and opens it, at once or VIEW_MS after the one before. */
   function go(step: number) {
     picked = Math.min(step, STEPS);
     clearTimeout(pending);
-    const wait = openedAt + OPEN_MS - performance.now();
+    const wait = openedAt + VIEW_MS - performance.now();
     if (wait > 0) pending = setTimeout(open, wait);
     else open();
   }
@@ -96,14 +98,15 @@
   }
 
   function start() {
-    app.welcomed = true;
-    keep("welcomed", true);
     app.go("learn");
   }
 
+  // the end of the last step is the way to Learn, so the next visit starts at the first one
+  $effect(() => keep("basics", { step: finished ? 0 : stage, reps: finished ? 0 : reps % REPS, done: [...done] }));
+
   board(Layer.screen, () => ({
-    // empty in the lesson, so the lit key is the only bright one
-    caps: finished ? fullCaps(firstLetters) : fullCaps(OPEN[stage] ?? "", 0),
+    // empty: in the lesson the lit key is the only bright one, and after it these are the letters Learn begins with
+    caps: fullCaps(finished ? firstLetters : (OPEN[stage] ?? ""), 0),
     named: !finished,
     next,
     space: finished ? undefined : { fill: run, label: `${reps} / ${REPS}`, tip: T.welcome.lines(reps, REPS) },
@@ -173,7 +176,7 @@
   {#if !finished}
     <div bind:this={lineEl} class="line typed relative" style:--widest={WIDEST[stage] ?? 1}>
       <Caret col={ticked ? line.length : at} line={shown} />
-      {#key shown}<p class="appear relative flex w-fit" aria-label={line}>
+      {#key shown}<p class="appear relative flex w-fit" role="img" aria-label={line}>
         {#each line as ch, i (i)}
           {@const now = i === at && !ticked}
           <span
@@ -208,7 +211,7 @@
       >
     </div>
   {:else}
-    {#key stage}<h1 class="note appear text-ink text-pretty">{T.welcome.step[stage]}</h1>{/key}
+    {#key stage}<h2 class="note appear text-ink text-pretty">{T.welcome.step[stage]}</h2>{/key}
   {/if}
 </section>
 

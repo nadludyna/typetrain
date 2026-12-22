@@ -19,25 +19,17 @@
   --color-*: initial;
   --color-paper: var(--paper);
   --color-surface: var(--surface); /* keys, the settings dialog, key chips */
-  --color-raised: var(--raised); /* chips and buttons on the surface */
   --color-ink: var(--ink);
-  --color-sub: var(--sub); /* labels and notes */
-  --color-dim: var(--dim); /* icons and quiet buttons */
+  --color-sub: var(--sub); /* labels, notes, quiet buttons */
   --color-faint: var(--faint); /* quiet labels, the modes not open */
   --color-ghost: var(--ghost); /* a track, a chosen segment */
   --color-muted: var(--muted); /* text not typed yet */
-  --color-line: var(--line);
-  --color-track: var(--track);
   --color-accent: #e9c85e;
   --color-accent-text: var(--accent-text);
   --color-accent-edge: var(--accent-edge);
   --color-on-accent: #141414;
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
-  --color-good: var(--good);
-  --color-good-text: var(--good-text); /* text in green: deeper on paper, to read */
-  --color-steady: var(--steady); /* steadiness in a round's result, and a new letter's chip */
-  --color-white: #ffffff;
   --color-transparent: transparent;
 
   --ease-out: var(--ease); /* the one easing */
@@ -87,25 +79,15 @@
   --faint: #94949c;
   --ghost: #3a3a41;
   --muted: #a4a4ac; /* text not typed yet: bright enough to lead the board under it, the typed ink still over it */
-  /* the older names, on the same palette */
-  --raised: var(--ghost);
-  --dim: var(--sub);
-  --line: var(--ghost);
-  --track: var(--ghost);
   --accent-text: #e9c85e;
   --accent-edge: #84702c;
-  --day: #e9c85e; /* a day typed, on the stats' calendar: the accent, deeper on the light page so its pale shades still show */
   --bad: #f28885;
   --bad-soft: rgb(242 136 133 / 0.16);
-  --good: #69c27e;
-  --good-text: #69c27e;
-  --steady: #5db2f7;
   --mark: #e9c85e; /* the accent as a mark: the ring round the letter in work */
-  --mark-text: #e9c85e;
 }
 /* A key's own colours, worked out where its finger's colour (--c) is known: what is poured in a key is its finger's
    colour nearly whole, the bare cap over it a deep shade of the same. A key on the light page has the dark theme's
-   colour too (typing/Keyboard.svelte): it is a surface, not text. Whole and bright it is only while it says "now": the
+   colour too (ui/Cap.svelte): it is a surface, not text. Whole and bright it is only while it says "now": the
    key to press, a key that has just filled */
 .cap {
   --open-face: oklch(from var(--c) 0.33 calc(c * 0.34) h);
@@ -226,14 +208,9 @@
   --muted: #62626a; /* 5.2:1 on the light page */
   --accent-text: #7f6000;
   --accent-edge: #c99c06;
-  --day: #c99c06;
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
-  --good: #2f9a44;
-  --good-text: #1a5e2a;
-  --steady: #1f6fd6;
   --mark: #977300; /* 3:1 on the tray */
-  --mark-text: #7f6000;
 }
 
 @font-face {
@@ -336,15 +313,6 @@
       color: GrayText;
     }
   }
-}
-
-/* A label: small lowercase mono, quiet beside what it names. */
-@utility caption {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 500;
-  text-transform: lowercase;
-  color: var(--sub);
 }
 
 /* A screen that speaks above the board (a card, the first question, the guide, a step of Basics) has the same rows: its
@@ -525,7 +493,7 @@
   }
   /* a key chip is drawn in the fill's own colour: one step up, so it stays a chip on the fill, and its key lights */
   &:hover:not(:disabled) .kbd {
-    background-color: var(--raised);
+    background-color: var(--ghost);
     color: var(--ink);
   }
 }

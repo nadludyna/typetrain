@@ -7,12 +7,12 @@
   import { breakLines, columns } from "../core/lines";
   import { EASE, reduced } from "../core/motion";
   import { type Pause, pauseAfter } from "../core/pause";
-  import { ApiError } from "../core/api";
+  import { ApiError, RETRY_MS } from "../core/api";
   import { type Draw, Mark, Round } from "../core/round";
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
-  import { about, slowPairs } from "../modes/about";
+  import type { About, SlowPair } from "../modes/about";
   import { MEASURE } from "../modes/look";
   import { type RoundResult, reachedGoal } from "../modes/result";
   import Result from "../modes/Result.svelte";
@@ -27,6 +27,8 @@
   let {
     source,
     caps,
+    about,
+    pairs = () => [],
     after,
     note,
     guide = false,
@@ -36,6 +38,10 @@
     source: Source;
     /** what the keys show; `landed` is the round just finished, `numbers` shows every key's exact value */
     caps: (landed: RoundResult | null, numbers: boolean) => Caps;
+    /** what is known about a letter, for the result to explain the key pointed at */
+    about: (char: string, landed: RoundResult | null) => About | null;
+    /** the slow pairs that the next round brings more of */
+    pairs?: (landed: RoundResult | null) => SlowPair[];
     /** shows a card and resolves when it is closed */
     after: (c: Card) => Promise<void>;
     /** the tip of the space bar */
@@ -50,7 +56,6 @@
 
   const SAVING_MS = 400; // a round's save that takes longer says "saving": on a fast connection nothing flickers
   const WORDS_MS = 150; // new words at the end of the text fade in
-  const RETRY_MS = 3000; // a text that did not come is asked for again after this
 
   let round: Round;
   let chars = $state<string[]>([]);
@@ -309,7 +314,6 @@
     if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
       e.preventDefault();
       opened = false;
-      return;
     }
   }
   /** forget drops the last round's result: the next round is begun. */
@@ -484,10 +488,7 @@
   board(
     Layer.result,
     () => ({
-      ...explain(caps(shown, true), about(pointed(), source.mode, shown), {
-        slips: [],
-        pairs: slowPairs(source.mode, shown).filter((p) => p.next),
-      }),
+      ...explain(caps(shown, true), about(pointed(), shown), { slips: [], pairs: pairs(shown) }),
       explained: true,
       space: done,
       event: shown ?? undefined,
@@ -536,7 +537,8 @@
 
 <div class="stack h-full" use:stack>
 <div class="flex flex-col {full ? 'under' : ''}" data-text-block>
-<section class="@container relative flex w-full flex-col" aria-label={T.name.text} aria-busy={busy}>
+<section class="@container relative flex w-full flex-col" aria-label={T.name.text} aria-describedby="controls" aria-busy={busy}>
+  <span id="controls" class="sr-only">{T.name.controls}</span>
   <!-- a screen reader says the numbers of a round once, when they come -->
   <span class="sr-only" aria-live="polite">{shown?.measures.map((m) => `${MEASURE[m.kind].label()} ${Math.round(m.value)} ${MEASURE[m.kind].unit()}`).join(", ") ?? ""}</span>
   <!-- The head row. Left: the speed and accuracy of the last round until the next one starts, and the count of the
@@ -549,12 +551,10 @@
         <span class="tick flex items-baseline gap-3 whitespace-nowrap max-sm:gap-2" data-last-round>
           {#each shown.measures.slice(0, 2) as m (m.kind)}
             {@const kind = m.kind}
-            {#if m}
-              <span
-                ><b class="text-2xl leading-7 font-semibold max-sm:text-lg {m === shown.measures[0] ? 'text-accent-text' : 'text-ink'}">{Math.round(m.value)}</b><span class="font-ui text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
-                ></span
-              >
-            {/if}
+            <span
+              ><b class="text-2xl leading-7 font-semibold max-sm:text-lg {m === shown.measures[0] ? 'text-accent-text' : 'text-ink'}">{Math.round(m.value)}</b><span class="font-ui text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
+              ></span
+            >
           {/each}
         </span>
       {:else}
@@ -600,7 +600,7 @@
 </section>
 </div>
 
-{#if shown && opened}<div><Result result={shown} mode={source.mode} /></div>{/if}
+{#if shown && opened}<div><Result result={shown} letter={about(pointed(), shown)} /></div>{/if}
 </div>
 
 <style>

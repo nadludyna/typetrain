@@ -147,6 +147,16 @@ test("the first visit asks first, before any mode: not yet goes to Basics, a lit
   }
 });
 
+test("the first visit's question reads its keys by their place, so a French keyboard answers too", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
+  // the key of the answer 1 without Shift, as an AZERTY layout sends it
+  await page.evaluate(() =>
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "&", code: "Digit1", bubbles: true, cancelable: true })),
+  );
+  await expect(page.getByRole("heading", { name: STEP[0] })).toBeVisible();
+});
+
 test("the first visit's board shows every letter, and under an answer the letters it starts with", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
@@ -412,6 +422,8 @@ test("Basics: the line of every step has the text size of the other modes", asyn
   const practice = await size("[data-text]");
   await page.getByRole("button", { name: "Basics", exact: true }).click();
   for (let step = 1; step <= 5; step++) {
+    // the step may wait for its turn, and until then the line of the one before stands
+    await expect(page.getByRole("heading", { name: STEP[step - 1] })).toBeVisible();
     await expect(page.locator("main p[aria-label]")).toHaveCount(1);
     expect(await size("main p[aria-label]"), `step ${step}`).toBe(practice);
     await page.keyboard.press("ArrowRight");
@@ -448,6 +460,38 @@ test("Basics: a step's tab is ticked only when its five lines are typed through"
   for (let n = 0; n < 5; n++) await typeLine();
   await expect(page.getByRole("heading", { name: STEP[1] })).toBeVisible();
   await expect(tab).toHaveAccessibleName(/5 of 5 lines$/);
+});
+
+test("Basics: a look at another mode, or a reload, keeps the open step, its lines and the finished steps", async ({
+  page,
+}) => {
+  await answered(page); // not the first visit: its question is answered
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("tt.basics"))
+      localStorage.setItem("tt.basics", JSON.stringify({ step: 0, reps: 4, done: [] }));
+  });
+  await page.goto("/");
+  const shown = page.locator("main p[aria-label]");
+  const typeLine = async () => {
+    const line = (await shown.getAttribute("aria-label")) ?? "";
+    for (const ch of line) await page.keyboard.press(ch === " " ? "Space" : ch);
+    await expect(shown).not.toHaveAttribute("aria-label", line);
+  };
+  await typeLine(); // the fifth line of the first step
+  await expect(page.getByRole("heading", { name: STEP[1] })).toBeVisible();
+  await typeLine();
+  const kept = async (when: string) => {
+    await expect(page.getByRole("heading", { name: STEP[1] }), when).toBeVisible();
+    await expect(page.getByRole("button", { name: STEP[1] }), when).toHaveAccessibleName(/1 of 5 lines$/);
+    await expect(page.getByRole("button", { name: STEP[0] }), when).toHaveAccessibleName(/5 of 5 lines$/);
+  };
+  await kept("before");
+  await page.keyboard.press("Alt+2");
+  await expect(page.locator("[data-text]")).toBeVisible();
+  await page.keyboard.press("Alt+1");
+  await kept("after Learn");
+  await page.reload();
+  await kept("after a reload");
 });
 
 test("Basics: the space bar counts the lines of a step and moves on with every letter; the step's name says it too", async ({
@@ -692,7 +736,7 @@ test("Practice: a round's result stays until Tab, whatever else is pressed; Ente
   // a screen of its own: the round is not seen under it, and keeps its place for the next round
   // a first round measures where the typist is, the goal is set from it: no goal to reach yet, said as an event
   await expect(result.getByText("measuring your speed: 1 of 3")).toBeVisible();
-  await expect(result.getByText("goal reached")).toHaveCount(0);
+  await expect(result.getByText(/goal .*reached/)).toHaveCount(0);
   await expect(result.locator("svg line[stroke-dasharray]")).toHaveCount(0); // and no goal's line on the chart
   await expect(result.locator("[data-plot] path")).toHaveCount(1); // the round as one line
   await expect(page.locator("kbd:visible").filter({ hasText: /^tab$/ })).toHaveCount(1); // the screen names the way on, once
@@ -1084,7 +1128,7 @@ test("Learn's board shows how far every open letter is mastered, and rings the l
   await expect(other).toHaveCSS("opacity", "0");
   await board.locator('[data-key="s"]').hover();
   await expect(other).toHaveCSS("opacity", "1");
-  await expect(page.locator("#tip")).toContainText(/\d+% mastered/);
+  await expect(page.locator("#tip")).toContainText(/\d+% accuracy/);
 });
 
 test("Basics ends with the letters Learn starts with, however many are open by now", async ({ page }) => {
@@ -1096,7 +1140,9 @@ test("Basics ends with the letters Learn starts with, however many are open by n
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("heading", { name: "You know the basics" })).toBeVisible();
   await expect(page.getByText("Learn starts with these 6 letters", { exact: false })).toBeVisible();
+  // open and empty, as Learn shows them a moment later: a full key is one that is mastered
   await expect(page.locator("[data-key][data-lit]")).toHaveCount(6);
+  await expect(page.locator('[data-key][data-lit][data-fill="0.00"]')).toHaveCount(6);
   // a card takes the keys, but a mode still opens by alt and its number
   await page.keyboard.press("Alt+3");
   await expect(page.getByRole("button", { name: "Practice", exact: true })).toHaveAttribute("aria-current", "page");
@@ -1353,7 +1399,7 @@ test("after a round, while a card holds the next one, the board's numbers are th
   await expect.poll(shown).toEqual(saved.sort());
 });
 
-test("Learn's stats give a letter's mastery once, on its key: every number is there with nothing pointed at", async ({
+test("Learn's stats give a letter's accuracy once, on its key: every number is there with nothing pointed at", async ({
   page,
 }) => {
   await demoLearn(page);
@@ -1367,8 +1413,8 @@ test("Learn's stats give a letter's mastery once, on its key: every number is th
     await expect(num).toHaveCSS("opacity", "1");
   }
   // how many letters are open is on the space bar, and not said above as well
-  await expect(page.locator('[data-key=" "]')).toContainText(`${s.unlocked} of ${s.letters.length} unlocked`);
-  await expect(page.locator("[data-numbers]")).not.toContainText("unlocked");
+  await expect(page.locator('[data-key=" "]')).toContainText(`${s.unlocked} of ${s.letters.length} open`);
+  await expect(page.locator("[data-numbers]")).not.toContainText("26 open");
   // the progress data stands in the footer's corner while the stats are open
   await expect(page.getByRole("contentinfo").getByRole("button", { name: "export" })).toBeVisible();
 });
@@ -1927,7 +1973,7 @@ test("stats open on the key left of 1, whatever the layout, and Escape closes th
   await expect(page.getByRole("region", { name: "Learn Stats" })).toBeHidden();
 });
 
-test("the stats' foot exports; starting Learn over, from the footer, is counted in Learn's stats", async ({ page }) => {
+test("the stats' foot exports; starting Learn over, from the header, is counted in Learn's stats", async ({ page }) => {
   await toLearn(page);
   await typeRound(page);
   await page.keyboard.press("Backquote");
@@ -1944,7 +1990,7 @@ test("the stats' foot exports; starting Learn over, from the footer, is counted 
   await expect(data.getByRole("button", { name: "Import" })).toBeFocused();
   await page.keyboard.press("Enter");
   await chooser;
-  // starting over is the footer's, not the stats': its panel says what each way erases, and a click on one is the yes
+  // starting over is the header's, not the stats': its panel says what each way erases, and a click on one is the yes
   await expect(data.getByRole("button", { name: "Restart Learn" })).toHaveCount(0);
   await page.getByRole("button", { name: "Start over" }).click();
   const panel = page.getByRole("dialog", { name: "Start over" });
@@ -2566,7 +2612,7 @@ test("the keyboard's button is off where the board is needed, and its place stay
   await expect(button).toBeDisabled();
 });
 
-test("Learn's board has one accent ring, on the letter in work, and a dashed edge on the one that unlocks next", async ({
+test("Learn's board has one accent ring, on the letter in work, and a dashed edge on the one that opens next", async ({
   page,
 }) => {
   await demoLearn(page);
@@ -2716,7 +2762,7 @@ test("the stats fade in over the mode, and the mode fades back in when they clos
   );
   await page.keyboard.press("Backquote");
   expect(await faded).toBe(true);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600); // a screen stays half a second at least, and until then Escape waits
   await page.keyboard.press("Escape");
   const text = page.getByRole("region", { name: "Text to type" });
   expect(await text.locator("xpath=ancestor::main").evaluate(fades)).toBe(true);
@@ -2958,7 +3004,7 @@ test("Learn's board says in words what its letter in work is for, on its key, an
   await toLearn(page);
   const stats: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
   await expect(page.locator('[data-key=" "]')).toHaveAccessibleName(
-    new RegExp(`${stats.unlocked} of ${stats.letters.length} unlocked`),
+    new RegExp(`${stats.unlocked} of ${stats.letters.length} open`),
   );
   // the newest letter opens the next at the mark; any other takes the rounds until it reaches it; one not typed yet is new
   const ring = page.locator("[data-key].work");
@@ -2968,12 +3014,12 @@ test("Learn's board says in words what its letter in work is for, on its key, an
   await ring.hover();
   await expect(page.locator("#tip")).toHaveText(
     new RegExp(
-      `^${l}( is new\\. Bring it to ${stats.mastery}%( and ${next} opens)?|: \\d+% mastered\\. (At ${stats.mastery}% ${next} opens|Rounds lean on it until it reaches ${stats.mastery}%))\\.`,
+      `^${l}( is new\\. Bring it to ${stats.mastery}%( and ${next} opens)?|: \\d+% accuracy\\. (At ${stats.mastery}% ${next} opens|Rounds lean on it until it reaches ${stats.mastery}%))\\.`,
     ),
   );
 });
 
-test("the footer's start over goes with Esc, a click elsewhere or a key typed, and erases nothing then", async ({
+test("the header's start over goes with Esc, a click elsewhere or a key typed, and erases nothing then", async ({
   page,
 }) => {
   await answered(page);
@@ -3103,7 +3149,7 @@ test("the keyboard reaches a key's letter as the pointer does: by its focus, or 
     await page.keyboard.press("Shift+Tab");
   const first = (await key.getAttribute("data-key")) ?? "";
   await expect(page.locator(`[data-letter="${first}"]`)).toBeVisible();
-  await expect(key).toHaveAccessibleName(/% mastery.*presses/);
+  await expect(key).toHaveAccessibleName(/% accuracy.*presses/);
   await page.keyboard.press("ArrowUp");
   await expect(page.locator(`[data-letter="${first}"]`)).toHaveCount(0);
   await expect(page.locator("[data-letter]")).toHaveCount(1);
@@ -3192,6 +3238,32 @@ test("the stats do not call the rounds none before they have come", async ({ pag
   const stats = page.getByRole("region", { name: "Learn Stats" });
   await expect(stats.locator("[data-numbers]")).toHaveText(/^\s*–%\s*–wpm speed\s*– rounds\s*$/);
   await expect(stats.getByText("Nothing here yet")).toHaveCount(0);
+});
+
+test("from the text Shift+Tab goes to the controls, and it says so; in the stats Tab does too", async ({ page }) => {
+  await toPractice(page);
+  const focused = () => page.evaluate(() => document.activeElement?.tagName);
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAccessibleDescription(
+    "Shift+Tab goes to the controls.",
+  );
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Practice Stats" });
+  await expect(stats).toBeVisible();
+  await page.keyboard.press("Tab");
+  expect(await focused()).not.toBe("BODY");
+  await page.waitForTimeout(600); // a screen that was asked to close is gone by now
+  await expect(stats).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(stats).toHaveCount(0);
+});
+
+test("the stats say how both measures changed lately", async ({ page }) => {
+  await demoLearn(page);
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Learn Stats" });
+  // the main measure in the row over its number, the second one with its name
+  await expect(stats.getByText(/^accuracy, [+−]\d+ lately$/)).toBeVisible();
+  await expect(stats.getByText(/^speed [+−]\d+$/)).toBeVisible();
 });
 
 test("the stats before any round are the same instrument, waiting: dashes for numbers and one line of what fills it", async ({

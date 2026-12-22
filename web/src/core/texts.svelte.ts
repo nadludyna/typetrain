@@ -106,6 +106,8 @@ function build(lang: Lang) {
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
       text: s("name.text"),
+      /** the way from the text to the buttons, which Tab does not take: it starts a new round */
+      controls: s("name.controls"),
       line: s("name.line"),
       result: s("name.result"),
       space: s("name.space"),
@@ -116,7 +118,9 @@ function build(lang: Lang) {
       start: s("letter.start"),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
       reach: (dir: "up" | "down", home: string) => s("letter.reach", { dir: s(`letter.${dir}`), home: up(home) }),
-      next: s("letter.next"),
+      /** a locked letter's turn: 1 for the next one to open */
+      opens: (turn: number) => (turn === 1 ? s("letter.next") : s("letter.later", { n: turn - 1 }, turn - 1)),
+      accuracy: (p: number) => s("letter.accuracy", { p }),
       mastered: (p: number) => s("letter.mastered", { p }),
       pick: s("letter.pick"),
       unpick: s("letter.unpick"),
@@ -131,8 +135,8 @@ function build(lang: Lang) {
       fullAt: (g: string) => s("letter.fullAt", { g }),
       click: s("letter.click"),
       clickUndo: s("letter.clickUndo"),
-      noteTip: (l: string, p: number, m: number, n: string) => s("letter.noteTip", { L: l, p, m, N: n }),
-      noteHold: (l: string, p: number, m: number) => s("letter.noteHold", { L: l, p, m }),
+      noteTip: (l: string, level: string, m: number, n: string) => s("letter.noteTip", { L: l, level, m, N: n }),
+      noteHold: (l: string, level: string, m: number) => s("letter.noteHold", { L: l, level, m }),
       noteNew: (l: string, m: number, n = "") =>
         n ? s("letter.noteNewTip", { L: l, m, N: n }) : s("letter.noteNew", { L: l, m }),
     },
@@ -153,9 +157,15 @@ function build(lang: Lang) {
     },
     finish: {
       title: (n: number) => s("finish.title", { n }),
-      // each count in its own form for the number
-      took: (days: number, rounds: number, wpm: number) =>
-        `${s("finish.took", { days }, days)} · ${rounds} ${s("footer.rounds", {}, rounds)} · ${wpm} ${s("live.wpm")}`,
+      /** each count in its own form for the number; the days are left out when they are not known */
+      took: (days: number | null, rounds: number, wpm: number) =>
+        [
+          days === null ? "" : s("finish.took", { days }, days),
+          `${rounds} ${s("footer.rounds", {}, rounds)}`,
+          `${wpm} ${s("live.wpm")}`,
+        ]
+          .filter(Boolean)
+          .join(" · "),
       start: s("finish.start"),
       stay: s("finish.stay"),
     },
@@ -179,10 +189,8 @@ function build(lang: Lang) {
       more: s("result.more"),
       best: (n: number) => s("result.best", { n }),
       byWord: s("result.byWord"),
-      markReached: s("result.markReached"),
-      goalReached: s("result.goalReached"),
+      goalReached: (n: number) => s("result.goalReached", { n }),
       goalUp: (from: number, to: number) => s("result.goalUp", { from, to }),
-      letter: (l: string) => s("result.letter", { L: up(l) }),
       levelUp: (n: number) => s("result.levelUp", { n }),
       levelDown: (n: number) => s("result.levelDown", { n }),
       struck: s("result.struck"),
@@ -196,12 +204,10 @@ function build(lang: Lang) {
       allOpen: s("stats.allOpen"),
       toPractice: s("stats.toPractice"),
       topLevel: s("stats.topLevel"),
-      up: (d: number) => s("stats.up", { d }),
-      down: (d: number) => s("stats.down", { d }),
+      lately: (d: string) => s("stats.lately", { d }),
       steady: s("stats.steady"),
       record: s("stats.record"),
       byRound: s("stats.byRound"),
-      mark: s("stats.mark"),
       today: s("stats.today"),
       owned: s("stats.owned"),
       back: s("stats.back"),

@@ -1,7 +1,7 @@
 // What a round did, as its result shows it: the mode's own measure first,
 // then what the round changed, on the screen that takes the round's place (Result.svelte).
 
-import type { Move, Round } from "../core/api-types";
+import type { History, Move, Round } from "../core/api-types";
 import type { WordSpeed } from "../core/round";
 
 /** How many rounds before this one a result compares it with. */
@@ -19,7 +19,6 @@ export interface Measure {
 
 /** What a round changed. */
 export type Change =
-  | { kind: "letter"; letter: string }
   | { kind: "level"; up: boolean; words: number } // Practice's word level
   | { kind: "goal"; from: number; to: number }
   | { kind: "struck" } // its difficulty's mistake limit ended the round
@@ -33,13 +32,31 @@ export interface RoundResult {
   words: WordSpeed[]; // the round's words, in the order typed
   pairs: Move[]; // the weak letter pairs the round typed, with what each cost in the round
   next?: string[]; // Practice's weak pairs the next round leans on
-  /** letters: Learn's letters whose mastery the round changed, in the order they open: mastery after it and the change */
-  letters?: { char: string; now: number; d: number }[];
+  /** letters: Learn's letters whose mastery the round changed, in the order they open, with the change in % */
+  letters?: { char: string; d: number }[];
 }
 
 /** previous is the rounds before this one, oldest first, from a history that holds this round first. */
 export function previous(history: Round[], n = PAST_ROUNDS): Round[] {
   return history.slice(1, n + 1).reverse();
+}
+
+/** signed is a change as it is written on a key and in the stats. */
+export const signed = (d: number) => (d > 0 ? `+${d}` : `−${-d}`);
+
+export const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+
+/** latest is the mean of one number over the newest n rounds of a history, rounded; 0 with no rounds. */
+export function latest(history: Round[], n: number, of: (r: Round) => number): number {
+  return history.length ? Math.round(mean(history.slice(0, n).map(of))) : 0;
+}
+
+/** daysOf is how many days the rounds took, from the first one to now. The server sends only the last rounds: null when
+ * the first one is not among them. */
+export function daysOf({ rounds, count }: History, now = Date.now()): number | null {
+  const first = rounds.at(-1);
+  if (!first || count > rounds.length) return null;
+  return Math.max(1, Math.ceil((now - Date.parse(first.finishedAt)) / 86_400_000));
 }
 
 const read: Record<MeasureKind, (r: Round) => number | null | undefined> = {
@@ -80,8 +97,9 @@ export function best(m: Measure): number | null {
   return m.past.length;
 }
 
-/** reachedGoal says whether the result is of a round at its speed goal or faster. */
+/** reachedGoal tells a round at its speed goal or faster. A round that the mistake limit ended failed, however fast. */
 export function reachedGoal(r: RoundResult): boolean {
+  if (r.changes.some((c) => c.kind === "struck")) return false;
   const m = r.measures[0];
   return m?.kind === "speed" && m.mark !== undefined && short(m) === 0;
 }

@@ -84,6 +84,15 @@ export function toNext(): { passes: number; up: number; said: string } | null {
   return { passes, up, said: T.toNext(Math.max(0, up - passes), T.words(words)) };
 }
 
+/** ownedCount is the space bar of Practice's stats: the words of the level that are owned, and in its tip the way to the
+ * next level. */
+export function ownedCount() {
+  const own = app.practice?.owned[app.level - 1] ?? 0;
+  const of = app.practice?.wordLevels[app.level - 1];
+  if (!of) return undefined;
+  return { fill: own / of, label: `${own} / ${of} ${T.stats.owned}`, tip: toNext()?.said ?? T.stats.topLevel };
+}
+
 export function practiceSource(): Source {
   const kind = app.kind.practice;
   const level = app.level;

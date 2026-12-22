@@ -1,0 +1,80 @@
+// The table of the modes with rounds. What the shared parts (the typing screen, the stats, a round's result) show for a
+// mode comes from its entry here, so they never ask which mode it is. A new mode is a new entry.
+
+import type { Component } from "svelte";
+import { app, type Mode } from "../core/state.svelte";
+import type { BoardState } from "../typing/board.svelte";
+import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
+import { type About, learnLetter, nextPairs, practiceLetter, type SlowPair } from "./about";
+import InWork from "./InWork.svelte";
+import { learnCount, learnSource, learnTarget, openNote } from "./learn";
+import { ownedCount, practiceSource } from "./practice";
+import RoundSwitches from "./RoundSwitches.svelte";
+import type { RoundResult } from "./result";
+import type { Source } from "./source";
+
+interface ModeView {
+  /** where the text of a round comes from */
+  source: () => Source;
+  /** the choices the source depends on: a changed one makes a new source and a new round */
+  choices: () => unknown[];
+
+  /** what the keys show; `landed` is the round just finished, `explained` as in typing/caps.ts */
+  caps: (landed: RoundResult | null, explained: boolean) => Caps;
+  /** what is known about a letter, for the screens that explain the key pointed at */
+  about: (char: string, landed?: RoundResult | null) => About | null;
+  /** the letter whose slips are on the keys while none is pointed at */
+  work?: () => About | null;
+  /** the slow pairs that the next round brings more of, on the keys while no letter is pointed at */
+  pairs?: (landed: RoundResult | null) => SlowPair[];
+  /** lights the next key while the user types; Practice trains typing without looking, so it does not */
+  guide?: boolean;
+
+  /** the tip of the space bar on the typing screen */
+  note?: () => string;
+  /** the settings of a round; they show what the last round changed */
+  switches?: Component<{ landed: RoundResult | null }>;
+  /** the state of the mode in a few words, where the window is too small to read the keys */
+  brief?: Component;
+
+  /** the main measure of the stats: the large number and the line */
+  main: "accuracy" | "speed";
+  /** the value the main measure is to reach */
+  goal: () => number | undefined;
+  /** the scale of the line: its unit and, where the measure has one, its top */
+  scale: { step: number; most?: number };
+  /** letters open in this mode: each stands over the line at the round it opened in */
+  opens?: boolean;
+  /** the space bar in the stats: the count of the whole mode */
+  count: () => BoardState["space"];
+}
+
+export const MODES: Record<Mode, ModeView> = {
+  learn: {
+    source: learnSource,
+    choices: () => [app.learnPick, app.replaced],
+    caps: learnCaps,
+    about: learnLetter,
+    work: () => learnLetter(learnTarget()?.letter.char ?? ""),
+    guide: true,
+    note: openNote,
+    brief: InWork,
+    main: "accuracy",
+    goal: () => app.learn?.mastery,
+    scale: { step: 5, most: 100 },
+    opens: true,
+    count: learnCount,
+  },
+  practice: {
+    source: practiceSource,
+    choices: () => [app.kind.practice, app.level, app.difficulty, app.sprint, app.replaced],
+    caps: practiceCaps,
+    about: practiceLetter,
+    pairs: nextPairs,
+    switches: RoundSwitches,
+    main: "speed",
+    goal: () => app.practice?.goal,
+    scale: { step: 10 },
+    count: ownedCount,
+  },
+};

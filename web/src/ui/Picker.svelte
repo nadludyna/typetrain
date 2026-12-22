@@ -70,7 +70,7 @@
     e.preventDefault();
   }}
 >
-  {@render button(-1, T.picker.back, "M15 6l-6 6 6 6", "text-dim")}
+  {@render button(-1, T.picker.back, "M15 6l-6 6 6 6", "text-sub")}
   <span class="chosen relative grid h-full place-items-center rounded-[7px] px-1.5 font-ui text-[14px] tabular-nums leading-none font-medium {accent ? 'text-accent-text' : ''}">
     <!-- the widest value sets the width, so the arrows stay under the pointer while it steps -->
     <span class="invisible [grid-area:1/1]" aria-hidden="true">{options.reduce((a, o) => (o.label.length > a.length ? o.label : a), "")}</span>
@@ -81,5 +81,5 @@
       </span>
     {/if}
   </span>
-  {@render button(1, T.picker.next, "M9 6l6 6-6 6", invite ? "text-accent-text" : "text-dim")}
+  {@render button(1, T.picker.next, "M9 6l6 6-6 6", invite ? "text-accent-text" : "text-sub")}
 </span>
