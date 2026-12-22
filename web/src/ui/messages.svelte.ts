@@ -1,5 +1,8 @@
 // The page's short messages (ui/Toasts.svelte). A message stays at least SHOWN_MS and then until the next key press or
-// click, so it is never gone before a slow reader, or one who was away, has seen it.
+// click, so it is never gone before a slow reader, or one who was away, has seen it. While a round is typed the eyes are
+// on the text: the time counts from the last key of the round or before a pause.
+
+import { app } from "../core/state.svelte";
 
 interface Toast {
   id: number;
@@ -25,11 +28,21 @@ export function toast(text: string) {
 export function dropSeen() {
   const now = performance.now();
   for (const [id, at] of since) {
-    if (now - at < SHOWN_MS) continue;
-    since.delete(id);
-    toasts.splice(
-      toasts.findIndex((t) => t.id === id),
-      1,
-    );
+    if (app.focus) since.set(id, now);
+    else if (now - at >= SHOWN_MS) remove(id);
   }
+}
+
+/** dismiss removes a message that is no longer true. */
+export function dismiss(text: string) {
+  const shown = toasts.find((t) => t.text === text);
+  if (shown) remove(shown.id);
+}
+
+function remove(id: number) {
+  since.delete(id);
+  toasts.splice(
+    toasts.findIndex((t) => t.id === id),
+    1,
+  );
 }

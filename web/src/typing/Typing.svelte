@@ -18,7 +18,7 @@
   import Result from "../modes/Result.svelte";
   import { stash, unstash } from "../modes/kept";
   import type { Card, Piece, Source } from "../modes/source";
-  import { toast } from "../ui/messages.svelte";
+  import { dismiss, toast } from "../ui/messages.svelte";
   import { stack } from "../ui/stack";
   import { board, Layer, pointed, settled, VIEW_MS } from "./board.svelte";
   import Caret from "./Caret.svelte";
@@ -377,6 +377,7 @@
   /** showClock sets a time round's countdown to the time at. */
   function showClock(at: number) {
     if (round.startTime === null) return;
+    dismiss(T.warn.caps);
     if (length.kind === "time") left = Math.max(0, Math.ceil(length.n - round.elapsed(at) / 1000));
   }
 
