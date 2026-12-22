@@ -12,7 +12,7 @@
     gain?: string;
     /** the key reached its target in this round: it lights once */
     filled?: boolean;
-    /** in progress: the accent ring */
+    /** in progress: the number on a dark chip; on a small key, a step of Basics, the accent ring */
     work?: boolean;
     /** unlocks next: a dashed edge */
     ahead?: boolean;
@@ -59,7 +59,7 @@
     /** none: a locked key */
     state?: CapState;
     color?: string;
-    /** the key to press now: lit and pressed in */
+    /** the key to press now: lit, pressed in and with the accent ring */
     now?: boolean;
     bump?: boolean;
     pulse?: boolean;
@@ -308,8 +308,8 @@
       opacity: 1;
     }
   }
-  /* the key to press now: lit, pressed in and with an edge in the ink, as a full key beside it has nearly the same
-     colour; its fill still shows */
+  /* the key to press now: lit, pressed in and with the accent ring, as a full key beside it has nearly the same colour;
+     its fill still shows */
   .now {
     --side: var(--lit-side);
     color: var(--on-key);
@@ -318,9 +318,6 @@
     background: var(--lit-face);
     translate: 0 2px;
   }
-  .now > .face::after {
-    box-shadow: inset 0 0 0 2.5px var(--ink);
-  }
   .now .pour {
     background: var(--lit);
     transition: none;
@@ -328,19 +325,30 @@
   .now:not(.open) > .face {
     background: var(--lit);
   }
-  /* in progress: the accent ring */
+  /* the accent ring says where the typist is: at this key, as the caret is at its letter, or at this step of Basics. It
+     is the only outline a key has, so it never has to be told from another one */
   .cap::before {
     content: "";
     position: absolute;
     inset: -4px;
     border-radius: calc(var(--round) + 4px);
-    border: 3px solid var(--mark);
+    border: 3px solid var(--accent-text);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 200ms var(--ease);
   }
-  .work::before {
+  .now::before,
+  .small.work::before {
     opacity: 1;
+  }
+  /* in progress: its number on a chip, as the slow pair the next round brings more of (app.css, chip) */
+  .work .num {
+    right: 4px;
+    bottom: 13px;
+    padding: 4px 5px;
+    border-radius: 7px;
+    background: var(--on-key);
+    color: var(--color-accent);
+    animation: none;
   }
   /* unlocks next: a dashed outline */
   .ahead {

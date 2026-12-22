@@ -109,7 +109,7 @@ function unreadable(): string[] {
 }
 
 for (const theme of ["dark", "light"]) {
-  test(`while typing the dimmed keys stay readable, the count too, and the lit key has an edge, ${theme}`, async ({
+  test(`while typing the dimmed keys stay readable, the count too, and the lit key alone has an outline, ${theme}`, async ({
     page,
   }) => {
     for (const screen of ["learn", "practice"] as const) {
@@ -118,17 +118,24 @@ for (const theme of ["dark", "light"]) {
       await page.evaluate((s) => localStorage.setItem("tt.screen", JSON.stringify(s)), screen);
       await page.reload();
       await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-      const lit = page.locator(".cap.now > .face");
+      const lit = page.locator(".cap.now");
       await expect(lit).toHaveCount(1);
-      // hue is not the only sign of the lit key: an edge in the ink, on it alone
-      const edges = () =>
-        page
-          .locator(".board .face")
-          .evaluateAll(
-            (all) =>
-              all.filter((f) => /0px 0px 0px 2\.5px inset/.test(getComputedStyle(f, "::after").boxShadow)).length,
-          );
-      expect(await edges()).toBe(1);
+      // hue is not the only sign of the lit key: it has a ring in the caret's colour. No other key has one, and no key
+      // has a second outline, not even the letter in progress when it is the key to press
+      const caret = await page
+        .locator("[data-caret]")
+        .evaluate((el) => getComputedStyle(el, "::before").backgroundColor);
+      const outlines = await page.locator(".board .cap").evaluateAll((all) =>
+        all.flatMap((el) => {
+          const ring = getComputedStyle(el, "::before");
+          const edge = getComputedStyle(el.querySelector(".face") ?? el, "::after").boxShadow;
+          return [
+            ...(ring.opacity === "0" ? [] : [`${(el as HTMLElement).dataset.key}: ring ${ring.borderTopColor}`]),
+            ...(/ 0px 0px 0px [1-9][\d.]*px/.test(edge) ? [`${(el as HTMLElement).dataset.key}: edge`] : []),
+          ];
+        }),
+      );
+      expect(outlines, screen).toEqual([`${await lit.getAttribute("data-key")}: ring ${caret}`]);
       await page.keyboard.type((await left(page)).slice(0, 8), { delay: 60 });
       await expect(page.locator(".board .at.aside").first()).toBeAttached();
       await still(page);

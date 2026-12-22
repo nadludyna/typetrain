@@ -91,7 +91,7 @@
   --accent-edge: #84702c;
   --bad: #f28885;
   --bad-soft: rgb(242 136 133 / 0.16);
-  --mark: #e9c85e; /* the accent as a mark: the ring round the letter in work */
+  --mark: #e9c85e; /* the accent as a mark: the ring round the key to press */
 }
 /* A key's own colours, worked out where its finger's colour (--c) is known: what is poured in a key is its finger's
    colour nearly whole, the bare cap over it a deep shade of the same. A key on the light page has the dark theme's
