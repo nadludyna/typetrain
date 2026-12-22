@@ -1192,7 +1192,6 @@ for (const size of [
     const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
     expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
     await page.reload();
-    const board = page.locator(".board");
     const top = async (q: string) => {
       await expect.poll(() => running(page)).toBe(0);
       // on the page, not in the window: a short window scrolls to the text
@@ -1218,12 +1217,6 @@ for (const size of [
     await page.getByRole("button", { name: "How it works" }).click();
     await expect(page.getByRole("button", { name: "How it works" })).toHaveAttribute("aria-pressed", "true");
     expect(await top(".board"), "the guide").toBe(place);
-    await page.keyboard.press("Escape");
-    // the keyboard hidden: its place stays empty, and the text does not move into it
-    await expect(page.getByRole("button", { name: "How it works" })).toHaveAttribute("aria-pressed", "false");
-    await page.keyboard.press("Alt+k");
-    await expect(board).toBeHidden();
-    expect(await top("[data-text]"), "with the keyboard hidden").toBe(text);
   });
 }
 

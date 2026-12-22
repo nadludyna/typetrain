@@ -518,7 +518,7 @@
 </script>
 
 <div class="flex h-full flex-col" data-text-block>
-<section class="@container relative flex w-full flex-col" aria-label={T.name.text} aria-describedby="controls" aria-busy={busy}>
+<section class="round @container relative flex w-full flex-none flex-col" aria-label={T.name.text} aria-describedby="controls" aria-busy={busy}>
   <span id="controls" class="sr-only">{T.name.controls}</span>
   <!-- a screen reader says the numbers of a round once, when they come -->
   <span class="sr-only" aria-live="polite">{said.map((m) => `${MEASURE[m.kind].label()} ${m.value} ${MEASURE[m.kind].unit()}`).join(", ")}</span>

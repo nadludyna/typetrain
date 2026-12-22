@@ -378,6 +378,164 @@ test("the header has one place under the keys, with the keyboard shown or hidden
   }
 });
 
+/** roundAt: the room over the round, the room under it down to the header's tray, and the place of its text. */
+const roundAt = (page: Page) =>
+  page.evaluate(() => {
+    const box = (query: string) => document.querySelector(query)?.getBoundingClientRect() ?? new DOMRect();
+    const strip = document.querySelector(".strip");
+    const tray =
+      box(".strip").top +
+      (strip ? Number.parseFloat(getComputedStyle(strip, "::before").top) : 0) * (strip?.currentCSSZoom ?? 1);
+    const text = box("[data-text-window]");
+    const top = box("[data-text-block] > section").top;
+    return { over: top - box("[data-frame]").top, under: tray - text.bottom, top, text: text.top };
+  });
+
+test("with the keyboard hidden the round stands in the middle of the free room, with the row above it", async ({
+  page,
+}) => {
+  await open(page, "practice");
+  for (const [width, height] of [
+    [1366, 768],
+    [1920, 1080],
+    [900, 700],
+    [911, 433], // too low for the page: the middle of what is in sight
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    const shown = await roundAt(page);
+    await page.evaluate(() => scrollTo(0, 1000)); // as a round leaves a window too low for the page
+    await page.keyboard.press("Alt+k");
+    await page.waitForTimeout(700);
+    const hidden = await roundAt(page);
+    expect(Math.abs(hidden.over - hidden.under), `${width} px`).toBeLessThanOrEqual(2);
+    // typing and the next round leave it there
+    await type(page, 3);
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(300);
+    expect((await roundAt(page)).text, `${width} px, the next round`).toBe(hidden.text);
+    await page.keyboard.press("Alt+k");
+    await page.waitForTimeout(700);
+    expect(await roundAt(page), `${width} px, shown again`).toEqual(shown);
+  }
+});
+
+test("in a window zoomed in far the round with the keyboard hidden starts at the page's top, not above it", async ({
+  page,
+}) => {
+  await open(page, "practice");
+  for (const [width, height] of [
+    [342, 192], // 1366×768 at 400 %
+    [320, 256],
+    [480, 237],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    await page.keyboard.press("Alt+k");
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect((await roundAt(page)).top, `${width} px`).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press("Alt+k");
+    await page.waitForTimeout(700);
+  }
+});
+
+test("with the keyboard hidden the settings of the round take a click up to their edges", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 620 });
+  await open(page, "practice");
+  await page.keyboard.press("Alt+k");
+  await page.waitForTimeout(700);
+  const sprint = page.getByRole("button", { name: "15 s" });
+  const box = await sprint.boundingBox();
+  if (!box) throw new Error("no setting on the page");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 2);
+  await expect(sprint).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the keyboard shown again in the middle of a round leaves its line whole", async ({ page }) => {
+  await open(page, "practice");
+  await page.keyboard.press("Alt+k");
+  await page.waitForTimeout(700);
+  for (const [width, height] of [
+    [911, 433],
+    [780, 439],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    await type(page, 3);
+    await page.keyboard.press("Alt+k");
+    await page.waitForTimeout(700);
+    expect((await roundAt(page)).text, `${width} px`).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Alt+k");
+    await page.waitForTimeout(700);
+  }
+});
+
+test("a round left with the keyboard hidden fades where it stands", async ({ page }) => {
+  await open(page, "practice");
+  await page.keyboard.press("Alt+k");
+  await page.waitForTimeout(700);
+  for (const [width, height] of [
+    [1366, 768],
+    [700, 800],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.keyboard.press("Alt+3");
+    await page.waitForTimeout(700);
+    const { top } = await roundAt(page);
+    await page.evaluate(() => {
+      const tops: number[] = [];
+      Object.assign(window, { tops });
+      const frame = () => {
+        const leaving = document.querySelector(".picture section");
+        if (leaving) tops.push(leaving.getBoundingClientRect().top);
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    await page.keyboard.press("Alt+1"); // Basics, which needs the board
+    await page.waitForTimeout(700);
+    const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops);
+    expect(tops.length, `${width} px`).toBeGreaterThan(0);
+    for (const at of tops) expect(at, `${width} px`).toBeCloseTo(top, 0);
+  }
+});
+
+test("a mode with its keyboard on comes in its own place right after the other mode's was hidden", async ({ page }) => {
+  await open(page, "practice");
+  await page.keyboard.press("Alt+2");
+  await page.waitForTimeout(700);
+  const usual = (await roundAt(page)).text;
+  await page.keyboard.press("Alt+3");
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Alt+k");
+  await page.waitForTimeout(150); // the keys come back half a second after they went at the soonest
+  await page.keyboard.press("Alt+2");
+  await page.waitForTimeout(100);
+  expect((await roundAt(page)).text).toBe(usual);
+  await page.waitForTimeout(700);
+  expect((await roundAt(page)).text).toBe(usual);
+});
+
+test("the stats over a hidden keyboard bring it back and stand in their usual place", async ({ page }) => {
+  await open(page, "practice");
+  const place = () => page.locator("main > .stack > :last-child").boundingBox();
+  await page.keyboard.press("Backquote");
+  await page.waitForTimeout(700);
+  const usual = await place();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Alt+k");
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Backquote");
+  await expect(page.locator(".board")).toBeVisible();
+  await page.waitForTimeout(700);
+  expect(await place()).toEqual(usual);
+});
+
 test("with the keyboard hidden only the text and its count are left while typing, not the header's tray", async ({
   page,
 }) => {
@@ -588,6 +746,26 @@ test("a new theme opens from its button, though the button has left the page by 
   const at = /at ([\d.]+)px ([\d.]+)px/.exec((await page.locator("html").getAttribute("data-circle")) ?? "");
   expect(Number(at?.[1])).toBeCloseTo(box.x + box.width / 2, -1);
   expect(Number(at?.[2])).toBeCloseTo(box.y + box.height / 2, -1);
+});
+
+test.describe("on a tablet", () => {
+  test.use({ viewport: { width: 782, height: 1292 }, isMobile: true, hasTouch: true });
+
+  test("the case is as wide as its keys after the window was narrow for a while", async ({ page }) => {
+    await open(page, "practice");
+    const past = () =>
+      page.evaluate(() => {
+        const [keys, shell] = [".board", ".shell"].map((q) => document.querySelector(q)?.getBoundingClientRect());
+        return Math.round((keys?.width ?? 0) - (shell?.width ?? 0));
+      });
+    expect(await past()).toBe(0);
+    await page.setViewportSize({ width: 375, height: 1292 }); // too narrow to type: another screen
+    await page.waitForTimeout(400);
+    await page.setViewportSize({ width: 1024, height: 1292 });
+    await expect(page.locator(".board")).toBeVisible();
+    await page.waitForTimeout(700);
+    expect(await past()).toBe(0);
+  });
 });
 
 test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async ({ page }) => {

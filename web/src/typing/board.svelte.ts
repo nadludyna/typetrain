@@ -11,7 +11,7 @@ export interface BoardState {
   next?: string;
   /** The space bar: progress 0..1 with its label, and an optional tip. */
   space?: { fill: number; label: string; tip?: string };
-  /** False hides the board; its place stays empty. */
+  /** False hides the board: the keyboard is off by the setting. */
   shown?: boolean;
   /** Dims the keys while the user types, all but the next one. */
   dimmed?: boolean;
@@ -44,6 +44,14 @@ let aimed = $state("");
 export const pointed = () => aimed;
 export const point = (key: string) => {
   aimed = key;
+};
+
+// the keys are off the screen, set by typing/Board.svelte with the other changes of the board
+let hidden = $state(false);
+/** keysHidden says that the keyboard is hidden: the round then stands in the middle of the room it leaves (App.svelte). */
+export const keysHidden = () => hidden;
+export const hideKeys = (now: boolean) => {
+  hidden = now;
 };
 
 interface Owner {

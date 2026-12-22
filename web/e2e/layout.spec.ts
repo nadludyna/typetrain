@@ -135,6 +135,11 @@ for (const size of SIZES) {
               await page.waitForTimeout(2600);
               await check(page, `${screen}: a pause`);
               await page.keyboard.press("Tab"); // the round starts again, as it was
+              await page.keyboard.press("Alt+k");
+              await expect(page.locator(".board")).toBeHidden();
+              await check(page, `${screen}: the keyboard hidden`);
+              await page.keyboard.press("Alt+k");
+              await expect(page.locator(".board")).toBeVisible();
               await page.keyboard.press("Backquote");
               const stats = page.getByRole("region", { name: `${t(`nav.${screen}`)} ${t("nav.stats")}` });
               await expect(stats).toBeVisible();

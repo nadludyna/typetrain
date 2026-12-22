@@ -11,17 +11,19 @@
   import { fit } from "../ui/fit";
   import KeyButton from "../ui/KeyButton.svelte";
   import SiteControl from "../ui/SiteControl.svelte";
-  import { type BoardState, boardOwner, ownsBoard, point, settled, VIEW_MS } from "./board.svelte";
+  import { type BoardState, boardOwner, hideKeys, ownsBoard, point, settled, VIEW_MS } from "./board.svelte";
   import { type Caps, unchanged } from "./caps";
   import Keyboard from "./Keyboard.svelte";
 
-  let { ready, guide, strip }: {
+  let { ready, guide, strip, zoom = $bindable() }: {
     /** the page has been shown */
     ready: boolean;
     /** the guide is on the screen: its key stays pressed in */
     guide: boolean;
     /** what stands on the strip, told whether the controls of the site must stand there too, as no key carries them */
     strip: Snippet<[boolean]>;
+    /** how much the keyboard is scaled down to its place; the frame has it as --fit */
+    zoom: number;
   } = $props();
 
   // Limits on brightness changes (photosensitive users): the whole board changes at most every VIEW_MS and one key
@@ -51,6 +53,7 @@
   const event = $derived(now.event);
   const help = $derived(now.help !== false);
   const shown = settled(() => now.shown !== false, VIEW_MS);
+  $effect.pre(() => hideKeys(!shown()));
   const next = $derived(shown() ? (now.next ?? "") : "");
 
   // the key pointed at, for a screen that explains it; another screen starts with none. The marks and the dimming
@@ -104,7 +107,6 @@
   // is a zoomed one, and the strip stands over the lowest of them there
   const POINTED = 0.75;
   const narrow = new MediaQuery("(max-width: 59.94em)");
-  let zoom = $state(1);
   const keyed = $derived(!off && !narrow.current && zoom >= POINTED);
   // a control with the focus takes it along to its other place, so the key that opened the guide also closes it
   $effect.pre(() => {
@@ -128,7 +130,7 @@
 {#snippet langKey()}<SiteControl of="lang" key {guide} />{/snippet}
 {#snippet guideKey()}<SiteControl of="guide" key {guide} />{/snippet}
 
-<div class="case relative mt-(--kb-gap) flex min-h-[calc(var(--board-least)+var(--strip))] w-full flex-[0_1_calc(var(--board)+var(--strip))] flex-col items-center" style:--fit={zoom} data-board>
+<div class="case relative mt-(--kb-gap) flex min-h-[calc(var(--board-least)+var(--strip))] w-full flex-[0_1_calc(var(--board)+var(--strip))] flex-col items-center" data-board>
   <span class="shell" class:off></span>
   <div class="relative min-h-0 w-full flex-1">
     <!-- absolute: the keyboard must not size the place it is scaled to -->
