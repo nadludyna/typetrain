@@ -79,7 +79,7 @@ const median = (a: number[]) => {
 
 async function oneRun(browser: Browser, cpu: number) {
   const ctx = await browser.newContext({ baseURL: opt.url, viewport: { width: 1920, height: 1080 } });
-  const keyboard = { learn: !opt.bare, practice: false };
+  const keyboard = { learn: !opt.bare, practice: !opt.bare };
   const kind = { learn: "", practice: opt.kind };
   await ctx.addInitScript(
     ([mode, kb, k]) => {
