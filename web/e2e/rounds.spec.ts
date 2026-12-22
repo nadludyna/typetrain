@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { startOver } from "./page.ts";
+import { bar, startOver } from "./page.ts";
 
 let demo = "";
 test.beforeAll(() => {
@@ -138,7 +138,7 @@ for (const all of [false, true])
     const typed = await right(page).count();
     expect(typed).toBeGreaterThan(3);
     await page.keyboard.press("Alt+3");
-    await expect(page.locator("[data-switches]").getByRole("spinbutton").first()).toBeVisible();
+    await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
     await page.keyboard.press("Alt+2");
     await expect(away(page).or(page.getByText(en["pause.words"]))).toBeVisible();
     await expect(right(page)).toHaveCount(typed);
@@ -342,10 +342,8 @@ test("with the board hidden Learn still names the letter in work and its level",
   await expect(line.getByText(/^\d+%$/)).toBeVisible();
 });
 
-test("the settings that the last round changed stand out from the others, on the dark page and on the light one", async ({
-  page,
-}) => {
-  // the round typed below ends its text early, passes a low goal and raises the level
+test("the space bar says what the last round changed, in the accent, until the next one begins", async ({ page }) => {
+  // the round typed below ends its text early and raises the level
   await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
   await page.route("**/api/practice/stats?*", async (route) => {
     const response = await route.fetch();
@@ -354,24 +352,28 @@ test("the settings that the last round changed stand out from the others, on the
     await route.fulfill({ response, json: body });
   });
   await open(page, "practice", { level: 2 });
+  const said = bar(page).locator(".legend");
+  const color = () => said.evaluate((el) => getComputedStyle(el).color);
+  const quiet = await color();
+  await expect(said).toHaveText("goal 30 wpm · top 500 · 30 words");
   await type(page, 1000);
   await expect(result(page)).toBeVisible();
-  const looks = () =>
-    page.locator("[data-switches] .chosen").evaluateAll((all) =>
-      all.map((el) => {
-        const { color, backgroundColor } = getComputedStyle(el);
-        return `${color} on ${backgroundColor}`;
-      }),
-    );
+  await expect(said).toHaveText("level up: top 1k words");
   for (const theme of ["dark", "light"]) {
     if (theme === "light") {
       await page.getByRole("button", { name: "Switch theme" }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     }
-    await expect.poll(async () => new Set(await looks()).size, theme).toBe(2);
-    const [goal, level, length, mistakes] = await looks();
-    expect([goal, length], theme).toEqual([level, mistakes]);
+    expect(await color(), theme).not.toBe(quiet);
   }
+  // it is still the way to the settings; sooner after the round's last key a space opens nothing
+  await page.waitForTimeout(750);
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: "Words: top 1k" })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Space");
+  await expect(said).toHaveText("level up: top 1k words");
+  await type(page, 1);
+  await expect(said).toHaveText("0 / 30");
 });
 
 for (const lang of ["pl", "ru"])

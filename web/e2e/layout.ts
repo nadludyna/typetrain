@@ -84,9 +84,7 @@ export function layoutProblems(fonts: string[]): string[] {
       weights.set(font, s.fontWeight);
     }
   }
-  const controls = all.filter((el) =>
-    el.matches("button, a[href], input, select, textarea, [role=spinbutton], [role=radio], [role=tab]"),
-  );
+  const controls = all.filter((el) => el.matches("button, a[href], input, select, textarea"));
   // empty holes: the text window shows lines it has no words for, or the text stands away from its place
   const text = document.querySelector("[data-text]");
   const pane = document.querySelector("[data-text-window]");

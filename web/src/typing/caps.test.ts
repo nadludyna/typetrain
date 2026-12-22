@@ -50,7 +50,7 @@ describe("learnCaps", () => {
     expect(z?.fill).toBe(0);
     for (const cap of Object.values(typed)) {
       expect(cap.fill, cap.num).toBeGreaterThanOrEqual(0.1);
-      expect(Math.abs(cap.fill - parseInt(cap.num ?? "", 10) / 100), cap.num).toBeLessThan(0.2);
+      expect(Math.abs((cap.fill ?? 0) - parseInt(cap.num ?? "", 10) / 100), cap.num).toBeLessThan(0.2);
     }
   });
 

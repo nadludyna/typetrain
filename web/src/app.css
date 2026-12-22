@@ -6,6 +6,8 @@
 /* a phone: a touch screen in a narrow window, or in a low one (a phone on its side). It has no keys to press, so the page
    says so and names none */
 @custom-variant phone (@media (pointer: coarse) and ((max-width: 767px) or (max-height: 500px)));
+/* a phone held upright: its board is too small to read the words on it */
+@custom-variant upright (@media (pointer: coarse) and (max-width: 767px));
 /* Window heights, from tall to short. A shorter window gives up first the space around the frame (snug), then a line of
    text (short), then the rest of the space (tiny), and only then the size of the board. In em, so the browser's zoom
    and font size count */
@@ -54,8 +56,10 @@
   --text-size: 37.5px;
   --text-line: 57px;
   --lines: 3; /* lines of text shown */
-  --head-room: 60px; /* the row above the text (numbers, switches, steps) and the space under it */
-  --text-room: calc(var(--head-room) + var(--lines) * var(--text-line));
+  --head-room: 60px; /* the row above the text (numbers, steps) and the space under it */
+  --small-keys: 58px; /* the page's keys under the text, where the board is hidden or too small to read, and the space over them */
+  --under: 0px; /* what the text's place has under the text: these keys on a phone, or room another screen needs */
+  --text-room: calc(var(--head-room) + var(--lines) * var(--text-line) + var(--under));
   --room: var(--text-room); /* the place above the board, where there is height for it */
   --kb-gap: 44px; /* the finger names stand in it, just over the board */
   /* the board's height at full width; its size, --board-w and --board-h, is set by main.ts */
@@ -91,7 +95,6 @@
   --ghost: #3a3a41;
   --muted: #a4a4ac; /* text not typed yet: bright enough to lead the board under it, the typed ink still over it */
   --accent-text: #e9c85e; /* the accent as text and as a line: the caret, the ring round the key to press */
-  --accent-edge: #84702c;
   --bad: #f28885;
   --bad-soft: rgb(242 136 133 / 0.16);
 }
@@ -117,8 +120,8 @@
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
   --lit-side: oklch(from var(--c) 0.52 c h);
 }
-/* the space bar and a key that is a button of the page have no finger colour: a neutral grey, as the formulas above would
-   give a grey a tint */
+/* the space bar, a key that is a button of the page and the other side of a letter (ui/Cap.svelte) have no finger colour:
+   a neutral grey, as the formulas above would give a grey a tint */
 .cap.across,
 .key {
   --lit: #d9d9dd;
@@ -127,6 +130,11 @@
 :root[data-theme="light"] :is(.cap.across, .key) {
   --lit: #c9c9d1;
   --lit-side: #a4a4ae;
+}
+:root[data-theme="light"] .cap.turned:not(.picked) {
+  --open-face: #e6e6eb;
+  --open-side: #a6a6b0;
+  --poured: #c8c8d0;
 }
 
 @media (min-height: 56em) {
@@ -156,18 +164,6 @@
     --lines: 1;
   }
 }
-/* narrow windows: the settings of a round wrap into two rows, then three and four. Under 768 px the screens stack their
-   parts, so there is more room for them above the board, which is small there. Under 640 px the text is smaller */
-@media (max-width: 59.94em) {
-  :root {
-    --head-room: 90px;
-  }
-}
-@media (max-width: 59.94em) and (max-height: 34.99em) {
-  :root {
-    --head-room: 80px;
-  }
-}
 /* A window this narrow on a computer is a zoomed one: the board keeps the size that makes its letters bigger with the
    zoom, and the page scrolls. It still leaves room for a line of text above it */
 @media (max-width: 59.94em) {
@@ -176,6 +172,14 @@
     scroll-padding-bottom: calc((var(--strip) + 8px) * var(--font-scale)); /* the strip stays at the window's edge */
   }
 }
+/* narrow and low: the first question and Basics do not fit in the place of the numbers and one line of text */
+@media (max-width: 59.94em) and (max-height: 26.24em) {
+  :root {
+    --under: 36px;
+  }
+}
+/* Under 768 px the screens stack their parts, so there is more room for them above the board, which is small there. Under
+   640 px the text is smaller */
 @media (max-width: 47.94em) {
   :root {
     --room: 460px;
@@ -185,15 +189,9 @@
   :root {
     --text-size: 28.125px;
     --text-line: 44px;
-    --head-room: 132px;
+    --small-keys: 74px; /* two lines on a key */
     --room: 420px;
     --strip: 86px; /* two rows */
-  }
-}
-/* wide enough for the Russian settings in three rows */
-@media (max-width: 23.94em) {
-  :root {
-    --head-room: 172px;
   }
 }
 /* narrow and tall: the text fills the place down to the board */
@@ -202,9 +200,19 @@
     --lines: 5;
   }
 }
+@media (max-width: 39.94em) and (min-height: 40em) {
+  :root {
+    --lines: 5;
+  }
+}
 @media (max-width: 39.94em) and (min-height: 50em) {
   :root {
     --lines: 6;
+  }
+}
+@media (pointer: coarse) and (max-width: 767px) {
+  :root {
+    --under: var(--small-keys);
   }
 }
 
@@ -215,7 +223,7 @@
   color-scheme: light;
   --paper: #f3f3f5;
   --surface: #ffffff;
-  --tray: #e7e7eb;
+  --tray: #ffffff;
   --well: #f7f7f9;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --track: #d9d9df;
@@ -234,12 +242,10 @@
   --ghost: #d6d6dc;
   --muted: #5f5f69; /* 5.7:1 on the light page */
   --accent-text: #141417;
-  --accent-edge: #c99c06;
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
 }
 :root[data-theme="light"] :is(.case, .board) {
-  --tray: #ffffff;
   --key: #f0f0f3;
   --key-side: #d6d6dd;
   --hover: #f6f6f8;
@@ -447,31 +453,11 @@
   font-weight: 500;
 }
 
-/* The controls of a round: a tray, as the board's, with the chosen value on it as a key. */
-@utility tray {
-  display: flex;
-  align-items: center;
-  height: 32px;
-  padding: 3px 3px 5px;
-  border-radius: 10px;
-  background: var(--tray);
-}
-
-/* The chosen thing among a few (the mode, a round's length, a goal): a small key, as every key of the page. */
+/* The open mode among the others on the strip: a small key, as every key of the page. */
 @utility chosen {
   background: var(--key);
   color: var(--ink);
   box-shadow: 0 3px 0 var(--key-side);
-  /* the last round changed it: in the accent, as text on the dark page and as the fill on the light one */
-  @media (forced-colors: none) {
-    &.changed {
-      color: var(--accent-text);
-      :root[data-theme="light"] & {
-        background: var(--color-accent);
-        box-shadow: 0 3px 0 var(--accent-edge);
-      }
-    }
-  }
   /* forced colours drop the fill, which is all that marks the choice */
   @media (forced-colors: active) {
     forced-color-adjust: none;
@@ -542,7 +528,7 @@
   }
 }
 
-/* A value that changed in place (a picker's choice): it slides in from below. */
+/* A value that changed in place: it slides in from below. */
 @utility tick {
   animation: tick 120ms var(--ease) backwards;
 }
@@ -554,7 +540,7 @@
   }
 }
 
-/* Hover of every quiet word control (modes, switches, card and data actions): text to ink on a soft fill. One hover
+/* Hover of every quiet word control (modes, card and data actions): text to ink on a soft fill. One hover
    for the whole page, so anything that lights up this way can be clicked. Icons only brighten (hover:text-ink).
    Give each control its own rounded-*. */
 @utility ctl {
@@ -608,16 +594,15 @@
 
 /* The round while the keyboard is hidden: it stands in the middle of the room over the strip. The room is the place above
    the board (100%), the gap and the hidden keys, less the edge of the strip's tray; in a window that scrolls only as much
-   of it as the window's top shows, but never less than the round itself with the Tab key under it. It lies over the
+   of it as the window's top shows, but never less than the round itself with the small keys under it. It lies over the
    hidden board, or the board would take the clicks */
 @utility low {
   --over-strip: calc(100% + var(--kb-gap) + var(--board-h) * 1px * var(--fit));
   --in-sight: calc(100vh / var(--zoom) - 8px - var(--strip));
-  --tab-room: 58px; /* the Tab key under the text, with the space over it */
   position: absolute;
   z-index: 1;
   inset: 0 0 auto;
-  height: calc(max(var(--text-room) + var(--tab-room), min(var(--over-strip), var(--in-sight)) - 9px) + 2 * var(--brim, 0px));
+  height: calc(max(var(--text-room) - var(--under) + var(--small-keys), min(var(--over-strip), var(--in-sight)) - 9px) + 2 * var(--brim, 0px));
   & .round {
     margin-block: auto;
   }

@@ -3,11 +3,9 @@
 // both are always on it.
 
 import type { LastRound, Word } from "../core/api-types";
-import { mean } from "../modes/result";
+import { LATELY, mean } from "../modes/result";
 import { lengthOf } from "../modes/source";
 
-/** The line is the mean of this many rounds up to each one, so its end is what the typist does on average now. */
-const LATELY = 10;
 /** The lines keep this far, in px, from the sides of a chart: a point's mark at an end stays inside it. */
 const SIDE = 8;
 /** The size a chart is drawn at, in px, before it is on the page and measured. */

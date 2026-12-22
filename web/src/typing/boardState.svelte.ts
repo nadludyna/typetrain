@@ -3,14 +3,24 @@
 // the same time (the stats over a round), the one with the highest layer controls the board; within a layer, the newest.
 
 import { untrack } from "svelte";
+import { T } from "../core/texts.svelte";
+import type { CapState } from "../ui/Cap.svelte";
 import type { Caps } from "./caps";
+
+/** Space is the space bar: what it counts, 0..1, with its label. */
+export type Space = Pick<CapState, "fill" | "sign" | "tone" | "tip" | "pick"> & { label: string };
+
+/** spaceName is the space bar's accessible name: its label, and what a press of it does. */
+export function spaceName(s?: Space) {
+  const does = typeof s?.tip === "string" ? s.tip : s?.tip?.text;
+  return [s?.label || T.name.space, does].filter(Boolean).join(". ").replace("?.", "?");
+}
 
 export interface BoardState {
   caps: Caps;
   /** The key to press now. */
   next?: string;
-  /** The space bar: progress 0..1 with its label, and an optional tip. */
-  space?: { fill: number; label: string; tip?: string };
+  space?: Space;
   /** False hides the board: the keyboard is off by the setting. */
   shown?: boolean;
   /** Dims the keys while the user types, all but the next one. */
@@ -25,7 +35,7 @@ export interface BoardState {
   help?: boolean;
   /** The key in the corner, left of Q; none where neither Tab nor Esc has something of the page's own to do. */
   corner?: Corner;
-  /** The screen also shows the space bar's label above the text on a phone, so the small board leaves it out. */
+  /** On a phone the screen has the space bar's label and the corner's key around the text, so the small board leaves them out. */
   counted?: boolean;
   /** The screen shows what is known about the key pointed at (see pointed), so the keys have no tips. */
   explained?: boolean;

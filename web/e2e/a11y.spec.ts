@@ -53,7 +53,7 @@ function lowContrast(): string[] {
   };
   const out: string[] = [];
   for (const key of document.querySelectorAll<HTMLElement>(".board [data-key][data-lit]")) {
-    const [letter, value] = [key.querySelector(".legend"), key.querySelector(".num")];
+    const [letter, value, caption] = [".legend", ".num", ".caption"].map((part) => key.querySelector(part));
     const under = key.querySelector(key.classList.contains("poured") ? ".pour" : ".face");
     if (!letter || !under) continue;
     const bg = rgba(getComputedStyle(under).backgroundColor);
@@ -61,7 +61,7 @@ function lowContrast(): string[] {
       out.push(`${key.dataset.key}: its colour not read`);
       continue;
     }
-    for (const text of [letter, value]) {
+    for (const text of [letter, value, caption]) {
       if (!text) continue;
       const s = getComputedStyle(text);
       const over = (css: string, on: readonly number[]) => {
@@ -72,7 +72,7 @@ function lowContrast(): string[] {
       const paper = over(s.backgroundColor, bg);
       const [hi, lo] = [lum(over(s.color, paper)), lum(paper)].sort((x, y) => y - x);
       const ratio = ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
-      if (ratio < 4.5) out.push(`${key.dataset.key} ${text === value ? "value" : "letter"}: ${ratio.toFixed(1)}:1`);
+      if (ratio < 4.5) out.push(`${key.dataset.key} ${text.className}: ${ratio.toFixed(1)}:1`);
     }
   }
   return out;
@@ -96,6 +96,14 @@ for (const size of SIZES) {
         await page.evaluate((s) => localStorage.setItem("tt.screen", JSON.stringify(s)), screen);
         await page.reload();
         await scan(page, screen);
+        if (screen === "practice") {
+          await page.keyboard.press("Space");
+          await expect(page.locator("[data-key='q']")).toHaveRole("button");
+          await scan(page, "practice: the settings of a round");
+          expect(await page.evaluate(lowContrast), "the keys of the settings").toEqual([]);
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(700); // the board turns back before it can show the stats
+        }
         if (screen !== "welcome") {
           await page.keyboard.press("Backquote");
           await scan(page, `${screen}: stats`);

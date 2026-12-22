@@ -19,13 +19,15 @@ export type Change =
   | { kind: "goal"; from: number; to: number }
   | { kind: "struck" } // its difficulty's mistake limit ended the round
   | { kind: "passed" } // it ran its length under that limit
-  | { kind: "measuring"; n: number; of: number }; // Practice's first rounds, which set the goal where the typist is
+  | { kind: "measuring"; n: number; of: number } // Practice's first rounds, which set the goal where the typist is
+  | { kind: "closer"; left: number; of: number; words: number }; // it counts toward the next word level
 
 export interface RoundResult {
   /** as the server keeps them, so the stats show the same ones */
   round: Numbers;
   /** it was at the speed goal or faster */
   reached?: boolean;
+  /** the one that matters most first */
   changes: Change[];
   pairs: Move[]; // the weak letter pairs the round typed, with what each cost in the round
   next?: string[]; // Practice's weak pairs the next round leans on
@@ -35,6 +37,9 @@ export interface RoundResult {
 
 /** signed is a change as it is written on a key and in the stats. */
 export const signed = (d: number) => (d > 0 ? `+${d}` : `−${-d}`);
+
+/** What the typist does lately is the mean of this many rounds: one round says little. */
+export const LATELY = 10;
 
 export const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 

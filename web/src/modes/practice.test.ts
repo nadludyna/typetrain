@@ -161,6 +161,28 @@ describe("a speed goal picked by hand", () => {
     vi.unstubAllGlobals();
   });
 
+  it("goes to the server one at a time, the last as soon as the one before is answered, without those between", async () => {
+    app.practice = stats(1, 0);
+    const sent: number[] = [];
+    vi.stubGlobal("fetch", async (url: string, { body }: { body?: string }) => {
+      if (!url.endsWith("/step")) return new Response(JSON.stringify({ ...stats(1, 0), step: sent.at(-1) }));
+      sent.push(JSON.parse(body ?? "").step);
+      await new Promise((r) => setTimeout(r, 100));
+      return new Response("{}");
+    });
+    for (const step of [6, 7, 8]) {
+      setStep(step);
+      await vi.advanceTimersByTimeAsync(10);
+    }
+    expect(sent).toEqual([6]);
+    await vi.advanceTimersByTimeAsync(80);
+    expect(sent).toEqual([6, 8]);
+    expect(app.practice.step).toBe(8);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(sent).toEqual([6, 8]);
+    expect(app.practice.step).toBe(8);
+  });
+
   it("goes back to the last one the server took when the next one is not saved", async () => {
     app.practice = stats(1, 0);
     let sent = 0;
@@ -189,7 +211,6 @@ describe("a speed goal picked by hand", () => {
       }
       return new Response(JSON.stringify({ ...stats(1, 0), step: 7 }));
     });
-    await vi.advanceTimersByTimeAsync(60_000); // past the wait after the goal sent by the test before
     setStep(6);
     await vi.advanceTimersByTimeAsync(600);
     setStep(7);

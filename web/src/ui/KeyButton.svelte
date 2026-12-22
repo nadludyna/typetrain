@@ -5,7 +5,7 @@
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
   import { app } from "../core/state.svelte";
-  import { tip } from "./tip";
+  import { type Tip, tip } from "./tip";
 
   let { on, now = false, strong = false, small = false, hint, children, ...rest }: HTMLButtonAttributes & {
     /** what it opens is on the screen; none for a button that opens nothing */
@@ -16,12 +16,12 @@
     strong?: boolean;
     /** a small key outside the board, its sign in one row */
     small?: boolean;
-    hint: string;
+    hint?: Tip;
     children: Snippet;
   } = $props();
 </script>
 
-<button type="button" class="key" class:on class:now class:strong class:small aria-pressed={on} use:tip={hint} {...rest}><span class="face"><span class="calm grid place-items-center gap-1.5 {small ? 'grid-flow-col' : ''} {app.calm ? 'away' : ''}">{@render children()}</span></span></button>
+<button type="button" class="key" class:on class:now class:strong class:small aria-pressed={on} use:tip={hint} {...rest}><span class="face"><span class="calm grid place-items-center gap-1.5 {small ? 'grid-flow-col px-3.5' : ''} {app.calm ? 'away' : ''}">{@render children()}</span></span></button>
 
 <style>
   .key {

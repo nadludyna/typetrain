@@ -134,6 +134,13 @@ for (const size of SIZES) {
               await page.waitForTimeout(2600);
               await check(page, `${screen}: a pause`);
               await page.keyboard.press("Tab"); // the round starts again, as it was
+              if (screen === "practice") {
+                await page.waitForTimeout(750); // sooner after another key a space opens nothing
+                await page.keyboard.press("Space");
+                await expect(page.locator("[data-key='q']")).toHaveRole("button");
+                await check(page, "practice: the settings of a round");
+                await page.keyboard.press("Escape");
+              }
               await page.keyboard.press("Alt+k");
               await expect(page.locator(".board")).toBeHidden();
               await check(page, `${screen}: the keyboard hidden`);

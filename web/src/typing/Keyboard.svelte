@@ -26,6 +26,7 @@
   import { EASE, reduced } from "../core/motion";
   import { T } from "../core/texts.svelte";
   import Cap, { type CapState } from "../ui/Cap.svelte";
+  import { type Space, spaceName } from "./boardState.svelte";
   import type { Caps } from "./caps";
 
   let {
@@ -56,7 +57,7 @@
     map?: boolean;
     /** names the fingers of the open keys above their columns */
     named?: boolean;
-    space?: { fill: number; label: string; tip?: string };
+    space?: Space;
     /** dims the keys while the user types, all but the lit one */
     dimmed?: boolean;
     /** a letter that has just unlocked */
@@ -108,6 +109,8 @@
           w: wide * PITCH - GAP,
           h: k.char === " " ? FOOT : TALL,
           col: at,
+          // the board turns over as a wave, from the space bar up and out
+          turns: (2 - r) * 50 + Math.abs(at + wide / 2 - SPACE.x - SPACE.w / 2) * 9,
         };
       });
     }),
@@ -195,7 +198,7 @@
   // --- focus: one tab stop, moved by the arrow keys ---
   let stop = $state("");
   let walked = $state(false);
-  const canFocus = (ch: string) => (ch === " " ? !!space?.tip : !!(caps[ch]?.pick || (explained ? caps[ch]?.name : caps[ch]?.tip)));
+  const canFocus = (ch: string) => (ch === " " ? !!(space?.tip || space?.pick) : !!(caps[ch]?.pick || (explained ? caps[ch]?.name : caps[ch]?.tip)));
   const tabStop = $derived(
     canFocus(stop) ? stop : ((keys.find((k) => caps[k.char]?.work) ?? keys.find((k) => canFocus(k.char)))?.char ?? ""),
   );
@@ -281,7 +284,7 @@
   {#each keys as k (k.char)}
     {@const blank = k.char === " "}
     {@const alive = k.char === born}
-    {@const state = alive ? { fill: 1 } : blank ? { fill: space?.fill ?? 0, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: [space?.label || T.name.space, space?.tip].filter(Boolean).join(". ") } : map ? mapped(k) : caps[k.char]}
+    {@const state = alive ? { fill: 1 } : blank ? { ...space, label: undefined, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: spaceName(space) } : map ? mapped(k) : caps[k.char]}
     {@const now = alive || (k.char === next && next !== "" && !born)}
     <div
       class="at sharp-layer"
@@ -301,6 +304,7 @@
         label={blank ? (map ? (T.fingers[k.finger] ?? "") : (space?.label ?? "")) : k.char}
         {state}
         color={blank ? undefined : k.color}
+        turns={k.turns}
         {now}
         bump={k.home}
         pulse={pulse && k.home}
@@ -327,7 +331,7 @@
 
 {#snippet plate({ of, x, y, w, h }: (typeof wells)[number])}
   {@const control = of && plates[of]}
-  {#if control}<div class="at plate" style:left="{x}px" style:top="{y}px" style:width="{w}px" style:height="{h}px">{@render control()}</div>{/if}
+  {#if control}<div class="at plate" class:corner={of === "corner"} style:left="{x}px" style:top="{y}px" style:width="{w}px" style:height="{h}px">{@render control()}</div>{/if}
 {/snippet}
 
 <style>
@@ -476,7 +480,8 @@
     .named {
       display: none;
     }
-    .counted :global(.cap.across .legend) {
+    .counted :global(.cap.across .legend),
+    .counted > .corner {
       display: none;
     }
   }

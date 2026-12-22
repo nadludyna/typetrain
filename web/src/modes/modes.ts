@@ -3,15 +3,24 @@
 
 import type { Component } from "svelte";
 import { app, type Mode } from "../core/state.svelte";
-import type { BoardState } from "../typing/boardState.svelte";
+import type { Space } from "../typing/boardState.svelte";
 import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
 import { type About, learnLetter, nextPairs, practiceLetter, type SlowPair } from "./about";
 import InWork from "./InWork.svelte";
 import { learnCount, learnSource, learnTarget, openNote } from "./learn";
 import { measured, ownedCount, practiceSource, speedGoal } from "./practice";
-import RoundSwitches from "./RoundSwitches.svelte";
+import RoundSettings from "./RoundSettings.svelte";
 import type { MeasureKind, RoundResult } from "./result";
+import { settingsBar } from "./roundSettings";
 import type { Source } from "./source";
+
+/** The settings of a round, which the space bar opens before the first key of one. */
+export interface Settings {
+  /** what the space bar says of them: what the last round changed, or what is in use; null while the stats are not here */
+  bar: (landed: RoundResult | null, open: () => void) => Space | null;
+  /** takes the board and the keys while it is on the page */
+  layer: Component<{ close: () => void }>;
+}
 
 interface ModeView {
   /** where the text of a round comes from */
@@ -32,8 +41,7 @@ interface ModeView {
 
   /** the tip of the space bar on the typing screen */
   note?: () => string;
-  /** the settings of a round; they show what the last round changed */
-  switches?: Component<{ landed: RoundResult | null }>;
+  settings?: Settings;
   /** the state of the mode in a few words, where the board is hidden or too small to read the keys */
   brief?: Component;
 
@@ -48,7 +56,7 @@ interface ModeView {
   /** letters open in this mode: each stands over the line at the round it opened in */
   opens?: boolean;
   /** the space bar in the stats: the count of the whole mode */
-  count: () => BoardState["space"];
+  count: () => { fill: number; label: string; tip?: string } | undefined;
 }
 
 export const MODES: Record<Mode, ModeView> = {
@@ -73,7 +81,7 @@ export const MODES: Record<Mode, ModeView> = {
     caps: practiceCaps,
     about: practiceLetter,
     pairs: nextPairs,
-    switches: RoundSwitches,
+    settings: { bar: settingsBar, layer: RoundSettings },
     numbers: ["speed", "accuracy", "steadiness"],
     goal: speedGoal,
     measured,
