@@ -346,3 +346,126 @@ test("in forced colours the chosen mode and settings are still marked", async ({
   expect(await fill("30 words")).not.toBe(await fill("15 s"));
   expect(await fill("No limit")).not.toBe(await fill("2"));
 });
+
+/** type types the next letters of the text, as many as asked or to the end of the round. */
+async function type(page: Page, most = Number.POSITIVE_INFINITY) {
+  for (let n = 0; n < most; ) {
+    const left = await page
+      .locator("[data-text] > span[data-m='0']:not(.invisible)")
+      .evaluateAll((all) => all.map((el) => el.textContent).join(""));
+    await page.keyboard.type(left.slice(0, most - n), { delay: 30 }); // the server turns down a faster round
+    n += left.length;
+    if (await page.locator("[data-last-round]").count()) return;
+    await page.waitForTimeout(300); // the next words, or the round's numbers, come
+  }
+}
+
+test("after a round the numbers, the settings and the key hints have room in a narrow window", async ({ page }) => {
+  await open(page, "practice", { lang: "ru" }); // the longest words
+  await type(page);
+  await expect(page.locator("[data-last-round]")).toBeVisible();
+  for (const width of [320, 360, 383, 384, 640, 960]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.waitForTimeout(150);
+    const bad = await page.evaluate(() => {
+      const box = (el: Element | null | undefined) => el?.getBoundingClientRect();
+      const numbers = box(document.querySelector("[data-last-round]"));
+      const text = box(document.querySelector("[data-text]")?.parentElement);
+      const out: string[] = [];
+      if (document.documentElement.scrollWidth > innerWidth) out.push("the page scrolls sideways");
+      for (const el of document.querySelectorAll("[data-switches] .tray, [data-switches] span[aria-hidden]")) {
+        const r = box(el);
+        if (!r || !numbers || !text) continue;
+        if (r.bottom > text.top) out.push(`over the text: ${el.textContent}`);
+        if (r.left < numbers.right && r.right > numbers.left && r.top < numbers.bottom && r.bottom > numbers.top)
+          out.push(`over the numbers: ${el.textContent}`);
+      }
+      return out;
+    });
+    expect(bad, `${width} px`).toEqual([]);
+  }
+});
+
+test("the browser's font size makes the whole page bigger", async ({ page }) => {
+  await open(page, "practice");
+  const height = () =>
+    page.getByRole("button", { name: "Practice", exact: true }).evaluate((el) => el.getBoundingClientRect().height);
+  const usual = await height();
+  const client = await page.context().newCDPSession(page);
+  await client.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
+  await page.reload();
+  await ready(page);
+  expect(await height()).toBeCloseTo(usual * 1.5, 0);
+  const goal = await page.locator("[data-switches]").getByText("Goal", { exact: true }).boundingBox();
+  expect(goal?.x).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+});
+
+test("a picked goal shows at once, however slow the server, and every press counts", async ({ page }) => {
+  await open(page, "practice");
+  const sent: unknown[] = [];
+  await page.route("**/api/practice/step", async (route) => {
+    sent.push(route.request().postDataJSON());
+    await new Promise((done) => setTimeout(done, 400));
+    await route.continue();
+  });
+  const goal = page.getByRole("spinbutton", { name: "Speed goal" });
+  await goal.focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowUp");
+  expect(await goal.getAttribute("aria-valuetext")).toBe("70 wpm");
+  await page.waitForTimeout(1600);
+  expect(await goal.getAttribute("aria-valuetext")).toBe("70 wpm");
+  expect(sent.length).toBeLessThanOrEqual(2);
+  // a goal the server does not take goes back
+  await page.unroute("**/api/practice/step");
+  await page.route("**/api/practice/step", (route) =>
+    route.fulfill({ status: 500, json: { error: "internal error" } }),
+  );
+  await page.keyboard.press("ArrowUp");
+  await expect(goal).toHaveAttribute("aria-valuetext", "70 wpm");
+});
+
+test("a server that was away is asked again: the page and the next text come by themselves", async ({ page }) => {
+  await open(page, "practice");
+  let away = true;
+  await page.route("**/api/**", (route) => (away ? route.abort() : route.continue()));
+  await page.reload();
+  await expect(page.getByText("The server is daydreaming")).toBeVisible();
+  away = false;
+  await expect(page.locator(".board")).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("spinbutton").first()).toBeVisible();
+  await expect(page.locator("[data-text] > span").first()).toBeVisible();
+  // the same for a new round that did not come
+  const text = await page.locator("[data-text]").textContent();
+  away = true;
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(700);
+  away = false;
+  await expect(page.locator("[data-text]")).not.toHaveText(text ?? "", { timeout: 8000 });
+  await type(page, 3);
+  await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(3);
+});
+
+test("a mouse brushed while typing does not bring the controls back; a move after it and Shift+Tab do", async ({
+  page,
+}) => {
+  await open(page, "practice");
+  const head = page.locator(".calm").first();
+  await type(page, 1);
+  await expect(head).toHaveCSS("opacity", "0");
+  const changes = await watch(page, "document.querySelector('.calm').classList.contains('away')");
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("a");
+    await page.mouse.move(300 + i, 300);
+  }
+  expect((await changes()).count).toBe(0);
+  await page.waitForTimeout(600);
+  await page.mouse.move(400, 300);
+  await expect(head).toHaveCSS("opacity", "1");
+  await page.waitForTimeout(600);
+  await page.keyboard.press("a");
+  await expect(head).toHaveCSS("opacity", "0");
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Shift+Tab");
+  await expect(head).toHaveCSS("opacity", "1");
+});
