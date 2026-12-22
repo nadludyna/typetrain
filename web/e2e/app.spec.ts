@@ -977,7 +977,7 @@ test("Practice's word level shows the rounds left to the next one, and its tip s
   await expect(level).toHaveAttribute("aria-valuetext", "top 200");
   await level.hover();
   const said = page.locator("#tip");
-  await expect(said).toHaveText(/(\d+) accurate rounds? at your goal speed opens? the top 500 words/);
+  await expect(said).toHaveText(/(\d+) accurate rounds? at goal speed opens? the top 500 words/);
   const left = Number(/(\d+) accurate/.exec((await said.textContent()) ?? "")?.[1]);
   // a part of the line in the value for each round needed, none filled yet
   await expect(level.locator("[data-progress]")).toHaveAttribute("data-progress", `0/${left}`);
@@ -988,7 +988,7 @@ test("Practice's word level shows the rounds left to the next one, and its tip s
   await page.keyboard.press("Shift"); // the focus is visible after a key, not after the click that opened Practice
   await level.focus();
   await expect(level).toHaveAccessibleName("Words");
-  await expect(level).toHaveAccessibleDescription(/accurate rounds? at your goal speed/);
+  await expect(level).toHaveAccessibleDescription(/accurate rounds? at goal speed/);
 });
 
 test("Learn: a click on an open letter makes the rounds lean on it, and a click on it again gives the choice back", async ({

@@ -228,11 +228,13 @@ test("one key lights and moves at most once a second, however fast it is pressed
       was = now;
     }).observe(board, { subtree: true, attributeFilter: ["class"] });
   });
-  const line = page.locator("main p[aria-label]");
   const start = Date.now();
-  while (Date.now() - start < 3200)
-    for (const ch of (await line.getAttribute("aria-label")) ?? "")
-      await page.keyboard.press(ch === " " ? "Space" : ch);
+  while (Date.now() - start < 3200) {
+    // a fast machine may type all of Basics before the time is up: then there is no line left
+    const line = await page.evaluate(() => document.querySelector("main p[aria-label]")?.getAttribute("aria-label"));
+    if (!line) break;
+    for (const ch of line) await page.keyboard.press(ch === " " ? "Space" : ch);
+  }
   const times = await page.evaluate(() => (window as unknown as { times: Record<string, number[]> }).times);
   for (const what of ["lit", "moved"]) {
     const gaps = Object.entries(times)
