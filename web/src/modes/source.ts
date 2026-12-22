@@ -10,8 +10,6 @@ import type { RoundResult } from "./result";
 export interface Piece {
   words: string[];
   focus?: string;
-  /** why each word came, "" for one that came by itself: "pair:th" for a weak pair it holds */
-  why?: string[];
 }
 
 export interface Length {
@@ -24,8 +22,8 @@ export type Card = { show: "letter"; letter: string; finish: boolean } | { show:
 
 /**
  * What the end of a round leads to: a card, or the result where the text
- * stands, which the next round's first letter takes away, then the card that
- * follows it, if any; or nothing, straight on to the next round.
+ * stands and, once that is put away (see holds), the card that follows it, if
+ * any; or nothing, straight on to the next round.
  */
 type After = Card | { show: "strip"; result: RoundResult; next: Card | null } | null;
 

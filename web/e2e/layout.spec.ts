@@ -27,10 +27,10 @@ const FONTS = ["Geist Mono", "Space Grotesk"];
 const SCREENS: ("welcome" | "learn" | "practice")[] = ["welcome", "learn", "practice"];
 
 let demo = "";
-let clean = ""; // Practice ends on a clean round: its stats show a clean streak at its record
+let perfect = ""; // Practice ends on a round without a miss: the stats and their chart reach 100 %
 test.beforeAll(() => {
   demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
-  clean = execFileSync("go", ["-C", "..", "run", "./tools/demo", "-clean"], { encoding: "utf8" });
+  perfect = execFileSync("go", ["-C", "..", "run", "./tools/demo", "-clean"], { encoding: "utf8" });
 });
 
 /** settled waits until every animation that ends has ended. */
@@ -152,15 +152,15 @@ for (const size of SIZES) {
             }
           }
 
-          // the stats at the longest words their tiles have: the demo's "none yet" above, here "personal best"
-          expect((await page.request.post("/api/import", { data: clean })).ok()).toBe(true);
+          // the stats once more, after a round without a miss
+          expect((await page.request.post("/api/import", { data: perfect })).ok()).toBe(true);
           await page.evaluate(() => localStorage.setItem("tt.screen", JSON.stringify("practice")));
           await page.reload();
           await keyboard();
           await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
           await page.keyboard.press("Backquote");
           await expect(page.getByRole("region", { name: `${t("nav.practice")} ${t("nav.stats")}` })).toBeVisible();
-          await check(page, "practice: stats of a clean streak at its record");
+          await check(page, "practice: stats after a round without a miss");
         });
       }
     }

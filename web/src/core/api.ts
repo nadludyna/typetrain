@@ -23,6 +23,9 @@ export class ApiError extends Error {
  * goes on to its next try instead of saying "saving" for ever. */
 export const ANSWER_MS = 15_000;
 
+/** RETRY_MS is how long the page waits before it asks again for what did not come. */
+export const RETRY_MS = 3000;
+
 // the server's mark on an answer for which it began a new guest (internal/trainer/http.go)
 const NEW_GUEST = "X-New-Guest";
 let newGuest = () => {};

@@ -1967,7 +1967,7 @@ test("stats open on the key left of 1, whatever the layout, and Escape closes th
   await expect(page.getByRole("region", { name: "Learn Stats" })).toBeHidden();
 });
 
-test("the stats' foot exports; starting Learn over, from the footer, is counted in Learn's stats", async ({ page }) => {
+test("the stats' foot exports; starting Learn over, from the header, is counted in Learn's stats", async ({ page }) => {
   await toLearn(page);
   await typeRound(page);
   await page.keyboard.press("Backquote");
@@ -1984,7 +1984,7 @@ test("the stats' foot exports; starting Learn over, from the footer, is counted 
   await expect(data.getByRole("button", { name: "Import" })).toBeFocused();
   await page.keyboard.press("Enter");
   await chooser;
-  // starting over is the footer's, not the stats': its panel says what each way erases, and a click on one is the yes
+  // starting over is the header's, not the stats': its panel says what each way erases, and a click on one is the yes
   await expect(data.getByRole("button", { name: "Restart Learn" })).toHaveCount(0);
   await page.getByRole("button", { name: "Start over" }).click();
   const panel = page.getByRole("dialog", { name: "Start over" });
@@ -2917,7 +2917,7 @@ test("Learn's board says in words what its letter in work is for, on its key, an
   );
 });
 
-test("the footer's start over goes with Esc, a click elsewhere or a key typed, and erases nothing then", async ({
+test("the header's start over goes with Esc, a click elsewhere or a key typed, and erases nothing then", async ({
   page,
 }) => {
   await answered(page);

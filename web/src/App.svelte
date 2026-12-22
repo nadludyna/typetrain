@@ -2,7 +2,7 @@
   // The page: the header, the footer and between them the frame, a column with two places: what the open screen shows,
   // and the board under it. The screens change in the first place; the board stays (typing/board.svelte.ts).
   import { onMount } from "svelte";
-  import { get, onChangedElsewhere, onNewGuest, sendUnsaved } from "./core/api";
+  import { get, onChangedElsewhere, onNewGuest, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
   import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
@@ -88,7 +88,6 @@
   onChangedElsewhere(() => refreshAll().catch(() => toast(T.server)));
 
   // without the board and the numbers there is nothing on the page to try again with, so it asks again by itself
-  const RETRY_MS = 3000;
   async function load() {
     try {
       app.layout ??= await get<Layout>("/api/layout");

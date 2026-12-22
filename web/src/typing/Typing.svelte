@@ -7,7 +7,7 @@
   import { breakLines, columns } from "../core/lines";
   import { EASE, reduced } from "../core/motion";
   import { type Pause, pauseAfter } from "../core/pause";
-  import { ApiError } from "../core/api";
+  import { ApiError, RETRY_MS } from "../core/api";
   import { type Draw, Mark, Round } from "../core/round";
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
@@ -56,7 +56,6 @@
 
   const SAVING_MS = 400; // a round's save that takes longer says "saving": on a fast connection nothing flickers
   const WORDS_MS = 150; // new words at the end of the text fade in
-  const RETRY_MS = 3000; // a text that did not come is asked for again after this
 
   let round: Round;
   let chars = $state<string[]>([]);
@@ -315,7 +314,6 @@
     if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
       e.preventDefault();
       opened = false;
-      return;
     }
   }
   /** forget drops the last round's result: the next round is begun. */
@@ -553,12 +551,10 @@
         <span class="tick flex items-baseline gap-3 whitespace-nowrap max-sm:gap-2" data-last-round>
           {#each shown.measures.slice(0, 2) as m (m.kind)}
             {@const kind = m.kind}
-            {#if m}
-              <span
-                ><b class="text-2xl leading-7 font-semibold max-sm:text-lg {m === shown.measures[0] ? 'text-accent-text' : 'text-ink'}">{Math.round(m.value)}</b><span class="font-ui text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
-                ></span
-              >
-            {/if}
+            <span
+              ><b class="text-2xl leading-7 font-semibold max-sm:text-lg {m === shown.measures[0] ? 'text-accent-text' : 'text-ink'}">{Math.round(m.value)}</b><span class="font-ui text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
+              ></span
+            >
           {/each}
         </span>
       {:else}
