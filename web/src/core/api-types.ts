@@ -57,6 +57,7 @@ export interface KeyStat {
   held?: boolean;
   hits?: string;
   slipped?: boolean;
+  before?: number;
 }
 
 export interface Layout {

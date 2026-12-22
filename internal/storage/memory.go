@@ -112,8 +112,8 @@ func (m *MemoryStore) ResetLearn(user string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	t := m.of(user)
-	t.progress = Progress{Letters: map[string]engine.KeyStat{}, Finished: t.progress.Finished, Restarts: t.progress.Restarts + 1}
-	learn := func(r Round) bool { return r.Mode == ModeLearn || r.Mode == ModePractice }
+	t.progress = t.progress.StartOver()
+	learn := func(r Round) bool { return r.Mode == ModeLearn }
 	t.rounds = slices.DeleteFunc(t.rounds, learn)
 	t.deleted = slices.DeleteFunc(t.deleted, learn)
 	return nil

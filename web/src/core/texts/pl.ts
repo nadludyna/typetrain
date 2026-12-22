@@ -143,7 +143,7 @@ export const pl: Table = {
   "settings.restartLearn": "Zresetuj Naukę",
   "settings.reset": "Usuń wszystko",
   "settings.confirmLearn":
-    "Otwarte litery oraz wszystkie rundy Nauki i Utrwalania zostaną usunięte. Tego nie da się cofnąć.",
+    "Otwarte litery i wszystkie rundy Nauki zostaną usunięte. Utrwalanie pozostanie bez zmian. Tego nie da się cofnąć.",
   "settings.confirmReset": "Wszystkie rundy, statystyki i litery zostaną usunięte. Tego nie da się cofnąć.",
   "settings.confirmImport":
     "Dane z pliku zastąpią twoją {n} rundę. Tego nie da się cofnąć. | Dane z pliku zastąpią twoje {n} rundy. Tego nie da się cofnąć. | Dane z pliku zastąpią twoich {n} rund. Tego nie da się cofnąć.",

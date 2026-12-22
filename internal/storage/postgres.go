@@ -100,10 +100,15 @@ func inTx(db *sql.DB, f func(tx *sql.Tx) error) error {
 	return tx.Commit()
 }
 
-func (p *PostgresStore) Progress(user string) (Progress, error) {
+func (p *PostgresStore) Progress(user string) (Progress, error) { return progressOf(p.db, user) }
+
+// progressOf reads the typist's progress from the database or in a transaction.
+func progressOf(from interface {
+	QueryRow(query string, args ...any) *sql.Row
+}, user string) (Progress, error) {
 	var letters []byte
 	out := Progress{Letters: map[string]engine.KeyStat{}}
-	err := p.db.QueryRow(`SELECT letters, unlocked, lap, mastery, finished, restarts FROM progress WHERE user_id = $1`, user).
+	err := from.QueryRow(`SELECT letters, unlocked, lap, mastery, finished, restarts FROM progress WHERE user_id = $1`, user).
 		Scan(&letters, &out.Unlocked, &out.Lap, &out.Mastery, &out.Finished, &out.Restarts)
 	if errors.Is(err, sql.ErrNoRows) {
 		return out, nil
@@ -233,11 +238,14 @@ func (p *PostgresStore) Reset(user string) error {
 
 func (p *PostgresStore) ResetLearn(user string) error {
 	return inTx(p.db, func(tx *sql.Tx) error {
-		if _, err := tx.Exec(`INSERT INTO progress (user_id, restarts) VALUES ($1, 1)
-			ON CONFLICT (user_id) DO UPDATE SET letters = '{}', unlocked = 0, lap = 0, mastery = 0, restarts = progress.restarts + 1`, user); err != nil {
+		pr, err := progressOf(tx, user)
+		if err != nil {
 			return err
 		}
-		_, err := tx.Exec(`DELETE FROM rounds WHERE user_id = $1 AND mode IN ($2, $3)`, user, ModeLearn, ModePractice)
+		if err := saveProgress(tx, user, pr.StartOver()); err != nil {
+			return err
+		}
+		_, err = tx.Exec(`DELETE FROM rounds WHERE user_id = $1 AND mode = $2`, user, ModeLearn)
 		return err
 	})
 }
