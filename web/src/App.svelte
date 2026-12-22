@@ -117,7 +117,8 @@
       if (!e.repeat) app.choose(to);
     } else if (mode && e.altKey && e.code === "KeyK") {
       e.preventDefault();
-      if (!e.repeat) app.toggleKeyboard(mode);
+      // an opened result needs the board, as the stats and the guide do (ui/Header.svelte)
+      if (!e.repeat && !app.resultOpen) app.toggleKeyboard(mode);
     } else if (mode && e.code === "Backquote") {
       // the key left of 1, whatever the system layout prints on it (` or ё)
       e.preventDefault();

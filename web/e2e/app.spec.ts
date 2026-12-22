@@ -2628,7 +2628,7 @@ test("a round's result closes as the stats do: the round under it fades back in"
   await expect(page.locator("[data-last-round]")).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("region", { name: "Result" })).toBeVisible();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(550); // it opens and closes twice a second at most
   await page.keyboard.press("Escape");
   expect(await page.locator("main").evaluate(fades)).toBe(true);
   await expect(page.locator("[data-text-block]")).toBeVisible();

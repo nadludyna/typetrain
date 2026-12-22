@@ -20,7 +20,7 @@
   import type { Card, Piece, Source } from "../modes/source";
   import { toast } from "../ui/messages.svelte";
   import { stack } from "../ui/stack";
-  import { board, Layer, pointed, VIEW_MS } from "./board.svelte";
+  import { board, Layer, pointed, settled, VIEW_MS } from "./board.svelte";
   import Caret from "./Caret.svelte";
   import { type Caps, explain } from "./caps";
 
@@ -69,7 +69,11 @@
   // round is begun; Enter opens it as a screen in the round's place
   let shown = $state<RoundResult | null>(null);
   let opened = $state(false);
-  const full = $derived(shown !== null && opened);
+  // the result on the screen. It opens and closes twice a second at most, so Enter pressed again and again does not make
+  // the page flicker; the keys go by `opened`, at once
+  const onScreen = settled<RoundResult | null>(() => (opened ? shown : null), VIEW_MS);
+  const full = $derived(onScreen() ?? null);
+  let reached = $state(0); // how far the last round got: its words, or its seconds for a sprint
   let left = $state(0); // a time round's seconds left
   let queue: Promise<void> = Promise.resolve();
   let fetching = 0; // portions asked for and not in yet: a round is kept only without one on its way
@@ -268,6 +272,8 @@
     app.focus = false;
     busy = true;
     const id = generation;
+    showClock(performance.now());
+    reached = length.kind === "time" ? length.n - left : typed;
     try {
       await queue;
       if (id !== generation) return;
@@ -322,7 +328,7 @@
   keys(onKey);
   function onKey(e: KeyboardEvent) {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.code === "Backquote") return;
-    if (full) {
+    if (opened) {
       leave(e);
       return;
     }
@@ -466,8 +472,11 @@
       ? { fill: started && length.n ? 1 - left / length.n : 0, label: `${started ? left : length.n} ${T.live.seconds}` }
       : { fill: typed / length.n, label: `${typed} / ${length.n}` },
   );
-  // under an open result it shows the finished round
-  const done = $derived({ fill: 1, label: length.kind === "time" ? `${length.n} ${T.live.seconds}` : `${length.n} / ${length.n}` });
+  // under an open result it shows how much of the finished round was typed: a mistake limit may have ended it early
+  const done = $derived({
+    fill: reached / length.n,
+    label: `${reached} / ${length.n}${length.kind === "time" ? ` ${T.live.seconds}` : ""}`,
+  });
   // the result of the last round stays on the keys until the first key of the next one
   const landed = $derived(started ? null : shown);
   const keysNow = $derived(caps(landed, false, started));
@@ -485,15 +494,15 @@
   board(
     Layer.result,
     () => ({
-      ...explain(caps(shown, true, false), about(pointed(), source.mode, shown), {
+      ...explain(caps(full, true, false), about(pointed(), source.mode, full), {
         slips: [],
-        pairs: slowPairs(source.mode, shown).filter((p) => p.next),
+        pairs: slowPairs(source.mode, full).filter((p) => p.next),
       }),
       explained: true,
       space: done,
-      event: shown ?? undefined,
+      event: full ?? undefined,
     }),
-    () => full,
+    () => full !== null,
   );
 
   // the letter to type has its finger's colour, as its key has. Set on that one element and not in every letter's class,
@@ -514,8 +523,8 @@
     app.resultOpen = false;
   });
   $effect(() => {
-    app.lastRound = shown !== null && !opened;
-    app.resultOpen = shown !== null && opened;
+    app.resultOpen = full !== null;
+    app.lastRound = shown !== null && !app.resultOpen;
   });
 
   /** extraShift moves letters typed past the word at i left where they would stand out of the text's right edge, in
@@ -601,7 +610,7 @@
 </section>
 </div>
 
-{#if shown && opened}<div><Result result={shown} mode={source.mode} /></div>{/if}
+{#if full}<div><Result result={full} mode={source.mode} /></div>{/if}
 </div>
 
 <style>
