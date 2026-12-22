@@ -156,8 +156,7 @@ export const en = {
   "welcome.skip": "Skip to Learn",
   "welcome.lines": "{n} of {of} lines",
   "welcome.start": "Start Learn",
-  phone:
-    "typeTrain doesn't leave the station without real keys. Open it on a computer, or connect a keyboard to your phone.",
+  phone: "typeTrain doesn't leave the station without real keys. Open it on a computer, or connect a keyboard.",
   "phone.key": "Keyboard hooked up? Press any key.",
   "picker.next": "Next",
   "picker.back": "Back",

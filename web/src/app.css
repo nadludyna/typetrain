@@ -3,8 +3,9 @@
 /* Two themes, dark by default. Only these colours, sizes and fonts exist:
    a class Tailwind cannot build from them is not written. The values live
    on :root so the theme switch is one attribute on <html>. */
-/* a phone: a touch screen in a narrow window. It has no keys to press, so the page says so and names none */
-@custom-variant phone (@media (pointer: coarse) and (max-width: 767px));
+/* a phone: a touch screen in a narrow window, or in a low one (a phone on its side). It has no keys to press, so the page
+   says so and names none */
+@custom-variant phone (@media (pointer: coarse) and ((max-width: 767px) or (max-height: 500px)));
 /* Window heights, from tall to short. A shorter window gives up first the space around the frame (snug), then a line of
    text (short), then the rest of the space (tiny), and only then the size of the board. In em, so the browser's zoom
    and font size count */
@@ -651,8 +652,8 @@ html.vt-circle::view-transition-new(root) {
 }
 
 /* the key chips beside buttons and hints: a phone has no keys to press */
-@media (pointer: coarse) and (max-width: 767px) {
-  .kbd {
+.kbd {
+  @variant phone {
     display: none;
   }
 }

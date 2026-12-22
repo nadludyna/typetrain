@@ -157,7 +157,7 @@ export const pl: Table = {
   "welcome.skip": "Przejdź do Nauki",
   "welcome.lines": "{n} z {of} linijek",
   "welcome.start": "Zacznij Naukę",
-  phone: "typeTrain nie ruszy bez prawdziwych klawiszy. Otwórz go na komputerze albo podłącz klawiaturę do telefonu.",
+  phone: "typeTrain nie ruszy bez prawdziwych klawiszy. Otwórz go na komputerze albo podłącz klawiaturę.",
   "phone.key": "Klawiatura już jest? Naciśnij dowolny klawisz.",
   "picker.next": "Dalej",
   "picker.back": "Wstecz",

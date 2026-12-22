@@ -2275,6 +2275,29 @@ test.describe("on a phone", () => {
   });
 });
 
+test.describe("on a phone on its side, or a tablet", () => {
+  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  const NEEDS = "typeTrain doesn't leave the station without real keys.";
+
+  test("the phone's page stays, and the tablet, which has room for a round, says it when the text is tapped", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      for (const [k, v] of Object.entries({ screen: "learn", checkedIn: true }))
+        localStorage.setItem(`tt.${k}`, JSON.stringify(v));
+    });
+    await page.goto("/");
+    const text = page.getByRole("region", { name: "Text to type" });
+    await expect(page.getByText(NEEDS, { exact: false })).toBeVisible();
+    await expect(text).toHaveCount(0);
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await expect(text).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByText(NEEDS, { exact: false })).toHaveCount(0);
+    await page.locator("[data-text]").tap();
+    await expect(page.getByText(NEEDS, { exact: false })).toBeVisible();
+  });
+});
+
 test("on a computer the page says nothing about a keyboard and names the keys", async ({ page }) => {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
