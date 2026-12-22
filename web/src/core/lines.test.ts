@@ -41,7 +41,8 @@ describe("breakLines", () => {
   });
 
   it("counts the columns a width has", () => {
-    expect(columns(894, 37.5)).toBe(37);
-    expect(columns(24 * 13, 37.5)).toBe(13);
+    expect(columns(894, 24)).toBe(37);
+    expect(columns(894, 24.5)).toBe(36);
+    expect(columns(24 * 13, 24)).toBe(13);
   });
 });

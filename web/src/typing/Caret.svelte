@@ -1,8 +1,7 @@
 <script lang="ts">
   // The caret of every mode: a vertical bar at the left edge of the character to type. Its parent sets the text's font
   // (app.css, typed) and is the positioned box the first character stands in. The element is one character cell in
-  // size and moves by percents of itself, so it stays on its character when the font or the zoom changes, with nothing
-  // to measure.
+  // size and moves by percents of itself, so it stays on its character when the font or the zoom changes.
   let {
     col,
     row = 0,
@@ -25,14 +24,19 @@
     position: absolute;
     top: 0;
     left: 0;
-    width: calc(round(up, 1ch, 1px / 64) + var(--typed-gap)); /* the browser lays letters out in 1/64 px, rounded up */
     height: 1lh;
+    font-style: normal; /* an italic character may be rounded to another width, and the caret then falls behind */
     /* a gentle in-out; a key pressed during the glide starts the next one from where the caret is */
     transition: translate 85ms
       linear(0, 0.0281, 0.0669, 0.111, 0.1591, 0.2102, 0.264, 0.3201, 0.3783, 0.4383, 0.5, 0.5617, 0.6217, 0.6799,
         0.736, 0.7898, 0.8409, 0.889, 0.9331, 0.9719, 1);
     will-change: translate;
     pointer-events: none;
+  }
+  /* a hidden character gives the cell the width the browser gives the letters */
+  i::after {
+    content: "0";
+    visibility: hidden;
   }
   /* in the space between two characters clear of the ink on both sides, from a little over the tallest letter to a
      little under the longest tail: 3px wide at the text's full size */

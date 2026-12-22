@@ -344,11 +344,11 @@
    every letter is drawn alike (core/lines.ts counts in these cells, typing/Caret.svelte moves by them). In a window too
    narrow for the longest word, 19 letters, the font is smaller; the parent is a size container */
 @utility typed {
-  --typed-gap: 0.04em;
   font-family: var(--font-mono);
   font-size: min(var(--text-size), 100cqw / 19 / 0.64);
   line-height: var(--text-line);
-  letter-spacing: var(--typed-gap);
+  letter-spacing: 0.04em;
+  text-rendering: geometricPrecision; /* no rounding of a letter's own width, 22.5px */
   /* the letters to come: forced colours would draw them as the typed ones */
   @media (forced-colors: active) {
     & .text-muted {

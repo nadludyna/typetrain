@@ -87,6 +87,7 @@
 
   let box = $state<HTMLDivElement>();
   let slide = $state<HTMLDivElement>();
+  let cell = $state<HTMLElement>(); // one character of the text, to measure
   let spans: HTMLSpanElement[] = $state([]);
   let texts = $state(0); // the texts shown so far: a new one is a new element, so nothing glides over from the old one
 
@@ -138,11 +139,11 @@
   /** measure reads how many characters and lines the window has room for. On a change the text is set anew, at once: a
    * glide from the old place would show the caret outside the lines or away from its letter. */
   function measure() {
-    if (!box?.clientWidth) return; // the screen is hidden
+    if (!box?.clientWidth || !cell) return; // the screen is hidden
     const style = getComputedStyle(box);
     const room = Number(style.getPropertyValue("--lines"));
     const width = box.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
-    const fit = columns(width, Number.parseFloat(style.fontSize));
+    const fit = columns(width, Number.parseFloat(getComputedStyle(cell).width));
     if (fit === cols && room === shownLines) return;
     shownLines = room;
     if (fit !== cols) {
@@ -617,6 +618,7 @@
     style:height="calc(var(--lines) * 1lh)"
     data-text-window
   >
+    <span bind:this={cell} class="invisible absolute" aria-hidden="true">0</span>
     {#key texts}
       <!-- one line tall, so a new line moves it by a percent of itself; the caret is in it and moves with its line -->
       <div bind:this={slide} class="slide relative h-[1lh]" class:glides={shownLines > 1} style:--scroll={scroll}>

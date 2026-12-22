@@ -2,11 +2,8 @@
 // line on the screen then never re-flows as words are added, and a letter's line and column follow from its index, so
 // a key press reads no layout.
 
-/** CELL is the width of one character in em: 0.6 of the mono font and its letter spacing (app.css, typed). */
-const CELL = 0.64;
-
-/** columns is how many characters fit a width, both in px. */
-export const columns = (width: number, fontSize: number) => Math.max(1, Math.floor(width / (fontSize * CELL) + 0.01));
+/** columns is how many characters of the width `cell` fit a width. */
+export const columns = (width: number, cell: number) => Math.max(1, Math.floor(width / cell + 0.01));
 
 /**
  * breakLines returns the index each line of text begins at, from the line that begins at `from` on; earlier lines are
