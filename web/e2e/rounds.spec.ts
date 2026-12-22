@@ -392,6 +392,23 @@ for (const lang of ["pl", "ru"])
     await expect.poll(() => cutFacts(page)).toEqual([]);
   });
 
+test("a round its mistake limit ends at once is saved with no speed, and the stats' numbers stay", async ({ page }) => {
+  await open(page, "practice", { difficulty: "master" });
+  const history = async () => (await page.request.get("/api/practice/stats").then((r) => r.json())).history;
+  const before = await history();
+  // a right key and a wrong one at once: as a speed, thousands of words a minute, and the server takes 400
+  const [first = "", second = ""] = await untyped(page);
+  await page.keyboard.type(first + (second === "x" ? "z" : "x"));
+  await expect(result(page)).toHaveText("50%");
+  await page.keyboard.press("Enter");
+  const shown = page.getByRole("region", { name: "Result" });
+  await expect(shown).toContainText(en["result.struck"]);
+  await expect(shown.getByRole("img", { name: "accuracy: 50 %" })).toBeVisible();
+  await expect(shown.getByRole("slider", { name: en["result.byWord"] })).toHaveCount(0); // nor has its one word
+  await expect(shown).not.toContainText("best of");
+  expect(await history()).toEqual({ ...before, count: before.count + 1 });
+});
+
 test("the stats name the ring of the best round, a speed of three digits too, in Russian", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.route("**/api/practice/stats?*", async (route) => {

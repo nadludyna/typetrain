@@ -299,6 +299,7 @@
     const mine = round;
     showClock(performance.now());
     reached = length.kind === "time" ? length.n - left : typed;
+    if (length.kind === "time" && left === 0) mine.timeUp(length.n);
     // the save may take so long that another round is begun meanwhile (a letter picked, the data erased): then nothing of
     // this one is shown over it. A round that itself moved the word level has no text after it yet, and shows its result
     const passed = () => round !== mine && round.text !== "";

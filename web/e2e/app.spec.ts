@@ -1710,23 +1710,26 @@ test("Practice: a word level is picked, and a mistake past the number allowed en
   await allowed.getByRole("button", { name: "0", exact: true }).hover();
   await expect(page.getByRole("tooltip")).toContainText("mistake limit");
   await expect
-    .poll(async () => (await page.request.get("/api/practice/stats").then((r) => r.json())).history.rounds[0])
+    .poll(async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.at(-1))
     .toMatchObject({ difficulty: "master", struck: true, level: 2 });
 });
 
-test("Practice: a sprint ends when its time is up", async ({ page }) => {
+test("Practice: a sprint ends when its time is up, and its speed is over all of that time", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Practice" }).click();
   await page.getByRole("group", { name: "Round" }).getByRole("button", { name: "15 s" }).click();
   await expect.poll(() => counter(page)).toMatch(/^15\b/);
-  // typing stops short of the end: a key pressed as the result shows would put it away and start the next round
-  while (Number.parseInt(await counter(page), 10) > 2) {
+  // half of it is typed, then nothing: up to the last key alone it would be twice the speed
+  let typed = 0;
+  while (Number.parseInt(await counter(page), 10) > 7) {
     await page.keyboard.press((await untyped(page))[0] ?? "a");
+    typed++;
     await page.waitForTimeout(250);
   }
-  await expect(page.locator("[data-last-round]")).toBeVisible();
+  await expect(page.locator("[data-last-round]")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("[data-last-round]")).toHaveText(`${Math.round((typed / 5) * 4)}wpm100%`);
 });
 
 test("Practice: a round's length is one choice, 30 words or a time, kept, and the round runs that long", async ({
@@ -2166,12 +2169,12 @@ test("a tab that comes back to the front shows the rounds another one saved", as
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.keyboard.press("Backquote");
-  await expect(page.getByText("Nothing here yet")).toBeVisible();
+  await expect(page.getByText("Finish a round and the numbers show up")).toBeVisible();
   const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
   // a headless page is always in front: only the event of coming back to it
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(page.getByText("Nothing here yet")).toHaveCount(0);
+  await expect(page.getByText("Finish a round and the numbers show up")).toHaveCount(0);
 });
 
 test("a session that ends mid-round: the round is kept for a new guest, and the page says so", async ({
@@ -2198,7 +2201,7 @@ test("a session that ends mid-round: the round is kept for a new guest, and the 
   // the whole page is the new guest's: Learn has no rounds, not the old guest's
   await page.keyboard.press("Alt+2");
   await page.keyboard.press("Backquote");
-  await expect(page.getByText("Nothing here yet. Finish a round and the numbers show up.")).toBeVisible();
+  await expect(page.getByText("Finish a round and the numbers show up.")).toBeVisible();
 });
 
 test("a round whose next words do not come ends with what is typed and is saved, not stuck at its text's end", async ({
@@ -3270,7 +3273,7 @@ test("the stats do not call the rounds none before they have come", async ({ pag
   await page.keyboard.press("Backquote");
   const stats = page.getByRole("region", { name: "Learn Stats" });
   await expect(stats.locator("[data-numbers]")).toHaveText(/^\s*–%\s*–wpm speed\s*– rounds\s*$/);
-  await expect(stats.getByText("Nothing here yet")).toHaveCount(0);
+  await expect(stats.getByText("Finish a round and the numbers show up")).toHaveCount(0);
 });
 
 test("from the text Shift+Tab goes to the controls, and it says so; in the stats Tab does too", async ({ page }) => {
@@ -3305,7 +3308,7 @@ test("the stats before any round are the same instrument, waiting: dashes for nu
   await toPractice(page);
   await page.keyboard.press("Backquote");
   const stats = page.getByRole("region", { name: "Practice Stats" });
-  await expect(stats.getByText("Nothing here yet")).toBeVisible();
+  await expect(stats.getByText("Finish a round and the numbers show up")).toBeVisible();
   await expect(stats.locator("[data-numbers]")).toContainText("–");
   await expect(stats).not.toContainText(/NaN|Infinity|undefined|Invalid/);
   await expect(stats.locator("[data-plot]")).not.toHaveAttribute("tabindex", "0"); // no point to step through

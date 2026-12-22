@@ -122,7 +122,7 @@ export const pl: Table = {
   "result.struck": "Ups, limit błędów. Jeszcze raz?",
   "result.passed": "w limicie błędów",
   "result.measuring": "mierzymy prędkość: {n} z {of}",
-  "stats.none": "Na razie pusto. Ukończ rundę, a pojawią się liczby.",
+  "stats.none": "Ukończ rundę, a pojawią się liczby.",
   "stats.finished": "ukończono {n} raz | ukończono {n} razy | ukończono {n} razy",
   "stats.restarts": "zresetowano {n} raz | zresetowano {n} razy | zresetowano {n} razy",
   "stats.allOpen": "Wszystkie litery otwarte",

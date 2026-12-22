@@ -152,6 +152,30 @@ describe("Round", () => {
     expect(r.wpm()).toBeCloseTo(2 / 5 / (1.5 / 60));
   });
 
+  it("counts a time round over its whole length, a still end too", () => {
+    const { r } = newRound();
+    r.append([["abcdef"]]);
+    typeAll(r, "abcde", 0, 250); // a second of typing, then nothing until the time is up
+    expect(r.wpm()).toBeCloseTo(60);
+    r.timeUp(15);
+    expect(r.wpm()).toBeCloseTo(4);
+    expect(r.seconds()).toEqual([4, 1, ...Array(13).fill(0)]);
+  });
+
+  it("has no speed before it has lasted a second: a few letters at once would be hundreds of words a minute", () => {
+    const { r } = newRound();
+    r.append([["abcdef"]]);
+    expect(r.wpm()).toBeNull();
+    typeAll(r, "ab", 0, 8);
+    expect(r.wpm()).toBeNull();
+    r.type("c", 999);
+    expect(r.wpm()).toBeNull();
+    expect(r.wordSpeeds()).toMatchObject([{ word: "abcdef", wpm: null }]);
+    r.type("d", 1000);
+    expect(r.wpm()).toBeCloseTo(48);
+    expect(r.wordSpeeds()).toMatchObject([{ word: "abcdef", wpm: 36 }]);
+  });
+
   it("counts the keypresses of every full second", () => {
     const { r } = newRound();
     r.append([["abcdef"]]);
@@ -162,10 +186,10 @@ describe("Round", () => {
   it("gives each word its speed", () => {
     const { r } = newRound();
     r.append([["ab", "cd"]]);
-    typeAll(r, "ab cd", 0, 100);
+    typeAll(r, "ab cd", 0, 300);
     expect(r.wordSpeeds()).toEqual([
-      { word: "ab", wpm: 120, acc: 100, ms: 200 },
-      { word: "cd", wpm: 120, acc: 100, ms: 200 },
+      { word: "ab", wpm: 40, acc: 100, ms: 600 },
+      { word: "cd", wpm: 40, acc: 100, ms: 600 },
     ]);
   });
 

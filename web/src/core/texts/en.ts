@@ -120,7 +120,7 @@ export const en = {
   "result.struck": "Oops, mistake limit. One more go?",
   "result.passed": "within the mistake limit",
   "result.measuring": "measuring your speed: {n} of {of}",
-  "stats.none": "Nothing here yet. Finish a round and the numbers show up.",
+  "stats.none": "Finish a round and the numbers show up.",
   "stats.finished": "finished {n} time | finished {n} times",
   "stats.restarts": "restarted {n} time | restarted {n} times",
   "stats.allOpen": "All letters open",

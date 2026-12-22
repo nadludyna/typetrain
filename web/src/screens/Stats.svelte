@@ -30,7 +30,7 @@
   const rounds = $derived([...(app[mode]?.history.rounds ?? [])].reverse()); // oldest first
   const loaded = $derived(!!app[mode]); // until then nothing is said about the rounds, not even that there are none
   const empty = $derived(rounds.length === 0);
-  const none = $derived(loaded && empty); // before the first round the main number and its name have nothing to say
+  const none = $derived(loaded && empty); // before the first whole round the main number and its name have nothing to say
   const thisYear = new Date().getFullYear();
   const day = (r: Round | undefined) => {
     const at = new Date(r?.finishedAt ?? 0);

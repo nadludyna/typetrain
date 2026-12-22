@@ -68,7 +68,7 @@ export class LetterStream {
       id: this.id,
       keys,
       chars: keys.length,
-      wpm: Math.round(r.wpm() * 10) / 10,
+      wpm: Math.round((r.wpm() ?? 0) * 10) / 10,
       accuracy: Math.round(r.accuracy() * 10) / 10,
       perSecond: r.seconds(),
       length,

@@ -33,10 +33,11 @@ func (t *Trainer) Mastery() int { return int(math.Round(100 * t.Cfg.Engine.AccMa
 func (t *Trainer) LastLap() int { return t.Cfg.Engine.LastLap(t.Cfg.Laps) }
 
 // Learn applies a round's presses to the typist's letters; wpm is the
-// round's speed. A Practice round trains every letter as a Learn round
-// would, but only a Learn round opens the next letter. The speed goal steps
-// up when every letter, open in Learn or not, is mastered at it and the
-// rounds reach the next goal (reachesNext). The caller holds Write.
+// round's speed, 0 for a round that is no measure of it (Whole). A Practice
+// round trains every letter as a Learn round would, but only a Learn round
+// opens the next letter. The speed goal steps up when every letter, open in
+// Learn or not, is mastered at it and the rounds reach the next goal
+// (reachesNext). The caller holds Write.
 func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, practice bool) (Learned, error) {
 	p, err := t.Store.Progress(user)
 	if err != nil {
@@ -81,7 +82,7 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, pract
 }
 
 // reachesNext is whether the typist's rounds let the goal step up from lap:
-// the last Laps.Rounds rounds of the mode at this step, wpm's round included,
+// the last Laps.Rounds whole rounds of the mode at this step, wpm's round included,
 // each at least Levels.FailSpeed of the next goal. Mastered letters alone
 // are not enough: a letter is timed without the reading and the spaces, so
 // its level can master goals the rounds never reach, and rounds under
@@ -91,18 +92,16 @@ func (t *Trainer) reachesNext(user string, lap int, wpm float64, practice bool) 
 	if practice {
 		mode = storage.ModePractice
 	}
+	rounds, err := t.Store.Heads(user, mode)
+	if err != nil {
+		return false, err
+	}
 	wpms := []float64{wpm}
-	if n := t.Cfg.Laps.Rounds - 1; n > 0 {
-		rounds, err := t.Store.Rounds(user, mode, n)
-		if err != nil {
-			return false, err
+	for _, r := range Whole(rounds) {
+		if r.Lap != lap {
+			break
 		}
-		for _, r := range rounds {
-			if r.Lap != lap {
-				break
-			}
-			wpms = append(wpms, r.WPM)
-		}
+		wpms = append(wpms, r.WPM)
 	}
 	need := t.Cfg.Levels.FailSpeed * t.Params(lap+1).TargetWPM
 	return engine.RoundsReach(wpms, need, t.Cfg.Laps), nil

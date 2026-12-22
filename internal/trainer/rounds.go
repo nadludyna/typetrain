@@ -118,11 +118,18 @@ func (t *Trainer) Rounds(user, mode string, limit int) ([]storage.Round, error) 
 // Learning stands for Learn's and Practice's rounds together in Rounds.
 const Learning = "learning"
 
+// Whole is the rounds that ran to their end. A round its difficulty's mistake limit ended may be two letters long, so
+// its speed and accuracy say nothing of the typist: no record, average, goal or word level is read from it. It still
+// counts as typed, and its presses teach the letters.
+func Whole(rounds []storage.Round) []storage.Round {
+	return slices.DeleteFunc(slices.Clone(rounds), func(r storage.Round) bool { return r.Struck })
+}
+
 // History is what each mode's stats show of its rounds: the last ones one by one, and what is counted over every one.
 type History struct {
-	Rounds []storage.Round `json:"rounds"` // the last 50, newest first, without their presses
+	Rounds []storage.Round `json:"rounds"` // the last 50 whole ones (Whole), newest first, without their presses
 	Count  int             `json:"count"`
-	Best   float64         `json:"best"`  // the highest of the mode's main measure, 0 with no rounds
+	Best   float64         `json:"best"`  // the highest of the mode's main measure in a whole round, 0 with none
 	Today  int             `json:"today"` // the rounds finished since Since
 	Since  int64           `json:"since"` // when the typist's day began, in ms, as the page asked (Since)
 }
@@ -131,14 +138,16 @@ type History struct {
 // measure: Learn's accuracy, Practice's speed.
 func HistoryOf(rounds []storage.Round, since int64, main func(storage.Round) float64) History {
 	h := History{Rounds: []storage.Round{}, Count: len(rounds), Since: since}
-	for i, r := range rounds {
+	for _, r := range rounds {
+		if since > 0 && r.FinishedAt.UnixMilli() >= since {
+			h.Today++
+		}
+	}
+	for i, r := range Whole(rounds) {
 		if i < 50 {
 			h.Rounds = append(h.Rounds, r.Summary())
 		}
 		h.Best = max(h.Best, main(r))
-		if since > 0 && r.FinishedAt.UnixMilli() >= since {
-			h.Today++
-		}
 	}
 	return h
 }

@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Round } from "../core/api-types";
-import { best, type Change, latest, measures, previous, type RoundResult, reachedGoal, short } from "./result";
+import {
+  best,
+  type Change,
+  latest,
+  type MeasureKind,
+  measures,
+  previous,
+  type RoundResult,
+  reachedGoal,
+  short,
+} from "./result";
 
 const round = (wpm: number): Round => ({
   mode: "practice",
@@ -41,16 +51,15 @@ describe("measures", () => {
     { ...round(40), accuracy: 97, consistency: null },
   ];
 
-  it("keeps the mode's order, gives the mark to the first, and leaves out a missing value", () => {
-    const out = measures(
-      ["steadiness", "speed", "accuracy"],
-      { steadiness: null, speed: 70, accuracy: 99 },
-      history,
-      30,
-    );
-    expect(out).toEqual([
+  it("keeps the mode's order, gives the mark to the mode's own, and leaves out a missing value", () => {
+    const order: MeasureKind[] = ["speed", "accuracy", "steadiness"];
+    expect(measures(order, { speed: 70, accuracy: 99, steadiness: null }, history, 30)).toEqual([
       { kind: "speed", value: 70, past: [40, 50], mark: 30 },
       { kind: "accuracy", value: 99, past: [97, 95] },
+    ]);
+    // a speed goal is no bar for the accuracy of a round too short to have a speed
+    expect(measures(order, { speed: null, accuracy: 50, steadiness: null }, [], 30)).toEqual([
+      { kind: "accuracy", value: 50, past: [] },
     ]);
   });
 
