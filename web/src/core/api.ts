@@ -1,5 +1,5 @@
 // The API: JSON over HTTP to the Go server, or on GitHub Pages to the same Go
-// program running in the page (pages.ts). The shapes are api-types.ts.
+// program in a worker of the page (pages.ts). The shapes are api-types.ts.
 
 import { onPagesChange, onPagesNotKept, pagesCall } from "./pages";
 import { keep, kept } from "./stored";

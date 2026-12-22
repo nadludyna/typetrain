@@ -75,7 +75,7 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	p := t.ParamsOf(now.Progress).ForStage(open, all)
 	typed := 0
 	if practice {
-		gen, typed = t.Words.Levels[req.Level-1], math.MaxInt32
+		gen, typed = t.Words.Levels[req.Level-1](), math.MaxInt32
 		if req.Kind == storage.KindSprint {
 			p.OwnedBoost = t.Cfg.WeakBoost
 		}

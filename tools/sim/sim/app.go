@@ -144,7 +144,7 @@ func (a *App) Round(t *Typist, from Words, rng *rand.Rand) error {
 // PracticeRound types one usual Practice round at the word level and sends
 // it; then the word level follows the rounds, as on the page.
 func (a *App) PracticeRound(t *Typist, from Words, rng *rand.Rand) error {
-	res, err := a.typeRound(t, from, rng, "practice", a.t.Words.Levels[a.level-1].Words(len(a.Letters())))
+	res, err := a.typeRound(t, from, rng, "practice", a.t.Words.Levels[a.level-1]().Words(len(a.Letters())))
 	if err != nil {
 		return err
 	}

@@ -1,8 +1,9 @@
 //go:build js && wasm
 
-// The GitHub Pages build: the same program as WebAssembly inside the page.
-// It listens on no port; the page calls goApi(method, path, body) instead of
-// fetch for /api/, and keeps the data in the browser (web/src/core/pages.ts).
+// The GitHub Pages build: the same program as WebAssembly, in a worker of the
+// page. It listens on no port; the worker calls goApi(method, path, body) for
+// the page's requests and keeps the data in the browser
+// (web/src/core/pages.worker.ts).
 package main
 
 import (

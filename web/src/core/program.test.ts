@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { type Go, type Lock, once, type Store, tab } from "./pages";
+import { type Lock, once, type Program, type Store, tab } from "./program";
 
-/** program is a Go program in one tab, as far as keeping matters: rounds kept, the whole of them exported and
- * imported; while refuse is set, it turns an import down. */
+/** program is a Go program in one tab, as far as keeping matters: its rounds, all of them or the last one exported, and
+ * imported; while refuse is set, it turns an import and an export down. */
 function program() {
   let rounds: string[] = [];
-  const go: Go = (method, path, body) => {
+  const go: Program = (method, path, body) => {
+    if (p.refuse && path.startsWith("/api/export")) return { status: 500, body: "{}" };
     if (path === "/api/export") return { status: 200, body: JSON.stringify(rounds) };
+    if (path === "/api/export?last=1") return { status: 200, body: JSON.stringify(rounds.slice(-1)) };
     if (path === "/api/import") {
       if (p.refuse) return { status: 429, body: "{}" };
       rounds = JSON.parse(body);
@@ -27,9 +29,10 @@ function browser(): { store: Store; lock: Lock } {
     store: {
       rev: async () => rev,
       file: async () => file,
-      put: async (f, r) => {
+      put: async (f, r, rounds) => {
         await new Promise((resolve) => setTimeout(resolve, 5));
-        file = f;
+        const kept = rounds !== "all" && file ? JSON.parse(file) : [];
+        file = JSON.stringify([...kept, ...(rounds === "none" ? [] : JSON.parse(f))]);
         rev = r;
       },
     },
@@ -44,7 +47,7 @@ function browser(): { store: Store; lock: Lock } {
 const open = (b: ReturnType<typeof browser>, p = program(), notKept = () => {}) => tab(p.go, b.store, b.lock, notKept);
 const history = async (t: ReturnType<typeof open>) => JSON.parse((await t.call("GET", "/api/learn/stats", "")).body);
 
-describe("pages", () => {
+describe("tab", () => {
   it("keeps the rounds of two tabs open at once", async () => {
     const b = browser();
     const first = open(b);
@@ -107,6 +110,20 @@ describe("pages", () => {
     expect(await b.store.file()).toBe('["one"]');
   });
 
+  it("writes only the new round at a round's end, none after a step, and everything after a reset", async () => {
+    const b = browser();
+    const put = vi.spyOn(b.store, "put");
+    const t = open(b);
+    await t.call("POST", "/api/learn/results", "one");
+    await t.call("POST", "/api/learn/results", "two");
+    expect(put).toHaveBeenLastCalledWith('["two"]', 2, "new");
+    await t.call("POST", "/api/practice/step", "");
+    expect(put).toHaveBeenLastCalledWith('["two"]', 3, "none");
+    expect(await history(open(b))).toEqual(["one", "two"]);
+    await t.call("POST", "/api/learn/reset", "");
+    expect(put).toHaveBeenLastCalledWith('["one","two"]', 4, "all");
+  });
+
   it("goes on with its own copy when the browser refuses to keep it, and says so once", async () => {
     const b = browser();
     const notKept = vi.fn();
@@ -125,11 +142,24 @@ describe("pages", () => {
     expect(await history(open(b))).toEqual(["one", "two", "three", "four"]);
   });
 
+  it("keeps a round whose export failed with the next one", async () => {
+    const b = browser();
+    const p = program();
+    const t = open(b, p);
+    await history(t);
+    p.refuse = true;
+    expect((await t.call("POST", "/api/learn/results", "one")).status).toBe(200);
+    expect(await b.store.file()).toBeNull();
+    p.refuse = false;
+    await t.call("POST", "/api/learn/results", "two");
+    expect(await history(open(b))).toEqual(["one", "two"]);
+  });
+
   it("takes in a round finished while the clock was ahead as finished now", async () => {
     const b = browser();
     const past = '{"id":"a","finishedAt":"2026-01-02T03:04:05.123456789Z"}';
     const ahead = `{"id":"b","finishedAt":"${new Date(Date.now() + 3_600_000).toISOString()}"}`;
-    await b.store.put(`[${past},${ahead}]`, 1);
+    await b.store.put(`[${past},${ahead}]`, 1, "all");
     const [first, second] = await history(open(b));
     expect(first).toEqual(JSON.parse(past));
     expect(Date.parse(second.finishedAt)).toBeLessThanOrEqual(Date.now());
