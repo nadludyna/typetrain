@@ -1,8 +1,7 @@
 <script lang="ts">
-  // The progress data: export and import, as quiet words in one line, in the footer's right corner while the stats are
-  // open. An import over rounds you have asks first, in a panel over that line: the question, then cancel and import
-  // again. The keys are the panel's while it is open, and Esc is a no.
-  // Starting over is in the header, on every screen (ui/Reset.svelte).
+  // The progress data: starting over (Reset.svelte), export and import, as quiet words in one line, in the footer's right
+  // corner while the stats are open. An import over rounds you have asks first, in a panel over that line: the question,
+  // then cancel and import again. The keys are the panel's while it is open, and Esc is a no.
   import { tick } from "svelte";
   import { canRetry, get, post } from "../core/api";
   import type { File, Imported } from "../core/api-types";
@@ -11,6 +10,7 @@
   import { T } from "../core/texts.svelte";
   import { refreshAll } from "../modes/refresh";
   import { toast } from "../ui/messages.svelte";
+  import Reset from "./Reset.svelte";
 
   let picker: HTMLInputElement | undefined = $state();
   let opener: HTMLButtonElement | undefined = $state();
@@ -109,7 +109,7 @@
   );
 </script>
 
-<div class="relative flex min-h-8 items-center justify-end gap-x-1.5 gap-y-1 text-sub" role="group" aria-label={T.settings.progress} data-progress>
+<div class="relative flex min-h-8 flex-wrap items-center justify-end gap-x-1.5 text-sub" role="group" aria-label={T.settings.progress} data-progress>
   {#if asking}
     <!-- over the corner of the footer, which has no room for a sentence -->
     <div role="alertdialog" aria-label={T.settings.import} aria-describedby="import-asks" class="pop floating absolute right-0 bottom-[calc(100%+8px)] z-30 flex w-[340px] max-w-[calc(100vw-32px)] flex-wrap justify-end gap-1.5 p-3">
@@ -118,8 +118,11 @@
       <button type="button" class="{act} font-semibold text-bad" onclick={() => answer(true)}>{T.settings.import}</button>
     </div>
   {/if}
-  <!-- Export only when there are rounds; import always -->
-  {#if anyRounds}<button type="button" class="{act}" onclick={exportFile}>{T.settings.export}</button>{/if}
+  <!-- with no rounds there is nothing to erase or to export -->
+  {#if anyRounds}
+    <Reset look={act} disabled={asking} />
+    <button type="button" class="{act}" onclick={exportFile}>{T.settings.export}</button>
+  {/if}
   <!-- a button, as a label takes no focus from the keyboard -->
   <button bind:this={opener} type="button" class="{act}" onclick={() => picker?.click()}>{T.settings.import}</button>
   <input bind:this={picker} type="file" accept="application/json" class="hidden" onchange={importFile} />

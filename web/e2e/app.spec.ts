@@ -2,7 +2,7 @@
 // new browser, so a new guest with no rounds.
 
 import { execFileSync } from "node:child_process";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { LearnResult, LearnStats, Portions, PracticeResult } from "../src/core/api-types.ts";
 import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
@@ -94,7 +94,7 @@ async function spinTo(page: Page, name: RegExp, value: string) {
   await expect(picker).toHaveAttribute("aria-valuetext", value);
 }
 
-test("the first visit's question gives way to a mode picked at the top, by click or alt and its number", async ({
+test("the first visit's question gives way to a mode picked in the header, by click or alt and its number", async ({
   browser,
 }) => {
   for (const pick of ["click", "alt"] as const) {
@@ -1298,7 +1298,7 @@ test("typing on through a new letter's card closes nothing; the letter does, onc
     "aria-pressed",
     "true",
   );
-  // Tab is the key for a new round, pressed out of habit too: it goes to the card's button, not into the header, and a
+  // Tab is the key for a new round, pressed out of habit too: it goes to the card's button, not to the next control, and a
   // letter typed after it takes the focus away again, so the next Space is not a press of the button
   await page.keyboard.press("Tab");
   await expect(card.getByRole("button")).toBeFocused();
@@ -1480,9 +1480,10 @@ test("the footer names the keys of the page that no button names, as hints, not 
   const footer = page.getByRole("contentinfo");
   await expect(footer.locator("[data-keys]")).toHaveText(/^tab\s*new round$/);
   await expect(footer.getByText("Settings")).toHaveCount(0); // there are none: Esc opens nothing
-  // the hints are not buttons; the page's own buttons stand in the header, the stats with their key beside them
+  // the hints are not buttons; the page's own buttons stand in the header, and the stats' tip names their key
   await expect(footer.getByRole("button")).toHaveCount(0);
-  await expect(page.getByRole("banner").getByRole("button", { name: /stats/i })).toContainText("~");
+  await page.getByRole("banner").getByRole("button", { name: "Stats", exact: true }).hover();
+  await expect(page.locator("#tip kbd")).toHaveText("~");
 });
 
 test("the keyboard is drawn sharp in a big window, where the screen is scaled up", async ({ page }) => {
@@ -1561,26 +1562,23 @@ test("the footer names the page's own keys, the same in a round and at Learn's f
   await expect(hints).toHaveCount(0);
 });
 
-test("while you type the header and the footer step back", async ({ page }) => {
+test("while you type the header, the footer and the signs of the site's keys step back", async ({ page }) => {
   await toLearn(page);
   // what the eye gets of an element: its own opacity times all its parents'
-  const seen = (role: "banner" | "contentinfo", text: string) =>
-    page
-      .getByRole(role)
-      .getByText(text)
-      .first()
-      .evaluate((el) => {
-        let o = 1;
-        for (let at: Element | null = el; at; at = at.parentElement) o *= Number(getComputedStyle(at).opacity);
-        return o;
-      });
+  const seen = (place: Locator) =>
+    place.first().evaluate((el) => {
+      let o = 1;
+      for (let at: Element | null = el; at; at = at.parentElement) o *= Number(getComputedStyle(at).opacity);
+      return o;
+    });
   await page.mouse.move(1, 1); // out of the way: the mouse brings the page back
   for (const c of (await untyped(page)).slice(0, 5)) {
     await page.keyboard.press(c === " " ? "Space" : c);
     await page.waitForTimeout(DELAY);
   }
-  await expect.poll(() => seen("banner", "Stats")).toBe(0);
-  await expect.poll(() => seen("contentinfo", "new round")).toBe(0);
+  await expect.poll(() => seen(page.getByRole("banner").getByText("Stats"))).toBe(0);
+  await expect.poll(() => seen(page.getByRole("contentinfo").getByText("new round"))).toBe(0);
+  await expect.poll(() => seen(page.locator(".board").getByRole("button").locator("svg"))).toBe(0);
 });
 
 test("the text shows three lines and the caret one line tall", async ({ page }) => {
@@ -1991,7 +1989,9 @@ test("stats open on the key left of 1, whatever the layout, and Escape closes th
   await expect(page.getByRole("region", { name: "Learn Stats" })).toBeHidden();
 });
 
-test("the stats' foot exports; starting Learn over, from the header, is counted in Learn's stats", async ({ page }) => {
+test("the stats' foot exports, imports and starts over; Learn started over is counted in its stats", async ({
+  page,
+}) => {
   await toLearn(page);
   await typeRound(page);
   await page.keyboard.press("Backquote");
@@ -2008,9 +2008,9 @@ test("the stats' foot exports; starting Learn over, from the header, is counted 
   await expect(data.getByRole("button", { name: "Import" })).toBeFocused();
   await page.keyboard.press("Enter");
   await chooser;
-  // starting over is the header's, not the stats': its panel says what each way erases, and a click on one is the yes
+  // starting over: its panel says what each way erases, and a click on one is the yes
   await expect(data.getByRole("button", { name: "Restart Learn" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Start over" }).click();
+  await data.getByRole("button", { name: "Start over" }).click();
   const panel = page.getByRole("dialog", { name: "Start over" });
   await expect(panel.getByText("can't undo").first()).toBeVisible();
   await panel.getByRole("button", { name: "Restart Learn" }).click();
@@ -2032,9 +2032,11 @@ test("replacing the data (Restart Learn) starts a new round from it", async ({ p
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   const text = page.getByRole("region", { name: "Text to type" });
   await expect(text).toHaveAttribute("aria-busy", "false");
+  await page.keyboard.press("Backquote");
   await page.getByRole("button", { name: "Start over" }).click();
   await page.getByRole("dialog", { name: "Start over" }).getByRole("button", { name: "Restart Learn" }).click();
   await expect(page.getByRole("dialog", { name: "Start over" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
   const open = new Set<string>(
     stats.letters.filter((l: { open: boolean }) => l.open).map((l: { char: string }) => l.char),
@@ -2558,7 +2560,7 @@ test("keys work alike everywhere: Option+Backspace takes back a word, a held key
   await expect(typed).toHaveCount(1);
 });
 
-test("the first visit's question marks no mode open at the top: none is chosen yet", async ({ page }) => {
+test("the first visit's question marks no mode open in the header: none is chosen yet", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
   const modes = page.getByRole("navigation", { name: "Modes" });
@@ -2696,13 +2698,9 @@ test("only what applies is offered: no export or start over before any round, an
   await page.reload();
   await page.keyboard.press("Backquote");
   await expect(data.getByRole("button", { name: "Export" })).toBeVisible();
-  // the header's button as quiet as the theme's beside it
-  const color = (name: string) =>
-    page
-      .getByRole("banner")
-      .getByRole("button", { name })
-      .evaluate((el) => getComputedStyle(el).color);
-  expect(await color("Start over")).toBe(await color("Switch theme"));
+  // as quiet as the export beside it
+  const color = (name: string) => data.getByRole("button", { name }).evaluate((el) => getComputedStyle(el).color);
+  expect(await color("Start over")).toBe(await color("Export"));
 });
 
 test("a sprint's length keeps its size when the countdown starts", async ({ page }) => {
@@ -2764,7 +2762,7 @@ test("every quiet control lights the same way under the mouse: its text to ink o
   const seen = [
     await look(modes.getByRole("button", { name: "Learn", exact: true })),
     await look(page.getByRole("group", { name: "Round" }).getByRole("button", { name: "15 s" })),
-    await look(page.getByRole("banner").getByRole("button", { name: /language/i })),
+    await look(page.getByRole("banner").getByRole("button", { name: "Keyboard" })),
   ];
   expect(new Set(seen).size, seen.join(" | ")).toBe(1);
   expect(seen[0]).not.toContain("rgba(0, 0, 0, 0)");
@@ -2992,7 +2990,7 @@ test("the hand on the board colours every key by its finger and names the finger
   await expect(lit).toHaveCount(s.unlocked);
 });
 
-test("how the site teaches opens from the first visit's question and from the header, says Learn's mark, and goes back", async ({
+test("how the site teaches opens from the first visit's question and from its key, says Learn's mark, and goes back", async ({
   page,
 }) => {
   await page.goto("/");
@@ -3014,18 +3012,18 @@ test("how the site teaches opens from the first visit's question and from the he
   await page.keyboard.press("Escape");
   await expect(guide).toHaveCount(0);
   await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
-  // in a small window too, where the question moves up to the header: the header's button is not covered
+  // in a zoomed window too, where its button stands in the header: the lowest keys are behind it there
   await page.setViewportSize({ width: 800, height: 600 });
   await page.getByRole("banner").getByRole("button", { name: "How it works" }).click();
   await expect(guide).toBeVisible();
   await guide.getByRole("button", { name: "Back" }).click();
   await expect(guide).toHaveCount(0);
   await page.setViewportSize({ width: 1366, height: 820 });
-  // from a mode's screen, by the header's button, in the text's place; the button again brings the text back
+  // from a mode's screen, by its key on the board, in the text's place; the key again brings the text back
   await page.keyboard.press("2");
   const text = page.getByRole("region", { name: "Text to type" });
   await expect(text).toHaveAttribute("aria-busy", "false");
-  const button = page.getByRole("banner").getByRole("button", { name: "How it works" });
+  const button = page.locator(".board").getByRole("button", { name: "How it works" });
   await button.click();
   await expect(guide).toBeVisible();
   await expect(text).toBeHidden();
@@ -3069,7 +3067,7 @@ test("Learn's board says in words what its letter in work is for, on its key, an
   );
 });
 
-test("the header's start over goes with Esc, a click elsewhere or a key typed, and erases nothing then", async ({
+test("the panel of start over goes with Esc, a click elsewhere or a key typed, and erases nothing then", async ({
   page,
 }) => {
   await answered(page);
@@ -3081,20 +3079,23 @@ test("the header's start over goes with Esc, a click elsewhere or a key typed, a
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   const text = page.getByRole("region", { name: "Text to type" });
   await expect(text).toHaveAttribute("aria-busy", "false");
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Learn Stats" });
+  await expect(stats).toBeVisible();
   const button = page.getByRole("button", { name: "Start over" });
   const panel = page.getByRole("dialog", { name: "Start over" });
   await button.click();
   await expect(panel).toBeVisible();
+  // the first Esc is the panel's, not the stats' it stands over
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
-  await expect(text).toBeVisible();
+  await expect(stats).toBeVisible();
   await button.click();
-  await page.locator("[data-text]").click();
+  await page.locator("[data-numbers]").click();
   await expect(panel).toHaveCount(0);
   await button.click();
   await expect(panel).toBeVisible();
-  const first = (await untyped(page))[0] ?? "";
-  await page.keyboard.press(first === " " ? "Space" : first);
+  await page.keyboard.press("e");
   await expect(panel).toHaveCount(0);
   expect((await page.request.get("/api/export").then((r) => r.json())).rounds.length).toBe(before);
 });
@@ -3194,9 +3195,9 @@ test("the keyboard reaches a key's letter as the pointer does: by its focus, or 
   // the focused key, and from it the arrow keys
   const key = page.locator('[data-key][tabindex="0"]');
   await expect(key).toHaveCount(1);
-  await page.getByRole("contentinfo").getByRole("button", { name: "export" }).focus();
-  for (let i = 0; i < 8 && !(await key.evaluate((e) => e === document.activeElement)); i++)
-    await page.keyboard.press("Shift+Tab");
+  await page.getByRole("button", { name: "Switch theme" }).focus(); // the control after the letters
+  await page.keyboard.press("Shift+Tab");
+  await expect(key).toBeFocused();
   const first = (await key.getAttribute("data-key")) ?? "";
   await expect(page.locator(`[data-letter="${first}"]`)).toBeVisible();
   await expect(key).toHaveAccessibleName(/% accuracy.*presses/);

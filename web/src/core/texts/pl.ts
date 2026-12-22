@@ -77,7 +77,7 @@ export const pl: Table = {
   "checkin.toBasics": "Podstawy: palec po palcu",
   "checkin.toLearn": "Nauka: litera po literze",
   "checkin.toPractice": "Utrwalanie: pisz szybciej",
-  "checkin.calm": "Tryb zmienisz u góry w każdej chwili.",
+  "checkin.calm": "Tryb zmienisz w każdej chwili.",
   "finish.title": "Masz wszystkie {n} liter",
   "finish.took": "{days} dzień | {days} dni | {days} dni",
   "finish.start": "Do Utrwalania",
@@ -139,7 +139,7 @@ export const pl: Table = {
   "settings.export": "Eksportuj",
   "settings.import": "Importuj",
   "settings.imported": "Wczytano {n} rundę. | Wczytano {n} rundy. | Wczytano {n} rund.",
-  "settings.importFail": "Zły format pliku — wybierz kopię zapisaną wcześniej przez Eksportuj.",
+  "settings.importFail": "Zły plik — wybierz kopię zapisaną przez Eksportuj.",
   "settings.restartLearn": "Zresetuj Naukę",
   "settings.reset": "Usuń wszystko",
   "settings.confirmLearn":

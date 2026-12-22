@@ -75,7 +75,7 @@ export const en = {
   "checkin.toBasics": "Basics: finger by finger",
   "checkin.toLearn": "Learn: letter by letter",
   "checkin.toPractice": "Practice: type faster",
-  "checkin.calm": "You can switch at the top any time.",
+  "checkin.calm": "You can switch any time.",
   "finish.title": "All {n} letters are yours",
   "finish.took": "{days} day | {days} days",
   "finish.start": "Go to Practice",

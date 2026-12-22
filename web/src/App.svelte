@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The page: the header, the footer and between them the frame, a column with two places: what the open screen shows,
-  // and the board under it. The screens change in the first place; the board stays (typing/board.svelte.ts).
+  // The page: the frame, a column with two places, and the footer under it. In the first place the screens change; in the
+  // second the board stays (typing/board.svelte.ts), with the header on the strip under its keys.
   import { onMount, tick } from "svelte";
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
@@ -61,11 +61,11 @@
   let keyAt = Number.NEGATIVE_INFINITY;
   const REST_MS = 500;
 
-  // a window too short for the whole page scrolls; a round that starts brings the text and the board into it
+  // a window too short for the whole page scrolls; a round that starts brings the text and the keys into it
   let frame = $state<HTMLElement>();
   $effect(() => {
     if (!app.focus || !frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
-    frame.scrollIntoView({ block: "end" });
+    (frame.querySelector(".board") ?? frame).scrollIntoView({ block: "end" });
     frame.querySelector("[data-text]")?.parentElement?.scrollIntoView({ block: "nearest" });
   });
   // and what opens over the round after it, a card or the result, is brought back into it from its first line
@@ -193,24 +193,26 @@
      shorter window has less space around the frame, then fewer lines of text, then a smaller board (ui/fit.ts), and
      only then does the page scroll. -->
 <div class="page flex min-h-dvh flex-col">
-  <div class="tier calm {app.calm ? 'away' : ''}"><Header screen={view.asking ? null : view.screen} over={view.over} /></div>
-
-  <main class="rise flex flex-1 flex-col items-center justify-center px-8 py-1.5 [container-type:inline-size] max-sm:px-4 snug:py-0">
-    <h1 class="sr-only">{view.asking ? NAME : T.nav[view.screen]}</h1>
+  <div class="rise flex flex-1 flex-col items-center justify-center px-8 py-1.5 [container-type:inline-size] max-sm:px-4 snug:pt-2 snug:pb-0">
     <!-- size containment: nothing in the frame changes its height -->
     <div bind:this={frame} data-frame class="tier flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-[calc(var(--board-w)*1px)] flex-1 flex-col [contain:size]">
-      <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board -->
-      <div class="stack min-h-(--text-room) flex-[0_9999_var(--room)]" use:stack>
-        {#key view.asking ? "asking" : view.screen}
-          <div class="scrolls {!ready ? 'invisible' : view.over ? 'under' : ''}">
-            {#if view.asking}<Checkin />{:else if view.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={view.screen} />{/if}
-          </div>
-        {/key}
-        {#if view.over === "guide"}<div class="scrolls"><Guide /></div>{:else if view.over && viewMode}<div class="scrolls"><Stats mode={viewMode} /></div>{/if}
-      </div>
-      <Board ready={boardShown} />
+      <main class="flex min-h-(--text-room) flex-[0_9999_var(--room)] flex-col">
+        <h1 class="sr-only">{view.asking ? NAME : T.nav[view.screen]}</h1>
+        <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board -->
+        <div class="stack min-h-0 flex-1" use:stack>
+          {#key view.asking ? "asking" : view.screen}
+            <div class="scrolls {!ready ? 'invisible' : view.over ? 'under' : ''}">
+              {#if view.asking}<Checkin />{:else if view.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={view.screen} />{/if}
+            </div>
+          {/key}
+          {#if view.over === "guide"}<div class="scrolls"><Guide /></div>{:else if view.over && viewMode}<div class="scrolls"><Stats mode={viewMode} /></div>{/if}
+        </div>
+      </main>
+      <Board ready={boardShown} guide={view.over === "guide"}>
+        {#snippet strip(site)}<Header screen={view.asking ? null : view.screen} over={view.over} {site} />{/snippet}
+      </Board>
     </div>
-  </main>
+  </div>
   <div class="tier rise"><Footer {ready} mode={viewMode} over={view.over} asking={view.asking} /></div>
 </div>
 {/if}

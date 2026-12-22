@@ -137,7 +137,7 @@ class State {
     keep("screen", screen);
   }
 
-  /** choose is the typist picking a mode at the top: the first visit's question, which asks where to start, gives
+  /** choose is the typist picking a mode in the header: the first visit's question, which asks where to start, gives
    * way to it unanswered, so Learn keeps its first letters */
   choose(screen: Screen) {
     this.checkedIn = true;

@@ -46,12 +46,12 @@ export function zoomer(max: number, min = 0) {
 const MAX = 1;
 const MIN = 0.3;
 
-/** fit scales node to its parent's box, as zoomer says. */
-export function fit(node: HTMLElement) {
+/** fit scales node to its parent's box, as zoomer says, and gives every zoom it sets to zoomed. */
+export function fit(node: HTMLElement, zoomed?: (zoom: number) => void) {
   const parent = node.parentElement;
   if (!parent) return {};
   let frame = 0;
-  const zoomed = zoomer(MAX, MIN);
+  const zooms = zoomer(MAX, MIN);
   const update = () => {
     frame = 0;
     // both sizes are measured as drawn on the screen, so the zoom of the page in a big window (app.css, tier) is in
@@ -67,8 +67,10 @@ export function fit(node: HTMLElement) {
       drawing instanceof HTMLElement && drawing.offsetWidth
         ? { width: drawing.offsetWidth * page * zoom, height: drawing.offsetHeight * page * zoom }
         : box;
-    const z = zoomed.next(size, parent.getBoundingClientRect());
-    if (z !== null) node.style.zoom = z === 1 ? "" : `${z}`;
+    const z = zooms.next(size, parent.getBoundingClientRect());
+    if (z === null) return;
+    node.style.zoom = z === 1 ? "" : `${z}`;
+    zoomed?.(z);
   };
   const soon = () => {
     if (!frame) frame = requestAnimationFrame(update);

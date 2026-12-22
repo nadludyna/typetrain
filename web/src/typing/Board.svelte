@@ -1,16 +1,28 @@
 <script lang="ts">
-  // The place of the keyboard in the page frame. Mounted once in App.svelte; what it shows comes from the screen that
-  // controls it (typing/board.svelte.ts). The keys keep their DOM nodes for the life of the page, so a change of
-  // screen is a transition of the fills. The hand button colours every key by its finger and names the fingers.
+  // The board: a case with the keyboard and, on a strip under its keys, the page's header. Mounted once in App.svelte;
+  // what the keys show comes from the screen that controls them (typing/board.svelte.ts). They keep their DOM nodes for
+  // the life of the page, so a change of screen is a transition of the fills. The blank plates beside the space bar carry
+  // the controls of the site and the hand, which colours every key by its finger and names the fingers. The strip has one
+  // place whether the keyboard is shown or hidden.
+  import { type Snippet, tick } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { fit } from "../ui/fit";
-  import { tip } from "../ui/tip";
+  import KeyButton from "../ui/KeyButton.svelte";
+  import SiteControl from "../ui/SiteControl.svelte";
   import { type BoardState, boardOwner, ownsBoard, point, settled, VIEW_MS } from "./board.svelte";
   import { type Caps, unchanged } from "./caps";
   import Keyboard from "./Keyboard.svelte";
 
-  let { ready }: { /** the page has been shown */ ready: boolean } = $props();
+  let { ready, guide, strip }: {
+    /** the page has been shown */
+    ready: boolean;
+    /** the guide is on the screen: its key stays pressed in */
+    guide: boolean;
+    /** what stands on the strip, told whether the controls of the site must stand there too, as no key carries them */
+    strip: Snippet<[boolean]>;
+  } = $props();
 
   // Limits on brightness changes (photosensitive users): the whole board changes at most every VIEW_MS and one key
   // lights at most once a second, however fast the user types or switches screens.
@@ -87,83 +99,133 @@
 
   let mapped = $state(false);
   const map = settled(() => mapped && help, VIEW_MS);
+  const off = $derived(!ready || !app.layout || !shown());
+  // The keys carry the controls of the site where they are big enough to point at and all in the window: a narrow window
+  // is a zoomed one, and the strip stands over the lowest of them there
+  const POINTED = 0.75;
+  const narrow = new MediaQuery("(max-width: 59.94em)");
+  let zoom = $state(1);
+  const keyed = $derived(!off && !narrow.current && zoom >= POINTED);
+  // a control with the focus takes it along to its other place, so the key that opened the guide also closes it
+  $effect.pre(() => {
+    void keyed;
+    const site = document.activeElement?.closest<HTMLElement>("[data-site]")?.dataset.site;
+    if (site) void tick().then(() => document.querySelector<HTMLElement>(`[data-board] [data-site="${site}"]`)?.focus());
+  });
   // an open hand
   const HAND =
     "M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.9L7 15";
 </script>
 
 {#snippet hand()}
-  <button
-    type="button"
-    class="help size-full"
-    class:on={mapped}
-    aria-label={T.keyboard.fingers}
-    aria-pressed={mapped}
-    use:tip={T.keyboard.fingers}
-    data-finger-help
-    onclick={() => (mapped = !mapped)}
-  >
-    <span class="face"
-      ><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-        ><path d={HAND} /></svg
-      ></span
+  <KeyButton on={mapped} hint={T.keyboard.fingers} aria-label={T.keyboard.fingers} data-finger-help onclick={() => (mapped = !mapped)}>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+      ><path d={HAND} /></svg
     >
-  </button>
+  </KeyButton>
 {/snippet}
+{#snippet themeKey()}<SiteControl of="theme" key {guide} />{/snippet}
+{#snippet langKey()}<SiteControl of="lang" key {guide} />{/snippet}
+{#snippet guideKey()}<SiteControl of="guide" key {guide} />{/snippet}
 
-<div class="relative mt-(--kb-gap) min-h-(--board-least) w-full flex-[0_1_var(--board)]" data-board>
-  <!-- absolute: the keyboard must not size the place it is scaled to -->
-  <div class="absolute inset-0 flex items-start justify-center">
-    {#if app.layout}
-      <div use:fit class="place w-fit flex-none" class:off={!ready || !shown()} inert={!ready || !shown()}>
-        <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} named={now.named} map={map()} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} only={now.only} {explained} bind:aim aimed={aimed()} corner={help ? hand : undefined} />
-      </div>
-    {/if}
+<div class="case relative mt-(--kb-gap) flex min-h-[calc(var(--board-least)+var(--strip))] w-full flex-[0_1_calc(var(--board)+var(--strip))] flex-col items-center" style:--fit={zoom} data-board>
+  <span class="shell" class:off></span>
+  <div class="relative min-h-0 w-full flex-1">
+    <!-- absolute: the keyboard must not size the place it is scaled to -->
+    <div class="absolute inset-0 flex items-start justify-center">
+      {#if app.layout}
+        <div use:fit={(z) => (zoom = z)} class="place w-fit flex-none" class:off inert={off}>
+          <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} named={now.named} map={map()} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} only={now.only} {explained} bind:aim aimed={aimed()} plates={[...(keyed ? [themeKey, langKey, guideKey] : [undefined, undefined, undefined]), help ? hand : undefined]} />
+        </div>
+      {/if}
+    </div>
   </div>
+  <div class="strip @container" class:alone={off} class:bare={app.calm} class:invisible={!ready}>{@render strip(!keyed)}</div>
 </div>
 
 <style>
+  /* as wide as its keys, and never too narrow for the strip, whose longest names are the Russian ones. The scale is 1
+     until a keyboard is measured, in a narrow window too */
+  .shell,
+  .strip {
+    width: max(var(--board-w) * 1px * var(--fit), 570px);
+    max-width: 100%;
+  }
+  .case {
+    --corner: calc(24px * max(var(--fit), 0.6));
+  }
+  .shell {
+    position: absolute;
+    inset-block: 0;
+    border-radius: var(--corner);
+    background: var(--tray);
+    box-shadow: var(--board-shadow);
+    transition: opacity 180ms var(--ease);
+  }
+  .shell.off {
+    opacity: 0;
+  }
+  /* shown, it is visible at once, so that a key can take the focus; hidden, only after it has faded */
   .place {
     transition:
       opacity 180ms var(--ease),
-      translate 180ms var(--ease),
-      visibility 180ms;
+      translate 180ms var(--ease);
   }
   .place.off {
     opacity: 0;
     translate: 0 12px;
     visibility: hidden;
+    transition:
+      opacity 180ms var(--ease),
+      translate 180ms var(--ease),
+      visibility 0s 180ms;
   }
-  /* the hand button looks like a key, and stays pressed while the map is shown */
-  .help {
+  .place :global(.board) {
+    box-shadow: none; /* the case has it */
+  }
+  .strip {
     position: relative;
-    display: block;
-    border-radius: 12px;
-    color: var(--sub);
-    background: linear-gradient(transparent 50%, var(--key-side) 50%);
-    scale: none !important;
+    isolation: isolate;
+    flex: none;
+    height: var(--strip);
   }
-  .face {
+  /* with the keyboard hidden the strip stands on a tray of its own */
+  .strip::before {
+    content: "";
     position: absolute;
-    inset: 0 0 6px 0;
-    display: grid;
-    place-items: center;
-    border-radius: inherit;
-    background: var(--key);
-    box-shadow: inset 0 1px 0 var(--key-edge);
-    transition: translate 120ms var(--ease);
+    z-index: -1;
+    inset: -9px 0 0;
+    border-radius: 16px;
+    background: var(--tray);
+    box-shadow: var(--board-shadow);
+    opacity: 0;
+    transition: opacity 0ms 180ms;
   }
-  .help:hover {
-    color: var(--ink);
+  .strip.alone::before {
+    opacity: 1;
+    transition: opacity 180ms var(--ease);
   }
-  .help:hover .face {
-    translate: 0 -2px;
+  /* a zoomed window is too short for the page: the strip stays in sight at its edge, over the keys below it */
+  @media (max-width: 59.94em) and (min-height: 20em) {
+    .strip {
+      position: sticky;
+      z-index: 1;
+      bottom: 0;
+    }
+    /* what gets the focus is scrolled clear of the strip (scroll-padding, app.css), but not the strip's own controls */
+    .strip :global(:is(a, button)) {
+      scroll-margin-bottom: calc(-1 * (var(--strip) + 8px));
+    }
+    .strip:not(.alone)::before {
+      inset: 0;
+      border-radius: 0 0 var(--corner) var(--corner);
+      box-shadow: none;
+      opacity: 1;
+      transition: opacity 180ms var(--ease);
+    }
   }
-  .help:active .face,
-  .help.on .face {
-    translate: 0 3px;
-  }
-  .help.on {
-    color: var(--accent-text);
+  /* what stands on it is faded while the user types (ui/Header.svelte) */
+  .strip.bare::before {
+    opacity: 0 !important;
   }
 </style>

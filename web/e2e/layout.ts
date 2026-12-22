@@ -35,10 +35,16 @@ export function layoutProblems(fonts: string[]): string[] {
     const label = el.getAttribute("aria-label");
     return `${el.tagName.toLowerCase()}${label ? `[${label}]` : ""} "${(el.textContent ?? "").trim().slice(0, 30)}"`;
   };
+  // in a window that scrolls the header stays at its lower edge, over the keys there: they are cut at the header's top
+  const header = document.querySelector("body > * header");
+  const boardCase = header?.closest("[data-board]");
+  const edge = header?.getBoundingClientRect() ?? new DOMRect();
+  const stuck = !!boardCase && boardCase.getBoundingClientRect().bottom > edge.bottom + 1;
   // what an ancestor that hides or scrolls its overflow cuts off is not drawn (the text window's lines past the last,
   // what a scrolled box holds below its fold)
   const drawn = (el: Element, r: DOMRect, from: Element | null = el.parentElement) => {
     let { left, top, right, bottom } = r;
+    if (stuck && boardCase.contains(el) && !header?.contains(el)) bottom = Math.min(bottom, edge.top);
     for (let at = from; at; at = at.parentElement) {
       if (!/hidden|clip|auto|scroll/.test(getComputedStyle(at).overflowX + getComputedStyle(at).overflowY)) continue;
       const c = at.getBoundingClientRect();
