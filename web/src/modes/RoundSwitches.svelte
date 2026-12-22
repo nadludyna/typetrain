@@ -60,7 +60,7 @@
 </script>
 
 {#snippet setting(label: string, control: Snippet)}
-  <span class="flex items-center gap-1.5"><span class="font-ui whitespace-nowrap lowercase" aria-hidden="true">{label}</span>{@render control()}</span>
+  <span class="flex items-center gap-1.5"><span class="pb-0.5 font-ui whitespace-nowrap lowercase" aria-hidden="true">{label}</span>{@render control()}</span>
 {/snippet}
 
 {#snippet goal()}
