@@ -15,7 +15,7 @@ export const Rank = { card: 0, stats: 1, coming: 2, question: 3 } as const;
 const layers: { handler: Handler; rank: number; open: () => boolean }[] = [];
 let cards = $state(0);
 
-/** cardUp: a card stands over the page, so none of the page's keys work (the footer stops naming them). */
+/** cardUp: a card stands over the page, so none of the page's keys work. */
 export const cardUp = () => cards > 0;
 const page: Handler[] = [];
 

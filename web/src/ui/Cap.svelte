@@ -1,4 +1,6 @@
 <script module lang="ts">
+  import type { Tip } from "./tip";
+
   /** What one key shows. */
   export interface CapState {
     /** progress to the key's target, 0 to 1 */
@@ -22,7 +24,7 @@
     pick?: () => void;
     /** the click switched it on; none for a key that only opens something */
     picked?: boolean;
-    tip?: string;
+    tip?: Tip;
     /** the accessible name; the label by default */
     name?: string;
     /** how many times this key was hit instead of the letter in question */

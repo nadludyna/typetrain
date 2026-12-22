@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
+import { startOver } from "./page.ts";
 
 let demo = "";
 test.beforeAll(() => {
@@ -192,9 +193,8 @@ test("a Practice round whose save is slow leaves the keys to the next one, begun
   await page.keyboard.press((await untyped(page)).startsWith("x") ? "z" : "x");
   await expect(page.getByText(en["save.saving"])).toBeVisible();
   await page.keyboard.press("Backquote");
-  await page.getByRole("button", { name: "Start over" }).click();
-  await page.getByRole("button", { name: "Reset all" }).click();
-  await expect(page.locator("#reset")).toHaveCount(0);
+  await (await startOver(page)).getByRole("button", { name: "Reset all" }).click();
+  await expect(page.locator("#progress")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.locator("section[aria-busy=false]")).toBeVisible();
   await expect(wrong(page)).toHaveCount(0);

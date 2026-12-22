@@ -18,9 +18,10 @@
   import { type MeasureKind, type RoundResult, VALUE } from "../modes/result";
   import type { Card, Piece, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
-  import { board, Layer, VIEW_MS } from "./board.svelte";
+  import { board, type Corner, keysHidden, Layer, VIEW_MS } from "./board.svelte";
   import Caret from "./Caret.svelte";
   import type { Caps } from "./caps";
+  import CornerKey from "./CornerKey.svelte";
 
   let {
     source,
@@ -202,6 +203,13 @@
     waiting = setTimeout(load, Math.max(0, begun + VIEW_MS - performance.now()));
   }
 
+  /** begin is the Tab key: in a round it starts another one; after a round the next one is loaded already, and it begins. */
+  function begin() {
+    if (busy) return;
+    if (shown) shown = null;
+    else another();
+  }
+
   /** fadeIn fades in the letters from this one on: words that came while typing. Only those in sight: the text goes on
    * below the lines shown. */
   async function fadeIn(from: number) {
@@ -320,10 +328,7 @@
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.code === "Backquote") return;
     if (e.key === "Tab") {
       e.preventDefault();
-      // after a round the next one is loaded already: Tab begins it; in a round, it starts the round again
-      if (busy) return;
-      if (shown) shown = null;
-      else another();
+      begin();
       return;
     }
     if (e.metaKey || ((e.altKey || e.ctrlKey) && e.key !== "Backspace")) return;
@@ -463,11 +468,15 @@
   const last = $derived(started ? null : shown);
   const keysNow = $derived(caps(last, false, started));
 
+  // after a round whose numbers hold, only Tab goes on
+  const corner = $derived<Corner>({ key: "tab", name: shown ? T.result.next : T.result.again, now: !!shown && !!source.holds && !busy, press: begin });
+
   board(Layer.screen, () => ({
     caps: keysNow,
-    next: !guide && app.calm && !pause ? "" : next,
+    next: corner.now || (!guide && app.calm && !pause) ? "" : next,
     shown: kbShown,
     dimmed: app.calm,
+    corner,
     space: { ...space, tip: note?.() },
     counted: true,
     event: last ?? undefined,
@@ -579,6 +588,7 @@
       </div>
     {/key}
   </div>
+  {#if keysHidden()}<div class="calm h-(--tab-room) w-[84px] pt-6 {app.calm ? 'away' : ''}"><CornerKey {...corner} small /></div>{/if}
 </section>
 </div>
 

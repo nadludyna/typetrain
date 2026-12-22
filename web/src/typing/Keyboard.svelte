@@ -1,21 +1,25 @@
 <script module lang="ts">
-  // sizes in px: the tray holds 10.75 keys with their gaps
+  // sizes in px: the tray holds KEYS keys with their gaps
+  const KEYS = 11.5;
   const GAP = 8;
   const PAD = 14;
   const ROW = 78;
   const TALL = ROW - GAP;
   const FOOT = 54; // height of the space bar's row
   /** The size of the drawing. main.ts gives it to the styles too, as --board-w and --board-h. */
-  export const WIDTH = 894;
+  export const WIDTH = 955;
   export const HEIGHT = 2 * PAD + 3 * ROW + FOOT;
+  /** The plates that carry a control of the page. */
+  export type Plate = "corner" | "theme" | "lang" | "guide" | "hand";
 </script>
 
 <script lang="ts">
-  // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with blank plates where a
-  // real keyboard has other keys. caps says what each key shows (typing/caps.ts). The next key is lit, a pressed key
-  // moves down. `born` plays the animation of a letter that has just unlocked. The keys are one tab stop; the arrow
-  // keys move between them, and a focused key shows its tip. A screen that explains the keys itself gets the key
-  // pointed at, focused or pressed in `aim` instead, and there are no tips; Enter then does what a click on it does.
+  // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with plates where a real
+  // keyboard has other keys: blank, or with a control of the page (plates). caps says what each key shows
+  // (typing/caps.ts). The next key is lit, a pressed key moves down. `born` plays the animation of a letter that has just
+  // unlocked. The keys are one tab stop; the arrow keys move between them, and a focused key shows its tip. A screen that
+  // explains the keys itself gets the key pointed at, focused or pressed in `aim` instead, and there are no tips; Enter
+  // then does what a click on it does.
   import { type Snippet, tick } from "svelte";
   import type { Layout } from "../core/api-types";
   import { fingerName, homeKey, letterOf, tone } from "../core/keys";
@@ -41,7 +45,7 @@
     explained = false,
     aim = $bindable(""),
     aimed = "",
-    plates = [],
+    plates = {},
   }: {
     layout: Layout;
     caps: Caps;
@@ -70,27 +74,27 @@
     aim?: string;
     /** the key explained now: `aim` after the limit on brightness changes, "" when nothing is known about it */
     aimed?: string;
-    /** what stands on the blank plates of the lowest row, from left to right */
-    plates?: (Snippet | undefined)[];
+    /** what stands on the plates beside the letters and the space bar; the others are blank */
+    plates?: Partial<Record<Plate, Snippet>>;
   } = $props();
 
-  const PITCH = (WIDTH - 2 * PAD + GAP) / 10.75;
+  const PITCH = (WIDTH - 2 * PAD + GAP) / KEYS;
   const KEEP = [10, 10, 10, 1]; // keys drawn in each row
+  const TAB = 0.75; // the width of the corner's key, which is Tab on a real keyboard, in keys: Q stands after it
   // the space bar's place on a real keyboard, in keys: from C to the comma
-  const SPACE = { x: 2.25, w: 6.25 };
-  // the blank plates of each row: [start, width] in keys
-  const WELLS = [
-    [[10, 0.75]],
-    [[0, 0.25], [10.25, 0.5]],
-    [[0, 0.75]],
-    [[0, 1], [1, 1.25], [8.5, 1.25], [9.75, 1]],
+  const SPACE = { x: TAB + 2.25, w: 6.25 };
+  // the plates of each row: [start, width] in keys, and the control of the page that has its place there
+  const WELLS: [number, number, Plate?][][] = [
+    [[0, TAB, "corner"], [TAB + 10, 0.75]],
+    [[0, 1], [TAB + 10.25, 0.5]],
+    [[0, 1.5]],
+    [[0, 1.5, "theme"], [1.5, 1.5, "lang"], [9.25, 1.25, "guide"], [10.5, 1, "hand"]],
   ];
-  const wells = WELLS.flatMap((row, r) => row.map(([x = 0, w = 0]) => ({ x: PAD + x * PITCH, y: PAD + r * ROW, w: w * PITCH - GAP, h: r === 3 ? FOOT : TALL })));
-  const lowest = wells.slice(-4);
+  const wells = WELLS.flatMap((row, r) => row.map(([x, w, of]) => ({ of, x: PAD + x * PITCH, y: PAD + r * ROW, w: w * PITCH - GAP, h: r === 3 ? FOOT : TALL })));
 
   const keys = $derived(
     layout.rows.flatMap((row, r) => {
-      let x = layout.offsets[r] ?? 0;
+      let x = TAB + (layout.offsets[r] ?? 0);
       return row.slice(0, KEEP[r]).map((k) => {
         const [at, wide] = k.char === " " ? [SPACE.x, SPACE.w] : [x, k.width ?? 1];
         x += k.width ?? 1;
@@ -267,9 +271,13 @@
 <svelte:window onkeydown={press} onkeydowncapture={enter} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.footer.keyboard} class="board" class:wave={wave && playing} class:playing class:counted class:walked style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
-  {#each wells as w (`${w.x} ${w.y}`)}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/each}
-  {#if unit}<span class="unit" style:left="{PAD + 10 * PITCH}px" style:top="{PAD}px" style:width="{0.75 * PITCH - GAP}px" style:height="{TALL}px">{unit}</span>{/if}
+<section bind:this={section} aria-label={T.page.keyboard} class="board" class:wave={wave && playing} class:playing class:counted class:walked style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
+  <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
+  {#each wells as w (`${w.x} ${w.y}`)}
+    <span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>
+    {#if w.of === "corner"}{@render plate(w)}{/if}
+  {/each}
+  {#if unit}<span class="unit" style:left="{PAD + (TAB + 10) * PITCH}px" style:top="{PAD}px" style:width="{0.75 * PITCH - GAP}px" style:height="{TALL}px">{unit}</span>{/if}
   {#each keys as k (k.char)}
     {@const blank = k.char === " "}
     {@const alive = k.char === born}
@@ -307,10 +315,7 @@
   {#if map || named}
     {#each names as n (n.finger)}<span class="name tick" class:named={!map} class:off={!map && !used.has(n.finger)} style:left="{n.x}px" style:width="{n.w}px" style:color={n.tone}>{fingerName(n.finger)}</span>{/each}
   {/if}
-  {#each lowest as w, i (w.x)}
-    {@const plate = plates[i]}
-    {#if plate}<div class="at plate" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{@render plate()}</div>{/if}
-  {/each}
+  {#each wells as w (`${w.x} ${w.y}`)}{#if w.of !== "corner"}{@render plate(w)}{/if}{/each}
   {#if reach && reach.length}
     <!-- the fingertip, and the path from its home key to the new one -->
     <span class="path" aria-hidden="true" style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:rotate="{reach.turn}rad"
@@ -319,6 +324,11 @@
     <span class="hand" bind:this={hand} aria-hidden="true" style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:translate="{reach.dx}px {reach.dy}px"></span>
   {/if}
 </section>
+
+{#snippet plate({ of, x, y, w, h }: (typeof wells)[number])}
+  {@const control = of && plates[of]}
+  {#if control}<div class="at plate" style:left="{x}px" style:top="{y}px" style:width="{w}px" style:height="{h}px">{@render control()}</div>{/if}
+{/snippet}
 
 <style>
   .board {

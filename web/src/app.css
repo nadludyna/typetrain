@@ -117,12 +117,14 @@
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
   --lit-side: oklch(from var(--c) 0.52 c h);
 }
-/* the space bar has no finger colour: a neutral grey, as the formulas above would give a grey a tint */
-.cap.across {
+/* the space bar and a key that is a button of the page have no finger colour: a neutral grey, as the formulas above would
+   give a grey a tint */
+.cap.across,
+.key {
   --lit: #d9d9dd;
   --lit-side: #8b8b92;
 }
-:root[data-theme="light"] .cap.across {
+:root[data-theme="light"] :is(.cap.across, .key) {
   --lit: #c9c9d1;
   --lit-side: #a4a4ae;
 }
@@ -135,7 +137,7 @@
 @media (max-height: 47.49em) {
   :root {
     --head-room: 48px;
-    --kb-gap: 26px;
+    --kb-gap: 36px;
   }
 }
 @media (max-height: 39.99em) {
@@ -339,9 +341,9 @@
   transform: translateZ(0);
 }
 
-/* The frame and the footer are drawn bigger in a big window, so a wide screen at 100 % is not a small
-   island in the middle: by steps of the window's size in em, never in proportion to it, so the browser's zoom still
-   makes everything bigger (the next zoom drops a step at most, and grows the page by more than it) */
+/* The frame is drawn bigger in a big window, so a wide screen at 100 % is not a small island in the middle: by steps of
+   the window's size in em, never in proportion to it, so the browser's zoom still makes everything bigger (the next zoom
+   drops a step at most, and grows the page by more than it) */
 @utility tier {
   --zoom: var(--font-scale);
   zoom: var(--zoom);
@@ -482,12 +484,15 @@
 @utility icon-button {
   display: grid;
   width: 36px;
-  height: 36px;
+  height: 30px; /* as the names of the modes beside it (ui/Header.svelte) */
   flex: none;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 9px;
+  @media (max-width: 39.94em) {
+    height: 36px;
+  }
   color: var(--faint);
-  &:hover:not(:disabled) {
+  &:hover {
     background-color: var(--hover);
     color: var(--ink);
   }
@@ -603,15 +608,16 @@
 
 /* The round while the keyboard is hidden: it stands in the middle of the room over the strip. The room is the place above
    the board (100%), the gap and the hidden keys, less the edge of the strip's tray; in a window that scrolls only as much
-   of it as the window's top shows, but never less than the round itself. It lies over the hidden board, or the board
-   would take the clicks */
+   of it as the window's top shows, but never less than the round itself with the Tab key under it. It lies over the
+   hidden board, or the board would take the clicks */
 @utility low {
   --over-strip: calc(100% + var(--kb-gap) + var(--board-h) * 1px * var(--fit));
   --in-sight: calc(100vh / var(--zoom) - 8px - var(--strip));
+  --tab-room: 58px; /* the Tab key under the text, with the space over it */
   position: absolute;
   z-index: 1;
   inset: 0 0 auto;
-  height: calc(max(var(--text-room), min(var(--over-strip), var(--in-sight)) - 9px) + 2 * var(--brim, 0px));
+  height: calc(max(var(--text-room) + var(--tab-room), min(var(--over-strip), var(--in-sight)) - 9px) + 2 * var(--brim, 0px));
   & .round {
     margin-block: auto;
   }

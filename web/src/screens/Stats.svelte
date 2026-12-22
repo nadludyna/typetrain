@@ -4,8 +4,8 @@
   // round, its average, the value to reach and the record. An accent dot stands for the last round on both sides.
   // The board shows every key's number and, for the letter in progress in Learn or the slow pairs in Practice, which keys
   // go with it; right after a round also what the round changed. Pointing at a key shows what is known about its letter.
-  // The space bar counts letters or words. Esc or ~ closes them, and Tab goes to the controls. Export and import are in
-  // the footer.
+  // The space bar counts letters or words. Esc, the key in the board's corner, or ~ closes them, and Tab goes to the
+  // controls. Export, import and starting over are on the strip (ui/Data.svelte).
   import type { Round } from "../core/api-types";
   import { fingerColor } from "../core/keys";
   import { layer, Rank } from "../core/route.svelte";
@@ -47,7 +47,8 @@
   const caps = $derived(view.caps(landed(), true));
   const space = $derived(view.count());
   const marked = $derived(explain(caps, letter, { slips: work?.slips ?? [], pairs }));
-  board(Layer.page, () => ({ ...marked, explained: true, space, event: landed() ?? undefined }));
+  const close = () => (app.statsOpen = false);
+  board(Layer.page, () => ({ ...marked, explained: true, space, event: landed() ?? undefined, corner: { key: "esc", name: T.stats.back, press: close } }));
 
   // --- the last round ---
   const figure = (kind: MeasureKind) => {
@@ -99,7 +100,7 @@
     (e) => {
       if (e.key === "Escape" || e.code === "Backquote") {
         e.preventDefault();
-        if (!e.repeat) app.statsOpen = false;
+        if (!e.repeat) close();
       }
     },
     () => app.statsOpen,

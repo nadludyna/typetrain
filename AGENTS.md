@@ -32,7 +32,8 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 
 - Show it before you write it. Do not repeat in words what a key already shows; put details in a tip that opens on hover and on focus.
 - Every element carries information the typist acts on. Remove the rest.
-- Nothing stands above the text but the screen itself. The page's controls are on the board: the logo, the modes and the open mode's buttons on the strip under the keys, the theme, the language, the guide and the finger map on the keys beside the space bar.
+- Nothing stands above the text but the screen itself, and nothing under the board. The page's controls are on the board: the logo, the modes and the open mode's buttons on the strip under the keys, the theme, the language, the guide and the finger map on the keys beside the space bar, and in the corner left of Q the key of the page: Tab for a new round, Esc for the way back.
+- A message is shown between the text and the board and covers neither; with the keyboard hidden, and on a phone, at the top of the page.
 - Nothing moves its neighbours: the board, the first line of text and its left edge keep one position on every screen. Only hiding the keyboard moves the round: with the row above it, to the middle of the free room.
 - One caret in every mode: same shape, size and colour, always visible, no blink, 85 ms per letter.
 - A key press changes colours and moves the caret. It never changes layout; text scrolls one line at a time.

@@ -1,35 +1,25 @@
 <script lang="ts">
-  // The page's short messages, in the footer's place, whose key hints make way for them (ui/Footer.svelte), so a
-  // message covers neither the text nor the board. While the stats are open they stand at the left, clear of the words in
-  // the right corner (screens/Data.svelte): what a message is about may be done there again. A window that shows no footer
-  // has the header at its edge, or near it: a message stands over that one, as the modes must stay free to click.
+  // The page's short messages, near the text, where the eyes are, and over nothing: in the gap between the text and the
+  // board. With the keyboard hidden the round has that place, and they stand at the top, over the round. A message stays
+  // in sight wherever a window too low for the page is scrolled to.
   import { fade } from "svelte/transition";
   import { ease, ms } from "../core/motion";
   import { dropSeen, toasts } from "./messages.svelte";
 
-  let { stats }: { /** the stats are on the screen */ stats: boolean } = $props();
-
-  let lift = $state(0); // px from the window's lower edge to over the header; 0 where the footer is in sight
-  function place() {
-    const [header, footer] = ["header", "footer"].map((el) => document.querySelector(`body > * ${el}`)?.getBoundingClientRect());
-    lift = toasts.length && header && footer && footer.bottom > innerHeight + 1 ? Math.max(0, innerHeight - header.top + 8) : 0;
-  }
-  $effect(place);
+  let { top = false }: { /** at the top, not in the gap over the board */ top?: boolean } = $props();
 </script>
 
-<svelte:window onkeydowncapture={dropSeen} onpointerdowncapture={dropSeen} onscroll={place} onresize={place} />
+<svelte:window onkeydowncapture={dropSeen} onpointerdowncapture={dropSeen} />
 
-<div
-  class="tier pointer-events-none fixed inset-x-0 bottom-5 z-30 mx-auto flex max-w-[calc(var(--board-w)*1px+64px)] flex-col-reverse gap-2 px-8 max-sm:px-4 snug:bottom-1 tiny:bottom-0 {stats ? 'items-start sm:pr-[325px]' : 'items-center'}"
-  style:bottom={lift ? `calc(${lift}px / var(--zoom))` : undefined}
-  aria-live="polite"
-  data-toasts
->
-  {#each toasts as t (t.id)}
-    <div
-      class="floating pointer-events-auto px-4 py-2 text-center text-balance snug:py-1.5"
-      in:fade={{ duration: ms(140), easing: ease }}
-      out:fade={{ duration: ms(140), easing: ease }}>{t.text}</div
-    >
-  {/each}
+<!-- without a height of its own. In the gap the last message is in the middle, others over it: 18px are half a message -->
+<div class="pointer-events-none z-30 h-0 {top ? 'absolute inset-x-0 top-0' : 'sticky top-14 bottom-[calc(var(--strip)+8px)]'}">
+  <div
+    class="absolute inset-x-0 flex items-center gap-2 {top ? 'top-2 flex-col' : 'top-[calc(var(--kb-gap)/2+18px)] -translate-y-full flex-col-reverse'}"
+    aria-live="polite"
+    data-toasts
+  >
+    {#each toasts as t (t.id)}
+      <div class="floating pointer-events-auto px-4 py-2 text-center text-balance snug:py-1.5 tiny:py-1" in:fade={{ duration: ms(140), easing: ease }} out:fade={{ duration: ms(140), easing: ease }}>{t.text}</div>
+    {/each}
+  </div>
 </div>

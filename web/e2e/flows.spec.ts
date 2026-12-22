@@ -1,10 +1,11 @@
 // Flows walked start to finish that the other checks do not take: a backup
-// going round through the stats' foot, what starting over forgets, a round that
+// going round through the stats, what starting over forgets, a round that
 // waits for the server, and the theme kept across visits.
 
 import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
+import { progress, startOver } from "./page.ts";
 
 test("a backup goes round: export, reset everything, import it back, and every round is there again", async ({
   page,
@@ -20,21 +21,21 @@ test("a backup goes round: export, reset everything, import it back, and every r
   });
   await page.reload();
   await page.keyboard.press("Backquote");
-  const dialog = page.getByRole("group", { name: "Progress" });
+  const data = await progress(page);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    dialog.getByRole("button", { name: "Export" }).click(),
+    data.getByRole("button", { name: "Save to a file" }).click(),
   ]);
   const file = await download.path();
 
-  await page.getByRole("button", { name: "Start over" }).click();
-  await page.getByRole("dialog", { name: "Start over" }).getByRole("button", { name: "Reset all" }).click();
-  await expect(page.getByRole("dialog", { name: "Start over" })).toHaveCount(0);
+  const panel = await startOver(page);
+  await panel.getByRole("button", { name: "Reset all" }).click();
+  await expect(panel).toHaveCount(0);
   await expect.poll(async () => (await page.request.get("/api/export").then((r) => r.json())).rounds).toHaveLength(0);
   // the stats say so before the backup goes back in
   await expect(page.getByText("Finish a round and the numbers show up")).toBeVisible();
 
-  await dialog.locator("input[type=file]").setInputFiles(file);
+  await page.locator("[data-progress] input[type=file]").setInputFiles(file);
   await expect(page.getByText(`Loaded ${before.rounds.length} rounds.`)).toBeVisible();
   const after = await page.request.get("/api/export").then((r) => r.json());
   expect(after.rounds).toEqual(before.rounds);
@@ -84,9 +85,9 @@ test("Reset all erases a round that waits for the server too", async ({ page }) 
   const back = await loseRound(page);
   await page.keyboard.press("Alt+3");
   await page.keyboard.press("Backquote");
-  await page.getByRole("button", { name: "Start over" }).click();
+  const panel = await startOver(page);
   await back();
-  await page.getByRole("button", { name: "Reset all" }).click();
+  await panel.getByRole("button", { name: "Reset all" }).click();
   await expect.poll(() => rounds(page)).toBe(0);
   await expect(page.getByText(en["save.failed"])).toHaveCount(0);
   await page.waitForTimeout(3500); // longer than the page waits before it sends a round again
@@ -102,8 +103,7 @@ test("Reset all forgets the letter picked in Learn, with one new text", async ({
     if (r.url().endsWith("/portion") && r.postDataJSON().start) texts++;
   });
   await page.keyboard.press("Backquote");
-  await page.getByRole("button", { name: "Start over" }).click();
-  await page.getByRole("button", { name: "Reset all" }).click();
+  await (await startOver(page)).getByRole("button", { name: "Reset all" }).click();
   await page.keyboard.press("Escape");
   await expect(key).toHaveAttribute("aria-pressed", "false");
   expect(await page.evaluate(() => localStorage.getItem("tt.learnPick"))).toBe('""');
@@ -157,8 +157,7 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
   expect(had.fills.filter((f) => /^[a-z] (0\.|1|[2-9])/.test(f)).length).toBeGreaterThan(20);
 
   await page.keyboard.press("Backquote");
-  await page.getByRole("button", { name: "Start over" }).click();
-  const panel = page.getByRole("dialog", { name: "Start over" });
+  const panel = await startOver(page);
   await expect(panel.getByText("Practice stays")).toBeVisible();
   const read = page.waitForResponse((r) => r.url().includes("/api/practice/stats"));
   await panel.getByRole("button", { name: "Restart Learn" }).click();

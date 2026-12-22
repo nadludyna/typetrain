@@ -115,8 +115,8 @@ export function layoutProblems(fonts: string[]): string[] {
       if (w > 1 && h > 1) out.push(`overlap: ${name(a)} and ${name(b)}`);
     }
   }
-  // the page's parts keep to their places: no labelled section runs into the header or the footer
-  for (const frame of document.querySelectorAll("body > * header, body > * footer")) {
+  // the page's parts keep to their places: no labelled section runs into the header
+  for (const frame of document.querySelectorAll("body > * header")) {
     const f = frame.getBoundingClientRect();
     for (const part of all.filter((el) => el.matches("section[aria-label]") && !frame.contains(el))) {
       const r = drawn(part, part.getBoundingClientRect());
