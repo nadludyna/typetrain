@@ -238,6 +238,27 @@ test("the stats, the guide and another mode take the place of the settings, and 
   await closed(page);
 });
 
+test("a click on the space bar does what it says, also a second one before the keys have turned", async ({ page }) => {
+  await open(page);
+  await page.waitForTimeout(700);
+  await bar(page).evaluate((key: HTMLElement) => {
+    key.click();
+    key.click();
+  });
+  await expect(setting(page, "top words: 200")).toBeVisible();
+});
+
+test("a double click on the space bar counts as one", async ({ page }) => {
+  await open(page);
+  await page.waitForTimeout(700);
+  await bar(page).dblclick();
+  await page.waitForTimeout(700); // the keys would have turned back by now
+  await expect(setting(page, "top words: 200")).toBeVisible();
+  await bar(page).dblclick();
+  await page.waitForTimeout(700);
+  await closed(page);
+});
+
 test("the keys hammered between letters and settings change twice a second at most", async ({ page }) => {
   await open(page);
   await page.waitForTimeout(700);
@@ -253,11 +274,16 @@ test("the keys hammered between letters and settings change twice a second at mo
     };
     requestAnimationFrame(frame);
   });
+  let said = "";
   for (let i = 0; i < 41; i++) {
-    await bar(page).click();
+    said = await bar(page).evaluate((key: HTMLElement) => {
+      const label = key.textContent?.trim() ?? "";
+      key.click();
+      return label;
+    });
     await page.waitForTimeout(40);
   }
-  await expect(setting(page, "top words: 200")).toBeVisible(); // an odd number of clicks: open
+  await expect(bar(page)).toHaveText(said === "done" ? "goal 30 wpm · top 200 · 30 words" : "done"); // the last click did what its key said
   const turns = await page.evaluate(() => (window as unknown as { turns: number[] }).turns);
   const gaps = turns.slice(1).map((t, i) => Math.round(t - (turns[i] ?? 0)));
   expect(turns.length).toBeGreaterThan(1);

@@ -340,13 +340,17 @@
     await load();
   }
 
-  /** setUp opens the settings of the round, before its first key, and closes them. */
+  /** setUp opens the settings of the round, before its first key. */
   function setUp() {
     if (started || busy) return;
     holds = false;
     told = true;
-    setting = !setting;
+    setting = true;
   }
+
+  const close = () => {
+    setting = false;
+  };
 
   keys(onKey);
   function onKey(e: KeyboardEvent) {
@@ -628,10 +632,10 @@
   <!-- the page's keys, small, where the board is hidden or too small to read -->
   <div class="calm appear h-(--small-keys) [animation-delay:90ms] gap-3 pt-6 {keysHidden() ? 'flex' : 'hidden upright:flex'} {app.calm ? 'away' : ''}">
     <div class="w-[84px] flex-none"><CornerKey {...corner} small /></div>
-    {#if bar}<SettingsKey {bar} on={setting} />{/if}
+    {#if bar}<SettingsKey {bar} on={setting} {close} />{/if}
   </div>
 </section>
-{#if setting && settings}<settings.layer close={() => (setting = false)} />{/if}
+{#if setting && settings}<settings.layer {close} />{/if}
 </div>
 
 <style>

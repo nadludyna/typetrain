@@ -11,6 +11,7 @@
   import { T } from "../core/texts.svelte";
   import { fit } from "../ui/fit";
   import KeyButton from "../ui/KeyButton.svelte";
+  import { once } from "../ui/once";
   import SiteControl from "../ui/SiteControl.svelte";
   import { type BoardState, boardOwner, hideKeys, ownsBoard, point, settled, VIEW_MS } from "./boardState.svelte";
   import { type Caps, unchanged } from "./caps";
@@ -134,7 +135,7 @@
 />
 
 {#snippet hand()}
-  <KeyButton on={mapped} hint={T.keyboard.fingers} aria-label={T.keyboard.fingers} data-finger-help onclick={() => (mapped = !mapped)}>
+  <KeyButton on={mapped} hint={T.keyboard.fingers} aria-label={T.keyboard.fingers} data-finger-help onclick={once(() => (mapped = !mapped))}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
       ><path d={HAND} /></svg
     >
