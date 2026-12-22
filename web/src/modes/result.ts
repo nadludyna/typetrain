@@ -95,8 +95,9 @@ export function best(m: Measure): number | null {
   return m.past.length;
 }
 
-/** reachedGoal says whether the result is of a round at its speed goal or faster. */
+/** reachedGoal tells a round at its speed goal or faster. A round that the mistake limit ended failed, however fast. */
 export function reachedGoal(r: RoundResult): boolean {
+  if (r.changes.some((c) => c.kind === "struck")) return false;
   const m = r.measures[0];
   return m?.kind === "speed" && m.mark !== undefined && short(m) === 0;
 }

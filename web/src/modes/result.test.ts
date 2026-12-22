@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Round } from "../core/api-types";
-import { best, daysOf, latest, measures, previous, short } from "./result";
+import { best, type Change, daysOf, latest, measures, previous, type RoundResult, reachedGoal, short } from "./result";
 
 const round = (wpm: number): Round => ({
   mode: "practice",
@@ -79,6 +79,22 @@ describe("best", () => {
     expect(best({ kind: "speed", value: 61, past: [50, 60, 55] })).toBe(3);
     expect(best({ kind: "speed", value: 60.2, past: [50, 60, 55] })).toBeNull(); // the same on the page
     expect(best({ kind: "speed", value: 70, past: [50, 60] })).toBeNull();
+  });
+});
+
+describe("reachedGoal", () => {
+  const landed = (value: number, changes: Change[] = [], kind: "speed" | "accuracy" = "speed") =>
+    ({ measures: [{ kind, value, past: [], mark: 30 }], changes }) as unknown as RoundResult;
+
+  it("is a round at its speed goal or faster", () => {
+    expect(reachedGoal(landed(30))).toBe(true);
+    expect(reachedGoal(landed(29.4))).toBe(false);
+    expect(reachedGoal(landed(99, [], "accuracy"))).toBe(false);
+  });
+
+  it("is not a round that the mistake limit ended, however fast", () => {
+    expect(reachedGoal(landed(115, [{ kind: "passed" }]))).toBe(true);
+    expect(reachedGoal(landed(115, [{ kind: "struck" }]))).toBe(false);
   });
 });
 

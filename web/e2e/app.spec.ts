@@ -686,7 +686,7 @@ test("Practice: a round's result stays until Tab, whatever else is pressed; Ente
   // a screen of its own: the round is not seen under it, and keeps its place for the next round
   // a first round measures where the typist is, the goal is set from it: no goal to reach yet, said as an event
   await expect(result.getByText("measuring your speed: 1 of 3")).toBeVisible();
-  await expect(result.getByText("goal reached")).toHaveCount(0);
+  await expect(result.getByText(/goal .*reached/)).toHaveCount(0);
   await expect(result.locator("svg line[stroke-dasharray]")).toHaveCount(0); // and no goal's line on the chart
   await expect(result.locator("[data-plot] path")).toHaveCount(1); // the round as one line
   await expect(page.locator("kbd:visible").filter({ hasText: /^tab$/ })).toHaveCount(1); // the screen names the way on, once

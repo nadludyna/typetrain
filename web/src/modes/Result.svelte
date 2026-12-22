@@ -12,22 +12,15 @@
   import { about } from "./about";
   import Chip from "./Chip.svelte";
   import { roundChart } from "./chart";
-  import { learnTarget } from "./learn";
   import { bestChip, changeChip, MEASURE } from "./look";
-  import type { RoundResult } from "./result";
+  import { reachedGoal, type RoundResult } from "./result";
 
   let { result, mode }: { result: RoundResult; mode: Mode } = $props();
 
-  const target = $derived(learnTarget());
   const first = $derived(result.measures[0]);
   const record = $derived(first && bestChip(first));
-  // what the main measure reached: Learn's letter its mastery, Practice's speed its goal
-  const reached = $derived.by(() => {
-    if (!first) return "";
-    if (first.kind === "accuracy") return target && target.letter.level >= target.line ? T.result.markReached : "";
-    return first.mark !== undefined && first.value >= first.mark ? T.result.goalReached : "";
-  });
   const goal = $derived(first?.kind === "speed" ? first.mark : undefined);
+  const reached = $derived(reachedGoal(result));
   // a new goal, or the rounds that measure for one, take the place of the goal in the row
   const goalNews = $derived(result.changes.filter((c) => c.kind === "goal" || c.kind === "measuring"));
   // the first of the other changes takes the place of the scale's name, the rest come last. A passed difficulty was
@@ -50,14 +43,19 @@
 <section class="h-full" aria-label={T.name.result}>
   <Band {mode} letter={about(pointed(), mode, result)}>
     {#snippet name()}
-      {#if first}{MEASURE[first.kind].label()}{#if record}<span class="whitespace-pre">, <Chip chip={record} /></span>{:else if reached}<span class="whitespace-pre text-ink">, {reached}</span>{/if}{/if}
+      {#if first}{MEASURE[first.kind].label()}{#if record}<span class="whitespace-pre">, <Chip chip={record} /></span>{/if}{/if}
     {/snippet}
     {#snippet main()}{#if first}<Figure value={Math.round(first.value)} unit={MEASURE[first.kind].unit()} label={MEASURE[first.kind].label()} main />{/if}{/snippet}
     {#snippet others()}{#each result.measures.slice(1) as m (m.kind)}<Figure value={Math.round(m.value)} unit={MEASURE[m.kind].unit()} label={MEASURE[m.kind].label()} />{/each}{/snippet}
     {#snippet row()}
       {#each events.slice(0, 1) as c (c.kind)}<Chip chip={changeChip(c)} />{:else}<span class={result.tired ? "" : "lowercase"}>{result.tired ? T.tired : `${T.result.speed}, ${unit}`}</span>{/each}
       {#each goalNews as c (c.kind)}<Chip chip={changeChip(c)} />{:else}
-        {#if line && line.goal !== null}<span class="lowercase"><span class="w-5 border-t-2 border-dashed border-faint"></span>{T.goal.label} <b class="font-mono font-semibold text-ink">{goal}</b></span>{/if}
+        {#if goal && (reached || typeof line?.goal === "number")}
+          <span class="lowercase">
+            {#if typeof line?.goal === "number"}<span class="w-5 border-t-2 border-dashed border-faint"></span>{/if}
+            {#if reached}<b class="font-semibold text-accent-text">{T.result.goalReached(goal)}</b>{:else}{T.goal.label} <b class="font-mono font-semibold text-ink">{goal}</b>{/if}
+          </span>
+        {/if}
       {/each}
       {#if result.next?.length}<span><b class="chip next">{T.live.ms}</b>{T.result.more}</span>{/if}
       {#each events.slice(1) as c (c.kind)}<Chip chip={changeChip(c)} />{/each}
