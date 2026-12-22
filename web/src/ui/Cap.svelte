@@ -54,6 +54,7 @@
   // the next key switches without a transition.
   import { type Snippet, untrack } from "svelte";
   import { EASE, reduced } from "../core/motion";
+  import { once } from "./once";
   import { tip as hint } from "./tip";
 
   const PLAIN = "var(--key-plain)"; // no finger's colour
@@ -125,9 +126,10 @@
   const open = $derived(!!s && !s.ahead && !s.closed && !s.blank);
   const chosen = $derived(small ? s?.work : up > 0 && s?.picked);
   const pick = $derived(s?.pick);
+  const press = once(() => pick?.());
   /** clicked: the mouse leaves no focus on the key, or the next Space would be this key's and not the page's. */
-  function clicked() {
-    pick?.();
+  function clicked(e: MouseEvent) {
+    press(e);
     if (!cap?.matches(":focus-visible")) cap?.blur();
   }
   function act(e: KeyboardEvent) {

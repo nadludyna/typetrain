@@ -1989,6 +1989,28 @@ test("stats open on the key left of 1, whatever the layout, and Escape closes th
   await expect(page.getByRole("region", { name: "Learn Stats" })).toBeHidden();
 });
 
+test("a double click opens what a click opens, and does not close it again", async ({ page }) => {
+  await page.setViewportSize({ width: 1320, height: 660 });
+  await answered(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await page.waitForTimeout(700);
+  for (const name of ["Stats", "How it works", "Which finger types which key", "Keyboard"]) {
+    const button = page.getByRole("button", { name, exact: true });
+    const before = await button.getAttribute("aria-pressed");
+    await button.dblclick();
+    await page.waitForTimeout(700); // the page would have changed back by now
+    expect(await button.getAttribute("aria-pressed"), name).not.toBe(before);
+    await button.click();
+    await expect(button, name).toHaveAttribute("aria-pressed", before ?? "");
+    await page.waitForTimeout(700);
+  }
+  await page.getByRole("button", { name: "Stats", exact: true }).click();
+  const more = page.locator("[aria-controls=progress]");
+  await more.dblclick();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+});
+
 test("the stats' data can be exported, imported and started over; Learn started over is counted in its stats", async ({
   page,
 }) => {

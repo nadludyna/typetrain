@@ -30,6 +30,7 @@
   import type { MouseEventHandler } from "svelte/elements";
   import { T } from "../core/texts.svelte";
   import KeyButton from "./KeyButton.svelte";
+  import { once } from "./once";
   import { tip } from "./tip";
 
   let { of, key = false, guide }: {
@@ -43,10 +44,11 @@
   const hint = $derived({ theme: T.nav.theme, lang: T.nav.language, guide: T.guide.open }[of]);
   const name = $derived(of === "lang" ? `${app.lang} ${hint}` : hint);
   const on = $derived(of === "guide" ? guide : undefined);
+  const openGuide = once(() => app.toggleGuide());
   const act: MouseEventHandler<HTMLButtonElement> = (e) => {
     if (of === "theme") nextTheme(e.currentTarget);
     else if (of === "lang") nextLang();
-    else app.toggleGuide();
+    else openGuide(e);
   };
 </script>
 

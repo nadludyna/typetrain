@@ -12,6 +12,7 @@
   import { refreshAll } from "../modes/refresh";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import { dismiss, toast } from "./messages.svelte";
+  import { once } from "./once";
   import { tip } from "./tip";
 
   /** what the panel shows: all that can be done with the data, or one of its two questions */
@@ -151,7 +152,7 @@
 />
 
 <div bind:this={root} class="relative" data-progress>
-  <button bind:this={opener} type="button" class="icon-button {view ? 'text-ink' : ''}" aria-label={T.data.progress} aria-expanded={view !== ""} aria-controls="progress" use:tip={view ? undefined : hint} onclick={() => (view ? close() : (view = "all"))}>
+  <button bind:this={opener} type="button" class="icon-button {view ? 'text-ink' : ''}" aria-label={T.data.progress} aria-expanded={view !== ""} aria-controls="progress" use:tip={view ? undefined : hint} onclick={once(() => (view ? close() : (view = "all")))}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"
       ><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" /></svg
     >

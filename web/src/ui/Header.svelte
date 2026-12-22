@@ -10,6 +10,7 @@
   import Data from "./Data.svelte";
   import KeyMark from "./KeyMark.svelte";
   import Logo, { NAME } from "./Logo.svelte";
+  import { once } from "./once";
   import SiteControl, { SITE } from "./SiteControl.svelte";
   import { tip } from "./tip";
 
@@ -73,8 +74,8 @@
   </nav>
 
   <div class="flex items-center gap-1 justify-self-end {mode ? '' : 'invisible'}" data-mode-buttons>
-    <button type="button" class="flex @max-[834px]:hidden {KEY} {look(stats)}" aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={() => app.toggleStats()}>{T.nav.stats}</button>
-    <button type="button" class="icon-button hidden @max-[834px]:grid {stats ? 'text-ink' : ''}" aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={{ text: T.nav.stats, ...statsTip }} onclick={() => app.toggleStats()}>
+    <button type="button" class="flex @max-[834px]:hidden {KEY} {look(stats)}" aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggleStats())}>{T.nav.stats}</button>
+    <button type="button" class="icon-button hidden @max-[834px]:grid {stats ? 'text-ink' : ''}" aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={{ text: T.nav.stats, ...statsTip }} onclick={once(() => app.toggleStats())}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
         ><path d={BARS} /></svg
       >
@@ -89,7 +90,7 @@
         aria-pressed={keyboard}
         aria-keyshortcuts="Alt+K"
         use:tip={{ text: keyboard ? T.keyboard.hide : T.keyboard.show, keys: "alt k" }}
-        onclick={() => mode && app.toggleKeyboard(mode)}
+        onclick={once(() => mode && app.toggleKeyboard(mode))}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
           ><path d={KEYBOARD} />{#if !keyboard}<path d="M4 4l16 16" />{/if}</svg
