@@ -564,8 +564,9 @@
     {#key texts}
       <!-- one line tall, so a new line moves it by a percent of itself; the caret is in it and moves with its line -->
       <div bind:this={slide} class="slide relative h-[1lh]" class:glides={shownLines > 1} style:--scroll={scroll}>
-        <!-- before the letters in the page, so under their ink -->
-        <Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />
+        <!-- before the letters in the page, so under their ink. None without a text (the server did not answer): there is
+             nothing to type -->
+        {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
         <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
           {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span
                 class="extra"
@@ -590,9 +591,11 @@
   .glides {
     transition: translate 140ms var(--ease);
   }
-  /* letters typed past a word's end: written small over the gap, as a proofreader inserts them, so they push nothing */
+  /* letters typed past a word's end: written small over the gap, as a proofreader inserts them, so they push nothing.
+     The margin lifts their tails (p, j) clear of the tall letters of the next word, over which a long run of them goes */
   .extra {
     position: absolute;
+    margin-top: -0.2em;
     font-size: 0.42em;
     line-height: 1.2;
     letter-spacing: 0;

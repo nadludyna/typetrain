@@ -270,6 +270,22 @@ test("Basics: the caret of the modes stands at the letter to type, at a space an
   await expect(page.locator("[data-caret]")).toHaveCount(1);
 });
 
+test("Basics: the line of every step has the text size of the other modes", async ({ page }) => {
+  await toPractice(page);
+  const size = (q: string) =>
+    page
+      .locator(q)
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontSize);
+  const practice = await size("[data-text]");
+  await page.getByRole("button", { name: "Basics", exact: true }).click();
+  for (let step = 1; step <= 5; step++) {
+    await expect(page.locator("main p[aria-label]")).toHaveCount(1);
+    expect(await size("main p[aria-label]"), `step ${step}`).toBe(practice);
+    await page.keyboard.press("ArrowRight");
+  }
+});
+
 test("Basics: a wrong key strikes the letter to type through, and the caret waits before it", async ({ page }) => {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
@@ -1331,6 +1347,18 @@ test("the text shows three lines and the caret one line tall", async ({ page }) 
   });
   expect(Math.round(lines)).toBe(3);
   expect(caret).toBeLessThanOrEqual(line);
+});
+
+test("there is no caret while the server gives no text, and there is one once it does", async ({ page }) => {
+  await answered(page);
+  await page.addInitScript(() => localStorage.setItem("tt.screen", '"practice"'));
+  await page.route("**/api/practice/portion", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByText("The server is daydreaming")).toBeVisible();
+  await expect(page.locator("[data-caret]")).toHaveCount(0);
+  await page.unroute("**/api/practice/portion");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("[data-caret]")).toHaveCount(1);
 });
 
 test("in every frame there is one caret, lit, on the line of its letter and at most a glide behind it", async ({

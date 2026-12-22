@@ -190,8 +190,8 @@
 </section>
 
 <style>
-  /* 60px: the tick after the line */
+  /* 52px: the tick after the line and its gap */
   .line {
-    font-size: min(var(--typed-size), (100cqw - 60px) / var(--widest) / 0.64);
+    font-size: min(var(--typed-size), (100cqw - 52px) / var(--widest) / 0.64);
   }
 </style>

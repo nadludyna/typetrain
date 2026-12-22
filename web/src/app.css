@@ -273,6 +273,12 @@
   font-size: min(var(--typed-size), 100cqw / 19 / 0.64);
   line-height: var(--typed-line);
   letter-spacing: var(--typed-gap);
+  /* the letters to come: forced colours would draw them as the typed ones */
+  @media (forced-colors: active) {
+    & .text-muted {
+      color: GrayText;
+    }
+  }
 }
 
 /* A label: small lowercase mono, quiet beside what it names. */
