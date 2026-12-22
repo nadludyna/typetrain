@@ -21,7 +21,7 @@
   import { fingerName, homeKey, letterOf, tone } from "../core/keys";
   import { EASE, reduced } from "../core/motion";
   import { T } from "../core/texts.svelte";
-  import Cap from "../ui/Cap.svelte";
+  import Cap, { type CapState } from "../ui/Cap.svelte";
   import type { Caps } from "./caps";
 
   let {
@@ -32,7 +32,7 @@
     map = false,
     named = false,
     space,
-    dimmed = "",
+    dimmed = false,
     born = "",
     wave = false,
     playing = false,
@@ -53,7 +53,8 @@
     /** names the fingers of the open keys above their columns */
     named?: boolean;
     space?: { fill: number; label: string; tip?: string };
-    dimmed?: "" | "guide" | "all";
+    /** dims the keys while the user types, all but the lit one */
+    dimmed?: boolean;
     /** a letter that has just unlocked */
     born?: string;
     /** runs a light over the open keys while `playing` */
@@ -106,6 +107,11 @@
       });
     }),
   );
+  // the finger map: every key is full and its name says the finger. A click still picks the letter, and the ring shows it
+  const mapped = (k: { char: string; finger: string }): CapState => {
+    const { pick, picked, work } = caps[k.char] ?? {};
+    return { fill: 1, pick, picked, work, name: `${k.char.toUpperCase()}, ${T.fingers[k.finger] ?? ""}` };
+  };
   const used = $derived(new Set(named ? keys.filter((k) => caps[k.char]).map((k) => k.finger) : []));
   // the finger names above the top row: all of them with the map, those of the open keys with `named`; an index finger
   // covers two columns
@@ -130,13 +136,19 @@
       ?.querySelector(".face")
       ?.animate([{ translate: "0 0" }, { translate: "0 5px", offset: 0.25 }, { translate: "0 0" }], { duration: 200, delay, easing: EASE });
   }
+  // A key moves at most once a second, however fast it is pressed: its side and the tray behind it differ in brightness,
+  // and an area must not flicker (photosensitive users)
+  const DIP_MS = 1000;
+  const dipped = new Map<string, number>();
   const inert = () => !!section?.closest("[inert]");
   function press(e: KeyboardEvent) {
     if (inert() || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
     const ch = letterOf(e).toLowerCase();
     // the shortest way to a key without a mouse; the same key again ends it
     if (explained && ch.length === 1 && ch !== " ") aim = aim === ch ? "" : ch;
-    if (!reduced()) dip(ch);
+    if (reduced() || e.timeStamp - (dipped.get(ch) ?? Number.NEGATIVE_INFINITY) < DIP_MS) return;
+    dipped.set(ch, e.timeStamp);
+    dip(ch);
   }
 
   // before the page's own Enter: a key pressed on the keyboard is not focused, so its button does not get this one
@@ -260,14 +272,14 @@
   {#each keys as k (k.char)}
     {@const blank = k.char === " "}
     {@const alive = k.char === born}
-    {@const state = alive ? { fill: 1 } : blank ? { fill: space?.fill ?? 0, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: [space?.label || T.name.space, space?.tip].filter(Boolean).join(". ") } : map ? { fill: 1 } : caps[k.char]}
+    {@const state = alive ? { fill: 1 } : blank ? { fill: space?.fill ?? 0, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: [space?.label || T.name.space, space?.tip].filter(Boolean).join(". ") } : map ? mapped(k) : caps[k.char]}
+    {@const now = alive || (k.char === next && next !== "" && !born)}
     <div
       class="at sharp-layer"
       class:alive
-      class:aside={only && !only.includes(k.char)}
+      class:aside={!now && (only ? !only.includes(k.char) : dimmed || born)}
       class:aimed={k.char === aimed}
       class:home={k.char === homeChar && !alive}
-      class:lead={k.char === next && next !== ""}
       style:left="{k.x}px"
       style:top="{k.y}px"
       style:width="{k.w}px"
@@ -280,7 +292,7 @@
         label={blank ? (map ? (T.fingers[k.finger] ?? "") : (space?.label ?? "")) : k.char}
         {state}
         color={blank ? undefined : k.color}
-        now={alive || (k.char === next && next !== "" && !born)}
+        {now}
         bump={k.home}
         pulse={pulse && k.home}
         across={blank}
@@ -294,7 +306,7 @@
   {#if map || named}
     {#each names as n (n.finger)}<span class="name tick" class:named={!map} class:off={!map && !used.has(n.finger)} style:left="{n.x}px" style:width="{n.w}px" style:color={n.tone}>{fingerName(n.finger)}</span>{/each}
   {/if}
-  {#if corner}<div class="at corner" class:aside={only} style:left="{PAD + 9.75 * PITCH}px" style:top="{PAD + 3 * ROW}px" style:width="{PITCH - GAP}px" style:height="{FOOT}px">{@render corner()}</div>{/if}
+  {#if corner}<div class="at corner" style:left="{PAD + 9.75 * PITCH}px" style:top="{PAD + 3 * ROW}px" style:width="{PITCH - GAP}px" style:height="{FOOT}px">{@render corner()}</div>{/if}
   {#if reach && reach.length}
     <!-- the fingertip, and the path from its home key to the new one -->
     <span class="path" aria-hidden="true" style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:rotate="{reach.turn}rad"
@@ -325,11 +337,6 @@
   }
   .at {
     position: absolute;
-    transition: opacity 260ms var(--ease);
-  }
-  .guide .at:not(.lead),
-  .all .at {
-    opacity: 0.5;
   }
   /* on the key's upper half, clear of its letter and number */
   .at > .chip {
@@ -343,15 +350,14 @@
     right: auto;
     left: 5px;
   }
-  /* a key the one pointed at has nothing to do with: only its colour steps back, its letter and number stay readable */
+  /* a dimmed key: only its colour fades, its letter and number stay readable */
   .aside :global(.pour) {
     opacity: 0.2;
+    transition-delay: 0ms;
   }
   .aside :global(.open) {
-    color: var(--key-on);
-  }
-  .aside :global(.work::before) {
-    opacity: 0.45;
+    --side: color-mix(in srgb, var(--open-side) 40%, var(--key-side));
+    color: var(--key-dim);
   }
   /* the key explained above the board: an empty key would look the same as the dimmed ones */
   .aimed > :global(.cap:not(:focus-visible)) {
@@ -359,13 +365,9 @@
     outline-offset: 2px;
   }
   @media (forced-colors: active) {
-    .aside :global(:is(.legend, .num)) {
+    .aside :global(.cap:not(.across) :is(.legend, .num)) {
       color: GrayText;
     }
-  }
-  /* shorter than a key press, or several keys would be fading at once */
-  .guide .at {
-    transition-duration: 60ms;
   }
   /* every key shows its number while the board is hovered or focused */
   .board:is(:hover, .walked) :global(.num) {
@@ -373,7 +375,7 @@
   }
   .name {
     position: absolute;
-    top: -32px;
+    top: -24px;
     display: flex;
     justify-content: center;
     font-size: 13.5px;
@@ -388,13 +390,7 @@
     opacity: 0;
     visibility: hidden;
   }
-  .opening :is(.at:not(.alive), .well) {
-    opacity: 0.3;
-  }
   /* the home key of the finger that types the new letter */
-  .opening .home {
-    opacity: 0.75;
-  }
   .home::after {
     content: "";
     position: absolute;

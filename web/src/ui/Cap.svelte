@@ -145,6 +145,22 @@
   .poured {
     color: var(--on-key);
   }
+  /* until the fill has risen to it the legend keeps the colour it has on an empty key. A finished animation does not
+     start again when its duration changes back, so a key that was lit does not repeat it */
+  .poured .legend,
+  .poured .num {
+    animation: wait calc(100ms + var(--order) * 28ms) step-end;
+  }
+  .now .legend,
+  .now .num {
+    animation-duration: 0s;
+  }
+  @keyframes wait {
+    from,
+    to {
+      color: var(--key-on);
+    }
+  }
   .face {
     position: absolute;
     inset: 0 0 var(--lip) 0;
@@ -213,7 +229,7 @@
     box-shadow: inset 0 2px 0 var(--surface-line);
     transition:
       translate 720ms var(--ease) calc(var(--order) * 28ms),
-      opacity 260ms var(--ease);
+      opacity 260ms var(--ease) calc(var(--order) * 28ms);
   }
   .work .pour {
     transition-delay: 0ms;
@@ -293,7 +309,8 @@
       opacity: 1;
     }
   }
-  /* the key to press now: lit and pressed in; its fill still shows */
+  /* the key to press now: lit, pressed in and with an edge in the ink, as a full key beside it has nearly the same
+     colour; its fill still shows */
   .now {
     --side: var(--lit-side);
     color: var(--on-key);
@@ -301,6 +318,9 @@
   .now > .face {
     background: var(--lit-face);
     translate: 0 2px;
+  }
+  .now > .face::after {
+    box-shadow: inset 0 0 0 2.5px var(--ink);
   }
   .now .pour {
     background: var(--lit);

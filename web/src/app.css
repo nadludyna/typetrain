@@ -86,6 +86,7 @@
   --ink: #f1f1f3;
   --sub: #a2a2aa;
   --faint: #94949c;
+  --key-dim: #c6c6cd; /* and on an open key that is dimmed */
   --ghost: #3a3a41;
   --muted: #a4a4ac; /* text not typed yet: bright enough to lead the board under it, the typed ink still over it */
   /* the older names, on the same palette */
@@ -232,6 +233,7 @@
   --bad-soft: rgb(201 42 42 / 0.12);
   --good: #2f9a44;
   --good-text: #1a5e2a;
+  --key-dim: #4c4c54;
   --steady: #1f6fd6;
   --mark: #977300; /* 3:1 on the tray */
   --mark-text: #7f6000;
