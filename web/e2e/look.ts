@@ -246,7 +246,7 @@ const STATES: State[] = [
   },
   {
     name: "practice-settings-faster",
-    kept: { screen: "practice", checkedIn: true, kind: { practice: "sprint" } },
+    kept: { screen: "practice", checkedIn: true, kind: "sprint" },
     demo: true,
     act: async (p) => {
       await openSettings(p);
@@ -266,7 +266,7 @@ const STATES: State[] = [
   },
   {
     name: "practice-sprint",
-    kept: { screen: "practice", checkedIn: true, kind: { practice: "sprint" } },
+    kept: { screen: "practice", checkedIn: true, kind: "sprint" },
     demo: true,
   },
   // a typist some way in: the letter in work partly there, its key partly filled

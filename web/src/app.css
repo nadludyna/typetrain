@@ -1,12 +1,9 @@
 @import "tailwindcss";
 
-/* Two themes, dark by default. Only these colours, sizes and fonts exist:
-   a class Tailwind cannot build from them is not written. The values live
-   on :root so the theme switch is one attribute on <html>. */
 /* a phone: a touch screen in a narrow window, or in a low one (a phone on its side). It has no keys to press, so the page
    says so and names none */
 @custom-variant phone (@media (pointer: coarse) and ((max-width: 767px) or (max-height: 500px)));
-/* a phone held upright: its board is too small to read the words on it */
+/* a phone held upright: its board is too small to read the words on it. typing/Keyboard.svelte has the same query */
 @custom-variant upright (@media (pointer: coarse) and (max-width: 767px));
 /* Window heights, from tall to short. A shorter window gives up first the space around the frame (snug), then a line of
    text (short), then the rest of the space (tiny), and only then the size of the board. In em, so the browser's zoom
@@ -22,6 +19,8 @@
   }
 }
 
+/* Two themes, dark by default. Only these colours, corners and fonts exist: a class with another one builds nothing. The
+   values are on :root, so the theme's switch is one attribute of <html> */
 @theme inline {
   --default-transition-duration: 120ms; /* what answers the hand; 180ms is a view taking the place of another */
   --default-transition-timing-function: var(--ease); /* the one easing, also where a class names none */
@@ -37,9 +36,6 @@
   --color-on-accent: #141414;
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
-  --color-transparent: transparent;
-
-  --ease-out: var(--ease); /* the one easing */
 
   /* the corners: a key 12px, a small key 9px, what is on a key less by its distance from the edge */
   --radius-*: initial;
@@ -74,6 +70,7 @@
   --board: min(var(--board-h) * 1px, var(--board-wide));
   --board-least: min(140px, var(--board-wide)); /* under this the page scrolls instead */
   --strip: 46px; /* the logo, the modes and the mode's buttons, under the keys */
+  --strip-edge: 9px; /* how far its own tray stands out over it, while the keyboard is hidden */
   --frame-most: calc(var(--room) + var(--kb-gap) + var(--board) + var(--strip));
   --frame-least: calc(var(--text-room) + var(--kb-gap) + var(--board-least) + var(--strip));
   color-scheme: dark;
@@ -84,7 +81,10 @@
   --well: #1c1c20;
   --board-shadow: none;
   --track: #161619; /* the space bar's line where it is not filled yet */
-  /* a key: its cap, the light on its upper edge, the side it stands on, its legend while it is closed */
+  /* a key: how much of its side shows under its cap, and its corners */
+  --lip: 6px;
+  --round: 12px;
+  /* its cap, the light on its upper edge, the side it stands on, its legend while it is closed */
   --key: #2a2a2f;
   --key-edge: rgb(255 255 255 / 0.07);
   --open-edge: rgb(255 255 255 / 0.14);
@@ -93,7 +93,7 @@
   --key-on: #ffffff; /* and while it is open, before its colour stands over it */
   --key-dim: #c6c6cd; /* and on an open key that is dimmed */
   --gain: #fafafa; /* what a round gave a key, on a dark chip in either theme */
-  --key-plain: #a9a9b2; /* poured where no finger has a say: the levels, the steps */
+  --key-plain: #a9a9b2; /* poured where no finger has a say: a setting, a step of Basics */
   --on-key: #141416; /* on a key lit whole */
   --tip: #fafafa; /* the fingertip that shows a new letter's reach */
   --ink: #f1f1f3;
@@ -101,7 +101,7 @@
   --faint: #94949c;
   --ghost: #3a3a41;
   --muted: #a4a4ac; /* text not typed yet: bright enough to lead the board under it, the typed ink still over it */
-  --accent-text: #e9c85e; /* the accent as text and as a line: the caret, the ring round the key to press */
+  --accent-text: var(--color-accent); /* the accent as text and as a line: the caret, the ring round the key to press */
   --bad: #f28885;
   --bad-soft: rgb(242 136 133 / 0.16);
 }
@@ -127,6 +127,12 @@
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
   --lit-side: oklch(from var(--c) 0.52 c h);
 }
+/* a small key outside the board */
+.cap.small,
+.key.small {
+  --lip: 4px;
+  --round: 9px;
+}
 /* a key without a finger's colour (ui/Cap.svelte): the space bar, the other side of a letter, a step of Basics. Neutral
    greys, as the formulas above would give a grey a tint */
 .cap.across {
@@ -145,81 +151,55 @@
   --lit: #c9c9d1;
 }
 
-@media (min-height: 56em) {
-  :root {
+/* The same sizes by the window. Low windows give up space first, then lines of text */
+:root {
+  @media (min-height: 56em) {
     --kb-gap: 64px;
   }
-}
-@media (max-height: 47.49em) {
-  :root {
+  @variant snug {
     --head-room: 48px;
     --kb-gap: 36px;
   }
-}
-@media (max-height: 39.99em) {
-  :root {
+  @variant short {
     --lines: 2;
   }
-}
-@media (max-height: 34.99em) {
-  :root {
+  @variant tiny {
     --head-room: 44px;
     --kb-gap: 22px;
   }
-}
-@media (max-height: 26.24em) {
-  :root {
+  @media (max-height: 26.24em) {
     --lines: 1;
   }
-}
-/* A window this narrow on a computer is a zoomed one: the board keeps the size that makes its letters bigger with the
-   zoom, and the page scrolls. It still leaves room for a line of text above it */
-@media (max-width: 59.94em) {
-  :root {
+  /* A window this narrow on a computer is a zoomed one: the board keeps the size that makes its letters bigger with the
+     zoom, and the page scrolls. It still leaves room for a line of text above it */
+  @media (max-width: 59.94em) {
     --board-least: min(var(--board-wide), 60vh / var(--font-scale));
     scroll-padding-bottom: calc((var(--strip) + 8px) * var(--font-scale)); /* the strip stays at the window's edge */
   }
-}
-/* narrow and low: the first question and Basics do not fit in the place of the numbers and the line or two of text */
-@media (max-width: 59.94em) and (max-height: 26.24em), (max-width: 39.94em) and (max-height: 39.99em) {
-  :root {
+  /* narrow and low: the first question and Basics do not fit in the place of the numbers and the line or two of text */
+  @media (max-width: 59.94em) and (max-height: 26.24em), (max-width: 39.94em) and (max-height: 39.99em) {
     --under: 36px;
   }
-}
-/* Under 768 px the screens stack their parts, so there is more room for them above the board, which is small there. Under
-   640 px the text is smaller */
-@media (max-width: 47.94em) {
-  :root {
+  /* Under 768 px the screens stack their parts, so there is more room for them above the board, which is small there.
+     Under 640 px the text is smaller */
+  @media (max-width: 47.94em) {
     --room: 460px;
   }
-}
-@media (max-width: 39.94em) {
-  :root {
+  @media (max-width: 39.94em) {
     --text-size: 28.125px;
     --text-line: 44px;
     --small-keys: 74px; /* two lines on a key */
     --room: 420px;
     --strip: 86px; /* two rows */
   }
-}
-/* narrow and tall: the text fills the place down to the board */
-@media (max-width: 47.94em) and (min-height: 56em) {
-  :root {
+  /* narrow and tall: the text fills the place down to the board */
+  @media (max-width: 47.94em) and (min-height: 56em), (max-width: 39.94em) and (min-height: 40em) {
     --lines: 5;
   }
-}
-@media (max-width: 39.94em) and (min-height: 40em) {
-  :root {
-    --lines: 5;
-  }
-}
-@media (max-width: 39.94em) and (min-height: 50em) {
-  :root {
+  @media (max-width: 39.94em) and (min-height: 50em) {
     --lines: 6;
   }
-}
-@media (pointer: coarse) and (max-width: 767px) {
-  :root {
+  @variant upright {
     --under: var(--small-keys);
   }
 }
@@ -249,7 +229,7 @@
   --faint: #64646d;
   --ghost: #d6d6dc;
   --muted: #5f5f69; /* 5.7:1 on the light page */
-  --accent-text: #141417;
+  --accent-text: var(--ink);
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
 }
@@ -279,7 +259,6 @@
     --key-off: #3f3f46;
     --key-dim: #26262b;
     --ghost: #85858e;
-    --accent-text: #000000;
   }
   :root[data-theme="light"],
   :root[data-theme="light"] :is(.case, .board) {
@@ -312,13 +291,13 @@
   font-display: swap;
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
 }
-/* Space Grotesk has no arrows (← →, beside "Next" and in "goal 30 → 35"): Geist Mono's */
+/* Space Grotesk has no arrow ("goal 30 → 40"): Geist Mono's */
 @font-face {
   font-family: "Space Grotesk";
   src: url("/fonts/GeistMono-Medium.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
-  unicode-range: U+2190, U+2192;
+  unicode-range: U+2192;
 }
 /* nor ∞ (no mistake limit), which Geist Mono draws half as tall as a number */
 @font-face {
@@ -348,9 +327,9 @@
   font-display: swap;
 }
 
-/* A layer of its own, so what moves inside it repaints nothing else. Not will-change: the browser keeps such a
-   layer as a picture at the size it first had and scales the picture when the screen grows to the window (ui/fit.ts),
-   which blurs the keyboard and the text. A layer made this way is drawn anew at every size. */
+/* A layer of its own, so what moves inside it repaints nothing else. Not will-change: the browser keeps such a layer as a
+   picture at the size it first had and scales the picture with the page (tier) and the board (ui/fit.ts), which blurs the
+   keyboard and the text. A layer made this way is drawn anew at every size. */
 @utility sharp-layer {
   transform: translateZ(0);
 }
@@ -404,13 +383,13 @@
 @utility headline {
   font-size: 36px;
   font-weight: 600;
-  line-height: 57px;
+  line-height: var(--text-line);
   letter-spacing: -0.02em;
   white-space: nowrap;
   @variant max-lg {
     font-size: 30px;
   }
-  @media (max-height: 39.99em) {
+  @variant short {
     font-size: 30px;
     line-height: 44px;
   }
@@ -425,7 +404,7 @@
   font-weight: 500;
   line-height: 28px;
   color: var(--sub);
-  @media (max-height: 39.99em) {
+  @variant short {
     font-size: 16px;
     line-height: 26px;
   }
@@ -469,6 +448,10 @@
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
+  /* it has no keys to press */
+  @variant phone {
+    display: none;
+  }
 }
 
 /* The open mode among the others on the strip: a small key, as every key of the page. */
@@ -496,10 +479,6 @@
     height: 36px;
   }
   color: var(--faint);
-  &:hover {
-    background-color: var(--hover);
-    color: var(--ink);
-  }
 }
 
 /* What floats over the page: a tip, a message, the panel of a button. */
@@ -525,6 +504,13 @@
   animation: rise 180ms var(--ease) backwards;
 }
 
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
 /* The controls around the text: hidden while the user types. */
 @utility calm {
   transition: opacity 120ms var(--ease);
@@ -545,9 +531,8 @@
   }
 }
 
-/* Hover of every quiet word control (modes, card and data actions): text to ink on a soft fill. One hover
-   for the whole page, so anything that lights up this way can be clicked. Icons only brighten (hover:text-ink).
-   Give each control its own rounded-*. */
+/* The hover of every quiet control (modes, icon buttons, what a card and the data offer): text to ink on a soft fill. One
+   hover for the whole page, so anything that lights up this way can be clicked. Give each control its own rounded-*. */
 @utility ctl {
   &:hover:not(:disabled) {
     color: var(--ink);
@@ -607,7 +592,7 @@
   position: absolute;
   z-index: 1;
   inset: 0 0 auto;
-  height: calc(max(var(--text-room) - var(--under) + var(--small-keys), min(var(--over-strip), var(--in-sight)) - 9px) + 2 * var(--brim, 0px));
+  height: calc(max(var(--text-room) - var(--under) + var(--small-keys), min(var(--over-strip), var(--in-sight)) - var(--strip-edge)) + 2 * var(--brim, 0px));
   & .round {
     margin-block: auto;
   }
@@ -630,14 +615,6 @@
 /* A text replaced in place: it only fades in. */
 @utility appear {
   animation: fade 180ms var(--ease) backwards;
-}
-
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    translate: 0 10px;
-  }
 }
 
 /* The page changing its look (ui/swap.ts): a language cross-fades, a theme opens as a circle. */
@@ -668,10 +645,6 @@ html.vt-circle::view-transition-new(root) {
     overflow-anchor: none; /* nothing here changes its height, and the page's entrance would scroll a small window */
     -webkit-tap-highlight-color: transparent;
   }
-  input,
-  textarea {
-    user-select: text;
-  }
   /* a button answers the pointer: its colours ease in, and it gives a little under a press (transform only) */
   button,
   a {
@@ -695,13 +668,6 @@ html.vt-circle::view-transition-new(root) {
       transition: none !important;
       animation: none !important;
     }
-  }
-}
-
-/* the key chips beside buttons and hints: a phone has no keys to press */
-.kbd {
-  @variant phone {
-    display: none;
   }
 }
 

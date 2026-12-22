@@ -24,7 +24,7 @@
   // settings may be picked one right after another: the text follows as the board does, twice a second at most
   const choices = settled(() => JSON.stringify(view.choices()), VIEW_MS);
   // the same choices give back the source of a round kept while another mode was open (modes/kept.ts)
-  const source = $derived(sourceOf(mode, choices() ?? "", view.source));
+  const source = $derived(sourceOf(mode, choices(), view.source));
 
   let card = $state<Card | { show: "finish" } | null>(null);
   let release = $state(() => {});

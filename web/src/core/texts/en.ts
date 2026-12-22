@@ -1,8 +1,8 @@
-// The English texts, the whole table: the other languages fall back to it. A text with
-// forms for numbers lists them with " | ": one | other. {x} is filled in.
+// The English texts. Their keys are those of every language. A text with forms
+// for numbers lists them with " | ": one | other. {x} is filled in.
 
 export const en = {
-  "nav.welcome": "Basics",
+  "nav.basics": "Basics",
   "nav.learn": "Learn",
   "nav.practice": "Practice",
   "nav.stats": "Stats",
@@ -105,7 +105,6 @@ export const en = {
   "level.tip": "Rounds use the {n} most common words.",
   "goal.label": "Goal",
   "goal.speed": "Speed goal",
-  "goal.wpm": "{n} wpm",
   "goal.tip": "The speed to aim for. A letter typed this fast fills its key.",
   "goal.full": "Your letters reach the goal. Go for {n} wpm?",
   "goal.faster": "Faster goals",
@@ -160,16 +159,16 @@ export const en = {
     "This will replace your {n} round with the file's data. You can't undo this. | This will replace your {n} rounds with the file's data. You can't undo this.",
   "data.replace": "Replace",
   "data.cancel": "Cancel",
-  "welcome.step.0": "Index fingers on F and J: feel the bumps. Press the lit key.",
-  "welcome.step.1": "The other fingers on their own keys, thumbs on Space.",
-  "welcome.step.2": "Left, right, left: slow and even.",
-  "welcome.step.3": "Reach up for the key, then bring the finger straight back.",
-  "welcome.step.4": "Now words. Look at the screen, not at your hands.",
-  "welcome.doneTitle": "You know the basics",
-  "welcome.doneText": "Learn starts with these {n} letters and opens the rest one by one.",
-  "welcome.doneKeys": "After a wrong key just type on, or take it back with Backspace.",
-  "welcome.lines": "{n} of {of} lines",
-  "welcome.start": "Start Learn",
+  "basics.step.0": "Index fingers on F and J: feel the bumps. Press the lit key.",
+  "basics.step.1": "The other fingers on their own keys, thumbs on Space.",
+  "basics.step.2": "Left, right, left: slow and even.",
+  "basics.step.3": "Reach up for the key, then bring the finger straight back.",
+  "basics.step.4": "Now words. Look at the screen, not at your hands.",
+  "basics.doneTitle": "You know the basics",
+  "basics.doneText": "Learn starts with these {n} letters and opens the rest one by one.",
+  "basics.doneKeys": "After a wrong key just type on, or take it back with Backspace.",
+  "basics.lines": "{n} of {of} lines",
+  "basics.start": "Start Learn",
   phone: "typeTrain doesn't leave the station without real keys. Open it on a computer, or connect a keyboard.",
   "phone.key": "Keyboard hooked up? Press any key.",
   "fingers.lp": "left pinky",
@@ -188,4 +187,4 @@ export const en = {
 } as const;
 
 export type Key = keyof typeof en;
-export type Table = Partial<Record<Key, string>>;
+export type Table = Record<Key, string>;

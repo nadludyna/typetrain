@@ -5,12 +5,12 @@
   let {
     col,
     row = 0,
-    line = row,
+    line,
   }: {
     col: number;
     row?: number;
     /** changes with the line of text: on another line the caret appears at once, along one it glides */
-    line?: unknown;
+    line: unknown;
   } = $props();
 
   // rounded to whole pixels of the screen: between two pixels the bar would be soft, and differently at each letter

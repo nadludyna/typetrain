@@ -2,9 +2,9 @@
 // found without aiming at its mark; leaving the chart picks none.
 
 type Options = {
-  /** xs: the points' x, in the chart's own units (its viewBox) */
+  /** xs: the points' x, in the px that the chart is drawn in */
   xs: number[];
-  /** width: the chart's width in those units */
+  /** width: the chart's width in those px; on the screen it is more where the page is drawn bigger */
   width: number;
   pick: (index: number | null) => void;
 };

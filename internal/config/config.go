@@ -92,7 +92,7 @@ type Rate struct {
 
 // Checkin is Learn's first visit: one question sets the first letters.
 type Checkin struct {
-	SomeLetters int // Learn's start for "a little" and "yes"
+	SomeLetters int // Learn's start for "a little" and "yes"; SOME in web/src/modes/Checkin.svelte
 }
 
 // ToLearn is a typist Practice comes too early for: the middle of their
@@ -107,7 +107,7 @@ type ToLearn struct {
 // rounds each at WPM or faster and Accuracy % or more. The page offers them
 // Practice.
 type Skilled struct {
-	Rounds   int
+	Rounds   int // LAST in web/src/modes/Skilled.svelte
 	WPM      float64
 	Accuracy float64
 }
@@ -196,7 +196,7 @@ func Default() Config {
 			AheadPortions: 3,
 			RecentWords:   24,
 			RetryWords:    2,
-			RoundPortions: 5,
+			RoundPortions: 5, // × PortionWords = ROUND_WORDS in web/src/modes/letters.ts
 
 			RankStart:   200,
 			RankStep:    200,

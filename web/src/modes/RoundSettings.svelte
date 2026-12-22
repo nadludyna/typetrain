@@ -27,24 +27,21 @@
   // By the place of the key, not by its letter: the letters are on the other side, and another layout has others there
   const SIGNS: Record<string, string> = { Semicolon: ";", Comma: ",", Period: ".", Slash: "/" };
   keys((e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return false;
-    // the next round is asked for, or what stands over this one: the settings are done, and the page gets the key
-    if (e.key === "Tab") {
-      close();
-      return false;
-    }
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    // the next round is asked for: the settings are done, and the page gets the key
+    if (e.key === "Tab") return close();
     if (e.key === " " || e.key === "Enter" || e.key === "Escape") {
       e.preventDefault();
       if (!e.repeat) close();
-      return true;
+      return;
     }
     const cap = caps[SIGNS[e.code] ?? e.code.replace(/^Key/, "").toLowerCase()];
-    if (!cap) return false;
+    if (!cap) return;
+    e.preventDefault(); // the text under the settings does not get it
     if (cap.pick && !e.repeat) {
       cap.pick();
       said = cap.name ?? "";
     }
-    return true;
   });
 </script>
 

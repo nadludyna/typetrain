@@ -17,11 +17,11 @@ const named = (key: Key) => new RegExp(`^(${[en, pl, ru].map((t) => t[key]).join
 /** The first visit's question, and what each step of Basics says. */
 const QUESTION = en["checkin.title"];
 const STEP = [
-  en["welcome.step.0"],
-  en["welcome.step.1"],
-  en["welcome.step.2"],
-  en["welcome.step.3"],
-  en["welcome.step.4"],
+  en["basics.step.0"],
+  en["basics.step.1"],
+  en["basics.step.2"],
+  en["basics.step.3"],
+  en["basics.step.4"],
 ] as const;
 
 /** untyped is the visible text from the caret on. */
@@ -303,7 +303,7 @@ test("Basics: five lines a step, then the next opens by itself; arrows go back a
   await expect(page.getByRole("heading", { name: QUESTION })).toHaveCount(0);
 });
 
-const HOW: Key[] = ["welcome.step.0", "welcome.step.1", "welcome.step.2", "welcome.step.3", "welcome.step.4"];
+const HOW: Key[] = ["basics.step.0", "basics.step.1", "basics.step.2", "basics.step.3", "basics.step.4"];
 
 for (const lang of ["en", "ru"]) {
   test(`Basics: every step says how on the screen, and its line fits the frame and stands at one height, ${lang}`, async ({
@@ -328,7 +328,7 @@ for (const lang of ["en", "ru"]) {
         ).then(() => undefined),
       );
       // how to do the step, read on the screen, not only by a screen reader
-      const how = await section.getByText((lang === "en" ? en : ru)[HOW[step] ?? "welcome.step.0"]).boundingBox();
+      const how = await section.getByText((lang === "en" ? en : ru)[HOW[step] ?? "basics.step.0"]).boundingBox();
       expect(how?.height ?? 0, `step ${step + 1} says how`).toBeGreaterThan(16);
       const [frame, box] = [await section.boundingBox(), await line.boundingBox()];
       expect(box?.x, `step ${step + 1} starts in the frame`).toBeGreaterThanOrEqual(frame?.x ?? 0);
@@ -2110,6 +2110,35 @@ test("an import over rounds you have asks before it replaces them", async ({ pag
   await expect.poll(rounds).toBe(0);
 });
 
+test("an import asks about the rounds typed in another window since the page was opened, and with no answer replaces nothing", async ({
+  page,
+}) => {
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await page.keyboard.press("Backquote");
+  await expect(page.getByText("Finish a round and the numbers show up")).toBeVisible();
+  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  const rounds = async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.length;
+  const mine = await rounds();
+  const pick = () =>
+    page.locator("[data-progress] input[type=file]").setInputFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ ...JSON.parse(demo), rounds: [] })),
+    });
+  // the count does not come: nothing is asked with a wrong number, and nothing is replaced
+  await page.route("**/api/practice/stats?*", (route) => route.abort());
+  await pick();
+  await expect(page.getByText("The server is daydreaming")).toBeVisible();
+  expect(await rounds()).toBe(mine);
+  await page.unroute("**/api/practice/stats?*");
+  await pick();
+  await expect(page.getByRole("alertdialog", { name: "Load from a file" })).toContainText(`${mine} rounds`);
+  expect(await rounds()).toBe(mine);
+});
+
 test("the import's question has the focus and the keys, Escape is a no, and what fails is named for what it is", async ({
   page,
 }) => {
@@ -2144,8 +2173,9 @@ test("the import's question has the focus and the keys, Escape is a no, and what
   await page.unroute("**/api/import");
 
   // the file is in and only the stats after it do not come: it is loaded
-  await page.route("**/api/*/stats", (route) => route.abort());
   await pick();
+  await expect(question).toBeVisible();
+  await page.route("**/api/*/stats?*", (route) => route.abort());
   await question.getByRole("button", { name: "Replace" }).click();
   await expect(page.getByText(/Loaded \d+ rounds\./)).toBeVisible();
   await expect(wrong).toHaveCount(0);

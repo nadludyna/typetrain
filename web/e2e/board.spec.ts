@@ -9,7 +9,7 @@ test.beforeAll(() => {
   demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
 });
 
-type Screen = "welcome" | "learn" | "practice";
+type Screen = "basics" | "learn" | "practice";
 
 /** open opens a mode with the first visit's question answered; `rounds` brings the demo's rounds. */
 async function open(page: Page, screen: Screen, kept: Record<string, unknown> = {}, rounds = false) {
@@ -26,7 +26,7 @@ async function open(page: Page, screen: Screen, kept: Record<string, unknown> = 
     await page.reload();
   }
   await expect(page.locator(".board")).toBeVisible();
-  if (screen !== "welcome")
+  if (screen !== "basics")
     await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
 }
 
@@ -183,7 +183,7 @@ for (const theme of ["dark", "light"]) {
 }
 
 test("a letter turns dark only when its key's fill has reached it", async ({ page }) => {
-  await open(page, "welcome", {}, true);
+  await open(page, "basics", {}, true);
   await still(page);
   await page.evaluate(() => {
     const w = window as unknown as { early: string[]; seen: number };
@@ -231,7 +231,7 @@ test("the light over the keys after a round at the goal speed leaves out those w
 });
 
 test("one key lights and moves at most once a second, however fast it is pressed", async ({ page }) => {
-  await open(page, "welcome");
+  await open(page, "basics");
   await still(page);
   await page.evaluate(() => {
     const w = window as unknown as { times: Record<string, number[]> };
@@ -422,7 +422,7 @@ test("the browser's zoom makes the letters on the keys bigger", async ({ page })
 
 test("at 200 % zoom what a screen says is in sight, and the scroll keys reach what is not", async ({ page }) => {
   await page.setViewportSize({ width: 683, height: 384 });
-  await open(page, "welcome", {}, true);
+  await open(page, "basics", {}, true);
   /** whole: the element is inside its scrolled place above the board */
   const whole = (selector: string) =>
     page.evaluate((q) => {

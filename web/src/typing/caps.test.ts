@@ -10,6 +10,7 @@ const letter = (char: string, over: Partial<Letter>): Letter => ({
   char,
   open: true,
   count: 50,
+  avgMs: 200,
   ...over,
 });
 const learn = (levels: number[]) => {

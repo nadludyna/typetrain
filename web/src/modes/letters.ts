@@ -7,7 +7,7 @@ import type { Round } from "../core/round";
 import type { Kind } from "../core/state.svelte";
 import type { Piece } from "./source";
 
-export const ROUND_WORDS = 30;
+export const ROUND_WORDS = 30; // RoundPortions × PortionWords in internal/config, and one of its Lengths
 
 // One stream gives every round of a source: each round starts with a new id.
 export class LetterStream {

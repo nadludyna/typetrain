@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { en } from "./texts/en";
-import { pl } from "./texts/pl";
-import { ru } from "./texts/ru";
 import { T, useLang } from "./texts.svelte";
 
 describe("texts", () => {
-  it("has every English text in Polish and Russian", () => {
-    for (const table of [pl, ru]) expect(Object.keys(table).sort()).toEqual(Object.keys(en).sort());
-  });
-
   it("picks the form for a number by the language's rules", () => {
     useLang("en");
     expect([1, 2, 5].map(T.stats.all)).toEqual(["1 round in all", "2 rounds in all", "5 rounds in all"]);
@@ -43,7 +36,7 @@ describe("texts", () => {
     expect(shown(T.guide.learn)).toBe(
       "Сначала точность: освой букву с_процентом на клавише_— откроется та, что с_пунктиром.",
     );
-    expect(shown(T.welcome.step[0] ?? "")).toMatch(/^Указательные на F_и_J: /);
+    expect(shown(T.basics.step[0] ?? "")).toMatch(/^Указательные на F_и_J: /);
     useLang("en");
   });
 

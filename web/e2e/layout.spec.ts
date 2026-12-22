@@ -24,7 +24,7 @@ const touch = (size: { width: number }) => size.width === 390;
 const THEMES = ["dark", "light"];
 const LANGS = { en, pl, ru };
 const FONTS = ["Geist Mono", "Space Grotesk"];
-const SCREENS: ("welcome" | "learn" | "practice")[] = ["welcome", "learn", "practice"];
+const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
 
 let demo = "";
 let perfect = ""; // Practice ends on a round without a miss: the stats and their chart reach 100 %
@@ -46,9 +46,8 @@ async function settled(page: Page) {
       ),
     )
     .toBe(0);
-  // and the zoom each screen is scaled to its room by (ui/fit.ts) stays the same for a few frames: what changed size
-  // is scaled in the frame after, and a screen that keeps scaling itself, frame after frame, is broken even in the
-  // frames it looks right
+  // and the keyboard's zoom stays the same for a few frames. It follows its place in the frame after (ui/fit.ts), and one
+  // that goes on changing, frame after frame, is broken even in the frames it looks right
   await expect
     .poll(
       () =>
@@ -85,7 +84,7 @@ async function check(page: Page, state: string) {
     });
     atFirst = `; at first ${JSON.stringify(first)}, ${JSON.stringify(sizes)}`;
   }
-  // a screen scaled to its room settles within a few frames; one that stays off fails
+  // the keyboard is scaled a frame after its place has changed: what is off for good fails
   await expect
     .poll(() => page.evaluate(layoutProblems, FONTS), { message: `${state}${atFirst}`, timeout: 3000 })
     .toEqual([]);
@@ -96,7 +95,7 @@ for (const size of SIZES) {
     test.use({ viewport: size, isMobile: touch(size), hasTouch: touch(size) });
     for (const theme of THEMES) {
       for (const [lang, table] of Object.entries(LANGS)) {
-        const t = (k: Key) => table[k] ?? en[k];
+        const t = (k: Key) => table[k];
         test(`layout at ${size.width}×${size.height}, ${theme}, ${lang}`, async ({ page }) => {
           await page.addInitScript(
             (kept) => {
@@ -126,7 +125,7 @@ for (const size of SIZES) {
             await keyboard();
             await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
             await check(page, screen);
-            if (screen !== "welcome") {
+            if (screen !== "basics") {
               // mid-round and in a pause, where the row under the text changes its words
               const text = await page.$$eval("[data-text] > span[data-m]", (l) => l.map((e) => e.textContent).join(""));
               for (const ch of text.slice(0, 6)) await page.keyboard.press(ch === " " ? "Space" : ch);
@@ -152,7 +151,7 @@ for (const size of SIZES) {
               await check(page, `${screen}: stats`);
               if (size.width >= 1280 && size.height >= 720) {
                 // on a laptop, a small one too, the stats are one screen: the page does not scroll
-                // read until the stats are scaled to the room (ui/fit.ts follows their height a frame later)
+                // read until the keyboard is scaled to its place
                 const hidden = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
                 await expect
                   .poll(hidden, { message: `${screen}: the page with the stats scrolls by` })
@@ -188,18 +187,18 @@ for (const size of [
   }) => {
     await page.setViewportSize(size);
     for (const [lang, table] of Object.entries(LANGS)) {
-      const t = (k: Key) => table[k] ?? en[k];
+      const t = (k: Key) => table[k];
       await page.addInitScript((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
       await page.goto("/");
       await expect(page.getByRole("heading", { name: t("checkin.title") })).toBeVisible();
       await check(page, `${lang}: the first question`);
       await page.keyboard.press("1");
       for (const step of [0, 1, 2, 3, 4] as const) {
-        await expect(page.getByRole("heading", { name: t(`welcome.step.${step}`) })).toBeVisible();
+        await expect(page.getByRole("heading", { name: t(`basics.step.${step}`) })).toBeVisible();
         await check(page, `${lang}: step ${step + 1} of Basics`);
         await page.keyboard.press("ArrowRight");
       }
-      await expect(page.getByRole("heading", { name: t("welcome.doneTitle") })).toBeVisible();
+      await expect(page.getByRole("heading", { name: t("basics.doneTitle") })).toBeVisible();
       await check(page, `${lang}: the end of Basics`);
       await page.evaluate(() => localStorage.clear());
     }
@@ -211,7 +210,7 @@ test("the first question is whole with a larger font in the browser", async ({ p
   const client = await page.context().newCDPSession(page);
   await client.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
   for (const [lang, table] of Object.entries(LANGS)) {
-    const t = (k: Key) => table[k] ?? en[k];
+    const t = (k: Key) => table[k];
     await page.addInitScript((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
     for (const size of [
       { width: 800, height: 700 },

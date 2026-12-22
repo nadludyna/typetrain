@@ -3,7 +3,8 @@
 // space bar says of them before a round. RoundSettings.svelte puts them on the board.
 
 import type { PracticeStats } from "../core/api-types";
-import { app, HARDNESS, keep } from "../core/state.svelte";
+import { app, HARDNESS } from "../core/state.svelte";
+import { keep } from "../core/stored";
 import { T } from "../core/texts.svelte";
 import type { Space } from "../typing/boardState.svelte";
 import { boardFull, type Caps } from "../typing/caps";
@@ -101,7 +102,7 @@ function goals(s: PracticeStats, page: number, turn: (page: number) => void): Ca
       side,
       measure: i ? undefined : T.live.wpm,
       pick: () => setStep(from + i),
-      name: `${T.goal.speed}: ${T.goal.wpm(wpm)}`,
+      name: `${T.goal.speed}: ${wpm} ${T.live.wpm}`,
       tip: from + i === higher() ? T.goal.full(wpm) : T.goal.tip,
     }),
   );
@@ -165,7 +166,7 @@ function inShort(s: PracticeStats): string {
   const seconds = sprintSeconds();
   const limit = limitOf(app.difficulty);
   return [
-    `${T.goal.label} ${T.goal.wpm(s.goal)}`.toLowerCase(),
+    `${T.goal.label} ${s.goal} ${T.live.wpm}`.toLowerCase(),
     T.level.top(T.words(s.wordLevels[app.level - 1] ?? 0)),
     seconds ? `${seconds} ${T.live.seconds}` : T.round.words(ROUND_WORDS),
     ...(limit ? [T.mistakes.allowed(limit - 1)] : []),

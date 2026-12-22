@@ -41,7 +41,7 @@ function set({ wpm = 47, pace = 47, more = {} }: { wpm?: number; pace?: number; 
 beforeEach(() => {
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
   app.level = 2;
-  app.kind.practice = "";
+  app.kind = "";
   app.difficulty = "";
   set();
 });
@@ -78,7 +78,7 @@ describe("pagesOf", () => {
 describe("settingCaps", () => {
   it("has one key pressed in for each setting", () => {
     expect(keysOf((c) => c.picked)).toBe("waz,");
-    app.kind.practice = "sprint";
+    app.kind = "sprint";
     app.sprint = 60;
     app.difficulty = "master";
     set({ more: { step: 3 } });
@@ -153,7 +153,7 @@ describe("settingsBar", () => {
 
   it("names the settings in use, and a mistake limit only where there is one", () => {
     expect(said()).toEqual(["goal 30 wpm · top 500 · 30 words", undefined, undefined]);
-    app.kind.practice = "sprint";
+    app.kind = "sprint";
     app.sprint = 30;
     app.difficulty = "expert";
     expect(said()?.[0]).toBe("goal 30 wpm · top 500 · 30 s · ≤2 mistakes");

@@ -187,7 +187,8 @@
       >{/if}
     {#if s?.measure}<span class="caption">{s.measure}</span>{/if}
     {#if s?.gain && !s.pair}<span class="chip gain">{s.gain}</span>{/if}
-    {#if s?.num}<span class="num" class:show={s.show}>{s.num}</span>{/if}
+    <!-- a phone's board is too small to read it -->
+    {#if s?.num}<span class="num {key ? 'upright:hidden' : ''}" class:show={s.show}>{s.num}</span>{/if}
     {#if bump && !up}<i class="bump" class:pulse aria-hidden="true"></i>{/if}
     {@render children?.()}
   </span>
@@ -195,10 +196,7 @@
 
 <style>
   .cap {
-    --lip: 6px;
-    --round: 12px;
     position: relative;
-    display: block;
     width: 100%;
     height: 100%;
     border-radius: var(--round);
@@ -207,7 +205,6 @@
     --side: var(--key-side);
     color: var(--key-off);
     font-family: var(--font-ui);
-    text-align: left;
   }
   .open {
     --side: var(--open-side);
@@ -334,18 +331,11 @@
     bottom: 17px;
     font: 600 13px/1 var(--font-mono);
     letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
     opacity: 0;
     transition: opacity 180ms var(--ease);
   }
   .num.show {
     opacity: 1;
-  }
-  /* on a phone the board is too small to read them; a narrow window of a computer is a zoomed one, where they are big */
-  @media (pointer: coarse) and (max-width: 767px) {
-    .cap[data-key] .num {
-      display: none;
-    }
   }
   /* on the key's upper half, clear of the legend and the number */
   .gain {
@@ -506,7 +496,6 @@
     text-align: center;
     font: 500 16px/1 var(--font-mono);
     text-transform: none;
-    font-variant-numeric: tabular-nums;
     word-spacing: -0.15em; /* a space as wide as a letter is a hole between words this short */
   }
   .way {
@@ -554,10 +543,6 @@
     background: var(--on-key);
   }
   /* a small key outside the board */
-  .small {
-    --lip: 4px;
-    --round: 9px;
-  }
   .small .legend {
     top: calc(50% - 7px);
     bottom: auto;

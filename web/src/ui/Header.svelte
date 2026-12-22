@@ -5,7 +5,7 @@
   // The two keep their slots where no mode is open, so nothing moves from screen to screen. It shows the view App.svelte
   // has on the screen, not what was asked for last, so with a key hammered it changes with the page, twice a second at
   // most.
-  import { app, SCREENS, type Screen } from "../core/state.svelte";
+  import { app, type Over, SCREENS, type Screen } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Data from "./Data.svelte";
   import KeyMark from "./KeyMark.svelte";
@@ -21,17 +21,17 @@
     /** the screen on the page; null for the first visit's question, where no mode is chosen yet */
     screen: Screen | null;
     /** what is open over it */
-    over: "" | "guide" | "stats";
+    over: Over;
     /** the open mode has its keyboard on */
     keyboard: boolean;
     /** the theme, the language and the guide stand here, not on the board's keys */
     site: boolean;
   } = $props();
-  const mode = $derived(screen === "welcome" ? null : screen);
+  const mode = $derived(screen === "basics" ? null : screen);
   const stats = $derived(over === "stats");
   const statsTip = $derived(stats ? { text: T.stats.back, keys: "esc" } : { keys: "~" });
 
-  const KEY = "h-[30px] items-center rounded-lg px-3.5 font-ui text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-9";
+  const KEY = "h-[30px] items-center rounded-lg px-3.5 text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-9";
   const look = (on: boolean) => (on ? "chosen" : "ctl text-sub");
 </script>
 
@@ -47,7 +47,7 @@
       aria-label={NAME}
       onclick={(e) => {
         e.preventDefault();
-        app.go("welcome");
+        app.go("basics");
       }}
     >
       <Logo class="text-[22px] @max-[834px]:hidden" />
@@ -65,7 +65,7 @@
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}
-        use:tip={{ text: id === "welcome" ? T.what.basics : T.what[id], keys: `alt ${i + 1}` }}
+        use:tip={{ text: T.what[id], keys: `alt ${i + 1}` }}
         onclick={() => app.choose(id)}
       >
         <span aria-hidden="true">{T.nav[id]}</span>
@@ -74,8 +74,8 @@
   </nav>
 
   <div class="flex items-center gap-1 justify-self-end {mode ? '' : 'invisible'}" data-mode-buttons>
-    <button type="button" class="flex @max-[834px]:hidden {KEY} {look(stats)}" aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggleStats())}>{T.nav.stats}</button>
-    <button type="button" class="icon-button hidden @max-[834px]:grid {stats ? 'text-ink' : ''}" aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={{ text: T.nav.stats, ...statsTip }} onclick={once(() => app.toggleStats())}>
+    <button type="button" class="flex @max-[834px]:hidden {KEY} {look(stats)}" aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>{T.nav.stats}</button>
+    <button type="button" class="icon-button ctl hidden @max-[834px]:grid {stats ? 'text-ink' : ''}" aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={{ text: T.nav.stats, ...statsTip }} onclick={once(() => app.toggle("stats"))}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
         ><path d={BARS} /></svg
       >
@@ -85,7 +85,7 @@
       <!-- the guide needs the keyboard, so nothing there hides it -->
       <button
         type="button"
-        class="icon-button {over === 'guide' ? 'invisible' : ''}"
+        class="icon-button ctl {over === 'guide' ? 'invisible' : ''}"
         aria-label={T.page.keyboard}
         aria-pressed={keyboard}
         aria-keyshortcuts="Alt+K"

@@ -11,7 +11,7 @@ const SIZES = [
   { width: 390, height: 844 },
 ];
 const THEMES = ["dark", "light"];
-const SCREENS: ("welcome" | "learn" | "practice")[] = ["welcome", "learn", "practice"];
+const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
 
 let demo = "";
 test.beforeAll(() => {
@@ -104,7 +104,7 @@ for (const size of SIZES) {
           await page.keyboard.press("Escape");
           await page.waitForTimeout(700); // the board turns back before it can show the stats
         }
-        if (screen !== "welcome") {
+        if (screen !== "basics") {
           await page.keyboard.press("Backquote");
           await scan(page, `${screen}: stats`);
           expect(await page.evaluate(lowContrast), `${screen}: the board`).toEqual([]);

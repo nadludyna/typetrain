@@ -22,7 +22,7 @@
   import Figure from "../ui/Figure.svelte";
   import Plot from "../ui/Plot.svelte";
   import { tip as hint } from "../ui/tip";
-  import { spaced, trendChart, typedShare, UNMEASURED, wordLine } from "./trend";
+  import { spaced, trendChart, typedShare, wordLine } from "./trend";
 
   let { mode }: { mode: Mode } = $props();
   const view = $derived(MODES[mode]);
@@ -48,7 +48,7 @@
   const caps = $derived(view.caps(landed(), true));
   const space = $derived(view.count());
   const marked = $derived(explain(caps, letter, { slips: work?.slips ?? [], pairs }));
-  const close = () => (app.statsOpen = false);
+  const close = () => (app.over = "");
   board(Layer.page, () => ({ ...marked, explained: true, space, event: landed() ?? undefined, corner: { key: "esc", name: T.stats.back, press: close } }));
 
   // --- the last round ---
@@ -67,7 +67,7 @@
 
   // --- all rounds ---
   const OPENED = 18; // px a letter over the line needs to itself, across and down
-  let size = $state({ ...UNMEASURED });
+  let size = $state({ width: 590, height: 143 }); // until the chart is on the page and measured
   const values = $derived(rounds.map((r) => VALUE[main](r) ?? 0));
   const whole = $derived(MEASURE[main].whole);
   const goal = $derived(view.goal() || undefined);
@@ -117,7 +117,7 @@
         if (!e.repeat) close();
       }
     },
-    () => app.statsOpen,
+    () => app.over === "stats",
   );
 </script>
 

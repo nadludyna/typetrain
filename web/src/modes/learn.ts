@@ -38,6 +38,9 @@ export function learnTarget(
   return { letter, next: s.letters[s.unlocked], holding };
 }
 
+/** pressed: the letter was typed before, or is in the round being typed. */
+export const pressed = (l: Letter) => l.count > 0 || !!app.liveLetters[l.char];
+
 /** liveLevel is a letter's accuracy while a round is typed, counted on as the server counts it (its last presses, a
  * few misses added) with the round's presses after the saved ones; the saved level replaces it when the round is in.
  * A letter never typed starts from its first presses, not from a 0. Whole percents, rounded down as the server's are,
@@ -78,7 +81,7 @@ export function learnNote(l: Letter, level: number): string {
   if (!s || l !== t?.letter || l.char === app.learnPick) return only;
   // no press of it yet: an invitation, not a zero
   const next = t.holding ? "" : (t.next?.char.toUpperCase() ?? "");
-  if (l.count === 0 && !app.liveLetters[l.char]) return T.letter.noteNew(name, s.mastery, next);
+  if (!pressed(l)) return T.letter.noteNew(name, s.mastery, next);
   if (t.holding) return level < s.mastery ? T.letter.noteHold(name, levelText(level), s.mastery) : only;
   return next ? T.letter.noteTip(name, levelText(level), s.mastery, next) : only;
 }
@@ -113,7 +116,6 @@ export function learnSource(): Source {
   const stream = new LetterStream("learn", "", 0, app.learnPick);
   return {
     mode: "learn",
-    maxMistakes: 0,
     length: () => ({ kind: "words", n: ROUND_WORDS }),
     async start() {
       const pieces = await stream.start();

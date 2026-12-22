@@ -9,7 +9,7 @@
   import { deliver, layer, Rank } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { refreshAll } from "../modes/refresh";
+  import { refreshAll, refreshStats } from "../modes/refresh";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import { dismiss, toast } from "./messages.svelte";
   import { once } from "./once";
@@ -25,13 +25,11 @@
   $effect(() => no?.focus());
 
   // with no rounds there is nothing to export or to erase
-  const learnRounds = $derived((app.learn?.history.count ?? 0) > 0);
-  const anyRounds = $derived(learnRounds || (app.practice?.history.count ?? 0) > 0);
+  const learnRounds = $derived(app.learn?.history.count ?? 0);
+  const rounds = $derived(learnRounds + (app.practice?.history.count ?? 0));
 
   // a backup read and waiting for a yes: an import replaces every round you have
   let backup: unknown = null;
-  // the rounds it replaces: every kept round, whatever mode it was typed in, so counted from the export
-  let mine = $state(0);
 
   /** close puts the panel away. The keyboard's focus goes back to the button that opened it. */
   function close() {
@@ -87,12 +85,12 @@
       return;
     }
     try {
-      mine = (await get<File>("/api/export")).rounds.length;
+      await refreshStats(); // another window may have brought rounds since: none is replaced unasked
     } catch {
       toast(T.server);
       return;
     }
-    if (!mine) {
+    if (!rounds) {
       await send(data);
       return;
     }
@@ -140,7 +138,7 @@
     await refreshAll(what).catch(() => toast(T.server));
   }
 
-  const hint = $derived([...(anyRounds ? [T.data.export] : []), T.data.import, ...(anyRounds ? [T.data.startOver] : [])].join(", ").toLowerCase());
+  const hint = $derived([...(rounds ? [T.data.export] : []), T.data.import, ...(rounds ? [T.data.startOver] : [])].join(", ").toLowerCase());
   const PANEL = "pop floating absolute right-0 bottom-[calc(100%+10px)] z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
   const ROW = "ctl rounded-lg px-3 py-1.5 text-left lowercase";
 </script>
@@ -152,7 +150,7 @@
 />
 
 <div bind:this={root} class="relative" data-progress>
-  <button bind:this={opener} type="button" class="icon-button {view ? 'text-ink' : ''}" aria-label={T.data.progress} aria-expanded={view !== ""} aria-controls="progress" use:tip={view ? undefined : hint} onclick={once(() => (view ? close() : (view = "all")))}>
+  <button bind:this={opener} type="button" class="icon-button ctl {view ? 'text-ink' : ''}" aria-label={T.data.progress} aria-expanded={view !== ""} aria-controls="progress" use:tip={view ? undefined : hint} onclick={once(() => (view ? close() : (view = "all")))}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"
       ><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" /></svg
     >
@@ -161,13 +159,13 @@
   <!-- closed, or about to show something else, and still on the screen for a moment, the panel takes no click -->
   {#if shown() === "all"}
     <div id="progress" class="{PANEL} w-[200px]" role="group" aria-label={T.data.progress} inert={view !== "all"}>
-      {#if anyRounds}<button type="button" class={ROW} onclick={exportFile}>{T.data.export}</button>{/if}
+      {#if rounds}<button type="button" class={ROW} onclick={exportFile}>{T.data.export}</button>{/if}
       <button type="button" class={ROW} onclick={() => picker?.click()}>{T.data.import}</button>
-      {#if anyRounds}<button type="button" class={ROW} onclick={() => (view = "reset")}>{T.data.startOver}</button>{/if}
+      {#if rounds}<button type="button" class={ROW} onclick={() => (view = "reset")}>{T.data.startOver}</button>{/if}
     </div>
   {:else if shown() === "import"}
     <div id="progress" class="{PANEL} w-[340px]" role="alertdialog" aria-label={T.data.import} aria-describedby="import-asks" inert={view !== "import"}>
-      <p id="import-asks" class="px-3 py-1.5 text-pretty">{T.data.confirmImport(mine)}</p>
+      <p id="import-asks" class="px-3 py-1.5 text-pretty">{T.data.confirmImport(rounds)}</p>
       <div class="flex justify-end">
         {@render cancel()}
         <button type="button" class="{ROW} font-semibold text-bad" onclick={replace}>{T.data.replace}</button>

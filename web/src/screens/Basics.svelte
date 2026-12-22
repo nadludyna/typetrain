@@ -7,15 +7,15 @@
   // here is saved to the stats; the browser keeps the open step and the finished ones.
   import { FIRST, line as freshLine, OPEN, progressOf, REPS, STEPS, WIDEST } from "../core/basics";
   import { fingerColor, letterOf } from "../core/keys";
-  import { app, keep } from "../core/state.svelte";
-  import { kept } from "../core/stored";
+  import { app } from "../core/state.svelte";
+  import { keep, kept } from "../core/stored";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import Caret from "../typing/Caret.svelte";
   import { board, Layer, VIEW_MS } from "../typing/boardState.svelte";
   import Card from "../modes/Card.svelte";
   import { fullCaps } from "../typing/caps";
-  import Strip, { type Item } from "../ui/Strip.svelte";
+  import Steps, { type Item } from "../ui/Steps.svelte";
 
   const PAUSE = 300; // ms the tick shows before the next line
   const from = progressOf(kept("basics", null));
@@ -46,9 +46,9 @@
   const items = $derived<Item[]>(
     FIRST.map((_, i) => ({
       label: String(i + 1),
-      name: `${i + 1}. ${T.welcome.step[i]} ${T.welcome.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
+      name: `${i + 1}. ${T.basics.step[i]} ${T.basics.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
       // the open step's sentence is on the screen
-      tip: i === stage ? undefined : { text: T.welcome.step[i], keys: { [stage - 1]: "←", [stage + 1]: "→" }[i] ?? "" },
+      tip: i === stage ? undefined : { text: T.basics.step[i], keys: { [stage - 1]: "←", [stage + 1]: "→" }[i] ?? "" },
       fill: 1,
       work: i === stage,
       closed: i !== stage && !done.has(i),
@@ -97,7 +97,7 @@
     caps: fullCaps(finished ? firstLetters : (OPEN[stage] ?? ""), 0),
     named: !finished,
     next,
-    space: finished ? undefined : { fill: run, label: `${reps} / ${REPS}`, tip: T.welcome.lines(reps, REPS) },
+    space: finished ? undefined : { fill: run, label: `${reps} / ${REPS}`, tip: T.basics.lines(reps, REPS) },
     pulse: stage === 0 && reps === 0 && at === 0 && !finished,
   }));
 
@@ -154,7 +154,7 @@
 
 <!-- a container: the size of the line depends on its width -->
 <section class="[container-type:inline-size]" aria-label={T.name.line}>
-  <div class="min-h-(--head-room) max-md:pb-3 short:max-md:min-h-0 short:max-md:pb-1"><Strip {items} label={T.page.steps} /></div>
+  <div class="min-h-(--head-room) max-md:pb-3 short:max-md:min-h-0 short:max-md:pb-1"><Steps {items} label={T.page.steps} /></div>
   <!-- all lines of a step have one size: the text's, or less where the longest would not fit (a letter is 0.6 em) -->
   {#if !finished}
     <div bind:this={lineEl} class="line typed relative" style:--widest={WIDEST[stage] ?? 1}>
@@ -186,15 +186,15 @@
     <!-- the steps are in the card's own empty head row -->
     <div class="-mt-(--head-room) short:mt-0 short:max-md:-mt-4 phone:mt-0">
       <Card
-        title={T.welcome.doneTitle}
+        title={T.basics.doneTitle}
         actions={[
-          { keys: ["Enter", "Escape"], chip: "enter", label: T.welcome.start, go: start },
+          { keys: ["Enter", "Escape"], chip: "enter", label: T.basics.start, go: start },
           { keys: ["ArrowLeft"], chip: "←", label: T.stats.back, go: () => go(STEPS - 1) },
-        ]}>{#if firstLetters.length}{T.welcome.doneText(firstLetters.length)}<span class="short:hidden">{" "}{T.welcome.doneKeys}</span>{:else}{T.server}{/if}</Card
+        ]}>{#if firstLetters.length}{T.basics.doneText(firstLetters.length)}<span class="short:hidden">{" "}{T.basics.doneKeys}</span>{:else}{T.server}{/if}</Card
       >
     </div>
   {:else}
-    {#key stage}<h2 class="note appear text-ink text-pretty">{T.welcome.step[stage]}</h2>{/key}
+    {#key stage}<h2 class="note appear text-ink text-pretty">{T.basics.step[stage]}</h2>{/key}
   {/if}
 </section>
 

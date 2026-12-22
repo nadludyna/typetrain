@@ -21,24 +21,6 @@ export function keptOneOf<T>(key: string, options: readonly T[], def: T): T {
   return options.find((o) => o === v) ?? def;
 }
 
-/**
- * keptRecord reads a map kept in the browser with def's keys: a key def lacks
- * is dropped; a missing key, or a value not of def's type (given options: not
- * one of them), takes def's value.
- */
-export function keptRecord<K extends string, V>(key: string, def: Record<K, V>, options?: readonly V[]): Record<K, V> {
-  const v = kept<unknown>(key, null);
-  const out = { ...def };
-  if (typeof v !== "object" || v === null) return out;
-  const stored = new Map<string, unknown>(Object.entries(v));
-  for (const k in def) {
-    const x = stored.get(k);
-    const found = options ? options.find((o) => o === x) : typeof x === typeof def[k] ? (x as V) : undefined;
-    if (found !== undefined) out[k] = found;
-  }
-  return out;
-}
-
 export function keep(key: string, value: unknown) {
   const v = JSON.stringify(value);
   try {
