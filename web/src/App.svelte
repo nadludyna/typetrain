@@ -23,7 +23,7 @@
   import Header from "./ui/Header.svelte";
   import { NAME } from "./ui/Logo.svelte";
   import Toasts from "./ui/Toasts.svelte";
-  import { toast } from "./ui/messages.svelte";
+  import { dismiss, toast } from "./ui/messages.svelte";
   import { scrollKey } from "./ui/scroll";
   import { stack } from "./ui/stack";
 
@@ -112,6 +112,7 @@
       app.layout ??= await get<Layout>("/api/layout");
       await refreshAll();
       asked = true;
+      dismiss(T.server); // from the load that failed before this one
       await resend();
     } catch {
       asked = true;

@@ -526,6 +526,7 @@ test("a server that was away is asked again: the page and the next text come by 
   await expect(page.locator(".board")).toBeVisible({ timeout: 8000 });
   await expect(page.getByRole("spinbutton").first()).toBeVisible();
   await expect(page.locator("[data-text] > span").first()).toBeVisible();
+  await expect(page.getByText("The server is daydreaming")).toHaveCount(0); // no longer true, so it does not wait for a key
   // the same for a new round that did not come
   const text = await page.locator("[data-text]").textContent();
   away = true;
