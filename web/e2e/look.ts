@@ -34,7 +34,7 @@ const port = Number(args.port ?? 3300);
 const url = `http://localhost:${port}`;
 const SIZES = [
   { width: 1920, height: 1080 },
-  { width: 1366, height: 768 },
+  { width: 1320, height: 660 },
   { width: 390, height: 844 },
 ];
 const THEMES = ["dark", "light"];
