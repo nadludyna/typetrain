@@ -87,6 +87,53 @@ test("the modes' keys hammered: the screen changes twice a second at most, and t
   twiceASecond(await changes());
 });
 
+test("the header follows hammered shortcuts with the page, twice a second at most", async ({ page }) => {
+  await open(page, "learn");
+  const hammer = async (keys: string[]) => {
+    for (const key of keys) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(40);
+    }
+  };
+  // which mode is marked open, and whether the stats are
+  const modes = await watch(
+    page,
+    "[...document.querySelectorAll('header [aria-current], header [aria-keyshortcuts=Backquote]')].map((e) => e.textContent + e.ariaPressed).join()",
+  );
+  await hammer(Array.from({ length: 24 }, (_, i) => ["Alt+1", "Alt+3", "Backquote", "Alt+2"][i % 4] ?? ""));
+  await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-current", "page");
+  await clean(page);
+  twiceASecond(await modes());
+  // the button that hides the board
+  const board = await watch(page, "document.querySelector('header [aria-keyshortcuts=\"Alt+K\"]').ariaPressed");
+  await hammer(Array.from({ length: 21 }, () => "Alt+k"));
+  await expect(page.getByRole("button", { name: "Keyboard", exact: true })).toHaveAttribute("aria-pressed", "false");
+  twiceASecond(await board());
+});
+
+test("the panel of Start over hammered comes and goes twice a second at most, and takes no click once closed", async ({
+  page,
+}) => {
+  await open(page, "practice");
+  const panel = page.locator("#reset");
+  const changes = await watch(page, "!!document.querySelector('#reset')");
+  const button = page.getByRole("button", { name: "Start over" });
+  await button.click(); // open at once
+  await expect(panel).toBeVisible();
+  await button.click(); // closed, and on the screen until its half second is over
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  expect(await panel.evaluateAll((all) => all.every((el) => (el as HTMLElement).inert))).toBe(true);
+  for (let i = 0; i < 21; i++) {
+    await button.click();
+    await page.waitForTimeout(40);
+  }
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(panel.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  twiceASecond(await changes());
+});
+
 test("the stats' key, the guide and the modes hammered together leave one whole screen", async ({ page }) => {
   await open(page, "practice");
   const changes = await watch(page, SCREEN);

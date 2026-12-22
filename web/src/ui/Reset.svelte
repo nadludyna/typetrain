@@ -1,11 +1,13 @@
 <script lang="ts">
   // Starting over: a button in the header, once there is a round to erase. It opens a panel with the two ways to start
   // over, Learn alone or everything, each with what it erases. The panel is the confirmation: a click on a way erases.
-  // Esc, a click elsewhere or a typed key closes it.
+  // Esc, a click elsewhere or a typed key closes it. It comes and goes
+  // twice a second at most, so a button hammered does not make a large area flash.
   import { post } from "../core/api";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { refreshAll } from "../modes/refresh";
+  import { settled, VIEW_MS } from "../typing/board.svelte";
   import { toast } from "./messages.svelte";
   import { tip } from "./tip";
 
@@ -13,6 +15,7 @@
   const BACK = "M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5";
 
   let open = $state(false);
+  const shown = settled(() => open, VIEW_MS);
   let root = $state<HTMLElement>();
   const learnRounds = $derived((app.learn?.history.count ?? 0) > 0);
   const anyRounds = $derived(learnRounds || (app.practice?.history.count ?? 0) > 0);
@@ -54,7 +57,7 @@
 <div class="relative {anyRounds ? '' : 'invisible'}" bind:this={root} data-reset>
   <button
     type="button"
-    class="icon-button {open ? 'text-ink' : ''}"
+    class="icon-button {shown() ? 'text-ink' : ''}"
     aria-label={T.footer.reset}
     aria-expanded={open}
     aria-controls="reset"
@@ -65,9 +68,11 @@
       ><path d={BACK} /></svg
     >
   </button>
-  {#if open}
+  {#if shown()}
+    <!-- closed and still on the screen for a moment, it takes no click -->
     <div
       id="reset"
+      inert={!open}
       role="dialog"
       aria-label={T.footer.reset}
       class="pop floating absolute top-[calc(100%+8px)] right-0 z-30 flex w-[400px] max-w-[calc(100vw-32px)] flex-col gap-2 p-2 max-sm:-right-[108px]"

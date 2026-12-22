@@ -150,7 +150,7 @@
      shorter window has less space around the frame, then fewer lines of text, then a smaller board (ui/fit.ts), and
      only then does the page scroll. -->
 <div class="page flex min-h-dvh flex-col">
-  <div class="tier calm {app.calm ? 'away' : ''}"><Header /></div>
+  <div class="tier calm {app.calm ? 'away' : ''}"><Header screen={view.asking ? null : view.screen} over={view.over} /></div>
 
   <main class="rise flex flex-1 flex-col items-center justify-center px-8 py-1.5 [container-type:inline-size] max-sm:px-4 snug:py-0">
     <!-- size containment: nothing in the frame changes its height -->
