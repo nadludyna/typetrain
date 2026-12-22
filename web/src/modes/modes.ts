@@ -52,7 +52,7 @@ interface ModeView {
 export const MODES: Record<Mode, ModeView> = {
   learn: {
     source: learnSource,
-    choices: () => [app.learnPick, app.replaced],
+    choices: () => [app.learnPick, app.replaced.learn],
     caps: learnCaps,
     about: learnLetter,
     work: () => learnLetter(learnTarget()?.letter.char ?? ""),
@@ -67,7 +67,7 @@ export const MODES: Record<Mode, ModeView> = {
   },
   practice: {
     source: practiceSource,
-    choices: () => [app.kind.practice, app.level, app.difficulty, app.sprint, app.replaced],
+    choices: () => [app.kind.practice, app.level, app.difficulty, app.sprint, app.replaced.practice],
     caps: practiceCaps,
     about: practiceLetter,
     pairs: nextPairs,

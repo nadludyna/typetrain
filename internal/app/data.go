@@ -103,7 +103,7 @@ func check(t *trainer.Trainer, f File) string {
 		if utf8.RuneCountInString(c) != 1 || (c != " " && !strings.Contains(t.Cfg.Alphabet, c)) {
 			return "progress: " + c + " is not a letter"
 		}
-		if k.Count < 0 || k.Mistakes < 0 || k.Mistakes > k.Count || k.TimedCount < 0 || k.TimedCount > k.Count ||
+		if k.Count < 0 || k.Mistakes < 0 || k.Mistakes > k.Count || k.TimedCount < 0 || k.TimedCount > k.Count || k.Before < 0 || k.Before > k.Count ||
 			k.ErrEMA < 0 || k.ErrEMA > 1 || k.TimeEMA < 0 || k.TimeEMA > t.Cfg.MaxKeyMs {
 			return "progress: impossible numbers for " + c
 		}

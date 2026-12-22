@@ -140,7 +140,8 @@ export const en = {
   "settings.importFail": "Wrong file format — pick a backup saved with Export.",
   "settings.restartLearn": "Restart Learn",
   "settings.reset": "Reset all",
-  "settings.confirmLearn": "This will erase your open letters and all Learn and Practice rounds. You can't undo this.",
+  "settings.confirmLearn":
+    "This will erase your open letters and all Learn rounds. Practice stays. You can't undo this.",
   "settings.confirmReset": "This will erase all your rounds, stats, and letters. You can't undo this.",
   "settings.confirmImport":
     "This will replace your {n} round with the file's data. You can't undo this. | This will replace your {n} rounds with the file's data. You can't undo this.",

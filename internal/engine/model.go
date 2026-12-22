@@ -77,6 +77,21 @@ type KeyStat struct {
 	Held       bool    `json:"held,omitempty"`
 	Hits       string  `json:"hits,omitempty"`    // last AccWindow presses, 1 = correct
 	Slipped    bool    `json:"slipped,omitempty"` // under AccSlip, back at AccMaster clears it
+	Before     int     `json:"before,omitempty"`  // presses made before Learn was last started over: Practice's, not Learn's
+}
+
+// Learnt is how many presses of the letter Learn counts.
+func (s KeyStat) Learnt() int { return s.Count - s.Before }
+
+// StartOver makes every letter new to Learn: its accuracy counts from the next
+// press. What Practice reads of a letter stays.
+func StartOver(stats map[string]KeyStat) map[string]KeyStat {
+	out := make(map[string]KeyStat, len(stats))
+	for k, v := range stats {
+		v.Before, v.Hits, v.Slipped = v.Count, "", false
+		out[k] = v
+	}
+	return out
 }
 
 func emaStep(n int, alpha float64) float64 {
@@ -97,7 +112,7 @@ func Update(s KeyStat, smp Sample, p Params) KeyStat {
 		s.TimeEMA += emaStep(s.TimedCount, p.Alpha) * (smp.Ms - s.TimeEMA)
 	}
 	if p.accuracyRules() {
-		if s.Hits == "" && s.Count > 1 {
+		if s.Hits == "" && s.Learnt() > 1 {
 			before := s
 			before.Count--
 			s.Hits = seedHits(before, p)
@@ -118,7 +133,7 @@ func Update(s KeyStat, smp Sample, p Params) KeyStat {
 // imaginary misses (Laplace's rule of succession); 0 for an unseen letter.
 func Accuracy(s KeyStat, p Params) float64 {
 	hits := s.Hits
-	if hits == "" && s.Count > 0 {
+	if hits == "" && s.Learnt() > 0 {
 		hits = seedHits(s, p)
 	}
 	n := float64(len(hits))
@@ -131,7 +146,7 @@ func Accuracy(s KeyStat, p Params) float64 {
 // seedHits stands in for the presses of a letter typed before the accuracy
 // rules: as many of the last presses as it has, missed at its error rate.
 func seedHits(s KeyStat, p Params) string {
-	n := min(s.Count, p.AccWindow)
+	n := min(s.Learnt(), p.AccWindow)
 	miss := int(math.Round(float64(n) * clamp01(s.ErrEMA)))
 	return strings.Repeat("0", miss) + strings.Repeat("1", n-miss)
 }

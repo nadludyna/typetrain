@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -437,6 +438,50 @@ func TestResets(t *testing.T) {
 	call(t, h, "POST", "/api/reset", "")
 	if rs := rounds(); len(rs) != 0 {
 		t.Fatalf("a reset deletes everything: %v", rs)
+	}
+}
+
+// Learn and Practice share what is known of a letter: starting Learn over
+// must show in no number of Practice, and Learn must open its letters anew.
+func TestRestartLearnKeepsPractice(t *testing.T) {
+	h := newApp(t)
+	practice := func() map[string]any {
+		t.Helper()
+		_, st := call(t, h, "GET", "/api/practice/stats", "")
+		return st
+	}
+	all := "etaoinshrdlucmfwypvbgkjqxz"
+	for range 3 {
+		call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), ""))
+	}
+	for range 4 {
+		if code, out := call(t, h, "POST", "/api/practice/results", result(presses(all, 12), `,"level":1`)); code != 200 {
+			t.Fatalf("a Practice round: %d %v", code, out)
+		}
+	}
+	call(t, h, "POST", "/api/practice/step", `{"step":2}`)
+	before := practice()
+	if code, _ := call(t, h, "POST", "/api/learn/reset", ""); code != 200 {
+		t.Fatalf("restart: %d", code)
+	}
+	after := practice()
+	for _, k := range []string{"letters", "goal", "step", "standing", "pairs", "history"} {
+		if !reflect.DeepEqual(before[k], after[k]) {
+			t.Errorf("Practice's %s changed: %v, was %v", k, after[k], before[k])
+		}
+	}
+	_, learn := call(t, h, "GET", "/api/learn/stats", "")
+	if learn["unlocked"] != 6.0 || get(learn, "history", "count") != 0.0 {
+		t.Errorf("Learn starts over: %v letters open, %v rounds", learn["unlocked"], get(learn, "history", "count"))
+	}
+	for _, l := range learn["letters"].([]any) {
+		if l := l.(map[string]any); l["count"] != 0.0 || l["level"] != 0.0 || l["mastered"] != false {
+			t.Errorf("a letter of Learn is not new: %v", l)
+		}
+	}
+	// a round of few presses must not open a letter by those of before
+	if _, out := call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 2), "")); out["newLetter"] != "" {
+		t.Errorf("two presses of each letter opened %v", out["newLetter"])
 	}
 }
 

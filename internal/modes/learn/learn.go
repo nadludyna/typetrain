@@ -151,8 +151,12 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	gen := m.t.Words.Gen
 	open := gen.Clamp(p.Unlocked)
 	params := m.t.ParamsOf(p).ForStage(open, len(gen.Order()))
+	letters := m.t.Letters(p, open)
+	for i, l := range letters {
+		letters[i].Count = p.Letters[l.Char].Learnt()
+	}
 	trainer.JSON(w, Stats{
-		Letters: m.t.Letters(p, open), Unlocked: open, Start: gen.Start(),
+		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus:   gen.RoundFocus(p.Letters, open, params),
 		Mastery: float64(m.t.Mastery()), RingFrom: m.t.Cfg.Ring.From, History: trainer.HistoryOf(rounds),
 		AccWindow: params.AccWindow, AccPrior: params.AccPrior,
@@ -207,8 +211,7 @@ func (m mode) checkin(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Checkin{Unlocked: open})
 }
 
-// reset starts Learn over: its letters and rounds, and Practice's, go;
-// Freetype stays.
+// reset starts Learn over: its letters and rounds go, the other modes stay.
 func (m mode) reset(w http.ResponseWriter, r *http.Request, user string) {
 	m.t.Write.Lock()
 	defer m.t.Write.Unlock()

@@ -142,13 +142,24 @@ func testReset(t *testing.T, s Store) {
 func testResetLearn(t *testing.T, s Store) {
 	for _, mode := range []string{ModeLearn, ModePractice, FreetypeMode(200)} {
 		r := round(mode, 30)
-		s.Save(u, &Progress{Unlocked: 9, Lap: 3, Mastery: 95, Finished: 2, Restarts: 4}, &r)
+		letters := map[string]engine.KeyStat{"a": {Count: 40, ErrEMA: 0.1, TimeEMA: 210, TimedCount: 30, Held: true, Hits: "101", Slipped: true}}
+		s.Save(u, &Progress{Letters: letters, Unlocked: 9, Lap: 3, Finished: 2, Restarts: 4}, &r)
 	}
-	s.ResetLearn(u)
+	if err := s.ResetLearn(u); err != nil {
+		t.Fatal(err)
+	}
 	p, _ := s.Progress(u)
+	var left []string
 	rs, _ := s.Rounds(u, "", 0)
-	if p.Unlocked != 0 || p.Lap != 0 || p.Mastery != 0 || len(rs) != 1 || rs[0].Mode != FreetypeMode(200) {
-		t.Fatalf("Learn starts over, Freetype stays: %+v, %v", p, rs)
+	for _, r := range rs {
+		left = append(left, r.Mode)
+	}
+	slices.Sort(left)
+	if p.Unlocked != 0 || !slices.Equal(left, []string{FreetypeMode(200), ModePractice}) {
+		t.Fatalf("Learn starts over, Practice's and Freetype's rounds stay: %+v, %v", p, left)
+	}
+	if want := (engine.KeyStat{Count: 40, ErrEMA: 0.1, TimeEMA: 210, TimedCount: 30, Held: true, Before: 40}); p.Lap != 3 || p.Letters["a"] != want {
+		t.Fatalf("Practice keeps its goal and what it knows of a letter: %+v, want %+v", p, want)
 	}
 	if p.Finished != 2 || p.Restarts != 5 {
 		t.Fatalf("starting over keeps the finishes and counts itself: %+v", p)

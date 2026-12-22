@@ -20,6 +20,14 @@ type Progress struct {
 	Restarts int                       `json:"restarts"` // how many times Learn was started over
 }
 
+// StartOver is the progress once Learn is started over: its first letters are
+// open and none is learned. Practice's part stays, and so do Learn's counts,
+// one restart more.
+func (p Progress) StartOver() Progress {
+	p.Letters, p.Unlocked, p.Restarts = engine.StartOver(p.Letters), 0, p.Restarts+1
+	return p
+}
+
 // Round is one finished round of any mode, with every press it was typed with.
 type Round struct {
 	ID          string          `json:"id,omitempty"` // the browser's id: a round sent twice is kept once
@@ -100,10 +108,9 @@ type Store interface {
 	// LearnChars is the chars of the typist's Learn rounds that ended with
 	// at least unlocked letters open, summed without reading the rounds.
 	LearnChars(user string, unlocked int) (int, error)
-	// Reset deletes everything of the typist; ResetLearn deletes Learn's and
-	// Practice's progress and rounds (those an import marked deleted too),
-	// keeps Freetype's and keeps Learn's counts (Finished, Restarts), one
-	// restart more.
+	// Reset deletes everything of the typist; ResetLearn deletes Learn's
+	// rounds (those an import marked deleted too) and starts its progress
+	// over (Progress.StartOver). The other modes' rounds stay.
 	Reset(user string) error
 	ResetLearn(user string) error
 	// Import replaces everything of the typist, all or nothing. rounds are

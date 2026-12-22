@@ -160,6 +160,30 @@ func TestFocusLetter(t *testing.T) {
 	}
 }
 
+// Starting Learn over clears a letter's accuracy, which is Learn's, and
+// leaves its mix of accuracy and speed, which is Practice's, as it was.
+func TestStartOver(t *testing.T) {
+	p := accParams()
+	off := p.ForStage(1, 1)
+	was := map[string]KeyStat{"a": presses(KeyStat{}, p, 60, 40), "b": {Count: 50, ErrEMA: 0.1}}
+	now := StartOver(was)
+	for c := range was {
+		if a := Accuracy(now[c], p); a != 0 || now[c].Slipped {
+			t.Errorf("%s: accuracy %v, slipped %v after starting over, want 0 and false", c, a, now[c].Slipped)
+		}
+		if got, want := Level(now[c], off), Level(was[c], off); got != want {
+			t.Errorf("%s: Practice's level %v, want %v as before", c, got, want)
+		}
+	}
+	s := presses(now["a"], p, 10, 0)
+	if a := Accuracy(s, p); !near(a, 10.0/13) || s.Learnt() != 10 {
+		t.Errorf("accuracy %v of %d presses, want 10/13: only the presses since count", a, s.Learnt())
+	}
+	if len(was["a"].Hits) != 100 {
+		t.Error("the statistics given are changed")
+	}
+}
+
 func TestAccuracy_LetterTypedBeforeTheRules(t *testing.T) {
 	p := accParams()
 	old := KeyStat{Count: 50, ErrEMA: 0.1}

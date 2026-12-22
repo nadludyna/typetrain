@@ -36,7 +36,7 @@
     }
     dropUnsaved(what);
     dismiss(T.save.failed);
-    await refreshAll(true).catch(() => toast(T.server));
+    await refreshAll(what).catch(() => toast(T.server));
   }
 </script>
 

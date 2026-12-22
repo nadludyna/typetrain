@@ -132,3 +132,40 @@ test("the theme button turns the page light and back, and the choice stays after
   await page.getByRole("button", { name: "Switch theme" }).click();
   await expect(html).not.toHaveAttribute("data-theme", "light");
 });
+
+test("Restart Learn leaves Practice as it is: its keys, its numbers and the text in front of you", async ({ page }) => {
+  await page.goto("/");
+  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  await page.evaluate(() => localStorage.setItem("tt.checkedIn", "true"));
+  await page.reload();
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  const text = page.getByRole("region", { name: "Text to type" });
+  await expect(text).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator("[data-text] > span").first()).toBeVisible();
+  const words = () => page.locator("[data-text] > span").allTextContents();
+  const fills = () =>
+    page
+      .locator("[data-key]")
+      .evaluateAll((keys) => keys.map((k) => `${k.getAttribute("data-key")} ${k.getAttribute("data-fill")}`));
+  const had = { words: await words(), fills: await fills() };
+  expect(had.words.length).toBeGreaterThan(50);
+  expect(had.fills.filter((f) => /^[a-z] (0\.|1|[2-9])/.test(f)).length).toBeGreaterThan(20);
+
+  await page.getByRole("button", { name: "Start over" }).click();
+  const panel = page.getByRole("dialog", { name: "Start over" });
+  await expect(panel.getByText("Practice stays")).toBeVisible();
+  const read = page.waitForResponse((r) => r.url().endsWith("/api/practice/stats"));
+  await panel.getByRole("button", { name: "Restart Learn" }).click();
+  await read;
+  await expect(panel).toHaveCount(0);
+  await expect
+    .poll(async () => (await page.request.get("/api/learn/stats").then((r) => r.json())).history.count)
+    .toBe(0);
+  await page.waitForTimeout(500); // a new text or an empty key would have come by now
+  expect({ words: await words(), fills: await fills() }).toEqual(had);
+
+  // Learn itself is at its start: six letters open, none of them typed
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await expect(page.locator("[data-board]")).toContainText("0 / 30");
+});
