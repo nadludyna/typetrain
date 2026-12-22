@@ -28,19 +28,19 @@ export function learnFocus(
   return open.at(-1)?.char ?? "";
 }
 
-/** learnTarget is the letter this round leans on and the line it must reach for the rounds to move on: the mastery
- * mark, for the newest letter and for an older one that slipped alike. An older letter comes into focus under the slip
- * line, and the server keeps it there until it is back at the mark (engine.FocusLetter), not just over the slip line. */
+/** learnTarget is the letter this round leans on, the letter that opens next, and whether an older letter holds that
+ * back. An older letter comes into focus under the slip line, and the server keeps it there until it is back at the
+ * mastery mark (engine.FocusLetter), not just over the slip line. */
 export function learnTarget(
-  s: Pick<LearnStats, "letters" | "unlocked" | "focus" | "mastery"> | null = app.learn,
+  s: Pick<LearnStats, "letters" | "unlocked" | "focus"> | null = app.learn,
   pick = app.learnFocus,
-): { letter: Letter; line: number; next: Letter | undefined; holding: boolean } | null {
+): { letter: Letter; next: Letter | undefined; holding: boolean } | null {
   const newest = s?.letters[s.unlocked - 1];
   if (!s || !newest) return null;
   const c = learnFocus(s, pick);
   const letter = s.letters.find((l) => l.char === c) ?? newest;
   const holding = letter !== newest;
-  return { letter, line: s.mastery, next: s.letters[s.unlocked], holding };
+  return { letter, next: s.letters[s.unlocked], holding };
 }
 
 /** liveLevel is a letter's accuracy while a round is typed, counted on as the server counts it (its last presses, a
@@ -155,14 +155,14 @@ export function learnSource(): Source {
         }),
       };
       const finish = s?.letters.every((l) => l.open) ?? false;
-      if (res.newLetter) return { show: "strip", result, next: { show: "letter", letter: res.newLetter, finish } };
+      if (res.newLetter) return { result, next: { show: "letter", letter: res.newLetter, finish } };
       // a typist who types already hears once that Learn starts from zero, and where their speed is trained
       if (res.skilled && !app.offered) {
         app.offered = true;
         keep("offered", true);
-        return { show: "strip", result, next: { show: "skilled" } };
+        return { result, next: { show: "skilled" } };
       }
-      return { show: "strip", result, next: null };
+      return { result, next: null };
     },
   };
 }

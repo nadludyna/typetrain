@@ -129,11 +129,9 @@ export function practiceSource(): Source {
       if (res.newGoal) changes.push({ kind: "goal", from: goal, to: res.newGoal });
       const moved = struck ? null : followLevel(level, kind);
       if (moved) changes.push(moved);
-      // after what the round itself did, which the line over the next round says first
       if (measuring) changes.push({ kind: "measuring", n, of });
       const values = { speed: r.wpm(), accuracy: r.accuracy(), steadiness: res.consistency };
       return {
-        show: "strip",
         result: {
           measures: measures(
             ["speed", "accuracy", "steadiness"],

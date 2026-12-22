@@ -17,15 +17,15 @@ export interface Length {
   n: number;
 }
 
-/** A card the mode screen shows between rounds: a letter just opened, or, once, word that Learn has nothing to teach. */
+/** A card the mode screen shows between rounds: a letter just opened, or the advice, given once, to change from Learn to
+ * Practice (skilled) or from Practice to Learn (toLearn). */
 export type Card = { show: "letter"; letter: string; finish: boolean } | { show: "skilled" } | { show: "toLearn" };
 
-/**
- * What the end of a round leads to: a card, or the result where the text
- * stands and, once that is put away (see holds), the card that follows it, if
- * any; or nothing, straight on to the next round.
- */
-type After = Card | { show: "strip"; result: RoundResult; next: Card | null } | null;
+/** What a saved round leads to: its result, and the card that is shown at once, before the next round, if there is one. */
+interface RoundEnd {
+  result: RoundResult;
+  next: Card | null;
+}
 
 export interface Source {
   mode: Mode;
@@ -35,7 +35,7 @@ export interface Source {
   start(): Promise<Piece[]>;
   /** next is the words after portion k is typed; none when the round has all it needs. */
   next(k: number, r: Round): Promise<Piece[]>;
-  finish(r: Round): Promise<After>;
+  finish(r: Round): Promise<RoundEnd>;
   /** holds: the round's result stays until Tab, and a letter types nothing under it: a key pressed as the round ends
    * (a sprint's time up mid-word) would put it away unread. Without it the next round's first key puts it away. */
   holds?: boolean;

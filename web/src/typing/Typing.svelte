@@ -304,14 +304,10 @@
         clearTimeout(slow);
         saving = false;
       });
-      if (!a) {
-        // nothing to show: straight on
-      } else if (a.show === "strip") {
-        shown = a.result;
-        opened = false;
-        // what the round opened (a new letter, the finish) is an event: it is shown at once, not behind a key
-        if (a.next) await after(a.next);
-      } else await after(a);
+      shown = a.result;
+      opened = false;
+      // what the round opened (a new letter, the finish) is an event: it is shown at once, not behind a key
+      if (a.next) await after(a.next);
     } catch (err) {
       // a round the server turned down is gone; one it could not take now waits in the browser (core/api.ts save)
       toast(err instanceof ApiError && !err.retryable ? T.save.refused : T.save.failed);

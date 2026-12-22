@@ -8,7 +8,6 @@ const learn = (unlocked: number, focus = "") => ({
   letters: ["s", "a", "l", "d", "f"].map((c, i) => letter(c, i < unlocked)),
   unlocked,
   focus,
-  mastery: 90,
 });
 
 describe("learnFocus", () => {
@@ -32,15 +31,14 @@ describe("learnFocus", () => {
 });
 
 describe("learnTarget", () => {
-  it("is the newest letter, to the mastery mark, while nothing slipped", () => {
+  it("is the newest letter while nothing slipped", () => {
     const t = learnTarget(learn(4), "d");
-    expect([t?.letter.char, t?.line, t?.next?.char, t?.holding]).toEqual(["d", 90, "f", false]);
+    expect([t?.letter.char, t?.next?.char, t?.holding]).toEqual(["d", "f", false]);
   });
 
-  it("is a slipped older letter, back to the mastery mark: the server keeps it in focus until then", () => {
-    // "a" slipped: the rounds lean on it, not on "d", until it is at the mark again (being over the slip line is not enough)
+  it("is an older letter that slipped and holds the next one back", () => {
     const t = learnTarget(learn(4), "a");
-    expect([t?.letter.char, t?.line, t?.next?.char, t?.holding]).toEqual(["a", 90, "f", true]);
+    expect([t?.letter.char, t?.next?.char, t?.holding]).toEqual(["a", "f", true]);
   });
 
   it("is the slipped letter the stats name before a round has started", () => {
