@@ -1,6 +1,5 @@
-// The lines of Basics. Each step has its first line, the one the lesson
-// opens with, and after it as many fresh lines as you want, made from the
-// same keys in a new order: the step stays the same, the keys change.
+// The lines of Basics. Each step has a fixed first line; the lines after it are made from the same keys in a random
+// order, so they are typed by looking at the text and not from memory.
 
 /** The first line of each step: find home, rest every finger, keep a rhythm, reach up, first words. */
 export const FIRST = [
@@ -12,6 +11,10 @@ export const FIRST = [
 ];
 
 export const STEPS = FIRST.length;
+
+/** The keys open in each step. A step keeps the keys of the steps before it, and they stay the same for all its lines,
+ * so the board changes only when a new step brings new keys. */
+export const OPEN = ["fj", "asdfjkl;", "asdfjkl;", "asdfjkl;eruiwo", "asdfjkl;eruiwo"];
 
 const HOME = ["asdf", "jkl;"]; // each hand's home keys, pinky to index
 const MIRROR = ["fj", "dk", "sl", "a;"]; // the same finger of each hand

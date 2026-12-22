@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "@playwright/test";
-import type { LearnResult, LearnStats } from "../src/core/api-types.ts";
+import type { LearnResult, LearnStats, PracticeResult } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
 import { stale } from "./ref.ts";
 
@@ -109,6 +109,7 @@ const STATES: State[] = [
       for (let i = 0; i < 5; i++) await p.keyboard.press("ArrowRight");
     },
   },
+  { name: "guide", kept: {}, act: (p) => p.getByRole("main").getByRole("button", { name: "How it works" }).click() },
   { name: "learn-checkin", kept: { screen: "learn" } },
   { name: "learn", kept: { screen: "learn", checkedIn: true } },
   { name: "learn-typing", kept: { screen: "learn", checkedIn: true }, act: (p) => typeSome(p, 8) },
@@ -131,14 +132,12 @@ const STATES: State[] = [
     },
   },
   {
-    // the round opens a letter: its card, held with Esc so it stays for the photo
+    // the round opens a letter: its card
     name: "learn-new-letter",
     kept: { screen: "learn", checkedIn: true },
     act: async (p) => {
       await opensLetter(p);
-      // stop at the card: it closes by itself in a few seconds
       await typeRound(p, "[role=status]");
-      await p.keyboard.press("Escape");
     },
   },
   {
@@ -150,7 +149,7 @@ const STATES: State[] = [
       await typeRound(p, "[role=status]");
       await p.waitForTimeout(600); // a key sooner than half a second was meant for the round, and the card ignores it
       await p.keyboard.press("Enter");
-      await p.getByRole("heading", { level: 2 }).waitFor();
+      await p.getByRole("heading", { name: "All 26 letters are yours" }).waitFor();
     },
   },
   {
@@ -162,6 +161,20 @@ const STATES: State[] = [
         const response = await route.fetch();
         const body: LearnResult = await response.json();
         body.skilled = true;
+        await route.fulfill({ response, json: body });
+      });
+      await typeRound(p, "h2");
+    },
+  },
+  {
+    // a slow start in Practice: the server says so after the round, and Practice points to Learn, once
+    name: "practice-to-learn",
+    kept: { screen: "practice", checkedIn: true },
+    act: async (p) => {
+      await p.route("**/api/practice/results", async (route) => {
+        const response = await route.fetch();
+        const body: PracticeResult = await response.json();
+        body.toLearn = true;
         await route.fulfill({ response, json: body });
       });
       await typeRound(p, "h2");
@@ -216,7 +229,7 @@ const STATES: State[] = [
       await p.waitForTimeout(1200);
       const card = p.getByRole("status");
       if (await card.isVisible()) {
-        await p.keyboard.press("Space");
+        await p.keyboard.press("Enter");
         await card.waitFor({ state: "detached" });
         await p.waitForTimeout(500); // the next round's text loads behind the card: keys wait for it
       }

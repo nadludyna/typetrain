@@ -93,7 +93,7 @@
     if (app.focus) app.focus = false;
   }}
   onclick={(e) => {
-    if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>("button, [data-key]")?.blur();
+    if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>("button, [role=button], [data-key]")?.blur();
   }}
 />
 

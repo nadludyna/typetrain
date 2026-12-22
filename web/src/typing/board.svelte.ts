@@ -17,6 +17,8 @@ export interface BoardState {
   dimmed?: "" | "guide" | "all";
   /** A letter that has just unlocked: the other keys dim and a fingertip shows the reach from the home row. */
   born?: string;
+  /** Names the fingers of the open keys above their columns. */
+  named?: boolean;
   /** Pulses the bumps on F and J. */
   pulse?: boolean;
   /** The button that shows the finger map; on by default. */

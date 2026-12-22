@@ -85,6 +85,14 @@ export function learnCaps(landed: RoundResult | null = null, numbers = false): C
   return out;
 }
 
+/** openCaps shows the open letters with their mastery only: a card between two rounds has no letter in progress and
+ * nothing to click on the board. */
+export function openCaps(): Caps {
+  const out: Caps = {};
+  for (const [key, { fill, num, ahead }] of Object.entries(learnCaps())) if (!ahead) out[key] = { fill, num };
+  return out;
+}
+
 const signed = (d: number) => (d > 0 ? `+${d}` : `−${-d}`);
 
 /** paceMark is the time per key at the speed goal, in ms: five keys a word, 60 000 ms a minute. It depends on the goal

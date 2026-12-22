@@ -104,7 +104,7 @@
   <div class="absolute inset-0 flex items-end justify-center phone:items-start">
     {#if app.layout}
       <div use:fit class="place w-fit flex-none" class:off={!ready || !shown()} inert={!ready || !shown()}>
-        <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} {map} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} corner={help ? hand : undefined} />
+        <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} named={now.named} {map} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} corner={help ? hand : undefined} />
       </div>
     {/if}
   </div>

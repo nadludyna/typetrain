@@ -32,15 +32,23 @@ function forControl(e: KeyboardEvent) {
   );
 }
 
+/** opensMode: Alt and a number, which opens a mode from every screen, so no layer takes it. */
+const opensMode = (e: KeyboardEvent) => e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-9]$/.test(e.code);
+
+function toPage(e: KeyboardEvent) {
+  for (let i = page.length - 1; i >= 0; i--) if (page[i]?.(e) === true || e.defaultPrevented) return;
+}
+
 function route(e: KeyboardEvent) {
   if (e.defaultPrevented || forControl(e)) return;
+  if (opensMode(e)) return toPage(e);
   let top: (typeof layers)[number] | undefined;
   for (const l of layers) if (!top || l.rank >= top.rank) top = l;
   if (top) {
     top.handler(e);
     return;
   }
-  for (let i = page.length - 1; i >= 0; i--) if (page[i]?.(e) === true || e.defaultPrevented) return;
+  toPage(e);
 }
 
 if (typeof window !== "undefined") window.addEventListener("keydown", route);

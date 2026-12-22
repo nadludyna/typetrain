@@ -1,11 +1,10 @@
 <script lang="ts">
   // Shown once in Learn to a user whose last rounds were already fast and accurate (config.Skilled): Practice suits
-  // them better. Enter goes there, Esc stays.
-  import { layer, Rank } from "../core/route.svelte";
+  // them better.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/board.svelte";
-  import { learnCaps } from "../typing/caps";
+  import { openCaps } from "../typing/caps";
   import Card from "./Card.svelte";
 
   let { done }: { done: () => void } = $props();
@@ -15,26 +14,16 @@
   const last = $derived((app.learn?.history.rounds ?? []).slice(-LAST));
   const mean = (f: (r: (typeof last)[number]) => number) =>
     last.length ? Math.round(last.reduce((s, r) => s + f(r), 0) / last.length) : 0;
-  board(Layer.card, () => ({ caps: learnCaps() }));
-  layer(Rank.card, (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      app.go("practice");
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      done();
-    }
-  });
+  const caps = openCaps();
+  board(Layer.card, () => ({ caps }));
 </script>
 
-<section>
-  <Card title={T.skilled.title}>
-    <p class="max-w-[640px] text-[17px] font-medium text-pretty text-sub">
-      <span class="text-ink">{T.skilled.rounds(mean((r) => r.wpm), mean((r) => r.accuracy))}</span><br />{T.skilled.why}
-    </p>
-    {#snippet keys()}
-      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={() => app.go("practice")}><kbd class="kbd">enter</kbd>{T.finish.start}</button>
-      <button type="button" class="ctl -mx-1.5 -my-1 rounded-md flex items-center gap-1.5 px-1.5 py-1" onclick={done}><kbd class="kbd">esc</kbd>{T.finish.stay}</button>
-    {/snippet}
-  </Card>
-</section>
+<Card
+  title={T.skilled.title}
+  actions={[
+    { keys: ["Enter"], chip: "enter", label: T.finish.start, go: () => app.go("practice") },
+    { keys: ["Escape"], chip: "esc", label: T.finish.stay, go: done },
+  ]}
+>
+  {T.skilled.why(mean((r) => r.wpm), mean((r) => r.accuracy))}
+</Card>

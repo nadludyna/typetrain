@@ -16,6 +16,8 @@ export type Lang = (typeof LANGS)[number];
 const tables: Record<Lang, Table> = { en, pl, ru };
 
 const up = (s: string) => s.toUpperCase();
+/** sentence starts a text with a capital. */
+const sentence = (s: string) => up(s.slice(0, 1)) + s.slice(1);
 
 /** words reads a language's texts: s(key, fill, count) is the text with its gaps filled, in the form for count. */
 function words(lang: Lang) {
@@ -112,9 +114,9 @@ function build(lang: Lang) {
     },
     letter: {
       newTitle: s("letter.newTitle"),
-      press: (l: string) => s("letter.press", { L: up(l) }),
+      by: (finger: string) => sentence(s("letter.by", { finger: fingers[finger] ?? "" })),
+      start: s("letter.start"),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
-      home: (l: string, bump: boolean) => s("letter.home", { L: up(l) }) + (bump ? ` ${s("letter.bump")}` : ""),
       reach: (dir: "up" | "down", home: string) => s("letter.reach", { dir: s(`letter.${dir}`), home: up(home) }),
       next: s("letter.next"),
       mastered: (p: number) => s("letter.mastered", { p }),
@@ -128,7 +130,6 @@ function build(lang: Lang) {
     },
     guide: {
       open: s("guide.open"),
-      title: s("guide.title"),
       basics: s("guide.basics"),
       learn: s("guide.learn"),
       practice: s("guide.practice"),
@@ -139,30 +140,24 @@ function build(lang: Lang) {
       no: s("checkin.no"),
       little: s("checkin.little"),
       yes: s("checkin.yes"),
-      toBasics: s("checkin.toBasics"),
-      start: (n: number) => s("checkin.start", { n }, n),
-      toPractice: s("checkin.toPractice"),
+      to: { no: s("checkin.toBasics"), little: s("checkin.toLearn"), yes: s("checkin.toPractice") },
       calm: s("checkin.calm"),
     },
     finish: {
-      title: s("finish.title"),
-      // two counts, each in its own form: the days in the sentence, the rounds after it
-      took: (n: number, days: number, rounds: number) =>
-        `${s("finish.took", { n, days }, days)} · ${rounds} ${s("footer.rounds", {}, rounds)}`,
-      words: s("finish.words"),
-      speed: s("finish.speed"),
+      title: (n: number) => s("finish.title", { n }),
+      // each count in its own form for the number
+      took: (days: number, rounds: number, wpm: number) =>
+        `${s("finish.took", { days }, days)} · ${rounds} ${s("footer.rounds", {}, rounds)} · ${wpm} ${s("live.wpm")}`,
       start: s("finish.start"),
       stay: s("finish.stay"),
     },
     skilled: {
       title: s("skilled.title"),
-      rounds: (wpm: number, p: number) => s("skilled.rounds", { wpm, p }),
-      why: s("skilled.why"),
+      why: (wpm: number, p: number) => s("skilled.why", { wpm, p }),
     },
     toLearn: {
       title: s("toLearn.title"),
-      rounds: (wpm: number, p: number) => s("toLearn.rounds", { wpm, p }),
-      why: s("toLearn.why"),
+      why: (wpm: number, p: number) => s("toLearn.why", { wpm, p }),
       go: s("toLearn.go"),
     },
     result: {
@@ -218,14 +213,12 @@ function build(lang: Lang) {
       importFail: s("settings.importFail"),
     },
     welcome: {
-      title: [0, 1, 2, 3, 4].map((i) => s(`welcome.title.${i}` as Key)),
-      text: [0, 1, 2, 3, 4].map((i) => s(`welcome.text.${i}` as Key)),
+      step: [0, 1, 2, 3, 4].map((i) => s(`welcome.step.${i}` as Key)),
       doneTitle: s("welcome.doneTitle"),
       doneText: (n: number) => s("welcome.doneText", { n }, n),
       skip: s("welcome.skip"),
       lines: (n: number, of: number) => s("welcome.lines", { n, of }),
       start: s("welcome.start"),
-      again: s("welcome.again"),
     },
     warn: { caps: s("warn.caps") },
     pause: { quiet: s("pause.quiet"), away: s("pause.away") },

@@ -25,24 +25,24 @@
   });
   board(Layer.page, () => ({ caps }));
 
+  const close = () => (app.guideOpen = false);
   layer(Rank.stats, (e) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      app.guideOpen = false;
-    }
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    close();
   });
 </script>
 
-<section class="flex flex-col" aria-labelledby="guide-title">
-  <h2 id="guide-title" class="h-(--head-room) text-[20px] leading-[30px] font-semibold">{T.guide.title}</h2>
-  <ol class="grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-5">
-    {#each stages as s, i (i)}
-      <li class="flex flex-col gap-1.5">
-        <span class="flex items-baseline gap-2.5">
-          <span class="font-mono text-[15px] font-semibold text-accent-text">{i + 1}</span>
-          <b class="text-[22px] leading-tight font-semibold">{s.name}</b>
-        </span>
-        <p class="text-[15px] leading-[1.5] font-medium text-pretty text-sub">{s.text}</p>
+<section class="flex flex-col pt-(--head-room) short:pt-2 phone:pt-0" aria-labelledby="guide-title">
+  <div class="flex items-center justify-between gap-6">
+    <h2 id="guide-title" class="headline">{T.guide.open}</h2>
+    <button type="button" class="ctl -mr-2 flex flex-none items-center gap-2 rounded-lg px-2 py-1.5 text-[16px] leading-6 font-medium text-sub" onclick={close}><kbd class="kbd">esc</kbd>{T.stats.back}</button>
+  </div>
+  <ol class="mt-1 grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-5">
+    {#each stages as s (s.name)}
+      <li>
+        <b class="text-[20px] leading-7 font-semibold">{s.name}</b>
+        <p class="note text-pretty">{s.text}</p>
       </li>
     {/each}
   </ol>

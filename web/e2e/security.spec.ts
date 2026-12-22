@@ -27,9 +27,9 @@ test("the first visit, every mode and its stats run under the policy", async ({ 
   const res = await page.goto("/");
   expect(res?.headers()["content-security-policy"]).toContain("script-src 'self'");
   // the first visit asks where to start, before any mode
-  await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Can you type without looking at the keys?" })).toBeVisible();
   await page.keyboard.press("2");
-  await expect(page.getByRole("heading", { name: "Can you touch type already?" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Can you type without looking at the keys?" })).toHaveCount(0);
 
   const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);

@@ -17,6 +17,7 @@
     next = "",
     pulse = false,
     map = false,
+    named = false,
     space,
     dimmed = "",
     born = "",
@@ -32,6 +33,8 @@
     pulse?: boolean;
     /** colours every key by its finger and names the fingers above their columns */
     map?: boolean;
+    /** names the fingers of the open keys above their columns */
+    named?: boolean;
     space?: { fill: number; label: string; tip?: string };
     dimmed?: "" | "guide" | "all";
     /** a letter that has just unlocked */
@@ -86,7 +89,9 @@
       });
     }),
   );
-  // the finger names of the map, above the top row; an index finger covers two columns
+  const used = $derived(new Set(named ? keys.filter((k) => caps[k.char]).map((k) => k.finger) : []));
+  // the finger names above the top row: all of them with the map, those of the open keys with `named`; an index finger
+  // covers two columns
   const names = $derived.by(() => {
     const out: { finger: string; x: number; w: number; tone: string }[] = [];
     for (const k of keys.slice(0, KEEP[0])) {
@@ -216,8 +221,8 @@
       />
     </div>
   {/each}
-  {#if map}
-    {#each names as n (n.finger)}<span class="name tick" style:left="{n.x}px" style:width="{n.w}px" style:color={n.tone}>{fingerName(n.finger)}</span>{/each}
+  {#if map || named}
+    {#each names as n (n.finger)}<span class="name tick" class:named={!map} class:off={!map && !used.has(n.finger)} style:left="{n.x}px" style:width="{n.w}px" style:color={n.tone}>{fingerName(n.finger)}</span>{/each}
   {/if}
   {#if corner}<div class="at corner" style:left="{PAD + 9.75 * PITCH}px" style:top="{PAD + 3 * ROW}px" style:width="{PITCH - GAP}px" style:height="{FOOT}px">{@render corner()}</div>{/if}
   {#if reach && reach.length}
@@ -267,6 +272,13 @@
     font-weight: 600;
     line-height: 20px;
     white-space: nowrap;
+    transition:
+      opacity 180ms var(--ease),
+      visibility 180ms;
+  }
+  .name.off {
+    opacity: 0;
+    visibility: hidden;
   }
   .opening :is(.at:not(.alive), .well) {
     opacity: 0.3;
@@ -341,6 +353,10 @@
     }
   }
   @media (pointer: coarse) and (max-width: 767px) {
+    /* too small to read on a phone's board; the map, which the user opens, keeps them */
+    .named {
+      display: none;
+    }
     .counted :global(.cap.across .legend) {
       display: none;
     }
