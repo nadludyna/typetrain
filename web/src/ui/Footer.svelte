@@ -1,8 +1,9 @@
 <script lang="ts">
-  // The footer. In the middle the keys of the screen that no button names; a message of the page takes their place
-  // (ui/Toasts.svelte), and a page still on its way says so there. In the right corner the source code or, while a mode's
-  // stats are open, the progress data (export and import). The outer columns are equal, so the keys stand in the middle
-  // of the page.
+  // The footer, as wide as the board. In the middle the keys of the screen that no button names; a message of the page
+  // takes their place (ui/Toasts.svelte), and a page still on its way says so there. In the right corner, while a mode's
+  // stats are open, the progress data (starting over, export and import); while the guide is, the source code. The outer
+  // columns are equal, so the keys stand in the middle of the page, unless the words in the corner need more: they never
+  // take a second line, which would move the board.
   import { app, type Mode } from "../core/state.svelte";
   import { cardUp } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
@@ -63,25 +64,23 @@
   <span class="flex items-center gap-1.5 px-2 [grid-area:1/1] {look}"><kbd class="kbd">{h.chip}</kbd>{h.label}</span>
 {/snippet}
 
-<footer class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 pt-3 pb-6 font-ui text-[14px] font-medium text-faint max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2 max-sm:px-4 max-sm:pb-3 snug:pt-0.5 snug:pb-2 tiny:pb-1">
+<footer class="mx-auto grid w-full max-w-[calc(var(--board-w)*1px+64px)] grid-cols-[1fr_auto_minmax(max-content,1fr)] items-center gap-6 px-8 pt-3 pb-6 font-ui text-[14px] font-medium text-faint max-sm:grid-cols-[minmax(min-content,1fr)_auto] max-sm:gap-2 max-sm:px-4 max-sm:pb-3 snug:pt-0.5 snug:pb-2 tiny:pb-1">
   <span class="max-sm:hidden"></span>
   <!-- the height is fixed, so the footer is as tall with no keys to name as with them; a very narrow window has room for
        two rows of them -->
-  <div class="calm flex h-8 flex-wrap content-center items-center justify-center gap-x-2 gap-y-1.5 max-sm:-ml-2 max-sm:justify-start max-[24.4rem]:h-14 phone:invisible {away} {toasts.length ? 'opacity-0' : ''}" data-keys>
+  <div class="calm flex h-8 flex-wrap content-center items-center justify-center gap-x-2 gap-y-1.5 max-sm:-ml-2 max-sm:justify-start max-[26.4rem]:h-14 phone:invisible {away} {toasts.length ? 'opacity-0' : ''}" data-keys>
     {#if slow}<span class="appear" role="status">{T.footer.loading}</span>{/if}{#each hints as h (h.chip + h.label)}
       <span class="appear grid whitespace-nowrap lowercase">{@render hint(h)}{#if h.turns}{@render hint(h.turns, "invisible")}{/if}</span>
     {/each}
   </div>
 
-  <!-- the last button's box is the one of the header's last, so both corners line up; the negative margins keep the
-       footer as slim as its text, and a short window, with no space around the footer, has a lower button -->
   <div class="calm flex items-center justify-self-end {away}">
-    {#if data}<Data />{:else}<a
+    {#if data}<Data />{:else if over === "guide"}<a
       href="https://github.com/nadludyna/typetrain"
       target="_blank"
       rel="noreferrer"
       aria-label={T.footer.github}
-      class="icon-button -my-1.5 snug:my-0 snug:h-8"
+      class="icon-button -my-0.5 snug:my-0 snug:h-8"
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
         ><path

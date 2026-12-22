@@ -190,8 +190,11 @@ test("a Practice round whose save is slow leaves the keys to the next one, begun
   const release = await holdSave(page);
   await page.keyboard.press((await untyped(page)).startsWith("x") ? "z" : "x");
   await expect(page.getByText(en["save.saving"])).toBeVisible();
+  await page.keyboard.press("Backquote");
   await page.getByRole("button", { name: "Start over" }).click();
   await page.getByRole("button", { name: "Reset all" }).click();
+  await expect(page.locator("#reset")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await expect(page.locator("section[aria-busy=false]")).toBeVisible();
   await expect(wrong(page)).toHaveCount(0);
   await type(page, 6);

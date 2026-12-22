@@ -31,7 +31,7 @@
       sent = "";
       return;
     }
-    if (app.checkedIn) return; // a mode was opened at the top meanwhile
+    if (app.checkedIn) return; // a mode was opened in the header meanwhile
     app.checkedIn = true;
     keep("checkedIn", true);
     app.go(a === "no" ? "welcome" : a === "little" ? "learn" : "practice");

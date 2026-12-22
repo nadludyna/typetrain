@@ -1,6 +1,6 @@
 // Flows walked start to finish that the other checks do not take: a backup
-// going round through the stats' foot and the footer's start over, what starting
-// over forgets, a round that waits for the server, and the theme kept across visits.
+// going round through the stats' foot, what starting over forgets, a round that
+// waits for the server, and the theme kept across visits.
 
 import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
@@ -82,6 +82,8 @@ test("a round that waits for the server goes once it is back, on Basics too", as
 
 test("Reset all erases a round that waits for the server too", async ({ page }) => {
   const back = await loseRound(page);
+  await page.keyboard.press("Alt+3");
+  await page.keyboard.press("Backquote");
   await page.getByRole("button", { name: "Start over" }).click();
   await back();
   await page.getByRole("button", { name: "Reset all" }).click();
@@ -99,8 +101,10 @@ test("Reset all forgets the letter picked in Learn, with one new text", async ({
   page.on("request", (r) => {
     if (r.url().endsWith("/portion") && r.postDataJSON().start) texts++;
   });
+  await page.keyboard.press("Backquote");
   await page.getByRole("button", { name: "Start over" }).click();
   await page.getByRole("button", { name: "Reset all" }).click();
+  await page.keyboard.press("Escape");
   await expect(key).toHaveAttribute("aria-pressed", "false");
   expect(await page.evaluate(() => localStorage.getItem("tt.learnPick"))).toBe('""');
   await page.waitForTimeout(800);
@@ -152,6 +156,7 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
   expect(had.words.length).toBeGreaterThan(50);
   expect(had.fills.filter((f) => /^[a-z] (0\.|1|[2-9])/.test(f)).length).toBeGreaterThan(20);
 
+  await page.keyboard.press("Backquote");
   await page.getByRole("button", { name: "Start over" }).click();
   const panel = page.getByRole("dialog", { name: "Start over" });
   await expect(panel.getByText("Practice stays")).toBeVisible();
@@ -162,7 +167,8 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
   await expect
     .poll(async () => (await page.request.get("/api/learn/stats").then((r) => r.json())).history.count)
     .toBe(0);
-  await page.waitForTimeout(500); // a new text or an empty key would have come by now
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(700); // a new text or an empty key would have come by now
   expect({ words: await words(), fills: await fills() }).toEqual(had);
 
   // Learn itself is at its start: six letters open, none of them typed

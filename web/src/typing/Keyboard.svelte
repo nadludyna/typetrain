@@ -41,7 +41,7 @@
     explained = false,
     aim = $bindable(""),
     aimed = "",
-    corner,
+    plates = [],
   }: {
     layout: Layout;
     caps: Caps;
@@ -70,8 +70,8 @@
     aim?: string;
     /** the key explained now: `aim` after the limit on brightness changes, "" when nothing is known about it */
     aimed?: string;
-    /** the button in the tray's lower right corner */
-    corner?: Snippet;
+    /** what stands on the blank plates of the lowest row, from left to right */
+    plates?: (Snippet | undefined)[];
   } = $props();
 
   const PITCH = (WIDTH - 2 * PAD + GAP) / 10.75;
@@ -86,6 +86,7 @@
     [[0, 1], [1, 1.25], [8.5, 1.25], [9.75, 1]],
   ];
   const wells = WELLS.flatMap((row, r) => row.map(([x = 0, w = 0]) => ({ x: PAD + x * PITCH, y: PAD + r * ROW, w: w * PITCH - GAP, h: r === 3 ? FOOT : TALL })));
+  const lowest = wells.slice(-4);
 
   const keys = $derived(
     layout.rows.flatMap((row, r) => {
@@ -178,7 +179,7 @@
     at = here;
     const key = e.target.closest<HTMLElement>("[data-key]")?.dataset.key;
     // between two keys the last one stays
-    if (key === undefined && !e.target.closest(".corner")) return;
+    if (key === undefined && !e.target.closest(".plate")) return;
     const now = key ?? "";
     if (now !== under || (now !== aim && !resting)) rest(now);
   }
@@ -306,7 +307,10 @@
   {#if map || named}
     {#each names as n (n.finger)}<span class="name tick" class:named={!map} class:off={!map && !used.has(n.finger)} style:left="{n.x}px" style:width="{n.w}px" style:color={n.tone}>{fingerName(n.finger)}</span>{/each}
   {/if}
-  {#if corner}<div class="at corner" style:left="{PAD + 9.75 * PITCH}px" style:top="{PAD + 3 * ROW}px" style:width="{PITCH - GAP}px" style:height="{FOOT}px">{@render corner()}</div>{/if}
+  {#each lowest as w, i (w.x)}
+    {@const plate = plates[i]}
+    {#if plate}<div class="at plate" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{@render plate()}</div>{/if}
+  {/each}
   {#if reach && reach.length}
     <!-- the fingertip, and the path from its home key to the new one -->
     <span class="path" aria-hidden="true" style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:rotate="{reach.turn}rad"

@@ -29,8 +29,8 @@
   function onKey(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === "Tab") {
-      // into the card, not to the header: Tab is also the key for a new round, so it comes here out of habit, and the
-      // Enter after it must not open what the header has first
+      // into the card, wherever the focus was: Tab is also the key for a new round, so it comes here out of habit, and
+      // the Enter after it must not press what the page has next
       e.preventDefault();
       row?.querySelector("button")?.focus();
       return;
