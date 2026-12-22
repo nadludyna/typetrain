@@ -227,7 +227,7 @@ function build(lang: Lang) {
       start: s("welcome.start"),
     },
     warn: { caps: s("warn.caps") },
-    pause: { quiet: s("pause.quiet"), away: s("pause.away") },
+    pause: { words: s("pause.words"), away: s("pause.away") },
     tired: s("tired"),
     save: {
       failed: s("save.failed"),

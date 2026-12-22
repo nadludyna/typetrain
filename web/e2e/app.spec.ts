@@ -1726,20 +1726,19 @@ test("a mode's screen comes in whole: nothing of it shows before its text is the
   await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
 });
 
-test("a quiet pause: the clock stops soon after the last key, and any key goes on", async ({ page }) => {
-  test.slow(); // it waits for the pause and for its second line
+test("a still moment is not announced, only that the typist is away is, and any key goes on", async ({ page }) => {
+  test.slow(); // the message comes after 8 s of nothing
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
   await page.getByRole("button", { name: "Practice" }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   for (let i = 0; i < 3; i++) await page.keyboard.press((await untyped(page))[0] ?? "a");
-  const quiet = page.getByText("Paused. The timer waits for your next key.", { exact: true });
-  await expect(quiet).toBeVisible({ timeout: 3000 });
-  await expect(page.getByText("Still there? Your round is safe — press any key.", { exact: true })).toBeVisible({
-    timeout: 11000,
-  });
+  const said = page.getByRole("region", { name: "Text to type" }).locator("[aria-live=polite]").last();
+  await page.waitForTimeout(3000); // the clock has stopped by now
+  await expect(said).toHaveText("");
+  await expect(said).toHaveText("Still there? Your round is safe — press any key.", { timeout: 11000 });
   await page.keyboard.press((await untyped(page))[0] ?? "a");
-  await expect(page.getByText(/^Paused\./)).toHaveCount(0);
+  await expect(said).toHaveText("");
 });
 
 test("a sprint's clock runs through a still moment: it is a race against the time", async ({ page }) => {
@@ -1750,7 +1749,6 @@ test("a sprint's clock runs through a still moment: it is a race against the tim
   await expect.poll(() => counter(page)).toMatch(/^15\b/);
   for (let i = 0; i < 3; i++) await page.keyboard.press((await untyped(page))[0] ?? "a");
   await page.waitForTimeout(3500);
-  await expect(page.getByText(/^Paused\./)).toHaveCount(0);
   expect(Number.parseInt(await counter(page), 10)).toBeLessThanOrEqual(12);
 });
 
@@ -2060,10 +2058,12 @@ test("a round whose next words do not come ends with what is typed and is saved,
     await page.keyboard.press(next === " " ? "Space" : next, { delay: 0 });
     await page.waitForTimeout(DELAY);
   }
-  expect(await counter(page)).not.toMatch(/^30 \//);
-  // the round, shorter than its 30 words, is saved (the next round cannot come while the words do not)
+  // the round, shorter than its 30 words, is saved
   const saved = async () => (await page.request.get("/api/learn/stats").then((r) => r.json())).history.count;
   await expect.poll(saved).toBe(1);
+  // its numbers are shown; its text is gone, as it takes no more letters and the next round cannot come
+  await expect(page.locator("[data-last-round]")).toBeVisible();
+  await expect(page.locator("[data-text] > span[data-m]")).toHaveCount(0);
 });
 
 test("Practice's result shows the pairs the next round brings more of on their keys, as the server names them", async ({

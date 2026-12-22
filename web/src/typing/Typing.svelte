@@ -49,11 +49,10 @@
     brief?: Snippet;
   } = $props();
 
-  const SAVING_MS = 400; // a round's save that takes longer says "saving": on a fast connection nothing flickers
+  const SAVING_MS = 400; // a save, or the next words, that take longer say so: on a fast connection nothing flickers
   const WORDS_MS = 150; // new words at the end of the text fade in
   const RETRY_MS = 3000; // a text that did not come is asked for again after this
 
-  let round: Round;
   let chars = $state<string[]>([]);
   let marks = $state<Mark[]>([]);
   let extras = $state<Record<number, string[]>>({});
@@ -65,6 +64,7 @@
   let woke = 0; // when a key that typed nothing last ended a pause
   let busy = $state(false);
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
+  let late = $state(false); // the text is typed to its end and its next words are still on their way
   // the last round's result, where the mode has one (Practice): one line under the next round's text, until that
   // round is begun; Enter opens it as a screen in the round's place
   let shown = $state<RoundResult | null>(null);
@@ -76,7 +76,7 @@
   let reached = $state(0); // how far the last round got: its words, or its seconds for a sprint
   let left = $state(0); // a time round's seconds left
   let queue: Promise<void> = Promise.resolve();
-  let fetching = 0; // portions asked for and not in yet: a round is kept only without one on its way
+  let asked: number[] = []; // the round's portions asked for and not in yet, oldest first
   let missed = -1; // a portion that did not come: asked again when the next one is done, instead of it
   let generation = 0;
 
@@ -107,6 +107,8 @@
       extras[at] = letters;
     },
   };
+  // the round being typed. One without words takes no keys: it is here before the first text and after a round's end
+  let round = new Round(draw);
 
   function add(pieces: Piece[]) {
     const before = chars.length;
@@ -116,6 +118,7 @@
     chars.push(...round.text.slice(before, end));
     marks.push(...round.marks.slice(before, end));
     setLines(before);
+    late = false;
   }
 
   /** setLines breaks the text into lines from its last line on; the letters before `kept` stay on theirs. */
@@ -151,38 +154,48 @@
     return () => watch.disconnect();
   });
 
+  /** load puts a new round on the screen once its text is there. Until then the round in progress stays as it is: if no
+   * text comes, it can still be typed. */
   export async function load() {
     const id = ++generation;
     clearTimeout(waiting);
     begun = performance.now();
-    missed = -1;
     busy = true;
     const l = source.length();
-    round = new Round(draw, l.kind === "words" ? l.n : 0);
     try {
       const first = await source.start();
       if (id !== generation) return;
-      chars = [];
-      marks = [];
-      extras = {};
-      starts = [];
+      round = new Round(draw, l.kind === "words" ? l.n : 0);
+      clear();
+      left = l.kind === "time" ? l.n : 0;
       texts++;
       add(first);
-      pos = typed = 0;
-      app.liveLetters = {};
-      started = false;
-      pause = "";
-      app.focus = false;
-      left = l.kind === "time" ? l.n : 0;
-      queue = Promise.resolve();
     } catch {
       toast(T.server);
-      // the text on the screen is of no round now and cannot be typed: the next one is asked for until it comes
-      if (id === generation) waiting = setTimeout(load, RETRY_MS);
+      if (id === generation) {
+        if (!round.text) clear(); // the text shown is of a round that has ended
+        waiting = setTimeout(load, RETRY_MS);
+      }
     } finally {
       if (id === generation) busy = false;
       app.firstText = true;
     }
+  }
+
+  /** clear empties the screen of the last round's text and state. */
+  function clear() {
+    chars = [];
+    marks = [];
+    extras = {};
+    starts = [];
+    pos = typed = 0;
+    app.liveLetters = {};
+    started = false;
+    pause = "";
+    app.focus = false;
+    queue = Promise.resolve();
+    asked = [];
+    missed = -1;
   }
 
   // Tab pressed again and again gives a new text twice a second at most, so the text does not flicker. A letter typed
@@ -223,6 +236,7 @@
       }
       return;
     }
+    if (shown) forget(); // only a key that begins the next round puts the last one's result away
     started = round.startTime !== null;
     pause = "";
     if (!app.focus) {
@@ -239,30 +253,32 @@
     if (out.portionDone >= 0) more(missed >= 0 ? missed : out.portionDone);
     // the text ran out before the round's end and no words are on their way: none will come (the server is
     // gone), so the round ends with what is typed and is saved, or waits in the browser, instead of being stuck
-    const stuck = round.done && !fetching;
+    const stuck = round.done && !asked.length;
     if (out.roundDone || stuck || (source.maxMistakes && round.mistakes >= source.maxMistakes)) finish();
   }
 
   function more(k: number) {
-    const id = generation;
-    fetching++;
+    const mine = round;
+    const waits = asked;
+    waits.push(k);
     queue = queue.then(async () => {
       try {
-        if (id !== generation) return;
-        const pieces = await source.next(k, round);
-        if (id === generation) missed = -1;
-        if (id === generation && pieces.length) {
+        if (mine !== round) return;
+        const pieces = await source.next(k, mine);
+        if (mine !== round) return;
+        missed = -1;
+        if (pieces.length) {
           const from = chars.length;
           add(pieces);
           void fadeIn(from);
         }
       } catch {
         toast(T.server);
-        if (id === generation) missed = k;
+        if (mine === round) missed = k;
       } finally {
-        fetching--;
+        waits.shift();
         // the typist got to the text's end while these words were on their way, and they did not come
-        if (id === generation && !fetching && round.done && !busy) finish();
+        if (mine === round && !waits.length && round.done && !busy) finish();
       }
     });
   }
@@ -271,18 +287,14 @@
     if (busy) return;
     app.focus = false;
     busy = true;
+    late = false;
     const id = generation;
     showClock(performance.now());
     reached = length.kind === "time" ? length.n - left : typed;
+    const slow = setTimeout(() => (saving = true), SAVING_MS);
     try {
-      await queue;
-      if (id !== generation) return;
-      if (!round.typedSamples().length) {
-        busy = false;
-        await load();
-        return;
-      }
-      const slow = setTimeout(() => (saving = true), SAVING_MS);
+      // words still on their way are not waited for: they are of no use to this round, and a mode opened meanwhile would
+      // leave it unsaved
       const a = await source.finish(round).finally(() => {
         clearTimeout(slow);
         saving = false;
@@ -299,8 +311,10 @@
       // a round the server turned down is gone; one it could not take now waits in the browser (core/api.ts save)
       toast(err instanceof ApiError && !err.retryable ? T.save.refused : T.save.failed);
     }
+    if (id !== generation) return;
     busy = false;
-    if (id === generation) await load();
+    round = new Round(draw);
+    await load();
   }
 
   // A round's result goes only on Tab, to the next round already loaded under it: the typist still typing as the
@@ -363,6 +377,7 @@
       toast(T.warn.caps);
       return;
     }
+    dismiss(T.warn.caps);
     const ch = letterOf(e);
     if (ch !== " " && !/^[a-z]$/.test(ch)) return;
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
@@ -370,24 +385,23 @@
     }
     // under a result that holds a key types nothing, only Tab begins the next round; else the key begins it
     if (shown && source.holds) return;
-    if (shown) forget();
     press(ch, e.timeStamp || performance.now());
   }
 
   /** showClock sets a time round's countdown to the time at. */
   function showClock(at: number) {
     if (round.startTime === null) return;
-    dismiss(T.warn.caps);
     if (length.kind === "time") left = Math.max(0, Math.ceil(length.n - round.elapsed(at) / 1000));
   }
 
-  // The clock: a time round ends when its time is up. A still moment pauses
-  // a words round from its last key and takes that time out (core/pause.ts); the
-  // page around the text comes back only once the typist is away, or leaves the page.
+  // The clock: a time round ends when its time is up. A still moment stops the clock of a words round at its last key
+  // (core/pause.ts). That is not announced: whoever types slower than that would be told after every letter. Only a
+  // typist who is away is, and gets the page around the text back.
   $effect(() => {
     const timer = setInterval(() => {
-      if (!round || round.startTime === null || round.lastKey === null || busy) return;
+      if (round.startTime === null || round.lastKey === null || busy) return;
       const now = performance.now();
+      late = round.done && now - round.lastKey >= SAVING_MS;
       // a sprint's clock runs through a still moment: it is a race against the time; leaving the page still stops it
       const p = pause === "away" ? pause : length.kind === "time" ? "" : pauseAfter(now - Math.max(round.lastKey, woke));
       if (p) {
@@ -395,25 +409,30 @@
           round.pause(round.lastKey);
           showClock(round.lastKey);
         }
-        if (p !== pause) pause = p;
+        // at the end of the text no key goes on until the next words come
+        if (p !== pause && !round.done) pause = p;
         if (p === "away") app.focus = false;
         return;
       }
       showClock(now);
       if (length.kind === "time" && left === 0) finish();
     }, 250);
-    const away = () => {
-      if (round && round.startTime !== null && !busy) {
-        round.pause(performance.now());
-        pause = "away";
-        app.focus = false;
-      }
-    };
     window.addEventListener("blur", away);
     return () => {
       clearInterval(timer);
       window.removeEventListener("blur", away);
     };
+  });
+
+  /** away stops the round, a sprint too: the typist has left for another window, or for a screen opened over the text. */
+  function away() {
+    if (round.startTime === null || busy) return;
+    round.pause(performance.now());
+    pause = "away";
+    app.focus = false;
+  }
+  $effect(() => {
+    if (app.statsOpen || app.guideOpen) untrack(away);
   });
 
   // A new source (another mode, kind, level or list) starts a new round, without the last one's result;
@@ -422,6 +441,7 @@
     source;
     untrack(() => {
       forget();
+      round = new Round(draw); // the round of the old source is let go
       if (!restore()) load();
     });
   });
@@ -430,15 +450,14 @@
     const k = unstash(source);
     if (!k) return false;
     generation++;
-    missed = -1;
     round = k.round;
     round.redraw(draw);
-    ({ chars, marks, extras, cols, starts, pos, typed, left } = k);
+    ({ chars, marks, extras, cols, starts, pos, typed, left, missed } = k);
     app.liveLetters = k.letters;
     started = true;
     pause = "away"; // "your round is kept": any key goes on
-    queue = Promise.resolve();
     if (round.lastKey !== null) showClock(round.lastKey);
+    if (missed >= 0) more(missed); // words that were on their way when the screen closed
     return true;
   }
 
@@ -447,7 +466,7 @@
     clearTimeout(waiting);
     // what is on its way for this screen (a save's next round, words) lands nowhere: the save itself still goes
     generation++;
-    if (!round || round.startTime === null || round.done || busy || shown || fetching) return;
+    if (round.startTime === null || busy) return;
     round.pause(round.lastKey ?? performance.now());
     stash({
       source,
@@ -460,10 +479,11 @@
       pos,
       typed,
       left,
+      missed: asked[0] ?? missed,
       letters: { ...app.liveLetters },
     });
+    round = new Round(draw);
   });
-
 
   const kbShown = $derived(app.keyboard[source.mode]);
 
@@ -576,12 +596,13 @@
       {#if brief}<span class="font-mono text-sub {kbShown ? 'hidden tiny:flex' : 'flex'}">{@render brief()}</span>{/if}
     </div>
     <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-center text-sm font-medium max-sm:[grid-area:1/1] sm:min-h-8" aria-live="off">
-      <span class="flex items-center justify-end transition-opacity duration-150 [grid-area:1/1] max-sm:justify-start {saving || pause || started ? 'opacity-0' : ''}" inert={saving || !!pause || started} data-switches>
+      <span class="flex items-center justify-end transition-opacity duration-150 [grid-area:1/1] max-sm:justify-start {saving || started ? 'opacity-0' : ''}" inert={saving || started} data-switches>
         {@render switches?.(landed)}
       </span>
       <span class="pointer-events-none max-w-full min-w-0 justify-self-end font-ui text-sub [grid-area:1/1] max-sm:justify-self-start" aria-live="polite">
         {#if saving}<span class="tick block">{T.save.saving}</span
-          >{:else}{#key pause}{#if pause}<span class="tick block">{T.pause[pause]}</span>{/if}{/key}{/if}
+          >{:else if late}<span class="tick block">{T.pause.words}</span
+          >{:else if pause === "away"}<span class="tick block">{T.pause.away}</span>{/if}
       </span>
     </div>
   </div>
