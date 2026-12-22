@@ -36,10 +36,15 @@ export function onNewGuest(run: () => void) {
   newGuest = run;
 }
 
-/** onChangedElsewhere sets what the page does when the data changed in another tab: on GitHub Pages each tab keeps
- * its own copy and takes in another's when it comes back to the front; a server holds one copy for every tab. */
+/** onChangedElsewhere sets what the page does when the data may have changed in another tab, once this one comes back
+ * to the front: on GitHub Pages when another tab did keep a change, which this one's copy then takes in; with a server
+ * every time, as only the server knows. */
 export function onChangedElsewhere(run: () => void) {
   if (__PAGES__) onPagesChange(run);
+  else
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") run();
+    });
 }
 
 async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {

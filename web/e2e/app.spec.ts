@@ -2025,6 +2025,20 @@ test("an import over rounds you have asks before it replaces them", async ({ pag
   expect(await rounds()).toBe(1);
 });
 
+test("a tab that comes back to the front shows the rounds another one saved", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await page.keyboard.press("Backquote");
+  await expect(page.getByText("Nothing here yet")).toBeVisible();
+  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  // a headless page is always in front: only the event of coming back to it
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByText("Nothing here yet")).toHaveCount(0);
+});
+
 test("a session that ends mid-round: the round is kept for a new guest, and the page says so", async ({
   page,
   context,

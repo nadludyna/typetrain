@@ -88,8 +88,9 @@
     refreshAll().catch(() => toast(T.server));
   });
 
-  // GitHub Pages keeps the data in the browser: rounds typed in another tab show when this one is opened again
-  onChangedElsewhere(() => refreshAll().catch(() => toast(T.server)));
+  // rounds typed in another tab show when this one is opened again. Nobody asked for it, so a failure says nothing:
+  // the numbers stay as they were until the next return
+  onChangedElsewhere(() => refreshAll().catch(() => {}));
 
   // without the board and the numbers there is nothing on the page to try again with, so it asks again by itself
   const RETRY_MS = 3000;
