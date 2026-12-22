@@ -4,6 +4,7 @@ package app
 
 import (
 	"io/fs"
+	"math"
 	"net/http"
 	"time"
 
@@ -24,6 +25,10 @@ func New(store storage.Store, guests bool) (http.Handler, config.Config, error) 
 
 func newWith(cfg config.Config, store storage.Store, guests bool) (http.Handler, config.Config, error) {
 	cfg.Guests = guests
+	if !guests {
+		// the limits guard a server from its many guests; in the typist's own browser they would only keep out what it kept
+		cfg.Limits, cfg.MaxImportBytes, cfg.MaxImportRounds = config.Limits{}, math.MaxInt, math.MaxInt
+	}
 	words, err := trainer.LoadWords(cfg, time.Now().UnixNano())
 	if err != nil {
 		return nil, cfg, err
