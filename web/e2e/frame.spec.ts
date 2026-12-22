@@ -196,6 +196,20 @@ for (const [from, checkedIn, key] of [
     expect(await seen()).toEqual({ opacity: 1, tops: 1 });
   });
 
+test("the stats' key takes the place of a guide just asked for, as the stats' button does", async ({ page }) => {
+  await open(page, "learn");
+  await page.keyboard.press("Alt+3");
+  await page.getByRole("button", { name: "How it works" }).click();
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Practice Stats" });
+  await expect(stats).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Escape");
+  await expect(stats).toHaveCount(0);
+  await expect(page.locator("[data-switches]").getByRole("spinbutton").first()).toBeVisible();
+  await clean(page);
+});
+
 test("the page has its keys back at once when the stats and the guide close, however soon", async ({ page }) => {
   await open(page, "practice");
   await page.keyboard.press("Backquote");

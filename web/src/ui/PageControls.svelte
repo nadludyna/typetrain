@@ -44,9 +44,6 @@
   aria-label={T.guide.open}
   aria-pressed={guide}
   use:tip={T.guide.open}
-  onclick={() => {
-    app.statsOpen = false;
-    app.guideOpen = !app.guideOpen;
-  }}
+  onclick={() => app.toggleGuide()}
   ><span class="grid size-5 place-items-center rounded-full border-[1.5px] border-current font-mono text-[12px] leading-none font-semibold" aria-hidden="true">?</span></button
 >

@@ -26,11 +26,6 @@
   const shown = $derived(!!mode && !!keyboard()?.[mode]);
   // the stats, the guide and a result need the board, so it cannot be hidden there
   const needed = $derived(over !== "" || app.resultOpen);
-
-  function toggleStats() {
-    app.guideOpen = false;
-    app.statsOpen = !app.statsOpen;
-  }
 </script>
 
 <!-- Two equal outer columns, so the modes stand in the middle of the page. Under 1024 px there is no room for that: the
@@ -78,9 +73,9 @@
         class="ctl flex h-10 items-center gap-2 rounded-[10px] px-2.5 font-ui text-[14px] font-medium whitespace-nowrap lowercase max-lg:hidden {over === 'stats' ? 'text-ink' : 'text-faint'}"
         aria-keyshortcuts="Backquote"
         aria-pressed={over === "stats"}
-        onclick={toggleStats}><kbd class="kbd" aria-hidden="true">~</kbd>{T.nav.stats}</button
+        onclick={() => app.toggleStats()}><kbd class="kbd" aria-hidden="true">~</kbd>{T.nav.stats}</button
       >
-      <button type="button" class="icon-button lg:hidden {over === 'stats' ? 'text-ink' : ''}" aria-label={T.nav.stats} aria-pressed={over === "stats"} use:tip={{ text: T.nav.stats, keys: "~" }} onclick={toggleStats}>
+      <button type="button" class="icon-button lg:hidden {over === 'stats' ? 'text-ink' : ''}" aria-label={T.nav.stats} aria-pressed={over === "stats"} use:tip={{ text: T.nav.stats, keys: "~" }} onclick={() => app.toggleStats()}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
           ><path d={BARS} /></svg
         >

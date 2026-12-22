@@ -113,6 +113,18 @@ class State {
     keep("learnPick", this.learnPick);
   }
 
+  /** toggleStats opens the stats, or closes them. The guide stands in the same place, so it closes. */
+  toggleStats() {
+    this.guideOpen = false;
+    this.statsOpen = !this.statsOpen;
+  }
+
+  /** toggleGuide opens the guide, or closes it. The stats stand in the same place, so they close. */
+  toggleGuide() {
+    this.statsOpen = false;
+    this.guideOpen = !this.guideOpen;
+  }
+
   go(screen: Screen) {
     this.screen = screen;
     this.statsOpen = false;
