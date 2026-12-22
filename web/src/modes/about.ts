@@ -6,7 +6,7 @@
 import type { Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
-import { learnTarget, liveLevel } from "./learn";
+import { learnTarget, levelName, liveLevel } from "./learn";
 import type { RoundResult } from "./result";
 
 /** Two letters the user types slowly one after the other. */
@@ -24,7 +24,7 @@ export interface About {
   char: string;
   /** the number the mode is about, shown first */
   main: "level" | "ms";
-  /** mastery in %, null before the first press */
+  /** its level in %, named by levelName (modes/learn.ts); null before the first press */
   level: number | null;
   /** ms per press, null before the first timed press */
   ms: number | null;
@@ -34,8 +34,8 @@ export interface About {
   pairs: SlowPair[];
   /** what the letter's key fills up to, "" when there is nothing to add */
   note: string;
-  /** still locked: the letter that unlocks next */
-  ahead: boolean;
+  /** still locked: its turn to open, 1 for the next one; 0 for an open letter */
+  ahead: number;
   /** a click on its key makes the rounds practice it */
   pick: boolean;
 }
@@ -83,27 +83,33 @@ function numbersOf(l: Letter, pairs: SlowPair[]) {
   };
 }
 
+/** turnOf is how many letters open up to and with this one, 0 for one that is open. */
+export function turnOf(l: Letter): number {
+  const s = app.learn;
+  return !s || l.open ? 0 : s.letters.indexOf(l) - s.unlocked + 1;
+}
+
 /** noteOf says what fills the letter's key in Learn: the letter it opens, or the line the rounds bring it to. */
 function noteOf(l: Letter, level: number | null): string {
   const s = app.learn;
   const t = learnTarget();
-  if (!s || !t || l.char === app.learnPick) return "";
+  if (!s || !t || l.char === app.learnPick || (!l.open && l !== t.next)) return "";
   if (l === t.next || (l === t.letter && !t.holding))
     return t.next && !t.holding ? T.letter.opensAt(t.next.char, s.mastery) : "";
   if (l === t.letter && (level ?? 0) < s.mastery) return T.letter.workUntil(s.mastery);
   return T.letter.fullAt(`${s.mastery}%`);
 }
 
-/** learnLetter is what is known about a letter in Learn; null for a key that is no letter, or one still locked. */
+/** learnLetter is what is known about a letter in Learn, a locked one too; null for a key that is no letter. */
 export function learnLetter(char: string, landed: RoundResult | null = null): About | null {
   const l = learnt(char);
   const t = learnTarget();
-  if (!l || (!l.open && l !== t?.next)) return null;
+  if (!l) return null;
   const numbers = numbersOf(l, slowPairs(landed));
   // the letter in progress counts the round being typed, as its key does
   const live = l === t?.letter && (l.count > 0 || !!app.liveLetters[char]?.[1]);
   const level = live ? liveLevel(l) : numbers.level;
-  return { ...numbers, main: "level", level, note: noteOf(l, level), ahead: !l.open, pick: l.open };
+  return { ...numbers, main: "level", level, note: noteOf(l, level), ahead: turnOf(l), pick: l.open };
 }
 
 /** practiceLetter is what is known about a letter in Practice, where every letter is open; null for any other key. */
@@ -111,7 +117,7 @@ export function practiceLetter(char: string, landed: RoundResult | null = null):
   const l = learnt(char);
   if (!l) return null;
   const note = paceMark() ? T.letter.fullAt(`${paceMark()} ${T.live.ms}`) : "";
-  return { ...numbersOf(l, practicePairs(landed)), main: "ms", note, ahead: false, pick: false };
+  return { ...numbersOf(l, practicePairs(landed)), main: "ms", note, ahead: 0, pick: false };
 }
 
 /** pairsNow lists the letter's slow pairs in the round just finished, with their times; "" for none. */
@@ -124,8 +130,8 @@ export function pairsNow(a: About): string {
 export function aboutName(a: About): string {
   const parts = [
     a.char.toUpperCase(),
-    a.ahead ? T.letter.next : "",
-    a.level === null ? "" : `${a.level}% ${T.letter.mastery}`,
+    a.ahead ? T.letter.opens(a.ahead) : "",
+    a.level === null ? "" : `${a.level}% ${levelName()}`,
     a.ms === null ? "" : `${a.ms} ${T.live.ms} ${T.letter.perPress}`,
     `${a.presses} ${T.letter.presses(a.presses)}`,
     a.note,

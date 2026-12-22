@@ -8,6 +8,7 @@
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { type About, pairsNow } from "../modes/about";
+  import { levelName } from "../modes/learn";
   import Cap from "./Cap.svelte";
   import Figure from "./Figure.svelte";
   import { stack } from "./stack";
@@ -33,7 +34,7 @@
   } = $props();
 
   // the numbers of the letter: the mode's own first, as on its keys
-  const level = $derived({ value: letter?.level ?? null, unit: "%", label: T.letter.mastery });
+  const level = $derived({ value: letter?.level ?? null, unit: "%", label: levelName() });
   const pace = $derived({ value: letter?.ms ?? null, unit: T.live.ms, label: T.letter.perPress });
   const [first, second] = $derived(letter?.main === "ms" ? [pace, level] : [level, pace]);
 
@@ -45,7 +46,7 @@
     <div class="named {letter ? 'under' : ''}">{@render name()}</div>
     {#if letter}
       <div class="named gap-2.5">
-        <span class="h-[26px] w-7 flex-none" style:--c={fingerColor(letter.char)}><Cap label={letter.char.toUpperCase()} state={letter.ahead ? { fill: 0, ahead: true } : { fill: 1 }} color={dark} small /></span>
+        <span class="h-[26px] w-7 flex-none" style:--c={fingerColor(letter.char)}><Cap label={letter.char.toUpperCase()} state={letter.ahead ? { fill: 0, ahead: letter.ahead === 1, closed: letter.ahead > 1 } : { fill: 1 }} color={dark} small /></span>
         {first.label}
       </div>
     {/if}
@@ -54,7 +55,7 @@
     <div class="facts {letter || hint ? 'under' : ''}">{@render row()}</div>
     {#if letter}
       <div class="facts">
-        {#if letter.ahead}<span class="lowercase">{T.letter.next}</span>{/if}
+        {#if letter.ahead}<span class="lowercase">{T.letter.opens(letter.ahead)}</span>{/if}
         {#if letter.note && !pairsNow(letter)}<span>{letter.note}</span>{/if}
         {#if letter.slips.length}<span><b class="chip slips">{letter.slips.reduce((n, s) => n + s.n, 0)}</b>{T.letter.instead(letter.char)}</span>{/if}
         {#if letter.pairs.length}<span><b class="chip {letter.pairs.some((p) => p.next) ? 'next' : ''}">{T.live.ms}</b>{T.letter.slowPairs}</span>{/if}

@@ -1078,7 +1078,7 @@ test("Learn's board shows how far every open letter is mastered, and rings the l
   await expect(other).toHaveCSS("opacity", "0");
   await board.locator('[data-key="s"]').hover();
   await expect(other).toHaveCSS("opacity", "1");
-  await expect(page.locator("#tip")).toContainText(/\d+% mastered/);
+  await expect(page.locator("#tip")).toContainText(/\d+% accuracy/);
 });
 
 test("Basics ends with the letters Learn starts with, however many are open by now", async ({ page }) => {
@@ -1347,7 +1347,7 @@ test("after a round, while a card holds the next one, the board's numbers are th
   await expect.poll(shown).toEqual(saved.sort());
 });
 
-test("Learn's stats give a letter's mastery once, on its key: every number is there with nothing pointed at", async ({
+test("Learn's stats give a letter's accuracy once, on its key: every number is there with nothing pointed at", async ({
   page,
 }) => {
   await demoLearn(page);
@@ -1361,8 +1361,8 @@ test("Learn's stats give a letter's mastery once, on its key: every number is th
     await expect(num).toHaveCSS("opacity", "1");
   }
   // how many letters are open is on the space bar, and not said above as well
-  await expect(page.locator('[data-key=" "]')).toContainText(`${s.unlocked} of ${s.letters.length} unlocked`);
-  await expect(page.locator("[data-numbers]")).not.toContainText("unlocked");
+  await expect(page.locator('[data-key=" "]')).toContainText(`${s.unlocked} of ${s.letters.length} open`);
+  await expect(page.locator("[data-numbers]")).not.toContainText("26 open");
   // the progress data stands in the footer's corner while the stats are open
   await expect(page.getByRole("contentinfo").getByRole("button", { name: "export" })).toBeVisible();
 });
@@ -2464,7 +2464,7 @@ test("the keyboard's button is off where the board is needed, and its place stay
   await expect(button).toBeDisabled();
 });
 
-test("Learn's board has one accent ring, on the letter in work, and a dashed edge on the one that unlocks next", async ({
+test("Learn's board has one accent ring, on the letter in work, and a dashed edge on the one that opens next", async ({
   page,
 }) => {
   await demoLearn(page);
@@ -2856,7 +2856,7 @@ test("Learn's board says in words what its letter in work is for, on its key, an
   await toLearn(page);
   const stats: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
   await expect(page.locator('[data-key=" "]')).toHaveAccessibleName(
-    new RegExp(`${stats.unlocked} of ${stats.letters.length} unlocked`),
+    new RegExp(`${stats.unlocked} of ${stats.letters.length} open`),
   );
   // the newest letter opens the next at the mark; any other takes the rounds until it reaches it; one not typed yet is new
   const ring = page.locator("[data-key].work");
@@ -2866,7 +2866,7 @@ test("Learn's board says in words what its letter in work is for, on its key, an
   await ring.hover();
   await expect(page.locator("#tip")).toHaveText(
     new RegExp(
-      `^${l}( is new\\. Bring it to ${stats.mastery}%( and ${next} opens)?|: \\d+% mastered\\. (At ${stats.mastery}% ${next} opens|Rounds lean on it until it reaches ${stats.mastery}%))\\.`,
+      `^${l}( is new\\. Bring it to ${stats.mastery}%( and ${next} opens)?|: \\d+% accuracy\\. (At ${stats.mastery}% ${next} opens|Rounds lean on it until it reaches ${stats.mastery}%))\\.`,
     ),
   );
 });
@@ -3001,7 +3001,7 @@ test("the keyboard reaches a key's letter as the pointer does: by its focus, or 
     await page.keyboard.press("Shift+Tab");
   const first = (await key.getAttribute("data-key")) ?? "";
   await expect(page.locator(`[data-letter="${first}"]`)).toBeVisible();
-  await expect(key).toHaveAccessibleName(/% mastery.*presses/);
+  await expect(key).toHaveAccessibleName(/% accuracy.*presses/);
   await page.keyboard.press("ArrowUp");
   await expect(page.locator(`[data-letter="${first}"]`)).toHaveCount(0);
   await expect(page.locator("[data-letter]")).toHaveCount(1);

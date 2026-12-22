@@ -11,7 +11,7 @@
   import { roundsToday } from "../core/today";
   import { MEASURE } from "../modes/look";
   import { MODES } from "../modes/modes";
-  import { mean } from "../modes/result";
+  import { mean, signed } from "../modes/result";
   import { board, Layer, pointed } from "../typing/board.svelte";
   import { explain } from "../typing/caps";
   import Band from "../ui/Band.svelte";
@@ -56,7 +56,8 @@
       unit: MEASURE[kind].unit(),
       values,
       now: now.length ? Math.round(mean(now)) : null,
-      note: !before.length ? "" : d > 0 ? T.stats.up(d) : d < 0 ? T.stats.down(d) : T.stats.steady,
+      note: !before.length ? "" : d ? T.stats.lately(signed(d)) : T.stats.steady,
+      change: d ? signed(d) : "",
       tone: d > 0 ? "text-ink" : d < 0 ? "text-bad" : "",
     };
   }
@@ -100,7 +101,7 @@
     {#snippet name()}{first.label}{#if first.note}<span class="whitespace-pre {first.tone}">, {first.note}</span>{/if}{/snippet}
     {#snippet main()}<Figure value={first.now} unit={first.unit} label={first.label} main />{/snippet}
     {#snippet others()}
-      <Figure value={other.now} unit={other.unit} label={other.label} />
+      <Figure value={other.now} unit={other.unit} label={other.label} change={other.change} tone={other.tone} />
       <Figure value={loaded ? all : null} label={T.footer.rounds(all)} />
       {#if loaded && all}<Figure value={roundsToday()} label={T.stats.today} />{/if}
     {/snippet}

@@ -1,5 +1,5 @@
 // The rounds as a line on the stats: a point per round, in the order typed. The scale is rounded out to whole steps
-// around the rounds and the line to reach (Learn's minimum, Practice's goal), so both are always on it.
+// around the rounds and the line to reach (the accuracy or the speed that is the goal), so both are always on it.
 
 import { mean } from "../modes/result";
 

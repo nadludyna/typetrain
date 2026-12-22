@@ -5,9 +5,9 @@
 import type { Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
-import { type About, aboutName, learnLetter, paceMark, practiceLetter, type SlowPair } from "../modes/about";
+import { type About, aboutName, learnLetter, paceMark, practiceLetter, type SlowPair, turnOf } from "../modes/about";
 import { learnNote, learnTarget, liveLevel, ringFill } from "../modes/learn";
-import type { RoundResult } from "../modes/result";
+import { type RoundResult, signed } from "../modes/result";
 import type { CapState } from "../ui/Cap.svelte";
 
 export type Caps = Record<string, CapState>;
@@ -50,8 +50,8 @@ export function unchanged(before: Caps, now: Caps): Caps {
 
 const typed = (l: Letter) => l.count > 0 || (app.liveLetters[l.char]?.[1] ?? 0) > 0;
 
-/** learnCaps shows the mastery of every open letter, the letter in progress and the one that unlocks next. The letter
- * in progress changes while the user types; the others change at the end of the round. `landed` is the round just
+/** learnCaps shows the level of every open letter, the letter in progress and the one that opens next; the other locked
+ * letters only say when their turn comes. The letter in progress changes while the user types; the others change at the end of the round. `landed` is the round just
  * finished: its changes show on the keys, and a key it brought to the target lights. `explained`: every key shows its
  * number, and the screen explains the key pointed at itself (explain, below), so the keys have no tips. */
 export function learnCaps(landed: RoundResult | null = null, explained = false): Caps {
@@ -62,8 +62,15 @@ export function learnCaps(landed: RoundResult | null = null, explained = false):
   s.letters.forEach((l, i) => {
     const known = explained ? learnLetter(l.char, landed) : null;
     if (!l.open) {
-      if (l === s.letters[s.unlocked])
-        out[l.char] = { fill: 0, ahead: true, ...(known ? { name: aboutName(known) } : { tip: T.letter.next }) };
+      const turn = turnOf(l);
+      const opens = T.letter.opens(turn);
+      out[l.char] = {
+        fill: 0,
+        ahead: turn === 1,
+        closed: turn > 1,
+        tip: known ? undefined : opens,
+        name: known ? aboutName(known) : `${l.char.toUpperCase()}. ${opens}.`,
+      };
       return;
     }
     const work = l === target.letter;
@@ -82,7 +89,8 @@ export function learnCaps(landed: RoundResult | null = null, explained = false):
       order: i,
       picked,
       pick: () => app.pickLetter(l.char),
-      tip: known ? undefined : `${note} ${picked ? T.letter.unpick : T.letter.pick}`.trim(),
+      // the letter in progress is practiced already
+      tip: known ? undefined : [note, picked ? T.letter.unpick : work ? "" : T.letter.pick].filter(Boolean).join(" "),
       name: known ? aboutName(known) : `${l.char.toUpperCase()}. ${note}`.trim(),
     };
   });
@@ -93,11 +101,10 @@ export function learnCaps(landed: RoundResult | null = null, explained = false):
  * nothing to click on the board. */
 export function openCaps(): Caps {
   const out: Caps = {};
-  for (const [key, { fill, num, ahead }] of Object.entries(learnCaps())) if (!ahead) out[key] = { fill, num };
+  for (const [key, { fill, num, ahead, closed }] of Object.entries(learnCaps()))
+    if (!ahead && !closed) out[key] = { fill, num };
   return out;
 }
-
-const signed = (d: number) => (d > 0 ? `+${d}` : `−${-d}`);
 
 /** boardFull tells whether every timed key keeps the pace of the goal. */
 export function boardFull(): boolean {
@@ -176,7 +183,7 @@ export function explain(caps: Caps, letter: About | null, rest: { slips: About["
   for (const s of slips) marks[s.key] = { ...marks[s.key], slips: s.n };
   const out = { ...caps };
   for (const [key, mark] of Object.entries(marks)) out[key] = { fill: 0, closed: !caps[key], ...caps[key], ...mark };
-  const work = letter?.ahead ? (learnTarget()?.letter.char ?? "") : "";
+  const work = letter?.ahead === 1 ? (learnTarget()?.letter.char ?? "") : "";
   return { caps: out, only: letter ? [letter.char, work, ...Object.keys(marks)].join("") : "" };
 }
 

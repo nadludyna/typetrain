@@ -33,6 +33,12 @@ describe("texts", () => {
     useLang("en");
     expect(T.letter.reach("up", "d")).toBe("Reach up from D.");
     expect(T.letter.by("lm")).toBe("Left middle finger");
+    // the card of a new letter names the finger by this line alone, so it says what "right middle" is
+    useLang("pl");
+    expect(T.letter.by("rm")).toBe("Palec: prawy środkowy");
+    useLang("ru");
+    expect(T.letter.by("rm")).toBe("Палец: правый средний");
+    useLang("en");
   });
 
   it("puts every count in its own form, the rounds of Learn's finish too", () => {

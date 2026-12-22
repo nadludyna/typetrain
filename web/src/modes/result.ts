@@ -42,6 +42,9 @@ export function previous(history: Round[], n = PAST_ROUNDS): Round[] {
   return history.slice(1, n + 1).reverse();
 }
 
+/** signed is a change as it is written on a key and in the stats. */
+export const signed = (d: number) => (d > 0 ? `+${d}` : `−${-d}`);
+
 export const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 
 /** latest is the mean of one number over the newest n rounds of a history, rounded; 0 with no rounds. */
