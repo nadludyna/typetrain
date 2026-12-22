@@ -791,7 +791,7 @@ test("on a non-Latin layout a key types the Latin letter on it, with no warning,
   await toLearn(page);
   for (const c of (await untyped(page)).slice(0, 3)) await pressOnRussian(page, c);
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(3);
-  await expect(page.getByText("Wrong keyboard layout")).toHaveCount(0);
+  await expect(page.locator("[data-toasts] > *")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Basics" }).click();
   const line = (await page.locator("main p[aria-label]").getAttribute("aria-label")) ?? "";
@@ -803,7 +803,7 @@ test("on a non-Latin layout a key types the Latin letter on it, with no warning,
       new KeyboardEvent("keydown", { key: "ą", code: "KeyA", ctrlKey: true, altKey: true, bubbles: true }),
     ),
   );
-  await expect(page.getByText("Wrong keyboard layout")).toHaveCount(0);
+  await expect(page.locator("[data-toasts] > *")).toHaveCount(0);
 });
 
 test("a wrong letter is marked, the caret moves on and Backspace takes it back", async ({ page }) => {
@@ -1963,7 +1963,7 @@ test("stats open on the key left of 1, whatever the layout, and Escape closes th
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "ё", code: "Backquote" })));
   await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
-  await expect(page.getByText("Wrong layout")).toHaveCount(0); // the stats key, not a letter of another layout
+  await expect(page.locator("[data-toasts] > *")).toHaveCount(0); // the stats key, not a letter of another layout
   // the footer names what the keys do here: esc goes back
   const keys = page.getByRole("contentinfo").locator("[data-keys]");
   await expect(keys).toContainText("Back");
@@ -2513,7 +2513,7 @@ test("the first visit's question marks no mode open at the top: none is chosen y
   await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
   const modes = page.getByRole("navigation", { name: "Modes" });
   await expect(modes.locator("[aria-current]")).toHaveCount(0);
-  await expect(modes.locator("button.bg-ghost")).toHaveCount(0);
+  await expect(modes.locator("button.chosen")).toHaveCount(0);
 });
 
 /** demoLearn opens Learn on the demo's rounds: letters typed, one of them in work, a ring on the rail. */
