@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PracticeStats } from "../core/api-types";
+import type { PracticeStats, Result } from "../core/api-types";
 import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
 import { practiceSource, setStep } from "./practice";
@@ -70,6 +70,66 @@ describe("the word level after a round of Practice", () => {
   it("stays when another round is on the screen by the time this one is saved", async () => {
     expect(await roundAt(1, stats(2, 1), undefined, false)).toEqual([]);
     expect(app.level).toBe(1);
+  });
+});
+
+describe("a round of Practice that its mistake limit ended", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    app.kind.practice = "";
+    app.difficulty = "master";
+  });
+  afterEach(() => {
+    app.difficulty = "";
+    vi.unstubAllGlobals();
+  });
+
+  /** end is the result of "ab" typed with its keys this many ms apart and the second one wrong, after these whole rounds. */
+  async function end(ms: number, before: number[], calibrate = 0) {
+    const rounds = before.map((wpm) => ({
+      wpm,
+      accuracy: 100,
+      mode: "practice",
+      length: "",
+      chars: 0,
+      finishedAt: "",
+    }));
+    const history = { rounds, count: before.length + 1, best: 0, today: 0, since: 0 };
+    app.practice = { ...stats(1, 0), difficulties: [{ name: "master", mistakes: 1 }], calibrate, history };
+    const sent: Result[] = [];
+    vi.stubGlobal("fetch", async (url: string, { body }: { body?: string }) => {
+      if (url.includes("/stats")) return new Response(JSON.stringify(app.practice));
+      sent.push(JSON.parse(body ?? ""));
+      return new Response(JSON.stringify({ newGoal: 0, toLearn: false, consistency: null, pairs: [], next: [] }));
+    });
+    const r = new Round({ mark: () => {}, extras: () => {} });
+    r.append([["ab"]]);
+    r.type("a", 0);
+    r.type("x", ms);
+    const { result } = await practiceSource().finish(r, () => true);
+    return { ...result, sent: sent[0] };
+  }
+
+  it("is no best round, however fast: it is not set against the rounds before it", async () => {
+    const { measures, sent } = await end(1000, [9, 8, 7, 6]);
+    expect(measures[0]).toEqual({ kind: "speed", value: 12, past: [], mark: 40 });
+    expect(sent).toMatchObject({ struck: true, difficulty: "master", wpm: 12 });
+  });
+
+  it("has no speed when two keys at once ended it, and no goal on what is left", async () => {
+    const { measures, sent } = await end(8, [50, 50, 50, 50]);
+    expect(measures).toEqual([{ kind: "accuracy", value: 50, past: [] }]);
+    expect(sent?.wpm).toBe(0); // the server refuses 1500 wpm, and the round with it
+  });
+
+  it("is not one of the first rounds, which set the goal", async () => {
+    const measuring = async (before: number) => {
+      const { changes, measures } = await end(1000, Array(before).fill(50), 3);
+      return { said: changes.find((c) => c.kind === "measuring"), mark: measures[0]?.mark };
+    };
+    expect(await measuring(0)).toEqual({ said: { kind: "measuring", n: 0, of: 3 }, mark: undefined });
+    expect(await measuring(2)).toEqual({ said: { kind: "measuring", n: 2, of: 3 }, mark: undefined });
+    expect(await measuring(3)).toEqual({ said: undefined, mark: 40 });
   });
 });
 

@@ -126,10 +126,11 @@ export function practiceSource(): Source {
       const s = app.practice;
       const changes: Change[] = [];
       // the first rounds measure where the typist is, and then set the goal there: until they are through, the old
-      // goal is no bar to reach
+      // goal is no bar to reach. A round its limit ended is none of them, as it is none of the rounds the server sends
+      const whole = s?.history.rounds ?? [];
       const of = s?.calibrate ?? 0;
-      const n = s?.history.count ?? 0;
-      const measuring = of > 0 && n <= of;
+      const n = whole.length;
+      const measuring = struck ? n < of : of > 0 && n <= of;
       if (struck) changes.push({ kind: "struck" });
       else if (difficulty) changes.push({ kind: "passed" });
       if (res.newGoal) changes.push({ kind: "goal", from: goal, to: res.newGoal });
@@ -143,7 +144,7 @@ export function practiceSource(): Source {
           measures: measures(
             ["speed", "accuracy", "steadiness"],
             values,
-            s?.history.rounds ?? [],
+            struck ? [] : whole,
             measuring ? undefined : goal,
           ),
           changes,

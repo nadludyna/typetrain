@@ -90,13 +90,17 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		return
 	}
 	pairs := levels.Moves(m.t.Pairs(before), res.Keys, m.t.Cfg.Levels)
-	done, err := m.t.Learn(user, learnt, res.WPM, true)
+	speed := res.WPM
+	if res.Struck {
+		speed = 0
+	}
+	done, err := m.t.Learn(user, learnt, speed, true)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
 	}
 	toLearn := false
-	if !again {
+	if !again && !res.Struck {
 		if toLearn, err = m.calibrate(user, &done, res); err != nil {
 			trainer.Fail(w, err)
 			return
@@ -172,14 +176,19 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order())), Goal: m.t.Params(lap).TargetWPM, Calibrate: m.t.Cfg.Calibrate, Step: lap, LastStep: m.t.LastLap(), Goals: goals,
 		WordLevels: sizes, Standing: m.standing(rounds), Pairs: m.t.Pairs(recent),
 		Owned: m.t.OwnedPerList(v, sizes), Difficulties: m.t.Cfg.Difficulties, Sprints: m.t.Cfg.SprintSeconds,
-		History: trainer.HistoryOf(rounds, trainer.Since(r), func(r storage.Round) float64 { return r.WPM }), Profile: m.t.Profile(learning), Tired: m.t.Tired(rounds),
+		History: trainer.HistoryOf(rounds, trainer.Since(r), func(r storage.Round) float64 { return r.WPM }), Profile: m.t.Profile(learning), Tired: m.t.Tired(trainer.Whole(rounds)),
 	})
 }
 
-// standing judges each round at the speed goal of its own step: it passes at
-// the goal with high accuracy, fails far under it (levels.Judge).
+// standing judges each whole round at the speed goal of its own step: it
+// passes at the goal with high accuracy, fails far under it (levels.Judge).
+// A round the mistake limit ended is not judged, but the typist was warm
+// after it.
 func (m mode) standing(rounds []storage.Round) trainer.Standing {
 	return m.t.StandingOf(rounds, len(m.t.Words.Levels), func(r storage.Round) (int, levels.Round) {
+		if r.Struck {
+			return 0, levels.Round{}
+		}
 		return r.Level, levels.Round{Accuracy: r.Accuracy, WPM: r.WPM, Goal: m.t.Params(r.Lap).TargetWPM}
 	}, levels.Judge)
 }
@@ -221,7 +230,7 @@ func (m mode) step(w http.ResponseWriter, r *http.Request, user string) {
 }
 
 // calibrate sets the speed goal where the typist is, once: on their
-// Calibrate-th Practice round, res, to the highest step at or under the
+// Calibrate-th whole Practice round, res, to the highest step at or under the
 // middle of those rounds' speeds. It only ever raises the goal, so a goal
 // Learn's laps already reached stays; a typist under the first goal keeps it.
 // It says, on that round alone, whether those rounds came too hard for
@@ -231,10 +240,11 @@ func (m mode) calibrate(user string, done *trainer.Learned, res trainer.Result) 
 	if n <= 0 {
 		return false, nil
 	}
-	before, err := m.t.Store.Rounds(user, storage.ModePractice, n)
+	rounds, err := m.t.Store.Heads(user, storage.ModePractice)
 	if err != nil {
 		return false, err
 	}
+	before := trainer.Whole(rounds)
 	if len(before) != n-1 {
 		return false, nil
 	}

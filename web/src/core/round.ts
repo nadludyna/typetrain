@@ -24,7 +24,7 @@ export interface Draw {
 /** One typed word, as a round's result shows it. */
 export interface WordSpeed {
   word: string;
-  wpm: number | null; // null where no press of it was timed
+  wpm: number | null; // null where no press of it was timed, and in a round too short to have a speed (Round.wpm)
   acc: number; // % of its letters right on the first try
   ms: number; // the time its timed presses took
 }
@@ -67,6 +67,7 @@ export class Round {
   private extraLetters = new Map<number, string[]>();
   private untimed = false;
   private pausedAt: number | null = null;
+  private timeUpAt: number | null = null;
   private backWord = -1;
   private backErrors = 0;
   private fixed = new Set<number>();
@@ -211,6 +212,17 @@ export class Round {
     return Math.min(now, this.pausedAt ?? now) - this.startTime;
   }
 
+  /** timeUp ends a time round of n seconds: it is measured over all of them, also the ones after its last key. */
+  timeUp(n: number) {
+    if (this.startTime !== null) this.timeUpAt = this.startTime + n * 1000;
+  }
+
+  /** lasted is the round's time in ms: a time round's whole length once it is up, else up to the last letter or space. */
+  private lasted() {
+    const end = this.timeUpAt ?? this.lastTime;
+    return this.startTime === null || end === null ? 0 : end - this.startTime;
+  }
+
   private resume(now: number) {
     const away = now - (this.pausedAt ?? now);
     if (this.startTime !== null) this.startTime += away;
@@ -304,10 +316,10 @@ export class Round {
     return this.text.trim().split(" ").slice(-n);
   }
 
-  wpm(end = this.lastTime): number {
-    if (this.startTime === null || end === null) return 0;
-    const minutes = (end - this.startTime) / 60000;
-    return minutes > 0 ? this.rightChars / 5 / minutes : 0;
+  /** wpm is the round's speed; null under a second, where two keys pressed at once would be hundreds of words a minute. */
+  wpm(): number | null {
+    const ms = this.lasted();
+    return ms < 1000 ? null : this.rightChars / 5 / (ms / 60000);
   }
 
   accuracy(): number {
@@ -315,9 +327,8 @@ export class Round {
   }
 
   /** seconds is every full second of the round's keypresses, a quiet one as 0. */
-  seconds(end = this.lastTime): number[] {
-    const n = this.startTime === null || end === null ? 0 : Math.floor((end - this.startTime) / 1000);
-    return Array.from({ length: n }, (_, i) => this.perSecond[i] ?? 0);
+  seconds(): number[] {
+    return Array.from({ length: Math.floor(this.lasted() / 1000) }, (_, i) => this.perSecond[i] ?? 0);
   }
 
   /**
@@ -327,6 +338,7 @@ export class Round {
    */
   wordSpeeds(): WordSpeed[] {
     const out: WordSpeed[] = [];
+    const measured = this.wpm() !== null;
     for (let start = 0; start < this.pos; ) {
       const end = this.wordEnd(start);
       let ms = 0;
@@ -347,7 +359,7 @@ export class Round {
       if (start < Math.min(end, this.pos)) {
         out.push({
           word: this.text.slice(start, end),
-          wpm: n ? Math.round(12000 / (ms / n)) : null,
+          wpm: n && measured ? Math.round(12000 / (ms / n)) : null,
           acc: letters ? Math.round((100 * right) / letters) : 100,
           ms: Math.round(ms),
         });

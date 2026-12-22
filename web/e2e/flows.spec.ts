@@ -32,7 +32,7 @@ test("a backup goes round: export, reset everything, import it back, and every r
   await expect(page.getByRole("dialog", { name: "Start over" })).toHaveCount(0);
   await expect.poll(async () => (await page.request.get("/api/export").then((r) => r.json())).rounds).toHaveLength(0);
   // the stats say so before the backup goes back in
-  await expect(page.getByText("Nothing here yet")).toBeVisible();
+  await expect(page.getByText("Finish a round and the numbers show up")).toBeVisible();
 
   await dialog.locator("input[type=file]").setInputFiles(file);
   await expect(page.getByText(`Loaded ${before.rounds.length} rounds.`)).toBeVisible();

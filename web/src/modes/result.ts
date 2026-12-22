@@ -61,7 +61,7 @@ const read: Record<MeasureKind, (r: Round) => number | null | undefined> = {
  * measures is the round's measures in the mode's order, each with the rounds
  * before it from the mode's history (newest first, this round at its head).
  * A measure with no value (steadiness of a short round) is left out; the mark
- * belongs to the first measure.
+ * belongs to the mode's own measure, the first of the order.
  */
 export function measures(
   order: MeasureKind[],
@@ -75,7 +75,7 @@ export function measures(
     const value = values[kind];
     if (value === null) continue;
     const past = before.map(read[kind]).filter((v): v is number => typeof v === "number");
-    out.push(out.length === 0 && mark ? { kind, value, past, mark } : { kind, value, past });
+    out.push(kind === order[0] && mark ? { kind, value, past, mark } : { kind, value, past });
   }
   return out;
 }

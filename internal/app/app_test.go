@@ -324,6 +324,138 @@ func TestPracticeGoalStartsWhereTheTypistIs(t *testing.T) {
 	}
 }
 
+// A round that its mistake limit ended may be two letters long, and two letters at once are hundreds of words a minute.
+// It counts as typed, and its presses teach the letters, but no record, average, goal or word level is read from it.
+func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
+	few := presses("sad", 3) // too few presses for any letter to be mastered: the laps' own step up stays out
+	round := func(t *testing.T, h http.Handler, keys string, wpm, accuracy int, struck bool) float64 {
+		t.Helper()
+		code, out := call(t, h, "POST", "/api/practice/results",
+			result(keys, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":%d,"difficulty":"master","struck":%v`, wpm, accuracy, struck)))
+		if code != 200 {
+			t.Fatalf("round: %d %v", code, out)
+		}
+		if out["toLearn"] == true {
+			t.Fatal("Learn is offered to a typist whose rounds are fine, after a round the limit ended")
+		}
+		return out["newGoal"].(float64)
+	}
+	stats := func(t *testing.T, h http.Handler) map[string]any {
+		t.Helper()
+		_, st := call(t, h, "GET", fmt.Sprintf("/api/practice/stats?since=%d", time.Now().Add(-time.Hour).UnixMilli()), "")
+		return st
+	}
+
+	t.Run("the first goal, the record and the rounds shown", func(t *testing.T) {
+		h := newApp(t)
+		for range 3 {
+			if goal := round(t, h, few, 293, 50, true); goal != 0 {
+				t.Fatalf("rounds cut off by the limit set the goal to %v", goal)
+			}
+		}
+		if st := stats(t, h); len(get(st, "history", "rounds").([]any)) != 0 || get(st, "history", "best") != 0.0 {
+			t.Errorf("they are shown as rounds %v, best %v", get(st, "history", "rounds"), get(st, "history", "best"))
+		}
+		round(t, h, few, 52, 100, false)
+		round(t, h, few, 45, 100, false)
+		if goal := round(t, h, few, 293, 50, true); goal != 0 {
+			t.Errorf("a round cut off by the limit is taken for the third: goal %v", goal)
+		}
+		if goal := round(t, h, few, 48, 100, false); goal != 40 {
+			t.Errorf("the third whole round sets the goal to the step under their middle speed, 40; got %v", goal)
+		}
+		st := stats(t, h)
+		if sent := len(get(st, "history", "rounds").([]any)); sent != 3 || get(st, "history", "best") != 52.0 {
+			t.Errorf("%d rounds shown, best %v, want the 3 whole ones and 52", sent, get(st, "history", "best"))
+		}
+		if get(st, "history", "count") != 7.0 || get(st, "history", "today") != 7.0 {
+			t.Errorf("%v rounds, %v today: every round counts, 7", get(st, "history", "count"), get(st, "history", "today"))
+		}
+	})
+
+	t.Run("the next goal", func(t *testing.T) {
+		h := newApp(t)
+		mastered := presses("abcdefghijklmnopqrstuvwxyz", 40)
+		// the next goal is 40 wpm; three rounds at 90 % of it, 36 wpm, step it up
+		for i := range 4 {
+			if goal := round(t, h, mastered, 300, 99, true); goal != 0 {
+				t.Fatalf("round %d cut off by the limit stepped the goal up to %v", i+1, goal)
+			}
+		}
+		for i, r := range []struct {
+			wpm    int
+			struck bool
+			want   float64
+		}{{36, false, 0}, {36, false, 0}, {300, true, 0}, {5, true, 0}, {36, false, 40}} {
+			if goal := round(t, h, mastered, r.wpm, 100, r.struck); goal != r.want {
+				t.Fatalf("round %d at %d wpm, cut off: %v: goal %v, want %v", i+1, r.wpm, r.struck, goal, r.want)
+			}
+		}
+	})
+
+	t.Run("the word level", func(t *testing.T) {
+		h := newApp(t)
+		place := func() string {
+			p := stats(t, h)["standing"].(map[string]any)
+			return fmt.Sprint(p["level"], p["passes"], p["fails"])
+		}
+		round(t, h, few, 35, 100, false)
+		round(t, h, few, 35, 100, false)
+		if got := place(); got != "1 2 0" {
+			t.Fatalf("two rounds at the goal: level, passes, fails %s, want 1 2 0", got)
+		}
+		for _, r := range [][2]int{{300, 99}, {5, 50}, {5, 50}} { // it would pass, and these two would fail
+			round(t, h, few, r[0], r[1], true)
+			if got := place(); got != "1 2 0" {
+				t.Errorf("after a round of %d wpm cut off by the limit: %s, want 1 2 0", r[0], got)
+			}
+		}
+		round(t, h, few, 35, 100, false)
+		if got := place(); got != "2 0 0" {
+			t.Errorf("the third whole round at the goal: %s, want the next level, 2 0 0", got)
+		}
+	})
+
+	t.Run("a tired typist", func(t *testing.T) {
+		for _, struck := range []bool{false, true} { // accuracy falls round after round
+			h := newApp(t)
+			for _, accuracy := range []int{100, 98, 96, 94} {
+				round(t, h, few, 35, accuracy, struck)
+			}
+			if got := stats(t, h)["tired"]; got == struck {
+				t.Errorf("cut off by the limit: %v, tired: %v", struck, got)
+			}
+		}
+	})
+
+	// The first round after a break is a warm-up, and a slow one is forgiven. Rounds cut off by the limit warm up too.
+	t.Run("the warm-up after a break", func(t *testing.T) {
+		now := time.Now().UTC()
+		round := func(ago time.Duration, wpm int, struck bool) string {
+			return fmt.Sprintf(`{"mode":"practice","level":2,"length":"words-30","wpm":%d,"accuracy":100,"chars":3,"difficulty":"master","struck":%v,"finishedAt":%q,"keys":%s}`,
+				wpm, struck, now.Add(-ago).Format(time.RFC3339Nano), few)
+		}
+		slow := round(10*time.Hour, 5, false)
+		for name, c := range map[string]struct {
+			rounds []string
+			want   string // level and fails: two fails in a row take the level down
+		}{
+			"the slow round is the first": {[]string{slow, round(time.Minute, 5, false)}, "2 0"},
+			"it comes after cut-off ones": {[]string{slow, round(20*time.Minute, 5, true), round(10*time.Minute, 5, true), round(time.Minute, 5, false)}, "1 0"},
+		} {
+			h := newApp(t)
+			first := round(11*time.Hour, 5, false) // the first round ever is a warm-up of its own
+			if code, out := call(t, h, "POST", "/api/import", `{"progress":{},"rounds":[`+first+","+strings.Join(c.rounds, ",")+`]}`); code != 200 {
+				t.Fatalf("import: %d %v", code, out)
+			}
+			at := stats(t, h)["standing"].(map[string]any)
+			if got := fmt.Sprint(at["level"], at["fails"]); got != c.want {
+				t.Errorf("%s: level and fails %s, want %s", name, got, c.want)
+			}
+		}
+	})
+}
+
 func TestPracticeOffersLearnToWhomItsFirstRoundsAreHard(t *testing.T) {
 	few := presses("sad", 3)
 	offers := func(rounds [][2]int) []bool {
