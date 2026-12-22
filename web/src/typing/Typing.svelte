@@ -45,7 +45,7 @@
     guide?: boolean;
     /** the settings of the round, above the text until its first key; they show what the last round changed */
     switches?: Snippet<[RoundResult | null]>;
-    /** the state of the mode in a few words, shown in tiny windows only */
+    /** the state of the mode in a few words, shown where the board is hidden or too small to read */
     brief?: Snippet;
   } = $props();
 
@@ -541,10 +541,10 @@
   <!-- a screen reader says the numbers of a round once, when they come -->
   <span class="sr-only" aria-live="polite">{shown?.measures.map((m) => `${MEASURE[m.kind].label()} ${Math.round(m.value)} ${MEASURE[m.kind].unit()}`).join(", ") ?? ""}</span>
   <!-- The head row. Left: the speed and accuracy of the last round until the next one starts, and the count of the
-       round where the space bar does not show it. Right: the settings of the round until its first key, then a pause or
-       the saving message. Its height is fixed (app.css, --head-room), so the text under it never moves; in a narrow window
-       the settings wrap and the numbers stand at the end of the last row -->
-  <div class="flex h-(--head-room) items-start justify-between gap-x-6 font-mono text-sub max-sm:grid max-sm:grid-rows-[calc(var(--head-room)-20px)]">
+       round where the space bar does not show it. Right: the settings of the round until its first key, then what the
+       round waits for: the typist, the next words or its save. Its height is fixed (app.css, --head-room), so the text
+       under it never moves; in a narrow window the settings wrap and the numbers stand at the end of the last row -->
+  <div class="flex h-(--head-room) items-start justify-between gap-x-6 font-mono text-sub max-sm:grid max-sm:grid-cols-1 max-sm:grid-rows-[calc(var(--head-room)-20px)]">
     <div class="flex h-8 shrink-0 items-center gap-6 max-sm:self-end max-sm:justify-self-end max-sm:[grid-area:1/1] text-lg whitespace-nowrap tabular-nums">
       {#if shown && !started}
         <span class="tick flex items-baseline gap-3 whitespace-nowrap max-sm:gap-2" data-last-round>
@@ -563,7 +563,7 @@
         <span class="tick items-center {kbShown ? 'hidden phone:flex' : 'flex'}" data-count
           >{#if length.kind === "time"}{started ? left : length.n} {T.live.seconds}{:else}{typed} / {length.n}{/if}</span
         >{/if}
-      {#if brief}<span class="hidden font-mono text-sub tiny:flex">{@render brief()}</span>{/if}
+      {#if brief}<span class="font-mono text-sub {kbShown ? 'hidden tiny:flex' : 'flex'}">{@render brief()}</span>{/if}
     </div>
     <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-center text-sm font-medium max-sm:[grid-area:1/1] sm:min-h-8" aria-live="off">
       <span class="flex items-center justify-end transition-opacity duration-150 [grid-area:1/1] max-sm:justify-start {saving || pause || started ? 'opacity-0' : ''}" inert={saving || !!pause || started} data-switches>

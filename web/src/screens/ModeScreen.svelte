@@ -33,7 +33,7 @@
     /** lights the next key while the user types; Practice trains typing without looking, so it does not */
     guide?: boolean;
     switches?: Snippet<[RoundResult | null]>;
-    /** the state of the mode in a few words, where the window is too small to read the keys */
+    /** the state of the mode in a few words, where the board is hidden or too small to read the keys */
     brief?: Snippet;
   }
   const MODES: Record<Mode, ModeView> = {
@@ -83,8 +83,8 @@
       aria-label="{T.letter.openOf(app.learn.unlocked, app.learn.letters.length)}. {T.nav.stats}"
       onclick={() => (app.statsOpen = true)}
     >
-      <b class="finger-text font-semibold" style:--finger={fingerColor(t.letter.char)}>{t.letter.char}</b><span>{liveLevel(t.letter)}%</span>
-      <span aria-hidden="true">·</span><span>{T.letter.openOf(app.learn.unlocked, app.learn.letters.length)}</span>
+      <b class="finger-text font-semibold" style:--finger={fingerColor(t.letter.char)}>{t.letter.char.toUpperCase()}</b><span>{liveLevel(t.letter)}%</span>
+      <span class="hidden tiny:inline" aria-hidden="true">·</span><span class="hidden tiny:inline">{T.letter.openOf(app.learn.unlocked, app.learn.letters.length)}</span>
     </button>
   {/if}
 {/snippet}
