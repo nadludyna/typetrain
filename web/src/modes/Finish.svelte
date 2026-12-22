@@ -2,7 +2,7 @@
   // The end of Learn, every letter open: how long it took, the speed of the last rounds, and Practice as the next step.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { board, Layer } from "../typing/board.svelte";
+  import { board, Layer } from "../typing/boardState.svelte";
   import { fullCaps } from "../typing/caps";
   import Card from "./Card.svelte";
   import { latest } from "./result";

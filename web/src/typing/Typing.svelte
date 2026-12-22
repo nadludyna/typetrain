@@ -18,7 +18,7 @@
   import { type MeasureKind, type RoundResult, VALUE } from "../modes/result";
   import type { Card, Piece, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
-  import { board, type Corner, keysHidden, Layer, VIEW_MS } from "./board.svelte";
+  import { board, type Corner, keysHidden, Layer, VIEW_MS } from "./boardState.svelte";
   import Caret from "./Caret.svelte";
   import type { Caps } from "./caps";
   import CornerKey from "./CornerKey.svelte";

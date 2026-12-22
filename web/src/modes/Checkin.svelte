@@ -9,7 +9,7 @@
   import { app, keep } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { toast } from "../ui/messages.svelte";
-  import { board, Layer, settled, VIEW_MS } from "../typing/board.svelte";
+  import { board, Layer, settled, VIEW_MS } from "../typing/boardState.svelte";
   import { fullCaps } from "../typing/caps";
   import Cap from "../ui/Cap.svelte";
   import { refreshLearn } from "./learn";

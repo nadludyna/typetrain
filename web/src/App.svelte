@@ -1,7 +1,7 @@
 <script lang="ts">
   // The page: one frame, a column with two places and nothing under them. In the first place the screens change; in the
-  // second the board stays (typing/board.svelte.ts), with the header on the strip under its keys. A message comes between
-  // the two (ui/Toasts.svelte).
+  // second the board stays (typing/boardState.svelte.ts), with the header on the strip under its keys. A message comes
+  // between the two (ui/Toasts.svelte).
   import { onMount, tick, untrack } from "svelte";
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
@@ -18,7 +18,7 @@
   import Stats from "./screens/Stats.svelte";
   import Welcome from "./screens/Welcome.svelte";
   import Board from "./typing/Board.svelte";
-  import { keysHidden, settled, VIEW_MS } from "./typing/board.svelte";
+  import { keysHidden, settled, VIEW_MS } from "./typing/boardState.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
   import Header from "./ui/Header.svelte";
   import { NAME } from "./ui/Logo.svelte";
