@@ -7,11 +7,9 @@ import { keep, kept } from "./stored";
 declare const __PAGES__: boolean;
 
 export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
+  /** status is the answer's; 0 when none came from the server */
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
   }
   /** A try again may work: anything but a 400, the program's own no. Another 4xx comes from what stands before it (a
    * proxy, a deploy under way) and passes. */
@@ -74,7 +72,7 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
       });
       answer = await res.text();
     } catch {
-      throw new ApiError(0, "no connection");
+      throw new ApiError(0);
     } finally {
       clearTimeout(wait);
     }
@@ -82,18 +80,12 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
     // after this answer is handled: what it starts asks the server again
     if (res.headers.get(NEW_GUEST)) setTimeout(newGuest);
   }
-  if (status < 200 || status >= 300) {
-    let message = `HTTP ${status}`;
-    try {
-      message = JSON.parse(answer).error ?? message;
-    } catch {}
-    throw new ApiError(status, message);
-  }
+  if (status < 200 || status >= 300) throw new ApiError(status);
   try {
     return JSON.parse(answer) as T;
   } catch {
     // a 200 that is no JSON is not the server's (a proxy's or a portal's page): as if it had not answered
-    throw new ApiError(0, "no answer from the server");
+    throw new ApiError(0);
   }
 }
 

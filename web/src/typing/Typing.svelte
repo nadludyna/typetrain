@@ -1,13 +1,13 @@
 <script lang="ts">
   // The typing screen every mode shares: the text, the caret, the round's
-  // progress and the keyboard. Its words come from a Source (modes/); the
-  // rules of a press are in core/round.ts.
+  // progress and what the keys of the board show. Its words come from a
+  // Source (modes/); the rules of a press are in core/round.ts.
   import { type Snippet, tick, untrack } from "svelte";
   import { fingerColor, letterOf } from "../core/keys";
   import { breakLines, columns } from "../core/lines";
   import { EASE, reduced } from "../core/motion";
   import { type Pause, pauseAfter, QUIET_AFTER_MS } from "../core/pause";
-  import { ApiError, RETRY_MS } from "../core/api";
+  import { canRetry, RETRY_MS } from "../core/api";
   import { type Draw, Mark, Round } from "../core/round";
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
@@ -159,7 +159,7 @@
 
   /** load puts a new round on the screen once its text is there. Until then the round in progress stays as it is: if no
    * text comes, it can still be typed. */
-  export async function load() {
+  async function load() {
     const id = ++generation;
     clearTimeout(waiting);
     begun = performance.now();
@@ -260,7 +260,7 @@
       box?.scrollIntoView({ block: "nearest" }); // zoomed in far, the text may be below the window's edge
     }
     pos = round.pos;
-    if (out.wordDone) typed = round.wordsTyped;
+    typed = round.wordsTyped;
     if (want !== " " && want !== "") {
       const ok = marks[at] === Mark.Right;
       const [right = 0, all = 0] = app.liveLetters[want] ?? [];
@@ -270,7 +270,7 @@
     // the text ran out before the round's end and no words are on their way: none will come (the server is
     // gone), so the round ends with what is typed and is saved, or waits in the browser, instead of being stuck
     const stuck = round.done && !asked.length;
-    if (out.roundDone || stuck || (source.maxMistakes && round.mistakes >= source.maxMistakes)) finish();
+    if (out.roundDone || stuck || source.struck?.(round)) finish();
   }
 
   function more(k: number) {
@@ -332,7 +332,7 @@
       if (a.next) await after(a.next);
     } catch (err) {
       // a round the server turned down is gone; one it could not take now waits in the browser (core/api.ts save)
-      toast(err instanceof ApiError && !err.retryable ? T.save.refused : T.save.failed);
+      toast(canRetry(err) ? T.save.failed : T.save.refused);
     }
     if (id !== generation) return;
     busy = false;
@@ -354,7 +354,7 @@
 
   keys(onKey);
   function onKey(e: KeyboardEvent) {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.code === "Backquote") return;
+    if (e.code === "Backquote") return; // the stats' key: with Caps Lock on it must not bring the message about it
     // whoever types slowly has longer gaps: twice the usual one of the round just finished is still no pause
     const gap = Math.max(HABIT_MS, shown ? 2 * msPerKey(shown.round.wpm) : 0);
     const typesOn = e.timeStamp - pressed <= Math.min(gap, QUIET_AFTER_MS);
@@ -443,14 +443,14 @@
     app.focus = false;
   }
   $effect(() => {
-    if (!app.statsOpen && !app.guideOpen) return;
+    if (!app.over) return;
     setting = false;
     untrack(away);
     back = true;
   });
 
-  // A new source (another mode, kind, level or list) starts a new round, without the last one's numbers;
-  // the mode's round kept while another mode was open (modes/kept.ts) comes back instead, paused.
+  // A new source (another mode, or what its rounds are made of has changed: the choices of modes/modes.ts) starts a new
+  // round, without the last one's numbers. The round that a mode kept while another was open comes back, paused.
   $effect(() => {
     source;
     untrack(() => {
@@ -466,8 +466,11 @@
     if (!k) return false;
     generation++;
     round = k.round;
-    round.redraw(draw);
-    ({ chars, marks, extras, cols, starts, pos, typed, missed } = k);
+    round.draw = draw;
+    ({ extras, cols, starts, missed } = k);
+    add([]); // the letters and the marks the round holds
+    pos = round.pos;
+    typed = round.wordsTyped;
     app.liveLetters = k.letters;
     started = true;
     pause = "away"; // the next letter or space goes on
@@ -487,13 +490,9 @@
     stash({
       source,
       round,
-      chars: [...chars],
-      marks: [...marks],
       extras: { ...extras },
       cols,
       starts,
-      pos,
-      typed,
       missed: asked[0] ?? missed,
       letters: { ...app.liveLetters },
     });
@@ -580,9 +579,9 @@
        round where the space bar does not show it. Right: what the round waits for: the typist, the next words or its
        save. Its height is fixed (app.css, --head-room), so the text under it never moves -->
   <div class="flex h-(--head-room) items-start justify-between gap-x-6 font-mono text-sub">
-    <div class="flex h-8 shrink-0 items-center gap-6 text-lg whitespace-nowrap tabular-nums">
+    <div class="flex h-8 shrink-0 items-center gap-6 text-lg whitespace-nowrap">
       {#if last}
-        <span class="tick flex items-baseline gap-5 whitespace-nowrap" data-last-round>
+        <span class="tick flex items-baseline gap-5" data-last-round>
           {#each said.slice(0, 2) as { kind, value } (kind)}
             <!-- svelte-ignore a11y_no_noninteractive_tabindex (it takes the focus to show its tip) -->
             <span class="rounded-sm outline-offset-4" role="img" aria-label="{MEASURE[kind].label()}: {value} {MEASURE[kind].unit()}" tabindex="0" use:tip={T.result.tip[kind]}
@@ -597,7 +596,7 @@
              once a round with settings has begun -->
         <span class="tick items-center {kbShown ? 'hidden upright:flex' : 'flex'} {bar ? 'invisible' : ''}" data-count>{count.label}</span>
       {/if}
-      {#if brief}<span class="font-mono text-sub {kbShown ? 'hidden tiny:flex' : 'flex'}">{@render brief()}</span>{/if}
+      {#if brief}<span class={kbShown ? "hidden tiny:flex" : "flex"}>{@render brief()}</span>{/if}
     </div>
     <span class="flex min-h-8 min-w-0 items-center text-right font-ui text-sm font-medium" aria-live="polite">
       {#if saving}<span class="tick block">{T.save.saving}</span

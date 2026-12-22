@@ -23,7 +23,7 @@ const LANES = ["de", "ki", "fr", "ju", "sw", "lo"]; // a home key and the one ab
 const WORDS = (
   "sad lad fed led all fall sale deal sea seal seed feed read lead dear fear rise ride side said " +
   "slide fire far jar lake like sure rule fuel user ask desk kid lid aid raid real idea jail file " +
-  "life safe seek deer ear are use red air fair dark ride lake fake rake keel"
+  "life safe seek deer ear are use red air fair dark fake rake keel"
 ).split(" ");
 
 const LINE_WORDS = 7; // words in a line of the last step
@@ -31,7 +31,7 @@ const LINE_WORDS = 7; // words in a line of the last step
 /** WIDEST is the most letters a line of each step can have: the page sets the line's size by it, so every line of a
  * step is drawn at one size and fits the frame. */
 export const WIDEST = FIRST.map((first, step) => {
-  const longest = [...new Set(WORDS)].map((w) => w.length).sort((a, b) => b - a);
+  const longest = WORDS.map((w) => w.length).sort((a, b) => b - a);
   const made = [
     4 * 3 + 3, // four groups of up to three
     4 * 4 + 3, // four runs of up to four
@@ -116,8 +116,6 @@ export function line(step: number, rand: Rand = Math.random): string {
         .map(([home = "", up = ""]) => home + up + home)
         .join(" ");
     default:
-      return shuffled([...new Set(WORDS)], rand)
-        .slice(0, LINE_WORDS)
-        .join(" ");
+      return shuffled(WORDS, rand).slice(0, LINE_WORDS).join(" ");
   }
 }

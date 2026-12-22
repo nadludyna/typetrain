@@ -56,6 +56,11 @@
   const event = $derived(now.event);
   const help = $derived(now.help !== false);
   const corner = $derived(now.corner);
+  const pulse = $derived(now.pulse);
+  const named = $derived(now.named);
+  const wave = $derived(now.wave);
+  const counted = $derived(now.counted);
+  const only = $derived(now.only);
   const shown = settled(() => now.shown !== false, VIEW_MS);
   $effect.pre(() => hideKeys(!shown()));
   // a control with the keyboard's focus has the page's one ring: then no key is lit, and typing takes the focus back
@@ -73,7 +78,7 @@
   });
   const known = $derived(aim === " " ? !!space?.tip : !!caps[aim]?.name);
   const aimed = settled(() => (now.explained && known ? aim : ""), VIEW_MS);
-  $effect.pre(() => point(aimed() ?? ""));
+  $effect.pre(() => point(aimed()));
 
   let lit = $state("");
   const litAt = new Map<string, number>();
@@ -135,7 +140,7 @@
 />
 
 {#snippet hand()}
-  <KeyButton on={mapped} hint={T.keyboard.fingers} aria-label={T.keyboard.fingers} data-finger-help onclick={once(() => (mapped = !mapped))}>
+  <KeyButton on={mapped} hint={T.keyboard.fingers} aria-label={T.keyboard.fingers} onclick={once(() => (mapped = !mapped))}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
       ><path d={HAND} /></svg
     >
@@ -153,7 +158,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div use:fit={(z) => (zoom = z)} class="place w-fit flex-none" class:off inert={off}>
-          <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} named={now.named} map={map()} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} only={now.only} {explained} bind:aim aimed={aimed()} plates={{ corner: corner && cornerKey, ...(keyed && { theme: themeKey, lang: langKey, guide: guideKey }), hand: hands ? hand : undefined }} />
+          <Keyboard layout={app.layout} {caps} next={lit} {pulse} {named} map={map()} {space} {dimmed} {born} {wave} {playing} {counted} {only} {explained} bind:aim aimed={aimed()} plates={{ corner: corner && cornerKey, ...(keyed && { theme: themeKey, lang: langKey, guide: guideKey }), hand: hands ? hand : undefined }} />
         </div>
       {/if}
     </div>
@@ -214,7 +219,7 @@
     content: "";
     position: absolute;
     z-index: -1;
-    inset: -9px 0 0;
+    inset: calc(-1 * var(--strip-edge)) 0 0;
     border-radius: 16px;
     background: var(--tray);
     box-shadow: var(--board-shadow);
@@ -246,6 +251,6 @@
   }
   /* what stands on it is faded while the user types (ui/Header.svelte) */
   .strip.bare::before {
-    opacity: 0 !important;
+    opacity: 0;
   }
 </style>

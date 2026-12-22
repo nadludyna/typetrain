@@ -218,7 +218,7 @@ test("a Practice round whose save is slow leaves the keys to the next one, begun
 });
 
 test("the first key of a sprint starts its own time, though the text came before the stats", async ({ page }) => {
-  await open(page, "practice", { kind: { learn: "", practice: "sprint" }, sprint: 60 });
+  await open(page, "practice", { kind: "sprint", sprint: 60 });
   await page.route("**/api/practice/stats?*", async (route) => {
     await new Promise((done) => setTimeout(done, 500));
     await route.continue();
@@ -263,7 +263,7 @@ test("a click on the board in the middle of a Learn round leaves the round", asy
 });
 
 test("a sprint stops under the stats and the guide, as it does for another mode", async ({ page }) => {
-  await open(page, "practice", { kind: { learn: "", practice: "sprint" }, sprint: 15 });
+  await open(page, "practice", { kind: "sprint", sprint: 15 });
   await type(page, 5);
   await page.keyboard.press("Backquote");
   await page.waitForTimeout(2500);
@@ -436,7 +436,7 @@ test("whoever types slowly has longer gaps: a letter pressed on from the last ro
   page,
 }) => {
   test.slow(); // a sprint of fifteen seconds
-  await open(page, "practice", { kind: { learn: "", practice: "sprint" }, sprint: 15 });
+  await open(page, "practice", { kind: "sprint", sprint: 15 });
   while (!(await result(page).isVisible())) {
     await type(page, 1);
     await page.waitForTimeout(720);

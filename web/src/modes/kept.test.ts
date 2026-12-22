@@ -5,7 +5,6 @@ import type { Source } from "./source";
 
 const source = (mode: "learn" | "practice"): Source => ({
   mode,
-  maxMistakes: 0,
   length: () => ({ kind: "words", n: 30 }),
   start: async () => [],
   next: async () => [],
@@ -14,13 +13,9 @@ const source = (mode: "learn" | "practice"): Source => ({
 const kept = (s: Source): Kept => ({
   source: s,
   round: new Round({ mark: () => {}, extras: () => {} }),
-  chars: [],
-  marks: [],
   extras: {},
   cols: 37,
   starts: [0],
-  pos: 0,
-  typed: 0,
   missed: -1,
   letters: {},
 });

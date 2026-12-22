@@ -3,15 +3,15 @@
 // Svelte redraws exactly what reads a changed field.
 
 import type { Layout, LearnStats, PracticeStats } from "./api-types";
-import { keep, kept, keptOneOf, keptRecord } from "./stored";
+import { keep, kept, keptOneOf } from "./stored";
 import { type Lang, storedLang, useLang } from "./texts.svelte";
 
-export { keep };
-
 export type Mode = "learn" | "practice";
-export type Screen = "welcome" | Mode;
+export type Screen = "basics" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
-export const SCREENS: Screen[] = ["welcome", "learn", "practice"];
+export const SCREENS: Screen[] = ["basics", "learn", "practice"];
+/** What stands in the screen's place: the stats of its mode, or how the site teaches. */
+export type Over = "" | "guide" | "stats";
 export type Kind = "" | "sprint";
 const KINDS: Kind[] = ["", "sprint"];
 /** How hard Practice takes a mistake: "" never ends a round, the others end it at their mistake limit. */
@@ -19,31 +19,27 @@ export type Hardness = "" | "expert" | "master";
 export const HARDNESS: Hardness[] = ["", "expert", "master"];
 type Theme = "dark" | "light";
 
-/** storedScreen is the screen open last time, else the first. */
-function storedScreen(): Screen {
-  return keptOneOf("screen", SCREENS, "welcome");
-}
-
 class State {
-  screen = $state<Screen>(storedScreen());
-  layout = $state<Layout | null>(null);
-  learn = $state<LearnStats | null>(null);
+  screen = $state<Screen>(keptOneOf("screen", SCREENS, "basics"));
+  over = $state<Over>("");
+
+  // what the server says, replaced whole and never changed in place: a change inside would not redraw the page
+  layout = $state.raw<Layout | null>(null);
+  learn = $state.raw<LearnStats | null>(null);
+  practice = $state.raw<PracticeStats | null>(null);
+
   /** learnFocus: the letter Learn's words lean on this round, as the server picked it */
   learnFocus = $state("");
   /** learnPick: the open letter the typist picked on the board to practice, "" while Learn chooses */
   learnPick = $state<string>(kept("learnPick", ""));
-  practice = $state<PracticeStats | null>(null);
-  statsOpen = $state(false);
-  /** guideOpen: how the site teaches stands in the screen's place, as the stats do */
-  guideOpen = $state(false);
 
   /** hasKeys: a key was pressed in this visit, so there is a keyboard to type on (core/phone.svelte.ts) */
   hasKeys = $state(false);
 
   /** keyboard: shown in each mode: the board is where each mode keeps its progress */
-  keyboard = $state<Record<Mode, boolean>>(keptRecord("keyboard", { learn: true, practice: true }));
-  /** kind: the kind of round of each mode; Learn has only the usual one. */
-  kind = $state<Record<Mode, Kind>>(keptRecord("kind", { learn: "", practice: "" }, KINDS));
+  keyboard = $state<Record<Mode, boolean>>({ learn: true, practice: true, ...kept("keyboard", {}) });
+  /** kind: Practice's kind of round; Learn has only the usual one */
+  kind = $state<Kind>(keptOneOf("kind", KINDS, ""));
   /** difficulty: Practice's, over any kind of round */
   difficulty = $state<Hardness>(keptOneOf("difficulty", HARDNESS, ""));
   level = $state<number>(kept("level", 1)); // Practice's word level, 1..
@@ -105,7 +101,7 @@ class State {
    * Picked in the stats, the letter is practised at once: the stats close on its new round. */
   pickLetter(letter: string) {
     this.setPick(this.learnPick === letter ? "" : letter);
-    this.statsOpen = false;
+    this.over = "";
   }
 
   /** setPick sets the letter picked, "" for none. */
@@ -114,27 +110,21 @@ class State {
     keep("learnPick", letter);
   }
 
-  /** toggleStats opens the stats, or closes them. The guide stands in the same place, so it closes. */
-  toggleStats() {
-    this.guideOpen = false;
-    this.statsOpen = !this.statsOpen;
-  }
-
-  /** toggleGuide opens the guide, or closes it. The stats stand in the same place, so they close. */
-  toggleGuide() {
-    this.statsOpen = false;
-    this.guideOpen = !this.guideOpen;
+  /** toggle opens the guide or the stats, or closes them. Basics has no stats: their button may still be on the page for
+   * a moment after it was opened. */
+  toggle(what: "guide" | "stats") {
+    if (what === "stats" && this.screen === "basics") return;
+    this.over = this.over === what ? "" : what;
   }
 
   go(screen: Screen) {
     this.screen = screen;
-    this.statsOpen = false;
-    this.guideOpen = false;
+    this.over = "";
     keep("screen", screen);
   }
 
-  /** choose is the typist picking a mode in the header: the first visit's question, which asks where to start, gives
-   * way to it unanswered, so Learn keeps its first letters */
+  /** choose is the typist picking where to go, in the first visit's question or in the header: the question does not come
+   * again. Picked in the header it stays unanswered, so Learn keeps its first letters */
   choose(screen: Screen) {
     this.checkedIn = true;
     keep("checkedIn", true);

@@ -20,7 +20,7 @@ export const noKeys = () => phone.current && !app.hasKeys;
 
 if (typeof window !== "undefined") {
   window.addEventListener("click", (e) => {
-    if (app.hasKeys || !touch.current || app.statsOpen || app.guideOpen || !(e.target instanceof Element)) return;
+    if (app.hasKeys || !touch.current || app.over || !(e.target instanceof Element)) return;
     if (e.target.closest(".typed, [data-key]")) toast(T.phone);
   });
   window.addEventListener(

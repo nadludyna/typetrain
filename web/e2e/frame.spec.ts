@@ -11,7 +11,7 @@ test.beforeAll(() => {
 });
 
 /** open opens a mode on the demo's rounds, with the first visit's question answered. */
-async function open(page: Page, screen: "welcome" | "learn" | "practice", kept: Record<string, unknown> = {}) {
+async function open(page: Page, screen: "basics" | "learn" | "practice", kept: Record<string, unknown> = {}) {
   await page.addInitScript(
     (all) => {
       for (const [k, v] of Object.entries(all))
@@ -720,7 +720,7 @@ test("a window too small for the whole page opens at its top: the page's entranc
   page,
 }) => {
   await page.setViewportSize({ width: 600, height: 400 });
-  await open(page, "welcome");
+  await open(page, "basics");
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(400);
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });

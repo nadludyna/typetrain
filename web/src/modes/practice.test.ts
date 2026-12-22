@@ -38,7 +38,7 @@ async function roundAt(from: number, now: PracticeStats, whileSaving = () => {},
 describe("the word level after a round of Practice", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-    app.kind.practice = "";
+    app.kind = "";
     app.practice = null;
   });
   afterEach(() => {
@@ -55,10 +55,10 @@ describe("the word level after a round of Practice", () => {
   it("stays when the server moved nothing, after a sprint, and when another one was picked meanwhile", async () => {
     expect(await roundAt(1, stats(2, 0))).toEqual([]);
     expect(app.level).toBe(1);
-    app.kind.practice = "sprint";
+    app.kind = "sprint";
     expect(await roundAt(1, stats(2, 1))).toEqual([]);
     expect(app.level).toBe(1);
-    app.kind.practice = "";
+    app.kind = "";
     const pickThird = () => {
       app.level = 3;
     };
@@ -75,7 +75,7 @@ describe("the word level after a round of Practice", () => {
 describe("a round of Practice that its mistake limit ended", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-    app.kind.practice = "";
+    app.kind = "";
     app.difficulty = "master";
   });
   afterEach(() => {
@@ -137,7 +137,7 @@ describe("a round of Practice that its mistake limit ended", () => {
 describe("the first rounds of Practice", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-    app.kind.practice = "";
+    app.kind = "";
   });
   afterEach(() => {
     vi.unstubAllGlobals();

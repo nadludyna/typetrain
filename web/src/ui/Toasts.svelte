@@ -3,8 +3,9 @@
   // board, or above the names of the fingers where a lesson has them there. With the keyboard hidden the round has that
   // place, and they stand at the top, over the round. A message stays in sight wherever a window too low for the page is
   // scrolled to.
+  import { quintOut } from "svelte/easing";
   import { fade } from "svelte/transition";
-  import { ease, ms } from "../core/motion";
+  import { ms } from "../core/motion";
   import { dropSeen, toasts } from "./messages.svelte";
 
   let { top = false, named = false }: {
@@ -26,7 +27,7 @@
     data-toasts
   >
     {#each toasts as t (t.id)}
-      <div class="floating pointer-events-auto px-4 py-2 text-center text-balance snug:py-1" transition:fade={{ duration: ms(180), easing: ease }}>{t.text}</div>
+      <div class="floating pointer-events-auto px-4 py-2 text-center text-balance snug:py-1" transition:fade={{ duration: ms(180), easing: quintOut }}>{t.text}</div>
     {/each}
   </div>
 </div>

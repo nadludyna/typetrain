@@ -10,7 +10,7 @@
   export const WIDTH = 955;
   export const HEIGHT = 2 * PAD + 3 * ROW + FOOT;
   /** The plates that carry a control of the page. */
-  export type Plate = "corner" | "theme" | "lang" | "guide" | "hand";
+  type Plate = "corner" | "theme" | "lang" | "guide" | "hand";
 </script>
 
 <script lang="ts">
@@ -86,9 +86,10 @@
   const TAB = 0.75; // the width of the corner's key, which is Tab on a real keyboard, in keys: Q stands after it
   // the space bar's place on a real keyboard, in keys: from C to the comma
   const SPACE = { x: TAB + 2.25, w: 6.25 };
-  // the plates of each row: [start, width] in keys, and the control of the page that has its place there
-  const WELLS: [number, number, Plate?][][] = [
-    [[0, TAB, "corner"], [TAB + 10, 0.75]],
+  // the plates of each row: [start, width] in keys, and what has its place there: a control of the page, or the unit of
+  // the numbers on the keys
+  const WELLS: [number, number, (Plate | "unit")?][][] = [
+    [[0, TAB, "corner"], [TAB + 10, 0.75, "unit"]],
     [[0, 1], [TAB + 10.25, 0.5]],
     [[0, 1.5]],
     [[0, 1.5, "theme"], [1.5, 1.5, "lang"], [9.25, 1.25, "guide"], [10.5, 1, "hand"]],
@@ -139,7 +140,7 @@
     return out;
   });
 
-  // the unit of the numbers on the keys, named once, on the blank plate at the end of the top row
+  // named once, at the end of the top row
   const unit = $derived(map || born ? "" : Object.values(caps).find((c) => c.show && c.unit)?.unit);
 
   let section: HTMLElement | undefined = $state();
@@ -241,8 +242,8 @@
     return k && { x: k.x + k.w / 2 + 12, y: k.y + 24, color: k.color };
   };
   const reach = $derived.by(() => {
-    const to = born ? middle(born) : undefined;
-    const from = born ? middle(homeKey(layout.rows, born)) : undefined;
+    if (!born) return null;
+    const [from, to] = [middle(homeKey(layout.rows, born)), middle(born)];
     if (!to || !from) return null;
     const [dx, dy] = [to.x - from.x, to.y - from.y];
     return { from, dx, dy, color: to.color, length: Math.hypot(dx, dy), turn: Math.atan2(dy, dx) };
@@ -262,12 +263,10 @@
     const go = (home: string, away: string) =>
       [home, away, away, home, home, away, away].map((translate, i) => ({ translate, offset: at[i], easing: EASE }));
     const runs = [hand.animate(go("0 0", there), opts), trail.animate(go("-100% 0", "0 0"), opts)];
-    if (r.length) {
-      void tick().then(() => {
-        dip(key, COMES + TRIP * 2 * 0.1);
-        dip(key, COMES + TRIP * 2 * 0.68);
-      });
-    }
+    void tick().then(() => {
+      dip(key, COMES + TRIP * 2 * 0.1);
+      dip(key, COMES + TRIP * 2 * 0.68);
+    });
     return () => {
       for (const a of runs) a.cancel();
     };
@@ -280,10 +279,9 @@
 <section bind:this={section} aria-label={T.page.keyboard} class="board" class:wave={wave && playing} class:playing class:counted class:walked style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
-    {#if !w.of || !plates[w.of]}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/if}
+    {#if !w.of || w.of === "unit" || !plates[w.of]}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{#if w.of === "unit"}{unit}{/if}</span>{/if}
     {#if w.of === "corner"}{@render plate(w)}{/if}
   {/each}
-  {#if unit}<span class="unit" style:left="{PAD + (TAB + 10) * PITCH}px" style:top="{PAD}px" style:width="{0.75 * PITCH - GAP}px" style:height="{TALL}px">{unit}</span>{/if}
   {#each keys as k (k.char)}
     {@const blank = k.char === " "}
     {@const alive = k.char === born}
@@ -332,7 +330,7 @@
 </section>
 
 {#snippet plate({ of, x, y, w, h }: (typeof wells)[number])}
-  {@const control = of && plates[of]}
+  {@const control = of && of !== "unit" && plates[of]}
   {#if control}<div class="at plate" class:corner={of === "corner"} style:left="{x}px" style:top="{y}px" style:width="{w}px" style:height="{h}px">{@render control()}</div>{/if}
 {/snippet}
 
@@ -346,13 +344,10 @@
   }
   .well {
     position: absolute;
-    border-radius: 12px;
-    background: var(--well);
-  }
-  .unit {
-    position: absolute;
     display: grid;
     place-items: center;
+    border-radius: var(--round);
+    background: var(--well);
     color: var(--sub);
     font: 500 14px/1 var(--font-mono);
   }

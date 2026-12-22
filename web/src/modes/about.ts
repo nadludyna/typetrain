@@ -6,7 +6,7 @@
 import type { Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
-import { learnTarget, levelText, liveLevel } from "./learn";
+import { learnTarget, levelText, liveLevel, pressed } from "./learn";
 import { speedGoal } from "./practice";
 import { msPerKey, type RoundResult } from "./result";
 
@@ -73,7 +73,7 @@ const learnt = (char: string) => app.learn?.letters.find((l) => l.char === char)
 
 /** numbersOf is what the modes say alike about a letter. */
 function numbersOf(l: Letter, pairs: SlowPair[]) {
-  const timed = app.practice?.letters.find((x) => x.char === l.char) ?? l;
+  const timed = app.practice?.letters.find((x) => x.char === l.char) ?? l; // the time on Practice's keys
   return {
     char: l.char,
     level: l.count > 0 ? Math.floor(l.level) : null,
@@ -109,7 +109,7 @@ export function learnLetter(char: string, landed: RoundResult | null = null): Ab
   if (!l) return null;
   const numbers = numbersOf(l, slowPairs(landed));
   // the letter in progress counts the round being typed, as its key does
-  const live = l === t?.letter && (l.count > 0 || !!app.liveLetters[char]?.[1]);
+  const live = l === t?.letter && pressed(l);
   const level = live ? liveLevel(l) : numbers.level;
   return { ...numbers, main: "level", level, goal: goalOf(l), ahead: turnOf(l), pick: l.open };
 }

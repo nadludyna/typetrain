@@ -23,7 +23,6 @@ export interface Draw {
 
 /** What a press did. */
 export interface Typed {
-  wordDone: boolean; // a word was finished
   portionDone: number; // the portion whose last word was finished, -1 for none
   roundDone: boolean; // the round's last word was finished
   taken: boolean; // the key counted; a space at a word's start does not
@@ -65,7 +64,7 @@ export class Round {
   private fixed = new Set<number>();
 
   constructor(
-    private draw: Draw,
+    public draw: Draw, // another one once a round kept while its mode was away is shown again
     private words = 0, // a words round: its length; 0 for a time round
   ) {}
 
@@ -88,10 +87,6 @@ export class Round {
     }
   }
 
-  get expected(): string | undefined {
-    return this.text[this.pos];
-  }
-
   get done(): boolean {
     return this.pos >= this.text.length;
   }
@@ -108,8 +103,8 @@ export class Round {
 
   /** type is one press of ch, a letter of the alphabet or a space, at now (ms). */
   type(ch: string, now: number): Typed {
-    const out: Typed = { wordDone: false, portionDone: -1, roundDone: false, taken: false };
-    const expected = this.expected;
+    const out: Typed = { portionDone: -1, roundDone: false, taken: false };
+    const expected = this.text[this.pos];
     if (expected === undefined) return out;
     if (ch === " " && expected !== " " && this.pos === this.wordStart(this.pos)) return out;
     out.taken = true;
@@ -140,14 +135,14 @@ export class Round {
       const space = this.text[this.pos] === " ";
       if (space) {
         this.leaveBackWord();
-        this.endWord(out);
+        this.wordsTyped++;
       }
       this.pos++;
       const at = this.pos - 1;
       if (space && at === this.endAt) out.roundDone = true;
       else if (space) out.portionDone = this.portions.findIndex((p) => p.end === at);
       else if (this.pos === this.endAt) {
-        this.endWord(out);
+        this.wordsTyped++;
         out.roundDone = true;
       }
     }
@@ -181,11 +176,6 @@ export class Round {
       this.setMark(--this.pos, Mark.Untyped);
     }
     this.untimed = true;
-  }
-
-  /** redraw sends the marks to another screen: a round kept while its mode was away is shown again. */
-  redraw(draw: Draw) {
-    this.draw = draw;
   }
 
   /** pause stops the clock at since; the next press takes the time away out. */
@@ -242,11 +232,6 @@ export class Round {
     if (m === Mark.Right) this.rightChars++;
     this.marks[i] = m;
     this.draw.mark(i, m);
-  }
-
-  private endWord(out: Typed) {
-    this.wordsTyped++;
-    out.wordDone = true;
   }
 
   private errorsIn(start: number, end: number) {
@@ -315,8 +300,9 @@ export class Round {
     return out;
   }
 
-  recent(n = 40): string[] {
-    return this.text.trim().split(" ").slice(-n);
+  /** recent is the last words of the text, for the server to leave out of the next ones. */
+  recent(): string[] {
+    return this.text.trim().split(" ").slice(-40);
   }
 
   /** wpm is the round's speed; null under a second, where two keys pressed at once would be hundreds of words a minute. */

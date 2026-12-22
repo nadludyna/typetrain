@@ -15,7 +15,7 @@
     type="button"
     class="ctl -m-1 -ml-2 flex items-center gap-2 rounded-md px-2 py-1 text-base whitespace-nowrap"
     aria-label="{open}. {T.nav.stats}"
-    onclick={() => (app.statsOpen = true)}
+    onclick={() => (app.over = "stats")}
   >
     <b class="finger-text font-semibold" style:--finger={fingerColor(letter.char)}>{letter.char.toUpperCase()}</b><span>{liveLevel(letter)}%</span>
     <span class="hidden tiny:inline" aria-hidden="true">·</span><span class="hidden tiny:inline">{open}</span>

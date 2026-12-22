@@ -23,8 +23,6 @@
 
 <style>
   .key {
-    --lip: 6px;
-    --round: 12px;
     position: relative;
     display: block;
     width: 100%;
@@ -32,7 +30,7 @@
     border-radius: var(--round);
     color: var(--sub);
     background: linear-gradient(transparent 50%, var(--key-side) 50%);
-    scale: none !important;
+    scale: none;
   }
   .face {
     position: absolute;
@@ -43,10 +41,6 @@
     background: var(--key);
     box-shadow: inset 0 1px 0 var(--key-edge);
     transition: translate 120ms var(--ease);
-  }
-  .key.small {
-    --lip: 4px;
-    --round: 9px;
   }
   .key:hover,
   .key.strong {

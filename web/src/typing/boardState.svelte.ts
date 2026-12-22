@@ -88,12 +88,10 @@ const notify = () => {
   changed = ++changes;
 };
 
-/** board gives the calling component control of the board while it is mounted and `when` returns true. */
-export function board(layer: number, state: () => BoardState, when: () => boolean = () => true) {
+/** board gives the calling component control of the board while it is mounted. */
+export function board(layer: number, state: () => BoardState) {
   const owner: Owner = { layer, state };
-  const active = $derived(when());
   $effect.pre(() => {
-    if (!active) return;
     owners.push(owner);
     notify();
     return () => {
@@ -121,8 +119,9 @@ export function ownsBoard(owner: Owner): boolean {
 export const VIEW_MS = 500;
 
 /** settled follows a value, but changes at most once per `ms`: the first change applies at once, a change that comes
- * too soon waits, and only the last one counts. It keeps large areas from flickering when a shortcut is hammered. */
-export function settled<T>(want: () => T | undefined, ms: number): () => T | undefined {
+ * too soon waits, and only the last one counts. It keeps large areas from flickering when a shortcut is hammered.
+ * undefined changes nothing: the last value stays. */
+export function settled<T>(want: () => T, ms: number): () => T {
   let value = $state.raw(untrack(want));
   let since = Number.NEGATIVE_INFINITY;
   $effect.pre(() => {

@@ -8,8 +8,8 @@
   import { fingerOf } from "./core/keys";
   import { noKeys } from "./core/phone.svelte";
   import { EASE, reduced } from "./core/motion";
-  import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
-  import { cardUp, deliver, keys, layer, Rank } from "./core/route.svelte";
+  import { app, type Mode, type Over, SCREENS, type Screen } from "./core/state.svelte";
+  import { cardUp, deliver, keys, layer, modeKey, Rank } from "./core/route.svelte";
   import { T } from "./core/texts.svelte";
 
   import { refreshStats } from "./modes/refresh";
@@ -17,7 +17,7 @@
   import ModeScreen from "./screens/ModeScreen.svelte";
   import Guide from "./screens/Guide.svelte";
   import Stats from "./screens/Stats.svelte";
-  import Welcome from "./screens/Welcome.svelte";
+  import Basics from "./screens/Basics.svelte";
   import Board from "./typing/Board.svelte";
   import { keysHidden, settled, VIEW_MS } from "./typing/boardState.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
@@ -28,20 +28,20 @@
   import { scrollKey } from "./ui/scroll";
   import { stack } from "./ui/stack";
 
-  const modeOf = (screen: Screen): Mode | null => (screen === "welcome" ? null : screen);
+  const modeOf = (screen: Screen): Mode | null => (screen === "basics" ? null : screen);
   const mode = $derived(modeOf(app.screen));
 
   // what stands above the board: a screen and what is open over it
   interface View {
     screen: Screen;
     asking: boolean;
-    over: "" | "guide" | "stats";
+    over: Over;
   }
   const asking = $derived(app.asking);
-  const wanted = $derived<View>({ screen: app.screen, asking, over: app.guideOpen ? "guide" : app.statsOpen ? "stats" : "" });
+  const wanted = $derived<View>({ screen: app.screen, asking, over: app.over });
   // it changes twice a second at most, as the board does: a shortcut pressed again and again must not make it flicker
   const settledView = settled(() => wanted, VIEW_MS);
-  const view = $derived(settledView() ?? wanted);
+  const view = $derived(settledView());
   const viewMode = $derived(modeOf(view.screen));
   // the page is shown once its numbers and its first text (or the first visit's question) are there, or could not be
   // loaded: whole, not part by part
@@ -67,7 +67,7 @@
 
   const calm = settled(() => app.focus && !wanted.over, VIEW_MS);
   $effect.pre(() => {
-    app.calm = calm() ?? false;
+    app.calm = calm();
   });
   // The mouse shows the controls again, and so does Shift+Tab, which puts the focus on one of them. A move of the mouse in
   // the middle of typing does not: a hand that brushes it must not make them come and go with every letter
@@ -176,8 +176,7 @@
   // the shortcuts of the page; a layer (the stats, a card) takes the keys instead while it is open. A held key counts
   // once: repeating, it would switch the board on and off many times a second
   function shortcut(e: KeyboardEvent) {
-    const n = e.altKey && !e.ctrlKey && !e.metaKey ? /^Digit([1-9])$/.exec(e.code) : null;
-    const to = n ? SCREENS[Number(n[1]) - 1] : undefined;
+    const to = SCREENS[modeKey(e) - 1];
     if (to) {
       e.preventDefault();
       if (!e.repeat) app.choose(to);
@@ -187,11 +186,11 @@
     } else if (mode && e.code === "Backquote") {
       // the key left of 1, whatever the system layout prints on it (` or ё)
       e.preventDefault();
-      if (!e.repeat) app.toggleStats();
+      if (!e.repeat) app.toggle("stats");
     } else if (e.key === "Escape" && wanted.over) {
       // what was asked for and is not on the screen yet (VIEW_MS) has no keys of its own to close it with
       e.preventDefault();
-      app.statsOpen = app.guideOpen = false;
+      app.over = "";
     }
   }
   keys(shortcut);
@@ -222,7 +221,7 @@
 
 <!-- a click with the mouse does not keep the focus: the next Space or Enter belongs to the text, not to the button -->
 <svelte:window
-  onkeydown={(e) => scrollKey(e, frame?.querySelector(".stack > .scrolls:not(.under, .picture)"))}
+  onkeydown={(e) => scrollKey(e, frame?.querySelector(".stack > .scrolls:not(.under)"))}
   onkeydowncapture={() => (keyAt = performance.now())}
   onmousemove={() => {
     if (app.focus && performance.now() - keyAt > REST_MS) app.focus = false;
@@ -251,14 +250,14 @@
       <div class="stack min-h-0 flex-1" use:stack>
         {#key view.asking ? "asking" : view.screen}
           <div class="scrolls {!ready ? 'invisible' : view.over ? 'under' : ''} {low ? 'low' : ''}">
-            {#if view.asking}<Checkin />{:else if view.screen === "welcome"}<Welcome />{:else}<ModeScreen mode={view.screen} />{/if}
+            {#if view.asking}<Checkin />{:else if view.screen === "basics"}<Basics />{:else}<ModeScreen mode={view.screen} />{/if}
           </div>
         {/key}
         {#if view.over === "guide"}<div class="scrolls"><Guide /></div>{:else if view.over && viewMode}<div class="scrolls"><Stats mode={viewMode} /></div>{/if}
         {#if slow}<p class="headline pt-(--head-room) text-sub" role="status">{T.page.loading}</p>{/if}
       </div>
     </main>
-    <Toasts top={low} named={view.screen === "welcome" && !view.asking && !view.over} />
+    <Toasts top={low} named={view.screen === "basics" && !view.asking && !view.over} />
     <Board ready={boardShown} guide={view.over === "guide"} bind:zoom={fit}>
       {#snippet strip(site)}<Header screen={view.asking ? null : view.screen} over={view.over} keyboard={!low} {site} />{/snippet}
     </Board>

@@ -44,7 +44,7 @@
   const hint = $derived({ theme: T.nav.theme, lang: T.nav.language, guide: T.guide.open }[of]);
   const name = $derived(of === "lang" ? `${app.lang} ${hint}` : hint);
   const on = $derived(of === "guide" ? guide : undefined);
-  const openGuide = once(() => app.toggleGuide());
+  const openGuide = once(() => app.toggle("guide"));
   const act: MouseEventHandler<HTMLButtonElement> = (e) => {
     if (of === "theme") nextTheme(e.currentTarget);
     else if (of === "lang") nextLang();
@@ -66,5 +66,5 @@
 {#if key}
   <KeyButton {on} {hint} aria-label={name} data-site={of} onclick={act}>{@render sign()}</KeyButton>
 {:else}
-  <button type="button" class="icon-button {on ? 'text-ink' : ''}" aria-label={name} aria-pressed={on} data-site={of} use:tip={hint} onclick={act}>{@render sign()}</button>
+  <button type="button" class="icon-button ctl {on ? 'text-ink' : ''}" aria-label={name} aria-pressed={on} data-site={of} use:tip={hint} onclick={act}>{@render sign()}</button>
 {/if}

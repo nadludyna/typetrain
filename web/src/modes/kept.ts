@@ -3,20 +3,16 @@
 // comes back as it was when the mode opens again. Only in the page's memory:
 // a reload starts a fresh round, as it always did.
 
-import type { Mark, Round } from "../core/round";
+import type { Round } from "../core/round";
 import type { Source } from "./source";
 
 /** Kept is a round and what its screen showed of it. */
 export interface Kept {
   source: Source;
   round: Round;
-  chars: string[];
-  marks: Mark[];
   extras: Record<number, string[]>;
   cols: number;
   starts: number[];
-  pos: number;
-  typed: number;
   missed: number; // the portion whose next words were on their way or did not come, -1 for none
   letters: Record<string, [number, number]>;
 }

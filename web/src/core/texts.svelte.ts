@@ -1,9 +1,8 @@
-// Every text the page shows, in each language of the site. The words live in
-// one flat table per language (texts/); a language without a text falls back
-// to English. Here they are put in the shape the page reads: plain texts, and
-// functions for texts with something filled in or with forms for numbers
-// (chosen by the language's own rules). T is reactive: a new language redraws
-// only the words.
+// Every text the page shows, in each language of the site. Each language is a
+// flat table in texts/. Here the texts get the shape the page reads: plain
+// texts, and functions for texts with something filled in or with forms for
+// numbers (chosen by the language's own rules). T is reactive: a new language
+// redraws only the words.
 
 import { kept } from "./stored";
 import { en, type Key, type Table } from "./texts/en";
@@ -32,7 +31,7 @@ function words(lang: Lang) {
   const rules = new Intl.PluralRules(lang);
   const order = lang === "en" ? ["one", "other"] : ["one", "few", "many"];
   return (key: Key, fill: Record<string, string | number> = {}, count?: number) => {
-    const text = tables[lang][key] ?? en[key];
+    const text = tables[lang][key];
     const forms = text.split(" | ");
     const form = count === undefined ? 0 : Math.max(0, order.indexOf(rules.select(count)));
     const filled = (forms[Math.min(form, forms.length - 1)] ?? text).replace(/\{(\w+)\}/g, (m, name: string) =>
@@ -45,7 +44,7 @@ function words(lang: Lang) {
 function build(lang: Lang) {
   const s = words(lang);
   const written = (n: number) => n.toLocaleString(lang, { useGrouping: "min2" });
-  // a finger's name by its code (lp … rp, th), for the stats
+  // a finger's name by its code (lp … rp, th)
   const fingers: Record<string, string> = {
     lp: s("fingers.lp"),
     lr: s("fingers.lr"),
@@ -61,7 +60,7 @@ function build(lang: Lang) {
     phone: s("phone"),
     phoneKey: s("phone.key"),
     nav: {
-      welcome: s("nav.welcome"),
+      basics: s("nav.basics"),
       learn: s("nav.learn"),
       practice: s("nav.practice"),
       stats: s("nav.stats"),
@@ -104,7 +103,6 @@ function build(lang: Lang) {
     goal: {
       label: s("goal.label"),
       speed: s("goal.speed"),
-      wpm: (n: number) => s("goal.wpm", { n }),
       tip: s("goal.tip"),
       full: (n: number) => s("goal.full", { n }),
       faster: s("goal.faster"),
@@ -239,13 +237,13 @@ function build(lang: Lang) {
       imported: (n: number) => s("data.imported", { n }, n),
       importFail: s("data.importFail"),
     },
-    welcome: {
-      step: [0, 1, 2, 3, 4].map((i) => s(`welcome.step.${i}` as Key)),
-      doneTitle: s("welcome.doneTitle"),
-      doneText: (n: number) => s("welcome.doneText", { n }, n),
-      doneKeys: s("welcome.doneKeys"),
-      lines: (n: number, of: number) => s("welcome.lines", { n, of }),
-      start: s("welcome.start"),
+    basics: {
+      step: [0, 1, 2, 3, 4].map((i) => s(`basics.step.${i}` as Key)),
+      doneTitle: s("basics.doneTitle"),
+      doneText: (n: number) => s("basics.doneText", { n }, n),
+      doneKeys: s("basics.doneKeys"),
+      lines: (n: number, of: number) => s("basics.lines", { n, of }),
+      start: s("basics.start"),
     },
     warn: { caps: s("warn.caps") },
     pause: { words: s("pause.words"), away: s("pause.away"), kept: s("pause.kept") },

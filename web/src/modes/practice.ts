@@ -3,7 +3,9 @@
 
 import { get, post } from "../core/api";
 import type { PracticeResult, PracticeStats, Step } from "../core/api-types";
-import { app, type Hardness, keep } from "../core/state.svelte";
+import type { Round } from "../core/round";
+import { app, type Hardness } from "../core/state.svelte";
+import { keep } from "../core/stored";
 import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
@@ -21,11 +23,11 @@ function offered(picked: number): number {
 }
 
 /** sprintSeconds is the length of the round chosen, in seconds; 0 for the usual round of words. */
-export const sprintSeconds = () => (app.kind.practice === "sprint" ? offered(app.sprint) : 0);
+export const sprintSeconds = () => (app.kind === "sprint" ? offered(app.sprint) : 0);
 
 /** setRound picks the round: a sprint of that many seconds, or the usual round of words for 0. */
 export function setRound(seconds: number) {
-  app.kind.practice = seconds ? "sprint" : "";
+  app.kind = seconds ? "sprint" : "";
   keep("kind", app.kind);
   if (!seconds) return;
   app.sprint = seconds;
@@ -46,9 +48,7 @@ let kept: number | undefined; // the step the server has, while another one is o
 
 function showStep(step: number) {
   const s = app.practice;
-  if (!s) return;
-  s.step = step;
-  s.goal = s.goals[step] ?? s.goal;
+  if (s) app.practice = { ...s, step, goal: s.goals[step] ?? s.goal };
 }
 
 /** setStep is the speed goal picked by hand. The page shows it at once; the server keeps it, and the stats follow. The
@@ -112,20 +112,18 @@ export function ownedCount() {
 }
 
 export function practiceSource(): Source {
-  const kind = app.kind.practice;
+  const kind = app.kind;
   const level = app.level;
   const difficulty = app.difficulty;
-  // read when asked: the limits come with the stats, which may arrive after the round's first words
-  const limit = () => limitOf(difficulty);
+  // the limit is read when asked: it comes with the stats, which may arrive after the round's first words
+  const over = (r: Round) => limitOf(difficulty) > 0 && r.mistakes >= limitOf(difficulty);
   const picked = app.sprint;
   const length = () => (kind === "sprint" ? `time-${offered(picked)}` : `words-${ROUND_WORDS}`);
   const stream = new LetterStream("practice", kind, level);
   return {
     mode: "practice",
     holds: true,
-    get maxMistakes() {
-      return limit();
-    },
+    struck: over,
     length: () => lengthOf(length()),
     start: () => stream.start(),
     next: (k, r) => (kind === "sprint" ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, ROUND_WORDS)),
@@ -133,7 +131,7 @@ export function practiceSource(): Source {
       const goal = app.practice?.goal ?? 0;
       const passes = toNext()?.passes ?? 0;
       const best = Math.round(app.practice?.history.best ?? 0);
-      const struck = limit() > 0 && r.mistakes >= limit();
+      const struck = over(r);
       const sent = stream.result(r, length(), { difficulty, struck });
       const res = await stream.send<PracticeResult>(sent);
       // the round is saved: stats that do not come say so, not that the round is lost

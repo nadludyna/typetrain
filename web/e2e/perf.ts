@@ -80,7 +80,6 @@ const median = (a: number[]) => {
 async function oneRun(browser: Browser, cpu: number) {
   const ctx = await browser.newContext({ baseURL: opt.url, viewport: { width: 1920, height: 1080 } });
   const keyboard = { learn: !opt.bare, practice: !opt.bare };
-  const kind = { learn: "", practice: opt.kind };
   await ctx.addInitScript(
     ([mode, kb, k]) => {
       localStorage.setItem("tt.screen", JSON.stringify(mode));
@@ -88,7 +87,7 @@ async function oneRun(browser: Browser, cpu: number) {
       localStorage.setItem("tt.keyboard", JSON.stringify(kb));
       localStorage.setItem("tt.kind", JSON.stringify(k));
     },
-    [opt.mode, keyboard, kind] as const,
+    [opt.mode, keyboard, opt.kind] as const,
   );
   const page = await ctx.newPage();
   await page.goto("/");

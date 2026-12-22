@@ -6,7 +6,7 @@
   import { keys } from "../core/route.svelte";
   import { post } from "../core/api";
   import type { Checkin } from "../core/api-types";
-  import { app, keep } from "../core/state.svelte";
+  import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { toast } from "../ui/messages.svelte";
   import { board, Layer, settled, VIEW_MS } from "../typing/boardState.svelte";
@@ -16,7 +16,7 @@
 
   const ANSWERS = ["no", "little", "yes"] as const;
   type Answer = (typeof ANSWERS)[number];
-  const MODE = { no: "welcome", little: "learn", yes: "practice" } as const; // the mode each answer opens
+  const MODE = { no: "basics", little: "learn", yes: "practice" } as const; // the mode each answer opens
   const SOME = 10; // Checkin.SomeLetters in internal/config
 
   // the answer on its way to the server: a second one would open its own mode a moment after the first
@@ -33,9 +33,7 @@
       return;
     }
     if (app.checkedIn) return; // a mode was opened in the header meanwhile
-    app.checkedIn = true;
-    keep("checkedIn", true);
-    app.go(MODE[a]);
+    app.choose(MODE[a]);
   }
   keys((e) => {
     // alt and a number opens a mode
@@ -46,7 +44,6 @@
     if (a) {
       e.preventDefault();
       answer(a);
-      return true;
     }
   });
 
@@ -63,7 +60,7 @@
 <section class="flex flex-col pt-(--head-room) short:pt-2 tiny:pt-1 max-sm:pt-4 phone:pt-0">
   <h2 class="headline">{T.checkin.title}</h2>
   <p class="note">{T.checkin.calm}
-    <button type="button" class="rounded-sm text-accent-text underline decoration-faint decoration-1 underline-offset-[5px] hover:decoration-current" onclick={() => (app.guideOpen = true)}>{T.guide.open}</button></p>
+    <button type="button" class="rounded-sm text-accent-text underline decoration-faint decoration-1 underline-offset-[5px] hover:decoration-current" onclick={() => (app.over = "guide")}>{T.guide.open}</button></p>
   <div class="answers mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title} onpointerleave={() => (pointed = "")}>
     {#each ANSWERS as a, i (a)}
       <button

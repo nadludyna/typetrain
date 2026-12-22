@@ -2,11 +2,11 @@
 // in Learn, the pace of the speed goal in Practice. The targets do not move while the user types, so a key only fills
 // as the user gets better.
 
-import type { LearnStats, Letter } from "../core/api-types";
+import type { LearnStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { type About, aboutName, learnLetter, paceMark, practiceLetter, type SlowPair, turnOf } from "../modes/about";
-import { learnNote, learnTarget, liveLevel } from "../modes/learn";
+import { learnNote, learnTarget, liveLevel, pressed } from "../modes/learn";
 import { type RoundResult, signed } from "../modes/result";
 import type { CapState } from "../ui/Cap.svelte";
 
@@ -61,8 +61,6 @@ export function unchanged(before: Caps, now: Caps): Caps {
   return out;
 }
 
-const typed = (l: Letter) => l.count > 0 || (app.liveLetters[l.char]?.[1] ?? 0) > 0;
-
 /** learnCaps shows the level of every open letter, the letter in progress and the one that opens next; the other locked
  * letters only say when their turn comes. The letter in progress changes while the user types; the others change at the
  * end of the round. `landed` is the round just finished: its changes show on the keys, and a key it brought to the
@@ -94,11 +92,11 @@ export function learnCaps(landed: RoundResult | null = null, explained = false, 
     // not for the first level of a letter: it is on the key already
     const gain = d && d !== Math.floor(l.level) ? signed(d) : undefined;
     const picked = l.char === app.learnPick;
-    const pressed = work ? typed(l) : l.count > 0;
-    const note = pressed || work ? learnNote(l, level) : "";
+    const typed = work ? pressed(l) : l.count > 0;
+    const note = typed || work ? learnNote(l, level) : "";
     out[l.char] = {
-      fill: pressed ? poured(level, mastery(s)) : 0,
-      num: pressed ? `${level}%` : undefined,
+      fill: typed ? poured(level, mastery(s)) : 0,
+      num: typed ? `${level}%` : undefined,
       show: explained || work,
       gain,
       filled: !!d && level >= s.mastery && level - d < s.mastery,

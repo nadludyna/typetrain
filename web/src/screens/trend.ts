@@ -10,8 +10,6 @@ import { lengthOf } from "../modes/source";
 const EDGE = 1.5;
 /** The line of the rounds ends this far from the right side: the mark of the last one stays inside, a record's ring too. */
 const SIDE = 10;
-/** The size a chart is drawn at, in px, before it is on the page and measured. */
-export const UNMEASURED = { width: 590, height: 143 };
 
 interface Point {
   x: number;

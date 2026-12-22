@@ -3,7 +3,6 @@
   // a chart with the row that explains it. While a key is pointed at, its letter takes the place of the numbers and of
   // the row; the chart is dimmed, as it is not about that letter.
   import type { Snippet } from "svelte";
-  import { fingerColor } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { type About, pairsNow } from "../modes/about";
@@ -44,7 +43,7 @@
     <div class="named {letter ? 'under' : ''}">{@render name()}</div>
     {#if letter}
       <div class="named gap-2.5">
-        <span class="h-[26px] w-7 flex-none" style:--c={fingerColor(letter.char)}><Cap label={letter.char.toUpperCase()} state={letter.ahead ? { fill: 0, ahead: letter.ahead === 1, closed: letter.ahead > 1 } : { fill: 1 }} color={dark} small /></span>
+        <span class="h-[26px] w-7 flex-none"><Cap label={letter.char.toUpperCase()} state={letter.ahead ? { fill: 0, ahead: letter.ahead === 1, closed: letter.ahead > 1 } : { fill: 1 }} color={dark} small /></span>
         {first.label}
       </div>
     {/if}
@@ -94,9 +93,6 @@
     height: 30px;
     align-items: center;
     text-transform: lowercase;
-  }
-  .named :global(.legend) {
-    text-transform: uppercase;
   }
   /* one line, always: a fact that has no room is left out whole. The order says which stay. Its sides reach out by the
      focus ring of a fact with a tip */

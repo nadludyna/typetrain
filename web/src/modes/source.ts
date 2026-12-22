@@ -30,8 +30,8 @@ interface RoundEnd {
 export interface Source {
   mode: Mode;
   length(): Length;
-  /** The round ends at this many mistakes (Practice's difficulty), 0 for never. */
-  maxMistakes: number;
+  /** struck: the round has as many mistakes as Practice's difficulty allows, and ends here. */
+  struck?(r: Round): boolean;
   start(): Promise<Piece[]>;
   /** next is the words after portion k is typed; none when the round has all it needs. */
   next(k: number, r: Round): Promise<Piece[]>;
