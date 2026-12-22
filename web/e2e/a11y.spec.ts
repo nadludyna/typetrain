@@ -32,7 +32,7 @@ async function scan(page: Page, state: string) {
 
 /**
  * lowContrast lists the board's keys whose letter or number reads under 4.5:1 on what is drawn under it: the fill, or
- * the empty key above it. axe skips text over a positioned layer. Runs in the page.
+ * the empty key above it, and over them the number's own chip. axe skips text over a positioned layer. Runs in the page.
  */
 function lowContrast(): string[] {
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -64,10 +64,13 @@ function lowContrast(): string[] {
     for (const text of [letter, value]) {
       if (!text) continue;
       const s = getComputedStyle(text);
-      const [r, g, b, a] = rgba(s.color);
-      const k = a * Number(s.opacity);
-      const ink = [r, g, b].map((v, i) => v * k + (bg[i] ?? 0) * (1 - k));
-      const [hi, lo] = [lum(ink), lum(bg)].sort((x, y) => y - x);
+      const over = (css: string, on: readonly number[]) => {
+        const [r, g, b, a] = rgba(css);
+        const k = a * Number(s.opacity);
+        return [r, g, b].map((v, i) => v * k + (on[i] ?? 0) * (1 - k));
+      };
+      const paper = over(s.backgroundColor, bg);
+      const [hi, lo] = [lum(over(s.color, paper)), lum(paper)].sort((x, y) => y - x);
       const ratio = ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
       if (ratio < 4.5) out.push(`${key.dataset.key} ${text === value ? "value" : "letter"}: ${ratio.toFixed(1)}:1`);
     }
