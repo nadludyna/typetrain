@@ -8,8 +8,8 @@ import { untrack } from "svelte";
 /** A handler says it took the key by returning true or by preventing its default. */
 type Handler = (e: KeyboardEvent) => unknown;
 
-/** How high a layer stands: a card under the stats, the first visit over all. */
-export const Rank = { card: 0, stats: 1, first: 2 } as const;
+/** How high a layer stands: a card under the stats, a question about erasing over all. */
+export const Rank = { card: 0, stats: 1, question: 2 } as const;
 
 const layers: { handler: Handler; rank: number; open: () => boolean }[] = [];
 let cards = $state(0);

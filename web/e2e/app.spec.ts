@@ -1997,8 +1997,9 @@ test("an import over rounds you have asks before it replaces them", async ({ pag
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await page.keyboard.press("Backquote");
   const dialog = page.getByRole("group", { name: "Progress" });
-  // another app's JSON is no backup: said at once, nothing asked, nothing replaced
-  const foreign = { name: "package.json", mimeType: "application/json", buffer: Buffer.from('{"name":"my-app"}') };
+  // another app's JSON is no backup, not even with a "progress" of its own: said at once, nothing asked or replaced
+  const other = Buffer.from('{"name":"my-app","progress":{"done":12,"of":40}}');
+  const foreign = { name: "package.json", mimeType: "application/json", buffer: other };
   await dialog.locator("input[type=file]").setInputFiles(foreign);
   await expect(page.getByText("Wrong file format")).toBeVisible();
   await expect(dialog.getByText(`${mine} rounds`, { exact: false })).toHaveCount(0);
@@ -2023,6 +2024,48 @@ test("an import over rounds you have asks before it replaces them", async ({ pag
   await expect(dialog.getByText("1 round", { exact: false })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(await rounds()).toBe(1);
+});
+
+test("the import's question has the focus and the keys, Escape is a no, and what fails is named for what it is", async ({
+  page,
+}) => {
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await page.keyboard.press("Backquote");
+  const data = page.getByRole("group", { name: "Progress" });
+  const pick = () =>
+    data
+      .locator("input[type=file]")
+      .setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(demo) });
+  const question = page.getByRole("alertdialog", { name: "Import" });
+  await pick();
+  await expect(question).toHaveAccessibleDescription(/This will replace your \d+ rounds/);
+  await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(question.getByRole("button", { name: "Import" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(question).toHaveCount(0);
+  await expect(data.getByRole("button", { name: "Import" })).toBeFocused(); // the stats are still open
+
+  // the server fails: the file is not blamed
+  const wrong = page.getByText("Wrong file format");
+  await page.route("**/api/import", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
+  await pick();
+  await question.getByRole("button", { name: "Import" }).click();
+  await expect(page.getByText("The server is daydreaming")).toBeVisible();
+  await expect(wrong).toHaveCount(0);
+  await page.unroute("**/api/import");
+
+  // the file is in and only the stats after it do not come: it is loaded
+  await page.route("**/api/*/stats", (route) => route.abort());
+  await pick();
+  await question.getByRole("button", { name: "Import" }).click();
+  await expect(page.getByText(/Loaded \d+ rounds\./)).toBeVisible();
+  await expect(wrong).toHaveCount(0);
 });
 
 test("a tab that comes back to the front shows the rounds another one saved", async ({ page }) => {
