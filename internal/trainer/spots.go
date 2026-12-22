@@ -42,8 +42,9 @@ func (t *Trainer) Tired(rounds []storage.Round) bool {
 // the rule's counts for the page.
 type Standing struct {
 	levels.Place
-	PassesUp  int `json:"passesUp"`
-	FailsDown int `json:"failsDown"`
+	PassAccuracy float64 `json:"passAccuracy"` // a round under it does not pass, however fast
+	PassesUp     int     `json:"passesUp"`
+	FailsDown    int     `json:"failsDown"`
 }
 
 // StandingOf judges these rounds (newest first), each at the level it was
@@ -69,7 +70,8 @@ func (t *Trainer) StandingOf(rounds []storage.Round, count int, level func(stora
 		}
 	}
 	p := t.Cfg.Levels
-	return Standing{Place: levels.Standing(rs, judge, count, p), PassesUp: p.PassesUp, FailsDown: p.FailsDown}
+	return Standing{Place: levels.Standing(rs, judge, count, p), PassAccuracy: p.PassAccuracy,
+		PassesUp: p.PassesUp, FailsDown: p.FailsDown}
 }
 
 // ---------- the owned words ----------

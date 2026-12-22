@@ -12,13 +12,13 @@
 </script>
 
 <section class="tier flex w-full max-w-[420px] flex-col items-center gap-9 py-6 text-center short:gap-5 short:py-3">
-  <h1><Logo class="text-[33px]" /></h1>
+  <h1><Logo class="text-[30px]" /></h1>
   <!-- absolute: the keyboard must not size the place it is scaled to -->
   <div class="relative aspect-[var(--board-w)/var(--board-h)] w-full" inert aria-hidden="true"><div class="absolute inset-0 flex justify-center">
     {#if app.layout}<div use:fit class="appear w-fit flex-none"><Keyboard layout={app.layout} caps={fullCaps(letters)} /></div>{/if}
   </div></div>
   <div class="flex flex-col gap-3">
-    <p class="text-[17px] leading-normal font-medium text-balance text-ink">{T.phone}</p>
+    <p class="text-lg leading-normal font-medium text-balance text-ink">{T.phone}</p>
     <p class="text-[15px] leading-normal font-medium text-balance text-sub">{T.phoneKey}</p>
   </div>
 </section>

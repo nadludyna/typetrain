@@ -43,8 +43,12 @@ export function layoutProblems(fonts: string[]): string[] {
   // what an ancestor that hides or scrolls its overflow cuts off is not drawn (the text window's lines past the last,
   // what a scrolled box holds below its fold)
   const drawn = (el: Element, r: DOMRect, from: Element | null = el.parentElement) => {
+    const { left, top, right, bottom } = clipped(r, from);
+    const covered = stuck && boardCase.contains(el) && !header?.contains(el);
+    return new DOMRect(left, top, right - left, Math.max(0, (covered ? Math.min(bottom, edge.top) : bottom) - top));
+  };
+  const clipped = (r: DOMRect, from: Element | null) => {
     let { left, top, right, bottom } = r;
-    if (stuck && boardCase.contains(el) && !header?.contains(el)) bottom = Math.min(bottom, edge.top);
     for (let at = from; at; at = at.parentElement) {
       if (!/hidden|clip|auto|scroll/.test(getComputedStyle(at).overflowX + getComputedStyle(at).overflowY)) continue;
       const c = at.getBoundingClientRect();
@@ -137,6 +141,27 @@ export function layoutProblems(fonts: string[]): string[] {
           .map((r) => ({ el, r }));
       }),
   );
+  // a line of text or a button cut through by a box around it; what is out of the box whole is there to be scrolled to
+  const half = (r: DOMRect, from: Element | null) => {
+    const c = clipped(r, from);
+    return c.height > 1 && c.width > 1 && (c.height < r.height - 2 || c.width < r.width - 2);
+  };
+  for (const el of all) {
+    if (el.closest("[data-text-window]")) continue; // its lines scroll, one at a time
+    if (el.matches("button, a[href]") && half(el.getBoundingClientRect(), el.parentElement))
+      out.push(`cut through: ${name(el)}`);
+    for (const n of el.childNodes) {
+      if (n.nodeType !== Node.TEXT_NODE || !(n.textContent ?? "").trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const r = range.getBoundingClientRect();
+      if (half(r, el)) out.push(`cut through: ${name(el)}`);
+      // the words on a key stay on it
+      const key = el.closest(".cap")?.getBoundingClientRect();
+      if (key && (r.left < key.left - 1 || r.right > key.right + 1 || r.top < key.top - 1 || r.bottom > key.bottom + 1))
+        out.push(`leaves its key: ${name(el)}`);
+    }
+  }
   for (const [i, a] of lines.entries()) {
     for (const b of lines.slice(i + 1)) {
       if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;

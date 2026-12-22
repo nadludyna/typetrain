@@ -25,9 +25,9 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 | On a key | Means |
 |---|---|
 | Fill | progress to its target: accuracy in Learn, goal speed in Practice; in the settings a value the typist has reached |
-| Accent ring, lit | press it now; around a step of Basics: this one is open. A key has no other outline |
+| Accent ring, lit | press it now. A key has no other outline |
 | Accent on a dark chip | in progress: the letter Learn works on, a slow pair the next round brings more of |
-| Accent, pressed in | the setting in use |
+| Accent, pressed in | in use: a setting, the open step of Basics |
 | Dashed edge | opens next |
 | Hue | the finger that types it, nothing else |
 

@@ -1,18 +1,13 @@
 // Learn: accuracy. Letters open one at a time; a round is 30 words.
 
-import { get } from "../core/api";
 import type { LearnResult, LearnStats, Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { keep } from "../core/stored";
 import { T } from "../core/texts.svelte";
-import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
+import { refreshStats } from "./refresh";
 import type { Source } from "./source";
-
-export async function refreshLearn() {
-  app.learn = await get<LearnStats>(statsOf("learn"));
-}
 
 /** learnFocus is the letter the round leans on: the one the server gave the round, before a round the one its stats
  * name for the next, else the newest open letter. */
@@ -131,7 +126,7 @@ export function learnSource(): Source {
       const res = await stream.send<LearnResult>(round);
       const before = app.learn?.letters ?? [];
       // the round is saved: stats that do not come say so, not that the round is lost
-      await refreshLearn().catch(() => toast(T.server));
+      await refreshStats().catch(() => toast(T.server));
       // the round's numbers over the next round's text, until its first key; a letter it opened is a card
       const s = app.learn;
       const result = {

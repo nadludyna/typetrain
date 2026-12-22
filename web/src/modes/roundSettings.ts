@@ -42,10 +42,16 @@ export const goalPage = () => {
   );
 };
 
-/** higher is the step of the goal above, recommended once every key keeps the pace of this one. */
+/** lately is the speed of the last rounds, whole as the page shows it. */
+const lately = (s: PracticeStats) => Math.round(latest(s.history.rounds, LATELY, (r) => r.wpm));
+
+/** higher is the step of the goal to go for once every key keeps the pace of this one: the first one above what the
+ * typist does lately. */
 function higher(): number | undefined {
   const s = app.practice;
-  return s && boardFull() && s.step + 1 < s.goals.length ? s.step + 1 : undefined;
+  if (!s || !boardFull() || s.step + 1 >= s.goals.length) return undefined;
+  const above = s.goals.findIndex((wpm, step) => step > s.step && wpm > lately(s));
+  return above < 0 ? s.goals.length - 1 : above;
 }
 
 /** a value on a key: filled where the typist has it already, else as a closed key is */
@@ -63,17 +69,17 @@ function levels(s: PracticeStats): CapState[] {
     const words = T.words(n);
     const opens = i === app.level && next; // the level above opens by itself: how near it is
     return value(words, i < app.level, i + 1 === app.level, {
-      caption: i ? undefined : T.level.caption,
+      caption: i ? undefined : T.level.label,
       ...(opens && { ahead: true, closed: false, fill: opens.passes / opens.up }),
       pick: () => setLevel(i + 1),
-      name: `${T.level.label}: ${T.level.top(words)}`,
-      tip: opens ? `${opens.said}.` : T.level.tip(words),
+      name: `${T.level.label}: ${words}`,
+      tip: opens ? `${opens.said}.` : T.level.tip(n),
     });
   });
 }
 
 function goals(s: PracticeStats, page: number, turn: (page: number) => void): CapState[] {
-  const speed = latest(s.history.rounds, LATELY, (r) => r.wpm);
+  const speed = lately(s);
   const pages = pagesOf(s.goals.length);
   const { from, to } = pages[page] ?? { from: 0, to: 0 };
   // a page of the row is another side of its keys
@@ -109,7 +115,7 @@ function lengths(s: PracticeStats): CapState[] {
       measure: n ? undefined : T.round.unit(ROUND_WORDS),
       pick: () => setRound(n),
       name: `${T.round.label}: ${n ? label : T.round.words(ROUND_WORDS)}`,
-      tip: n ? T.round.tip.sprint : T.round.tip.words,
+      tip: n ? T.round.tip.sprint : T.round.tip.words(s.standing.passAccuracy),
     });
   });
 }
@@ -146,11 +152,11 @@ export function settingCaps(page: number, turn: (page: number) => void): Caps {
   );
 }
 
-/** recommended is the key of the goal that is worth going for now, while its page is shown; "" for none. */
+/** recommended is the key of the goal that is worth going for now, or of the way to the page it is on; "" for none. */
 export function recommended(page: number): string {
   const step = higher();
   const { from, to } = pagesOf(app.practice?.goals.length ?? 0)[page] ?? { from: 0, to: 0 };
-  return step !== undefined && step >= from && step < to ? (ROWS.goals[step - from + Math.min(page, 1)] ?? "") : "";
+  return step === undefined || step < from ? "" : (ROWS.goals[Math.min(step, to) - from + Math.min(page, 1)] ?? "");
 }
 
 /** inShort is the settings in use in a few words. Where they take two lines (typing/SettingsKey.svelte), none of them is
@@ -185,6 +191,7 @@ export function settingsBar(landed: RoundResult | null, pick: () => void): Space
     const good = change.kind !== "struck" && change.kind !== "measuring" && !(change.kind === "level" && !change.up);
     return {
       ...bar,
+      news: true,
       label: changeText(change),
       fill,
       tone: change.kind === "struck" ? "bad" : good ? "good" : undefined,

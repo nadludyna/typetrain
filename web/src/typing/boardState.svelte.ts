@@ -7,8 +7,8 @@ import { T } from "../core/texts.svelte";
 import type { CapState } from "../ui/Cap.svelte";
 import type { Caps } from "./caps";
 
-/** Space is the space bar: what it counts, 0..1, with its label. */
-export type Space = Pick<CapState, "fill" | "sign" | "tone" | "tip" | "pick"> & { label: string };
+/** Space is the space bar: what it counts, 0..1, with its label. `news`: the label says what the last round changed. */
+export type Space = Pick<CapState, "fill" | "sign" | "tone" | "tip" | "pick"> & { label: string; news?: boolean };
 
 /** spaceName is the space bar's accessible name: its label, and what a press of it does. */
 export function spaceName(s?: Space) {
@@ -53,8 +53,6 @@ export interface Corner {
   key: "tab" | "esc";
   /** what it does, as its name and its tip */
   name: string;
-  /** it is the key to press now */
-  now?: boolean;
   press: () => void;
 }
 

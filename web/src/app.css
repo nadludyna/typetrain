@@ -23,7 +23,7 @@
 }
 
 @theme inline {
-  --default-transition-duration: 100ms; /* a hover or press */
+  --default-transition-duration: 120ms; /* what answers the hand; 180ms is a view taking the place of another */
   --default-transition-timing-function: var(--ease); /* the one easing, also where a class names none */
   --color-*: initial;
   --color-paper: var(--paper);
@@ -40,6 +40,13 @@
   --color-transparent: transparent;
 
   --ease-out: var(--ease); /* the one easing */
+
+  /* the corners: a key 12px, a small key 9px, what is on a key less by its distance from the edge */
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 9px;
+  --radius-xl: 12px;
 
   --font-*: initial;
   --font-mono: "Geist Mono", ui-monospace, monospace;
@@ -120,21 +127,22 @@
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
   --lit-side: oklch(from var(--c) 0.52 c h);
 }
-/* the space bar, a key that is a button of the page and the other side of a letter (ui/Cap.svelte) have no finger colour:
-   a neutral grey, as the formulas above would give a grey a tint */
-.cap.across,
-.key {
+/* a key without a finger's colour (ui/Cap.svelte): the space bar, the other side of a letter, a step of Basics. Neutral
+   greys, as the formulas above would give a grey a tint */
+.cap.across {
   --lit: #d9d9dd;
   --lit-side: #8b8b92;
 }
-:root[data-theme="light"] :is(.cap.across, .key) {
-  --lit: #c9c9d1;
-  --lit-side: #a4a4ae;
-}
-:root[data-theme="light"] .cap.turned:not(.picked) {
+:root[data-theme="light"] .cap.plain {
   --open-face: #e6e6eb;
   --open-side: #a6a6b0;
   --poured: #c8c8d0;
+  --lit-face: #e9e9ee;
+  --lit: #dcdce3;
+  --lit-side: #a6a6b0;
+}
+:root[data-theme="light"] .cap.across {
+  --lit: #c9c9d1;
 }
 
 @media (min-height: 56em) {
@@ -172,8 +180,8 @@
     scroll-padding-bottom: calc((var(--strip) + 8px) * var(--font-scale)); /* the strip stays at the window's edge */
   }
 }
-/* narrow and low: the first question and Basics do not fit in the place of the numbers and one line of text */
-@media (max-width: 59.94em) and (max-height: 26.24em) {
+/* narrow and low: the first question and Basics do not fit in the place of the numbers and the line or two of text */
+@media (max-width: 59.94em) and (max-height: 26.24em), (max-width: 39.94em) and (max-height: 39.99em) {
   :root {
     --under: 36px;
   }
@@ -228,7 +236,7 @@
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --track: #d9d9df;
   --key: #ffffff;
-  --key-edge: #ffffff;
+  --key-edge: transparent;
   --open-edge: rgb(255 255 255 / 0.45);
   --key-side: #d2d2d9;
   --key-off: #5f5f68;
@@ -373,6 +381,16 @@
   line-height: var(--text-line);
   letter-spacing: 0.04em;
   text-rendering: geometricPrecision; /* no rounding of a letter's own width, 22.5px */
+  /* letters typed where a space belongs: written small over the gap, as a proofreader inserts them, so they push nothing.
+     The margin lifts their tails (p, j) clear of the tall letters of the next word, over which a long run of them goes */
+  & .extra {
+    position: absolute;
+    margin-top: -0.2em;
+    font-size: 0.42em;
+    line-height: 1.2;
+    letter-spacing: 0;
+    color: var(--bad);
+  }
   /* the letters to come: forced colours would draw them as the typed ones */
   @media (forced-colors: active) {
     & .text-muted {
@@ -389,15 +407,15 @@
   line-height: 57px;
   letter-spacing: -0.02em;
   white-space: nowrap;
-  @media (max-width: 1023px) {
-    font-size: 32px;
+  @variant max-lg {
+    font-size: 30px;
   }
   @media (max-height: 39.99em) {
     font-size: 30px;
     line-height: 44px;
   }
-  @media (max-width: 767px) {
-    font-size: 26px;
+  @variant max-md {
+    font-size: 24px;
     line-height: 34px;
     white-space: normal;
   }
@@ -504,7 +522,7 @@
 
 /* The page when it is opened. */
 @utility rise {
-  animation: rise 200ms var(--ease) backwards;
+  animation: rise 180ms var(--ease) backwards;
 }
 
 /* The controls around the text: hidden while the user types. */
@@ -512,19 +530,6 @@
   transition: opacity 120ms var(--ease);
   &.away {
     opacity: 0;
-    transition-duration: 150ms;
-  }
-}
-
-/* Something that pops up in place: a card, a dialog, a new letter. */
-@utility pop {
-  animation: pop 140ms var(--ease) backwards;
-}
-
-@keyframes pop {
-  from {
-    opacity: 0;
-    scale: 0.96;
   }
 }
 
@@ -613,8 +618,9 @@
 @utility scrolls {
   @media (max-width: 47.94em), (max-height: 39.99em) {
     --brim: 4px;
-    margin: calc(-1 * var(--brim)) -16px;
-    padding: var(--brim) 16px;
+    --side: calc(16px / var(--font-scale)); /* the page's own padding, which does not grow with the font */
+    margin: calc(-1 * var(--brim)) calc(-1 * var(--side));
+    padding: var(--brim) var(--side);
     overflow: hidden auto;
     scrollbar-width: thin;
     scrollbar-color: var(--ghost) transparent;
@@ -637,7 +643,7 @@
 /* The page changing its look (ui/swap.ts): a language cross-fades, a theme opens as a circle. */
 html.vt-fade::view-transition-old(root),
 html.vt-fade::view-transition-new(root) {
-  animation-duration: 140ms;
+  animation-duration: 180ms;
   animation-timing-function: var(--ease);
 }
 /* the new picture is the page as it now is: nothing in it eases from the old look on its own (a button's colour) */

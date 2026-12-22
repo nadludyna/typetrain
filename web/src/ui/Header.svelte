@@ -7,7 +7,6 @@
   // most.
   import { app, SCREENS, type Screen } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Data from "./Data.svelte";
   import KeyMark from "./KeyMark.svelte";
   import Logo, { NAME } from "./Logo.svelte";
@@ -17,21 +16,21 @@
   const BARS = "M5 20v-8M12 20V5M19 20v-5";
   // a keyboard: its case, two rows of keys and the space bar
   const KEYBOARD = "M3 6.5h18v11H3zM7 10h.01M11 10h.01M15 10h.01M19 10h.01M8 14h8";
-  let { screen, over, site }: {
+  let { screen, over, keyboard, site }: {
     /** the screen on the page; null for the first visit's question, where no mode is chosen yet */
     screen: Screen | null;
     /** what is open over it */
     over: "" | "guide" | "stats";
+    /** the open mode has its keyboard on */
+    keyboard: boolean;
     /** the theme, the language and the guide stand here, not on the board's keys */
     site: boolean;
   } = $props();
   const mode = $derived(screen === "welcome" ? null : screen);
-  const keyboard = settled(() => ({ ...app.keyboard }), VIEW_MS);
-  const shown = $derived(!!mode && !!keyboard()?.[mode]);
   const stats = $derived(over === "stats");
   const statsTip = $derived(stats ? { text: T.stats.back, keys: "esc" } : { keys: "~" });
 
-  const KEY = "h-[30px] items-center rounded-[9px] px-3.5 font-ui text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-9";
+  const KEY = "h-[30px] items-center rounded-lg px-3.5 font-ui text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-9";
   const look = (on: boolean) => (on ? "chosen" : "ctl text-sub");
 </script>
 
@@ -87,13 +86,13 @@
         type="button"
         class="icon-button {over === 'guide' ? 'invisible' : ''}"
         aria-label={T.page.keyboard}
-        aria-pressed={shown}
+        aria-pressed={keyboard}
         aria-keyshortcuts="Alt+K"
-        use:tip={{ text: shown ? T.keyboard.hide : T.keyboard.show, keys: "alt k" }}
+        use:tip={{ text: keyboard ? T.keyboard.hide : T.keyboard.show, keys: "alt k" }}
         onclick={() => mode && app.toggleKeyboard(mode)}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-          ><path d={KEYBOARD} />{#if !shown}<path d="M4 4l16 16" />{/if}</svg
+          ><path d={KEYBOARD} />{#if !keyboard}<path d="M4 4l16 16" />{/if}</svg
         >
       </button>
     {/if}

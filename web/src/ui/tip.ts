@@ -6,7 +6,7 @@
 const REST = 350; // ms the pointer rests on a thing before its tip comes
 const GAP = 8; // px between the thing and its tip, and between the tip and the window's edge
 const LOOK =
-  "tier floating pointer-events-none fixed top-0 left-0 z-[60] w-max max-w-[340px] px-3 py-2 text-pretty transition-opacity duration-100";
+  "tier floating pointer-events-none fixed top-0 left-0 z-[60] w-max max-w-[340px] px-3 py-2 text-pretty transition-[opacity,visibility]";
 
 /** Tip: a line about the thing, the keys that do it ("alt 2", each a chip), or both. */
 export type Tip = string | { text?: string; keys: string };
@@ -50,6 +50,7 @@ function show(node: HTMLElement, said: Tip) {
   const zoom = bubble.currentCSSZoom || 1;
   bubble.style.transform = `translate(${Math.round(left) / zoom}px, ${Math.round(top) / zoom}px)`;
   bubble.style.opacity = "1";
+  bubble.style.visibility = "visible";
   owner = node;
   node.setAttribute("aria-describedby", bubble.id);
 }
@@ -59,7 +60,9 @@ function hide(node?: HTMLElement) {
   if (node && owner !== node) return;
   owner?.removeAttribute("aria-describedby");
   owner = undefined;
-  if (bubble) bubble.style.opacity = "0";
+  if (!bubble) return;
+  bubble.style.opacity = "0";
+  bubble.style.visibility = "hidden"; // out of a screen reader's page too
 }
 
 /** tip shows a tip about the element it is on; none, no tip. */

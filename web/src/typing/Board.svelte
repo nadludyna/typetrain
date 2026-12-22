@@ -57,7 +57,9 @@
   const corner = $derived(now.corner);
   const shown = settled(() => now.shown !== false, VIEW_MS);
   $effect.pre(() => hideKeys(!shown()));
-  const next = $derived(shown() ? (now.next ?? "") : "");
+  // a control with the keyboard's focus has the page's one ring: then no key is lit, and typing takes the focus back
+  let held = $state(false);
+  const next = $derived(shown() && !held ? (now.next ?? "") : "");
 
   // the key pointed at, for a screen that explains it; another screen starts with none. The marks and the dimming
   // follow it, so it changes as rarely as the whole board. The keys report it from the moment such a screen opens: a
@@ -104,7 +106,9 @@
   });
 
   let mapped = $state(false);
-  const map = settled(() => mapped && help, VIEW_MS);
+  // a screen that explains the keys marks them itself: the map is laid aside meanwhile
+  const hands = $derived(help && !now.explained);
+  const map = settled(() => mapped && hands, VIEW_MS);
   const off = $derived(!ready || !app.layout || !shown());
   // The keys carry the controls of the site where they are big enough to point at and all in the window: a narrow window
   // is a zoomed one, and the strip stands over the lowest of them there
@@ -121,6 +125,13 @@
   const HAND =
     "M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.9L7 15";
 </script>
+
+<svelte:window
+  onfocusin={(e) => (held = e.target instanceof Element && e.target.matches(":focus-visible"))}
+  onfocusout={(e) => {
+    if (!e.relatedTarget) held = false;
+  }}
+/>
 
 {#snippet hand()}
   <KeyButton on={mapped} hint={T.keyboard.fingers} aria-label={T.keyboard.fingers} data-finger-help onclick={() => (mapped = !mapped)}>
@@ -141,7 +152,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div use:fit={(z) => (zoom = z)} class="place w-fit flex-none" class:off inert={off}>
-          <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} named={now.named} map={map()} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} only={now.only} {explained} bind:aim aimed={aimed()} plates={{ corner: corner && cornerKey, ...(keyed && { theme: themeKey, lang: langKey, guide: guideKey }), hand: help ? hand : undefined }} />
+          <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} named={now.named} map={map()} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} only={now.only} {explained} bind:aim aimed={aimed()} plates={{ corner: corner && cornerKey, ...(keyed && { theme: themeKey, lang: langKey, guide: guideKey }), hand: hands ? hand : undefined }} />
         </div>
       {/if}
     </div>
@@ -159,6 +170,7 @@
   }
   .case {
     --corner: calc(24px * max(var(--fit), 0.6));
+    --keys: 90ms; /* the keys leave before the round takes their place, and come once it has left it (App.svelte) */
   }
   .shell {
     position: absolute;
@@ -166,25 +178,26 @@
     border-radius: var(--corner);
     background: var(--tray);
     box-shadow: var(--board-shadow);
-    transition: opacity 180ms var(--ease);
+    transition: opacity 180ms var(--ease) var(--keys);
   }
   .shell.off {
     opacity: 0;
+    transition: opacity var(--keys) var(--ease);
   }
   /* shown, it is visible at once, so that a key can take the focus; hidden, only after it has faded */
   .place {
     transition:
-      opacity 180ms var(--ease),
-      translate 180ms var(--ease);
+      opacity 180ms var(--ease) var(--keys),
+      translate 180ms var(--ease) var(--keys);
   }
   .place.off {
     opacity: 0;
     translate: 0 12px;
     visibility: hidden;
     transition:
-      opacity 180ms var(--ease),
-      translate 180ms var(--ease),
-      visibility 0s 180ms;
+      opacity var(--keys) var(--ease),
+      translate var(--keys) var(--ease),
+      visibility 0s var(--keys);
   }
   .place :global(.board) {
     box-shadow: none; /* the case has it */
@@ -205,7 +218,7 @@
     background: var(--tray);
     box-shadow: var(--board-shadow);
     opacity: 0;
-    transition: opacity 0ms 180ms;
+    transition: opacity 0ms calc(180ms + var(--keys));
   }
   .strip.alone::before {
     opacity: 1;

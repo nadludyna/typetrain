@@ -177,6 +177,96 @@ for (const size of SIZES) {
   });
 }
 
+// The page's longest words in its least room: a narrow and a low window of a computer, which is a zoomed one.
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 640, height: 360 },
+  { width: 320, height: 568 },
+]) {
+  test(`the first question and Basics are whole at ${size.width}×${size.height} in every language`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    for (const [lang, table] of Object.entries(LANGS)) {
+      const t = (k: Key) => table[k] ?? en[k];
+      await page.addInitScript((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: t("checkin.title") })).toBeVisible();
+      await check(page, `${lang}: the first question`);
+      await page.keyboard.press("1");
+      for (const step of [0, 1, 2, 3, 4] as const) {
+        await expect(page.getByRole("heading", { name: t(`welcome.step.${step}`) })).toBeVisible();
+        await check(page, `${lang}: step ${step + 1} of Basics`);
+        await page.keyboard.press("ArrowRight");
+      }
+      await expect(page.getByRole("heading", { name: t("welcome.doneTitle") })).toBeVisible();
+      await check(page, `${lang}: the end of Basics`);
+      await page.evaluate(() => localStorage.clear());
+    }
+  });
+}
+
+// A larger font in the browser's settings makes the page bigger, so the same window is narrower and lower for it.
+test("the first question is whole with a larger font in the browser", async ({ page }) => {
+  const client = await page.context().newCDPSession(page);
+  await client.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
+  for (const [lang, table] of Object.entries(LANGS)) {
+    const t = (k: Key) => table[k] ?? en[k];
+    await page.addInitScript((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
+    for (const size of [
+      { width: 800, height: 700 },
+      { width: 1000, height: 700 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: t("checkin.title") })).toBeVisible();
+      await check(page, `${lang}: the first question at ${size.width}×${size.height}`);
+    }
+  }
+});
+
+test("under the stats' chart the count and the dates stay apart, and only the first date goes for want of room", async ({
+  page,
+}) => {
+  await page.goto("/");
+  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  await page.evaluate(() => {
+    for (const [k, v] of Object.entries({ checkedIn: true, screen: "practice" }))
+      localStorage.setItem(`tt.${k}`, JSON.stringify(v));
+  });
+  for (const lang of Object.keys(LANGS)) {
+    await page.evaluate((l) => localStorage.setItem("tt.lang", JSON.stringify(l)), lang);
+    await page.reload();
+    await expect(page.locator("[data-text] > span[data-m]").first()).toBeVisible();
+    await page.keyboard.press("Backquote");
+    const row = page.locator("[data-plot]:not(.h-7) + div");
+    await expect(row).toBeVisible();
+    for (const [width, height] of [
+      [1320, 660],
+      [640, 360],
+      [390, 844],
+      [320, 568],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
+      const { parts, inside } = await row.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const shown = [...el.children].filter((c) => c.getBoundingClientRect().top < box.bottom);
+        const at = shown.map((c) => c.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+        return {
+          parts: shown.map((c) => c.textContent),
+          inside:
+            at.every((r) => r.left >= box.left - 1 && r.right <= box.right + 1) &&
+            at.every((r, i) => !i || r.left - (at[i - 1]?.right ?? 0) >= 8),
+        };
+      });
+      const where = `${lang}, ${width}×${height}: ${parts.join(" | ")}`;
+      expect(inside, where).toBe(true);
+      expect(parts.length, where).toBeGreaterThanOrEqual(2);
+    }
+  }
+});
+
 // The words of a round come by chance, short or long: the text window shows its three lines either way, and every
 // word shown is whole. Short is three letters, the shortest Learn's first letters make on average: a round of
 // two-letter words is two lines in all, and has no words for a third.

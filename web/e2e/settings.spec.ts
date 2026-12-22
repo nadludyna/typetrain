@@ -50,19 +50,19 @@ test("Space turns the keys over to the settings, and a letter picks what is on i
   await page.keyboard.press("Space");
   await expect
     .poll(() => picked(page))
-    .toEqual(["Words: top 200", "Speed goal: 30 wpm", "Round: 30 words", "Mistakes: No limit"]);
+    .toEqual(["top words: 200", "Speed goal: 30 wpm", "Round: 30 words", "Mistakes: No limit"]);
   await expect(bar(page)).toHaveText("done");
   for (const key of ["d", "s", ".", "e", "x"]) await page.keyboard.press(key); // the last key of a row wins
-  await expect.poll(() => picked(page)).toEqual(["Words: top 1k", "Speed goal: 40 wpm", "Round: 15 s", "Mistakes: 2"]);
+  await expect.poll(() => picked(page)).toEqual(["top words: 1k", "Speed goal: 40 wpm", "Round: 15 s", "Mistakes: 2"]);
   await page.keyboard.press("Space");
   await closed(page);
-  await expect(bar(page)).toHaveText("goal 40 wpm · top 1k · 15 s · 2 mistakes");
+  await expect(bar(page)).toHaveText("goal 40 wpm · top 1k · 15 s · ≤2 mistakes");
   await expect(typed(page)).toHaveCount(0);
   await expect.poll(() => text(page)).not.toBe(before); // the words of the level picked
   const kept = async () => (await page.request.get("/api/practice/stats").then((r) => r.json())).goal;
   await expect.poll(kept).toBe(40); // the server's own; the browser has the rest
   await page.reload();
-  await expect(bar(page)).toHaveText("goal 40 wpm · top 1k · 15 s · 2 mistakes");
+  await expect(bar(page)).toHaveText("goal 40 wpm · top 1k · 15 s · ≤2 mistakes");
 });
 
 test("Space, Enter, Esc and the space bar turn the keys back, and Tab begins another round too", async ({ page }) => {
@@ -71,7 +71,7 @@ test("Space, Enter, Esc and the space bar turn the keys back, and Tab begins ano
   for (const key of ["Space", "Enter", "Escape", "click", "Tab"]) {
     await page.waitForTimeout(750); // a space sooner after another key opens nothing
     await page.keyboard.press("Space");
-    await expect(setting(page, "Words: top 200")).toBeVisible();
+    await expect(setting(page, "top words: 200")).toBeVisible();
     if (key === "click") await bar(page).click();
     else {
       expect(await text(page), key).toBe(before);
@@ -101,8 +101,8 @@ test("a space that a hand types out of habit opens nothing, and in a round it is
 test("the mouse picks as the keys do, and leaves the space to the page", async ({ page }) => {
   await open(page);
   await bar(page).click();
-  await setting(page, "Words: top 500").click();
-  await expect(setting(page, "Words: top 500")).toHaveAttribute("aria-pressed", "true");
+  await setting(page, "top words: 500").click();
+  await expect(setting(page, "top words: 500")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Space"); // not a second press of the key clicked
   await closed(page);
   await expect(bar(page)).toHaveText("goal 30 wpm · top 500 · 30 words");
@@ -113,9 +113,9 @@ test("the arrows walk over the settings, and Enter and Space on one pick it and 
 }) => {
   await open(page);
   await page.keyboard.press("Space");
-  await expect(setting(page, "Words: top 200")).toBeVisible();
+  await expect(setting(page, "top words: 200")).toBeVisible();
   await page.keyboard.press("Shift+Tab");
-  await setting(page, "Words: top 200").focus();
+  await setting(page, "top words: 200").focus();
   for (const key of ["ArrowRight", "ArrowDown", "ArrowRight"]) await page.keyboard.press(key);
   await expect(setting(page, "Speed goal: 50 wpm")).toBeFocused();
   await page.keyboard.press("Enter");
@@ -130,7 +130,7 @@ test("the arrows walk over the settings, and Enter and Space on one pick it and 
 test("a setting is picked by the place of its key: in another layout too, and with Caps Lock on", async ({ page }) => {
   await open(page);
   await page.keyboard.press("Space");
-  await expect(setting(page, "Words: top 200")).toBeVisible();
+  await expect(setting(page, "top words: 200")).toBeVisible();
   const press = (key: string, code: string) =>
     page.evaluate(
       ([key, code]) =>
@@ -140,8 +140,8 @@ test("a setting is picked by the place of its key: in another layout too, and wi
   await press("ц", "KeyW");
   await press("Ы", "KeyS");
   await press("ю", "Period");
-  await expect.poll(() => picked(page)).toContain("Words: top 500");
-  expect(await picked(page)).toEqual(["Words: top 500", "Speed goal: 40 wpm", "Round: 30 words", "Mistakes: 2"]);
+  await expect.poll(() => picked(page)).toContain("top words: 500");
+  expect(await picked(page)).toEqual(["top words: 500", "Speed goal: 40 wpm", "Round: 30 words", "Mistakes: 2"]);
 });
 
 test("the goals that do not fit on their row are on its next page, which opens where the goal in use is", async ({
@@ -169,17 +169,20 @@ test("the next goal is the key to press once every key keeps the pace, and the n
 }) => {
   await open(page);
   await page.keyboard.press("Space");
-  const next = page.locator(".cap.now");
-  await expect(next).toHaveAccessibleName("Speed goal: 40 wpm");
+  // the first goal over the speed of the last rounds, however many of the goals below it are passed over
+  const next = setting(page, "Speed goal: 60 wpm");
+  await expect(next).toHaveClass(/now/);
   await next.focus(); // a tip comes with the focus
-  await expect(next).toHaveAccessibleDescription("Your keys keep this pace. Go for 40 wpm?");
-  const level = setting(page, "Words: top 500");
+  await expect(next).toHaveAccessibleDescription("Your letters reach the goal. Go for 60 wpm?");
+  const level = setting(page, "top words: 500");
   await expect(level).toHaveClass(/ahead/);
   await level.focus();
-  await expect(level).toHaveAccessibleDescription(/^\d+ accurate rounds? at goal speed opens? the top 500 words\.$/);
+  await expect(level).toHaveAccessibleDescription(
+    /^\d+ more rounds? at goal speed and 96% accuracy opens? the top 500 words\.$/,
+  );
   // the same words for the eyes, under the mouse
   await level.hover();
-  await expect(page.getByRole("tooltip")).toHaveText(/accurate rounds? at goal speed opens? the top 500 words\.$/);
+  await expect(page.getByRole("tooltip")).toHaveText(/at goal speed and 96% accuracy opens? the top 500 words\.$/);
 });
 
 test("with the keyboard hidden its key under the text opens the settings, and the board comes and goes", async ({
@@ -216,7 +219,7 @@ test("the stats, the guide and another mode take the place of the settings, and 
   ] as const) {
     await page.waitForTimeout(750);
     await page.keyboard.press("Space");
-    await expect(setting(page, "Words: top 200")).toBeVisible();
+    await expect(setting(page, "top words: 200")).toBeVisible();
     if (key === "guide") await page.getByRole("button", { name: "How it works" }).click();
     else await page.keyboard.press(key);
     await expect(there).toBeVisible();
@@ -227,7 +230,7 @@ test("the stats, the guide and another mode take the place of the settings, and 
   }
   await page.waitForTimeout(750);
   await page.keyboard.press("Space");
-  await expect(setting(page, "Words: top 200")).toBeVisible();
+  await expect(setting(page, "top words: 200")).toBeVisible();
   await page.keyboard.press("Alt+2");
   await expect(bar(page)).toHaveText("0 / 30");
   await expect(page.locator(".cap.turned")).toHaveCount(0);
@@ -254,7 +257,7 @@ test("the keys hammered between letters and settings change twice a second at mo
     await bar(page).click();
     await page.waitForTimeout(40);
   }
-  await expect(setting(page, "Words: top 200")).toBeVisible(); // an odd number of clicks: open
+  await expect(setting(page, "top words: 200")).toBeVisible(); // an odd number of clicks: open
   const turns = await page.evaluate(() => (window as unknown as { turns: number[] }).turns);
   const gaps = turns.slice(1).map((t, i) => Math.round(t - (turns[i] ?? 0)));
   expect(turns.length).toBeGreaterThan(1);
@@ -266,7 +269,7 @@ test("with reduced motion the keys are the settings at once", async ({ page }) =
   await open(page);
   await page.waitForTimeout(700);
   await page.keyboard.press("Space");
-  await expect(setting(page, "Words: top 200")).toBeVisible();
+  await expect(setting(page, "top words: 200")).toBeVisible();
   const moving = await page.evaluate(
     () => document.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().duration) > 0).length,
   );
@@ -341,7 +344,7 @@ test("a picked setting holds for the round that follows it", async ({ page }) =>
     sent.push(route.request().postDataJSON());
     await route.continue();
   });
-  await pick(page, "Words: top 2k", "Mistakes: 0");
+  await pick(page, "top words: 2k", "Mistakes: 0");
   await expect.poll(async () => (await text(page)).length).toBeGreaterThan(20);
   await page.waitForTimeout(500);
   await page.keyboard.press((await text(page))[0] === "x" ? "z" : "x");

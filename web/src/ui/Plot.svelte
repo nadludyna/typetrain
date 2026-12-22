@@ -1,7 +1,7 @@
 <script lang="ts">
   // A line chart above the board: a line in the accent and the value of the point nearest the pointer. The large one has
-  // a scale on the left, a dashed line to reach and a row under it. From the keyboard a chart is one tab stop and the
-  // arrow keys move along its points.
+  // a scale on the left, a dashed line to reach, a label at that point and a row under it; what the small one points at,
+  // its screen says. From the keyboard a chart is one tab stop and the arrow keys move along its points.
   import type { Snippet } from "svelte";
   import { edge, nearest } from "./nearest";
 
@@ -19,9 +19,12 @@
     ticks = [],
     unit = "",
     mark = null,
+    head = 0,
     size = $bindable(),
+    picked = $bindable(null),
     said,
     tip,
+    marks,
     over,
     foot,
   }: {
@@ -37,21 +40,31 @@
     /** the unit written with the scale's numbers */
     unit?: string;
     mark?: number | null;
+    /** px at the top with text over the lines, which the label of a point leaves free */
+    head?: number;
     /** the room the chart got, in px: what it is drawn from is laid out to it */
     size: { width: number; height: number };
+    /** the point pointed at */
+    picked?: number | null;
     /** a point in words, for a screen reader */
     said: (index: number) => string;
     /** the label of the point pointed at */
-    tip: Snippet<[number]>;
-    /** marks on the chart */
-    over?: Snippet<[number | null]>;
-    /** the row under the chart */
+    tip?: Snippet<[number]>;
+    /** marks on the lines */
+    marks?: Snippet<[number | null]>;
+    /** text on the chart */
+    over?: Snippet;
+    /** the row under the chart, from its right end to its left */
     foot?: Snippet;
   } = $props();
 
-  let picked = $state<number | null>(null);
   const at = $derived(picked === null ? undefined : points[picked]);
   const last = $derived(points.length - 1);
+
+  // the label of the point is over it, or under it where it would cover the text at the top
+  const LABEL = 32; // px, its height
+  const AWAY = 12;
+  const under = $derived(!!head && !!at && at.y - AWAY - LABEL < head);
 
   function walk(e: KeyboardEvent) {
     const from = picked ?? last;
@@ -64,7 +77,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (with no points there is nothing to move along, and no tab stop) -->
 <div
-  class="relative rounded-sm outline-offset-8 {small ? 'h-7 flex-none' : 'mt-2 min-h-0 flex-1 stacked:min-h-[92px]'}"
+  class="relative rounded-sm outline-offset-8 {small ? 'h-7 flex-none' : 'mt-2 min-h-0 flex-1 stacked:min-h-[92px] stacked:short:min-h-20'}"
   role={points.length ? "slider" : "img"}
   tabindex={points.length ? 0 : undefined}
   aria-label={name}
@@ -82,25 +95,30 @@
   bind:clientHeight={size.height}
   data-plot
 >
-  <svg class="lines absolute inset-0 size-full overflow-visible" fill="none" stroke-linejoin="round" aria-hidden="true">
-    {#if mark !== null}<line x1="0" x2={size.width} y1={mark} y2={mark} stroke="var(--faint)" stroke-dasharray="4 5" />{/if}
-    {#if behind}<path d={behind} stroke="var(--behind)" stroke-width="1.5" />{/if}
-    <path class="main" d={line} stroke="var(--accent-text)" stroke-width={small ? 2 : 3} stroke-linecap="round" />
-    {#if at}<line x1={at.x} x2={at.x} y1="0" y2={size.height} stroke="var(--faint)" />{/if}
-  </svg>
+  <div class="drawn pointer-events-none absolute inset-0">
+    <svg class="lines size-full overflow-visible" fill="none" stroke-linejoin="round" aria-hidden="true">
+      {#if mark !== null}<line x1="0" x2={size.width} y1={mark} y2={mark} stroke="var(--faint)" stroke-dasharray="4 5" />{/if}
+      {#if behind}<path d={behind} stroke="var(--behind)" stroke-width="1.5" />{/if}
+      <path class="main" d={line} stroke="var(--accent-text)" stroke-width={small ? 2 : 3} stroke-linecap="round" />
+      {#if at}<line x1={at.x} x2={at.x} y1={head} y2={size.height} stroke="var(--faint)" />{/if}
+    </svg>
+    {@render marks?.(picked)}
+  </div>
   {#each ticks as t (t.y)}<span class="absolute right-full -translate-y-1/2 pr-3 font-mono text-[13px] text-faint stacked:hidden" style:top="{t.y}px" aria-hidden="true">{t.value}{unit}</span>{/each}
-  {@render over?.(picked)}
+  {@render over?.()}
   {#if at && picked !== null}
     <span class="dot bg-ink" style:left="{at.x}px" style:top="{at.y}px"></span>
-    <span
-      class="pointer-events-none absolute z-10 flex -translate-y-full gap-3 rounded-lg bg-(--key) px-3 py-1.5 font-mono text-sm font-semibold whitespace-nowrap {edge(at.x / size.width)}"
+    {#if tip}<span
+      class="pointer-events-none absolute z-10 flex items-center gap-3 rounded-lg bg-(--key) px-3 font-mono text-sm font-semibold whitespace-nowrap {edge(at.x / size.width)}"
       style:left="{at.x}px"
-      style:top="{at.y - 12}px"
+      style:top="{under ? Math.min(at.y + AWAY, size.height - LABEL) : at.y - AWAY - LABEL}px"
+      style:height="{LABEL}px"
       data-point>{@render tip(picked)}</span
-    >
+    >{/if}
   {/if}
 </div>
-{#if foot}<div class="relative mt-3 flex h-4 flex-none justify-between font-mono text-[13px] leading-none text-faint" aria-hidden="true">{@render foot()}</div>{/if}
+<!-- one line, always: what has no room beside the rest is left out, from the left -->
+{#if foot}<div class="relative mt-2.5 flex h-4 flex-none flex-row-reverse flex-wrap justify-between gap-x-4 overflow-hidden font-mono text-[13px] leading-4 text-faint" aria-hidden="true">{@render foot()}</div>{/if}
 
 <style>
   div > :global(.dot) {
@@ -110,7 +128,6 @@
     border-radius: 50%;
     translate: -50% -50%;
     pointer-events: none;
-    box-shadow: 0 0 0 3px var(--paper);
   }
   .lines {
     --behind: color-mix(in srgb, var(--faint) 80%, var(--paper));
@@ -126,7 +143,6 @@
     div > :global(.dot:is(.bg-ink, .bg-accent-text)) {
       forced-color-adjust: none;
       background: CanvasText;
-      box-shadow: 0 0 0 3px Canvas;
     }
   }
 </style>

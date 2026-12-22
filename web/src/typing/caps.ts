@@ -14,8 +14,6 @@ export type Caps = Record<string, CapState>;
 
 /** A key this many times slower than the goal is empty. */
 const SLOWEST = 2;
-/** How many of the slowest keys show their time all the time. */
-const SLOW_KEYS = 3;
 /** The board counts as full only when at least this many letters were timed. */
 const FULL_FROM = 20;
 
@@ -23,6 +21,8 @@ const FULL_FROM = 20;
  * key at its target is full to the top. The surface must not cut through the legend at the foot of the key, so the
  * height jumps over it. A key that was typed has some fill at any value: it must not look untouched. */
 type Scale = readonly (readonly [value: number, height: number])[];
+/** the fill of a key that was typed, with no goal yet to set its pace against */
+const TIMED = 0.18;
 /** how near the pace of the goal is: 0 at SLOWEST times slower, 1 at the goal */
 const PACE: Scale = [
   [0, 0.1],
@@ -74,7 +74,7 @@ export function learnCaps(landed: RoundResult | null = null, explained = false, 
   const target = learnTarget();
   if (!s || !target) return {};
   const out: Caps = {};
-  s.letters.forEach((l, i) => {
+  s.letters.forEach((l) => {
     const known = explained ? learnLetter(l.char, landed) : null;
     if (!l.open) {
       const turn = turnOf(l);
@@ -103,7 +103,6 @@ export function learnCaps(landed: RoundResult | null = null, explained = false, 
       gain,
       filled: !!d && level >= s.mastery && level - d < s.mastery,
       work,
-      order: i,
       picked,
       pick: started ? undefined : () => app.pickLetter(l.char),
       // the letter in progress is practiced already
@@ -137,33 +136,26 @@ export function boardFull(): boolean {
   return mark > 0 && timed.length >= FULL_FROM && timed.every((l) => l.avgMs <= mark);
 }
 
-/** practiceCaps shows how close every letter is to the pace of the goal; the slowest show their time. After a round
- * (`landed`), the keys of its slow pairs name them in their tip. `explained` as in learnCaps. */
+/** practiceCaps shows how close every letter is to the pace of the goal. After a round (`landed`), the keys of its slow
+ * pairs name them in their tip. `explained` as in learnCaps. */
 export function practiceCaps(landed: RoundResult | null = null, explained = false): Caps {
   const mark = paceMark();
-  const letters = app.practice?.letters ?? [];
-  const slow = new Set(
-    letters
-      .filter((l) => mark && l.avgMs > mark)
-      .sort((a, b) => b.avgMs - a.avgMs)
-      .slice(0, SLOW_KEYS),
-  );
   return Object.fromEntries(
-    letters.map((l, i) => {
+    (app.practice?.letters ?? []).map((l) => {
       const ms = Math.round(l.avgMs);
       const cap: CapState = {
-        fill: ms && mark ? poured((SLOWEST - ms / mark) / (SLOWEST - 1), PACE) : 0,
+        fill: ms ? (mark ? poured((SLOWEST - ms / mark) / (SLOWEST - 1), PACE) : TIMED) : 0,
         num: ms ? `${ms}` : undefined,
         unit: T.live.ms,
-        show: explained || slow.has(l),
-        order: i,
+        show: explained,
       };
       const known = explained ? practiceLetter(l.char, landed) : null;
       if (known) cap.name = aboutName(known);
-      else if (ms) {
+      else {
         const pairs = (landed?.pairs ?? []).filter((p) => p.pair.includes(l.char));
         cap.tip = [
-          T.letter.pace(l.char, ms, mark),
+          ms ? T.letter.pace(l.char, ms) : T.letter.untimed(l.char),
+          ...(mark ? [T.letter.paceGoal(mark)] : []),
           ...pairs.map((p) => `${p.pair}: ${Math.round(p.now)} ${T.live.ms}.`),
         ].join(" ");
         cap.name = cap.tip;
@@ -213,4 +205,4 @@ export function explain(caps: Caps, letter: About | null, rest: { slips: About["
 
 /** fullCaps fills these keys and leaves the rest locked. */
 export const fullCaps = (keys: Iterable<string>, fill = 1): Caps =>
-  Object.fromEntries([...keys].map((k, i) => [k, { fill, order: i }]));
+  Object.fromEntries([...keys].map((k) => [k, { fill }]));

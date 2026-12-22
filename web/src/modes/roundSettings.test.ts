@@ -25,7 +25,7 @@ function set({ wpm = 47, pace = 47, more = {} }: { wpm?: number; pace?: number; 
     lastStep: 0,
     goals: GOALS,
     wordLevels: [200, 500, 1000, 2000],
-    standing: { level: 2, passes: 1, fails: 0, moved: 0, passesUp: 4, failsDown: 2 },
+    standing: { level: 2, passes: 1, fails: 0, moved: 0, passAccuracy: 96, passesUp: 4, failsDown: 2 },
     pairs: [],
     owned: [],
     difficulties: [
@@ -122,15 +122,27 @@ describe("settingCaps", () => {
 });
 
 describe("recommended", () => {
-  it("is the goal above once every key keeps the pace of this one, on the page it is on", () => {
+  it("is the first goal above the last rounds' speed, once every key keeps the pace of the one in use", () => {
+    expect(recommended(0)).toBe("d"); // 50, not the 40 that 47 has passed already
+    set({ wpm: 49.6 });
+    expect(recommended(0)).toBe("f"); // the page shows it as 50
+    set({ wpm: 30 });
     expect(recommended(0)).toBe("s");
-    expect(recommended(1)).toBe("");
     set({ pace: 25 });
     expect(recommended(0)).toBe("");
+  });
+
+  it("is on the page it is on, and on the other one the way there", () => {
     set({ pace: 130, more: { step: 8, goal: 110 } });
-    expect([recommended(0), recommended(1)]).toEqual(["", "s"]);
-    set({ pace: 400, more: { step: 17, goal: 200 } });
-    expect(recommended(1)).toBe(""); // no goal above the last
+    expect([recommended(0), recommended(1)]).toEqual([";", "s"]);
+    expect(recommended(0)).toBe(keysOf((c) => c.sign));
+  });
+
+  it("is the last goal for a typist faster than all of them, and none above it", () => {
+    set({ wpm: 230, pace: 230 });
+    expect(settingCaps(1, () => {})[recommended(1)]?.label).toBe("200");
+    set({ wpm: 230, pace: 230, more: { step: 17, goal: 200 } });
+    expect([recommended(0), recommended(1)]).toEqual(["", ""]);
   });
 });
 
@@ -146,22 +158,23 @@ describe("settingsBar", () => {
     app.kind.practice = "sprint";
     app.sprint = 30;
     app.difficulty = "expert";
-    expect(said()?.[0]).toBe("goal 30 wpm · top 500 · 30 s · 2 mistakes");
+    expect(said()?.[0]).toBe("goal 30 wpm · top 500 · 30 s · ≤2 mistakes");
   });
 
   it("says first what a round changed: good news in the accent, the limit in red", () => {
     expect(said(landed([{ kind: "goal", from: 30, to: 40 }]))).toEqual(["goal 30 → 40", undefined, "good"]);
+    expect(said(landed([{ kind: "goal", to: 50 }]))).toEqual(["your goal: 50 wpm", undefined, "good"]);
     expect(said(landed([{ kind: "struck" }]))).toEqual(["Oops, mistake limit. One more go?", undefined, "bad"]);
     expect(said(landed([{ kind: "level", up: false, words: 200 }]))?.[2]).toBeUndefined();
     expect(said(landed([{ kind: "closer", left: 1, of: 4, words: 1000 }]))?.slice(1)).toEqual([0.75, "good"]);
   });
 
   it("offers the next goal after a round that changed nothing, and counts the rounds that measure the speed", () => {
-    expect(said(landed([]))?.[0]).toBe("Your keys keep this pace. Go for 40 wpm?");
+    expect(said(landed([]))?.[0]).toBe("Your letters reach the goal. Go for 50 wpm?");
     set({ pace: 25 });
     expect(said(landed([]))?.[0]).toBe("goal 30 wpm · top 500 · 30 words");
     set({ more: { history: { rounds: [], count: 0, best: 0, today: 0, since: 0 } } });
-    expect(said()).toEqual(["measuring your speed: 0 of 3", 0, undefined]);
+    expect(said()).toEqual(["measuring your speed: 0 of 3 rounds", 0, undefined]);
   });
 
   it("is not there before the stats are", () => {

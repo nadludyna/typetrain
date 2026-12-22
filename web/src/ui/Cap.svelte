@@ -27,7 +27,7 @@
     gain?: string;
     /** the key reached its target in this round: it lights once */
     filled?: boolean;
-    /** in progress: the number on a dark chip; on a small key, a step of Basics, the accent ring */
+    /** in progress: the number on a dark chip; a small key, a step of Basics, is pressed in, in the accent */
     work?: boolean;
     /** unlocks next: a dashed edge, and as much of it filled as is done of the way to it */
     ahead?: boolean;
@@ -44,8 +44,6 @@
     slips?: number;
     /** the slow pair this key ends, with its time in ms; `next`: the next round brings more of it */
     pair?: { text: string; next: boolean };
-    /** the key's turn when several keys fill at once */
-    order?: number;
   }
 </script>
 
@@ -58,10 +56,12 @@
   import { EASE, reduced } from "../core/motion";
   import { tip as hint } from "./tip";
 
+  const PLAIN = "var(--key-plain)"; // no finger's colour
+
   let {
     label: letter,
     state: given,
-    color = "var(--key-plain)",
+    color = PLAIN,
     turns = 0,
     now = false,
     bump = false,
@@ -123,6 +123,7 @@
 
   const label = $derived(s?.label ?? (s?.sign && !across ? "" : letter));
   const open = $derived(!!s && !s.ahead && !s.closed && !s.blank);
+  const chosen = $derived(small ? s?.work : up > 0 && s?.picked);
   const pick = $derived(s?.pick);
   /** clicked: the mouse leaves no focus on the key, or the next Space would be this key's and not the page's. */
   function clicked() {
@@ -145,7 +146,8 @@
   tabindex={pick || key ? tabindex : undefined}
   class="cap"
   class:turned={up > 0}
-  class:picked={up > 0 && s?.picked}
+  class:picked={chosen}
+  class:plain={!chosen && (up > 0 || color === PLAIN)}
   class:blank={s?.blank}
   class:open={open && !across}
   class:poured={open && !across && (s?.fill ?? 0) > 0.5}
@@ -162,14 +164,15 @@
   aria-label={s?.blank ? undefined : (s?.name ?? (key ? label || key : undefined))}
   aria-pressed={pick ? s?.picked : undefined}
   aria-current={s?.work && !key ? "step" : undefined}
-  style:--c={up ? `var(--${s?.picked ? "color-accent" : "key-plain"})` : color}
-  style:--order={s?.order ?? 0}
+  style:--c={chosen ? "var(--color-accent)" : up ? PLAIN : color}
   onclick={pick && clicked}
   onkeydown={act}
   use:hint={s?.tip}
 >
   <span class="face">
-    {#if across}<span class="way" class:none={!label || s?.fill === undefined} aria-hidden="true"><i style:translate="-{left} 0"></i></span>
+    {#if across}
+      <!-- the settings' line and the round's count are two values: the one does not glide into the other -->
+      <span class="way" class:none={!label || s?.fill === undefined} aria-hidden="true">{#key !!s?.sign}<i style:translate="-{left} 0"></i>{/key}</span>
     {:else}
       <!-- the other side comes up as full as it is: the turn is the motion -->
       {#key up}<span class="vessel" aria-hidden="true"><i class="pour" class:full={s?.fill === 1} style:translate="0 {left}"></i></span>{/key}
@@ -214,16 +217,15 @@
   }
   /* until the fill has risen to it the legend keeps the colour it has on an empty key. A finished animation does not
      start again when its duration changes back, so a key that was lit does not repeat it */
-  .poured .legend,
-  .poured .num {
-    animation: wait calc(100ms + var(--order) * 28ms) step-end;
+  .poured .legend {
+    animation: wait 100ms step-end;
   }
-  .now .legend,
-  .now .num {
+  .now .legend {
     animation-duration: 0s;
   }
-  /* the other side comes up filled, and so does the letter after it */
-  .turned .legend {
+  /* the other side comes up filled, and so does the letter after it; a small key changes at once */
+  .turned .legend,
+  .small .legend {
     animation: wait 0s step-end;
   }
   @keyframes wait {
@@ -256,8 +258,9 @@
     background: var(--lit);
     opacity: 0;
   }
+  /* what a round changed goes over the board from left to right (--col), as its light does (typing/Keyboard.svelte) */
   :global(.playing) .filled > .face::before {
-    animation: flash 1100ms var(--ease) calc(420ms + var(--order) * 28ms) backwards;
+    animation: flash 1100ms var(--ease) calc(420ms + var(--col) * 60ms) backwards;
   }
   @keyframes flash {
     0% {
@@ -297,12 +300,16 @@
     background: var(--poured);
     box-shadow: inset 0 2px 0 var(--surface-line);
     transition:
-      translate 720ms var(--ease) calc(var(--order) * 28ms),
-      opacity 260ms var(--ease) calc(var(--order) * 28ms);
+      translate 720ms var(--ease),
+      opacity 260ms var(--ease);
   }
   .work .pour {
-    transition-delay: 0ms;
     transition-duration: 260ms;
+  }
+  /* a choice that moves to another key is no progress: it does not pour */
+  .turned .pour,
+  .small .pour {
+    transition: none;
   }
   /* full: the key's own upper edge is the surface */
   .pour.full {
@@ -327,7 +334,7 @@
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
     opacity: 0;
-    transition: opacity 160ms var(--ease);
+    transition: opacity 180ms var(--ease);
   }
   .num.show {
     opacity: 1;
@@ -346,7 +353,7 @@
     right: 5px;
   }
   :global(.playing) .gain {
-    animation: gain 420ms var(--ease) calc(240ms + var(--order) * 28ms) backwards;
+    animation: gain 420ms var(--ease) calc(240ms + var(--col) * 60ms) backwards;
   }
   @keyframes gain {
     from {
@@ -395,8 +402,8 @@
   .now:not(.open) > .face {
     background: var(--lit);
   }
-  /* the accent ring says where the typist is: at this key, as the caret is at its letter, or at this step of Basics. It
-     is the only outline a key has, so it never has to be told from another one */
+  /* the accent ring says where the typist is: at this key, as the caret is at its letter. It is the only outline a key
+     has, so it never has to be told from another one */
   .cap::before {
     content: "";
     position: absolute;
@@ -406,8 +413,7 @@
     opacity: 0;
     pointer-events: none;
   }
-  .now::before,
-  .small.work::before {
+  .now::before {
     opacity: 1;
   }
   /* in progress: its number on a chip, as the slow pair the next round brings more of (app.css, chip) */
@@ -418,7 +424,6 @@
     border-radius: 7px;
     background: var(--on-key);
     color: var(--color-accent);
-    animation: none;
   }
   /* the other side says a value, in the type of the numbers, and small above it what it counts */
   .turned .legend {
@@ -444,11 +449,13 @@
     font-size: 12px;
     font-weight: 600;
     line-height: 1;
+    letter-spacing: -0.02em;
     white-space: nowrap;
     text-transform: lowercase;
   }
-  /* the value in use: pressed in, in the accent */
-  .turned > .face {
+  /* the one in use, a setting or a step: pressed in, in the accent */
+  .turned > .face,
+  .small > .face {
     transition: translate 120ms var(--ease);
   }
   .picked {
@@ -456,7 +463,7 @@
   }
   .picked > .face,
   .picked.pick:hover > .face {
-    translate: 0 4px;
+    translate: 0 calc(var(--lip) - 2px);
   }
   /* nothing on this side: a blank place, as those beside the letters */
   .blank {
@@ -498,6 +505,7 @@
     font: 500 16px/1 var(--font-mono);
     text-transform: none;
     font-variant-numeric: tabular-nums;
+    word-spacing: -0.15em; /* a space as wide as a letter is a hole between words this short */
   }
   .way {
     position: absolute;
@@ -556,11 +564,6 @@
     text-align: center;
     font: 600 14px/1 var(--font-mono);
     text-transform: none;
-  }
-  .small.work::before {
-    inset: -3px;
-    border-width: 2px;
-    border-radius: 12px;
   }
   .small.ahead > .face::after {
     border-width: 1.5px;

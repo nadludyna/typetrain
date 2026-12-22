@@ -6,8 +6,10 @@ import type { LastRound, Word } from "../core/api-types";
 import { LATELY, mean } from "../modes/result";
 import { lengthOf } from "../modes/source";
 
-/** The lines keep this far, in px, from the sides of a chart: a point's mark at an end stays inside it. */
-const SIDE = 8;
+/** A line begins this far, in px, from the left side of its chart, half its own width: right under what is above it. */
+const EDGE = 1.5;
+/** The line of the rounds ends this far from the right side: the mark of the last one stays inside, a record's ring too. */
+const SIDE = 10;
 /** The size a chart is drawn at, in px, before it is on the page and measured. */
 export const UNMEASURED = { width: 590, height: 143 };
 
@@ -23,13 +25,14 @@ interface Trend {
   ticks: { value: number; y: number }[]; // the scale: top and bottom
   mark: number | null; // the height of the line to reach
   best: number; // the index of the highest round, the latest of equals; -1 with no rounds
-  /** the mean of the last LATELY rounds, and how far it is from that of as many before them; null with none before */
+  /** the mean of the last LATELY rounds, and how far it is from that of as many before them, a whole number; null with none
+   * before */
   average: { now: number; change: number | null } | null;
 }
 
 const path = (points: Point[]) => points.map((p, n) => `${n ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
-/** along is the x of the nth of `count` points spread over the width. */
-const along = (n: number, count: number, width: number) => SIDE + (n / Math.max(1, count - 1)) * (width - 2 * SIDE);
+/** along is the x of the nth of `count` points spread from `from` to `to`. */
+const along = (n: number, count: number, from: number, to: number) => from + (n / Math.max(1, count - 1)) * (to - from);
 
 /** trendChart draws the rounds on a width × height field, in px, `head` px of it left free over the line. step is the
  * scale's unit, most its top where the number has one (100 %). With no rounds there is only the scale and the line to
@@ -46,7 +49,9 @@ export function trendChart(
   const top = Math.min(most, Math.ceil((high + step / 2) / step) * step);
   const bottom = Math.max(0, Math.min(Math.floor((low - step / 2) / step) * step, top - 2 * step));
   const y = (v: number) => height - ((v - bottom) / (top - bottom)) * (height - head);
-  const drawn = (vs: number[]) => vs.map((value, n) => ({ x: along(n, vs.length, width), y: y(value), value }));
+  const start = values.length > 1 ? EDGE : SIDE; // the only round has its mark there
+  const drawn = (vs: number[]) =>
+    vs.map((value, n) => ({ x: along(n, vs.length, start, width - SIDE), y: y(value), value }));
   const means = values.map((_, n) => mean(values.slice(Math.max(0, n + 1 - LATELY), n + 1)));
   const [now, before] = [means.at(-1), means.at(-1 - LATELY)];
   const points = drawn(values);
@@ -57,10 +62,7 @@ export function trendChart(
     ticks: [top, bottom].map((value) => ({ value, y: y(value) })),
     mark: mark === undefined ? null : y(mark),
     best: values.lastIndexOf(Math.max(...values)),
-    average:
-      now === undefined
-        ? null
-        : { now: Math.round(now), change: before === undefined ? null : Math.round(now - before) },
+    average: now === undefined ? null : { now, change: before === undefined ? null : Math.round(now - before) },
   };
 }
 
@@ -85,14 +87,14 @@ export function wordLine(
   const speeds = timed.map((w) => w.wpm);
   const [high, low] = [Math.max(...speeds), Math.min(...speeds)];
   const y = (v: number) => (high === low ? height / 2 : ((high - v) / (high - low)) * height);
-  const end = 2 * SIDE + share * (width - 2 * SIDE);
-  const x = (n: number) => (timed.length > 1 ? along(n, timed.length, end) : end - SIDE);
+  const end = EDGE + share * (width - 2 * EDGE);
+  const x = (n: number) => (timed.length > 1 ? along(n, timed.length, EDGE, end) : end);
   const points = timed.map((word, n) => ({ x: x(n), y: y(word.wpm), word }));
   const [from] = points.slice(-1);
   return {
     points,
     line: path(points),
-    left: share < 1 && from ? path([from, { x: width - SIDE, y: from.y }]) : "",
+    left: share < 1 && from ? path([from, { x: width - EDGE, y: from.y }]) : "",
   };
 }
 

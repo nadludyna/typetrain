@@ -76,6 +76,7 @@
     input.value = ""; // the same file can be picked again after a cancel
     if (!f) return;
     close();
+    dismiss(T.data.importFail);
     let data: unknown;
     try {
       data = JSON.parse(await f.text());

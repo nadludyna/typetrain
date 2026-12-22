@@ -6,6 +6,7 @@
   import { board, Layer } from "../typing/boardState.svelte";
   import { openCaps } from "../typing/caps";
   import Card from "./Card.svelte";
+  import { MEASURE } from "./look";
   import { latest } from "./result";
 
   let { done }: { done: () => void } = $props();
@@ -24,5 +25,5 @@
     { keys: ["Escape"], chip: "esc", label: T.finish.stay, go: done },
   ]}
 >
-  {T.skilled.why(latest(rounds, LAST, (r) => r.wpm), latest(rounds, LAST, (r) => r.accuracy))}
+  {T.skilled.why(MEASURE.speed.whole(latest(rounds, LAST, (r) => r.wpm)), MEASURE.accuracy.whole(latest(rounds, LAST, (r) => r.accuracy)))}
 </Card>

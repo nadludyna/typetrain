@@ -445,6 +445,28 @@ test("Basics: a wrong key strikes the letter to type through, and the caret wait
   await expect(first).toHaveCSS("text-decoration-line", "none");
 });
 
+test("Basics: a wrong key where the space belongs is written over the gap, as in a round, and moves nothing", async ({
+  page,
+}) => {
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  await page.getByRole("button", { name: STEP[4] }).click();
+  await expect(page.getByRole("heading", { name: STEP[4] })).toBeVisible();
+  const shown = page.locator("main p[aria-label]");
+  const line = (await shown.getAttribute("aria-label")) ?? "";
+  const space = line.indexOf(" ");
+  await page.keyboard.type(line.slice(0, space), { delay: 40 });
+  const places = () =>
+    shown.locator("> span").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().left)));
+  const before = await places();
+  await page.keyboard.press("g");
+  await expect(shown.locator(".extra")).toHaveText("g");
+  await expect(shown.locator("> span").nth(space)).toHaveCSS("text-decoration-line", "none"); // a line there is a hyphen
+  expect(await places()).toEqual(before);
+  await page.keyboard.press("Space");
+  await expect(shown.locator(".extra")).toHaveCount(0);
+});
+
 test("Basics: a step's tab is ticked only when its five lines are typed through", async ({ page }) => {
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
@@ -531,19 +553,6 @@ test("Basics: the fingers of the open keys are named above the board", async ({ 
   await expect(names).toHaveText(["pinky", "ring", "middle", "index", "index", "middle", "ring", "pinky"]);
 });
 
-test("Basics is left for Learn in one step, by Esc or by the last key of the row", async ({ page }) => {
-  await answered(page); // not the first visit: its question is answered
-  await page.goto("/");
-  const learn = page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: "Learn", exact: true });
-  for (const way of ["key", "mouse"] as const) {
-    await page.getByRole("button", { name: "Basics" }).click();
-    await expect(page.getByRole("heading", { name: STEP[0] })).toBeVisible();
-    if (way === "key") await page.keyboard.press("Escape");
-    else await page.getByRole("button", { name: "Skip to Learn" }).click();
-    await expect(learn).toHaveAttribute("aria-current", "page");
-  }
-});
-
 test("the last round in the stats fits a phone's width, in Russian", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.setViewportSize({ width: 390, height: 844 });
@@ -556,13 +565,15 @@ test("the last round in the stats fits a phone's width, in Russian", async ({ pa
   await typeRound(page);
   await expect(page.locator("[data-last-round]")).toBeVisible();
   await page.keyboard.press("Backquote");
-  const stats = page.getByRole("region", { name: "Отработка Статистика" });
+  const stats = page.getByRole("region", { name: "Практика Статистика" });
   await expect(stats).toBeVisible();
   const out = await stats.evaluate((section) => {
     const frame = section.getBoundingClientRect();
     return [...section.querySelectorAll("b, span")]
       .filter((e) => {
-        const r = e.getBoundingClientRect();
+        const words = document.createRange(); // a text with a tip has room for its outline around the words
+        words.selectNodeContents(e);
+        const r = (e.textContent?.trim() ? words : e).getBoundingClientRect();
         return (
           r.width > 0 &&
           (r.left < frame.left - 1 || r.right > frame.right + 1 || r.top < frame.top - 1 || r.bottom > frame.bottom + 1)
@@ -579,13 +590,12 @@ test("a Learn round is typed and saved, its numbers over the next one until that
   await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
   await typeRound(page, 3);
   // the next round stands at once, with the keyboard, the round's numbers over it in the count's place, alone,
-  // Learn's own measure, the accuracy, first; the Tab key goes on to that round
+  // Learn's own measure, the accuracy, first
   const line = page.locator("[data-last-round]");
   await expect(line).toHaveText(/^\d+%.*\d+wpm/);
   await expect(page.locator("[aria-live=polite]").filter({ hasText: /^accuracy \d+ %, speed \d+ wpm$/ })).toHaveCount(
     1,
   );
-  await expect(page.getByRole("button", { name: "Next round" })).toBeVisible();
   const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
   expect(stats.history.count).toBe(1);
   await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
@@ -610,7 +620,7 @@ test("a round whose save the connection drops is saved when the browser is onlin
   await context.setOffline(true);
   await typeRound(page);
   await expect(
-    page.getByText("The network wandered off — this round waits here and goes once it's back."),
+    page.getByText("The network wandered off — this round waits here and gets saved once it's back."),
   ).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
@@ -631,7 +641,7 @@ test("a round the server is too busy for waits in the browser and goes once it a
   await toLearn(page);
   await typeRound(page);
   await expect(
-    page.getByText("The network wandered off — this round waits here and goes once it's back."),
+    page.getByText("The network wandered off — this round waits here and gets saved once it's back."),
   ).toBeVisible();
   await expect(page.getByText(/too many requests/)).toHaveCount(0);
   busy = false;
@@ -705,7 +715,7 @@ test("a round's numbers come without arrows against the round before", async ({ 
   await expect(line).not.toContainText(/[▲▼]/);
 });
 
-test("Practice: a round's numbers stay until Tab, whatever else is pressed; the stats show the round, and go with their key", async ({
+test("Practice: what is typed on from a round leaves its numbers; the stats show the round, and a letter after a pause begins the next one", async ({
   page,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
@@ -716,12 +726,11 @@ test("Practice: a round's numbers stay until Tab, whatever else is pressed; the 
   const stats = page.getByRole("region", { name: "Practice Stats" });
   await typeRound(page);
   await expect(line).toBeVisible();
-  // Tab is the key to press now, and the only one lit: a letter, a space, Enter and Escape pressed on from the round do
-  // nothing, so the numbers stay to be read
-  await expect(page.getByRole("button", { name: "Next round" })).toHaveClass(/\bnow\b/);
-  await expect(page.locator("[data-key].now")).toHaveCount(0);
+  // the next round is there and its first letter is lit, but a letter, a space, Enter and Escape pressed on from the
+  // last one do nothing, so its numbers stay to be read
   const first = (await untyped(page))[0] ?? "a";
-  for (const key of [first, "Space", "Enter", "Escape"]) await page.keyboard.press(key);
+  await expect(page.locator("[data-key].now")).toHaveAttribute("data-key", first);
+  for (const key of [first, "Space", "Enter", "Escape", first]) await page.keyboard.press(key);
   await expect(line).toBeVisible();
   await expect(typed).toHaveCount(0);
   await expect(text).toBeVisible();
@@ -733,7 +742,7 @@ test("Practice: a round's numbers stay until Tab, whatever else is pressed; the 
   const words = stats.getByRole("slider", { name: en["result.byWord"] });
   await expect(words).toHaveAttribute("aria-valuemax", "30");
   // a first round measures where the typist is and the goal is set from it: no goal to reach yet, nor its line
-  await expect(stats.getByText("measuring your speed: 1 of 3")).toBeVisible();
+  await expect(stats.getByText("measuring your speed: 1 of 3 rounds")).toBeVisible();
   await expect(stats.locator("svg line[stroke-dasharray]")).toHaveCount(0);
   await expect(text).toBeHidden();
   expect(await text.boundingBox()).toEqual(place);
@@ -744,14 +753,45 @@ test("Practice: a round's numbers stay until Tab, whatever else is pressed; the 
   await page.keyboard.press("Backquote");
   await expect(stats).toHaveCount(0);
   await expect(line).toBeVisible();
-  // Tab puts the numbers away, and the next round, already there, begins with its first letter: that key is lit now
+  await page.waitForTimeout(750); // the hands were still
+  await page.keyboard.press(first);
+  await expect(typed).toHaveCount(1);
+  await expect(line).toHaveCount(0);
+  await expect.poll(() => counter(page)).toBe("0 / 30");
+});
+
+test("Practice: Tab begins the next round at once, also while the last one is being saved", async ({ page }) => {
+  test.slow(); // two whole rounds at a human pace, beside the other tests
+  await toPractice(page);
+  const typed = page.locator("[data-text] > span[data-m='1']");
+  const line = page.locator("[data-last-round]");
+  await typeRound(page);
+  await expect(line).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(line).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "New round" })).not.toHaveClass(/\bnow\b/);
-  await expect(page.locator("[data-key].now")).toHaveCount(1);
-  await expect.poll(() => counter(page)).toBe("0 / 30");
+  await page.keyboard.press((await untyped(page))[0] ?? "a"); // no pause is asked for after it
+  await expect(typed).toHaveCount(1);
+
+  let save = () => {};
+  const held = new Promise<void>((done) => {
+    save = done;
+  });
+  await page.route("**/api/practice/results", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const text = page.getByRole("region", { name: "Text to type" });
+  for (let n = 0; n < 400 && (await text.getAttribute("aria-busy")) === "false"; n++) {
+    const next = (await untyped(page))[0];
+    if (next) await page.keyboard.press(next === " " ? "Space" : next);
+    await page.waitForTimeout(DELAY);
+  }
+  await page.keyboard.press("Tab");
+  save();
+  await expect(text).toHaveAttribute("aria-busy", "false");
   await page.keyboard.press((await untyped(page))[0] ?? "a");
   await expect(typed).toHaveCount(1);
+  await expect(line).toHaveCount(0);
 });
 
 test("on a pause a key that types nothing wakes the round, and the page does not blink", async ({ page }) => {
@@ -946,7 +986,7 @@ test("while you type only the text and the board stay: the settings give way to 
       ),
     );
   const before = await boxes();
-  await expect(bar(page)).toHaveAccessibleName("measuring your speed: 0 of 3. Round settings");
+  await expect(bar(page)).toHaveAccessibleName("measuring your speed: 0 of 3 rounds. Round settings");
   await page.mouse.move(1, 1);
   for (const c of (await untyped(page)).slice(0, 4)) await page.keyboard.press(c === " " ? "Space" : c);
   await expect(bar(page)).toHaveText(/^\s*[01] \/ 30\s*$/);
@@ -1202,9 +1242,9 @@ test("a new letter's card shows the letter, its finger and where it reaches from
   await expect(card).toBeVisible();
   await expect(card.getByRole("heading", { name: "New letter: e" })).toBeVisible();
   await expect(card.getByText("Left middle finger")).toBeVisible();
-  // the board shows the reach: the home key ringed, the letter's key lit, a fingertip between them
+  // the board shows the reach: the letter's key lit, a fingertip and its path from the home key
   const board = page.getByRole("region", { name: "Keyboard" });
-  await expect(board.locator(".home [data-key=d]")).toHaveCount(1);
+  await expect(board.locator(".path")).toBeVisible();
   await expect(board.locator("[data-key=e].now")).toHaveCount(1);
   await expect(board.locator(".hand")).toBeVisible();
   // a screen reader gets the same in words, and they take no room on the screen
@@ -1376,8 +1416,8 @@ test("Learn's stats give a letter's accuracy once, on its key: every number is t
     await expect(num).toHaveCSS("opacity", "1");
   }
   // how many letters are open is on the space bar, and not said above as well
-  await expect(page.locator('[data-key=" "]')).toContainText(`${s.unlocked} of ${s.letters.length} open`);
-  await expect(page.locator("[data-numbers]")).not.toContainText("26 open");
+  await expect(page.locator('[data-key=" "]')).toContainText(`${s.unlocked} of ${s.letters.length} letters open`);
+  await expect(page.locator("[data-numbers]")).not.toContainText("letters open");
   // what can be done with the progress data has the place of the keyboard's button while the stats are open
   const header = page.getByRole("banner");
   await expect(header.getByRole("button", { name: "Progress" })).toBeVisible();
@@ -1427,7 +1467,7 @@ test("the Tab key of the board starts a new round, by a click too, and says so i
   await toLearn(page);
   const tab = page.locator(".board").getByRole("button", { name: "New round" });
   await tab.hover();
-  await expect(page.getByRole("tooltip")).toHaveText("New round");
+  await expect(page.getByRole("tooltip")).toHaveText("New round. Shift+Tab goes to the controls.");
   await page.keyboard.press((await untyped(page))[0] ?? "a");
   const typed = page.locator("[data-text] > span[data-m='1']");
   await expect(typed).toHaveCount(1);
@@ -1685,7 +1725,7 @@ test("Practice: a word level is picked, and a mistake past the number allowed en
     await page.keyboard.press(c === "x" ? "q" : "x");
     await page.waitForTimeout(DELAY);
   };
-  await pick(page, "Words: top 500", "Mistakes: 2");
+  await pick(page, "top words: 500", "Mistakes: 2");
   await onPage();
   // under the limit the round goes on
   await miss();
@@ -1746,7 +1786,7 @@ test("Practice: a sprint's seconds are written in the page's language", async ({
   await page.addInitScript(() => localStorage.setItem("tt.lang", JSON.stringify("ru")));
   await answered(page); // not the first visit: its question is answered
   await page.goto("/");
-  await page.getByRole("button", { name: "Отработка" }).click();
+  await page.getByRole("button", { name: "Практика" }).click();
   await bar(page).click();
   await page.getByRole("button", { name: "Раунд: 15 с" }).click();
   await page.keyboard.press("Escape");
@@ -2183,7 +2223,7 @@ test("a session that ends mid-round: the round is kept for a new guest, and the 
   // the whole page is the new guest's: Learn has no rounds, not the old guest's
   await page.keyboard.press("Alt+2");
   await page.keyboard.press("Backquote");
-  await expect(page.getByText("Finish a round and the numbers show up.")).toBeVisible();
+  await expect(page.getByText("Finish a round and the numbers show up")).toBeVisible();
 });
 
 test("a round whose next words do not come ends with what is typed and is saved, not stuck at its text's end", async ({
@@ -2352,6 +2392,27 @@ test.describe("on a phone", () => {
     ).toHaveCount(0);
     await expect(page.locator("[data-text] > span.text-ink, [data-text] > span.text-bad")).toHaveCount(0);
   });
+
+  test("the count of a round stands in one place: over the text upright, on the space bar with the phone on its side", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      for (const [k, v] of Object.entries({ screen: "learn", checkedIn: true }))
+        localStorage.setItem(`tt.${k}`, JSON.stringify(v));
+    });
+    await page.goto("/");
+    await page.keyboard.press("x"); // a keyboard is connected
+    await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+    const over = page.locator("[data-count]");
+    const onSpace = page.locator('[data-key=" "] .legend');
+    await expect(over).toHaveText("0 / 30");
+    await expect(over).toBeVisible();
+    await expect(onSpace).toBeHidden();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(onSpace).toHaveText("0 / 30");
+    await expect(onSpace).toBeVisible();
+    await expect(over).toBeHidden();
+  });
 });
 
 test.describe("on a phone on its side, or a tablet", () => {
@@ -2394,7 +2455,8 @@ test("a round in progress waits in its mode while another mode is open", async (
   await page.keyboard.press("Alt+3");
   await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
   await page.keyboard.press("Alt+2");
-  await expect(page.getByText("Still there? Your round is safe — just keep typing.", { exact: true })).toBeVisible();
+  // the typist left it, and has not fallen asleep over it
+  await expect(page.getByText("Your round is safe — just keep typing.", { exact: true })).toBeVisible();
   expect((await text()).slice(0, 20)).toBe(before.slice(0, 20));
   await expect.poll(typedHere).toBe(8);
   await page.keyboard.press(before[8] === " " ? "Space" : (before[8] ?? "a"));
@@ -2686,7 +2748,7 @@ test("the words of the space bar keep their size when the countdown starts", asy
   expect(await size()).toBe(before);
 });
 
-test("the last round's line in the stats names the word nearest the pointer", async ({ page }) => {
+test("the last round's line in the stats names the word nearest the pointer in the row above it", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await answered(page);
   await page.goto("/");
@@ -2698,22 +2760,14 @@ test("the last round's line in the stats names the word nearest the pointer", as
   const chart = result.locator("[data-plot]");
   const box = await chart.boundingBox();
   if (!box) throw new Error("no chart");
-  // a third of the way in and low down: on no mark
+  const said = page.locator(".named").first();
+  await expect(said).toHaveText("last round · speed");
+  // a third of the way in and low down: on no mark. The word has the place of the round's name, and covers nothing
   await page.mouse.move(box.x + box.width / 3, box.y + box.height - 2);
-  await expect(result.locator("[data-point]")).toBeVisible();
-  // at the right end the name keeps inside the chart
-  await expect
-    .poll(async () => {
-      const now = await chart.boundingBox();
-      if (!now) return "no chart";
-      await page.mouse.move(now.x + now.width - 1, now.y + now.height - 2);
-      const tip = await result
-        .locator("[data-point]")
-        .boundingBox({ timeout: 1000 })
-        .catch(() => null);
-      return tip ? tip.x + tip.width - (now.x + now.width) : "no tooltip";
-    })
-    .toBeLessThanOrEqual(1);
+  await expect(said).toHaveText(/^[a-z]+\s?\d+ wpm$/);
+  await expect(result.locator("[data-point]")).toHaveCount(0);
+  await page.mouse.move(1, 1);
+  await expect(said).toHaveText("last round · speed");
 });
 
 test("every quiet control lights the same way under the mouse: its text to ink on the same fill", async ({ page }) => {
@@ -2801,7 +2855,8 @@ test("the first tip fades in as every later one does", async ({ page }) => {
     await modes.getByRole("button", { name, exact: true }).hover();
     await expect(page.getByRole("tooltip")).toHaveCSS("opacity", "1");
     await page.mouse.move(5, 5);
-    await expect(page.getByRole("tooltip")).toHaveCSS("opacity", "0");
+    await expect(page.locator("#tip")).toHaveCSS("opacity", "0");
+    await expect(page.getByRole("tooltip")).toHaveCount(0); // gone for a screen reader too
   }
   const fades = await page.evaluate(() => (window as unknown as { fades: number[] }).fades);
   expect(fades.length).toBeGreaterThanOrEqual(2);
@@ -2958,7 +3013,7 @@ test("how the site teaches opens from the first visit's question and from its ke
   await expect(stages).toHaveText([/^\s*Basics/, /^\s*Learn/, /^\s*Practice/]);
   const stats: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
   const board = page.getByRole("region", { name: "Keyboard" });
-  await expect(board.locator(".work")).toHaveAccessibleName(new RegExp(`Full at ${stats.mastery}% accuracy`));
+  await expect(board.locator(".work")).toHaveAccessibleName(new RegExp(`Goal: ${stats.mastery}% accuracy`));
   await expect(board.locator(".ahead")).toHaveCount(1);
   // it takes the keys while it is open: the question's 1 answers nothing
   await page.keyboard.press("1");
@@ -3000,14 +3055,12 @@ test("how the site teaches opens from the first visit's question and from its ke
   );
 });
 
-test("Learn's board says in words what its letter in work is for, on its key, and counts the open letters on the space bar", async ({
+test("Learn's board says in words what its letter in work is for, on its key, and how long the round is on the space bar", async ({
   page,
 }) => {
   await toLearn(page);
   const stats: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
-  await expect(page.locator('[data-key=" "]')).toHaveAccessibleName(
-    new RegExp(`${stats.unlocked} of ${stats.letters.length} open`),
-  );
+  await expect(page.locator('[data-key=" "]')).toHaveAccessibleName("0 / 30. 30 words");
   // the newest letter opens the next at the mark; any other takes the rounds until it reaches it; one not typed yet is new
   const work = page.locator("[data-key].work");
   await expect(work).toHaveCount(1);
@@ -3086,7 +3139,7 @@ test("pointing at a key in the stats explains its letter above the board and on 
   await expect(said).toContainText(`${Math.round(letter?.avgMs ?? 0)}`);
   await expect(said).toContainText((letter?.count ?? 0).toLocaleString("en", { useGrouping: "min2" }));
   // the keys hit instead of it carry how often, and stay bright while the rest dims
-  for (const c of slips) await expect(page.locator(`[data-key="${c.typed}"] ~ .slips`)).toHaveText(`${c.n}`);
+  for (const c of slips) await expect(page.locator(`[data-key="${c.typed}"] ~ .slips`)).toHaveText(`${c.n}×`);
   await expect(page.locator("[data-key] ~ .slips")).toHaveCount(slips.length);
   const bright = await page
     .locator(".at:not(.aside) > [data-key]")
@@ -3182,6 +3235,17 @@ test("the stats' chart is one tab stop, and the arrow keys go from round to roun
   await page.keyboard.press("ArrowRight");
   await expect(chart).toHaveAttribute("aria-valuenow", "2");
   await expect(chart).toHaveAttribute("aria-valuetext", /^\d+ %, \d+ wpm, \w+ \d+/);
+  // the rounds under the letters over the line are those that opened them
+  const letters = page.locator("[data-opened]");
+  const first = (await letters.first().getAttribute("data-opened")) ?? "";
+  await letters.first().scrollIntoViewIfNeeded();
+  const at = await letters.first().boundingBox();
+  const box = await chart.boundingBox();
+  if (!at || !box) throw new Error("no letter over the line");
+  await page.mouse.move(at.x + at.width / 2, box.y + box.height / 2);
+  await expect(point).toContainText(`New letter ${first.toUpperCase()}`);
+  await expect(chart).toHaveAttribute("aria-valuetext", new RegExp(`New letter ${first.toUpperCase()}$`));
+  await page.mouse.move(2, 2);
   await chart.blur();
   await expect(point).toHaveCount(0);
 });
@@ -3242,7 +3306,8 @@ test("the stats do not call the rounds none before they have come", async ({ pag
   await page.reload();
   await page.keyboard.press("Backquote");
   const stats = page.getByRole("region", { name: "Learn Stats" });
-  await expect(stats.locator("[data-numbers]")).toHaveText(/^\s*–%\s*–wpm speed\s*$/);
+  await expect(stats).toBeVisible();
+  await expect(stats.locator("[data-numbers]")).toHaveText("");
   await expect(stats.getByText("Finish a round and the numbers show up")).toHaveCount(0);
 });
 
@@ -3267,18 +3332,20 @@ test("the stats say what the typist does on average now, and how that has change
   await demoLearn(page);
   await page.keyboard.press("Backquote");
   const stats = page.getByRole("region", { name: "Learn Stats" });
-  await expect(stats.locator(".facts > *").first()).toHaveText(/^\s*average \d+%\s*[+−]\d+\s*$/);
+  const average = stats.getByRole("img", { name: /^average: \d+%, [+−]\d+$/ });
+  await expect(average).toHaveText(/^\s*average \d+%\s*[↑↓]\d+\s*$/);
+  // which rounds it is of is in its tip, from the keyboard too
+  await average.focus();
+  await expect(average).toHaveAccessibleDescription(/^The average of the last 10 rounds/);
 });
 
-test("the stats before any round are the same instrument, waiting: dashes for numbers and one line of what fills it", async ({
-  page,
-}) => {
+test("the stats before any round say what fills them, and show no number, no dash and no goal", async ({ page }) => {
   await toPractice(page);
   await page.keyboard.press("Backquote");
   const stats = page.getByRole("region", { name: "Practice Stats" });
   await expect(stats.getByText("Finish a round and the numbers show up")).toBeVisible();
-  await expect(stats.locator("[data-numbers]")).toContainText("–");
-  await expect(stats).not.toContainText(/NaN|Infinity|undefined|Invalid/);
+  await expect(stats.locator("[data-numbers]")).toHaveText("");
+  await expect(stats).not.toContainText(/–|goal|NaN|Infinity|undefined|Invalid/);
   await expect(stats.locator("[data-plot]")).not.toHaveAttribute("tabindex", "0"); // no point to step through
   await expect(page.locator("[data-key] .num")).toHaveCount(0);
 });

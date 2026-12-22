@@ -7,7 +7,8 @@ import type { Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { learnTarget, levelText, liveLevel } from "./learn";
-import type { RoundResult } from "./result";
+import { speedGoal } from "./practice";
+import { msPerKey, type RoundResult } from "./result";
 
 /** Two letters the user types slowly one after the other. */
 export interface SlowPair {
@@ -32,19 +33,19 @@ export interface About {
   /** the keys hit instead of this letter, the most frequent first */
   slips: { key: string; n: number }[];
   pairs: SlowPair[];
-  /** what the letter's key fills up to, "" when there is nothing to add */
-  note: string;
+  /** what the letter's key fills up to, in words, and its number; null when there is nothing to add */
+  goal: { says: string; at: string } | null;
   /** still locked: its turn to open, 1 for the next one; 0 for an open letter */
   ahead: number;
   /** a click on its key makes the rounds practice it */
   pick: boolean;
 }
 
-/** paceMark is the time per key at the speed goal, in ms: five keys a word, 60 000 ms a minute. It depends on the goal
- * only, so a faster round never empties a key. */
+/** paceMark is the time per key at the speed goal, in ms; 0 while there is no goal. It depends on the goal only, so a
+ * faster round never empties a key. */
 export function paceMark(): number {
-  const goal = app.practice?.goal ?? 0;
-  return goal > 0 ? Math.round(12000 / goal) : 0;
+  const goal = speedGoal();
+  return goal ? Math.round(msPerKey(goal)) : 0;
 }
 
 const known = () => app.practice?.pairs ?? [];
@@ -89,15 +90,16 @@ export function turnOf(l: Letter): number {
   return !s || l.open ? 0 : s.letters.indexOf(l) - s.unlocked + 1;
 }
 
-/** noteOf says what fills the letter's key in Learn: the letter it opens, or the line the rounds bring it to. */
-function noteOf(l: Letter, level: number | null): string {
+const goalAt = (at: string, says = T.goal.label.toLowerCase()) => ({ says, at });
+
+/** goalOf says what the letter's key fills up for in Learn: the letter it opens, or its goal. */
+function goalOf(l: Letter): About["goal"] {
   const s = app.learn;
   const t = learnTarget();
-  if (!s || !t || l.char === app.learnPick || (!l.open && l !== t.next)) return "";
+  if (!s || !t || l.char === app.learnPick || (!l.open && l !== t.next)) return null;
   if (l === t.next || (l === t.letter && !t.holding))
-    return t.next && !t.holding ? T.letter.opensAt(t.next.char, s.mastery) : "";
-  if (l === t.letter && (level ?? 0) < s.mastery) return T.letter.workUntil(s.mastery);
-  return T.letter.fullAt(`${s.mastery}%`);
+    return t.next && !t.holding ? goalAt(`${s.mastery}%`, T.letter.opensAt(t.next.char)) : null;
+  return goalAt(`${s.mastery}%`);
 }
 
 /** learnLetter is what is known about a letter in Learn, a locked one too; null for a key that is no letter. */
@@ -109,15 +111,15 @@ export function learnLetter(char: string, landed: RoundResult | null = null): Ab
   // the letter in progress counts the round being typed, as its key does
   const live = l === t?.letter && (l.count > 0 || !!app.liveLetters[char]?.[1]);
   const level = live ? liveLevel(l) : numbers.level;
-  return { ...numbers, main: "level", level, note: noteOf(l, level), ahead: turnOf(l), pick: l.open };
+  return { ...numbers, main: "level", level, goal: goalOf(l), ahead: turnOf(l), pick: l.open };
 }
 
 /** practiceLetter is what is known about a letter in Practice, where every letter is open; null for any other key. */
 export function practiceLetter(char: string, landed: RoundResult | null = null): About | null {
   const l = learnt(char);
   if (!l) return null;
-  const note = paceMark() ? T.letter.fullAt(`${paceMark()} ${T.live.ms}`) : "";
-  return { ...numbersOf(l, practicePairs(landed)), main: "ms", note, ahead: 0, pick: false };
+  const goal = paceMark() ? goalAt(`${paceMark()} ${T.live.ms}`) : null;
+  return { ...numbersOf(l, practicePairs(landed)), main: "ms", goal, ahead: 0, pick: false };
 }
 
 /** pairsNow lists the letter's slow pairs in the round just finished, with their times; "" for none. */
@@ -134,8 +136,8 @@ export function aboutName(a: About): string {
     a.level === null ? "" : levelText(a.level),
     a.ms === null ? "" : `${a.ms} ${T.live.ms} ${T.letter.perPress}`,
     `${a.presses} ${T.letter.presses(a.presses)}`,
-    a.note,
-    a.slips.length ? `${T.letter.instead(a.char)}: ${a.slips.map((s) => `${s.key} ${s.n}`).join(", ")}` : "",
+    a.goal ? `${a.goal.says} ${a.goal.at}` : "",
+    a.slips.length ? `${T.letter.instead(a.char)}: ${a.slips.map((s) => `${s.key} ${s.n}×`).join(", ")}` : "",
     a.pairs.length
       ? `${T.letter.slowPairs}: ${a.pairs.map((p) => (p.ms === null ? p.pair : `${p.pair} ${p.ms} ${T.live.ms}`)).join(", ")}`
       : "",

@@ -1,9 +1,19 @@
+import { get } from "../core/api";
+import type { LearnStats, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
-import { refreshLearn } from "./learn";
-import { refreshPractice } from "./practice";
+import { statsOf } from "../core/today";
 
-/** refreshStats reads every mode's stats again. The round on the screen stays. */
-export const refreshStats = () => Promise.all([refreshLearn(), refreshPractice()]);
+/** refreshStats reads the stats of both modes again, as a round of either trains the letters of both. The round on the
+ * screen stays. When one of the two answers does not come it fails, with the other one on the page all the same. */
+export async function refreshStats() {
+  const [learn, practice] = await Promise.allSettled([
+    get<LearnStats>(statsOf("learn")),
+    get<PracticeStats>(statsOf("practice")),
+  ]);
+  if (learn.status === "fulfilled") app.learn = learn.value;
+  if (practice.status === "fulfilled") app.practice = practice.value;
+  for (const answer of [learn, practice]) if (answer.status === "rejected") throw answer.reason;
+}
 
 /** refreshAll reads the stats again and replaces the round of each mode whose data the user changed (an import, a
  * restart, a reset). `erased` is what is gone: with Learn's progress the letter picked in it goes too, in the same step

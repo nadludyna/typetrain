@@ -1,8 +1,8 @@
 <script lang="ts">
   // Basics: five steps from the bumps on F and J to the first words, then Learn. A step is five short lines; after the
   // fifth the next one opens. The steps are small keys in the head row, full once their lines are typed; a click or the
-  // left and right arrow keys open any of them, Esc goes on to Learn. Enter does nothing: it is next to the ; of the
-  // lines, and a slip of the finger must not end the step. The line to type is where every mode has its text,
+  // left and right arrow keys open any of them. Enter does nothing: it is next to the ; of the lines, and a slip of the
+  // finger must not end the step. The line to type is where every mode has its text,
   // the board shows the keys of the step with the names of their fingers, and the space bar counts the lines. Nothing
   // here is saved to the stats; the browser keeps the open step and the finished ones.
   import { FIRST, line as freshLine, OPEN, progressOf, REPS, STEPS, WIDEST } from "../core/basics";
@@ -21,14 +21,14 @@
   const from = progressOf(kept("basics", null));
 
   // the step asked for. With an arrow key hammered it runs ahead of the one on the screen, which changes twice a second
-  // at most, and the ring with it
+  // at most
   let picked = from.step;
   let stage = $state(from.step); // the step on the screen
   let line = $state(from.reps ? freshLine(from.step) : (FIRST[from.step] ?? ""));
   let lineEl = $state<HTMLElement>();
   let shown = $state(0); // the lines shown so far
   let at = $state(0);
-  let miss = $state(false);
+  let wrong = $state(""); // the wrong key pressed last at the letter to type
   let ticked = $state(false);
   let reps = $state(from.reps); // lines typed through since the step was opened
   let done = $state(new Set(from.done)); // the steps whose lines were typed through one after another
@@ -43,31 +43,18 @@
   const firstLetters = $derived((app.learn?.letters ?? []).slice(0, app.learn?.start ?? 0).map((l) => l.char));
   // how far the step has come: its lines typed, and the letters of the line on the screen
   const run = $derived((reps + (ticked ? 0 : at / line.length)) / REPS);
-  // a finished step stays full; the last key is Learn
-  const items = $derived<Item[]>([
-    ...FIRST.map((_, i) => ({
+  const items = $derived<Item[]>(
+    FIRST.map((_, i) => ({
       label: String(i + 1),
       name: `${i + 1}. ${T.welcome.step[i]} ${T.welcome.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
       // the open step's sentence is on the screen
       tip: i === stage ? undefined : { text: T.welcome.step[i], keys: { [stage - 1]: "←", [stage + 1]: "→" }[i] ?? "" },
-      fill: done.has(i) ? 1 : 0,
+      fill: 1,
       work: i === stage,
-      ahead: i === stage + 1 && !done.has(i),
       closed: i !== stage && !done.has(i),
       pick: () => go(i),
     })),
-    {
-      label: T.nav.learn,
-      name: finished ? T.welcome.start : T.welcome.skip,
-      tip: finished ? undefined : { text: T.welcome.skip, keys: "esc" },
-      fill: 0,
-      work: finished,
-      ahead: stage === STEPS - 1,
-      closed: !finished,
-      wide: 2,
-      pick: start,
-    },
-  ]);
+  );
 
   /** go picks a step (STEPS is the end) and opens it, at once or VIEW_MS after the one before. */
   function go(step: number) {
@@ -83,7 +70,7 @@
     const step = picked;
     openedAt = performance.now();
     ticked = false;
-    miss = false;
+    wrong = "";
     reps = 0;
     stage = step;
     if (step >= STEPS) return;
@@ -117,11 +104,6 @@
   keys(onKey);
   function onKey(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey) return; // a shortcut, never a key of the lesson
-    if (e.key === "Escape") {
-      e.preventDefault();
-      if (!e.repeat) start();
-      return;
-    }
     if (e.key === "ArrowRight") {
       e.preventDefault();
       if (!e.repeat) go(picked + 1);
@@ -146,10 +128,10 @@
       if (finished || k !== next) return;
     }
     if (k !== next) {
-      miss = true;
+      wrong = k;
       return;
     }
-    miss = false;
+    wrong = "";
     if (!at) lineEl?.scrollIntoView({ block: "nearest" }); // zoomed in far, it may be below the window's edge
     if (at + 1 < line.length) {
       at++;
@@ -172,7 +154,7 @@
 
 <!-- a container: the size of the line depends on its width -->
 <section class="[container-type:inline-size]" aria-label={T.name.line}>
-  <div class="min-h-(--head-room) max-md:pb-3 short:max-md:min-h-0"><Strip {items} label={T.page.steps} /></div>
+  <div class="min-h-(--head-room) max-md:pb-3 short:max-md:min-h-0 short:max-md:pb-1"><Strip {items} label={T.page.steps} /></div>
   <!-- all lines of a step have one size: the text's, or less where the longest would not fit (a letter is 0.6 em) -->
   {#if !finished}
     <div bind:this={lineEl} class="line typed relative" style:--widest={WIDEST[stage] ?? 1}>
@@ -181,13 +163,13 @@
         {#each line as ch, i (i)}
           {@const now = i === at && !ticked}
           <span
-            class="whitespace-pre {i < at || ticked ? 'text-ink' : now ? (miss ? 'text-bad line-through decoration-2' : 'finger-text') : 'text-muted'}"
-            style:--finger={now ? fingerColor(ch) : undefined}>{ch}</span
+            class="whitespace-pre {i < at || ticked ? 'text-ink' : now ? (!wrong ? 'finger-text' : ch === ' ' ? '' : 'text-bad line-through decoration-2') : 'text-muted'}"
+            style:--finger={now ? fingerColor(ch) : undefined}>{#if now && ch === " " && wrong}<span class="extra">{wrong}</span>{/if}{ch}</span
           >
         {/each}
         <!-- absolute, so it does not widen the line -->
         <svg
-          class="absolute top-1/2 left-full ml-5 size-8 -translate-y-1/2 text-accent-text transition-opacity duration-140 {ticked ? 'opacity-100' : 'opacity-0'}"
+          class="absolute top-1/2 left-full ml-5 size-8 -translate-y-1/2 text-accent-text transition-opacity {ticked ? 'opacity-100' : 'opacity-0'}"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -208,7 +190,7 @@
         actions={[
           { keys: ["Enter", "Escape"], chip: "enter", label: T.welcome.start, go: start },
           { keys: ["ArrowLeft"], chip: "←", label: T.stats.back, go: () => go(STEPS - 1) },
-        ]}>{firstLetters.length ? T.welcome.doneText(firstLetters.length) : T.server}</Card
+        ]}>{#if firstLetters.length}{T.welcome.doneText(firstLetters.length)}<span class="short:hidden">{" "}{T.welcome.doneKeys}</span>{:else}{T.server}{/if}</Card
       >
     </div>
   {:else}

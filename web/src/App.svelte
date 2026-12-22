@@ -5,6 +5,7 @@
   import { onMount, tick, untrack } from "svelte";
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
+  import { fingerOf } from "./core/keys";
   import { noKeys } from "./core/phone.svelte";
   import { EASE, reduced } from "./core/motion";
   import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
@@ -77,19 +78,27 @@
   // keyboard hidden the round stands in the middle of what the top of the page shows (low, app.css)
   let frame = $state<HTMLElement>();
   let fit = $state(1); // how much the keyboard is scaled down
-  // a mode with its keyboard on, or Basics, may come while the board still waits for its turn: its place is the usual one
-  const low = $derived(keysHidden() && !!viewMode && !app.keyboard[viewMode]);
+  // The mode on the screen has its keyboard hidden. One with its keyboard on, or Basics, can open while the board still
+  // waits for its turn to come back: it has the usual place at once. The mode's choice is read only when the board or the
+  // screen changes, so a hammered shortcut moves the round no more often than the board
+  const low = $derived(keysHidden() && !!viewMode && untrack(() => !app.keyboard[viewMode]));
   function bringRound() {
     if (!frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
     if (low) scrollTo(0, 0);
-    else if (app.focus) (frame.querySelector(".board") ?? frame).scrollIntoView({ block: "end" });
+    else if (app.focus) {
+      // only as far as the keys need: the strip, which covers the last of them, is blank while the user types
+      const last = frame.querySelector('[data-key=" "]')?.getBoundingClientRect().bottom ?? 0;
+      if (last > innerHeight) scrollBy(0, last + 4 - innerHeight);
+    }
     if (app.focus) frame.querySelector("[data-text]")?.parentElement?.scrollIntoView({ block: "nearest" });
   }
   $effect(() => {
     if (app.focus) untrack(bringRound);
   });
-  // The keyboard, hidden or shown again, gives the round another place, and the round goes there in sight
+  // The keyboard, hidden or shown again, gives the round another place, and the round goes there in sight. The keys leave
+  // before it comes, and come back after it has left (Board.svelte), so the text does not cross them
   const GO_MS = 240;
+  const KEYS_MS = 90;
   const topOf = (el: Element) => el.getBoundingClientRect().top;
   const roundNow = () => frame?.querySelector("[data-text-block] > section");
   $effect.pre(() => {
@@ -101,7 +110,7 @@
       bringRound();
       if (!round || round !== roundNow() || reduced()) return;
       const by = (from - topOf(round)) / (round.currentCSSZoom || 1);
-      if (by) round.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: GO_MS, easing: EASE });
+      if (by) round.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: GO_MS, easing: EASE, delay: low ? KEYS_MS : 0, fill: "backwards" });
     });
   });
   // and what opens over the round, a card or the stats, is brought back into it from its first line
@@ -117,7 +126,11 @@
       if (refused) toast(T.save.refused);
       if (sent) {
         toast(T.save.done);
+        const open = app.learn?.unlocked ?? 0;
         await refreshStats();
+        // a letter that such a round has opened had no card
+        for (const { char } of app.learn?.letters.slice(open, app.learn.unlocked) ?? [])
+          toast(`${T.letter.newTitle}: ${char.toUpperCase()}. ${T.letter.by(fingerOf(char))}.`);
       }
     } catch {
       toast(T.server);
@@ -245,9 +258,9 @@
         {#if slow}<p class="headline pt-(--head-room) text-sub" role="status">{T.page.loading}</p>{/if}
       </div>
     </main>
-    <Toasts top={low} />
+    <Toasts top={low} named={view.screen === "welcome" && !view.asking && !view.over} />
     <Board ready={boardShown} guide={view.over === "guide"} bind:zoom={fit}>
-      {#snippet strip(site)}<Header screen={view.asking ? null : view.screen} over={view.over} {site} />{/snippet}
+      {#snippet strip(site)}<Header screen={view.asking ? null : view.screen} over={view.over} keyboard={!low} {site} />{/snippet}
     </Board>
   </div>
 </div>

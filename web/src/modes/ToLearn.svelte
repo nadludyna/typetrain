@@ -6,6 +6,7 @@
   import { board, Layer } from "../typing/boardState.svelte";
   import { practiceCaps } from "../typing/caps";
   import Card from "./Card.svelte";
+  import { MEASURE } from "./look";
 
   let { done }: { done: () => void } = $props();
 
@@ -15,7 +16,7 @@
   const middle = (f: (r: (typeof rounds)[number]) => number) => {
     const vs = rounds.map(f).sort((a, b) => a - b);
     const m = vs.length >> 1;
-    return Math.round(vs.length % 2 ? (vs[m] ?? 0) : ((vs[m - 1] ?? 0) + (vs[m] ?? 0)) / 2);
+    return vs.length % 2 ? (vs[m] ?? 0) : ((vs[m - 1] ?? 0) + (vs[m] ?? 0)) / 2;
   };
   board(Layer.card, () => ({ caps: practiceCaps() }));
 </script>
@@ -27,5 +28,5 @@
     { keys: ["Escape"], chip: "esc", label: T.finish.stay, go: done },
   ]}
 >
-  {T.toLearn.why(middle((r) => r.wpm), middle((r) => r.accuracy))}
+  {T.toLearn.why(MEASURE.speed.whole(middle((r) => r.wpm)), MEASURE.accuracy.whole(middle((r) => r.accuracy)))}
 </Card>
