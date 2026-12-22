@@ -2660,7 +2660,7 @@ test("the stats fade in over the mode, and the mode fades back in when they clos
   );
   await page.keyboard.press("Backquote");
   expect(await faded).toBe(true);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600); // a screen stays half a second at least, and until then Escape waits
   await page.keyboard.press("Escape");
   const text = page.getByRole("region", { name: "Text to type" });
   expect(await text.locator("xpath=ancestor::main").evaluate(fades)).toBe(true);
