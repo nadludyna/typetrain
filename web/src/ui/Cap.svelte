@@ -263,8 +263,8 @@
   .num.show {
     opacity: 1;
   }
-  /* on a phone the board is too small to read them */
-  @media (max-width: 767px) {
+  /* on a phone the board is too small to read them; a narrow window of a computer is a zoomed one, where they are big */
+  @media (pointer: coarse) and (max-width: 767px) {
     .cap[data-key] .num {
       display: none;
     }

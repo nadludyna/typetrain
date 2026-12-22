@@ -6,7 +6,7 @@
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
   import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
-  import { keys } from "./core/route.svelte";
+  import { cardUp, keys } from "./core/route.svelte";
   import { T } from "./core/texts.svelte";
 
   import { refreshLearn } from "./modes/learn";
@@ -23,6 +23,7 @@
   import Header from "./ui/Header.svelte";
   import Toasts from "./ui/Toasts.svelte";
   import { toast } from "./ui/messages.svelte";
+  import { scrollKey } from "./ui/scroll";
   import { stack } from "./ui/stack";
 
   const modeOf = (screen: Screen): Mode | null => (screen === "welcome" ? null : screen);
@@ -60,6 +61,10 @@
     if (!app.focus || !frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
     frame.scrollIntoView({ block: "end" });
     frame.querySelector("[data-text]")?.parentElement?.scrollIntoView({ block: "nearest" });
+  });
+  // and what opens over the round after it, a card or the result, is brought back into it from its first line
+  $effect(() => {
+    if ((cardUp() || app.resultOpen || view.over) && frame && frame.getBoundingClientRect().top < 0) frame.scrollIntoView();
   });
 
   const refreshAll = () => Promise.all([refreshLearn(), refreshPractice()]);
@@ -132,6 +137,7 @@
 
 <!-- a click with the mouse does not keep the focus: the next Space or Enter belongs to the text, not to the button -->
 <svelte:window
+  onkeydown={(e) => scrollKey(e, frame?.querySelector(".stack > .scrolls:not(.under, .picture)"))}
   onkeydowncapture={() => (keyAt = performance.now())}
   onmousemove={() => {
     if (app.focus && performance.now() - keyAt > REST_MS) app.focus = false;

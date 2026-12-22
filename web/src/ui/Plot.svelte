@@ -60,7 +60,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (with no points there is nothing to move along, and no tab stop) -->
 <div
-  class="relative mt-2 min-h-0 flex-1 rounded-sm outline-offset-8 max-md:h-[120px] max-md:flex-none"
+  class="relative mt-2 min-h-0 flex-1 rounded-sm outline-offset-8 stacked:h-[120px] stacked:flex-none"
   role={points.length ? "slider" : "img"}
   tabindex={points.length ? 0 : undefined}
   aria-label={name}
@@ -84,7 +84,7 @@
     <path class="main" d={line} stroke="var(--accent-text)" stroke-width="3" stroke-linecap="round" />
     {#if at}<line x1={at.x} x2={at.x} y1="0" y2={size.height} stroke="var(--faint)" />{/if}
   </svg>
-  {#each ticks as t (t.y)}<span class="absolute right-full -translate-y-1/2 pr-3 font-mono text-[13px] text-faint max-md:hidden" style:top="{t.y}px" aria-hidden="true">{t.value}{unit}</span>{/each}
+  {#each ticks as t (t.y)}<span class="absolute right-full -translate-y-1/2 pr-3 font-mono text-[13px] text-faint stacked:hidden" style:top="{t.y}px" aria-hidden="true">{t.value}{unit}</span>{/each}
   {@render over?.(picked)}
   {#if at && picked !== null}
     <span class="dot bg-ink" style:left="{at.x}px" style:top="{at.y}px"></span>

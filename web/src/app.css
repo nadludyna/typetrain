@@ -11,6 +11,13 @@
 @custom-variant snug (@media (max-height: 47.49em));
 @custom-variant short (@media (max-height: 39.99em));
 @custom-variant tiny (@media (max-height: 34.99em));
+/* a screen above the board puts its parts under each other: in a narrow window, unless it is short and not very narrow (a
+   laptop at 200 % zoom), where two columns leave more in sight */
+@custom-variant stacked {
+  @media (max-width: 39.94em), (max-width: 47.94em) and (min-height: 40em) {
+    @slot;
+  }
+}
 
 @theme inline {
   --default-transition-duration: 100ms; /* a hover or press */
@@ -174,6 +181,13 @@
 @media (max-width: 59.94em) and (max-height: 34.99em) {
   :root {
     --head-room: 80px;
+  }
+}
+/* A window this narrow on a computer is a zoomed one: the board keeps the size that makes its letters bigger with the
+   zoom, and the page scrolls. It still leaves room for a line of text above it */
+@media (max-width: 59.94em) {
+  :root {
+    --board-least: min(var(--board-wide), 60vh / var(--font-scale));
   }
 }
 @media (max-width: 47.94em) {
@@ -389,6 +403,7 @@
   border-radius: 7px;
   background: var(--on-key);
   color: var(--gain);
+    line-height: 44px;
   font: 600 14px/1 var(--font-mono);
   letter-spacing: -0.03em;
   white-space: nowrap;

@@ -398,7 +398,10 @@ test("the browser's font size makes the whole page bigger", async ({ page }) => 
   expect(await height()).toBeCloseTo(usual * 1.5, 0);
   const goal = await page.locator("[data-switches]").getByText("Goal", { exact: true }).boundingBox();
   expect(goal?.x).toBeGreaterThan(0);
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+  // the keys grow too, so the page may scroll, but a round's text and its board fit the window together
+  expect(await page.locator("[data-frame]").evaluate((el) => el.getBoundingClientRect().height <= innerHeight)).toBe(
+    true,
+  );
 });
 
 test("a picked goal shows at once, however slow the server, and every press counts", async ({ page }) => {

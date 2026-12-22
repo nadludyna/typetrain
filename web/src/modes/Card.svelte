@@ -50,7 +50,7 @@
   if (actions) layer(Rank.card, onKey);
 </script>
 
-<div class="flex flex-col items-start pt-(--head-room) phone:pt-0" role={actions ? "status" : undefined}>
+<div class="flex flex-col items-start pt-(--head-room) short:pt-2 phone:pt-0" role={actions ? "status" : undefined}>
   <h2 class="headline">{title}{#if letter}{" "}<span class="finger-text uppercase" style:--finger={fingerColor(letter)}>{letter}</span>{/if}</h2>
   <div class="note text-pretty">{@render children()}</div>
   {#if actions}
