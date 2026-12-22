@@ -1,8 +1,8 @@
 <script lang="ts">
   // The result of a round, above the board. Left: its numbers, the mode's main measure first. Right: the speed of each
-  // word, a red dot on a word with a mistake, the slowest words named, and above it what the round changed. What it did
-  // to each letter, and the slow pairs the next round brings more of, are on the keys (typing/caps.ts); pointing at a key
-  // shows what is known about its letter. The footer names the keys that close it.
+  // word, a red cross on a word with a mistake, a dot on the slowest words, which are named, and above it what the round
+  // changed. What it did to each letter, and the slow pairs the next round brings more of, are on the keys
+  // (typing/caps.ts); pointing at a key shows what is known about its letter. The footer names the keys that close it.
   import type { Mode } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { pointed } from "../typing/board.svelte";
@@ -38,6 +38,8 @@
       .sort((a, b) => Number(a.kind === "passed") - Number(b.kind === "passed")),
   );
 
+  const CROSS = "M-4.5-4.5 4.5 4.5M4.5-4.5-4.5 4.5"; // a mistake, told from a slow word by its form too
+
   let size = $state({ width: 590, height: 143 }); // of the chart; measured once it is on the page
   const line = $derived(roundChart(result.words, size.width, size.height, goal));
   const unit = $derived(MEASURE.speed.unit());
@@ -71,13 +73,17 @@
           {/snippet}
           {#snippet over(picked)}
             {#each line.points as p, n (n)}
-              {#if n !== picked && (p.word.acc < 100 || p.slow)}<span class="dot {p.word.acc < 100 ? 'bg-bad' : 'bg-ink'}" style:left="{p.x}px" style:top="{p.y}px"></span>{/if}
+              {#if n !== picked && p.word.acc < 100}
+                <svg class="pointer-events-none absolute size-5 -translate-1/2 stroke-bad" style:left="{p.x}px" style:top="{p.y}px" viewBox="-10 -10 20 20" fill="none" stroke-linecap="round" aria-hidden="true" data-miss
+                  ><path d={CROSS} class="stroke-paper" stroke-width="9" /><path d={CROSS} stroke-width="3" /></svg
+                >
+              {:else if n !== picked && p.slow}<span class="dot bg-ink" style:left="{p.x}px" style:top="{p.y}px"></span>{/if}
             {/each}
           {/snippet}
           <!-- the slowest words, each under its point with its speed -->
           {#snippet foot()}
             {#each line.points as p, n (n)}
-              {#if p.name !== null}<span class="absolute top-0 text-sm leading-none max-md:hidden" style:left="{p.name}px"><b class="font-semibold text-ink">{p.word.word}</b> <span class="text-sub">{p.wpm}</span></span>{/if}
+              {#if p.name !== null}<span class="absolute top-0 text-sm leading-none stacked:hidden" style:left="{p.name}px"><b class="font-semibold text-ink">{p.word.word}</b> <span class="text-sub">{p.wpm}</span></span>{/if}
             {/each}
           {/snippet}
         </Plot>
@@ -85,3 +91,15 @@
     {/snippet}
   </Band>
 </section>
+
+<style>
+  /* the system does not replace the colours of an svg */
+  @media (forced-colors: active) {
+    [data-miss] > path {
+      stroke: Canvas;
+    }
+    [data-miss] > path:last-child {
+      stroke: CanvasText;
+    }
+  }
+</style>

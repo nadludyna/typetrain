@@ -354,7 +354,6 @@
   .ahead > .face::after {
     box-shadow: none;
     border: 2px dashed var(--faint);
-    opacity: 0.75;
   }
   /* the space bar: a centred label above its progress line */
   .across {
@@ -377,7 +376,7 @@
     left: 14px;
     height: 4px;
     border-radius: 2px;
-    background: var(--ghost);
+    background: var(--tray);
     overflow: hidden;
   }
   .way.none {
