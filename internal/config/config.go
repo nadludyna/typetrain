@@ -44,7 +44,7 @@ type Config struct {
 	Laps                  engine.LapParams
 	Calibrate             int // Practice's first rounds: after this many the speed goal starts where the typist is
 	Words                 engine.WordParams
-	WordLevels            []int // Practice's word levels: each takes the n most common words
+	WordLevels            []int // Practice's word levels: each takes the n most common words. At most ten, a key each
 	Levels                levels.Params
 	WeakBoost             float64 // in a sprint an owned word weighs 1 + this
 	Profile               profile.Params
@@ -54,8 +54,8 @@ type Config struct {
 	Ring                  Ring
 	Skilled               Skilled
 	ToLearn               ToLearn
-	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first
-	SprintSeconds         []int        // how long a sprint may be: the picker's choices, the first by default; each is a "time-n" of Lengths
+	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. At most two, a key each
+	SprintSeconds         []int        // how long a sprint may be, the first by default; each is a "time-n" of Lengths. At most three, a key each
 }
 
 // Difficulty ends a round of Practice at a number of mistakes; the normal

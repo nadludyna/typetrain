@@ -3,6 +3,7 @@
 
 import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
+import { bar } from "./page.ts";
 
 let demo = "";
 test.beforeAll(() => {
@@ -104,7 +105,7 @@ test("the modes' keys hammered: the screen changes twice a second at most, and t
     await page.waitForTimeout(40);
   }
   await expect(page.getByRole("button", { name: "Practice", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("[data-switches]").getByRole("spinbutton").first()).toBeVisible();
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
   await clean(page);
   twiceASecond(await changes());
 });
@@ -169,7 +170,7 @@ test("the stats' key, the guide and the modes hammered together leave one whole 
     await guide.click();
   }
   await page.keyboard.press("Escape");
-  await expect(page.locator("[data-switches]").getByRole("spinbutton").first()).toBeVisible();
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
   await clean(page);
   twiceASecond(await changes());
   // an odd number of presses: the stats are open, and nothing else
@@ -207,7 +208,7 @@ test("the stats' key takes the place of a guide just asked for, as the stats' bu
   await page.waitForTimeout(700);
   await page.keyboard.press("Escape");
   await expect(stats).toHaveCount(0);
-  await expect(page.locator("[data-switches]").getByRole("spinbutton").first()).toBeVisible();
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
   await clean(page);
 });
 
@@ -463,23 +464,29 @@ test("with the keyboard hidden the Tab key stands under the text and goes from s
   await type(page, 3);
   const typed = page.locator("[data-text] > span[data-m='1']");
   await expect(typed).toHaveCount(3);
-  await expect(tab.locator("..")).toHaveCSS("opacity", "0");
+  await expect(tab.locator("xpath=ancestor::*[contains(@class, 'calm')]")).toHaveCSS("opacity", "0");
   await page.mouse.move(5, 5); // the mouse brings the page back
   await page.mouse.move(50, 50);
   await tab.click();
   await expect(typed).toHaveCount(0);
 });
 
-test("with the keyboard hidden the settings of the round take a click up to their edges", async ({ page }) => {
+test("with the keyboard hidden the keys under the text take a click up to their edges", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 620 });
   await open(page, "practice");
   await page.keyboard.press("Alt+k");
   await page.waitForTimeout(700);
-  const sprint = page.getByRole("button", { name: "15 s" });
-  const box = await sprint.boundingBox();
-  if (!box) throw new Error("no setting on the page");
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 2);
-  await expect(sprint).toHaveAttribute("aria-pressed", "true");
+  const settings = page.locator("[data-text-block]").getByRole("button", { name: /Round settings$/ });
+  const words = page.getByRole("button", { name: "Words: top 200" });
+  for (const edge of ["top", "bottom"]) {
+    const box = await settings.boundingBox();
+    if (!box) throw new Error("no key under the text");
+    await page.mouse.click(box.x + box.width / 2, edge === "top" ? box.y + 2 : box.y + box.height - 2);
+    await expect(words, edge).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(words, edge).toBeHidden();
+    await page.waitForTimeout(700);
+  }
 });
 
 test("the keyboard shown again in the middle of a round leaves its line whole", async ({ page }) => {
@@ -699,9 +706,9 @@ test("without the server the header is whole in every window: no keyboard has be
 test("a window too small for the whole page opens at its top: the page's entrance does not scroll it", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 600, height: 500 });
+  await page.setViewportSize({ width: 600, height: 400 });
   await open(page, "welcome");
-  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(500);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(400);
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
@@ -803,9 +810,7 @@ test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async 
         await page.waitForTimeout(150);
         const off = await page.evaluate(() => {
           const strip = document.querySelector(".strip")?.getBoundingClientRect() ?? new DOMRect();
-          const out = [
-            ...document.querySelectorAll("[data-board] button, :is(header, main) a, main button, [role=spinbutton]"),
-          ]
+          const out = [...document.querySelectorAll("[data-board] button, :is(header, main) a, main button")]
             .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
             .filter((el) => {
               const r = el.getBoundingClientRect();
@@ -973,8 +978,8 @@ test("a tip comes from the keyboard too, stays inside the window and goes with E
   await open(page, "practice");
   const tip = page.getByRole("tooltip");
   for (const control of [
-    page.getByRole("spinbutton", { name: /^Speed goal/ }),
-    page.getByRole("group", { name: "Mistakes" }).getByRole("button", { name: "2" }),
+    page.getByRole("button", { name: "Keyboard", exact: true }),
+    page.getByRole("button", { name: /^tab/ }),
     page.getByRole("button", { name: "How it works" }),
   ]) {
     await control.focus();
@@ -1021,14 +1026,23 @@ test("the panel of the data is inside every window, whatever it shows", async ({
   }
 });
 
-test("in forced colours the chosen mode and settings are still marked", async ({ page }) => {
+test("in forced colours the open mode and the picked settings are still marked", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await open(page, "practice");
   const fill = (name: string) =>
     page.getByRole("button", { name, exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await fill("Practice")).not.toBe(await fill("Learn"));
-  expect(await fill("30 words")).not.toBe(await fill("15 s"));
-  expect(await fill("No limit")).not.toBe(await fill("2"));
+  await page.keyboard.press("Space");
+  const board = page.getByRole("region", { name: "Keyboard" });
+  await expect(board.getByRole("button", { name: "Round: 30 words" })).toBeVisible();
+  await page.waitForTimeout(700); // the keys have turned over
+  const face = (name: string) =>
+    board
+      .getByRole("button", { name, exact: true })
+      .locator(".face")
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await face("Round: 30 words")).not.toBe(await face("Round: 15 s"));
+  expect(await face("Mistakes: No limit")).not.toBe(await face("Mistakes: 2"));
 });
 
 /** type types the next letters of the text, as many as asked or to the end of the round. */
@@ -1044,32 +1058,6 @@ async function type(page: Page, most = Number.POSITIVE_INFINITY) {
   }
 }
 
-test("after a round the numbers and the settings have room in a narrow window", async ({ page }) => {
-  await open(page, "practice", { lang: "ru" }); // the longest words
-  await type(page);
-  await expect(page.locator("[data-last-round]")).toBeVisible();
-  for (const width of [320, 360, 383, 384, 640, 960]) {
-    await page.setViewportSize({ width, height: 740 });
-    await page.waitForTimeout(150);
-    const bad = await page.evaluate(() => {
-      const box = (el: Element | null | undefined) => el?.getBoundingClientRect();
-      const numbers = box(document.querySelector("[data-last-round]"));
-      const text = box(document.querySelector("[data-text]")?.parentElement);
-      const out: string[] = [];
-      if (document.documentElement.scrollWidth > innerWidth) out.push("the page scrolls sideways");
-      for (const el of document.querySelectorAll("[data-switches] .tray, [data-switches] span[aria-hidden]")) {
-        const r = box(el);
-        if (!r || !numbers || !text) continue;
-        if (r.bottom > text.top) out.push(`over the text: ${el.textContent}`);
-        if (r.left < numbers.right && r.right > numbers.left && r.top < numbers.bottom && r.bottom > numbers.top)
-          out.push(`over the numbers: ${el.textContent}`);
-      }
-      return out;
-    });
-    expect(bad, `${width} px`).toEqual([]);
-  }
-});
-
 test("the browser's font size makes the whole page bigger", async ({ page }) => {
   await open(page, "practice");
   const height = () =>
@@ -1080,8 +1068,6 @@ test("the browser's font size makes the whole page bigger", async ({ page }) => 
   await page.reload();
   await ready(page);
   expect(await height()).toBeCloseTo(usual * 1.5, 0);
-  const goal = await page.locator("[data-switches]").getByText("Goal", { exact: true }).boundingBox();
-  expect(goal?.x).toBeGreaterThan(0);
   // the keys grow too, so the page may scroll, but a round's text and its keys fit the window together
   const text = await page.locator("[data-text-window]").boundingBox();
   const board = await page.locator(".board").boundingBox();
@@ -1096,20 +1082,28 @@ test("a picked goal shows at once, however slow the server, and every press coun
     await new Promise((done) => setTimeout(done, 400));
     await route.continue();
   });
-  const goal = page.getByRole("spinbutton", { name: "Speed goal" });
-  await goal.focus();
-  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowUp");
-  expect(await goal.getAttribute("aria-valuetext")).toBe("70 wpm");
+  const goal = (wpm: number) => page.getByRole("button", { name: `Speed goal: ${wpm} wpm`, exact: true });
+  await page.keyboard.press("Space");
+  await expect(goal(30)).toHaveAttribute("aria-pressed", "true");
+  for (const key of "sdfg") await page.keyboard.press(key);
+  expect(await goal(70).getAttribute("aria-pressed")).toBe("true");
   await page.waitForTimeout(1600);
-  expect(await goal.getAttribute("aria-valuetext")).toBe("70 wpm");
+  expect(await goal(70).getAttribute("aria-pressed")).toBe("true");
   expect(sent.length).toBeLessThanOrEqual(2);
   // a goal the server does not take goes back
   await page.unroute("**/api/practice/step");
-  await page.route("**/api/practice/step", (route) =>
-    route.fulfill({ status: 500, json: { error: "internal error" } }),
-  );
-  await page.keyboard.press("ArrowUp");
-  await expect(goal).toHaveAttribute("aria-valuetext", "70 wpm");
+  let refuse = () => {};
+  const seen = new Promise<void>((done) => {
+    refuse = done;
+  });
+  await page.route("**/api/practice/step", async (route) => {
+    await seen;
+    await route.fulfill({ status: 500, json: { error: "internal error" } });
+  });
+  await page.keyboard.press("h");
+  await expect(goal(80)).toHaveAttribute("aria-pressed", "true");
+  refuse();
+  await expect(goal(70)).toHaveAttribute("aria-pressed", "true");
 });
 
 test("a server that was away is asked again: the page and the next text come by themselves", async ({ page }) => {
@@ -1120,7 +1114,7 @@ test("a server that was away is asked again: the page and the next text come by 
   await expect(page.getByText("The server is daydreaming")).toBeVisible();
   away = false;
   await expect(page.locator(".board")).toBeVisible({ timeout: 8000 });
-  await expect(page.getByRole("spinbutton").first()).toBeVisible();
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
   await expect(page.locator("[data-text] > span").first()).toBeVisible();
   await expect(page.getByText("The server is daydreaming")).toHaveCount(0); // no longer true, so it does not wait for a key
   // the same for a new round that did not come

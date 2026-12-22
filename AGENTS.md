@@ -24,9 +24,10 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 
 | On a key | Means |
 |---|---|
-| Fill | progress to its target: accuracy in Learn, goal speed in Practice |
+| Fill | progress to its target: accuracy in Learn, goal speed in Practice; in the settings a value the typist has reached |
 | Accent ring, lit | press it now; around a step of Basics: this one is open. A key has no other outline |
 | Accent on a dark chip | in progress: the letter Learn works on, a slow pair the next round brings more of |
+| Accent, pressed in | the setting in use |
 | Dashed edge | opens next |
 | Hue | the finger that types it, nothing else |
 
@@ -38,7 +39,7 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 - One caret in every mode: same shape, size and colour, always visible, no blink, 85 ms per letter.
 - A key press changes colours and moves the caret. It never changes layout; text scrolls one line at a time.
 - Motion shows what changed. Animate only `transform` and `opacity` with `EASE` (`core/motion.ts`).
-- No dropdowns: a scroll picker for many options, a segmented control for two to four.
+- No dropdowns, pickers or sliders: a value to choose is a key, and all of them are in sight. The settings of Practice's round are on the other side of the keys (`modes/roundSettings.ts`); the space bar says what they are and turns the keys over.
 - Keep the dark theme near-black. On the light page the accent is only a fill: as text or a line it is too pale, so these are in the ink.
 - Separate groups with space, not lines.
 - A phone needs a keyboard attached to type, so check it with `look.ts` at 390 px only; polish the no-keyboard screen.

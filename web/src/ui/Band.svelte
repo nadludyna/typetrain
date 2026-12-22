@@ -135,8 +135,11 @@
   .chart.aside :global(:is(svg, .dot)) {
     opacity: 0.35;
   }
-  /* a head row this high has room for two lines of facts */
+  /* narrow, but still two columns: the facts take two lines, from the chart's height */
   @media (min-width: 47.95em) and (max-width: 59.94em) {
+    .band {
+      grid-template-rows: 68px minmax(0, 1fr);
+    }
     .facts {
       height: 60px;
     }

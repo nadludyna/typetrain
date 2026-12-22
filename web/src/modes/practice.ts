@@ -3,10 +3,9 @@
 
 import { get, post } from "../core/api";
 import type { PracticeResult, PracticeStats, Step } from "../core/api-types";
-import { app, keep } from "../core/state.svelte";
+import { app, type Hardness, keep } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
-import { VIEW_MS } from "../typing/boardState.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
 import type { Change } from "./result";
@@ -36,58 +35,63 @@ export async function refreshPractice() {
   app.practice = await get<PracticeStats>(statsOf("practice"));
 }
 
+/** limitOf is the mistake that ends a round of a difficulty; 0 for the one that has none. */
+export const limitOf = (h: Hardness) => app.practice?.difficulties.find((d) => d.name === h)?.mistakes ?? 0;
+
 export function setLevel(level: number) {
   app.level = level;
   keep("level", level);
 }
 
-let asked = Number.NEGATIVE_INFINITY; // when a goal was last sent
-let waiting: ReturnType<typeof setTimeout> | undefined;
-let before: number | undefined; // the goal the server has, while another one is on its way
+let picks = 0; // the goals picked by hand so far
+let turn: Promise<unknown> = Promise.resolve(); // the goals on their way to the server
+let kept: number | undefined; // the step the server has, while another one is on its way
 
-/** setStep is the speed goal picked by hand. The page shows it at once; the server keeps it, and the stats follow. It is
- * sent twice a second at most, the last one picked, as every key takes a new fill from it. */
-export function setStep(step: number) {
+function showStep(step: number) {
   const s = app.practice;
   if (!s) return;
-  before ??= s.step;
   s.step = step;
-  clearTimeout(waiting);
-  const mine = setTimeout(
-    async () => {
-      asked = performance.now();
-      try {
-        await post<Step>("/api/practice/step", { step });
-        if (before !== undefined) before = step;
-        const stats = await get<PracticeStats>(statsOf("practice"));
-        if (waiting !== mine) return;
-        app.practice = stats;
-      } catch {
-        toast(T.server);
-        if (waiting !== mine) return;
-        const s = app.practice;
-        if (s && before !== undefined) {
-          s.step = before;
-          s.goal = s.goals[before] ?? s.goal; // the stats of that goal may not have been read
-        }
-      }
-      before = undefined;
-    },
-    Math.max(0, asked + VIEW_MS - performance.now()),
-  );
-  waiting = mine;
+  s.goal = s.goals[step] ?? s.goal;
+}
+
+/** setStep is the speed goal picked by hand. The page shows it at once; the server keeps it, and the stats follow. The
+ * goals go one at a time, without those left for another meanwhile, so the server ends with the one on the page. */
+export async function setStep(step: number) {
+  if (!app.practice) return;
+  const mine = ++picks;
+  const overtaken = () => mine !== picks;
+  kept ??= app.practice.step;
+  showStep(step);
+  const sent = turn.then(async () => {
+    if (overtaken()) return;
+    await post<Step>("/api/practice/step", { step });
+    kept = step;
+  });
+  turn = sent.catch(() => {});
+  try {
+    await sent;
+    if (overtaken()) return;
+    const stats = await get<PracticeStats>(statsOf("practice"));
+    if (overtaken()) return;
+    app.practice = stats;
+  } catch {
+    toast(T.server);
+    if (overtaken()) return;
+    showStep(kept ?? step);
+  }
+  kept = undefined;
 }
 
 /** toNext is how far the rounds at the goal have come toward the next word level, and that said in words; null at the
  * top one. The standing counts the last run of rounds at one level: it is this level's only while that is the one
  * picked. */
-export function toNext(): { passes: number; up: number; said: string } | null {
+export function toNext(): { passes: number; up: number; words: number; said: string } | null {
   const s = app.practice;
   const words = s?.wordLevels[app.level];
   if (!s || !words) return null;
   const passes = s.standing.level === app.level ? s.standing.passes : 0;
   const up = s.standing.passesUp;
-  return { passes, up, said: T.toNext(Math.max(0, up - passes), T.words(words)) };
+  return { passes, up, words, said: T.toNext(Math.max(0, up - passes), T.words(words)) };
 }
 
 /** measured is how many of the first rounds are typed, which measure where the typist is and then set the goal there;
@@ -115,7 +119,7 @@ export function practiceSource(): Source {
   const level = app.level;
   const difficulty = app.difficulty;
   // read when asked: the limits come with the stats, which may arrive after the round's first words
-  const limit = () => app.practice?.difficulties.find((d) => d.name === difficulty)?.mistakes ?? 0;
+  const limit = () => limitOf(difficulty);
   const picked = app.sprint;
   const length = () => (kind === "sprint" ? `time-${offered(picked)}` : `words-${ROUND_WORDS}`);
   const stream = new LetterStream("practice", kind, level);
@@ -130,6 +134,7 @@ export function practiceSource(): Source {
     next: (k, r) => (kind === "sprint" ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, ROUND_WORDS)),
     async finish(r, here) {
       const goal = app.practice?.goal ?? 0;
+      const passes = toNext()?.passes ?? 0;
       const struck = limit() > 0 && r.mistakes >= limit();
       const sent = stream.result(r, length(), { difficulty, struck });
       const res = await stream.send<PracticeResult>(sent);
@@ -143,12 +148,15 @@ export function practiceSource(): Source {
       const n = s?.history.rounds.length ?? 0;
       const measuring = struck ? n < of : of > 0 && n <= of;
       if (struck) changes.push({ kind: "struck" });
-      else if (difficulty) changes.push({ kind: "passed" });
-      if (res.newGoal) changes.push({ kind: "goal", from: goal, to: res.newGoal });
       // a new level makes a new text, which must not replace a round begun since
       const moved = struck || !here() ? null : followLevel(level, kind);
       if (moved) changes.push(moved);
+      if (res.newGoal) changes.push({ kind: "goal", from: goal, to: res.newGoal });
       if (measuring) changes.push({ kind: "measuring", n, of });
+      const next = toNext();
+      if (!moved && next && next.passes > passes)
+        changes.push({ kind: "closer", left: next.up - next.passes, of: next.up, words: next.words });
+      if (!struck && difficulty) changes.push({ kind: "passed" });
       return {
         result: {
           round: { ...sent, consistency: res.consistency },

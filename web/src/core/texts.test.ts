@@ -9,14 +9,6 @@ describe("texts", () => {
     for (const table of [pl, ru]) expect(Object.keys(table).sort()).toEqual(Object.keys(en).sort());
   });
 
-  it("gives Practice's settings, which stand in one row, names that differ in more than an ending", () => {
-    const stem = (w = "") => w.toLowerCase().slice(0, 5);
-    for (const t of [en, pl, ru]) {
-      const names = [t["goal.label"], t["level.label"], t["round.label"], t["mistakes.label"]];
-      expect(new Set(names.map(stem)).size, names.join(" · ")).toBe(names.length);
-    }
-  });
-
   it("picks the form for a number by the language's rules", () => {
     useLang("en");
     expect([1, 2, 5].map(T.stats.all)).toEqual(["1 round in all", "2 rounds in all", "5 rounds in all"]);

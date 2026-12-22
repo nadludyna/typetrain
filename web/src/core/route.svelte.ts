@@ -1,7 +1,7 @@
 // One keydown listener for the whole page. A layer (a card, the stats) takes every key while it is open; with several
 // open, the one with the highest rank does, and of those the newest. Without a layer the handlers of the page get the
 // key, newest first, until one returns true or prevents the default. A component's handlers live as long as it is
-// mounted. A key that a focused element has handled itself (a picker's arrows) is not routed.
+// mounted. A key that a focused element has handled itself (the arrows on the board's keys) is not routed.
 
 import { untrack } from "svelte";
 

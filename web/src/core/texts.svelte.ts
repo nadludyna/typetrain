@@ -71,19 +71,23 @@ function build(lang: Lang) {
       seconds: s("live.seconds"),
       ms: s("live.ms"),
     },
+    settings: { open: s("settings.open"), done: s("settings.done") },
     round: {
       label: s("round.label"),
       words: (n: number) => s("round.words", { n }, n),
+      unit: (n: number) => s("round.unit", {}, n),
       tip: { words: s("round.tip.words"), sprint: s("round.tip.sprint") },
     },
     mistakes: {
       label: s("mistakes.label"),
       none: s("mistakes.none"),
+      allowed: (n: number) => s("mistakes.allowed", { n }, n),
       tip: { none: s("mistakes.tip.none"), limit: (n: number) => s("mistakes.tip.limit", { n }, n) },
     },
     words: (n: number) => (n >= 1000 ? `${n / 1000}k` : `${n}`),
     level: {
       label: s("level.label"),
+      caption: s("level.caption"),
       top: (n: string) => s("level.top", { n }),
       tip: (n: string) => s("level.tip", { n }),
     },
@@ -93,9 +97,10 @@ function build(lang: Lang) {
       wpm: (n: number) => s("goal.wpm", { n }),
       tip: s("goal.tip"),
       full: (n: number) => s("goal.full", { n }),
+      faster: s("goal.faster"),
+      slower: s("goal.slower"),
     },
     toNext: (left: number, w: string) => s("toNext", { left, words: w }, left),
-    picker: { next: s("picker.next"), back: s("picker.back") },
     keyboard: {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
@@ -183,6 +188,7 @@ function build(lang: Lang) {
       struck: s("result.struck"),
       passed: s("result.passed"),
       measuring: (n: number, of: number) => s("result.measuring", { n, of }),
+      closer: (left: number, words: string) => s("result.closer", { left, words }, left),
     },
     stats: {
       none: s("stats.none"),

@@ -23,14 +23,7 @@ function show(node: HTMLElement, said: Tip) {
     // drawn first unseen, so its first showing fades in as every later one does
     bubble.style.opacity = "0";
     document.body.append(bubble);
-    // no tip while the user types; the arrow keys that change a focused value keep its tip, which says the new one
-    addEventListener(
-      "keydown",
-      (e) => {
-        if (!e.key.startsWith("Arrow") || owner !== document.activeElement) hide();
-      },
-      true,
-    );
+    addEventListener("keydown", () => hide(), true); // no tip while the user types
   }
   bubble.className = LOOK;
   const { text, keys } = typeof said === "string" ? { text: said, keys: "" } : said;
@@ -91,7 +84,7 @@ export function tip(node: HTMLElement, text: Tip | undefined) {
   return {
     update(text: Tip | undefined) {
       now = text;
-      // the thing changed under the pointer (a picker stepped): its tip says the new thing
+      // the thing changed under the pointer: its tip says the new thing
       if (owner === node) now ? show(node, now) : hide(node);
     },
     destroy() {

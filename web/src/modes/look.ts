@@ -24,5 +24,7 @@ export function changeText(c: Change): string {
       return T.result.passed;
     case "measuring":
       return T.result.measuring(c.n, c.of);
+    case "closer":
+      return T.result.closer(c.left, T.words(c.words));
   }
 }

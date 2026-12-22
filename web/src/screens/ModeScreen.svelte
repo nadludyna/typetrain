@@ -8,7 +8,6 @@
   import { sourceOf } from "../modes/kept";
   import { MODES } from "../modes/modes";
   import NewLetter from "../modes/NewLetter.svelte";
-  import type { RoundResult } from "../modes/result";
   import Skilled from "../modes/Skilled.svelte";
   import type { Card } from "../modes/source";
   import ToLearn from "../modes/ToLearn.svelte";
@@ -22,7 +21,7 @@
   // name the next mode already while this screen leaves, and the round to keep would go to that mode
   const mode = untrack(() => props.mode);
   const view = MODES[mode];
-  // a wheel over a setting changes it many times a second: the text follows as the board does, twice a second at most
+  // settings may be picked one right after another: the text follows as the board does, twice a second at most
   const choices = settled(() => JSON.stringify(view.choices()), VIEW_MS);
   // the same choices give back the source of a round kept while another mode was open (modes/kept.ts)
   const source = $derived(sourceOf(mode, choices() ?? "", view.source));
@@ -42,7 +41,6 @@
   }
 </script>
 
-{#snippet switches(landed: RoundResult | null)}<view.switches {landed} />{/snippet}
 {#snippet brief()}<view.brief />{/snippet}
 
 <div class="stack h-full" use:stack>
@@ -54,7 +52,7 @@
       {after}
       note={view.note}
       guide={view.guide}
-      switches={view.switches && switches}
+      settings={view.settings}
       brief={view.brief && brief}
     />
   </div>

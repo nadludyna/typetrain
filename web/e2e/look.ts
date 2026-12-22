@@ -91,6 +91,12 @@ async function openData(page: Page) {
   await page.locator("#progress").waitFor();
 }
 
+/** openSettings turns the keys over to the settings of a round. */
+async function openSettings(page: Page) {
+  await page.keyboard.press("Space");
+  await page.locator(".cap.picked").first().waitFor();
+}
+
 /** loseServer cuts the page off its server and asks it for a new round. */
 async function loseServer(page: Page) {
   await page.route("**/api/**", (route) => route.abort());
@@ -231,19 +237,32 @@ const STATES: State[] = [
     demo: true,
     act: (p) => typeSome(p, 12),
   },
+  // the settings of a round on the other side of the keys, with one of each kind changed
+  {
+    name: "practice-settings",
+    kept: { screen: "practice", checkedIn: true, level: 3, difficulty: "expert" },
+    demo: true,
+    act: openSettings,
+  },
+  {
+    name: "practice-settings-faster",
+    kept: { screen: "practice", checkedIn: true, kind: { practice: "sprint" } },
+    demo: true,
+    act: async (p) => {
+      await openSettings(p);
+      await p.keyboard.press(";");
+    },
+  },
+  {
+    name: "practice-settings-no-keys",
+    kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS },
+    demo: true,
+    act: openSettings,
+  },
   {
     name: "practice-expert",
     kept: { screen: "practice", checkedIn: true, difficulty: "expert" },
     demo: true,
-  },
-  {
-    name: "practice-expert-typing",
-    kept: { screen: "practice", checkedIn: true, difficulty: "expert" },
-    demo: true,
-    act: async (p) => {
-      await typeSome(p, 5);
-      await p.keyboard.press("q"); // one strike
-    },
   },
   {
     name: "practice-sprint",

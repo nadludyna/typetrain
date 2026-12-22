@@ -37,8 +37,9 @@ export interface Source {
   next(k: number, r: Round): Promise<Piece[]>;
   /** finish saves the round. `here`: it is still the one on the screen; the save may outlast a change of mode or text. */
   finish(r: Round, here: () => boolean): Promise<RoundEnd>;
-  /** holds: the round's numbers stay until Tab, and a letter types nothing under them: a key pressed as the round ends
-   * (a sprint's time up mid-word) would put them away unread. Without it the next round's first key puts them away. */
+  /** holds: the round's numbers stay until Tab, or until the settings are opened, and a letter types nothing under them:
+   * a key pressed as the round ends (a sprint's time up mid-word) would put them away unread. Without it the next
+   * round's first key puts them away. */
   holds?: boolean;
 }
 
