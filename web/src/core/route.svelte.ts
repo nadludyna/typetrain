@@ -1,6 +1,6 @@
 // One keydown listener for the whole page. A layer (a card, the stats) takes every key while it is open; with several
 // open, the one with the highest rank does, and of those the newest. Without a layer the handlers of the page get the
-// key, newest first, until one returns true or prevents the default; a layer passes a key on to them by returning false. A component's handlers live as long as it is
+// key, newest first, until one returns true or prevents the default. A component's handlers live as long as it is
 // mounted. A key that a focused element has handled itself (a picker's arrows) is not routed.
 
 import { untrack } from "svelte";
@@ -32,14 +32,23 @@ function forControl(e: KeyboardEvent) {
   );
 }
 
+/** opensMode: Alt and a number, which opens a mode from every screen, so no layer takes it. */
+const opensMode = (e: KeyboardEvent) => e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-9]$/.test(e.code);
+
+function toPage(e: KeyboardEvent) {
+  for (let i = page.length - 1; i >= 0; i--) if (page[i]?.(e) === true || e.defaultPrevented) return;
+}
+
 function route(e: KeyboardEvent) {
   if (e.defaultPrevented || forControl(e)) return;
+  if (opensMode(e)) return toPage(e);
   let top: (typeof layers)[number] | undefined;
   for (const l of layers) if (!top || l.rank >= top.rank) top = l;
   if (top) {
-    if (top.handler(e) !== false) return;
+    top.handler(e);
+    return;
   }
-  for (let i = page.length - 1; i >= 0; i--) if (page[i]?.(e) === true || e.defaultPrevented) return;
+  toPage(e);
 }
 
 if (typeof window !== "undefined") window.addEventListener("keydown", route);
