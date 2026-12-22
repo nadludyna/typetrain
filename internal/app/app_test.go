@@ -702,6 +702,55 @@ func TestLimits(t *testing.T) {
 	}
 }
 
+// On GitHub Pages the program runs in the typist's own browser, and a tab takes in what another one kept through an
+// import before it answers: two tabs used in turn import at every change, so nothing is held back there.
+func TestPagesHasNoRequestLimits(t *testing.T) {
+	h, _, err := New(storage.NewMemoryStore(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lim := config.Default().Limits
+	for i := range lim.Imports.Burst + 1 {
+		if code, out := call(t, h, "POST", "/api/import", `{"progress":{},"rounds":[]}`); code != 200 {
+			t.Fatalf("import %d in a row: %d %v", i+1, code, out)
+		}
+	}
+	for i := range lim.Results.Burst + 1 {
+		if code, out := call(t, h, "POST", "/api/learn/results", result(presses("the", 1), "")); code != 200 {
+			t.Fatalf("result %d in a row: %d %v", i+1, code, out)
+		}
+	}
+}
+
+// The browser keeps the program's own export and imports it on the next visit: one too large to go back in would lock
+// the typist's data up.
+func TestPagesTakesInItsOwnExportOfAnySize(t *testing.T) {
+	cfg := config.Default()
+	cfg.MaxImportBytes, cfg.MaxImportRounds = 100, 1
+	for _, guests := range []bool{true, false} {
+		h, _, err := newWith(cfg, storage.NewMemoryStore(), guests)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range 2 {
+			if code, out := call(t, h, "POST", "/api/learn/results", result(presses("the", 1), "")); code != 200 {
+				t.Fatalf("guests %v: a result: %d %v", guests, code, out)
+			}
+		}
+		req := httptest.NewRequest("GET", "/api/export", nil)
+		req.AddCookie(&http.Cookie{Name: "tt_guest", Value: "guest-1"})
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		want := 200
+		if guests {
+			want = 400 // a server keeps its limits
+		}
+		if code, out := call(t, h, "POST", "/api/import", rec.Body.String()); code != want {
+			t.Errorf("guests %v: the export imports with %d %v, want %d", guests, code, out, want)
+		}
+	}
+}
+
 // A wrong key is a key a person can press: never a control character, which
 // PostgreSQL's JSON cannot even hold (a zero byte), so it would fail the save.
 func TestWrongKeyPrintable(t *testing.T) {

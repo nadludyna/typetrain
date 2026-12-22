@@ -78,7 +78,7 @@ func (c Config) HasDifficulty(name string) bool {
 // Limits is how often one guest may send what costs the server most, and how
 // many imports it reads at once from everyone: a new guest is only a cookie
 // away, so the last one bounds the memory however many guests there are.
-// A Rate with Every 0 is no limit.
+// A Rate with Every 0 is no limit. GitHub Pages has none (internal/app).
 type Limits struct {
 	Results       Rate          // a finished round, in any mode
 	Imports       Rate          // a backup file read in
