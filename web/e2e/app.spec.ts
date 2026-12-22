@@ -651,7 +651,7 @@ test("a saved round whose stats then do not come is not called lost", async ({ p
     await route.continue();
     saved = true;
   });
-  await page.route("**/api/learn/stats", (route) =>
+  await page.route("**/api/learn/stats?*", (route) =>
     saved ? route.fulfill({ status: 500, json: { error: "internal error" } }) : route.continue(),
   );
   await toLearn(page);
@@ -1356,7 +1356,7 @@ test("the board and a card's rows are in the same places on a new letter's card 
     page
       .getByRole("status")
       .evaluate((el) => [...el.children].map((row) => Math.round(row.getBoundingClientRect().top)));
-  await page.route("**/api/learn/stats", async (route) => {
+  await page.route("**/api/learn/stats?*", async (route) => {
     const response = await route.fetch();
     const body: LearnStats = await response.json();
     for (const l of body.letters) l.open = true;
@@ -2126,6 +2126,36 @@ test("a slow start says that the page is loading, in the place of the key hints"
   answer();
   await expect(page.locator("[data-keys] .kbd").first()).toBeVisible();
   await expect(page.getByText("Loading…")).toHaveCount(0);
+});
+
+test("the stats count over every round, not over the last ones on the chart", async ({ page }) => {
+  await answered(page); // not the first visit: its question is answered
+  await page.goto("/");
+  const keys = [..."the"].map((char) => ({ char, errors: 0, ms: 200 }));
+  const round = (wpm: number, at: number) => ({
+    ...{ mode: "practice", level: 1, length: "words-30", wpm, accuracy: 97, chars: 3, keys },
+    finishedAt: new Date(at).toISOString(),
+  });
+  const now = Date.now();
+  const rounds = [round(90, now - 9 * 86_400_000), ...Array.from({ length: 60 }, (_, n) => round(40 + (n % 10), now))];
+  expect((await page.request.post("/api/import", { data: { progress: {}, rounds } })).ok()).toBe(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Practice Stats" });
+  await expect(stats).toContainText("61 rounds 60 today");
+  await expect(stats).toContainText("personal best 90");
+  // that round is not one of the fifty on the chart: no round there has the ring, and the name of it none either
+  const ring = stats.locator(".rounded-full.border-accent-text, .dot.border-accent-text");
+  await expect(ring).toHaveCount(0);
+
+  // a round as fast as the record is the newest one: it has the ring, and the name of the ring says so
+  const tie = [...rounds, round(90, now)];
+  expect((await page.request.post("/api/import", { data: { progress: {}, rounds: tie } })).ok()).toBe(true);
+  await page.reload();
+  await page.keyboard.press("Backquote");
+  await expect(stats).toContainText("62 rounds 61 today");
+  await expect(ring).toHaveCount(2);
 });
 
 test("a tab that comes back to the front shows the rounds another one saved", async ({ page }) => {
@@ -3102,7 +3132,7 @@ test("a letter's slow pairs are on their other key while it is pointed at, with 
     { pair: "ee", cost: 390, count: 20 },
     { pair: "he", cost: 370, count: 20 },
   ];
-  await page.route("**/api/practice/stats", async (route) => {
+  await page.route("**/api/practice/stats?*", async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...(await response.json()), pairs } });
   });
@@ -3233,7 +3263,7 @@ test("Enter practises the letter pressed in Learn's stats, and only it", async (
 
 test("the stats do not call the rounds none before they have come", async ({ page }) => {
   await demoLearn(page);
-  await page.route("**/api/learn/stats", (r) => r.fulfill({ status: 500 }));
+  await page.route("**/api/learn/stats?*", (r) => r.fulfill({ status: 500 }));
   await page.reload();
   await page.keyboard.press("Backquote");
   const stats = page.getByRole("region", { name: "Learn Stats" });

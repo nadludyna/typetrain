@@ -175,7 +175,7 @@ test("a Learn round whose save is slow does not come over the next one, begun me
   await expect(page.getByText(en["save.saving"])).toHaveCount(0);
   await expect(page.locator("section[aria-busy=false]")).toBeVisible();
   await type(page, 6);
-  const saved = page.waitForResponse("**/api/learn/stats");
+  const saved = page.waitForResponse("**/api/learn/stats?*");
   release();
   await saved;
   await page.waitForTimeout(300);
@@ -195,7 +195,7 @@ test("a Practice round whose save is slow leaves the keys to the next one, begun
   await expect(page.locator("section[aria-busy=false]")).toBeVisible();
   await expect(wrong(page)).toHaveCount(0);
   await type(page, 6);
-  const saved = page.waitForResponse("**/api/practice/stats");
+  const saved = page.waitForResponse("**/api/practice/stats?*");
   release();
   await saved;
   await page.waitForTimeout(300);
@@ -206,7 +206,7 @@ test("a Practice round whose save is slow leaves the keys to the next one, begun
 
 test("the first key of a sprint starts its own time, though the text came before the stats", async ({ page }) => {
   await open(page, "practice", { kind: { learn: "", practice: "sprint" }, sprint: 60 });
-  await page.route("**/api/practice/stats", async (route) => {
+  await page.route("**/api/practice/stats?*", async (route) => {
     await new Promise((done) => setTimeout(done, 500));
     await route.continue();
   });
@@ -343,7 +343,7 @@ for (const lang of ["pl", "ru"])
     await page.route("**/portion", (route) =>
       route.request().postDataJSON().start ? route.continue() : route.abort(),
     );
-    await page.route("**/api/practice/stats", async (route) => {
+    await page.route("**/api/practice/stats?*", async (route) => {
       const response = await route.fetch();
       const body: PracticeStats = await response.json();
       body.standing = { ...body.standing, level: 3, moved: 1 };
@@ -362,10 +362,11 @@ for (const lang of ["pl", "ru"])
 
 test("the stats name the ring of the best round, a speed of three digits too, in Russian", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.route("**/api/practice/stats", async (route) => {
+  await page.route("**/api/practice/stats?*", async (route) => {
     const response = await route.fetch();
     const body: PracticeStats = await response.json();
     for (const r of body.history.rounds) r.wpm *= 2.1;
+    body.history.best *= 2.1;
     await route.fulfill({ response, json: body });
   });
   await open(page, "practice", { lang: "ru" });

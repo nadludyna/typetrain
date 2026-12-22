@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"typetrain/internal/config"
 	"typetrain/internal/storage"
@@ -777,6 +778,44 @@ func (s *wholeReads) Rounds(user, prefix string, limit int) ([]storage.Round, er
 		s.reads = append(s.reads, prefix)
 	}
 	return s.Store.Rounds(user, prefix, limit)
+}
+
+// The stats send the last rounds one by one, but the best round, today's rounds and Learn's days are counted over every
+// round there is: more than those sent may be of today, and the best one may be long ago.
+func TestStatsCountOverEveryRound(t *testing.T) {
+	h := newApp(t)
+	now := time.Now()
+	day := now.Add(-time.Hour)
+	var rounds []string
+	round := func(mode string, at time.Time, wpm, accuracy float64) {
+		level := map[string]int{"practice": 1}[mode]
+		rounds = append(rounds, fmt.Sprintf(`{"mode":%q,"level":%d,"length":"words-30","wpm":%v,"accuracy":%v,"chars":3,"finishedAt":%q,"keys":%s}`,
+			mode, level, wpm, accuracy, at.UTC().Format(time.RFC3339Nano), presses("the", 1)))
+	}
+	for _, mode := range []string{"learn", "practice"} {
+		round(mode, now.Add(-9*24*time.Hour-time.Hour), 90, 99)
+		for i := range 60 {
+			round(mode, day.Add(time.Duration(i)*time.Second), 50, 95)
+		}
+	}
+	if code, out := call(t, h, "POST", "/api/import", `{"progress":{},"rounds":[`+strings.Join(rounds, ",")+`]}`); code != 200 {
+		t.Fatalf("import: %d %v", code, out)
+	}
+	for mode, best := range map[string]float64{"learn": 99, "practice": 90} {
+		_, st := call(t, h, "GET", fmt.Sprintf("/api/%s/stats?since=%d", mode, day.UnixMilli()), "")
+		if sent := len(get(st, "history", "rounds").([]any)); sent != 50 || get(st, "history", "count") != 61.0 {
+			t.Errorf("%s: %d rounds sent of %v, want 50 of 61", mode, sent, get(st, "history", "count"))
+		}
+		if got := get(st, "history", "best"); got != best {
+			t.Errorf("%s: the best round is %v, want %v", mode, got, best)
+		}
+		if today, since := get(st, "history", "today"), get(st, "history", "since"); today != 60.0 || since != float64(day.UnixMilli()) {
+			t.Errorf("%s: %v rounds since %v, want 60 since %d", mode, today, since, day.UnixMilli())
+		}
+	}
+	if _, st := call(t, h, "GET", "/api/learn/stats", ""); st["days"] != 10.0 || get(st, "history", "today") != 0.0 {
+		t.Errorf("Learn took %v days, want 10; without a day to count from, %v rounds of today, want 0", st["days"], get(st, "history", "today"))
+	}
 }
 
 // The stats are read after every round: they read each round's head, and

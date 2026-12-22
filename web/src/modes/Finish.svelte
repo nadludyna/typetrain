@@ -5,14 +5,14 @@
   import { board, Layer } from "../typing/board.svelte";
   import { fullCaps } from "../typing/caps";
   import Card from "./Card.svelte";
-  import { daysOf, latest } from "./result";
+  import { latest } from "./result";
 
   let { done }: { done: () => void } = $props();
 
   const letters = $derived(app.learn?.letters ?? []);
   const all = $derived(fullCaps(letters.map((l) => l.char)));
   const LAST = 10; // the rounds the speed is the mean of
-  const history = $derived(app.learn?.history ?? { rounds: [], count: 0 });
+  const speed = $derived(latest(app.learn?.history.rounds ?? [], LAST, (r) => r.wpm));
   const event = {}; // the wave runs once for this card
   board(Layer.card, () => ({ caps: all, wave: true, event }));
 </script>
@@ -24,5 +24,5 @@
     { keys: ["Escape"], chip: "esc", label: T.finish.stay, go: done },
   ]}
 >
-  {T.finish.took(daysOf(history), history.count, latest(history.rounds, LAST, (r) => r.wpm))}
+  {T.finish.took(app.learn?.days ?? 0, app.learn?.history.count ?? 0, speed)}
 </Card>

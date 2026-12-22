@@ -44,7 +44,6 @@ describe("texts", () => {
   it("puts every count in its own form, the rounds of Learn's finish too", () => {
     useLang("en");
     expect(T.finish.took(1, 1, 38)).toBe("1 day · 1 round · 38 wpm");
-    expect(T.finish.took(null, 80, 38)).toBe("80 rounds · 38 wpm"); // the days are not known
     expect([1, 3].map(T.letter.presses)).toEqual(["press", "presses"]);
     useLang("ru");
     expect(T.finish.took(21, 21, 38)).toBe("21 день · 21 раунд · 38 сл/мин");

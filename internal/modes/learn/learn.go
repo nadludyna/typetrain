@@ -5,6 +5,7 @@ package learn
 
 import (
 	"net/http"
+	"time"
 
 	"typetrain/internal/history"
 	"typetrain/internal/storage"
@@ -125,6 +126,7 @@ type Stats struct {
 	History    trainer.History     `json:"history"`
 	Confusions []history.Confusion `json:"confusions"` // the keys typed instead of others
 	Tired      bool                `json:"tired"`
+	Days       int                 `json:"days"`     // how many days Learn has taken, from its first round to now
 	Finished   int                 `json:"finished"` // how many times every letter was opened
 	Restarts   int                 `json:"restarts"` // how many times Learn was started over
 }
@@ -158,11 +160,19 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus:   gen.RoundFocus(p.Letters, open, params),
-		Mastery: float64(m.t.Mastery()), RingFrom: m.t.Cfg.Ring.From, History: trainer.HistoryOf(rounds),
+		Mastery: float64(m.t.Mastery()), RingFrom: m.t.Cfg.Ring.From, History: trainer.HistoryOf(rounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
 		AccWindow: params.AccWindow, AccPrior: params.AccPrior,
 		Confusions: history.Confusions(recent, c.ConfusionMin, c.ConfusionShown), Tired: m.t.Tired(rounds),
-		Finished: p.Finished, Restarts: p.Restarts,
+		Days: days(rounds), Finished: p.Finished, Restarts: p.Restarts,
 	})
+}
+
+// days is how many days the rounds, newest first, have taken: from the first of them to now, a day begun counted whole.
+func days(rounds []storage.Round) int {
+	if len(rounds) == 0 {
+		return 0
+	}
+	return int(time.Since(rounds[len(rounds)-1].FinishedAt)/(24*time.Hour)) + 1
 }
 
 // Checkin is the letters open after the answer.

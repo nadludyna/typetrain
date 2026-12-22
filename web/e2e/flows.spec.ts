@@ -155,7 +155,7 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
   await page.getByRole("button", { name: "Start over" }).click();
   const panel = page.getByRole("dialog", { name: "Start over" });
   await expect(panel.getByText("Practice stays")).toBeVisible();
-  const read = page.waitForResponse((r) => r.url().endsWith("/api/practice/stats"));
+  const read = page.waitForResponse((r) => r.url().includes("/api/practice/stats"));
   await panel.getByRole("button", { name: "Restart Learn" }).click();
   await read;
   await expect(panel).toHaveCount(0);

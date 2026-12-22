@@ -5,6 +5,7 @@ import { get, post } from "../core/api";
 import type { PracticeResult, PracticeStats, Step } from "../core/api-types";
 import { app, keep } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
+import { statsOf } from "../core/today";
 import { VIEW_MS } from "../typing/board.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
@@ -32,7 +33,7 @@ export function setRound(seconds: number) {
 }
 
 export async function refreshPractice() {
-  app.practice = await get<PracticeStats>("/api/practice/stats");
+  app.practice = await get<PracticeStats>(statsOf("practice"));
 }
 
 export function setLevel(level: number) {
@@ -58,7 +59,7 @@ export function setStep(step: number) {
       try {
         await post<Step>("/api/practice/step", { step });
         if (before !== undefined) before = step;
-        const stats = await get<PracticeStats>("/api/practice/stats");
+        const stats = await get<PracticeStats>(statsOf("practice"));
         if (waiting !== mine) return;
         app.practice = stats;
       } catch {
