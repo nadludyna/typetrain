@@ -53,8 +53,10 @@ const typed = (l: Letter) => l.count > 0 || (app.liveLetters[l.char]?.[1] ?? 0) 
 /** learnCaps shows the mastery of every open letter, the letter in progress and the one that unlocks next. The letter
  * in progress changes while the user types; the others change at the end of the round. `landed` is the round just
  * finished: its changes show on the keys, and a key it brought to the target lights. `explained`: every key shows its
- * number, and the screen explains the key pointed at itself (explain, below), so the keys have no tips. */
-export function learnCaps(landed: RoundResult | null = null, explained = false): Caps {
+ * number, and the screen explains the key pointed at itself (explain, below), so the keys have no tips.
+ * `started`: a round is being typed, and no letter can be picked: a pick starts a new round, so a stray click would lose
+ * this one. */
+export function learnCaps(landed: RoundResult | null = null, explained = false, started = false): Caps {
   const s = app.learn;
   const target = learnTarget();
   if (!s || !target) return {};
@@ -81,8 +83,8 @@ export function learnCaps(landed: RoundResult | null = null, explained = false):
       work,
       order: i,
       picked,
-      pick: () => app.pickLetter(l.char),
-      tip: known ? undefined : `${note} ${picked ? T.letter.unpick : T.letter.pick}`.trim(),
+      pick: started ? undefined : () => app.pickLetter(l.char),
+      tip: known ? undefined : `${note} ${started ? "" : picked ? T.letter.unpick : T.letter.pick}`.trim(),
       name: known ? aboutName(known) : `${l.char.toUpperCase()}. ${note}`.trim(),
     };
   });

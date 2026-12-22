@@ -42,6 +42,12 @@ describe("learnCaps", () => {
     expect(fill[2]).toBeLessThan(fill[0] ?? 0);
     expect(fill[3]).toBe(0);
   });
+
+  it("offers a letter to practise until the round's first key: a click would lose the round", () => {
+    learn([90, 90]);
+    expect(learnCaps().a?.pick).toBeDefined();
+    expect(learnCaps(null, false, true).a?.pick).toBeUndefined();
+  });
 });
 
 describe("practiceCaps", () => {

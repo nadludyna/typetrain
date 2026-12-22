@@ -34,8 +34,9 @@
     brief,
   }: {
     source: Source;
-    /** what the keys show; `landed` is the round just finished, `numbers` shows every key's exact value */
-    caps: (landed: RoundResult | null, numbers: boolean) => Caps;
+    /** what the keys show; `landed` is the round just finished, `numbers` shows every key's exact value, `started`: a
+     * round is being typed */
+    caps: (landed: RoundResult | null, numbers: boolean, started: boolean) => Caps;
     /** shows a card and resolves when it is closed */
     after: (c: Card) => Promise<void>;
     /** the tip of the space bar */
@@ -469,7 +470,7 @@
   const done = $derived({ fill: 1, label: length.kind === "time" ? `${length.n} ${T.live.seconds}` : `${length.n} / ${length.n}` });
   // the result of the last round stays on the keys until the first key of the next one
   const landed = $derived(started ? null : shown);
-  const keysNow = $derived(caps(landed, false));
+  const keysNow = $derived(caps(landed, false, started));
 
   board(Layer.screen, () => ({
     caps: keysNow,
@@ -484,7 +485,7 @@
   board(
     Layer.result,
     () => ({
-      ...explain(caps(shown, true), about(pointed(), source.mode, shown), {
+      ...explain(caps(shown, true, false), about(pointed(), source.mode, shown), {
         slips: [],
         pairs: slowPairs(source.mode, shown).filter((p) => p.next),
       }),

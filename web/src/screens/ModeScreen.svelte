@@ -27,7 +27,7 @@
     make: () => Source;
     /** the choices the source depends on */
     choices: () => unknown[];
-    caps: (landed: RoundResult | null, numbers: boolean) => Caps;
+    caps: (landed: RoundResult | null, numbers: boolean, started: boolean) => Caps;
     /** the tip of the space bar: the count of the whole mode */
     note?: () => string;
     /** lights the next key while the user types; Practice trains typing without looking, so it does not */
