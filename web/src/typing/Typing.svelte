@@ -57,6 +57,7 @@
   const SAVING_MS = 400; // a round's save that takes longer says "saving": on a fast connection nothing flickers
   const WORDS_MS = 150; // a portion's words fading in at the end of the text
   const NEW_MS = 180; // a new round's text coming in
+  const RETRY_MS = 3000; // a text that did not come is asked for again after this
 
   let round: Round;
   let chars = $state<string[]>([]);
@@ -147,6 +148,8 @@
       queue = Promise.resolve();
     } catch {
       toast(T.server);
+      // the text on the screen is of no round now and cannot be typed: the next one is asked for until it comes
+      if (id === generation) waiting = setTimeout(load, RETRY_MS);
     } finally {
       if (id === generation) busy = false;
       app.firstText = true;
@@ -639,12 +642,12 @@
   <div class="flex h-(--head-room) items-start justify-between gap-x-6 font-mono text-sub max-sm:grid max-sm:grid-rows-[calc(var(--head-room)-20px)]">
     <div class="flex h-8 shrink-0 items-center gap-6 max-sm:self-end max-sm:justify-self-end max-sm:[grid-area:1/1] text-lg whitespace-nowrap tabular-nums">
       {#if shown && !started}
-        <span class="tick flex items-baseline gap-4 whitespace-nowrap" data-last-round>
+        <span class="tick flex items-baseline gap-3 whitespace-nowrap max-sm:gap-2" data-last-round>
           {#each shown.measures.slice(0, 2) as m (m.kind)}
             {@const kind = m.kind}
             {#if m}
               <span
-                ><b class="text-[26px] leading-7 font-semibold max-sm:text-[22px] {m === shown.measures[0] ? 'text-accent-text' : 'text-ink'}">{Math.round(m.value)}</b><span class="font-ui text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
+                ><b class="text-2xl leading-7 font-semibold max-sm:text-lg {m === shown.measures[0] ? 'text-accent-text' : 'text-ink'}">{Math.round(m.value)}</b><span class="font-ui text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
                 ></span
               >
             {/if}
@@ -662,8 +665,8 @@
         {@render switches?.(landed)}
       </span>
       <span class="pointer-events-none max-w-full min-w-0 justify-self-end font-ui text-sub [grid-area:1/1] max-sm:justify-self-start" aria-live="polite">
-        {#if saving}<span class="tick block truncate">{T.save.saving}</span
-          >{:else}{#key pause}{#if pause}<span class="tick block truncate">{T.pause[pause]}</span>{/if}{/key}{/if}
+        {#if saving}<span class="tick block">{T.save.saving}</span
+          >{:else}{#key pause}{#if pause}<span class="tick block">{T.pause[pause]}</span>{/if}{/key}{/if}
       </span>
     </div>
   </div>

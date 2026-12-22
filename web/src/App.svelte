@@ -40,8 +40,10 @@
   const settledView = settled(() => wanted, VIEW_MS);
   const view = $derived(settledView() ?? wanted);
   const viewMode = $derived(modeOf(view.screen));
-  // the page is shown once its first text (or the first visit's question) is there, not as an empty frame first
-  const ready = $derived(!app.unsure && (!viewMode || app.firstText || view.asking));
+  // the page is shown once its numbers and its first text (or the first visit's question) are there, or could not be
+  // loaded: whole, not part by part
+  let asked = $state(false);
+  const ready = $derived(asked && !app.unsure && (!viewMode || app.firstText || view.asking));
 
   // a window too short for the whole page scrolls; a round that starts brings the text and the board into it
   let frame = $state<HTMLElement>();
@@ -75,16 +77,23 @@
   // GitHub Pages keeps the data in the browser: rounds typed in another tab show when this one is opened again
   onChangedElsewhere(() => refreshAll().catch(() => toast(T.server)));
 
-  onMount(() => {
-    (async () => {
-      try {
-        app.layout = await get<Layout>("/api/layout");
-        await refreshAll();
-      } catch {
-        toast(T.server);
-      }
+  // without the board and the numbers there is nothing on the page to try again with, so it asks again by itself
+  const RETRY_MS = 3000;
+  async function load() {
+    try {
+      app.layout ??= await get<Layout>("/api/layout");
+      await refreshAll();
+      asked = true;
       await resend();
-    })();
+    } catch {
+      asked = true;
+      toast(T.server);
+      setTimeout(load, RETRY_MS);
+    }
+  }
+
+  onMount(() => {
+    load();
     addEventListener("online", resend);
     return () => removeEventListener("online", resend);
   });
