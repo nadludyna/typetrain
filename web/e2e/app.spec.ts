@@ -3195,7 +3195,8 @@ test("a pointer that sweeps over the keys changes nothing until it rests", async
   const board = await page.locator("[data-board] .board").boundingBox();
   if (!board) throw new Error("no board");
   await page.mouse.move(board.x + 10, board.y + 40);
-  await page.mouse.move(board.x + board.width - 10, board.y + 60, { steps: 40 });
+  // a step per key: a slow machine takes its time over every step, and with several on one key the pointer would rest there
+  await page.mouse.move(board.x + board.width - 10, board.y + 60, { steps: 12 });
   await page.mouse.move(board.x + board.width / 2, 2);
   await page.waitForTimeout(700);
   expect(await page.evaluate(() => (window as unknown as { changes: number }).changes)).toBe(0);
