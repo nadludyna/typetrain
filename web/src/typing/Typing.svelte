@@ -19,9 +19,8 @@
   import { stash, unstash } from "../modes/kept";
   import type { Card, Piece, Source } from "../modes/source";
   import { toast } from "../ui/messages.svelte";
-  import Picker from "../ui/Picker.svelte";
   import { stack } from "../ui/stack";
-  import { board, Layer, pointed } from "./board.svelte";
+  import { board, Layer, pointed, VIEW_MS } from "./board.svelte";
   import Caret from "./Caret.svelte";
   import { type Caps, explain } from "./caps";
 
@@ -51,6 +50,7 @@
 
   const SAVING_MS = 400; // a round's save that takes longer says "saving": on a fast connection nothing flickers
   const WORDS_MS = 150; // new words at the end of the text fade in
+  const RETRY_MS = 3000; // a text that did not come is asked for again after this
 
   let round: Round;
   let chars = $state<string[]>([]);
@@ -148,6 +148,8 @@
 
   export async function load() {
     const id = ++generation;
+    clearTimeout(waiting);
+    begun = performance.now();
     missed = -1;
     busy = true;
     const l = source.length();
@@ -170,10 +172,21 @@
       queue = Promise.resolve();
     } catch {
       toast(T.server);
+      // the text on the screen is of no round now and cannot be typed: the next one is asked for until it comes
+      if (id === generation) waiting = setTimeout(load, RETRY_MS);
     } finally {
       if (id === generation) busy = false;
       app.firstText = true;
     }
+  }
+
+  // Tab pressed again and again gives a new text twice a second at most, so the text does not flicker. A letter typed
+  // before the next text comes keeps the round it was typed in, and a new text from a setting is the one asked for
+  let begun = 0;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  function another() {
+    clearTimeout(waiting);
+    waiting = setTimeout(load, Math.max(0, begun + VIEW_MS - performance.now()));
   }
 
   /** fadeIn fades in the letters from this one on: words that came while typing. Only those in sight: the text goes on
@@ -188,6 +201,7 @@
 
   function press(ch: string, now: number) {
     if (busy || round.done) return;
+    clearTimeout(waiting);
     if (length.kind === "time" && round.elapsed(now) >= length.n * 1000) {
       finish();
       return;
@@ -322,7 +336,7 @@
       // under a result the next round is loaded already: Tab begins it; in a round, it starts the round again
       if (busy) return;
       if (shown) forget();
-      else load();
+      else another();
       return;
     }
     if (e.metaKey || ((e.altKey || e.ctrlKey) && e.key !== "Backspace")) return;
@@ -422,6 +436,7 @@
 
   // leaving the screen with a round under way keeps it for when the mode opens again, its time stopped
   $effect(() => () => {
+    clearTimeout(waiting);
     // what is on its way for this screen (a save's next round, words) lands nowhere: the save itself still goes
     generation++;
     if (!round || round.startTime === null || round.done || busy || shown || fetching) return;
@@ -521,48 +536,41 @@
 
 <div class="stack h-full" use:stack>
 <div class="flex flex-col {full ? 'under' : ''}" data-text-block>
-<section class="relative @container flex w-full flex-col gap-[18px]" aria-label={T.name.text} aria-busy={busy}>
+<section class="@container relative flex w-full flex-col" aria-label={T.name.text} aria-busy={busy}>
+  <!-- a screen reader says the numbers of a round once, when they come -->
+  <span class="sr-only" aria-live="polite">{shown?.measures.map((m) => `${MEASURE[m.kind].label()} ${Math.round(m.value)} ${MEASURE[m.kind].unit()}`).join(", ") ?? ""}</span>
   <!-- The head row. Left: the speed and accuracy of the last round until the next one starts, and the count of the
        round where the space bar does not show it. Right: the settings of the round until its first key, then a pause or
-       the saving message. One line of fixed height, so the text under it never moves; on a phone it wraps -->
-  <!-- a screen reader says the round's numbers once, when they come -->
-  <span class="sr-only" aria-live="polite">{shown?.measures.map((m) => `${MEASURE[m.kind].label()} ${Math.round(m.value)} ${MEASURE[m.kind].unit()}`).join(", ") ?? ""}</span>
-  <div class="flex min-h-[30px] items-center justify-between gap-x-10 gap-y-2 font-mono max-md:gap-x-6 text-sub phone:flex-wrap">
-    <div class="flex h-7 shrink-0 items-center text-lg whitespace-nowrap tabular-nums">
+       the saving message. Its height is fixed (app.css, --head-room), so the text under it never moves; in a narrow window
+       the settings wrap and the numbers stand at the end of the last row -->
+  <div class="flex h-(--head-room) items-start justify-between gap-x-6 font-mono text-sub max-sm:grid max-sm:grid-rows-[calc(var(--head-room)-20px)]">
+    <div class="flex h-8 shrink-0 items-center gap-6 max-sm:self-end max-sm:justify-self-end max-sm:[grid-area:1/1] text-lg whitespace-nowrap tabular-nums">
       {#if shown && !started}
-        <span class="tick flex items-baseline gap-6 whitespace-nowrap max-md:gap-4" data-last-round>
+        <span class="tick flex items-baseline gap-3 whitespace-nowrap max-sm:gap-2" data-last-round>
           {#each shown.measures.slice(0, 2) as m (m.kind)}
             {@const kind = m.kind}
             {#if m}
               <span
-                ><b class="text-[26px] leading-7 font-semibold {m === shown.measures[0] ? 'text-accent-text' : 'text-ink'}">{Math.round(m.value)}</b><span class="text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
+                ><b class="text-2xl leading-7 font-semibold max-sm:text-lg {m === shown.measures[0] ? 'text-accent-text' : 'text-ink'}">{Math.round(m.value)}</b><span class="font-ui text-sm {kind === 'speed' ? 'ml-1' : ''}">{kind === "speed" ? T.live.wpm : "%"}</span
                 ></span
               >
             {/if}
           {/each}
         </span>
       {:else}
-        <!-- the space bar shows the count; it is here when the board is hidden, or small as on a phone. The length of a
-             sprint can be changed here until its first key -->
-        <span class="tick flex items-center {length.kind === 'time' && !started && source.seconds ? '-ml-1.5' : kbShown ? 'hidden phone:flex' : ''}" data-count
-          >{#if length.kind === "time" && !started && source.seconds}<Picker
-          count
-          label={T.kind.seconds}
-          value={length.n}
-          pick={source.seconds.pick}
-          options={source.seconds.options.map((n) => ({ value: n, label: `${n} ${T.live.seconds}` }))}
-        />
-{:else if length.kind === "time"}{started ? left : length.n} {T.live.seconds}{:else}{typed} / {length.n}{/if}</span
+        <!-- the space bar shows the count; it is here when the board is hidden, or small as on a phone -->
+        <span class="tick items-center {kbShown ? 'hidden phone:flex' : 'flex'}" data-count
+          >{#if length.kind === "time"}{started ? left : length.n} {T.live.seconds}{:else}{typed} / {length.n}{/if}</span
         >{/if}
-      {#if brief}<span class="ml-6 hidden font-mono text-sub tiny:flex">{@render brief()}</span>{/if}
+      {#if brief}<span class="hidden font-mono text-sub tiny:flex">{@render brief()}</span>{/if}
     </div>
-    <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-center text-sm font-medium" aria-live="off">
-      <span class="flex items-center justify-end transition-opacity duration-150 [grid-area:1/1] max-md:justify-start {saving || pause || started ? 'opacity-0' : ''}" inert={saving || !!pause || started} data-switches>
+    <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-center text-sm font-medium max-sm:[grid-area:1/1] sm:min-h-8" aria-live="off">
+      <span class="flex items-center justify-end transition-opacity duration-150 [grid-area:1/1] max-sm:justify-start {saving || pause || started ? 'opacity-0' : ''}" inert={saving || !!pause || started} data-switches>
         {@render switches?.(landed)}
       </span>
-      <span class="pointer-events-none max-w-full min-w-0 justify-self-end font-ui text-sub [grid-area:1/1] max-md:justify-self-start" aria-live="polite">
-        {#if saving}<span class="tick block truncate">{T.save.saving}</span
-          >{:else}{#key pause}{#if pause}<span class="tick block truncate">{T.pause[pause]}</span>{/if}{/key}{/if}
+      <span class="pointer-events-none max-w-full min-w-0 justify-self-end font-ui text-sub [grid-area:1/1] max-sm:justify-self-start" aria-live="polite">
+        {#if saving}<span class="tick block">{T.save.saving}</span
+          >{:else}{#key pause}{#if pause}<span class="tick block">{T.pause[pause]}</span>{/if}{/key}{/if}
       </span>
     </div>
   </div>

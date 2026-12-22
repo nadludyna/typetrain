@@ -1,27 +1,24 @@
 <script lang="ts">
-  // A phone with no keyboard: nothing here can be typed, so the page is its name and what it needs, and
-  // nothing else. A key pressed on a connected keyboard brings the page (core/phone.svelte.ts).
+  // The whole page of a phone without a keyboard: the board, as a picture of what the site is, and what is needed to
+  // use it. A key pressed on a connected keyboard opens the site (core/phone.svelte.ts).
+  import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { NAME } from "../ui/Logo.svelte";
+  import { fullCaps } from "../typing/caps";
+  import Keyboard from "../typing/Keyboard.svelte";
+  import { fit } from "../ui/fit";
+  import Logo from "../ui/Logo.svelte";
+
+  const letters = $derived((app.layout?.rows ?? []).flat().map((k) => k.char).filter((c) => /[a-z]/.test(c)));
 </script>
 
-<section class="flex w-full flex-col items-center gap-4 text-center">
-  <h1 class="mb-4 font-mono text-[33px] leading-none font-semibold tracking-[-0.02em] text-ink"
-    >{NAME.toLowerCase()}</h1
-  >
-  <svg
-    width="40"
-    height="40"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.6"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    class="text-accent-text"
-    aria-hidden="true"
-    ><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></svg
-  >
-  <p class="text-base font-medium text-ink">{T.phone}</p>
-  <p class="text-sm text-sub">{T.phoneKey}</p>
+<section class="tier flex w-full max-w-[420px] flex-col items-center gap-9 py-6 text-center short:gap-5 short:py-3">
+  <h1><Logo word /></h1>
+  <!-- absolute: the keyboard must not size the place it is scaled to -->
+  <div class="relative aspect-[894/316] w-full" inert aria-hidden="true"><div class="absolute inset-0 flex justify-center">
+    {#if app.layout}<div use:fit class="appear w-fit flex-none"><Keyboard layout={app.layout} caps={fullCaps(letters)} /></div>{/if}
+  </div></div>
+  <div class="flex flex-col gap-3">
+    <p class="text-[17px] leading-normal font-medium text-balance text-ink">{T.phone}</p>
+    <p class="text-[15px] leading-normal font-medium text-balance text-sub">{T.phoneKey}</p>
+  </div>
 </section>

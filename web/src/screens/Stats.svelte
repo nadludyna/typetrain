@@ -96,12 +96,16 @@
 
   const all = $derived([app.learn, app.practice].reduce((n, s) => n + (s?.history.count ?? 0), 0));
 
-  layer(Rank.stats, (e) => {
-    if (e.key === "Escape" || e.code === "Backquote" || e.key === "Tab") {
-      e.preventDefault();
-      if (!e.repeat) app.statsOpen = false;
-    }
-  });
+  layer(
+    Rank.stats,
+    (e) => {
+      if (e.key === "Escape" || e.code === "Backquote" || e.key === "Tab") {
+        e.preventDefault();
+        if (!e.repeat) app.statsOpen = false;
+      }
+    },
+    () => app.statsOpen,
+  );
 </script>
 
 <section class="h-full" aria-label="{T.nav[mode]} {T.nav.stats}">

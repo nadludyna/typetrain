@@ -1,8 +1,7 @@
 <script lang="ts">
-  // Starting over, at hand on every screen: a button among the header's own, there once there is a round to erase.
-  // It opens a small panel under itself with the two ways to start over, each with what it erases said beside it:
-  // Learn alone, or everything. The panel is the question: a click on a way is the yes. Esc, a click elsewhere or a
-  // key typed closes it. Nothing is erased here but by the server's own restart and reset.
+  // Starting over: a button in the header, once there is a round to erase. It opens a panel with the two ways to start
+  // over, Learn alone or everything, each with what it erases. The panel is the confirmation: a click on a way erases.
+  // Esc, a click elsewhere or a typed key closes it.
   import { post } from "../core/api";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
@@ -34,8 +33,6 @@
     }
     await refreshAll().catch(() => toast(T.server));
   }
-
-  const act = "ctl shrink-0 rounded-md px-2 py-1 font-mono text-[13px] font-semibold whitespace-nowrap lowercase text-bad";
 </script>
 
 <!-- before the page's own keys (core/route.svelte.ts): Esc closes it and goes no further; a key typed anywhere but in
@@ -53,43 +50,38 @@
   }}
 />
 
-{#if anyRounds}
-  <div class="relative" bind:this={root} data-reset>
-    <button
-      type="button"
-      class="grid size-10 place-items-center rounded-[10px] text-faint hover:text-ink {open ? 'text-ink' : ''}"
-      aria-label={T.footer.reset}
-      aria-expanded={open}
-      aria-controls="reset"
-      use:tip={T.footer.reset}
-      onclick={() => (open = !open)}
+<!-- the slot stays while there is nothing to erase, so the buttons beside it do not move -->
+<div class="relative {anyRounds ? '' : 'invisible'}" bind:this={root} data-reset>
+  <button
+    type="button"
+    class="icon-button {open ? 'text-ink' : ''}"
+    aria-label={T.footer.reset}
+    aria-expanded={open}
+    aria-controls="reset"
+    use:tip={open ? undefined : T.footer.reset}
+    onclick={() => (open = !open)}
+  >
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+      ><path d={BACK} /></svg
     >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-        ><path d={BACK} /></svg
-      >
-    </button>
-    {#if open}
-      <div
-        id="reset"
-        role="dialog"
-        aria-label={T.footer.reset}
-        class="pop absolute right-0 top-[calc(100%+10px)] z-30 flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-2xl bg-surface p-4 font-ui text-sm text-sub normal-case shadow"
-      >
-        {#if learnRounds}
-          <div class="flex items-center justify-between gap-4">
-            <span class="text-pretty">{T.settings.confirmLearn}</span>
-            <button type="button" class={act} onclick={() => erase("learn")}>{T.settings.restartLearn}</button>
-          </div>
-        {/if}
-        <div class="flex items-center justify-between gap-4">
-          <span class="text-pretty">{T.settings.confirmReset}</span>
-          <button type="button" class={act} onclick={() => erase("all")}>{T.settings.reset}</button>
-        </div>
-        <button type="button" class="ctl self-end rounded-md px-2 py-1 font-mono text-[13px] font-medium lowercase" onclick={() => (open = false)}
-          >{T.settings.cancel}</button
-        >
-      </div>
-    {/if}
-  </div>
-{/if}
+  </button>
+  {#if open}
+    <div
+      id="reset"
+      role="dialog"
+      aria-label={T.footer.reset}
+      class="pop floating absolute top-[calc(100%+8px)] right-0 z-30 flex w-[400px] max-w-[calc(100vw-32px)] flex-col gap-2 p-2 max-sm:-right-[108px]"
+    >
+      {#if learnRounds}{@render way(T.settings.restartLearn, T.settings.confirmLearn, "learn")}{/if}
+      {@render way(T.settings.reset, T.settings.confirmReset, "all")}
+      <button type="button" class="ctl self-end rounded-lg px-3 py-1.5 lowercase" onclick={() => (open = false)}>{T.settings.cancel}</button>
+    </div>
+  {/if}
+</div>
 
+{#snippet way(name: string, erases: string, what: "learn" | "all")}
+  <button type="button" class="flex flex-col gap-0.5 rounded-lg px-3 py-2 text-left hover:bg-bad-soft" aria-describedby="erases-{what}" aria-label={name} onclick={() => erase(what)}>
+    <span class="font-semibold text-bad">{name}</span>
+    <span id="erases-{what}" class="text-pretty text-sub">{erases}</span>
+  </button>
+{/snippet}

@@ -11,7 +11,7 @@ type Handler = (e: KeyboardEvent) => unknown;
 /** How high a layer stands: a card under the stats, the first visit over all. */
 export const Rank = { card: 0, stats: 1, first: 2 } as const;
 
-const layers: { handler: Handler; rank: number }[] = [];
+const layers: { handler: Handler; rank: number; open: () => boolean }[] = [];
 let cards = $state(0);
 
 /** cardUp: a card stands over the page, so none of the page's keys work (the footer stops naming them). */
@@ -43,7 +43,7 @@ function route(e: KeyboardEvent) {
   if (e.defaultPrevented || forControl(e)) return;
   if (opensMode(e)) return toPage(e);
   let top: (typeof layers)[number] | undefined;
-  for (const l of layers) if (!top || l.rank >= top.rank) top = l;
+  for (const l of layers) if (l.open() && (!top || l.rank >= top.rank)) top = l;
   if (top) {
     top.handler(e);
     return;
@@ -63,9 +63,10 @@ export function keys(handler: Handler) {
   });
 }
 
-/** layer takes every key while its component is open and on top. */
-export function layer(rank: number, handler: Handler = () => {}) {
-  const l = { handler, rank };
+/** layer takes every key while its component is open and on top. A component that stays on the page for a moment after
+ * it was closed (App's view follows at its own pace) says with open that the keys are the page's again. */
+export function layer(rank: number, handler: Handler = () => {}, open: () => boolean = () => true) {
+  const l = { handler, rank, open };
   $effect(() => {
     layers.push(l);
     // untracked: counting must not make this effect depend on the count it changes

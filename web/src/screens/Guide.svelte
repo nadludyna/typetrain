@@ -26,11 +26,15 @@
   board(Layer.page, () => ({ caps }));
 
   const close = () => (app.guideOpen = false);
-  layer(Rank.stats, (e) => {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    close();
-  });
+  layer(
+    Rank.stats,
+    (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      close();
+    },
+    () => app.guideOpen,
+  );
 </script>
 
 <section class="flex flex-col pt-(--head-room) short:pt-2 phone:pt-0" aria-labelledby="guide-title">

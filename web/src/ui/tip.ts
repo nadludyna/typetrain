@@ -1,15 +1,12 @@
-// tip is the page's own tooltip: a word or a line about the thing pointed at,
-// for what the thing does not say itself (what a row of dots counts, what a
-// click on a letter does). One bubble for the whole page, over the thing or
-// under it where there is no room over, never off the window. It comes after
-// a short rest of the pointer, or with the keyboard's focus, and goes with a
-// key, a click or the pointer. A tip can name the keys that do the thing, as
-// the footer names its own: chips after the words.
+// tip is the page's tooltip: a line about the thing pointed at, for what the thing does not say itself, and the keys that
+// do the same, as chips. One bubble for the whole page, above the thing or under it where there is no room above, never
+// off the window. It shows after a short rest of the pointer, or at once with keyboard focus, and hides on a key, a
+// click or when the pointer leaves.
 
 const REST = 350; // ms the pointer rests on a thing before its tip comes
 const GAP = 8; // px between the thing and its tip, and between the tip and the window's edge
 const LOOK =
-  "pointer-events-none fixed top-0 left-0 z-[60] max-w-[340px] rounded-lg border border-line bg-raised px-3 py-2 font-ui text-[13px] leading-snug font-medium text-pretty text-ink shadow-[0_8px_24px_rgb(0_0_0/.45)] transition-opacity duration-100";
+  "tier floating pointer-events-none fixed top-0 left-0 z-[60] w-max max-w-[340px] px-3 py-2 text-pretty transition-opacity duration-100";
 
 /** Tip: a line about the thing, the keys that do it ("alt 2", each a chip), or both. */
 export type Tip = string | { text?: string; keys: string };
@@ -26,6 +23,14 @@ function show(node: HTMLElement, said: Tip) {
     // drawn first unseen, so its first showing fades in as every later one does
     bubble.style.opacity = "0";
     document.body.append(bubble);
+    // no tip while the user types; the arrow keys that change a focused value keep its tip, which says the new one
+    addEventListener(
+      "keydown",
+      (e) => {
+        if (!e.key.startsWith("Arrow") || owner !== document.activeElement) hide();
+      },
+      true,
+    );
   }
   bubble.className = LOOK;
   const { text, keys } = typeof said === "string" ? { text: said, keys: "" } : said;
@@ -48,7 +53,9 @@ function show(node: HTMLElement, said: Tip) {
   const over = at.top - GAP - size.height;
   const top = over >= GAP ? over : at.bottom + GAP;
   const left = Math.min(Math.max(GAP, at.left + at.width / 2 - size.width / 2), innerWidth - size.width - GAP);
-  bubble.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+  // the bubble is drawn as big as the page (app.css, tier), and its own lengths are scaled with it
+  const zoom = bubble.currentCSSZoom || 1;
+  bubble.style.transform = `translate(${Math.round(left) / zoom}px, ${Math.round(top) / zoom}px)`;
   bubble.style.opacity = "1";
   owner = node;
   node.setAttribute("aria-describedby", bubble.id);
@@ -65,7 +72,9 @@ function hide(node?: HTMLElement) {
 /** tip shows a tip about the element it is on; none, no tip. */
 export function tip(node: HTMLElement, text: Tip | undefined) {
   let now = text;
+  // on a move of the pointer, not when a screen changes under a resting one
   const soon = () => {
+    if (owner === node) return;
     clearTimeout(timer);
     if (now) timer = window.setTimeout(() => now && show(node, now), REST);
   };
@@ -74,12 +83,11 @@ export function tip(node: HTMLElement, text: Tip | undefined) {
   };
   const gone = () => hide(node);
   const off = () => hide();
-  node.addEventListener("pointerenter", soon);
+  node.addEventListener("pointermove", soon);
   node.addEventListener("pointerleave", gone);
   node.addEventListener("pointerdown", off);
   node.addEventListener("focus", focused);
   node.addEventListener("blur", gone);
-  node.addEventListener("keydown", off);
   return {
     update(text: Tip | undefined) {
       now = text;
@@ -88,12 +96,11 @@ export function tip(node: HTMLElement, text: Tip | undefined) {
     },
     destroy() {
       hide(node);
-      node.removeEventListener("pointerenter", soon);
+      node.removeEventListener("pointermove", soon);
       node.removeEventListener("pointerleave", gone);
       node.removeEventListener("pointerdown", off);
       node.removeEventListener("focus", focused);
       node.removeEventListener("blur", gone);
-      node.removeEventListener("keydown", off);
     },
   };
 }

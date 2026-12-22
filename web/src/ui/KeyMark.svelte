@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The logo's mark: one key, seen from above as the keyboard's keys are (the top, and its sides as a band,
-  // widest at the front), with the bump that F and J have. Yellow in both themes, so it is one sign everywhere.
+  // The logo as a sign: one key of the board with the bump that F and J have. It is yellow in both themes, so it
+  // looks the same everywhere.
   let { class: size }: { class: string } = $props();
 </script>
 

@@ -5,6 +5,7 @@ import { get, post } from "../core/api";
 import type { PracticeResult, PracticeStats, Step } from "../core/api-types";
 import { app, keep } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
+import { VIEW_MS } from "../typing/board.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
 import { type Change, measures } from "./result";
@@ -12,10 +13,22 @@ import { lengthOf, type Source } from "./source";
 
 const SPRINT = 15; // a sprint's seconds until the server says which it offers
 
-/** setSprint: how many seconds a sprint is from now on */
-function setSprint(n: number) {
-  app.sprint = n;
-  keep("sprint", n);
+/** offered is the length of a sprint: the seconds picked, while the server offers them, else its first. */
+function offered(picked: number): number {
+  const sprints = app.practice?.sprints ?? [];
+  return sprints.includes(picked) ? picked : (sprints[0] ?? SPRINT);
+}
+
+/** sprintSeconds is the length of the round chosen, in seconds; 0 for the usual round of words. */
+export const sprintSeconds = () => (app.kind.practice === "sprint" ? offered(app.sprint) : 0);
+
+/** setRound picks the round: a sprint of that many seconds, or the usual round of words for 0. */
+export function setRound(seconds: number) {
+  app.kind.practice = seconds ? "sprint" : "";
+  keep("kind", app.kind);
+  if (!seconds) return;
+  app.sprint = seconds;
+  keep("sprint", seconds);
 }
 
 export async function refreshPractice() {
@@ -27,11 +40,36 @@ export function setLevel(level: number) {
   keep("level", level);
 }
 
-/** setStep is the speed goal picked by hand: the server keeps the step, and the stats follow. */
+let asked = Number.NEGATIVE_INFINITY; // when a goal was last sent
+let waiting: ReturnType<typeof setTimeout> | undefined;
+let before: number | undefined; // the goal the server has, while another one is on its way
+
+/** setStep is the speed goal picked by hand. The page shows it at once; the server keeps it, and the stats follow. It is
+ * sent twice a second at most, the last one picked, as every key takes a new fill from it. */
 export function setStep(step: number) {
-  post<Step>("/api/practice/step", { step })
-    .then(refreshPractice)
-    .catch(() => toast(T.server));
+  const s = app.practice;
+  if (!s) return;
+  before ??= s.step;
+  s.step = step;
+  clearTimeout(waiting);
+  const mine = setTimeout(
+    async () => {
+      asked = performance.now();
+      try {
+        await post<Step>("/api/practice/step", { step });
+        const stats = await get<PracticeStats>("/api/practice/stats");
+        if (waiting !== mine) return;
+        app.practice = stats;
+      } catch {
+        toast(T.server);
+        if (waiting !== mine) return;
+        if (app.practice && before !== undefined) app.practice.step = before;
+      }
+      before = undefined;
+    },
+    Math.max(0, asked + VIEW_MS - performance.now()),
+  );
+  waiting = mine;
 }
 
 /** toNext is how far the rounds at the goal have come toward the next word level, and that said in words; null at the
@@ -53,12 +91,7 @@ export function practiceSource(): Source {
   // read when asked: the limits come with the stats, which may arrive after the round's first words
   const limit = () => app.practice?.difficulties.find((d) => d.name === difficulty)?.mistakes ?? 0;
   const picked = app.sprint;
-  // read when asked, as the limits are: the seconds picked, while the server offers them, else its first
-  const sprints = () => app.practice?.sprints ?? [];
-  const length = () => {
-    if (kind !== "sprint") return "words-30";
-    return `time-${sprints().includes(picked) ? picked : (sprints()[0] ?? SPRINT)}`;
-  };
+  const length = () => (kind === "sprint" ? `time-${offered(picked)}` : `words-${ROUND_WORDS}`);
   const stream = new LetterStream("practice", kind, level);
   return {
     mode: "practice",
@@ -67,9 +100,6 @@ export function practiceSource(): Source {
       return limit();
     },
     length: () => lengthOf(length()),
-    get seconds() {
-      return kind === "sprint" && sprints().length > 1 ? { options: sprints(), pick: setSprint } : undefined;
-    },
     start: () => stream.start(),
     next: (k, r) => (kind === "sprint" ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, ROUND_WORDS)),
     async finish(r) {
@@ -86,7 +116,7 @@ export function practiceSource(): Source {
       const n = s?.history.count ?? 0;
       const measuring = of > 0 && n <= of;
       if (struck) changes.push({ kind: "struck" });
-      else if (difficulty) changes.push({ kind: "passed", difficulty });
+      else if (difficulty) changes.push({ kind: "passed" });
       if (res.newGoal) changes.push({ kind: "goal", from: goal, to: res.newGoal });
       const moved = struck ? null : followLevel(level, kind);
       if (moved) changes.push(moved);

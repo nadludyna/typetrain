@@ -6,19 +6,18 @@
   import { T } from "../core/texts.svelte";
   import { fit } from "../ui/fit";
   import { tip } from "../ui/tip";
-  import { type BoardState, boardOwner, ownsBoard, point, settled } from "./board.svelte";
+  import { type BoardState, boardOwner, ownsBoard, point, settled, VIEW_MS } from "./board.svelte";
   import { type Caps, unchanged } from "./caps";
   import Keyboard from "./Keyboard.svelte";
 
   let { ready }: { ready: boolean } = $props();
 
-  // Limits on brightness changes (photosensitive users): the whole board changes at most every 500 ms and one key
+  // Limits on brightness changes (photosensitive users): the whole board changes at most every VIEW_MS and one key
   // lights at most once a second, however fast the user types or switches screens.
-  const BOARD_MS = 500;
   const KEY_MS = 1000;
   const EVENT_MS = 3000; // the one-time animations of an event end within this time
 
-  const owner = settled(boardOwner, BOARD_MS);
+  const owner = settled(boardOwner, VIEW_MS);
   // while the owner is unmounted and the next one is not there yet, the last state stays on the board
   let last: BoardState = { caps: {} };
   const now = $derived.by(() => {
@@ -39,7 +38,7 @@
   const born = $derived(now.born ?? "");
   const event = $derived(now.event);
   const help = $derived(now.help !== false);
-  const shown = settled(() => now.shown !== false, BOARD_MS);
+  const shown = settled(() => now.shown !== false, VIEW_MS);
   const next = $derived(shown() ? (now.next ?? "") : "");
 
   // the key pointed at, for a screen that explains it; another screen starts with none. The marks and the dimming
@@ -52,7 +51,7 @@
     aim = "";
   });
   const known = $derived(aim === " " ? !!space?.tip : !!caps[aim]?.name);
-  const aimed = settled(() => (now.explained && known ? aim : ""), BOARD_MS);
+  const aimed = settled(() => (now.explained && known ? aim : ""), VIEW_MS);
   $effect.pre(() => point(aimed() ?? ""));
 
   let lit = $state("");
@@ -87,7 +86,7 @@
   });
 
   let mapped = $state(false);
-  const map = settled(() => mapped && help, BOARD_MS);
+  const map = settled(() => mapped && help, VIEW_MS);
   // an open hand
   const HAND =
     "M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.9L7 15";
@@ -112,9 +111,9 @@
   </button>
 {/snippet}
 
-<div class="relative mt-(--kb-gap) min-h-0 w-full flex-1 max-md:min-h-[26vw] phone:h-[37vw] phone:flex-none" data-board>
+<div class="relative mt-(--kb-gap) min-h-(--board-least) w-full flex-[0_1_var(--board)]" data-board>
   <!-- absolute: the keyboard must not size the place it is scaled to -->
-  <div class="absolute inset-0 flex items-end justify-center phone:items-start">
+  <div class="absolute inset-0 flex items-start justify-center">
     {#if app.layout}
       <div use:fit class="place w-fit flex-none" class:off={!ready || !shown()} inert={!ready || !shown()}>
         <Keyboard layout={app.layout} {caps} next={lit} pulse={now.pulse} named={now.named} map={map()} {space} {dimmed} {born} wave={now.wave} {playing} counted={now.counted} only={now.only} {explained} bind:aim aimed={aimed()} corner={help ? hand : undefined} />

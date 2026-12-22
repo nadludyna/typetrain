@@ -1,8 +1,8 @@
 <script lang="ts">
-  // The header: the logo on the left, the modes in the middle, the open one a key, as the chosen one of
-  // the page's own two-to-four choices is (ui/Segmented.svelte); on the right the page's own buttons: the
-  // stats with their key, the keyboard, the language, the theme, starting over and how the site teaches. On a phone,
-  // which has no ~ key, the stats are an icon, and the modes drop to a line of their own.
+  // The header. Left: the logo, which opens Basics. Middle: the modes, the open one drawn as a key. Right: the buttons
+  // of the open mode (its stats, its keyboard, starting over), then those of the whole site (language, theme, how it
+  // teaches). Every button has a slot of its own, kept empty where the button does not apply, so none of them moves
+  // from screen to screen.
   import { app, SCREENS } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Logo, { NAME } from "./Logo.svelte";
@@ -11,16 +11,26 @@
   import { tip } from "./tip";
 
   const BARS = "M5 20v-8M12 20V5M19 20v-5";
-  const icon = "grid size-10 place-items-center rounded-[10px] text-faint hover:text-ink";
-  const mode = $derived(app.screen === "welcome" ? null : app.screen);
+  // a keyboard: its case, two rows of keys and the space bar
+  const KEYBOARD = "M3 6.5h18v11H3zM7 10h.01M11 10h.01M15 10h.01M19 10h.01M8 14h8";
+  // no mode is open while the first visit's question stands on the screen
+  const mode = $derived(app.asking || app.screen === "welcome" ? null : app.screen);
+  const shown = $derived(!!mode && app.keyboard[mode]);
+  // the stats, the guide and a result need the board, so it cannot be hidden there
+  const needed = $derived(app.statsOpen || app.resultOpen || app.guideOpen);
+
+  function toggleStats() {
+    app.guideOpen = false;
+    app.statsOpen = !app.statsOpen;
+  }
 </script>
 
-<!-- Three columns, the outer two as wide, so the modes stand in the middle of the page and not of what the logo and the
-     buttons leave. A narrower window (a laptop zoomed in) has no room for that: the modes stand in the middle of what is
-     left, the stats as an icon; under 768 px the logo is a key; under 640 px the modes drop to a line of their own
-     (their names do not fit beside the logo and the buttons in every language). A short screen keeps one slim line -->
-<header class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 pt-7 pb-3 short:pt-3 short:pb-1 tiny:pt-1 tiny:pb-0 max-lg:grid-cols-[auto_1fr_auto] max-lg:gap-4 max-sm:grid-cols-[auto_1fr] max-sm:gap-3 max-sm:px-4 max-sm:py-3">
-  <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typeTrain/; a click goes home (Basics) without a reload -->
+<!-- Two equal outer columns, so the modes stand in the middle of the page. Under 1024 px there is no room for that: the
+     modes stand in the middle of what is left and the stats are an icon; under 820 px the logo is a key; under 640 px
+     the modes have a row of their own -->
+<header class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-x-6 px-8 pt-7 pb-3 max-lg:grid-cols-[auto_1fr_auto] max-lg:gap-x-4 max-[43.7rem]:gap-x-3 max-sm:grid-cols-[auto_1fr] max-sm:gap-x-2 max-sm:gap-y-2 max-sm:px-4 max-sm:pt-3 snug:pt-2.5 snug:pb-2.5 tiny:pt-1 tiny:pb-1.5">
+  <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typeTrain/. A click opens Basics
+       without a reload -->
   <a
     href={import.meta.env.BASE_URL}
     class="flex items-center gap-3 justify-self-start"
@@ -34,18 +44,18 @@
   </a>
 
   <nav aria-label={T.footer.modes} class="flex items-center gap-1 justify-self-center max-sm:order-last max-sm:col-span-full max-sm:justify-self-stretch">
-    <!-- Highlight no mode while the first-visit question is shown: none is chosen yet -->
+    <!-- no mode is marked while the first visit's question stands on the screen: none is chosen yet -->
     {#each SCREENS as id, i (id)}
       {@const on = !app.asking && app.screen === id}
       <button
         type="button"
-        class="flex h-9 items-center rounded-[11px] px-4 max-lg:px-3 font-ui text-[16px] font-medium whitespace-nowrap lowercase max-sm:flex-auto max-sm:justify-center {on
-          ? 'chosen shadow-[0_4px_0_var(--key-side)]'
+        class="flex h-9 items-center rounded-[11px] px-4 font-ui text-[16px] font-medium whitespace-nowrap lowercase max-lg:px-3 max-[43.7rem]:px-2.5 max-[22.4rem]:px-2 max-sm:flex-auto max-sm:justify-center {on
+          ? 'chosen'
           : 'ctl text-faint'}"
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}
-        use:tip={{ text: id === "welcome" ? undefined : T.what[id], keys: `alt ${i + 1}` }}
+        use:tip={{ text: id === "welcome" ? T.what.basics : T.what[id], keys: `alt ${i + 1}` }}
         onclick={() => app.choose(id)}
       >
         <span aria-hidden="true">{T.nav[id]}</span>
@@ -53,40 +63,37 @@
     {/each}
   </nav>
 
-  <!-- the same 40 px boxes the keyboard's and the theme's buttons have; the negative margin keeps the header as slim as its line -->
-  <div class="-my-1.5 flex items-center gap-0.5 justify-self-end">
-    {#if mode}
-      <!-- the stats with their key beside them; a phone has no ~ key: an icon there -->
+  <!-- the negative margin keeps the header as slim as its line -->
+  <div class="-my-1.5 flex items-center justify-self-end">
+    <div class="flex items-center {mode ? '' : 'invisible'}" data-mode-buttons>
       <button
         type="button"
-        class="ctl flex h-10 items-center gap-2 rounded-[10px] px-2.5 font-ui text-[14px] font-medium whitespace-nowrap text-faint lowercase max-lg:hidden phone:hidden {app.statsOpen ? 'text-ink' : ''}"
+        class="ctl flex h-10 items-center gap-2 rounded-[10px] px-2.5 font-ui text-[14px] font-medium whitespace-nowrap lowercase max-lg:hidden {app.statsOpen ? 'text-ink' : 'text-faint'}"
         aria-keyshortcuts="Backquote"
         aria-pressed={app.statsOpen}
-        onclick={() => {
-          app.guideOpen = false;
-          app.statsOpen = !app.statsOpen;
-        }}><kbd class="kbd" aria-hidden="true">~</kbd>{T.nav.stats}</button
+        onclick={toggleStats}><kbd class="kbd" aria-hidden="true">~</kbd>{T.nav.stats}</button
       >
-      <button type="button" class="{icon} hidden max-lg:grid phone:grid" aria-label={T.nav.stats} onclick={() => (app.statsOpen = true)}>
+      <button type="button" class="icon-button lg:hidden {app.statsOpen ? 'text-ink' : ''}" aria-label={T.nav.stats} aria-pressed={app.statsOpen} use:tip={{ text: T.nav.stats, keys: "~" }} onclick={toggleStats}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
           ><path d={BARS} /></svg
         >
       </button>
-    {/if}
-    <PageControls />
+      <button
+        type="button"
+        class="icon-button disabled:opacity-40"
+        disabled={needed}
+        aria-label={T.footer.keyboard}
+        aria-pressed={shown}
+        aria-keyshortcuts="Alt+K"
+        use:tip={{ text: shown ? T.keyboard.hide : T.keyboard.show, keys: "alt k" }}
+        onclick={() => mode && app.toggleKeyboard(mode)}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+          ><path d={KEYBOARD} />{#if !shown}<path d="M4 4l16 16" />{/if}</svg
+        >
+      </button>
+    </div>
     <Reset />
-    <!-- how the site teaches, at hand from every screen -->
-    <button
-      type="button"
-      class="{icon} {app.guideOpen ? 'text-ink' : ''}"
-      aria-label={T.guide.open}
-      aria-pressed={app.guideOpen}
-      use:tip={T.guide.open}
-      onclick={() => {
-        app.statsOpen = false;
-        app.guideOpen = !app.guideOpen;
-      }}
-      ><span class="grid size-5 place-items-center rounded-full border-[1.5px] border-current font-mono text-[11px] font-semibold" aria-hidden="true">?</span></button
-    >
+    <PageControls />
   </div>
 </header>

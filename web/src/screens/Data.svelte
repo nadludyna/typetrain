@@ -73,8 +73,10 @@
   }
 </script>
 
-<div class="flex min-h-8 flex-wrap items-center gap-x-1.5 gap-y-1 justify-end text-sub max-md:justify-start" role="group" aria-label={T.settings.progress} data-progress>
+<div class="relative flex min-h-8 items-center justify-end gap-x-1.5 gap-y-1 text-sub" role="group" aria-label={T.settings.progress} data-progress>
   {#if asking}
+    <!-- over the corner of the footer, which has no room for a sentence -->
+    <div class="pop floating absolute right-0 bottom-[calc(100%+8px)] z-30 flex w-[340px] max-w-[calc(100vw-32px)] flex-wrap justify-end gap-1.5 p-3">
     <span class="mr-3 font-ui text-sm text-ink">{T.settings.confirmImport(mine)}</span>
     <button
       type="button"
@@ -85,11 +87,11 @@
       }}>{T.settings.cancel}</button
     >
     <button type="button" class="{act} font-semibold text-bad" onclick={confirm}>{T.settings.import}</button>
-  {:else}
-    <!-- Export only when there are rounds; import always -->
-    {#if anyRounds}<button type="button" class="{act}" onclick={exportFile}>{T.settings.export}</button>{/if}
-    <!-- a button, as a label takes no focus from the keyboard -->
-    <button type="button" class="{act}" onclick={() => picker?.click()}>{T.settings.import}</button>
-    <input bind:this={picker} type="file" accept="application/json" class="hidden" onchange={importFile} />
+    </div>
   {/if}
+  <!-- Export only when there are rounds; import always -->
+  {#if anyRounds}<button type="button" class="{act}" onclick={exportFile}>{T.settings.export}</button>{/if}
+  <!-- a button, as a label takes no focus from the keyboard -->
+  <button type="button" class="{act}" onclick={() => picker?.click()}>{T.settings.import}</button>
+  <input bind:this={picker} type="file" accept="application/json" class="hidden" onchange={importFile} />
 </div>
