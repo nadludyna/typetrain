@@ -70,7 +70,7 @@
   const said = (n: number) => `${Math.round(first.values[n] ?? 0)} ${first.unit}, ${day(rounds[n])}`;
 
   // The rounds in which a letter opened, marked over the line. A round keeps the number of letters open after it, and the
-  // letters open in their order.
+  // letters open in their order. In a backup joined by hand a letter can open twice: only the first time counts.
   const opens = $derived.by(() => {
     const learn = app.learn;
     if (!view.opens || !learn) return [];
@@ -78,7 +78,8 @@
     rounds.forEach((r, n) => {
       const before = rounds[n - 1]?.unlocked;
       if (r.unlocked === undefined || before === undefined || r.unlocked <= before) return;
-      for (const l of learn.letters.slice(before, r.unlocked)) out.push({ char: l.char, x: trend.points[n]?.x ?? 0 });
+      for (const { char } of learn.letters.slice(before, r.unlocked))
+        if (!out.some((o) => o.char === char)) out.push({ char, x: trend.points[n]?.x ?? 0 });
     });
     return spaced(out, OPENED, (o) => o.char === letter?.char);
   });

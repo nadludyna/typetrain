@@ -1,16 +1,16 @@
 // Flows walked start to finish that the other checks do not take: a backup
-// going round through the stats' foot and the footer's start over, and the
-// theme kept across visits.
+// going round through the stats' foot and the footer's start over, what starting
+// over forgets, a round that waits for the server, and the theme kept across visits.
 
 import { execFileSync } from "node:child_process";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { en } from "../src/core/texts/en.ts";
 
 test("a backup goes round: export, reset everything, import it back, and every round is there again", async ({
   page,
 }) => {
-  const demo = execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
   await page.goto("/");
-  expect((await page.request.post("/api/import", { data: demo })).ok()).toBe(true);
+  expect((await page.request.post("/api/import", { data: demo() })).ok()).toBe(true);
   const before = await page.request.get("/api/export").then((r) => r.json());
   expect(before.rounds.length).toBeGreaterThan(0);
 
@@ -38,6 +38,38 @@ test("a backup goes round: export, reset everything, import it back, and every r
   await expect(page.getByText(`Loaded ${before.rounds.length} rounds.`)).toBeVisible();
   const after = await page.request.get("/api/export").then((r) => r.json());
   expect(after.rounds).toEqual(before.rounds);
+});
+
+/** open opens a mode on a backup's rounds, with the first visit's question answered. */
+async function open(page: Page, screen: "learn" | "practice", kept: Record<string, unknown> = {}, data = demo()) {
+  await page.goto("/");
+  expect((await page.request.post("/api/import", { data })).ok()).toBe(true);
+  await page.evaluate(
+    (all) => {
+      for (const [k, v] of Object.entries(all)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
+    },
+    { checkedIn: true, screen, ...kept },
+  );
+  await page.reload();
+  await expect(page.locator("[data-text] > span[data-m]").first()).toBeVisible();
+}
+
+const demo = () => execFileSync("go", ["-C", "..", "run", "./tools/demo"], { encoding: "utf8" });
+const rounds = async (page: Page) =>
+  (await page.request.get("/api/export").then((r) => r.json())).rounds.length as number;
+
+test("Learn's stats open on a backup in which the same letter opens twice", async ({ page }) => {
+  const file = JSON.parse(demo());
+  // as if a backup from before a restart were joined to the one after it
+  file.rounds = [...file.rounds.slice(0, 6), ...file.rounds];
+  await open(page, "learn", {}, JSON.stringify(file));
+  await page.keyboard.press("Backquote");
+  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
+  const opened = await page
+    .locator("[data-opened]")
+    .evaluateAll((all) => all.map((el) => el.getAttribute("data-opened")));
+  expect(opened.length).toBeGreaterThan(3);
+  expect(new Set(opened).size).toBe(opened.length);
 });
 
 test("the theme button turns the page light and back, and the choice stays after a reload", async ({ page }) => {
