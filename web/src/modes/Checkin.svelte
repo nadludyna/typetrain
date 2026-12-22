@@ -9,7 +9,7 @@
   import { app, keep } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { toast } from "../ui/messages.svelte";
-  import { board, Layer, settled } from "../typing/board.svelte";
+  import { board, Layer, settled, VIEW_MS } from "../typing/board.svelte";
   import { fullCaps } from "../typing/caps";
   import Cap from "../ui/Cap.svelte";
   import { refreshLearn } from "./learn";
@@ -39,8 +39,9 @@
   keys((e) => {
     // alt and a number opens a mode
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const i = ["1", "2", "3"].indexOf(e.key);
-    const a = ANSWERS[i];
+    // by its place: on a French or a Czech keyboard these keys give a digit only with Shift
+    const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
+    const a = n ? ANSWERS[Number(n[1]) - 1] : undefined;
     if (a) {
       e.preventDefault();
       answer(a);
@@ -53,8 +54,7 @@
   // group resets the board.
   let pointed = $state<Answer | "">("");
   const all = $derived((app.learn?.letters ?? []).map((l) => l.char));
-  const BOARD_MS = 500; // the answers and the board change at most this often, however fast the pointer moves
-  const shown = settled(() => sent || pointed, BOARD_MS);
+  const shown = settled(() => sent || pointed, VIEW_MS); // the pointer may cross the answers fast
   const caps = $derived(fullCaps(shown() === "no" ? (OPEN[0] ?? "") : shown() === "little" ? all.slice(0, SOME) : all));
   board(Layer.screen, () => ({ caps, named: true, help: false }));
 </script>

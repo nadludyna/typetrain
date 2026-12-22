@@ -147,6 +147,16 @@ test("the first visit asks first, before any mode: not yet goes to Basics, a lit
   }
 });
 
+test("the first visit's question reads its keys by their place, so a French keyboard answers too", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
+  // the key of the answer 1 without Shift, as an AZERTY layout sends it
+  await page.evaluate(() =>
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "&", code: "Digit1", bubbles: true, cancelable: true })),
+  );
+  await expect(page.getByRole("heading", { name: STEP[0] })).toBeVisible();
+});
+
 test("the first visit's board shows every letter, and under an answer the letters it starts with", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
