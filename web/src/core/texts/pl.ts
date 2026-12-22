@@ -22,7 +22,7 @@ export const pl: Table = {
   "live.wpm": "sł./min",
   "live.seconds": "s",
   "live.ms": "ms",
-  "pause.quiet": "Pauza. Zegar czeka na twój następny klawisz.",
+  "pause.words": "Następne słowa są w drodze…",
   "pause.away": "Halo, jesteś? Runda czeka cała — naciśnij dowolny klawisz.",
   tired: "Coś ciężko idzie. Może czas wyluzować?",
   "warn.caps": "Caps Lock włączony. NIE MUSISZ KRZYCZEĆ.",

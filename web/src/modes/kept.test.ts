@@ -22,6 +22,7 @@ const kept = (s: Source): Kept => ({
   pos: 0,
   typed: 0,
   left: 0,
+  missed: -1,
   letters: {},
 });
 

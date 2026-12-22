@@ -21,7 +21,7 @@ export const en = {
   "live.wpm": "wpm",
   "live.seconds": "s",
   "live.ms": "ms",
-  "pause.quiet": "Paused. The timer waits for your next key.",
+  "pause.words": "The next words are on their way…",
   "pause.away": "Still there? Your round is safe — press any key.",
   tired: "Getting heavy, huh? Maybe it's time to chill.",
   "warn.caps": "Caps Lock is on. NO NEED TO SHOUT.",

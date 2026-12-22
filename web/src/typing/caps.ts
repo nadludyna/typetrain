@@ -67,8 +67,9 @@ const typed = (l: Letter) => l.count > 0 || (app.liveLetters[l.char]?.[1] ?? 0) 
  * letters only say when their turn comes. The letter in progress changes while the user types; the others change at the
  * end of the round. `landed` is the round just finished: its changes show on the keys, and a key it brought to the
  * target lights. `explained`: every key shows its number, and the screen explains the key pointed at itself (explain,
- * below), so the keys have no tips. */
-export function learnCaps(landed: RoundResult | null = null, explained = false): Caps {
+ * below), so the keys have no tips. `started`: a round is being typed, and no letter can be picked: a pick starts a new
+ * round, so a stray click would lose this one. */
+export function learnCaps(landed: RoundResult | null = null, explained = false, started = false): Caps {
   const s = app.learn;
   const target = learnTarget();
   if (!s || !target) return {};
@@ -104,9 +105,11 @@ export function learnCaps(landed: RoundResult | null = null, explained = false):
       work,
       order: i,
       picked,
-      pick: () => app.pickLetter(l.char),
+      pick: started ? undefined : () => app.pickLetter(l.char),
       // the letter in progress is practiced already
-      tip: known ? undefined : [note, picked ? T.letter.unpick : work ? "" : T.letter.pick].filter(Boolean).join(" "),
+      tip: known
+        ? undefined
+        : [note, started ? "" : picked ? T.letter.unpick : work ? "" : T.letter.pick].filter(Boolean).join(" "),
       name: [
         known ? aboutName(known) : `${l.char.toUpperCase()}. ${note}`.trim(),
         gain ? `${T.result.now}: ${gain}.` : "",

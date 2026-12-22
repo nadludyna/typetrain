@@ -37,20 +37,24 @@ export class LetterStream {
       focus: this.focus,
       ...req,
     };
-    const out = await post<Portions>(`/api/${this.path}/portion`, body);
-    this.received += out.portions.length;
-    return out.portions;
+    return (await post<Portions>(`/api/${this.path}/portion`, body)).portions;
   }
 
-  start() {
-    this.id = roundId();
-    this.received = 0;
-    return this.ask({ start: true });
+  async start() {
+    const round = roundId();
+    const pieces = await this.ask({ round, ack: 0, start: true });
+    // only once its words are here: without them the round before goes on, and is saved under its own id
+    this.id = round;
+    this.received = pieces.length;
+    return pieces;
   }
 
-  next(k: number, r: Round, words: number) {
+  async next(k: number, r: Round, words: number) {
     const last = r.wordsLoaded >= words;
-    return this.ask({ index: k + 1, recent: r.recent(), retry: r.mistyped(k), last });
+    const round = this.id;
+    const pieces = await this.ask({ index: k + 1, recent: r.recent(), retry: r.mistyped(k), last });
+    if (round === this.id) this.received += pieces.length;
+    return pieces;
   }
 
   /** result is the round's end as the server takes it. */

@@ -128,7 +128,7 @@ const STATES: State[] = [
     kept: { screen: "learn", checkedIn: true },
     act: async (p) => {
       await typeSome(p, 6);
-      await p.waitForTimeout(2600);
+      await p.evaluate(() => window.dispatchEvent(new Event("blur"))); // away in another window
     },
   },
   {

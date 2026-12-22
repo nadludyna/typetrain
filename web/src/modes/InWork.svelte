@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The state of Learn in a few words, where the window is too small to read the keys: the letter in progress with its
-  // level, and how many letters are open. A click opens the stats.
+  // The state of Learn in a few words, where the board is hidden or too small to read the keys: the letter in progress
+  // with its level, and in a tiny window also how many letters are open. A click opens the stats.
   import { fingerColor } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
@@ -17,7 +17,7 @@
     aria-label="{open}. {T.nav.stats}"
     onclick={() => (app.statsOpen = true)}
   >
-    <b class="finger-text font-semibold" style:--finger={fingerColor(letter.char)}>{letter.char}</b><span>{liveLevel(letter)}%</span>
-    <span aria-hidden="true">·</span><span>{open}</span>
+    <b class="finger-text font-semibold" style:--finger={fingerColor(letter.char)}>{letter.char.toUpperCase()}</b><span>{liveLevel(letter)}%</span>
+    <span class="hidden tiny:inline" aria-hidden="true">·</span><span class="hidden tiny:inline">{open}</span>
   </button>
 {/if}

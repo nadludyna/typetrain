@@ -1,12 +1,12 @@
 <script lang="ts">
   // The page: the header, the footer and between them the frame, a column with two places: what the open screen shows,
   // and the board under it. The screens change in the first place; the board stays (typing/board.svelte.ts).
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
   import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
-  import { cardUp, keys } from "./core/route.svelte";
+  import { cardUp, deliver, keys, layer, Rank } from "./core/route.svelte";
   import { T } from "./core/texts.svelte";
 
   import { refreshLearn } from "./modes/learn";
@@ -122,7 +122,7 @@
 
   // the shortcuts of the page; a layer (the stats, a card) takes the keys instead while it is open. A held key counts
   // once: repeating, it would switch the board on and off many times a second
-  keys((e) => {
+  function shortcut(e: KeyboardEvent) {
     const n = e.altKey && !e.ctrlKey && !e.metaKey ? /^Digit([1-9])$/.exec(e.code) : null;
     const to = n ? SCREENS[Number(n[1]) - 1] : undefined;
     if (to) {
@@ -130,7 +130,8 @@
       if (!e.repeat) app.choose(to);
     } else if (mode && e.altKey && e.code === "KeyK") {
       e.preventDefault();
-      if (!e.repeat) app.toggleKeyboard(mode);
+      // an opened result needs the board, as the stats and the guide do (ui/Header.svelte)
+      if (!e.repeat && !app.resultOpen) app.toggleKeyboard(mode);
     } else if (mode && e.code === "Backquote") {
       // the key left of 1, whatever the system layout prints on it (` or ё)
       e.preventDefault();
@@ -140,6 +141,30 @@
       e.preventDefault();
       app.statsOpen = app.guideOpen = false;
     }
+  }
+  keys(shortcut);
+
+  // A screen asked for so soon after a change that it is not shown yet (VIEW_MS): the keys typed meanwhile are meant for
+  // it, not for the text still on the page. They wait and are given to it when it comes, with the times they were typed at
+  const coming = () => view.screen !== wanted.screen || (wanted.over !== "" && view !== wanted);
+  let early: { e: KeyboardEvent; to: View }[] = [];
+  layer(
+    Rank.coming,
+    (e) => {
+      shortcut(e);
+      if (e.defaultPrevented) return;
+      if (e.key === "Tab" || e.key === " ") e.preventDefault(); // no jump of the focus or the page meanwhile
+      early.push({ e, to: wanted });
+    },
+    coming,
+  );
+  $effect(() => {
+    if (coming()) return;
+    void tick().then(() => {
+      const typed = early.filter(({ to }) => to === view);
+      early = [];
+      for (const { e } of typed) deliver(e);
+    });
   });
 </script>
 

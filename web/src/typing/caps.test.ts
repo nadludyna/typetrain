@@ -119,6 +119,12 @@ describe("learnCaps after a round", () => {
     expect(learnCaps(landed, true).c?.name).toMatch(/[^.]\. this round: −2\.$/);
     expect(d?.name).not.toContain("this round");
   });
+
+  it("offers a letter to practise until the round's first key: a click would lose the round", () => {
+    learn([90, 90]);
+    expect(learnCaps().a?.pick).toBeDefined();
+    expect(learnCaps(null, false, true).a?.pick).toBeUndefined();
+  });
 });
 
 describe("practiceCaps", () => {

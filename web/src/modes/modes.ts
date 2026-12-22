@@ -19,8 +19,8 @@ interface ModeView {
   /** the choices the source depends on: a changed one makes a new source and a new round */
   choices: () => unknown[];
 
-  /** what the keys show; `landed` is the round just finished, `explained` as in typing/caps.ts */
-  caps: (landed: RoundResult | null, explained: boolean) => Caps;
+  /** what the keys show; `landed` is the round just finished, `explained` and `started` as in typing/caps.ts */
+  caps: (landed: RoundResult | null, explained: boolean, started?: boolean) => Caps;
   /** what is known about a letter, for the screens that explain the key pointed at */
   about: (char: string, landed?: RoundResult | null) => About | null;
   /** the letter whose slips are on the keys while none is pointed at */
@@ -34,7 +34,7 @@ interface ModeView {
   note?: () => string;
   /** the settings of a round; they show what the last round changed */
   switches?: Component<{ landed: RoundResult | null }>;
-  /** the state of the mode in a few words, where the window is too small to read the keys */
+  /** the state of the mode in a few words, where the board is hidden or too small to read the keys */
   brief?: Component;
 
   /** the main measure of the stats: the large number and the line */
