@@ -170,6 +170,7 @@ export const ru: Table = {
   "fingers.rp": "правый мизинец",
   "fingers.th": "большой палец",
   "name.text": "Текст для набора",
+  "name.controls": "Shift+Tab переходит к кнопкам.",
   "name.line": "Строка для набора",
   "name.result": "Результат",
   "name.space": "пробел",

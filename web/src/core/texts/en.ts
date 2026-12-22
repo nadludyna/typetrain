@@ -169,6 +169,7 @@ export const en = {
   "fingers.rp": "right pinky",
   "fingers.th": "thumb",
   "name.text": "Text to type",
+  "name.controls": "Shift+Tab goes to the controls.",
   "name.line": "Line to type",
   "name.result": "Result",
   "name.space": "space",

@@ -2,7 +2,7 @@
   // The stats of the open mode, above the board. The board shows every key's number and, for the letter in progress in
   // Learn or the slow pairs in Practice, which keys go with it; pointing at a key shows what is known about its letter.
   // The space bar counts letters or words. Above: the mode's main measure, two or three others, and the measure round
-  // by round with the line to reach. Esc, ~ or Tab closes them. Export and import are in the footer.
+  // by round with the line to reach. Esc or ~ closes them, and Tab goes to the controls. Export and import are in the footer.
   import type { Round } from "../core/api-types";
   import { fingerColor } from "../core/keys";
   import { layer, Rank } from "../core/route.svelte";
@@ -87,7 +87,7 @@
   layer(
     Rank.stats,
     (e) => {
-      if (e.key === "Escape" || e.code === "Backquote" || e.key === "Tab") {
+      if (e.key === "Escape" || e.code === "Backquote") {
         e.preventDefault();
         if (!e.repeat) app.statsOpen = false;
       }

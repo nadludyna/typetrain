@@ -171,6 +171,7 @@ export const pl: Table = {
   "fingers.rp": "prawy mały",
   "fingers.th": "kciuk",
   "name.text": "Tekst do przepisania",
+  "name.controls": "Shift+Tab przechodzi do przycisków.",
   "name.line": "Linijka do przepisania",
   "name.result": "Wynik",
   "name.space": "spacja",

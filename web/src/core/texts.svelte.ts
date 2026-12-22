@@ -105,6 +105,8 @@ function build(lang: Lang) {
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
       text: s("name.text"),
+      /** the way from the text to the buttons, which Tab does not take: it starts a new round */
+      controls: s("name.controls"),
       line: s("name.line"),
       result: s("name.result"),
       space: s("name.space"),

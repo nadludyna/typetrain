@@ -3138,6 +3138,23 @@ test("the stats do not call the rounds none before they have come", async ({ pag
   await expect(stats.getByText("Nothing here yet")).toHaveCount(0);
 });
 
+test("from the text Shift+Tab goes to the controls, and it says so; in the stats Tab does too", async ({ page }) => {
+  await toPractice(page);
+  const focused = () => page.evaluate(() => document.activeElement?.tagName);
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAccessibleDescription(
+    "Shift+Tab goes to the controls.",
+  );
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("region", { name: "Practice Stats" });
+  await expect(stats).toBeVisible();
+  await page.keyboard.press("Tab");
+  expect(await focused()).not.toBe("BODY");
+  await page.waitForTimeout(600); // a screen that was asked to close is gone by now
+  await expect(stats).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(stats).toHaveCount(0);
+});
+
 test("the stats say how both measures changed lately", async ({ page }) => {
   await demoLearn(page);
   await page.keyboard.press("Backquote");

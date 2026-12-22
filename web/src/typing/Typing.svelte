@@ -539,7 +539,8 @@
 
 <div class="stack h-full" use:stack>
 <div class="flex flex-col {full ? 'under' : ''}" data-text-block>
-<section class="@container relative flex w-full flex-col" aria-label={T.name.text} aria-busy={busy}>
+<section class="@container relative flex w-full flex-col" aria-label={T.name.text} aria-describedby="controls" aria-busy={busy}>
+  <span id="controls" class="sr-only">{T.name.controls}</span>
   <!-- a screen reader says the numbers of a round once, when they come -->
   <span class="sr-only" aria-live="polite">{shown?.measures.map((m) => `${MEASURE[m.kind].label()} ${Math.round(m.value)} ${MEASURE[m.kind].unit()}`).join(", ") ?? ""}</span>
   <!-- The head row. Left: the speed and accuracy of the last round until the next one starts, and the count of the
