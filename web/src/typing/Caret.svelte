@@ -50,11 +50,13 @@
     background: var(--accent-text);
   }
   @media (forced-colors: active) {
+    /* the browser paints a plate under every text: the caret stands over the letters' one, and its own cell has none, as
+       that would cover the letter in it */
     i {
-      z-index: 1; /* the browser paints a plate under the text, which would cover the caret */
+      z-index: 1;
+      forced-color-adjust: none;
     }
     i::before {
-      forced-color-adjust: none;
       background: CanvasText;
     }
   }

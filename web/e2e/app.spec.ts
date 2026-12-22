@@ -243,6 +243,21 @@ test("in forced colours, which remove every background, the keys have an edge an
   for (const key of ["f", "j", "q", " "]) expect((await face(key)).outlineStyle, `the edge of ${key}`).toBe("solid");
 });
 
+test("in forced colours the letter at the caret is seen", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await toPractice(page);
+  const letter = page.locator("[data-text] > span").first();
+  const clip = (await letter.boundingBox()) ?? undefined;
+  expect(clip).toBeDefined();
+  const drawn = await page.screenshot({ clip, animations: "disabled" });
+  await letter.evaluate((el) => {
+    el.style.visibility = "hidden";
+  });
+  expect((await page.screenshot({ clip, animations: "disabled" })).equals(drawn), "drawn as if it were hidden").toBe(
+    false,
+  );
+});
+
 test("Basics: five lines a step, then the next opens by itself; arrows go back and on; it ends in Learn", async ({
   page,
 }) => {
