@@ -2,11 +2,11 @@
 // in Learn, the pace of the speed goal in Practice. The targets do not move while the user types, so a key only fills
 // as the user gets better.
 
-import type { Letter } from "../core/api-types";
+import type { LearnStats, Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { type About, aboutName, learnLetter, paceMark, practiceLetter, type SlowPair, turnOf } from "../modes/about";
-import { learnNote, learnTarget, liveLevel, ringFill } from "../modes/learn";
+import { learnNote, learnTarget, liveLevel } from "../modes/learn";
 import { type RoundResult, signed } from "../modes/result";
 import type { CapState } from "../ui/Cap.svelte";
 
@@ -19,19 +19,32 @@ const SLOW_KEYS = 3;
 /** The board counts as full only when at least this many letters were timed. */
 const FULL_FROM = 20;
 
-/** Maps progress to the height of the fill. The surface must not cut through the legend at the foot of the key: the
- * first fifth of the way stays below it, the rest above it. Only a key at its target is full to the top. */
-const POUR = [
-  { from: 0, low: 0, high: 0.18 },
-  { from: 0.2, low: 0.56, high: 0.88 },
-] as const;
+/** A scale maps a value to the height of the fill, linear between its points; the last point is the target, and only a
+ * key at its target is full to the top. The surface must not cut through the legend at the foot of the key, so the
+ * height jumps over it. A key that was typed has some fill at any value: it must not look untouched. */
+type Scale = readonly (readonly [value: number, height: number])[];
+/** how near the pace of the goal is: 0 at SLOWEST times slower, 1 at the goal */
+const PACE: Scale = [
+  [0, 0.1],
+  [0.2, 0.18],
+  [0.2, 0.56],
+  [1, 0.88],
+];
+/** The mastery of a letter in percent. The height is near the number on the key; accuracy starts high, so from ringFrom
+ * on it rises faster. */
+const mastery = (s: Pick<LearnStats, "ringFrom" | "mastery">): Scale => [
+  [0, 0.1],
+  [50, 0.18],
+  [50, 0.56],
+  [s.ringFrom, 0.68],
+  [s.mastery, 0.9],
+];
 
-/** poured is the height of the fill for this share of the way to the target. */
-function poured(share: number): number {
-  if (share >= 1) return 1;
-  const [under, over] = POUR;
-  if (share < over.from) return (Math.max(0, share) / over.from) * under.high;
-  return over.low + ((share - over.from) / (1 - over.from)) * (over.high - over.low);
+function poured(value: number, scale: Scale): number {
+  const at = Math.max(0, value);
+  const i = scale.findIndex(([v]) => v > at);
+  const [[from, low] = [0, 0], [to, high] = [0, 0]] = scale.slice(i - 1, i + 1);
+  return i < 0 ? 1 : low + ((at - from) / (to - from)) * (high - low);
 }
 
 /** looks is everything a key shows, as text to compare; the action is left out. */
@@ -77,12 +90,13 @@ export function learnCaps(landed: RoundResult | null = null, explained = false):
     const work = l === target.letter;
     const level = work ? liveLevel(l) : Math.floor(l.level);
     const d = landed?.letters?.find((x) => x.char === l.char)?.d;
-    const gain = d ? signed(d) : undefined;
+    // not for the first level of a letter: it is on the key already
+    const gain = d && d !== Math.floor(l.level) ? signed(d) : undefined;
     const picked = l.char === app.learnPick;
     const pressed = work ? typed(l) : l.count > 0;
     const note = pressed || work ? learnNote(l, level) : "";
     out[l.char] = {
-      fill: pressed ? poured(ringFill(level, s)) : 0,
+      fill: pressed ? poured(level, mastery(s)) : 0,
       num: pressed ? `${level}%` : undefined,
       show: explained || work,
       gain,
@@ -135,7 +149,7 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
     letters.map((l, i) => {
       const ms = Math.round(l.avgMs);
       const cap: CapState = {
-        fill: ms && mark ? poured((SLOWEST - ms / mark) / (SLOWEST - 1)) : 0,
+        fill: ms && mark ? poured((SLOWEST - ms / mark) / (SLOWEST - 1), PACE) : 0,
         num: ms ? `${ms}` : undefined,
         unit: T.live.ms,
         show: explained || slow.has(l),

@@ -12,6 +12,13 @@
 @custom-variant snug (@media (max-height: 47.49em));
 @custom-variant short (@media (max-height: 39.99em));
 @custom-variant tiny (@media (max-height: 34.99em));
+/* a screen above the board puts its parts under each other: in a narrow window, unless it is short and not very narrow (a
+   laptop at 200 % zoom), where two columns leave more in sight */
+@custom-variant stacked {
+  @media (max-width: 39.94em), (max-width: 47.94em) and (min-height: 40em) {
+    @slot;
+  }
+}
 
 @theme inline {
   --default-transition-duration: 100ms; /* a hover or press */
@@ -52,9 +59,11 @@
   --head-room: 60px; /* the row above the text (numbers, switches, steps) and the space under it */
   --text-room: calc(var(--head-room) + var(--lines) * var(--text-line));
   --room: var(--text-room); /* the place above the board, where there is height for it */
-  --kb-gap: 44px; /* the finger names stand in it, 22px over the board */
-  --board: min(316px, 35.35cqw); /* the board's height at full width */
-  --board-least: min(140px, 35.35cqw); /* under this the page scrolls instead */
+  --kb-gap: 44px; /* the finger names stand in it, just over the board */
+  /* the board's height at full width; its size, --board-w and --board-h, is set by main.ts */
+  --board-wide: calc(100cqw * var(--board-h) / var(--board-w));
+  --board: min(var(--board-h) * 1px, var(--board-wide));
+  --board-least: min(140px, var(--board-wide)); /* under this the page scrolls instead */
   --frame-most: calc(var(--room) + var(--kb-gap) + var(--board));
   --frame-least: calc(var(--text-room) + var(--kb-gap) + var(--board-least));
   color-scheme: dark;
@@ -70,6 +79,7 @@
   --key-side: #1b1b1f;
   --key-off: #96969f; /* 4.8:1 on the cap */
   --key-on: #ffffff; /* and while it is open, before its colour stands over it */
+  --key-dim: #c6c6cd; /* and on an open key that is dimmed */
   --gain: #fafafa; /* what a round gave a key, on a dark chip in either theme */
   --key-plain: #a9a9b2; /* poured where no finger has a say: the levels, the steps */
   --on-key: #141416; /* on a key lit whole */
@@ -102,7 +112,7 @@
   --open-face: oklch(from var(--c) 0.94 calc(c * 0.3) h);
   --open-side: oklch(from var(--c) 0.62 calc(c * 0.85) h);
   --poured: oklch(from var(--c) calc(l + 0.03) calc(c * 0.95) h);
-  --surface-line: oklch(from var(--c) 0.64 c h);
+  --surface-line: oklch(from var(--c) 0.55 c h); /* 3:1 on the empty part of the key */
   --lit-face: oklch(from var(--c) 0.82 calc(c * 0.8) h);
   --lit: var(--c);
   --lit-side: oklch(from var(--c) 0.55 c h);
@@ -156,6 +166,13 @@
     --head-room: 80px;
   }
 }
+/* A window this narrow on a computer is a zoomed one: the board keeps the size that makes its letters bigger with the
+   zoom, and the page scrolls. It still leaves room for a line of text above it */
+@media (max-width: 59.94em) {
+  :root {
+    --board-least: min(var(--board-wide), 60vh / var(--font-scale));
+  }
+}
 @media (max-width: 47.94em) {
   :root {
     --room: 460px;
@@ -199,6 +216,7 @@
   --key-side: #c9c9c7;
   --key-off: #6a6a72;
   --key-on: #18181b;
+  --key-dim: #4c4c54;
   --key-plain: #b9b9bf;
   --tip: #18181b;
   --ink: #18181b;
@@ -211,6 +229,32 @@
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
   --mark: #977300; /* 3:1 on the tray */
+}
+
+/* the system asks for more contrast: the quiet texts and edges of both themes come close to the ink */
+@media (prefers-contrast: more) {
+  :root {
+    --ink: #ffffff;
+    --sub: #d2d2d8;
+    --faint: #c6c6cd;
+    --muted: #c0c0c7;
+    --key-off: #d2d2d8;
+    --key-dim: #e2e2e6;
+    --ghost: #6a6a74;
+    --key-side: #4a4a52;
+  }
+  :root[data-theme="light"] {
+    --ink: #000000;
+    --sub: #33333a;
+    --faint: #3f3f46;
+    --muted: #4a4a52;
+    --key-off: #3f3f46;
+    --key-dim: #26262b;
+    --ghost: #85858e;
+    --key-side: #85858c;
+    --accent-text: #5c4500;
+    --mark: #5c4500;
+  }
 }
 
 @font-face {
@@ -328,6 +372,7 @@
   }
   @media (max-height: 39.99em) {
     font-size: 30px;
+    line-height: 44px;
   }
   @media (max-width: 767px) {
     font-size: 26px;

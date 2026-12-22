@@ -40,7 +40,38 @@ describe("learnCaps", () => {
     expect(fill[0]).toBeLessThan(1);
     expect(fill[1]).toBe(1);
     expect(fill[2]).toBeLessThan(fill[0] ?? 0);
-    expect(fill[3]).toBe(0);
+    expect(fill[3]).toBeLessThan(fill[2] ?? 0);
+  });
+
+  it("fills a typed key about as high as its number says, and leaves only an untyped one empty", () => {
+    learn([79, 77, 65, 30, 0]);
+    if (app.learn) app.learn.letters.push(letter("z", { level: 0, count: 0 }));
+    const { z, ...typed } = learnCaps();
+    expect(z?.fill).toBe(0);
+    for (const cap of Object.values(typed)) {
+      expect(cap.fill, cap.num).toBeGreaterThanOrEqual(0.1);
+      expect(Math.abs(cap.fill - parseInt(cap.num ?? "", 10) / 100), cap.num).toBeLessThan(0.2);
+    }
+  });
+
+  it("marks what a round changed on a key, but not the first level of a letter, which its number says already", () => {
+    learn([96, 71, 88]);
+    const landed: RoundResult = {
+      measures: [],
+      changes: [],
+      tired: false,
+      words: [],
+      pairs: [],
+      letters: [
+        { char: "a", d: 3 },
+        { char: "b", d: 71 },
+        { char: "c", d: -2 },
+      ],
+    };
+    const { a, b, c } = learnCaps(landed);
+    expect(a).toMatchObject({ gain: "+3", filled: true });
+    expect(b).toMatchObject({ gain: undefined, filled: false, num: "71%" });
+    expect(c).toMatchObject({ gain: "−2", filled: false });
   });
 });
 
@@ -96,6 +127,11 @@ describe("practiceCaps", () => {
     const before = practiceCaps().a?.fill;
     practice(60, [250, 90, 90]);
     expect(practiceCaps().a?.fill).toBe(before);
+  });
+
+  it("does not empty a typed key, however slow", () => {
+    practice(60, [900]);
+    expect(practiceCaps().a?.fill).toBeCloseTo(0.1);
   });
 
   it("says the time of the three slowest keys short of the goal, and of none at it", () => {

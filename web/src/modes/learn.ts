@@ -65,13 +65,6 @@ export function liveLevel(letter: Letter, s: Pick<LearnStats, "accWindow" | "acc
   return Math.floor(((typed + right * (fresh / all)) / (kept + fresh + s.accPrior)) * 100);
 }
 
-/** ringFill is the progress of a letter to the mastery mark, 0 to 1, counted from ringFrom: accuracy starts high, so
- * counting from 0 would show every letter as nearly done. */
-export function ringFill(level: number, s: Pick<LearnStats, "ringFrom" | "mastery">): number {
-  const way = s.mastery - s.ringFrom;
-  return way > 0 ? Math.min(1, Math.max(0, (level - s.ringFrom) / way)) : 1;
-}
-
 /** A letter's level is its accuracy while letters are still opening; with all of them open the server counts the speed
  * in as well (no accWindow), and the number is called mastery. */
 const isAccuracy = () => app.learn?.accWindow !== 0;

@@ -171,7 +171,7 @@
 
 <!-- a container: the size of the line depends on its width -->
 <section class="[container-type:inline-size]" aria-label={T.name.line}>
-  <div class="min-h-(--head-room) max-md:pb-3"><Strip {items} label={T.footer.steps} /></div>
+  <div class="min-h-(--head-room) max-md:pb-3 short:max-md:min-h-0"><Strip {items} label={T.footer.steps} /></div>
   <!-- all lines of a step have one size: the text's, or less where the longest would not fit (a letter is 0.6 em) -->
   {#if !finished}
     <div bind:this={lineEl} class="line typed relative" style:--widest={WIDEST[stage] ?? 1}>
@@ -201,7 +201,7 @@
   {/if}
   {#if finished}
     <!-- the steps are in the card's own empty head row -->
-    <div class="-mt-(--head-room) phone:mt-0">
+    <div class="-mt-(--head-room) short:mt-0 short:max-md:-mt-4 phone:mt-0">
       <Card
         title={T.welcome.doneTitle}
         actions={[

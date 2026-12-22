@@ -479,7 +479,7 @@
     caps: keysNow,
     next: !guide && app.calm && !pause ? "" : next,
     shown: kbShown,
-    dimmed: !app.calm ? "" : guide ? "guide" : "all",
+    dimmed: app.calm,
     space: { ...space, tip: note?.() },
     counted: true,
     event: landed ?? undefined,

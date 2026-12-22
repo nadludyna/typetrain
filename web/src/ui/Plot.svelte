@@ -60,7 +60,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (with no points there is nothing to move along, and no tab stop) -->
 <div
-  class="relative mt-2 min-h-0 flex-1 rounded-sm outline-offset-8 max-md:h-[120px] max-md:flex-none"
+  class="relative mt-2 min-h-0 flex-1 rounded-sm outline-offset-8 stacked:h-[120px] stacked:flex-none"
   role={points.length ? "slider" : "img"}
   tabindex={points.length ? 0 : undefined}
   aria-label={name}
@@ -80,11 +80,11 @@
 >
   <svg class="lines absolute inset-0 size-full overflow-visible" fill="none" stroke-linejoin="round" aria-hidden="true">
     {#if mark !== null}<line x1="0" x2={size.width} y1={mark} y2={mark} stroke="var(--faint)" stroke-dasharray="4 5" />{/if}
-    {#if behind}<path d={behind} stroke="var(--ghost)" stroke-width="1.5" />{/if}
+    {#if behind}<path d={behind} stroke="var(--behind)" stroke-width="1.5" />{/if}
     <path class="main" d={line} stroke="var(--accent-text)" stroke-width="3" stroke-linecap="round" />
     {#if at}<line x1={at.x} x2={at.x} y1="0" y2={size.height} stroke="var(--faint)" />{/if}
   </svg>
-  {#each ticks as t (t.y)}<span class="absolute right-full -translate-y-1/2 pr-3 font-mono text-[13px] text-faint max-md:hidden" style:top="{t.y}px" aria-hidden="true">{t.value}{unit}</span>{/each}
+  {#each ticks as t (t.y)}<span class="absolute right-full -translate-y-1/2 pr-3 font-mono text-[13px] text-faint stacked:hidden" style:top="{t.y}px" aria-hidden="true">{t.value}{unit}</span>{/each}
   {@render over?.(picked)}
   {#if at && picked !== null}
     <span class="dot bg-ink" style:left="{at.x}px" style:top="{at.y}px"></span>
@@ -108,6 +108,9 @@
     pointer-events: none;
     box-shadow: 0 0 0 3px var(--paper);
   }
+  .lines {
+    --behind: color-mix(in srgb, var(--faint) 80%, var(--paper));
+  }
   /* the system does not replace the colours of an svg */
   @media (forced-colors: active) {
     .lines > * {
@@ -115,6 +118,11 @@
     }
     .lines > .main {
       stroke: CanvasText;
+    }
+    div > :global(.dot.bg-ink) {
+      forced-color-adjust: none;
+      background: CanvasText;
+      box-shadow: 0 0 0 3px Canvas;
     }
   }
 </style>

@@ -13,8 +13,8 @@ export interface BoardState {
   space?: { fill: number; label: string; tip?: string };
   /** False hides the board; its place stays empty. */
   shown?: boolean;
-  /** Dims the board while the user types: "all" keys, or all but the next key ("guide"). */
-  dimmed?: "" | "guide" | "all";
+  /** Dims the keys while the user types, all but the next one. */
+  dimmed?: boolean;
   /** A letter that has just unlocked: the other keys dim and a fingertip shows the reach from the home row. */
   born?: string;
   /** Names the fingers of the open keys above their columns. */

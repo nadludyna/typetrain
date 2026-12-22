@@ -34,7 +34,7 @@
     return before.caps;
   });
   const space = $derived(now.space);
-  const dimmed = $derived(now.dimmed ?? "");
+  const dimmed = $derived(now.dimmed ?? false);
   const born = $derived(now.born ?? "");
   const event = $derived(now.event);
   const help = $derived(now.help !== false);

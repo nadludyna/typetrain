@@ -121,7 +121,6 @@
   .column {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     padding-top: 11px;
   }
   @media (max-height: 43.74em) {
@@ -131,6 +130,7 @@
   }
   .others {
     display: flex;
+    margin-top: auto; /* at the foot also when there is no main number */
     gap: 20px;
   }
   /* only the drawing: the text on the chart stays readable */
@@ -140,7 +140,32 @@
   .chart.aside :global(:is(svg, .dot)) {
     opacity: 0.35;
   }
-  @media (max-width: 767px) {
+  /* a laptop at 200 % zoom: a low head row leaves the numbers and the chart the height they need. The facts beside it have
+     no room in one line there, so they have two, always, and the chart keeps its height */
+  @media (max-width: 47.94em) and (max-height: 39.99em) {
+    .band {
+      grid-template: 40px minmax(0, 1fr) / 220px minmax(0, 1fr);
+      gap: 6px 44px;
+      font-size: 13px;
+    }
+    .named,
+    .facts > :global(*) {
+      height: 20px;
+    }
+    .facts {
+      height: 40px;
+      column-gap: 14px;
+    }
+    .numbers {
+      height: calc(var(--text-room) - 26px);
+      align-self: end;
+    }
+    .others {
+      gap: 16px;
+    }
+  }
+  /* the variant stacked (app.css) */
+  @media (max-width: 39.94em), (max-width: 47.94em) and (min-height: 40em) {
     .band {
       display: flex;
       height: auto;

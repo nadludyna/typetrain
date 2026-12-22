@@ -29,6 +29,7 @@
   const rounds = $derived([...(app[mode]?.history.rounds ?? [])].reverse()); // oldest first
   const loaded = $derived(!!app[mode]); // until then nothing is said about the rounds, not even that there are none
   const empty = $derived(rounds.length === 0);
+  const none = $derived(loaded && empty); // before the first round the main number and its name have nothing to say
   const thisYear = new Date().getFullYear();
   const day = (r: Round | undefined) => {
     const at = new Date(r?.finishedAt ?? 0);
@@ -98,8 +99,8 @@
 
 <section class="h-full" aria-label="{T.nav[mode]} {T.nav.stats}">
   <Band {letter} hint={pointed() === " " ? space?.tip : ""}>
-    {#snippet name()}{first.label}{#if first.note}<span class="whitespace-pre {first.tone}">, {first.note}</span>{/if}{/snippet}
-    {#snippet main()}<Figure value={first.now} unit={first.unit} label={first.label} main />{/snippet}
+    {#snippet name()}{none ? "" : first.label}{#if first.note}<span class="whitespace-pre {first.tone}">, {first.note}</span>{/if}{/snippet}
+    {#snippet main()}{#if !none}<Figure value={first.now} unit={first.unit} label={first.label} main />{/if}{/snippet}
     {#snippet others()}
       <Figure value={other.now} unit={other.unit} label={other.label} change={other.change} tone={other.tone} />
       <Figure value={loaded ? all : null} label={T.footer.rounds(all)} />
@@ -127,7 +128,7 @@
             >
           {/each}
           {#if best}<span class="dot border-[2.5px] border-accent-text bg-paper" style:left="{best.x}px" style:top="{best.y}px"></span>{/if}
-          {#if loaded && empty}<p class="absolute bottom-7 left-2 text-[17px] whitespace-normal text-ink max-md:text-[15px] short:bottom-4">{T.stats.none}</p>{/if}
+          {#if none}<p class="absolute bottom-7 left-0 bg-paper text-[17px] whitespace-normal text-ink max-md:text-[15px] short:bottom-4">{T.stats.none}</p>{/if}
         {/snippet}
         {#snippet foot()}
           <span>{day(rounds[0])}</span>{#if day(rounds.at(-1)) !== day(rounds[0])}<span>{day(rounds.at(-1))}</span>{/if}
