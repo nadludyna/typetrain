@@ -196,7 +196,7 @@
     starts = [];
     pos = typed = gone = 0;
     app.liveLetters = {};
-    started = false;
+    started = saving = false;
     pause = "";
     app.focus = false;
     queue = Promise.resolve();
@@ -295,16 +295,24 @@
     busy = true;
     late = false;
     const id = generation;
+    const mine = round;
     showClock(performance.now());
     reached = length.kind === "time" ? length.n - left : typed;
-    const slow = setTimeout(() => (saving = true), SAVING_MS);
+    // the save may take so long that another round is begun meanwhile (a letter picked, the data erased): then nothing of
+    // this one is shown over it. A round that itself moved the word level has no text after it yet, and shows its result
+    const passed = () => round !== mine && round.text !== "";
+    const slow = setTimeout(() => (saving = !passed()), SAVING_MS);
     try {
       // words still on their way are not waited for: they are of no use to this round, and a mode opened meanwhile would
       // leave it unsaved
-      const a = await source.finish(round).finally(() => {
+      const a = await source.finish(mine).finally(() => {
         clearTimeout(slow);
-        saving = false;
+        if (!passed()) saving = false;
       });
+      if (passed()) return;
+      // the saved levels hold the round's presses now: counted on again, a card that holds the next round back would
+      // show every letter the round typed higher than it is
+      app.liveLetters = {};
       if (!a) {
         // nothing to show: straight on
       } else if (a.show === "strip") {

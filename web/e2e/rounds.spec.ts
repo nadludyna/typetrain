@@ -55,6 +55,21 @@ async function holdWords(page: Page) {
   return { release, asked: () => asked };
 }
 
+/** holdSave keeps the answer to a round's end on its way until the returned function is called. */
+async function holdSave(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route("**/results", async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    await held;
+    await route.fulfill({ response, json: "newLetter" in json ? { ...json, newLetter: "k" } : json }).catch(() => {});
+  });
+  return release;
+}
+
 /** strike ends a round of the hardest difficulty with a wrong letter. */
 async function strike(page: Page) {
   await page.keyboard.press((await untyped(page)).startsWith("x") ? "z" : "x");
@@ -135,6 +150,47 @@ test("at the end of the text the page says that the next words are on their way,
   const typed = await right(page).count();
   await type(page, 2);
   await expect(right(page)).toHaveCount(typed + 2);
+});
+
+test("a Learn round whose save is slow does not come over the next one, begun meanwhile", async ({ page }) => {
+  await open(page, "learn");
+  const release = await holdSave(page);
+  // a round whose next words do not come ends where its text does, which is sooner
+  await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
+  await type(page, 1000);
+  await expect(page.getByText(en["save.saving"])).toBeVisible();
+  await page.keyboard.press("Backquote");
+  await page.locator('[data-key="r"]').click();
+  await expect(page.getByText(en["save.saving"])).toHaveCount(0);
+  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
+  await type(page, 6);
+  const saved = page.waitForResponse("**/api/learn/stats");
+  release();
+  await saved;
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("status")).toHaveCount(0); // no card of a new letter
+  await expect(result(page)).toHaveCount(0);
+  await type(page, 4);
+  await expect(right(page)).toHaveCount(10);
+});
+
+test("a Practice round whose save is slow leaves the keys to the next one, begun meanwhile", async ({ page }) => {
+  await open(page, "practice", { difficulty: "master" });
+  const release = await holdSave(page);
+  await page.keyboard.press((await untyped(page)).startsWith("x") ? "z" : "x");
+  await expect(page.getByText(en["save.saving"])).toBeVisible();
+  await page.getByRole("button", { name: "Start over" }).click();
+  await page.getByRole("button", { name: "Reset all" }).click();
+  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
+  await expect(wrong(page)).toHaveCount(0);
+  await type(page, 6);
+  const saved = page.waitForResponse("**/api/practice/stats");
+  release();
+  await saved;
+  await page.waitForTimeout(300);
+  await type(page, 4);
+  await expect(right(page)).toHaveCount(10);
+  await expect(result(page)).toHaveCount(0);
 });
 
 test("the first key of a sprint starts its own time, though the text came before the stats", async ({ page }) => {
