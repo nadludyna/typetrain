@@ -3,19 +3,17 @@
   // word, a red dot on a word with a mistake, the slowest words named, and above it what the round changed. What it did
   // to each letter, and the slow pairs the next round brings more of, are on the keys (typing/caps.ts); pointing at a key
   // shows what is known about its letter. The footer names the keys that close it.
-  import type { Mode } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { pointed } from "../typing/board.svelte";
   import Band from "../ui/Band.svelte";
   import Figure from "../ui/Figure.svelte";
   import Plot from "../ui/Plot.svelte";
-  import { about } from "./about";
+  import type { About } from "./about";
   import Chip from "./Chip.svelte";
   import { roundChart } from "./chart";
   import { bestChip, changeChip, MEASURE } from "./look";
   import { reachedGoal, type RoundResult } from "./result";
 
-  let { result, mode }: { result: RoundResult; mode: Mode } = $props();
+  let { result, letter }: { result: RoundResult; /** the letter pointed at */ letter: About | null } = $props();
 
   const first = $derived(result.measures[0]);
   const record = $derived(first && bestChip(first));
@@ -41,7 +39,7 @@
 </script>
 
 <section class="h-full" aria-label={T.name.result}>
-  <Band {mode} letter={about(pointed(), mode, result)}>
+  <Band {letter}>
     {#snippet name()}
       {#if first}{MEASURE[first.kind].label()}{#if record}<span class="whitespace-pre">, <Chip chip={record} /></span>{/if}{/if}
     {/snippet}

@@ -1,6 +1,6 @@
 // What every mode gives the typing screen: where its words come from and what
 // happens at the end of a round. The typing screen knows no mode; a mode is
-// one of these (learn.ts, practice.ts), picked in screens/ModeScreen.svelte.
+// one of these (learn.ts, practice.ts), named in the table of the modes (modes.ts).
 
 import type { Round } from "../core/round";
 import type { Mode } from "../core/state.svelte";

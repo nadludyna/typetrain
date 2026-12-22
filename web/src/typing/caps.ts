@@ -5,7 +5,7 @@
 import type { Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
-import { type About, about, aboutName, paceMark, type SlowPair } from "../modes/about";
+import { type About, aboutName, learnLetter, paceMark, practiceLetter, type SlowPair } from "../modes/about";
 import { learnNote, learnTarget, liveLevel, ringFill } from "../modes/learn";
 import type { RoundResult } from "../modes/result";
 import type { CapState } from "../ui/Cap.svelte";
@@ -60,7 +60,7 @@ export function learnCaps(landed: RoundResult | null = null, explained = false):
   if (!s || !target) return {};
   const out: Caps = {};
   s.letters.forEach((l, i) => {
-    const known = explained ? about(l.char, "learn", landed) : null;
+    const known = explained ? learnLetter(l.char, landed) : null;
     if (!l.open) {
       if (l === s.letters[s.unlocked])
         out[l.char] = { fill: 0, ahead: true, ...(known ? { name: aboutName(known) } : { tip: T.letter.next }) };
@@ -127,7 +127,7 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
         show: explained || slow.has(l),
         order: i,
       };
-      const known = explained ? about(l.char, "practice", landed) : null;
+      const known = explained ? practiceLetter(l.char, landed) : null;
       if (known) cap.name = aboutName(known);
       else if (ms) {
         const pairs = (landed?.pairs ?? []).filter((p) => p.pair.includes(l.char));

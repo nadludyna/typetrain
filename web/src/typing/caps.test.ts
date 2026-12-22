@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { LearnStats, Letter, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
-import { about, slowPairs } from "../modes/about";
+import { learnLetter, nextPairs, practiceLetter } from "../modes/about";
 import type { RoundResult } from "../modes/result";
 import { boardFull, explain, learnCaps, practiceCaps, unchanged } from "./caps";
 
@@ -91,7 +91,7 @@ describe("explain", () => {
       ["aa", 380],
       ["cd", 360],
     ]);
-    const of = about("a", "practice");
+    const of = practiceLetter("a");
     expect(of).toMatchObject({ level: 96, ms: 200, presses: 50, slips: [{ key: "c", n: 4 }] });
     const { caps, only } = explain(practiceCaps(null, true), of, { slips: [], pairs: [] });
     expect(chips(caps)).toEqual({ a: "aa 380", b: "ab 400" });
@@ -106,7 +106,7 @@ describe("explain", () => {
       ["cd", 360],
       ["ad", 350],
     ]);
-    const { caps, only } = explain(practiceCaps(null, true), null, { slips: [], pairs: slowPairs("practice", null) });
+    const { caps, only } = explain(practiceCaps(null, true), null, { slips: [], pairs: nextPairs(null) });
     expect(chips(caps)).toEqual({ b: "bb 380", a: "ab 400", d: "cd ad" });
     expect(only).toBe("");
   });
@@ -114,7 +114,7 @@ describe("explain", () => {
   it("after a round names the pairs the next one brings more of and keeps their usual time, not the round's", () => {
     known([["ab", 400]]);
     const landed = { next: ["ab"], pairs: [{ pair: "ab", was: 420, now: 90, count: 3 }] } as RoundResult;
-    expect(slowPairs("practice", landed)).toEqual([{ pair: "ab", ms: 400, now: 90, next: true }]);
+    expect(nextPairs(landed)).toEqual([{ pair: "ab", ms: 400, now: 90, next: true }]);
   });
 
   it("knows nothing of a key that is no letter, nor of a locked letter in Learn but the next one", () => {
@@ -122,9 +122,9 @@ describe("explain", () => {
     if (!app.learn) throw new Error("no stats");
     app.learn.unlocked = 2;
     for (const l of app.learn.letters.slice(2)) l.open = false;
-    expect(about(";", "learn")).toBeNull();
-    expect(about("c", "learn")?.ahead).toBe(true);
-    expect(about("d", "learn")).toBeNull();
-    expect(about("d", "practice")).toMatchObject({ level: 88, ahead: false });
+    expect(learnLetter(";")).toBeNull();
+    expect(learnLetter("c")?.ahead).toBe(true);
+    expect(learnLetter("d")).toBeNull();
+    expect(practiceLetter("d")).toMatchObject({ level: 88, ahead: false });
   });
 });

@@ -96,6 +96,24 @@ export function openNote(): string {
   return T.letter.openOf(s.unlocked, s.letters.length);
 }
 
+/** learnCount is the space bar of Learn's stats: the open letters, and in its tip how often Learn was finished and
+ * started over. */
+export function learnCount() {
+  const s = app.learn;
+  if (!s) return undefined;
+  const all = s.letters.length;
+  const tip = [
+    s.unlocked === all ? openNote() : "",
+    s.finished ? T.stats.finished(s.finished) : "",
+    s.restarts ? T.stats.restarts(s.restarts) : "",
+  ];
+  return {
+    fill: s.unlocked / all,
+    label: T.letter.openOf(s.unlocked, all),
+    tip: tip.filter(Boolean).join(" · ") || undefined,
+  };
+}
+
 export function learnSource(): Source {
   const stream = new LetterStream("learn", "", 0, app.learnPick);
   return {
@@ -109,7 +127,7 @@ export function learnSource(): Source {
     },
     next: (k, r) => stream.next(k, r, ROUND_WORDS),
     async finish(r) {
-      const res = await stream.send<LearnResult>(r, "words-30");
+      const res = await stream.send<LearnResult>(r, `words-${ROUND_WORDS}`);
       const before = app.learn?.letters ?? [];
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshLearn().catch(() => toast(T.server));

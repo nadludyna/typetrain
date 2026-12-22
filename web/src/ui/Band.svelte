@@ -5,7 +5,7 @@
   // dimmed, as it is not about that letter.
   import type { Snippet } from "svelte";
   import { fingerColor } from "../core/keys";
-  import { app, type Mode } from "../core/state.svelte";
+  import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { type About, pairsNow } from "../modes/about";
   import Cap from "./Cap.svelte";
@@ -13,7 +13,6 @@
   import { stack } from "./stack";
 
   let {
-    mode,
     name,
     main,
     others,
@@ -22,7 +21,6 @@
     letter,
     hint = "",
   }: {
-    mode: Mode;
     name: Snippet;
     main: Snippet;
     others: Snippet;
@@ -34,12 +32,13 @@
     hint?: string;
   } = $props();
 
+  // the numbers of the letter: the mode's own first, as on its keys
+  const level = $derived({ value: letter?.level ?? null, unit: "%", label: T.letter.mastery });
+  const pace = $derived({ value: letter?.ms ?? null, unit: T.live.ms, label: T.letter.perPress });
+  const [first, second] = $derived(letter?.main === "ms" ? [pace, level] : [level, pace]);
+
   const dark = $derived(app.layout?.fingers[app.layout.rows.flat().find((k) => k.char === letter?.char)?.finger ?? ""]?.color);
 </script>
-
-<!-- the numbers of a letter: each mode's own measure first, as on its keys -->
-{#snippet level(a: About, main = false)}<Figure value={a.level} unit="%" label={T.letter.mastery} {main} />{/snippet}
-{#snippet pace(a: About, main = false)}<Figure value={a.ms} unit={T.live.ms} label={T.letter.perPress} {main} />{/snippet}
 
 <div class="band">
   <div class="stack" use:stack>
@@ -47,7 +46,7 @@
     {#if letter}
       <div class="named gap-2.5">
         <span class="h-[26px] w-7 flex-none" style:--c={fingerColor(letter.char)}><Cap label={letter.char.toUpperCase()} state={letter.ahead ? { fill: 0, ahead: true } : { fill: 1 }} color={dark} small /></span>
-        {mode === "learn" ? T.letter.mastery : T.letter.perPress}
+        {first.label}
       </div>
     {/if}
   </div>
@@ -60,7 +59,7 @@
         {#if letter.slips.length}<span><b class="chip slips">{letter.slips.reduce((n, s) => n + s.n, 0)}</b>{T.letter.instead(letter.char)}</span>{/if}
         {#if letter.pairs.length}<span><b class="chip {letter.pairs.some((p) => p.next) ? 'next' : ''}">{T.live.ms}</b>{T.letter.slowPairs}</span>{/if}
         {#if pairsNow(letter)}<span>{pairsNow(letter)}</span>{/if}
-        {#if mode === "learn" && !letter.ahead}<span class="text-ink md:ml-auto">{letter.char === app.learnPick ? T.letter.clickUndo : T.letter.click}</span>{/if}
+        {#if letter.pick}<span class="text-ink md:ml-auto">{letter.char === app.learnPick ? T.letter.clickUndo : T.letter.click}</span>{/if}
       </div>
     {:else if hint}<div class="facts"><span>{hint}</span></div>{/if}
   </div>
@@ -71,9 +70,9 @@
     </div>
     {#if letter}
       <div class="column" data-letter={letter.char}>
-        {#if mode === "learn"}{@render level(letter, true)}{:else}{@render pace(letter, true)}{/if}
+        <Figure {...first} main />
         <div class="others">
-          {#if mode === "learn"}{@render pace(letter)}{:else}{@render level(letter)}{/if}
+          <Figure {...second} />
           <Figure value={letter.presses} label={T.letter.presses(letter.presses)} />
         </div>
       </div>

@@ -12,7 +12,7 @@
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
-  import { about, slowPairs } from "../modes/about";
+  import type { About, SlowPair } from "../modes/about";
   import { MEASURE } from "../modes/look";
   import { type RoundResult, reachedGoal } from "../modes/result";
   import Result from "../modes/Result.svelte";
@@ -27,6 +27,8 @@
   let {
     source,
     caps,
+    about,
+    pairs = () => [],
     after,
     note,
     guide = false,
@@ -36,6 +38,10 @@
     source: Source;
     /** what the keys show; `landed` is the round just finished, `numbers` shows every key's exact value */
     caps: (landed: RoundResult | null, numbers: boolean) => Caps;
+    /** what is known about a letter, for the result to explain the key pointed at */
+    about: (char: string, landed: RoundResult | null) => About | null;
+    /** the slow pairs that the next round brings more of */
+    pairs?: (landed: RoundResult | null) => SlowPair[];
     /** shows a card and resolves when it is closed */
     after: (c: Card) => Promise<void>;
     /** the tip of the space bar */
@@ -484,10 +490,7 @@
   board(
     Layer.result,
     () => ({
-      ...explain(caps(shown, true), about(pointed(), source.mode, shown), {
-        slips: [],
-        pairs: slowPairs(source.mode, shown).filter((p) => p.next),
-      }),
+      ...explain(caps(shown, true), about(pointed(), shown), { slips: [], pairs: pairs(shown) }),
       explained: true,
       space: done,
       event: shown ?? undefined,
@@ -600,7 +603,7 @@
 </section>
 </div>
 
-{#if shown && opened}<div><Result result={shown} mode={source.mode} /></div>{/if}
+{#if shown && opened}<div><Result result={shown} letter={about(pointed(), shown)} /></div>{/if}
 </div>
 
 <style>

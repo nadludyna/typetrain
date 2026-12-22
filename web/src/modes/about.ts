@@ -1,9 +1,10 @@
 // Everything the page knows about one letter, for the screens that explain the key pointed at (the stats, a round's
 // result): the numbers shown above the board (ui/Band.svelte), the marks on the other keys (typing/caps.ts) and the
-// key's accessible name. Learn and Practice share one letter model, so a letter has the same numbers in both.
+// key's accessible name. Learn and Practice share one letter model, so a letter has the same numbers in both; each mode
+// has its own function for what it says about them (learnLetter, practiceLetter), named in the table of the modes.
 
 import type { Letter } from "../core/api-types";
-import { app, type Mode } from "../core/state.svelte";
+import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { learnTarget, liveLevel } from "./learn";
 import type { RoundResult } from "./result";
@@ -21,6 +22,8 @@ export interface SlowPair {
 
 export interface About {
   char: string;
+  /** the number the mode is about, shown first */
+  main: "level" | "ms";
   /** mastery in %, null before the first press */
   level: number | null;
   /** ms per press, null before the first timed press */
@@ -33,6 +36,8 @@ export interface About {
   note: string;
   /** still locked: the letter that unlocks next */
   ahead: boolean;
+  /** a click on its key makes the rounds practice it */
+  pick: boolean;
 }
 
 /** paceMark is the time per key at the speed goal, in ms: five keys a word, 60 000 ms a minute. It depends on the goal
@@ -42,22 +47,44 @@ export function paceMark(): number {
   return goal > 0 ? Math.round(12000 / goal) : 0;
 }
 
-/** slowPairs is the slow pairs, the slowest first. After a round: the pairs the next one brings more of, then those
- * the round typed that are no longer among them. */
-export function slowPairs(mode: Mode, landed: RoundResult | null): SlowPair[] {
-  const known = app.practice?.pairs ?? [];
-  const next = landed ? (landed.next ?? []) : mode === "practice" ? known.map((p) => p.pair) : [];
+const known = () => app.practice?.pairs ?? [];
+
+/** slowPairs is the slow pairs, the slowest first: those of `next`, which the next round brings more of, then the
+ * others, or after a Practice round only the others that it typed. */
+function slowPairs(landed: RoundResult | null, next = landed?.next ?? []): SlowPair[] {
   const typed = landed?.pairs ?? [];
-  const all = new Set([...next, ...(landed?.next ? typed : known).map((p) => p.pair)]);
+  const all = new Set([...next, ...(landed?.next ? typed : known()).map((p) => p.pair)]);
   return [...all].map((pair) => {
     const move = typed.find((p) => p.pair === pair);
-    const ms = known.find((p) => p.pair === pair)?.cost ?? move?.was;
+    const ms = known().find((p) => p.pair === pair)?.cost ?? move?.was;
     return { pair, ms: ms ? Math.round(ms) : null, now: move ? Math.round(move.now) : null, next: next.includes(pair) };
   });
 }
 
-function noteOf(l: Letter, level: number | null, mode: Mode): string {
-  if (mode === "practice") return paceMark() ? T.letter.fullAt(`${paceMark()} ${T.live.ms}`) : "";
+/** practicePairs is Practice's slow pairs: before a round, the next one brings more of every one of them. */
+const practicePairs = (landed: RoundResult | null) =>
+  slowPairs(landed, landed ? undefined : known().map((p) => p.pair));
+
+/** nextPairs is the pairs that the next Practice round brings more of. */
+export const nextPairs = (landed: RoundResult | null) => practicePairs(landed).filter((p) => p.next);
+
+const learnt = (char: string) => app.learn?.letters.find((l) => l.char === char);
+
+/** numbersOf is what the modes say alike about a letter. */
+function numbersOf(l: Letter, pairs: SlowPair[]) {
+  const timed = app.practice?.letters.find((x) => x.char === l.char) ?? l;
+  return {
+    char: l.char,
+    level: l.count > 0 ? Math.floor(l.level) : null,
+    ms: Math.round(timed.avgMs) || null,
+    presses: l.count,
+    slips: (app.learn?.confusions ?? []).filter((c) => c.want === l.char).map((c) => ({ key: c.typed, n: c.n })),
+    pairs: pairs.filter((p) => p.pair.includes(l.char)),
+  };
+}
+
+/** noteOf says what fills the letter's key in Learn: the letter it opens, or the line the rounds bring it to. */
+function noteOf(l: Letter, level: number | null): string {
   const s = app.learn;
   const t = learnTarget();
   if (!s || !t || l.char === app.learnPick) return "";
@@ -67,27 +94,24 @@ function noteOf(l: Letter, level: number | null, mode: Mode): string {
   return T.letter.fullAt(`${s.mastery}%`);
 }
 
-/** about gathers what is known about a letter; null for a key that is no letter, or one still locked in Learn. */
-export function about(char: string, mode: Mode, landed: RoundResult | null = null): About | null {
-  const l = app.learn?.letters.find((x) => x.char === char);
-  const timed = app.practice?.letters.find((x) => x.char === char) ?? l;
-  if (!l || !timed) return null;
-  const ahead = mode === "learn" && !l.open;
-  if (ahead && l !== learnTarget()?.next) return null;
+/** learnLetter is what is known about a letter in Learn; null for a key that is no letter, or one still locked. */
+export function learnLetter(char: string, landed: RoundResult | null = null): About | null {
+  const l = learnt(char);
+  const t = learnTarget();
+  if (!l || (!l.open && l !== t?.next)) return null;
+  const numbers = numbersOf(l, slowPairs(landed));
   // the letter in progress counts the round being typed, as its key does
-  const live = mode === "learn" && l === learnTarget()?.letter;
-  const typed = l.count > 0 || (live && (app.liveLetters[char]?.[1] ?? 0) > 0);
-  const level = typed ? (live ? liveLevel(l) : Math.floor(l.level)) : null;
-  return {
-    char,
-    level,
-    ms: Math.round(timed.avgMs) || null,
-    presses: l.count,
-    slips: (app.learn?.confusions ?? []).filter((c) => c.want === char).map((c) => ({ key: c.typed, n: c.n })),
-    pairs: slowPairs(mode, landed).filter((p) => p.pair.includes(char)),
-    note: noteOf(l, level, mode),
-    ahead,
-  };
+  const live = l === t?.letter && (l.count > 0 || !!app.liveLetters[char]?.[1]);
+  const level = live ? liveLevel(l) : numbers.level;
+  return { ...numbers, main: "level", level, note: noteOf(l, level), ahead: !l.open, pick: l.open };
+}
+
+/** practiceLetter is what is known about a letter in Practice, where every letter is open; null for any other key. */
+export function practiceLetter(char: string, landed: RoundResult | null = null): About | null {
+  const l = learnt(char);
+  if (!l) return null;
+  const note = paceMark() ? T.letter.fullAt(`${paceMark()} ${T.live.ms}`) : "";
+  return { ...numbersOf(l, practicePairs(landed)), main: "ms", note, ahead: false, pick: false };
 }
 
 /** pairsNow lists the letter's slow pairs in the round just finished, with their times; "" for none. */
