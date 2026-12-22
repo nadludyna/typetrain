@@ -3,7 +3,7 @@
   // real keyboard has other keys. caps says what each key shows (typing/caps.ts). The next key is lit, a pressed key
   // moves down. `born` plays the animation of a letter that has just unlocked. The keys are one tab stop; the arrow
   // keys move between them, and a focused key shows its tip. A screen that explains the keys itself gets the key
-  // pointed at, focused or pressed in `aim` instead, and there are no tips.
+  // pointed at, focused or pressed in `aim` instead, and there are no tips; Enter then does what a click on it does.
   import { type Snippet, tick } from "svelte";
   import type { Layout } from "../core/api-types";
   import { fingerName, homeKey, letterOf, tone } from "../core/keys";
@@ -27,6 +27,7 @@
     only = "",
     explained = false,
     aim = $bindable(""),
+    aimed = "",
     corner,
   }: {
     layout: Layout;
@@ -51,6 +52,8 @@
     /** the screen explains the key in `aim`; whether there is anything to say about that key is not checked here */
     explained?: boolean;
     aim?: string;
+    /** the key explained now: `aim` after the limit on brightness changes, "" when nothing is known about it */
+    aimed?: string;
     /** the button in the tray's lower right corner */
     corner?: Snippet;
   } = $props();
@@ -124,6 +127,14 @@
     // the shortest way to a key without a mouse; the same key again ends it
     if (explained && ch.length === 1 && ch !== " ") aim = aim === ch ? "" : ch;
     if (!reduced()) dip(ch);
+  }
+
+  // before the page's own Enter: a key pressed on the keyboard is not focused, so its button does not get this one
+  function enter(e: KeyboardEvent) {
+    const pick = explained && e.key === "Enter" && !e.repeat && document.activeElement === document.body && caps[aimed]?.pick;
+    if (!pick || inert()) return;
+    e.preventDefault();
+    pick();
   }
 
   // --- the key pointed at ---
@@ -230,7 +241,7 @@
   });
 </script>
 
-<svelte:window onkeydown={press} />
+<svelte:window onkeydown={press} onkeydowncapture={enter} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
 <section bind:this={section} aria-label={T.footer.keyboard} class="board {dimmed}" class:opening={born !== ""} class:wave={wave && playing} class:playing class:counted class:walked style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
@@ -244,6 +255,7 @@
       class="at sharp-layer"
       class:alive
       class:aside={only && !only.includes(k.char)}
+      class:aimed={k.char === aimed}
       class:home={k.char === homeChar && !alive}
       class:lead={k.char === next && next !== ""}
       style:left="{k.x}px"
@@ -331,6 +343,16 @@
   }
   .aside :global(.work::before) {
     opacity: 0.45;
+  }
+  /* the key explained above the board: an empty key would look the same as the dimmed ones */
+  .aimed > :global(.cap:not(:focus-visible)) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    .aside :global(:is(.legend, .num)) {
+      color: GrayText;
+    }
   }
   /* shorter than a key press, or several keys would be fading at once */
   .guide .at {
