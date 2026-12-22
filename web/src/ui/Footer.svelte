@@ -38,6 +38,8 @@
   interface Hint {
     chip: string;
     label: string;
+    /** the hint that takes turns with this one: its room is kept, so the hints beside them do not move */
+    turns?: Hint;
   }
   // A card, the first question and the guide take the keys and name their own
   const hints: Hint[] = $derived.by(() => {
@@ -48,11 +50,18 @@
         { chip: "← →", label: T.footer.steps },
         { chip: "esc", label: T.welcome.skip },
       ];
-    if (app.resultOpen) return [{ chip: "tab", label: T.result.next }, { chip: "esc", label: T.stats.back }];
-    if (app.lastRound) return [{ chip: "tab", label: T.result.next }, { chip: "enter", label: T.result.details }];
+    const next = { chip: "tab", label: T.result.next };
+    const details = { chip: "enter", label: T.result.details };
+    const back = { chip: "esc", label: T.stats.back };
+    if (app.resultOpen) return [next, { ...back, turns: details }];
+    if (app.lastRound) return [next, { ...details, turns: back }];
     return [{ chip: "tab", label: T.result.again }];
   });
 </script>
+
+{#snippet hint(h: Hint, look = "")}
+  <span class="flex items-center gap-1.5 px-2 [grid-area:1/1] {look}"><kbd class="kbd">{h.chip}</kbd>{h.label}</span>
+{/snippet}
 
 <footer class="mx-auto grid w-full max-w-[1284px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 pt-3 pb-6 font-ui text-[14px] font-medium text-faint max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2 max-sm:px-4 max-sm:pb-3 snug:pt-0.5 snug:pb-2 tiny:pb-1">
   <span class="max-sm:hidden"></span>
@@ -60,9 +69,7 @@
        two rows of them -->
   <div class="calm flex h-8 flex-wrap content-center items-center justify-center gap-x-2 gap-y-1.5 max-sm:-ml-2 max-sm:justify-start max-[24.4rem]:h-14 phone:invisible {away} {toasts.length ? 'opacity-0' : ''}" data-keys>
     {#if slow}<span class="appear" role="status">{T.footer.loading}</span>{/if}{#each hints as h (h.chip + h.label)}
-      <span class="appear flex items-center gap-1.5 px-2 whitespace-nowrap lowercase">
-        <kbd class="kbd">{h.chip}</kbd>{h.label}
-      </span>
+      <span class="appear grid whitespace-nowrap lowercase">{@render hint(h)}{#if h.turns}{@render hint(h.turns, "invisible")}{/if}</span>
     {/each}
   </div>
 

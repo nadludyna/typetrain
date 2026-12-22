@@ -269,6 +269,25 @@ test("a round ended by its mistake limit is saved at once, and its result says h
   await expect(page.locator(".board")).toBeVisible();
 });
 
+test("opening a round's result and closing it moves no hint in the footer", async ({ page }) => {
+  await open(page, "practice", { difficulty: "master", lang: "ru" }); // the two hints differ most in length
+  await strike(page);
+  const keys = page.locator("[data-keys]");
+  const left = () =>
+    keys
+      .locator("kbd")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().left);
+  await expect(keys.locator("kbd").filter({ hasText: "enter", visible: true })).toBeVisible();
+  const before = await left();
+  await page.keyboard.press("Enter");
+  await expect(keys.locator("kbd").filter({ hasText: "esc", visible: true })).toBeVisible();
+  expect(await left()).toBeCloseTo(before, 0);
+  await page.keyboard.press("Escape");
+  await expect(keys.locator("kbd").filter({ hasText: "enter", visible: true })).toBeVisible();
+  expect(await left()).toBeCloseTo(before, 0);
+});
+
 test("Enter hammered on a result opens and closes it twice a second at most", async ({ page }) => {
   await open(page, "practice", { difficulty: "master" });
   await strike(page);
