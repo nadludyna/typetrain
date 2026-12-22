@@ -336,6 +336,38 @@ test("with the board hidden Learn still names the letter in work and its level",
   await expect(line.getByText(/^\d+%$/)).toBeVisible();
 });
 
+test("the settings that the last round changed stand out from the others, on the dark page and on the light one", async ({
+  page,
+}) => {
+  // the round typed below ends its text early, passes a low goal and raises the level
+  await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
+  await page.route("**/api/practice/stats?*", async (route) => {
+    const response = await route.fetch();
+    const body: PracticeStats = await response.json();
+    body.standing = { ...body.standing, level: 3, moved: 1 };
+    await route.fulfill({ response, json: body });
+  });
+  await open(page, "practice", { level: 2 });
+  await type(page, 1000);
+  await expect(result(page)).toBeVisible();
+  const looks = () =>
+    page.locator("[data-switches] .chosen").evaluateAll((all) =>
+      all.map((el) => {
+        const { color, backgroundColor } = getComputedStyle(el);
+        return `${color} on ${backgroundColor}`;
+      }),
+    );
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") {
+      await page.getByRole("button", { name: "Switch theme" }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    }
+    await expect.poll(async () => new Set(await looks()).size, theme).toBe(2);
+    const [goal, level, length, mistakes] = await looks();
+    expect([goal, length], theme).toEqual([level, mistakes]);
+  }
+});
+
 for (const lang of ["pl", "ru"])
   test(`a result that raises the word level names the pairs on its keys (${lang})`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });

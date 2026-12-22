@@ -54,7 +54,7 @@
         ? { value, label: `${limit - 1}`, tip: T.mistakes.tip.limit(limit) }
         : { value, label: "∞", name: T.mistakes.none, tip: T.mistakes.tip.none };
       if (value !== app.difficulty || !judged) return [option];
-      return [{ ...option, tip: `${changeChip(judged).text}. ${option.tip}`, tone: judged.kind === "struck" ? "text-bad" : "text-accent-text" }];
+      return [{ ...option, tip: `${changeChip(judged).text}. ${option.tip}`, tone: judged.kind === "struck" ? "text-bad" : "changed" }];
     }),
   );
 </script>
@@ -70,7 +70,7 @@
     value={s.step}
     pick={setStep}
     progress={measuring}
-    accent={!!newGoal || (!!landed && reachedGoal(landed))}
+    changed={!!newGoal || (!!landed && reachedGoal(landed))}
     invite={!!higher}
     options={s.goals.map((g, i) => ({ value: i, label: T.goal.wpm(g) }))}
   />{/if}
@@ -82,7 +82,7 @@
     value={app.level}
     pick={setLevel}
     progress={next ? { n: next.passes, of: next.up } : undefined}
-    accent={newLevel?.up}
+    changed={newLevel?.up}
     options={(s?.wordLevels ?? []).map((n, i) => ({ value: i + 1, label: T.level.top(T.words(n)) }))}
   />
 {/snippet}

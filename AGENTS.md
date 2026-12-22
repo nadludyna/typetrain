@@ -37,7 +37,8 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 - A key press changes colours and moves the caret. It never changes layout; text scrolls one line at a time.
 - Motion shows what changed. Animate only `transform` and `opacity` with `EASE` (`core/motion.ts`).
 - No dropdowns: a scroll picker for many options, a segmented control for two to four.
-- Keep the dark theme near-black. Separate groups with space, not lines.
+- Keep the dark theme near-black. On the light page the accent is only a fill: as text or a line it is too pale, so these are in the ink.
+- Separate groups with space, not lines.
 - A phone needs a keyboard attached to type, so check it with `look.ts` at 390 px only; polish the no-keyboard screen.
 - UI text is final in en, pl and ru (`web/src/core/texts/`).
 
