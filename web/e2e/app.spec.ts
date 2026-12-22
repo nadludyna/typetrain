@@ -797,8 +797,13 @@ test("Practice's word level shows the rounds left to the next one, and its tip s
   // a part of the line in the value for each round needed, none filled yet
   await expect(level.locator("[data-progress]")).toHaveAttribute("data-progress", `0/${left}`);
   await expect(level.locator("[data-progress] > *")).toHaveCount(left);
-  // a screen reader gets the same words
-  await expect(level).toHaveAccessibleName(/more rounds? at your goal speed/);
+  // a screen reader gets the same words with the focus, once
+  await page.mouse.move(0, 0);
+  await expect(said).toHaveCSS("opacity", "0");
+  await page.keyboard.press("Shift"); // the focus is visible after a key, not after the click that opened Practice
+  await level.focus();
+  await expect(level).toHaveAccessibleName("Words");
+  await expect(level).toHaveAccessibleDescription(/more rounds? at your goal speed/);
 });
 
 test("Learn: a click on an open letter makes the rounds lean on it, and a click on it again gives the choice back", async ({
