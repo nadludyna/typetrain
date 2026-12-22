@@ -2,7 +2,7 @@
   // The page: the header, the footer and between them the frame, a column with two places: what the open screen shows,
   // and the board under it. The screens change in the first place; the board stays (typing/board.svelte.ts).
   import { onMount } from "svelte";
-  import { get, onChangedElsewhere, onNewGuest, sendUnsaved } from "./core/api";
+  import { get, onChangedElsewhere, onNewGuest, onServerBack, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
   import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
@@ -64,10 +64,13 @@
 
   const refreshAll = () => Promise.all([refreshLearn(), refreshPractice()]);
 
-  // rounds that could not be saved are sent again when the page opens and when the browser is back online
+  // rounds that could not be saved are sent again when the page opens, when the browser is back online and when the
+  // server answers again
   async function resend() {
     try {
-      if ((await sendUnsaved()) > 0) {
+      const { sent, refused } = await sendUnsaved();
+      if (refused) toast(T.save.refused);
+      if (sent) {
         toast(T.save.done);
         await refreshAll();
       }
@@ -75,6 +78,8 @@
       toast(T.server);
     }
   }
+
+  onServerBack(resend);
 
   // the guest cookie expired or was cleared: the server made a new guest, so load its data. The round on the screen
   // goes on and is saved for the new guest

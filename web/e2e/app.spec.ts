@@ -571,7 +571,7 @@ test("a round whose save the connection drops is saved when the browser is onlin
   expect(stats.history.count).toBe(1);
 });
 
-test("a round the server is too busy for waits in the browser and goes later, said in the page's words", async ({
+test("a round the server is too busy for waits in the browser and goes once it answers, said in the page's words", async ({
   page,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
@@ -588,8 +588,14 @@ test("a round the server is too busy for waits in the browser and goes later, sa
   ).toBeVisible();
   await expect(page.getByText(/too many requests/)).toHaveCount(0);
   busy = false;
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // the next words of the next round get through, so the round that waits goes too: no reload, no "online" event
+  const saved = page.getByText("Saved", { exact: true });
+  for (let i = 0; i < 100 && !(await saved.count()); i++) {
+    const next = (await untyped(page))[0] ?? "a";
+    await page.keyboard.press(next === " " ? "Space" : next);
+  }
+  await expect(saved).toBeVisible();
+  await expect(page.getByText(/this round waits here/)).toHaveCount(0);
   const stats = await page.request.get("/api/learn/stats").then((r) => r.json());
   expect(stats.history.count).toBe(1);
 });

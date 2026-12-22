@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { keptOneOf, keptRecord } from "./stored";
+import { keep, kept, keptOneOf, keptRecord } from "./stored";
 
 // Values an older page may have kept: a screen or a mode this page no longer has.
 let items: Map<string, string>;
@@ -14,6 +14,22 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe("keep", () => {
+  it("holds a value for the visit when the browser refuses it, until it takes one again", () => {
+    const setItem = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new DOMException("", "QuotaExceededError");
+    };
+    items.set("tt.unsaved", "[1]");
+    keep("unsaved", [1, 2]);
+    expect(kept("unsaved", [])).toEqual([1, 2]);
+    localStorage.setItem = setItem;
+    keep("unsaved", [3]);
+    expect(kept("unsaved", [])).toEqual([3]);
+    expect(items.get("tt.unsaved")).toBe("[3]");
+  });
 });
 
 describe("keptOneOf", () => {
