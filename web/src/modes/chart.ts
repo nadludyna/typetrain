@@ -11,8 +11,11 @@ const CHAR = 8.4;
 const NAME_GAP = 14;
 /** A goal under the round stays on its scale within this share of the round's own span under its floor. */
 const NEAR = 0.25;
-/** The line keeps this far, in px, from the sides of the chart: a point's mark at an end stays inside it. */
-const SIDE = 8;
+/** The line keeps this far, in px, from the sides of a chart, here and on the stats: a point's mark at an end stays
+ * inside it. */
+export const SIDE = 8;
+/** The size a chart is drawn at, in px, before it is on the page and measured. */
+export const UNMEASURED = { width: 590, height: 143 };
 
 interface ChartPoint {
   word: WordSpeed;

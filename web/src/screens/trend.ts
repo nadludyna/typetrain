@@ -1,10 +1,9 @@
 // The rounds as a line on the stats: a point per round, in the order typed. The scale is rounded out to whole steps
 // around the rounds and the line to reach (the accuracy or the speed that is the goal), so both are always on it.
 
+import { SIDE } from "../modes/chart";
 import { mean } from "../modes/result";
 
-/** The line keeps this far, in px, from the sides of the chart, so the mark of a point at an end stays inside it. */
-const SIDE = 8;
 /** With this many rounds or more the line is a mean over neighbours, and the rounds themselves are a faint line. */
 const MANY = 10;
 /** The mean is taken over this many rounds, or over this share of them all if that is more: with hundreds of rounds

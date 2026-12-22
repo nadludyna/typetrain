@@ -9,8 +9,7 @@
   import { cardUp, deliver, keys, layer, Rank } from "./core/route.svelte";
   import { T } from "./core/texts.svelte";
 
-  import { refreshLearn } from "./modes/learn";
-  import { refreshPractice } from "./modes/practice";
+  import { refreshStats } from "./modes/refresh";
   import Checkin from "./modes/Checkin.svelte";
   import ModeScreen from "./screens/ModeScreen.svelte";
   import Guide from "./screens/Guide.svelte";
@@ -68,8 +67,6 @@
     if ((cardUp() || app.resultOpen || view.over) && frame && frame.getBoundingClientRect().top < 0) frame.scrollIntoView();
   });
 
-  const refreshAll = () => Promise.all([refreshLearn(), refreshPractice()]);
-
   // rounds that could not be saved are sent again when the page opens, when the browser is back online and when the
   // server answers again
   async function resend() {
@@ -78,7 +75,7 @@
       if (refused) toast(T.save.refused);
       if (sent) {
         toast(T.save.done);
-        await refreshAll();
+        await refreshStats();
       }
     } catch {
       toast(T.server);
@@ -91,12 +88,12 @@
   // goes on and is saved for the new guest
   onNewGuest(() => {
     toast(T.session.new);
-    refreshAll().catch(() => toast(T.server));
+    refreshStats().catch(() => toast(T.server));
   });
 
   // rounds typed in another tab show when this one is opened again. Nobody asked for it, so a failure says nothing:
   // the numbers stay as they were until the next return
-  onChangedElsewhere(() => refreshAll().catch(() => {}));
+  onChangedElsewhere(() => refreshStats().catch(() => {}));
 
   onNotKept(() => toast(T.save.notKept));
 
@@ -104,7 +101,7 @@
   async function load() {
     try {
       app.layout ??= await get<Layout>("/api/layout");
-      await refreshAll();
+      await refreshStats();
       asked = true;
       await resend();
     } catch {

@@ -2,9 +2,12 @@ import { app } from "../core/state.svelte";
 import { refreshLearn } from "./learn";
 import { refreshPractice } from "./practice";
 
-/** refreshAll reads every mode's stats again after the data changed under the page (an import, a restart, a reset),
- * and has the round in front of you made again from them. */
+/** refreshStats reads every mode's stats again. The round on the screen stays. */
+export const refreshStats = () => Promise.all([refreshLearn(), refreshPractice()]);
+
+/** refreshAll reads the stats again and replaces the round on the screen, after the user changed the data (an import, a
+ * restart, a reset). */
 export async function refreshAll() {
-  await Promise.all([refreshLearn(), refreshPractice()]);
+  await refreshStats();
   app.replaced++;
 }
