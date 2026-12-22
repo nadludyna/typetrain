@@ -1,5 +1,5 @@
-// The table of the modes with rounds. What the shared parts (the typing screen, the stats, a round's result) show for a
-// mode comes from its entry here, so they never ask which mode it is. A new mode is a new entry.
+// The table of the modes with rounds. What the shared parts (the typing screen, the stats) show for a mode comes from its
+// entry here, so they never ask which mode it is. A new mode is a new entry.
 
 import type { Component } from "svelte";
 import { app, type Mode } from "../core/state.svelte";
@@ -8,9 +8,9 @@ import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
 import { type About, learnLetter, nextPairs, practiceLetter, type SlowPair } from "./about";
 import InWork from "./InWork.svelte";
 import { learnCount, learnSource, learnTarget, openNote } from "./learn";
-import { ownedCount, practiceSource } from "./practice";
+import { measured, ownedCount, practiceSource, speedGoal } from "./practice";
 import RoundSwitches from "./RoundSwitches.svelte";
-import type { RoundResult } from "./result";
+import type { MeasureKind, RoundResult } from "./result";
 import type { Source } from "./source";
 
 interface ModeView {
@@ -37,10 +37,12 @@ interface ModeView {
   /** the state of the mode in a few words, where the board is hidden or too small to read the keys */
   brief?: Component;
 
-  /** the main measure of the stats: the large number and the line */
-  main: "accuracy" | "speed";
-  /** the value the main measure is to reach */
+  /** the numbers of a round, the main one first: that one is the large number and the line of the stats */
+  numbers: [MeasureKind, MeasureKind, ...MeasureKind[]];
+  /** the value the main number is to reach */
   goal: () => number | undefined;
+  /** the first rounds, which set the goal, while they are not all typed */
+  measured?: () => { n: number; of: number } | null;
   /** the scale of the line: its unit and, where the measure has one, its top */
   scale: { step: number; most?: number };
   /** letters open in this mode: each stands over the line at the round it opened in */
@@ -59,7 +61,7 @@ export const MODES: Record<Mode, ModeView> = {
     guide: true,
     note: openNote,
     brief: InWork,
-    main: "accuracy",
+    numbers: ["accuracy", "speed"],
     goal: () => app.learn?.mastery,
     scale: { step: 5, most: 100 },
     opens: true,
@@ -72,8 +74,9 @@ export const MODES: Record<Mode, ModeView> = {
     about: practiceLetter,
     pairs: nextPairs,
     switches: RoundSwitches,
-    main: "speed",
-    goal: () => app.practice?.goal,
+    numbers: ["speed", "accuracy", "steadiness"],
+    goal: speedGoal,
+    measured,
     scale: { step: 10 },
     count: ownedCount,
   },

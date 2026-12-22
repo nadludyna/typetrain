@@ -8,7 +8,6 @@ import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
-import { measures } from "./result";
 import type { Source } from "./source";
 
 export async function refreshLearn() {
@@ -128,22 +127,16 @@ export function learnSource(): Source {
     },
     next: (k, r) => stream.next(k, r, ROUND_WORDS),
     async finish(r) {
-      const res = await stream.send<LearnResult>(r, `words-${ROUND_WORDS}`);
+      const round = stream.result(r, `words-${ROUND_WORDS}`);
+      const res = await stream.send<LearnResult>(round);
       const before = app.learn?.letters ?? [];
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshLearn().catch(() => toast(T.server));
       // the round's numbers over the next round's text, until its first key; a letter it opened is a card
       const s = app.learn;
       const result = {
-        measures: measures(
-          ["accuracy", "speed"],
-          { accuracy: r.accuracy(), speed: r.wpm(), steadiness: null },
-          s?.history.rounds ?? [],
-          s?.mastery,
-        ),
+        round,
         changes: [],
-        tired: s?.tired ?? false,
-        words: r.wordSpeeds(),
         pairs: [],
         // the letters whose mastery the round moved, with the change: a letter it left where it was says nothing new
         letters: (s?.letters ?? []).flatMap((l) => {

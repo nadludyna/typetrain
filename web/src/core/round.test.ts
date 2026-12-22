@@ -44,7 +44,23 @@ describe("Round", () => {
     expect([marks[1], marks[2]]).toEqual([Mark.Skipped, Mark.Skipped]);
     expect(r.pos).toBe(5);
     expect(r.presses).toBe(5);
-    expect(r.typedSamples().map((s) => s.char)).toEqual(["a", " ", "d"]);
+    expect(r.typedSamples()).toEqual([
+      { char: "a", errors: 0, ms: 0 },
+      { char: " ", errors: 0, ms: 200, skipped: "bc" },
+      { char: "d", errors: 0, ms: 200 },
+    ]);
+  });
+
+  it("names only the letters still left out once the word is typed again", () => {
+    const { r } = newRound();
+    r.append([["abc", "de"]]);
+    typeAll(r, "a ");
+    r.backspace(false, 1400);
+    typeAll(r, "b ", 1600);
+    expect(r.typedSamples().map((s) => s.skipped)).toEqual([undefined, undefined, "c"]);
+    r.backspace(false, 2000);
+    typeAll(r, "c d", 2200);
+    expect(r.typedSamples().map((s) => s.skipped)).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 
   it("keeps letters typed where a space belongs as extras, errors of that space", () => {
@@ -170,10 +186,8 @@ describe("Round", () => {
     expect(r.wpm()).toBeNull();
     r.type("c", 999);
     expect(r.wpm()).toBeNull();
-    expect(r.wordSpeeds()).toMatchObject([{ word: "abcdef", wpm: null }]);
     r.type("d", 1000);
     expect(r.wpm()).toBeCloseTo(48);
-    expect(r.wordSpeeds()).toMatchObject([{ word: "abcdef", wpm: 36 }]);
   });
 
   it("counts the keypresses of every full second", () => {
@@ -181,24 +195,5 @@ describe("Round", () => {
     r.append([["abcdef"]]);
     typeAll(r, "abcdef", 0, 400);
     expect(r.seconds()).toEqual([3, 2]);
-  });
-
-  it("gives each word its speed", () => {
-    const { r } = newRound();
-    r.append([["ab", "cd"]]);
-    typeAll(r, "ab cd", 0, 300);
-    expect(r.wordSpeeds()).toEqual([
-      { word: "ab", wpm: 40, acc: 100, ms: 600 },
-      { word: "cd", wpm: 40, acc: 100, ms: 600 },
-    ]);
-  });
-
-  it("gives each word the share of its letters right on the first try", () => {
-    const { r } = newRound();
-    r.append([["abcd", "ef"]]);
-    typeAll(r, "axcd ef", 0, 100); // x for b: a miss, then the round goes on
-    const [first, second] = r.wordSpeeds();
-    expect(first).toMatchObject({ word: "abcd", acc: 75 });
-    expect(second).toMatchObject({ word: "ef", acc: 100 });
   });
 });

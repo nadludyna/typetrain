@@ -1,6 +1,7 @@
 <script lang="ts">
-  // A line chart above the board: a scale on the left, one line in the accent, a dashed line to reach, and the value of
-  // the point nearest the pointer. From the keyboard the chart is one tab stop and the arrow keys move along its points.
+  // A line chart above the board: a line in the accent and the value of the point nearest the pointer. The large one has
+  // a scale on the left, a dashed line to reach and a row under it. From the keyboard a chart is one tab stop and the
+  // arrow keys move along its points.
   import type { Snippet } from "svelte";
   import { edge, nearest } from "./nearest";
 
@@ -13,8 +14,9 @@
     name,
     points,
     line,
+    small = false,
     behind = "",
-    ticks,
+    ticks = [],
     unit = "",
     mark = null,
     size = $bindable(),
@@ -27,9 +29,11 @@
     name: string;
     points: Spot[];
     line: string;
+    /** a line among the numbers, as high as a line of text */
+    small?: boolean;
     /** a second path, faint, under the line */
     behind?: string;
-    ticks: { value: number; y: number }[];
+    ticks?: { value: number; y: number }[];
     /** the unit written with the scale's numbers */
     unit?: string;
     mark?: number | null;
@@ -42,7 +46,7 @@
     /** marks on the chart */
     over?: Snippet<[number | null]>;
     /** the row under the chart */
-    foot: Snippet;
+    foot?: Snippet;
   } = $props();
 
   let picked = $state<number | null>(null);
@@ -60,7 +64,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (with no points there is nothing to move along, and no tab stop) -->
 <div
-  class="relative mt-2 min-h-0 flex-1 rounded-sm outline-offset-8 stacked:h-[120px] stacked:flex-none"
+  class="relative rounded-sm outline-offset-8 {small ? 'h-7 flex-none' : 'mt-2 min-h-0 flex-1 stacked:min-h-[92px]'}"
   role={points.length ? "slider" : "img"}
   tabindex={points.length ? 0 : undefined}
   aria-label={name}
@@ -81,7 +85,7 @@
   <svg class="lines absolute inset-0 size-full overflow-visible" fill="none" stroke-linejoin="round" aria-hidden="true">
     {#if mark !== null}<line x1="0" x2={size.width} y1={mark} y2={mark} stroke="var(--faint)" stroke-dasharray="4 5" />{/if}
     {#if behind}<path d={behind} stroke="var(--behind)" stroke-width="1.5" />{/if}
-    <path class="main" d={line} stroke="var(--accent-text)" stroke-width="3" stroke-linecap="round" />
+    <path class="main" d={line} stroke="var(--accent-text)" stroke-width={small ? 2 : 3} stroke-linecap="round" />
     {#if at}<line x1={at.x} x2={at.x} y1="0" y2={size.height} stroke="var(--faint)" />{/if}
   </svg>
   {#each ticks as t (t.y)}<span class="absolute right-full -translate-y-1/2 pr-3 font-mono text-[13px] text-faint stacked:hidden" style:top="{t.y}px" aria-hidden="true">{t.value}{unit}</span>{/each}
@@ -96,7 +100,7 @@
     >
   {/if}
 </div>
-<div class="relative mt-3 flex h-4 flex-none justify-between font-mono text-[13px] leading-none text-faint" aria-hidden="true">{@render foot()}</div>
+{#if foot}<div class="relative mt-3 flex h-4 flex-none justify-between font-mono text-[13px] leading-none text-faint" aria-hidden="true">{@render foot()}</div>{/if}
 
 <style>
   div > :global(.dot) {
@@ -119,7 +123,7 @@
     .lines > .main {
       stroke: CanvasText;
     }
-    div > :global(.dot.bg-ink) {
+    div > :global(.dot:is(.bg-ink, .bg-accent-text)) {
       forced-color-adjust: none;
       background: CanvasText;
       box-shadow: 0 0 0 3px Canvas;

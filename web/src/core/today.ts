@@ -9,9 +9,9 @@ const midnight = () => new Date().setHours(0, 0, 0, 0);
 /** statsOf is the address of a mode's stats, today's rounds counted. */
 export const statsOf = (mode: Mode) => `/api/${mode}/stats?since=${midnight()}`;
 
-/** roundsToday is the number of rounds saved today, in every mode. Stats read on another day hold none of today: every
- * round reads them again. */
-export function roundsToday(): number {
-  const day = midnight();
-  return [app.learn, app.practice].reduce((n, s) => n + (s?.history.since === day ? s.history.today : 0), 0);
+/** todayIn is the number of rounds of a mode saved today. Stats read on another day hold none of today: every round reads
+ * them again. */
+export function todayIn(mode: Mode): number {
+  const history = app[mode]?.history;
+  return history?.since === midnight() ? history.today : 0;
 }

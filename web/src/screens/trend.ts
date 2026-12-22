@@ -1,30 +1,37 @@
-// The rounds as a line on the stats: a point per round, in the order typed. The scale is rounded out to whole steps
-// around the rounds and the line to reach (the accuracy or the speed that is the goal), so both are always on it.
+// The lines of the stats: the rounds, a point each in the order typed, and the last round's words. The scale of the
+// rounds is rounded out to whole steps around them and the line to reach (the accuracy or the speed that is the goal), so
+// both are always on it.
 
-import { SIDE } from "../modes/chart";
+import type { LastRound, Word } from "../core/api-types";
 import { mean } from "../modes/result";
+import { lengthOf } from "../modes/source";
 
-/** With this many rounds or more the line is a mean over neighbours, and the rounds themselves are a faint line. */
-const MANY = 10;
-/** The mean is taken over this many rounds, or over this share of them all if that is more: with hundreds of rounds
- * a mean of five would still be all noise. */
-const SMOOTH = 5;
-const SMOOTH_SHARE = 1 / 20;
+/** The line is the mean of this many rounds up to each one, so its end is what the typist does on average now. */
+const LATELY = 10;
+/** The lines keep this far, in px, from the sides of a chart: a point's mark at an end stays inside it. */
+const SIDE = 8;
+/** The size a chart is drawn at, in px, before it is on the page and measured. */
+export const UNMEASURED = { width: 590, height: 143 };
 
-interface TrendPoint {
+interface Point {
   x: number;
   y: number;
-  value: number;
 }
 
 interface Trend {
-  points: TrendPoint[];
-  line: string; // the path of the mean, or of the rounds themselves while there are few
-  rounds: string; // the path through every round, "" while `line` is that path
+  points: (Point & { value: number })[];
+  line: string; // the path of the mean
+  rounds: string; // the path through every round
   ticks: { value: number; y: number }[]; // the scale: top and bottom
   mark: number | null; // the height of the line to reach
   best: number; // the index of the highest round, the latest of equals; -1 with no rounds
+  /** the mean of the last LATELY rounds, and how far it is from that of as many before them; null with none before */
+  average: { now: number; change: number | null } | null;
 }
+
+const path = (points: Point[]) => points.map((p, n) => `${n ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+/** along is the x of the nth of `count` points spread over the width. */
+const along = (n: number, count: number, width: number) => SIDE + (n / Math.max(1, count - 1)) * (width - 2 * SIDE);
 
 /** trendChart draws the rounds on a width × height field, in px, `head` px of it left free over the line. step is the
  * scale's unit, most its top where the number has one (100 %). With no rounds there is only the scale and the line to
@@ -40,19 +47,54 @@ export function trendChart(
   const [high, low] = seen.length ? [Math.max(...seen), Math.min(...seen)] : [0, 0];
   const top = Math.min(most, Math.ceil((high + step / 2) / step) * step);
   const bottom = Math.max(0, Math.min(Math.floor((low - step / 2) / step) * step, top - 2 * step));
-  const x = (n: number) => SIDE + (n / Math.max(1, values.length - 1)) * (width - 2 * SIDE);
   const y = (v: number) => height - ((v - bottom) / (top - bottom)) * (height - head);
-  const path = (vs: number[]) => vs.map((v, n) => `${n ? "L" : "M"}${x(n).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
-  const many = values.length >= MANY;
-  const side = Math.floor(Math.max(SMOOTH, values.length * SMOOTH_SHARE) / 2);
-  const means = values.map((_, n) => mean(values.slice(Math.max(0, n - side), n + side + 1)));
+  const drawn = (vs: number[]) => vs.map((value, n) => ({ x: along(n, vs.length, width), y: y(value), value }));
+  const means = values.map((_, n) => mean(values.slice(Math.max(0, n + 1 - LATELY), n + 1)));
+  const [now, before] = [means.at(-1), means.at(-1 - LATELY)];
+  const points = drawn(values);
   return {
-    points: values.map((value, n) => ({ x: x(n), y: y(value), value })),
-    line: path(many ? means : values),
-    rounds: many ? path(values) : "",
+    points,
+    line: path(drawn(means)),
+    rounds: path(points),
     ticks: [top, bottom].map((value) => ({ value, y: y(value) })),
     mark: mark === undefined ? null : y(mark),
     best: values.lastIndexOf(Math.max(...values)),
+    average:
+      now === undefined
+        ? null
+        : { now: Math.round(now), change: before === undefined ? null : Math.round(now - before) },
+  };
+}
+
+/** typedShare is how much of its length a round was typed for: under 1 where its mistake limit ended it. */
+export function typedShare({ struck, length, words }: Pick<LastRound, "struck" | "length" | "words">): number {
+  if (!struck) return 1;
+  const { kind, n } = lengthOf(length);
+  const seconds = () => words.reduce((sum, w) => sum + (w.wpm ? ((w.word.length + 1) * 12) / w.wpm : 0), 0);
+  return Math.min(1, (kind === "words" ? words.length : seconds()) / n);
+}
+
+/** wordLine draws the last round's words that were timed, each as high as it was fast; null while they are too few for a
+ * line. With a share under 1 the line goes as far as the round did, and `left` is the rest of the way. */
+export function wordLine(
+  words: Word[],
+  width: number,
+  height: number,
+  share = 1,
+): { points: (Point & { word: Word })[]; line: string; left: string } | null {
+  const timed = words.filter((w) => w.wpm > 0);
+  if (timed.length < (share < 1 ? 1 : 2)) return null;
+  const speeds = timed.map((w) => w.wpm);
+  const [high, low] = [Math.max(...speeds), Math.min(...speeds)];
+  const y = (v: number) => (high === low ? height / 2 : ((high - v) / (high - low)) * height);
+  const end = 2 * SIDE + share * (width - 2 * SIDE);
+  const x = (n: number) => (timed.length > 1 ? along(n, timed.length, end) : end - SIDE);
+  const points = timed.map((word, n) => ({ x: x(n), y: y(word.wpm), word }));
+  const [from] = points.slice(-1);
+  return {
+    points,
+    line: path(points),
+    left: share < 1 && from ? path([from, { x: width - SIDE, y: from.y }]) : "",
   };
 }
 

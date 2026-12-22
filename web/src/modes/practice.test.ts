@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PracticeStats, Result } from "../core/api-types";
 import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { practiceSource, setStep } from "./practice";
+import { measured, practiceSource, setStep, speedGoal } from "./practice";
+import { VALUE } from "./result";
 
 /** What the server says after a round: the place in the word levels that it has moved to. */
 const stats = (level: number, moved: number): PracticeStats => ({
@@ -85,7 +86,7 @@ describe("a round of Practice that its mistake limit ended", () => {
   });
 
   /** end is the result of "ab" typed with its keys this many ms apart and the second one wrong, after these whole rounds. */
-  async function end(ms: number, before: number[], calibrate = 0) {
+  async function end(ms: number, before: number[], more: Partial<PracticeStats> = {}) {
     const rounds = before.map((wpm) => ({
       wpm,
       accuracy: 100,
@@ -95,7 +96,7 @@ describe("a round of Practice that its mistake limit ended", () => {
       finishedAt: "",
     }));
     const history = { rounds, count: before.length + 1, best: 0, today: 0, since: 0 };
-    app.practice = { ...stats(1, 0), difficulties: [{ name: "master", mistakes: 1 }], calibrate, history };
+    app.practice = { ...stats(1, 0), difficulties: [{ name: "master", mistakes: 1 }], history, ...more };
     const sent: Result[] = [];
     vi.stubGlobal("fetch", async (url: string, { body }: { body?: string }) => {
       if (url.includes("/stats")) return new Response(JSON.stringify(app.practice));
@@ -110,26 +111,43 @@ describe("a round of Practice that its mistake limit ended", () => {
     return { ...result, sent: sent[0] };
   }
 
-  it("is no best round, however fast: it is not set against the rounds before it", async () => {
-    const { measures, sent } = await end(1000, [9, 8, 7, 6]);
-    expect(measures[0]).toEqual({ kind: "speed", value: 12, past: [], mark: 40 });
+  it("has not reached the goal, however fast", async () => {
+    const { reached, round, sent } = await end(1000, [], { goal: 10 });
+    expect(round).toMatchObject({ wpm: 12, accuracy: 50 });
+    expect(reached).toBe(false);
     expect(sent).toMatchObject({ struck: true, difficulty: "master", wpm: 12 });
+    expect((await end(1000, [], { goal: 10, difficulties: [] })).reached).toBe(true); // the same round without the limit
   });
 
-  it("has no speed when two keys at once ended it, and no goal on what is left", async () => {
-    const { measures, sent } = await end(8, [50, 50, 50, 50]);
-    expect(measures).toEqual([{ kind: "accuracy", value: 50, past: [] }]);
+  it("has no speed when two keys at once ended it", async () => {
+    const { round, sent } = await end(8, []);
+    expect([VALUE.speed(round), VALUE.accuracy(round)]).toEqual([null, 50]);
     expect(sent?.wpm).toBe(0); // the server refuses 1500 wpm, and the round with it
   });
 
   it("is not one of the first rounds, which set the goal", async () => {
     const measuring = async (before: number) => {
-      const { changes, measures } = await end(1000, Array(before).fill(50), 3);
-      return { said: changes.find((c) => c.kind === "measuring"), mark: measures[0]?.mark };
+      const { changes } = await end(1000, Array(before).fill(50), { calibrate: 3 });
+      return changes.find((c) => c.kind === "measuring");
     };
-    expect(await measuring(0)).toEqual({ said: { kind: "measuring", n: 0, of: 3 }, mark: undefined });
-    expect(await measuring(2)).toEqual({ said: { kind: "measuring", n: 2, of: 3 }, mark: undefined });
-    expect(await measuring(3)).toEqual({ said: undefined, mark: 40 });
+    expect(await measuring(0)).toEqual({ kind: "measuring", n: 0, of: 3 });
+    expect(await measuring(2)).toEqual({ kind: "measuring", n: 2, of: 3 });
+    expect(await measuring(3)).toBeUndefined();
+  });
+});
+
+describe("the speed goal in the stats", () => {
+  it("is there once the first rounds have set it; until then they are counted", () => {
+    const having = (n: number) => {
+      const rounds = Array(n).fill({ wpm: 50 });
+      app.practice = { ...stats(1, 0), calibrate: 3, history: { rounds, count: n, best: 50, today: 0, since: 0 } };
+      return [speedGoal(), measured()];
+    };
+    expect(having(0)).toEqual([undefined, { n: 0, of: 3 }]);
+    expect(having(2)).toEqual([undefined, { n: 2, of: 3 }]);
+    expect(having(3)).toEqual([40, null]);
+    app.practice = null; // the stats have not come yet
+    expect([speedGoal(), measured()]).toEqual([undefined, null]);
   });
 });
 

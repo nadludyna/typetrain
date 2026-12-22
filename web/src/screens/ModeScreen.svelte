@@ -49,9 +49,8 @@
   <div class={card ? "under" : ""}>
     <Typing
       {source}
+      numbers={view.numbers}
       caps={view.caps}
-      about={view.about}
-      pairs={view.pairs}
       {after}
       note={view.note}
       guide={view.guide}

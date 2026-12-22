@@ -57,10 +57,8 @@ describe("learnCaps", () => {
   it("marks what a round changed on a key, but not the first level of a letter, which its number says already", () => {
     learn([96, 71, 88]);
     const landed: RoundResult = {
-      measures: [],
+      round: { wpm: 40, accuracy: 96 },
       changes: [],
-      tired: false,
-      words: [],
       pairs: [],
       letters: [
         { char: "a", d: 3 },

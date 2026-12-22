@@ -21,14 +21,6 @@ export interface Draw {
   extras(at: number, letters: string[]): void;
 }
 
-/** One typed word, as a round's result shows it. */
-export interface WordSpeed {
-  word: string;
-  wpm: number | null; // null where no press of it was timed, and in a round too short to have a speed (Round.wpm)
-  acc: number; // % of its letters right on the first try
-  ms: number; // the time its timed presses took
-}
-
 /** What a press did. */
 export interface Typed {
   wordDone: boolean; // a word was finished
@@ -289,9 +281,20 @@ export class Round {
 
   // ---------- what the round sends and shows ----------
 
-  /** samples of the positions from..to (to excluded) that were typed. */
-  typedSamples(from = 0, to = this.samples.length): Sample[] {
-    return this.samples.slice(from, to).filter((s): s is Sample => s !== null);
+  /** typedSamples is the presses to keep, in the order of the text; a space pressed inside a word names the letters it
+   * left out. */
+  typedSamples(): Sample[] {
+    const out: Sample[] = [];
+    let skipped = "";
+    this.samples.forEach((s, i) => {
+      if (!s) {
+        skipped += this.text[i] ?? "";
+        return;
+      }
+      out.push(skipped && s.char === " " ? { ...s, skipped } : s);
+      skipped = "";
+    });
+    return out;
   }
 
   /** mistyped is the words of a portion typed with a mistake, to come back. */
@@ -329,43 +332,5 @@ export class Round {
   /** seconds is every full second of the round's keypresses, a quiet one as 0. */
   seconds(): number[] {
     return Array.from({ length: Math.floor(this.lasted() / 1000) }, (_, i) => this.perSecond[i] ?? 0);
-  }
-
-  /**
-   * wordSpeeds is each typed word for the result, in the order typed: its
-   * speed, the share of its letters right on the first try (acc, %) and the
-   * time its timed presses took (ms).
-   */
-  wordSpeeds(): WordSpeed[] {
-    const out: WordSpeed[] = [];
-    const measured = this.wpm() !== null;
-    for (let start = 0; start < this.pos; ) {
-      const end = this.wordEnd(start);
-      let ms = 0;
-      let n = 0;
-      let letters = 0;
-      let right = 0;
-      for (let i = start; i <= Math.min(end, this.pos - 1); i++) {
-        const s = this.samples[i];
-        if (i < end) {
-          letters++;
-          if ((s?.errors ?? 0) === 0) right++;
-        }
-        if (s && s.ms > 0) {
-          ms += s.ms;
-          n++;
-        }
-      }
-      if (start < Math.min(end, this.pos)) {
-        out.push({
-          word: this.text.slice(start, end),
-          wpm: n && measured ? Math.round(12000 / (ms / n)) : null,
-          acc: letters ? Math.round((100 * right) / letters) : 100,
-          ms: Math.round(ms),
-        });
-      }
-      start = end + 1;
-    }
-    return out;
   }
 }

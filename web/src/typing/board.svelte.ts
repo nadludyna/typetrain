@@ -36,7 +36,7 @@ export interface BoardState {
   wave?: boolean;
 }
 
-export const Layer = { screen: 0, result: 1, card: 2, page: 3 } as const;
+export const Layer = { screen: 0, card: 1, page: 2 } as const;
 
 // the key pointed at, set by typing/Board.svelte
 let aimed = $state("");

@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"typetrain/internal/engine"
+	"typetrain/internal/profile"
 	"typetrain/internal/storage"
 )
 
@@ -59,6 +60,8 @@ func (t *Trainer) Check(res *Result) string {
 	return ""
 }
 
+const maxSkipped = 64 // letters: longer than any word
+
 // CheckSamples: each sample is one letter of the alphabet or a space.
 func (t *Trainer) CheckSamples(samples []engine.Sample) string {
 	if len(samples) > t.Cfg.MaxEvents {
@@ -73,6 +76,9 @@ func (t *Trainer) CheckSamples(samples []engine.Sample) string {
 		}
 		if s.Char != " " && !strings.Contains(t.Cfg.Alphabet, s.Char) {
 			return "samples: " + s.Char + " is not a letter"
+		}
+		if s.Skipped != "" && (s.Char != " " || len(s.Skipped) > maxSkipped || strings.Trim(s.Skipped, t.Cfg.Alphabet) != "") {
+			return "samples: skipped is the letters left out of one word, and only on a space"
 		}
 	}
 	return ""
@@ -125,19 +131,30 @@ func Whole(rounds []storage.Round) []storage.Round {
 	return slices.DeleteFunc(slices.Clone(rounds), func(r storage.Round) bool { return r.Struck })
 }
 
-// History is what each mode's stats show of its rounds: the last ones one by one, and what is counted over every one.
+// LastRound is the newest round, word by word.
+type LastRound struct {
+	storage.Round
+	Words []profile.Word `json:"words"`
+}
+
+// History is what each mode's stats show of its rounds: the newest, the last ones one by one, and what is counted over
+// every one.
 type History struct {
-	Rounds []storage.Round `json:"rounds"` // the last 50 whole ones (Whole), newest first, without their presses
+	Last   *LastRound      `json:"last,omitempty"` // also one its mistake limit ended; none before the first
+	Rounds []storage.Round `json:"rounds"`         // the last 50 whole ones (Whole), newest first, without their presses
 	Count  int             `json:"count"`
 	Best   float64         `json:"best"`  // the highest of the mode's main measure in a whole round, 0 with none
 	Today  int             `json:"today"` // the rounds finished since Since
 	Since  int64           `json:"since"` // when the typist's day began, in ms, as the page asked (Since)
 }
 
-// HistoryOf is the history of these rounds, newest first. since is when the typist's day began; main is the mode's main
-// measure: Learn's accuracy, Practice's speed.
-func HistoryOf(rounds []storage.Round, since int64, main func(storage.Round) float64) History {
+// HistoryOf is the history of these rounds, newest first; recent is the newest of them with their presses. since is when
+// the typist's day began; main is the mode's main measure: Learn's accuracy, Practice's speed.
+func HistoryOf(rounds, recent []storage.Round, since int64, main func(storage.Round) float64) History {
 	h := History{Rounds: []storage.Round{}, Count: len(rounds), Since: since}
+	if len(recent) > 0 {
+		h.Last = &LastRound{Round: recent[0].Summary(), Words: profile.Words(recent[0].Keys)}
+	}
 	for _, r := range rounds {
 		if since > 0 && r.FinishedAt.UnixMilli() >= since {
 			h.Today++

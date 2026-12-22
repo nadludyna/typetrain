@@ -9,7 +9,7 @@ import { statsOf } from "../core/today";
 import { VIEW_MS } from "../typing/board.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
-import { type Change, measures } from "./result";
+import type { Change } from "./result";
 import { lengthOf, type Source } from "./source";
 
 const SPRINT = 15; // a sprint's seconds until the server says which it offers
@@ -90,6 +90,17 @@ export function toNext(): { passes: number; up: number; said: string } | null {
   return { passes, up, said: T.toNext(Math.max(0, up - passes), T.words(words)) };
 }
 
+/** measured is how many of the first rounds are typed, which measure where the typist is and then set the goal there;
+ * null once they all are. */
+export function measured(): { n: number; of: number } | null {
+  const s = app.practice;
+  const n = s?.history.rounds.length ?? 0;
+  return s && n < s.calibrate ? { n, of: s.calibrate } : null;
+}
+
+/** speedGoal is the goal to reach; none while the first rounds measure for one. */
+export const speedGoal = () => (measured() ? undefined : app.practice?.goal);
+
 /** ownedCount is the space bar of Practice's stats: the words of the level that are owned, and in its tip the way to the
  * next level. */
 export function ownedCount() {
@@ -120,16 +131,16 @@ export function practiceSource(): Source {
     async finish(r, here) {
       const goal = app.practice?.goal ?? 0;
       const struck = limit() > 0 && r.mistakes >= limit();
-      const res = await stream.send<PracticeResult>(r, length(), { difficulty, struck });
+      const sent = stream.result(r, length(), { difficulty, struck });
+      const res = await stream.send<PracticeResult>(sent);
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshPractice().catch(() => toast(T.server));
       const s = app.practice;
       const changes: Change[] = [];
       // the first rounds measure where the typist is, and then set the goal there: until they are through, the old
       // goal is no bar to reach. A round its limit ended is none of them, as it is none of the rounds the server sends
-      const whole = s?.history.rounds ?? [];
       const of = s?.calibrate ?? 0;
-      const n = whole.length;
+      const n = s?.history.rounds.length ?? 0;
       const measuring = struck ? n < of : of > 0 && n <= of;
       if (struck) changes.push({ kind: "struck" });
       else if (difficulty) changes.push({ kind: "passed" });
@@ -138,18 +149,12 @@ export function practiceSource(): Source {
       const moved = struck || !here() ? null : followLevel(level, kind);
       if (moved) changes.push(moved);
       if (measuring) changes.push({ kind: "measuring", n, of });
-      const values = { speed: r.wpm(), accuracy: r.accuracy(), steadiness: res.consistency };
       return {
         result: {
-          measures: measures(
-            ["speed", "accuracy", "steadiness"],
-            values,
-            struck ? [] : whole,
-            measuring ? undefined : goal,
-          ),
+          round: { ...sent, consistency: res.consistency },
+          // a round its limit ended failed, however fast
+          reached: !struck && !measuring && goal > 0 && sent.wpm >= goal,
           changes,
-          tired: s?.tired ?? false,
-          words: r.wordSpeeds(),
           pairs: res.pairs,
           next: res.next,
         },

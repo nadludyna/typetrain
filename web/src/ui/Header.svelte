@@ -26,8 +26,8 @@
   const mode = $derived(screen === "welcome" ? null : screen);
   const keyboard = settled(() => ({ ...app.keyboard }), VIEW_MS);
   const shown = $derived(!!mode && !!keyboard()?.[mode]);
-  // the stats, the guide and a result need the board, so it cannot be hidden there
-  const needed = $derived(over !== "" || app.resultOpen);
+  // the stats and the guide need the board, so it cannot be hidden there
+  const needed = $derived(over !== "");
   const stats = $derived(over === "stats");
 
   const KEY = "h-[30px] items-center rounded-[9px] px-3.5 font-ui text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-9";

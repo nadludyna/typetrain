@@ -19,11 +19,11 @@ describe("texts", () => {
 
   it("picks the form for a number by the language's rules", () => {
     useLang("en");
-    expect([1, 2, 5].map(T.footer.rounds)).toEqual(["round", "rounds", "rounds"]);
+    expect([1, 2, 5].map(T.stats.all)).toEqual(["1 round in all", "2 rounds in all", "5 rounds in all"]);
     useLang("pl");
-    expect([1, 2, 5, 22].map(T.footer.rounds)).toEqual(["runda", "rundy", "rund", "rundy"]);
+    expect([1, 2, 5, 22].map((n) => T.stats.all(n).split(" ")[2])).toEqual(["runda", "rundy", "rund", "rundy"]);
     useLang("ru");
-    expect([1, 3, 5, 21].map(T.footer.rounds)).toEqual(["раунд", "раунда", "раундов", "раунд"]);
+    expect([1, 3, 5, 21].map((n) => T.stats.all(n).split(" ")[2])).toEqual(["раунд", "раунда", "раундов", "раунд"]);
     expect([1, 2, 5].map(T.stats.restarts)).toEqual(["сброшено 1 раз", "сброшено 2 раза", "сброшено 5 раз"]);
     useLang("en");
     expect([1, 3].map(T.stats.finished)).toEqual(["finished 1 time", "finished 3 times"]);

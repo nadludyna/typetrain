@@ -49,14 +49,14 @@ async function typeSome(page: Page, n: number) {
   }
 }
 
-/** typeRound types the text shown to its end, as it grows, until the round's result stands above the next one's text (or
- * until: what else ends it, a card); two of its letters are typed wrong, so the result has mistakes to show. */
-async function typeRound(page: Page, until = "[data-last-round]") {
+/** typeRound types the text shown to its end, as it grows, until the round's numbers stand above the next one's text (or
+ * until: what else ends it, a card); the letters at `wrongAt` are typed wrong, so the stats have mistakes to show. */
+async function typeRound(page: Page, until = "[data-last-round]", wrongAt = [7, 40]) {
   let n = 0;
   for (let tries = 0; tries < 40 && !(await page.locator(until).count()); tries++) {
     const left = await page.$$eval("[data-text] > span[data-m='0']", (s) => s.map((e) => e.textContent).join(""));
     for (const ch of left) {
-      const wrong = (n === 7 || n === 40) && ch !== " ";
+      const wrong = wrongAt.includes(n) && ch !== " ";
       n++;
       await page.keyboard.press(wrong ? (ch === "x" ? "z" : "x") : ch === " " ? "Space" : ch, { delay: 0 });
       await page.waitForTimeout(50); // a speed the server takes for a person's
@@ -183,12 +183,23 @@ const STATES: State[] = [
   { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },
   { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, demo: true, act: typeRound },
   {
-    name: "practice-result",
+    // the round just typed on the left, and what it changed on the keys
+    name: "practice-stats-after-round",
     kept: { screen: "practice", checkedIn: true },
     demo: true,
     act: async (p) => {
       await typeRound(p);
-      await p.keyboard.press("Enter");
+      await p.keyboard.press("Backquote");
+    },
+  },
+  {
+    // a round its mistake limit ended: why, and how far it got
+    name: "practice-stats-struck",
+    kept: { screen: "practice", checkedIn: true, difficulty: "master" },
+    demo: true,
+    act: async (p) => {
+      await typeRound(p, "[data-last-round]", [60, 61]); // one of them is a letter
+      await p.keyboard.press("Backquote");
     },
   },
   {
@@ -218,9 +229,9 @@ const STATES: State[] = [
   },
   // a typist some way in: the letter in work partly there, its key partly filled
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
-  // a Learn round's whole result: its numbers, its line and what it did to the letters it typed
+  // what a Learn round did to the letters it typed
   {
-    name: "learn-result",
+    name: "learn-stats-after-round",
     kept: { screen: "learn", checkedIn: true },
     demo: true,
     act: async (p) => {
@@ -233,8 +244,7 @@ const STATES: State[] = [
         await card.waitFor({ state: "detached" });
         await p.waitForTimeout(500); // the next round's text loads behind the card: keys wait for it
       }
-      await p.keyboard.press("Enter");
-      await p.getByRole("region", { name: "Result" }).waitFor();
+      await p.keyboard.press("Backquote");
     },
   },
   {

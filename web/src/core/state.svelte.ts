@@ -59,10 +59,6 @@ class State {
     // the language may come from the browser, never chosen: the page says which it speaks
     if (typeof document !== "undefined") document.documentElement.lang = this.lang;
   }
-  /** lastRound: a round's numbers stand over the next round's text (not opened), so the footer names the keys that go on from them */
-  lastRound = $state(false);
-  /** resultOpen: a round's whole result is open in its place, so the footer names the keys that leave it */
-  resultOpen = $state(false);
   /** firstText: a mode's first round has come (or failed to): until then its screen stays out of sight, so it comes
    * in whole and not as an empty frame while the answer is on its way (the program loading, on GitHub Pages) */
   firstText = $state(false);
