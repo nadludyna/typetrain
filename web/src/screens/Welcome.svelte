@@ -1,7 +1,8 @@
 <script lang="ts">
   // Basics: five steps from the bumps on F and J to the first words, then Learn. A step is five short lines; after the
   // fifth the next one opens. The steps are small keys in the head row, full once their lines are typed; a click or the
-  // left and right arrow keys open any of them, Esc goes on to Learn. The line to type is where every mode has its text,
+  // left and right arrow keys open any of them, Esc goes on to Learn. Enter does nothing: it is next to the ; of the
+  // lines, and a slip of the finger must not end the step. The line to type is where every mode has its text,
   // the board shows the keys of the step with the names of their fingers, and the space bar counts the lines. Nothing
   // here is saved to the stats.
   import { FIRST, line as freshLine, OPEN, STEPS, WIDEST } from "../core/basics";
@@ -16,8 +17,10 @@
 
   const PAUSE = 300; // ms the tick shows before the next line
   const REPS = 5; // lines in a step
+  const OPEN_MS = 500; // a step opens at most this often: with an arrow key hammered, the text must not flicker
 
-  let stage = $state(0);
+  let picked = $state(0); // the step asked for; its key has the ring at once
+  let stage = $state(0); // the step on the screen
   let line = $state(FIRST[0] ?? "");
   let at = $state(0);
   let miss = $state(false);
@@ -25,7 +28,8 @@
   let reps = $state(0); // lines typed through in this visit of the step
   let done = $state(new Set<number>()); // the steps whose five lines were typed through in one visit
   const opened = new Set<number>([0]); // the steps whose first line was shown
-  let pending: ReturnType<typeof setTimeout> | undefined;
+  let pending: ReturnType<typeof setTimeout> | undefined; // the end of the tick, or a step that waits for OPEN_MS
+  let openedAt = Number.NEGATIVE_INFINITY;
 
   const finished = $derived(stage >= STEPS);
   // no key is lit during the tick
@@ -40,29 +44,39 @@
     ...FIRST.map((_, i) => ({
       label: String(i + 1),
       name: `${i + 1}. ${T.welcome.step[i]} ${T.welcome.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
-      tip: T.welcome.step[i],
+      tip: i === picked ? undefined : T.welcome.step[i], // the open step's sentence is on the screen
       fill: done.has(i) ? 1 : 0,
-      work: i === stage,
-      ahead: i === stage + 1 && !done.has(i),
-      closed: i !== stage && !done.has(i),
+      work: i === picked,
+      ahead: i === picked + 1 && !done.has(i),
+      closed: i !== picked && !done.has(i),
       pick: () => go(i),
     })),
     {
       label: T.nav.learn,
-      name: T.welcome.skip,
-      tip: T.welcome.skip,
+      name: picked === STEPS ? T.welcome.start : T.welcome.skip,
+      tip: picked === STEPS ? undefined : T.welcome.skip,
       fill: 0,
-      work: finished,
-      ahead: stage === STEPS - 1,
-      closed: !finished,
+      work: picked === STEPS,
+      ahead: picked === STEPS - 1,
+      closed: picked !== STEPS,
       wide: 2,
       pick: start,
     },
   ]);
 
-  /** go opens a step (STEPS is the end): its first line the first time, a fresh one after. */
+  /** go picks a step (STEPS is the end) and opens it, at once or OPEN_MS after the one before. */
   function go(step: number) {
+    picked = Math.min(step, STEPS);
     clearTimeout(pending);
+    const wait = openedAt + OPEN_MS - performance.now();
+    if (wait > 0) pending = setTimeout(open, wait);
+    else open();
+  }
+
+  /** open shows the picked step: its first line the first time, a fresh one after. */
+  function open() {
+    const step = picked;
+    openedAt = performance.now();
     ticked = false;
     miss = false;
     at = 0;
@@ -96,14 +110,14 @@
       if (!e.repeat) start();
       return;
     }
-    if (e.key === "Enter" || e.key === "ArrowRight") {
+    if (e.key === "ArrowRight") {
       e.preventDefault();
-      if (!e.repeat) go(stage + 1);
+      if (!e.repeat) go(picked + 1);
       return;
     }
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      if (stage > 0 && !e.repeat) go(stage - 1);
+      if (picked > 0 && !e.repeat) go(picked - 1);
       return;
     }
     if (e.key.length !== 1) return;
@@ -112,6 +126,7 @@
       return;
     }
     e.preventDefault(); // space is a key of the lesson, not a page scroll
+    if (picked !== stage) return; // the line on the screen is about to go
     const k = letterOf(e).toLowerCase();
     if (ticked) {
       // a key during the tick goes on at once: the next line comes, and the key counts on it if it is its first
@@ -181,7 +196,7 @@
         actions={[
           { keys: ["Enter", "Escape"], chip: "enter", label: T.welcome.start, go: start },
           { keys: ["ArrowLeft"], chip: "←", label: T.stats.back, go: () => go(STEPS - 1) },
-        ]}>{T.welcome.doneText(firstLetters.length)}</Card
+        ]}>{firstLetters.length ? T.welcome.doneText(firstLetters.length) : T.server}</Card
       >
     </div>
   {:else}
