@@ -25,9 +25,9 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 | On a key | Means |
 |---|---|
 | Fill | progress to its target: accuracy in Learn, goal speed in Practice |
-| Accent ring | in progress now, one per screen |
+| Accent ring, lit | press it now; around a step of Basics: this one is open. A key has no other outline |
+| Accent on a dark chip | in progress: the letter Learn works on, a slow pair the next round brings more of |
 | Dashed edge | opens next |
-| Lit | press it now |
 | Hue | the finger that types it, nothing else |
 
 - Show it before you write it. Do not repeat in words what a key already shows; put details in a tip that opens on hover and on focus.

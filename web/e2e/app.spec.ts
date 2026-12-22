@@ -1006,7 +1006,7 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
   await key.click();
   expect((await (await picked).json()).portions[0].focus).toBe("a");
   await expect(key).toHaveAttribute("aria-pressed", "true");
-  // the ring of the letter in work goes to it, and to no other key
+  // it is the letter in work, and no other key is
   await expect(key).toHaveClass(/\bwork\b/);
   await expect(page.locator("[data-key].work")).toHaveCount(1);
   // the pick is kept: the next visit leans on the same letter
@@ -1100,7 +1100,7 @@ test("the modes' tips name the keys that open them, and the keyboard's button th
   await expect(tipped.locator("kbd")).toHaveText(["alt", "k"]);
 });
 
-test("Learn's board shows how far every open letter is mastered, and rings the letter in work, its number always seen", async ({
+test("Learn's board shows how far every open letter is mastered, and the letter in work always has its number on a chip", async ({
   page,
 }) => {
   await demoLearn(page);
@@ -1112,22 +1112,24 @@ test("Learn's board shows how far every open letter is mastered, and rings the l
   await expect(board.locator("[data-key] .num")).toHaveCount(typed.length);
   for (const l of typed.slice(0, 3))
     await expect(board.locator(`[data-key="${l.char}"] .num`)).toHaveText(`${Math.floor(l.level)}%`);
-  // one ring on the board: the letter the rounds lean on, short of the mark and not full
-  const ring = board.locator(".cap.work");
-  await expect(ring).toHaveCount(1);
+  // one letter in work: the one the rounds lean on, short of the mark and not full
+  const work = board.locator(".cap.work");
+  await expect(work).toHaveCount(1);
   const letter = open.find((l) => l.char === s.focus);
-  await expect(ring).toHaveAttribute("data-key", s.focus);
+  await expect(work).toHaveAttribute("data-key", s.focus);
   expect(letter?.level, `${s.focus} is short of the mark`).toBeLessThan(s.mastery);
-  const fill = Number(await ring.getAttribute("data-fill"));
+  const fill = Number(await work.getAttribute("data-fill"));
   expect(fill).toBeGreaterThan(0);
   expect(fill).toBeLessThan(1);
-  // its number stands on it with no pointer near; the others' come with the pointer
+  // its number stands on it with no pointer near, on a dark chip; the others' come with the pointer, and on none
   await page.mouse.move(1, 1);
-  await expect(ring.locator(".num")).toHaveCSS("opacity", "1");
+  await expect(work.locator(".num")).toHaveCSS("opacity", "1");
+  await expect(work.locator(".num")).toHaveCSS("background-color", "rgb(20, 20, 22)");
   const other = board.locator(`[data-key="${typed.find((l) => l.char !== s.focus)?.char}"] .num`);
   await expect(other).toHaveCSS("opacity", "0");
   await board.locator('[data-key="s"]').hover();
   await expect(other).toHaveCSS("opacity", "1");
+  await expect(other).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(page.locator("#tip")).toContainText(/\d+% accuracy/);
 });
 
@@ -2571,11 +2573,11 @@ test("on Learn's board an open letter rises under the mouse, and a locked one do
   expect(await face("q")).toBe(locked);
 });
 
-test("the ring of the letter in work stands out from the board on the dark page and on the light one", async ({
+test("the ring of the key to press stands out from the board on the dark page and on the light one", async ({
   page,
 }) => {
   await demoLearn(page);
-  const ring = page.locator("[data-key].work");
+  const ring = page.locator("[data-key].now");
   await expect(ring).toHaveCount(1);
   const contrast = () =>
     ring.evaluate((el) => {
@@ -2642,7 +2644,7 @@ test("the keyboard's button is off where the board is needed, and its place stay
   await expect(button).toBeDisabled();
 });
 
-test("Learn's board has one accent ring, on the letter in work, and a dashed edge on the one that opens next", async ({
+test("Learn's board marks one letter in work, and with a dashed edge the one that opens next, in a round and in the stats", async ({
   page,
 }) => {
   await demoLearn(page);
@@ -3037,11 +3039,11 @@ test("Learn's board says in words what its letter in work is for, on its key, an
     new RegExp(`${stats.unlocked} of ${stats.letters.length} open`),
   );
   // the newest letter opens the next at the mark; any other takes the rounds until it reaches it; one not typed yet is new
-  const ring = page.locator("[data-key].work");
-  await expect(ring).toHaveCount(1);
-  const l = ((await ring.getAttribute("data-key")) ?? "").toUpperCase();
+  const work = page.locator("[data-key].work");
+  await expect(work).toHaveCount(1);
+  const l = ((await work.getAttribute("data-key")) ?? "").toUpperCase();
   const next = stats.letters[stats.unlocked]?.char.toUpperCase() ?? "";
-  await ring.hover();
+  await work.hover();
   await expect(page.locator("#tip")).toHaveText(
     new RegExp(
       `^${l}( is new\\. Bring it to ${stats.mastery}%( and ${next} opens)?|: \\d+% accuracy\\. (At ${stats.mastery}% ${next} opens|Rounds lean on it until it reaches ${stats.mastery}%))\\.`,

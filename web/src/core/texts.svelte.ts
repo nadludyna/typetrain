@@ -145,7 +145,7 @@ function build(lang: Lang) {
       basics: s("guide.basics"),
       learn: s("guide.learn"),
       practice: s("guide.practice"),
-      ring: (m: number) => s("guide.ring", { m }),
+      work: (m: number) => s("guide.work", { m }),
     },
     checkin: {
       title: s("checkin.title"),
