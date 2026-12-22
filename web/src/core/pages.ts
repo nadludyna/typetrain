@@ -21,6 +21,7 @@ export type Go = (method: string, path: string, body: string) => Answer;
 export interface Store {
   rev(): Promise<number>;
   file(): Promise<string | null>;
+  /** put fails when the browser refuses to keep the file: no room left, or storage blocked. */
   put(file: string, rev: number): Promise<void>;
 }
 
@@ -29,14 +30,17 @@ export type Lock = <T>(run: () => Promise<T>) => Promise<T>;
 
 /** tab is one page's way to the Go program in it. Every tab runs its own program with its own copy of the data and
  * keeps the whole of it, so before a call it takes in what another tab kept since it last looked: kept over a newer
- * copy, its own would lose that tab's rounds. It says whether it took in any, for the page to show it. */
-export function tab(go: Go, store: Store, lock: Lock) {
+ * copy, its own would lose that tab's rounds. It says whether it took in any, for the page to show it. notKept runs
+ * the first time the browser refuses to keep a change: the copy in the page is then the only one. */
+export function tab(go: Go, store: Store, lock: Lock, notKept: () => void) {
   let seen = -1; // the store's count this tab's copy came from; none yet, so the first call takes in what is kept
+  let told = false;
   async function catchUp(): Promise<boolean> {
     const rev = await store.rev();
     if (rev === seen) return false;
     const file = await store.file();
-    if (file && go("POST", "/api/import", file).status !== 200) throw new Error("the kept data did not go in");
+    if (file && go("POST", "/api/import", notAhead(file)).status !== 200)
+      throw new Error("the kept data did not go in");
     seen = rev;
     return true;
   }
@@ -53,14 +57,41 @@ export function tab(go: Go, store: Store, lock: Lock) {
         if (method === "POST" && answer.status === 200 && !path.endsWith("/portion")) {
           const file = go("GET", "/api/export", "");
           if (file.status === 200) {
-            await store.put(file.body, seen + 1);
-            seen++;
+            try {
+              await store.put(file.body, seen + 1);
+              seen++;
+            } catch {
+              // the count stays, so the older file is not taken in over this copy, which the next change keeps whole
+              if (!told) notKept();
+              told = true;
+            }
           }
         }
         return answer;
       }),
     /** caughtUp takes in what another tab kept, and says whether there was any. */
     caughtUp: () => lock(() => catchUp().catch(() => false)),
+  };
+}
+
+/** notAhead is a kept file with every round finished by now: the program takes in no round from the future, and one typed
+ * while the computer's clock was ahead would keep the whole file out once the clock is right. */
+function notAhead(file: string): string {
+  const now = new Date();
+  return file.replace(/"finishedAt":"([^"]+)"/g, (kept, at) =>
+    Date.parse(at) > now.getTime() ? `"finishedAt":"${now.toISOString()}"` : kept,
+  );
+}
+
+/** once makes a thing for the first who asks and gives the same one to all; after a failure it is made again. */
+export function once<T>(make: () => Promise<T>): () => Promise<T> {
+  let made: Promise<T> | null = null;
+  return () => {
+    made ??= make().catch((err: unknown) => {
+      made = null;
+      throw err;
+    });
+    return made;
   };
 }
 
@@ -107,12 +138,13 @@ const indexed: Store = {
   // the file and its count in one transaction, done before the lock lets another tab read them
   async put(file, rev) {
     const db = await idb();
-    if (!db) return;
-    await new Promise<void>((resolve) => {
+    if (!db) throw new Error("no store");
+    await new Promise<void>((resolve, reject) => {
       const t = db.transaction(STORE, "readwrite");
       t.objectStore(STORE).put(file, KEY);
       t.objectStore(STORE).put(rev, REV);
-      t.oncomplete = t.onerror = t.onabort = () => resolve();
+      t.oncomplete = () => resolve();
+      t.onerror = t.onabort = () => reject(t.error);
     });
   },
 };
@@ -120,43 +152,53 @@ const indexed: Store = {
 // a browser without Web Locks has no other tab to wait for that it can know of
 const locked: Lock = (run) => (navigator.locks ? navigator.locks.request("typetrain-data", run) : run());
 
-let ready: Promise<ReturnType<typeof tab>> | null = null;
-
-function start(): Promise<ReturnType<typeof tab>> {
-  ready ??= (async () => {
-    await new Promise<void>((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = `${import.meta.env.BASE_URL}wasm_exec.js`;
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error("wasm_exec.js did not load"));
-      document.head.append(s);
-    });
-    const go = new window.Go();
-    const loaded = new Promise((r) => addEventListener("go-ready", r, { once: true }));
-    const wasm = await WebAssembly.instantiateStreaming(fetch(`${import.meta.env.BASE_URL}app.wasm`), go.importObject);
-    go.run(wasm.instance);
-    await loaded;
-    const page = tab(
-      (method, path, body) => window.goApi?.(method, path, body) ?? { status: 0, body: "" },
-      indexed,
-      locked,
-    );
-    // back to a tab another one changed the data in: it shows what is kept now
-    document.addEventListener("visibilitychange", async () => {
-      if (document.visibilityState === "visible" && (await page.caughtUp())) changed();
-    });
-    return page;
-  })();
-  return ready;
-}
+/** start loads the program into the page. A load that failed is tried again by the next call, as the page asks again by
+ * itself while it has no answer (App.svelte). */
+const start = once(async () => {
+  await new Promise<void>((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = `${import.meta.env.BASE_URL}wasm_exec.js`;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error("wasm_exec.js did not load"));
+    document.head.append(s);
+  });
+  const go = new window.Go();
+  const loaded = new Promise((r) => addEventListener("go-ready", r, { once: true }));
+  const wasm = await WebAssembly.instantiateStreaming(fetch(`${import.meta.env.BASE_URL}app.wasm`), go.importObject);
+  go.run(wasm.instance);
+  await loaded;
+  const page = tab(
+    (method, path, body) => window.goApi?.(method, path, body) ?? { status: 0, body: "" },
+    indexed,
+    locked,
+    () => notKept(),
+  );
+  // back to a tab another one changed the data in: it shows what is kept now
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState === "visible" && (await page.caughtUp())) changed();
+  });
+  return page;
+});
 
 let changed = () => {};
+let notKept = () => {};
 
 /** onPagesChange sets what the page does when it has taken in data another tab kept. */
 export function onPagesChange(run: () => void) {
   changed = run;
 }
 
+/** onPagesNotKept sets what the page does when the browser refuses to keep the data. */
+export function onPagesNotKept(run: () => void) {
+  notKept = run;
+}
+
 export async function pagesCall(method: string, path: string, body: string): Promise<Answer> {
-  return (await start()).call(method, path, body);
+  let page: ReturnType<typeof tab>;
+  try {
+    page = await start();
+  } catch {
+    return { status: 0, body: "" }; // the program did not load: as a server that does not answer
+  }
+  return page.call(method, path, body);
 }

@@ -1,7 +1,7 @@
 // The API: JSON over HTTP to the Go server, or on GitHub Pages to the same Go
 // program running in the page (pages.ts). The shapes are api-types.ts.
 
-import { onPagesChange, pagesCall } from "./pages";
+import { onPagesChange, onPagesNotKept, pagesCall } from "./pages";
 import { keep, kept } from "./stored";
 
 declare const __PAGES__: boolean;
@@ -45,6 +45,11 @@ export function onChangedElsewhere(run: () => void) {
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") run();
     });
+}
+
+/** onNotKept sets what the page does when the browser, which holds the data on GitHub Pages, refuses to keep it. */
+export function onNotKept(run: () => void) {
+  if (__PAGES__) onPagesNotKept(run);
 }
 
 async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {

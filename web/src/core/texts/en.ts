@@ -28,6 +28,7 @@ export const en = {
   "save.refused": "The server turned this round down, so it isn't saved.",
   "save.done": "Saved",
   "save.saving": "Saving round…",
+  "save.notKept": "This browser isn't keeping your progress. Export it from the stats before you leave.",
   server: "The server is daydreaming — try again in a moment.",
   "session.new": "New session started, so earlier rounds aren't here. Import a backup file to restore them.",
   "keyboard.hide": "Hide the keyboard",

@@ -29,6 +29,7 @@ export const pl: Table = {
   "save.refused": "Serwer odrzucił tę rundę, więc się nie zapisała.",
   "save.done": "Zapisano",
   "save.saving": "Zapisuję rundę…",
+  "save.notKept": "Ta przeglądarka nie zapisuje twoich postępów. Zanim wyjdziesz, wyeksportuj je w statystykach.",
   server: "Serwer się zamyślił — spróbuj za chwilę.",
   "session.new": "Zaczęła się nowa sesja, więc nie ma tu wcześniejszych rund. Zaimportuj plik kopii, by je przywrócić.",
   "keyboard.hide": "Ukryj klawiaturę",

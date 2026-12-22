@@ -234,6 +234,7 @@ function build(lang: Lang) {
       refused: s("save.refused"),
       done: s("save.done"),
       saving: s("save.saving"),
+      notKept: s("save.notKept"),
     },
     server: s("server"),
     session: { new: s("session.new") },
