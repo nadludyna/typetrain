@@ -422,6 +422,8 @@ test("Basics: the line of every step has the text size of the other modes", asyn
   const practice = await size("[data-text]");
   await page.getByRole("button", { name: "Basics", exact: true }).click();
   for (let step = 1; step <= 5; step++) {
+    // the step may wait for its turn, and until then the line of the one before stands
+    await expect(page.getByRole("heading", { name: STEP[step - 1] })).toBeVisible();
     await expect(page.locator("main p[aria-label]")).toHaveCount(1);
     expect(await size("main p[aria-label]"), `step ${step}`).toBe(practice);
     await page.keyboard.press("ArrowRight");
