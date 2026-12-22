@@ -8,7 +8,6 @@
   import { app, type Over, SCREENS, type Screen } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Data from "./Data.svelte";
-  import KeyMark from "./KeyMark.svelte";
   import Logo, { NAME } from "./Logo.svelte";
   import { once } from "./once";
   import SiteControl, { SITE } from "./SiteControl.svelte";
@@ -35,7 +34,7 @@
   const look = (on: boolean) => (on ? "chosen" : "ctl text-sub");
 </script>
 
-<!-- Two equal outer columns, so the modes stand in the middle. A strip under 834 px has room for the logo's key and the
+<!-- Two equal outer columns, so the modes stand in the middle. A strip under 834 px has room for the logo's sign and the
      stats' icon only, with the site's controls beside them; a window under 640 px gives the modes a row of their own -->
 <header class="calm grid h-full w-full grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-2.5 pb-2.5 max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2 {app.calm ? 'away' : ''}">
   <div class="flex items-center gap-1 justify-self-start">
@@ -50,8 +49,9 @@
         app.go("basics");
       }}
     >
-      <Logo class="text-[22px] @max-[834px]:hidden" />
-      <KeyMark class="hidden size-7 @max-[834px]:block" />
+      <Logo class="h-[26px] @max-[834px]:hidden" />
+      <!-- the sign of the browser's tab -->
+      <img src="{import.meta.env.BASE_URL}favicon.svg" alt="" class="hidden size-8 max-w-none @max-[834px]:block" />
     </a>
     {#if site}{#each SITE as of (of)}<SiteControl {of} guide={over === "guide"} />{/each}{/if}
   </div>

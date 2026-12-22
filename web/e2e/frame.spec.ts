@@ -667,6 +667,23 @@ test("the board keeps its place when the stats open", async ({ page }) => {
   }
 });
 
+test("the logo's sign keeps its size in every narrow window", async ({ page }) => {
+  await open(page, "learn", { lang: "ru" }); // the longest names of the modes
+  const sign = page.getByRole("banner").locator("img");
+  for (const [width, height] of [
+    [390, 844],
+    [640, 480],
+    [640, 1000], // the strip at its narrowest with three columns
+    [683, 384],
+    [800, 600],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(200);
+    const box = await sign.boundingBox();
+    expect([box?.width, box?.height], `${width}×${height}`).toEqual([32, 32]);
+  }
+});
+
 test("without the server the header is whole in every window: no keyboard has been measured yet", async ({ page }) => {
   await page.route("**/api/**", (route) => route.abort());
   await keep(page, { checkedIn: true, screen: "practice" });

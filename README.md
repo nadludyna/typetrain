@@ -1,3 +1,5 @@
+<p align="center"><img src="web/public/favicon.svg" width="112" alt="The logo: four keys one behind another, like a train"></p>
+
 <h1 align="center">typetrain</h1>
 
 <p align="center">
