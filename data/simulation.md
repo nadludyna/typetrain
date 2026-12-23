@@ -23,12 +23,12 @@ Median of 20 typists of each kind; stuck: did not open every letter in 1000 roun
 
 | typist | words | half the letters | all 26 | stuck |
 |---|---|--:|--:|--:|
-| beginner | the app | 94 | 150 | 0 |
-| beginner | random words | 331 | 956 | 8 |
-| middle | the app | 50 | 83 | 0 |
-| middle | random words | 187 | 509 | 0 |
-| fast, steady | the app | 29 | 60 | 0 |
-| fast, steady | random words | 91 | 370 | 0 |
+| beginner | the app | 87 | 139 | 0 |
+| beginner | random words | 291 | 911 | 6 |
+| middle | the app | 34 | 73 | 0 |
+| middle | random words | 138 | 486 | 0 |
+| fast, steady | the app | 32 | 60 | 0 |
+| fast, steady | random words | 81 | 329 | 0 |
 
 <!-- /sim -->
 
@@ -42,8 +42,8 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | rounds | seen | hidden | the other letters |
 |---|--:|--:|--:|--:|
-| the app | 148 | 1.7 % | 6.5 % | 1.9 % |
-| random words | 987 | 1.6 % | 2.6 % | 1.9 % |
+| the app | 139 | 1.8 % | 6.5 % | 2.0 % |
+| random words | 1000 | 1.5 % | 2.6 % | 1.9 % |
 
 <!-- /sim -->
 
@@ -61,10 +61,10 @@ Every letter is open from the first round and the store is empty, as for a typis
 
 | typist | words | first goal | stuck | goal then, wpm | word level then | own wpm then |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 32 | 0 | 60 | 9 (15000 words) | 60 |
-| beginner | random words | 223 | 0 | 60 | 10 (25000 words) | 59 |
-| middle | the app | 21 | 0 | 60 | 9 (15000 words) | 60 |
-| middle | random words | 129 | 0 | 60 | 10 (25000 words) | 59 |
+| beginner | the app | 31 | 0 | 60 | 9 (15000 words) | 60 |
+| beginner | random words | 227 | 0 | 60 | 10 (25000 words) | 58 |
+| middle | the app | 20 | 0 | 60 | 8 (10000 words) | 60 |
+| middle | random words | 126 | 0 | 60 | 10 (25000 words) | 59 |
 | fast, steady | the app | 3 | 0 | 60 | 10 (25000 words) | 64 |
 | fast, steady | random words | 3 | 0 | 60 | 10 (25000 words) | 64 |
 
@@ -82,8 +82,8 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 252 ms | 309 ms | 241 ms |
-| random words | 319 ms | 332 ms | 292 ms |
+| the app | 249 ms | 315 ms | 241 ms |
+| random words | 319 ms | 339 ms | 292 ms |
 
 <!-- /sim -->
 
@@ -105,11 +105,11 @@ Each part is switched off with the app's own setting, everything else unchanged:
 
 | words | Learn: all letters | Practice: first goal | finger named | finger mistakes | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 146 | 33 | 8 of 20 | 10.1 % | 167 ms |
-| without the letters | 151 | 83 | 6 of 20 | 11.7 % | 114 ms |
-| without the pairs | 148 | 33 | 9 of 20 | 10.4 % | 215 ms |
-| without the finger | 152 | 32 | 8 of 20 | 10.5 % | 163 ms |
-| random words | stuck | 229 | 10 of 20 | 13.2 % | 188 ms |
+| the app | 144 | 32 | 8 of 20 | 10.1 % | 167 ms |
+| without the letters | 153 | 73 | 6 of 20 | 11.7 % | 117 ms |
+| without the pairs | 147 | 32 | 9 of 20 | 10.4 % | 217 ms |
+| without the finger | 144 | 32 | 8 of 20 | 10.5 % | 165 ms |
+| random words | stuck | 227 | 10 of 20 | 13.2 % | 188 ms |
 
 <!-- /sim -->
 

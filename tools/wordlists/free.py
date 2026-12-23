@@ -10,6 +10,9 @@ en_US.dic   the words that are spelled right, and their endings: SCOWL's en_US
 en_US.aff   dictionary for Hunspell, wordlist.aspell.net
 BAD         words to leave out, one a line: the file "en" of LDNOOBW,
             github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words
+
+block_en.txt beside this file is left out as well: the counts come from film
+subtitles, and what people say in films is not always what a drill should repeat.
 """
 import os
 import re
