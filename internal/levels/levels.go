@@ -1,6 +1,5 @@
 // Package levels moves a mode's level by its rounds: Practice's word level
-// judged by speed (Judge) over the last run at one level (Standing); and the
-// weak letter pairs Practice brings more often (WeakPairs).
+// judged by speed (Judge) over the last run at one level (Standing).
 package levels
 
 type Params struct {
@@ -10,11 +9,6 @@ type Params struct {
 	FailSpeed    float64 // a round slower than this share of its goal fails
 	PassesUp     int
 	FailsDown    int
-
-	WeakRounds     int
-	WeakMinSamples int
-	WeakMissMs     float64
-	WeakPairs      int
 }
 
 type Verdict string

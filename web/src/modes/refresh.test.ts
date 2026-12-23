@@ -4,7 +4,7 @@ import { app } from "../core/state.svelte";
 import { practiceLetter } from "./about";
 import { learnSource } from "./learn";
 import { practiceSource } from "./practice";
-import { refreshStats } from "./refresh";
+import { refreshAll, refreshStats } from "./refresh";
 
 // A round of either mode trains the same letters, so it changes what both modes' stats say of them.
 describe("the numbers of a letter after a round", () => {
@@ -14,7 +14,6 @@ describe("the numbers of a letter after a round", () => {
     letters: [{ char: "a", count: 10 + saved, level: 80 + saved, avgMs: 300 - saved, open: true }],
     confusions: [],
     pairs: [],
-    next: [],
     difficulties: [],
     wordLevels: [],
     goals: [],
@@ -54,5 +53,21 @@ describe("the numbers of a letter after a round", () => {
     for (let i = 0; i < 10; i++) await practise();
     const end = await learnSource().finish(round(), () => true);
     expect(end.result.letters).toEqual([{ char: "a", d: 1 }]);
+  });
+
+  it("leave no slow pair or letter of a round whose data is gone", async () => {
+    const lean = () => ({ focus: "a", pairs: [{ pair: "th", cost: 420 }] });
+    app.leans = { learn: lean(), practice: lean() };
+    await refreshAll("learn");
+    expect(app.leans).toEqual({ learn: { focus: "", pairs: [] }, practice: lean() });
+    app.leans.learn = lean();
+    await refreshAll("all");
+    expect(app.leans).toEqual({ learn: { focus: "", pairs: [] }, practice: { focus: "", pairs: [] } });
+  });
+
+  it("name the letter of the next round as soon as a round is saved", async () => {
+    app.leans.learn = { focus: "a", pairs: [] };
+    await learnSource().finish(round(), () => true);
+    expect(app.leans.learn.focus).toBe("");
   });
 });

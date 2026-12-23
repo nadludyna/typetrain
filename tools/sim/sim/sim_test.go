@@ -162,44 +162,14 @@ func TestCommonPairs_MostCommonFirst(t *testing.T) {
 	}
 }
 
-func TestVariants_EachSwitchesOffOneLevel(t *testing.T) {
-	base := config.Default()
-	for _, v := range Variants() {
-		c := config.Default()
-		v.Off(&c)
-		changed := 0
-		if c.Engine.Temperature != base.Engine.Temperature {
-			changed++
-		}
-		if c.Engine.PairBoost != base.Engine.PairBoost {
-			changed++
-		}
-		if c.Engine.FingerBoost != base.Engine.FingerBoost {
-			changed++
-		}
-		want := 1
-		if v.Name == "the app" || v.From == RandomWords {
-			want = 0
-		}
-		if changed != want {
-			t.Errorf("%s changes %d levels, want %d", v.Name, changed, want)
-		}
-	}
-}
-
-func TestAiling_WeakFingerAndStumblePairs(t *testing.T) {
+func TestAiling_StumblePairs(t *testing.T) {
 	p := Default()
-	_, ty, _, f, pairs, err := ailing(config.Default(), p, 1)
+	_, ty, _, pairs, err := ailing(config.Default(), p, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(f.letters) < 2 || len(pairs) != p.StumblePairs {
-		t.Fatalf("finger %+v, pairs %v", f, pairs)
-	}
-	for _, c := range f.letters {
-		if ty.Err(c) < p.ErrMin+p.WeakFingerErr {
-			t.Errorf("%s of the weak finger at %.3f mistakes", c, ty.Err(c))
-		}
+	if len(pairs) != p.StumblePairs {
+		t.Fatalf("pairs %v", pairs)
 	}
 	for _, pr := range pairs {
 		if ty.Delay(pr) != p.StumbleMs {

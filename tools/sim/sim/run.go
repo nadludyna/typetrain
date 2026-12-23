@@ -15,8 +15,8 @@ type Kind struct {
 	P    Params
 }
 
-// Kinds is a beginner who learns as they type, a middle typist, and a fast
-// one who no longer gets better.
+// Kinds is a beginner and a middle typist, who learn as they type, and a
+// fast one who no longer gets better.
 func Kinds(p Params) []Kind {
 	kind := func(errMin, errMax, timeMin, timeMax, learn float64) Params {
 		q := p
@@ -31,10 +31,52 @@ func Kinds(p Params) []Kind {
 	}
 }
 
+// Learners is three kinds who learn, with real hands: a beginner, a middle
+// typist and a quick one.
+func Learners(p Params) []Kind {
+	kinds := Kinds(p)[:2]
+	quick := p
+	quick.ErrMin, quick.ErrMax, quick.TimeMin, quick.TimeMax, quick.TimeFloor = 0.02, 0.06, 150, 260, 110
+	kinds = append(kinds, Kind{"quick", quick})
+	for i := range kinds {
+		kinds[i].P = kinds[i].P.Hands()
+	}
+	return kinds
+}
+
 // Unlock is how many Learn rounds a typist needed to open half the letters
 // and all of them; 0 for one not reached in MaxRounds.
 type Unlock struct {
 	Half, All int
+	Variety
+}
+
+// Variety is how much of the text is new to the typist.
+type Variety struct {
+	Again     float64 // the share of a round's words that the round before it had
+	Different int     // different words in the first VarietyRounds rounds
+}
+
+// reader counts the variety of a typist's rounds.
+type reader struct {
+	last       map[string]bool // the words of the round before
+	seen       map[string]bool // of all rounds so far
+	again, all int
+}
+
+func (r *reader) read(words []string) {
+	now := map[string]bool{}
+	for _, w := range words {
+		if r.last[w] {
+			r.again++
+		}
+		now[w], r.seen[w] = true, true
+	}
+	r.all, r.last = r.all+len(words), now
+}
+
+func (r *reader) variety() Variety {
+	return Variety{Again: float64(r.again) / float64(max(r.all, 1)), Different: len(r.seen)}
 }
 
 // RunUnlock types Learn rounds until every letter is open.
@@ -43,10 +85,14 @@ func RunUnlock(cfg config.Config, p Params, seed int64, from Words) (Unlock, err
 	if err != nil {
 		return Unlock{}, err
 	}
-	n, out := len(app.Letters()), Unlock{}
+	n, out, text := len(app.Letters()), Unlock{}, reader{seen: map[string]bool{}}
 	for r := 1; r <= p.MaxRounds && out.All == 0; r++ {
 		if err := app.Round(t, from, rng); err != nil {
 			return out, err
+		}
+		if r <= p.VarietyRounds {
+			text.read(app.Typed())
+			out.Variety = text.variety()
 		}
 		if out.Half == 0 && app.Open() >= (n+1)/2 {
 			out.Half = r
@@ -118,6 +164,36 @@ func RunSpeed(cfg config.Config, p Params, seed int64, from Words) (Speed, error
 	return out, nil
 }
 
+// Everyday is the typist's speed in everyday text before Practice and after
+// each of EverydayLetters: letters, not rounds, as a round of long words
+// teaches more and takes longer.
+type Everyday struct {
+	WPM []float64
+	Variety
+}
+
+// RunEveryday types Practice rounds until the last of EverydayLetters.
+func RunEveryday(cfg config.Config, p Params, seed int64, from Words) (Everyday, error) {
+	app, t, rng, err := start(cfg, p, seed)
+	if err != nil {
+		return Everyday{}, err
+	}
+	out, text := Everyday{WPM: []float64{t.Everyday(app.Corpus())}}, reader{seen: map[string]bool{}}
+	for r := 1; len(out.WPM) <= len(p.EverydayLetters); r++ {
+		if err := app.PracticeRound(t, from, rng); err != nil {
+			return out, err
+		}
+		if t.Typed() >= p.EverydayLetters[len(out.WPM)-1] {
+			out.WPM = append(out.WPM, t.Everyday(app.Corpus()))
+		}
+		if r <= p.VarietyRounds {
+			text.read(app.Typed())
+			out.Variety = text.variety()
+		}
+	}
+	return out, nil
+}
+
 // SpeedControl is the control group of Practice: ControlLetters slow
 // letters whose presses the trainer gets at the round's mean time, and as
 // many equally slow letters next to them that it sees as they are; the time
@@ -171,7 +247,8 @@ func start(cfg config.Config, p Params, seed int64) (*App, *Typist, *rand.Rand, 
 
 // controlPairs draws n pairs of letters next to each other in the order,
 // among those not open at the start, so each pair opens at about the same
-// time and is about as common; a coin decides which one of a pair is hidden.
+// time. A coin decides which one of a pair is hidden, so neither group is the
+// more common one on the whole.
 func controlPairs(letters []string, open, n int, rng *rand.Rand) (seen, hidden []string) {
 	var firsts []int
 	for i := open; i+1 < len(letters); i += 2 {

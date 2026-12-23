@@ -245,8 +245,9 @@ export class Round {
     return (this.extraLetters.get(end)?.length ?? 0) > 0;
   }
 
-  // A word gone back into and typed again with no new mistake is practised:
-  // it does not come back as a mistyped word.
+  // A word gone back into and typed again with no new mistake is practised: it
+  // does not come back in this round. The server still counts the mistake and
+  // brings the word back in later ones.
   private leaveBackWord() {
     if (this.backWord < 0 || this.wordStart(this.pos) !== this.backWord) return;
     if (this.errorsIn(this.backWord, this.pos) === this.backErrors && !this.hasError(this.backWord, this.pos)) {
@@ -267,7 +268,7 @@ export class Round {
   // ---------- what the round sends and shows ----------
 
   /** typedSamples is the presses to keep, in the order of the text; a space pressed inside a word names the letters it
-   * left out. */
+   * left out, and the last press those of a word the round's end cut off. */
   typedSamples(): Sample[] {
     const out: Sample[] = [];
     let skipped = "";
@@ -279,7 +280,9 @@ export class Round {
       out.push(skipped && s.char === " " ? { ...s, skipped } : s);
       skipped = "";
     });
-    return out;
+    const last = out.at(-1);
+    const [cut] = skipped.split(" ");
+    return last && last.char !== " " && cut ? [...out.slice(0, -1), { ...last, skipped: cut }] : out;
   }
 
   /** mistyped is the words of a portion typed with a mistake, to come back. */
@@ -300,9 +303,9 @@ export class Round {
     return out;
   }
 
-  /** recent is the last words of the text, for the server to leave out of the next ones. */
-  recent(): string[] {
-    return this.text.trim().split(" ").slice(-40);
+  /** soFar is the words of the text so far, for the server to go on from. */
+  soFar(): string[] {
+    return this.text.trim().split(" ");
   }
 
   /** wpm is the round's speed; null under a second, where two keys pressed at once would be hundreds of words a minute. */

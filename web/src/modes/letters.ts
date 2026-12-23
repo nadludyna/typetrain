@@ -1,13 +1,12 @@
-// The words of Learn and Practice: portions the server builds from the
-// letter model, one request per portion typed.
+// The words of Learn and Practice: portions the server builds from the letter
+// model and the last rounds, a few ahead of the typist.
 
 import { post, roundId, save } from "../core/api";
 import type { PortionRequest, Portions, Result } from "../core/api-types";
 import type { Round } from "../core/round";
 import type { Kind } from "../core/state.svelte";
-import type { Piece } from "./source";
 
-export const ROUND_WORDS = 30; // RoundPortions × PortionWords in internal/config, and one of its Lengths
+export const ROUND_WORDS = 30; // RoundWords in internal/engine/round.go, and one of the Lengths in internal/config
 
 // One stream gives every round of a source: each round starts with a new id.
 export class LetterStream {
@@ -21,21 +20,22 @@ export class LetterStream {
     private focus = "",
   ) {}
 
-  private async ask(req: Pick<PortionRequest, "start" | "recent" | "retry">): Promise<Piece[]> {
+  private async ask(req: Pick<PortionRequest, "start" | "recent" | "retry">): Promise<Portions> {
     const body: PortionRequest = { ...req, kind: this.kind, level: this.level, focus: this.focus };
-    return (await post<Portions>(`/api/${this.path}/portion`, body)).portions;
+    return post<Portions>(`/api/${this.path}/portion`, body);
   }
 
   async start() {
-    const pieces = await this.ask({ start: true, recent: [], retry: [] });
+    const first = await this.ask({ start: true, recent: [], retry: [] });
     // only once its words are here: without them the round before goes on, and is saved under its own id
     this.id = roundId();
-    return pieces;
+    return first;
   }
 
   /** next is the words after portion k; none once the round has its `words`. */
-  async next(k: number, r: Round, words: number): Promise<Piece[]> {
-    return r.wordsLoaded >= words ? [] : this.ask({ start: false, recent: r.recent(), retry: r.mistyped(k) });
+  async next(k: number, r: Round, words: number): Promise<string[][]> {
+    if (r.wordsLoaded >= words) return [];
+    return (await this.ask({ start: false, recent: r.soFar(), retry: r.mistyped(k) })).words;
   }
 
   /** result is the round's end as the server takes it. */

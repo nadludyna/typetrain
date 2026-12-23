@@ -39,14 +39,11 @@ type Config struct {
 	GuestDays             int  // how long a guest cookie lasts
 	Engine                engine.Params
 	Laps                  engine.LapParams
-	Calibrate             int // Practice's first rounds: after this many the speed goal starts where the typist is
-	Words                 engine.WordParams
+	Calibrate             int   // Practice's first rounds: after this many the speed goal starts where the typist is
 	WordLevels            []int // Practice's word levels: each takes the n most common words. At most ten, a key each
 	Levels                levels.Params
-	SprintBoost           float64 // in a sprint an owned word weighs 1 + this
-	Profile               profile.Params
 	Owned                 profile.WordParams // the words a typist owns
-	Time                  profile.TimeParams // forgetting, warm-up, tiredness
+	Time                  profile.TimeParams // warm-up, tiredness
 	Checkin               Checkin
 	FillFrom              int // from this accuracy, in %, to the mastery mark Learn's keys fill faster, so a round on this short way visibly moves them
 	Skilled               Skilled
@@ -181,50 +178,34 @@ func Default() Config {
 			PriorDifficulty: 0.7,
 			PriorStrength:   5,
 
-			Temperature: 0.1,
-
 			MasteryMinSamples: 40,
 			MasteryLevel:      80,
-			UnmasteredBonus:   0.2,
 
 			StartLetters:   6,
+			CommonWords:    5000,
 			MinWords:       40,
 			MinWordLetters: 2,
-			MaxRepeats:     2,
 
-			PortionWords:  6,
+			RoundPortions: 5, // × the words of a portion (engine/round.go) = ROUND_WORDS in web/src/modes/letters.ts
 			AheadPortions: 3,
-			RecentWords:   24,
-			RetryWords:    2,
-			RoundPortions: 5, // × PortionWords = ROUND_WORDS in web/src/modes/letters.ts
 
-			RankStart:   200,
-			RankStep:    200,
-			RankPenalty: 0.5,
-
-			PairBoost:   8,
-			FingerShare: 0.3, FingerBoost: 2, OwnedPenalty: 0.3,
+			Rounds:       20,
+			MissMs:       1000,
+			SlowFrom:     0.15,
+			Returns:      []int{1, 3, 9},
+			ShortLetters: 4,
 
 			AccWindow: 100,
 			AccPrior:  1,
 			AccMaster: 0.95,
 			AccSlip:   0.90,
 		},
-		Words: engine.WordParams{
-			FloorWords:  10,
-			RampLetters: 10000,
-		},
-		Profile: profile.Params{
-			Rounds: 20, MinPresses: 50, WeakRatio: 1.5, WeakMargin: 0.02, Prior: 3,
-		},
 		Owned: profile.WordParams{Rounds: 60, OwnHits: 3, Slack: 1.1},
 		Time: profile.TimeParams{
-			Forget: 5 * 24 * time.Hour, Returning: 2,
 			Sitting: 30 * time.Minute, TiredRuns: 3, TiredDrop: 3,
 			ColdAfter: 6 * time.Hour,
 		},
-		SprintBoost: 50,
-		WordLevels:  []int{200, 500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000},
+		WordLevels: []int{200, 500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000},
 		Levels: levels.Params{
 			LevelStart:   1,
 			PassAccuracy: 96,
@@ -232,11 +213,6 @@ func Default() Config {
 			FailSpeed:    0.9,
 			PassesUp:     3,
 			FailsDown:    2,
-
-			WeakRounds:     20,
-			WeakMinSamples: 15,
-			WeakMissMs:     1000,
-			WeakPairs:      3,
 		},
 	}
 }

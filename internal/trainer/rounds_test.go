@@ -64,7 +64,6 @@ func TestCheckSamples_SkippedLetters(t *testing.T) {
 		ok bool
 	}{
 		{engine.Sample{Char: " ", Skipped: "re"}, true},
-		{engine.Sample{Char: "e", Skipped: "re"}, false},
 		{engine.Sample{Char: " ", Skipped: "r e"}, false},
 		{engine.Sample{Char: " ", Skipped: "<b>"}, false},
 		{engine.Sample{Char: " ", Skipped: strings.Repeat("a", 65)}, false},
@@ -72,5 +71,12 @@ func TestCheckSamples_SkippedLetters(t *testing.T) {
 		if msg := tr.CheckSamples([]engine.Sample{c.s}); (msg == "") != c.ok {
 			t.Errorf("%+v: %q", c.s, msg)
 		}
+	}
+	cut, more := engine.Sample{Char: "e", Skipped: "re"}, engine.Sample{Char: "a"}
+	if msg := tr.CheckSamples([]engine.Sample{more, cut}); msg != "" {
+		t.Errorf("the round ended inside there: %q", msg)
+	}
+	if msg := tr.CheckSamples([]engine.Sample{cut, more}); msg == "" {
+		t.Error("letters left out in the middle of a word")
 	}
 }

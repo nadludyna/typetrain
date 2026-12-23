@@ -1,9 +1,9 @@
 package engine
 
-// What the user types: letter order, unlocking and word choice.
+// The words and the letters: their order, what opens the next one and which one is in focus.
 
 import (
-	"math"
+	"cmp"
 	"math/rand"
 	"slices"
 	"sort"
@@ -15,34 +15,8 @@ type Generator struct {
 	words []string
 	order []string
 	start int
-	wp    WordParams
-	floor map[string]int
 	rng   *rand.Rand
-	pairs []string
-	weak  string // the letters of the typist's weak finger
-	owned map[string]bool
-	focus string            // the letter the typist picked to practise, "" for Learn's own choice
-	bases map[int]*poolBase // by how many letters are open
-}
-
-type WordParams struct {
-	FloorWords  int
-	RampLetters float64
-}
-
-func (g *Generator) SetWordParams(wp WordParams) {
-	g.wp, g.floor = wp, map[string]int{}
-	for _, c := range g.order {
-		left := wp.FloorWords
-		for i, w := range g.words {
-			if left <= 0 {
-				break
-			}
-			if strings.Contains(w, c) {
-				g.floor[c], left = i, left-1
-			}
-		}
-	}
+	pools map[int]*pool // by how many letters are open
 }
 
 // NewGenerator is a generator over the words, most frequent first, whose
@@ -69,7 +43,7 @@ func (g *Generator) SetHome(home []string, p Params) {
 		set[c] = true
 	}
 	g.order = letterOrder(g.words, set)
-	g.bases = map[int]*poolBase{}
+	g.pools = map[int]*pool{}
 	homes := 0
 	for homes < len(g.order) && set[g.order[homes]] {
 		homes++
@@ -80,6 +54,45 @@ func (g *Generator) SetHome(home []string, p Params) {
 		g.order[at] = first
 	}
 	g.start = g.firstLessonSize(p)
+	g.letWait(p.MinWords)
+}
+
+// letWait puts a letter off while fewer than n words can be made with it: with two (jade, jaded) every round would
+// begin with both. The first letter in the order with enough of them goes ahead of it.
+func (g *Generator) letWait(n int) {
+	bit := map[rune]uint64{}
+	for i, c := range g.order {
+		bit[letterRune(c)] = 1 << i
+	}
+	words := make([]uint64, len(g.words))
+	for i, w := range g.words {
+		for _, r := range w {
+			words[i] |= bit[r]
+		}
+	}
+	open := uint64(0)
+	for _, c := range g.order[:g.start] {
+		open |= bit[letterRune(c)]
+	}
+	for at := g.start; at < len(g.order); at++ {
+		next := at
+		for i, c := range g.order[at:] {
+			b, count := bit[letterRune(c)], 0
+			for _, w := range words {
+				if w&b != 0 && w&^(open|b) == 0 {
+					count++
+				}
+			}
+			if count >= n {
+				next = at + i
+				break
+			}
+		}
+		c := g.order[next]
+		copy(g.order[at+1:next+1], g.order[at:next])
+		g.order[at] = c
+		open |= bit[letterRune(c)]
+	}
 }
 
 func letterOrder(words []string, home map[string]bool) []string {
@@ -120,54 +133,7 @@ func (g *Generator) firstLessonSize(p Params) int {
 // Practice word level. The letter order stays.
 func (g *Generator) WithWords(words []string, p Params) *Generator {
 	out := *g
-	out.words, out.bases = longWords(words, p), map[int]*poolBase{}
-	out.SetWordParams(g.wp)
-	return &out
-}
-
-// WithPairs is this generator with letter pairs that slow the learner down:
-// words with them come more often (PairBoost).
-func (g *Generator) WithPairs(pairs []string) *Generator {
-	if len(pairs) == 0 {
-		return g
-	}
-	out := *g
-	out.pairs = pairs
-	return &out
-}
-
-// WithFocus is this generator with the letter the typist picked to practise:
-// while it is open, every portion leans on it instead of the letter the
-// rules would choose. What a round opens follows the same rules as ever.
-func (g *Generator) WithFocus(letter string) *Generator {
-	if letter == "" {
-		return g
-	}
-	out := *g
-	out.focus = letter
-	return &out
-}
-
-// WithOwned is this generator with the words the learner owns: they come
-// less often (OwnedPenalty).
-func (g *Generator) WithOwned(owned map[string]bool) *Generator {
-	if len(owned) == 0 {
-		return g
-	}
-	out := *g
-	out.owned = owned
-	return &out
-}
-
-// WithFinger is this generator with the letters of the learner's weak
-// finger: words made of them by FingerShare or more come more often
-// (FingerBoost).
-func (g *Generator) WithFinger(letters string) *Generator {
-	if letters == "" {
-		return g
-	}
-	out := *g
-	out.weak = letters
+	out.words, out.pools = longWords(words, p), map[int]*pool{}
 	return &out
 }
 
@@ -200,14 +166,16 @@ func (g *Generator) NextUnlocked(stats map[string]KeyStat, unlocked int, p Param
 	return unlocked + 1
 }
 
-// RoundFocus is the letter a round leans on by the accuracy rules, "" where
-// they pick none: the rules are off, or every letter is open and each
-// portion draws its own.
+// RoundFocus is the letter a round of Learn leans on: by the accuracy rules, and once every letter is open the one
+// furthest from the speed goal, of equals the least typed.
 func (g *Generator) RoundFocus(stats map[string]KeyStat, unlocked int, p Params) string {
-	if !p.accuracyRules() || g.Clamp(unlocked) >= len(g.order) {
-		return ""
+	if p.accuracyRules() {
+		return g.FocusLetter(stats, unlocked, p)
 	}
-	return g.FocusLetter(stats, unlocked, p)
+	return slices.MinFunc(g.order, func(a, b string) int {
+		x, y := stats[a], stats[b]
+		return cmp.Or(cmp.Compare(Level(x, p), Level(y, p)), cmp.Compare(x.Count, y.Count))
+	})
 }
 
 // FocusLetter is the focus of the accuracy rules: in the first lesson the
@@ -255,279 +223,4 @@ func (g *Generator) eligible(n int) []string {
 		}
 	}
 	return out
-}
-
-type pool struct {
-	*poolBase
-	open    []string
-	letterW []float64
-	diffW   []float64
-	maxRank float64
-	floor   map[string]int
-}
-
-// poolBase is the part of a word pool that depends only on how many letters
-// are open: the words, their places, which words have each letter and each
-// word's letters. It is built the first time a number of open letters is
-// asked for and kept; copies with the same words (WithPairs) share it. So,
-// as with the random source, only one portion may be built at a time.
-type poolBase struct {
-	words    []string
-	index    map[string]int
-	all      []int     // every word's place, for a pick from all of them
-	byLetter [][]int   // the words with each letter, by its place in the open letters
-	letters  [][]uint8 // each word's letters, as places in the open letters
-	rank     []int
-}
-
-func (g *Generator) base(unlocked int) *poolBase {
-	if b := g.bases[unlocked]; b != nil {
-		return b
-	}
-	place := map[rune]uint8{}
-	for i, c := range g.order[:unlocked] {
-		place[letterRune(c)] = uint8(i)
-	}
-	b := &poolBase{words: g.eligible(unlocked), index: map[string]int{}, byLetter: make([][]int, unlocked)}
-	b.letters = make([][]uint8, len(b.words))
-	b.rank, b.all = make([]int, len(b.words)), make([]int, len(b.words))
-	rank := 0
-	for i, w := range b.words {
-		for g.words[rank] != w { // the open words stand in the order of all of them
-			rank++
-		}
-		b.index[w], b.rank[i], b.all[i] = i, rank, i
-		for at, r := range w {
-			l := place[r]
-			b.letters[i] = append(b.letters[i], l)
-			if strings.IndexRune(w, r) == at { // once a word
-				b.byLetter[l] = append(b.byLetter[l], i)
-			}
-		}
-	}
-	g.bases[unlocked] = b
-	return b
-}
-
-func (g *Generator) newPool(stats map[string]KeyStat, unlocked, typed int, p Params) *pool {
-	pl := &pool{poolBase: g.base(unlocked), open: g.order[:unlocked], maxRank: g.MaxRank(unlocked, typed, p), floor: g.floor}
-	if n := p.MinWords; n > 0 && len(pl.words) > 0 {
-		pl.maxRank = max(pl.maxRank, float64(pl.rank[min(n, len(pl.words))-1]))
-	}
-	diff := make([]float64, len(pl.open))
-	pl.letterW = make([]float64, len(pl.open))
-	for i, c := range pl.open {
-		d := Difficulty(stats[c], p)
-		if !Mastered(stats[c], p) {
-			d += p.UnmasteredBonus
-		}
-		diff[i] = d
-		pl.letterW[i] = SoftmaxWeight(d, p)
-	}
-	pl.diffW = make([]float64, len(pl.words))
-	for i, w := range pl.words {
-		sum := 0.0
-		for _, l := range pl.letters[i] {
-			sum += diff[l]
-		}
-		pl.diffW[i] = SoftmaxWeight(sum/float64(len(w)), p)
-		for _, pair := range g.pairs {
-			if strings.Contains(w, pair) {
-				pl.diffW[i] *= 1 + p.PairBoost
-			}
-		}
-		if g.owned[w] {
-			if p.OwnedBoost > 0 {
-				pl.diffW[i] *= 1 + p.OwnedBoost
-			} else {
-				pl.diffW[i] *= p.OwnedPenalty
-			}
-		}
-		if g.weak != "" && len(w) > 0 {
-			on := 0
-			for _, c := range w {
-				if strings.ContainsRune(g.weak, c) {
-					on++
-				}
-			}
-			if float64(on) >= p.FingerShare*float64(utf8.RuneCountInString(w)) {
-				pl.diffW[i] *= 1 + p.FingerBoost
-			}
-		}
-	}
-	return pl
-}
-
-func (pl *pool) letterMaxRank(letter string) float64 {
-	floor, ok := pl.floor[letter]
-	if !ok {
-		return pl.maxRank
-	}
-	return max(pl.maxRank, float64(floor))
-}
-
-func (g *Generator) MaxRank(unlocked, typed int, p Params) float64 {
-	start, end := float64(p.RankStart), float64(len(g.words))
-	if end < start {
-		end = start
-	}
-	if g.Clamp(unlocked) < len(g.order) {
-		return start
-	}
-	progress := 1.0
-	if g.wp.RampLetters > 0 {
-		progress = min(1, max(0, float64(typed)/g.wp.RampLetters))
-	}
-	return start + (end-start)*progress
-}
-
-func RankWeight(rank int, maxRank float64, p Params) float64 {
-	over := float64(rank) - maxRank
-	if over <= 0 || p.RankStep <= 0 || p.RankPenalty <= 0 || p.RankPenalty >= 1 {
-		return 1
-	}
-	return math.Pow(p.RankPenalty, over/p.RankStep)
-}
-
-func (pl *pool) pickFocus(r float64) string { return pl.open[WeightedPick(pl.letterW, r)] }
-
-// pickWord is a word with the focus, else any other, that is not among those
-// in use (the last RecentWords and the portion's own): there are always more
-// words than those (MinWords).
-func (pl *pool) pickWord(focus string, uses []int, p Params, r float64) int {
-	for _, try := range []struct {
-		cands   []int
-		maxRank float64
-	}{
-		{pl.byLetter[slices.Index(pl.open, focus)], pl.letterMaxRank(focus)},
-		{pl.all, pl.maxRank},
-	} {
-		w := make([]float64, len(try.cands))
-		total := 0.0
-		for j, idx := range try.cands {
-			if uses[idx] == 0 {
-				w[j] = pl.diffW[idx] * RankWeight(pl.rank[idx], try.maxRank, p)
-				total += w[j]
-			}
-		}
-		if total > 0 {
-			return try.cands[WeightedPick(w, r)]
-		}
-	}
-	return 0
-}
-
-type Portion struct {
-	Words []string `json:"words"`
-	Focus string   `json:"focus"`
-}
-
-// Portions is the next n portions of a round, all from the letters as they are
-// now: the words of each count as recent for the next, and the retries come in
-// the first.
-func (g *Generator) Portions(n int, stats map[string]KeyStat, unlocked, typed int, recent, retry []string, p Params) []Portion {
-	unlocked = g.Clamp(unlocked)
-	pl := g.newPool(stats, unlocked, typed, p)
-	out := make([]Portion, n)
-	recent = slices.Clone(recent)
-	for i := range out {
-		out[i] = g.portion(pl, stats, unlocked, recent, retry, p)
-		recent, retry = append(recent, out[i].Words...), nil
-	}
-	return out
-}
-
-func (g *Generator) portion(pl *pool, stats map[string]KeyStat, unlocked int, recent, retry []string, p Params) Portion {
-	por := Portion{}
-	if len(pl.words) == 0 || p.PortionWords <= 0 {
-		return por
-	}
-	if g.focus != "" && slices.Contains(g.order[:unlocked], g.focus) {
-		por.Focus = g.focus
-	} else if c := g.RoundFocus(stats, unlocked, p); c != "" {
-		por.Focus = c
-	} else {
-		por.Focus = pl.pickFocus(g.rng.Float64())
-	}
-
-	uses := make([]int, len(pl.words))
-	if len(recent) > p.RecentWords {
-		recent = recent[len(recent)-p.RecentWords:]
-	}
-	last := -1
-	for _, w := range recent {
-		if idx, ok := pl.index[w]; ok {
-			uses[idx]++
-			last = idx
-		} else {
-			last = -1
-		}
-	}
-
-	slots := make([]int, p.PortionWords)
-	for i := range slots {
-		slots[i] = -1
-	}
-	placed := 0
-	for _, w := range retry {
-		idx, ok := pl.index[w]
-		if !ok || placed >= p.RetryWords || slices.Contains(slots, idx) || (p.MaxRepeats > 0 && uses[idx] >= p.MaxRepeats) {
-			continue
-		}
-		free := []int{}
-		for i, s := range slots {
-			if s == -1 && !(i == 0 && idx == last) {
-				free = append(free, i)
-			}
-		}
-		if len(free) == 0 {
-			continue
-		}
-		slots[free[g.rng.Intn(len(free))]] = idx
-		uses[idx]++
-		placed++
-	}
-
-	for i := range slots {
-		if slots[i] == -1 {
-			slots[i] = pl.pickWord(por.Focus, uses, p, g.rng.Float64())
-			uses[slots[i]]++
-		}
-	}
-	por.Words = make([]string, len(slots))
-	for i, idx := range slots {
-		por.Words[i] = pl.words[idx]
-	}
-	return por
-}
-
-func WeightedPick(weights []float64, r float64) int {
-	if len(weights) == 0 {
-		return -1
-	}
-	total := 0.0
-	for _, w := range weights {
-		if w > 0 {
-			total += w
-		}
-	}
-	if total == 0 {
-		return int(r * float64(len(weights)))
-	}
-	point := r * total
-	for i, w := range weights {
-		if w <= 0 {
-			continue
-		}
-		if point < w {
-			return i
-		}
-		point -= w
-	}
-	for i := len(weights) - 1; i >= 0; i-- {
-		if weights[i] > 0 {
-			return i
-		}
-	}
-	return len(weights) - 1
 }

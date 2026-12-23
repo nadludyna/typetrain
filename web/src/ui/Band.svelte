@@ -188,6 +188,7 @@
     }
     .facts {
       height: auto;
+      max-height: 52px; /* two lines: with more the foot of the chart would have no room */
     }
     .facts > :global(*) {
       height: 26px;

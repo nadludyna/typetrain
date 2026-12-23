@@ -17,12 +17,16 @@ export async function refreshStats() {
 
 /** refreshAll reads the stats again and replaces the round of each mode whose data the user changed (an import, a
  * restart, a reset). `erased` is what is gone: with Learn's progress the letter picked in it goes too, in the same step
- * as `replaced`, so the text changes once; a restart of Learn alone leaves Practice's round. */
+ * as `replaced`, so the text changes once; a restart of Learn alone leaves Practice's round. What a replaced round
+ * leant on goes with it: the next one names its own. */
 export async function refreshAll(erased?: "learn" | "all") {
   try {
     await refreshStats();
     app.replaced.learn++;
-    if (erased !== "learn") app.replaced.practice++;
+    app.leans.learn = { focus: erased ? "" : app.learnPick, pairs: [] };
+    if (erased === "learn") return;
+    app.replaced.practice++;
+    app.leans.practice = { focus: "", pairs: [] };
   } finally {
     if (erased) app.setPick("");
   }

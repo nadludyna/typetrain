@@ -2,49 +2,39 @@ package sim
 
 import (
 	"math/rand"
-	"slices"
 
 	"typetrain/internal/config"
 )
 
-// Variant is the app with one level of what it knows of the typist switched
-// off, or random words.
+// Variant is the app, the app that knows nothing of the typist's hands, or random words.
 type Variant struct {
 	Name string
 	From Words
 	Off  func(*config.Config)
 }
 
-// flat is a temperature at which every word weighs the same, whatever the
-// difficulty of its letters.
-const flat = 1e9
-
-// Variants is the app, the app without each of the letter, pair and finger
-// levels, and random words.
 func Variants() []Variant {
 	return []Variant{
 		{"the app", AppWords, func(*config.Config) {}},
-		{"without the letters", AppWords, func(c *config.Config) { c.Engine.Temperature = flat }},
-		{"without the pairs", AppWords, func(c *config.Config) { c.Engine.PairBoost = 0 }},
-		{"without the finger", AppWords, func(c *config.Config) { c.Engine.FingerBoost = 0 }},
+		{"without the hands", AppWords, func(c *config.Config) { c.Engine.Rounds = 0 }},
 		{"random words", RandomWords, func(*config.Config) {}},
 	}
 }
 
-// Levels is what one typist with weak letters, stumble pairs and a weak
-// finger got from Learn and, separately, from Practice.
+// Levels is what one typist with weak letters and stumble pairs got from
+// Learn and, separately, from Practice.
 type Levels struct {
-	LearnRounds int     // rounds to open every letter; 0 for not in MaxRounds
-	FirstGoal   int     // Practice rounds to the first speed goal; 0 for not in PracticeRounds
-	Finger      float64 // the weak finger's mean share of mistakes after LevelRounds Practice rounds
-	Pairs       float64 // the mean extra time left on the stumble pairs after ControlRounds, ms
-	Named       bool    // the app found the weak finger by then
+	LearnRounds  int     // rounds to open every letter; 0 for not in MaxRounds
+	LearnLetters int     // the letters typed in them
+	FirstGoal    int     // Practice rounds to the first speed goal; 0 for not in PracticeRounds
+	GoalLetters  int     // the letters typed in them
+	Pairs        float64 // the mean extra time left on the stumble pairs after StumbleLetters in Practice, ms
 }
 
 func RunLevels(cfg config.Config, p Params, seed int64, v Variant) (Levels, error) {
 	v.Off(&cfg)
 	out := Levels{}
-	app, t, rng, _, _, err := ailing(cfg, p, seed)
+	app, t, rng, _, err := ailing(cfg, p, seed)
 	if err != nil {
 		return out, err
 	}
@@ -53,47 +43,35 @@ func RunLevels(cfg config.Config, p Params, seed int64, v Variant) (Levels, erro
 			return out, err
 		}
 		if app.Open() == len(app.Letters()) {
-			out.LearnRounds = r
+			out.LearnRounds, out.LearnLetters = r, t.Typed()
 		}
 	}
 
-	app, t, rng, finger, pairs, err := ailing(cfg, p, seed)
+	app, t, rng, pairs, err := ailing(cfg, p, seed)
 	if err != nil {
 		return out, err
 	}
-	for r := 1; r <= p.PracticeRounds && (out.FirstGoal == 0 || r <= max(p.LevelRounds, p.ControlRounds)); r++ {
+	measured := false
+	for r := 1; r <= p.PracticeRounds && (out.FirstGoal == 0 || !measured); r++ {
 		if err := app.PracticeRound(t, v.From, rng); err != nil {
 			return out, err
 		}
 		if out.FirstGoal == 0 && app.Step() > 0 {
-			out.FirstGoal = r
+			out.FirstGoal, out.GoalLetters = r, t.Typed()
 		}
-		if r <= p.LevelRounds && app.WeakFinger() == finger.name {
-			out.Named = true
-		}
-		if r == p.LevelRounds {
-			out.Finger = mean(t.Err, finger.letters)
-		}
-		if r == p.ControlRounds {
-			out.Pairs = mean(t.Delay, pairs)
+		if !measured && t.Typed() >= p.StumbleLetters {
+			out.Pairs, measured = mean(t.Delay, pairs), true
 		}
 	}
 	return out, nil
 }
 
-type finger struct {
-	name    string
-	letters []string
-}
-
 // ailing is a new app and a typist who, besides their letters, stumbles on
-// StumblePairs common pairs and has a weak finger: WeakFingerErr more
-// mistakes on each of its letters. The finger is drawn among those with at
-// least two letters.
-func ailing(cfg config.Config, p Params, seed int64) (*App, *Typist, *rand.Rand, finger, []string, error) {
+// StumblePairs common pairs.
+func ailing(cfg config.Config, p Params, seed int64) (*App, *Typist, *rand.Rand, []string, error) {
 	app, t, rng, err := start(cfg, p, seed)
 	if err != nil {
-		return nil, nil, nil, finger{}, nil, err
+		return nil, nil, nil, nil, err
 	}
 	pairs := commonPairs(app.Corpus()[:cfg.WordLevels[0]], p.CommonPairs)
 	rng.Shuffle(len(pairs), func(i, j int) { pairs[i], pairs[j] = pairs[j], pairs[i] })
@@ -101,18 +79,5 @@ func ailing(cfg config.Config, p Params, seed int64) (*App, *Typist, *rand.Rand,
 	for _, pr := range pairs {
 		t.Stumble(pr, p.StumbleMs)
 	}
-	fingers := app.Fingers()
-	var names []string
-	for f, cs := range fingers {
-		if len(cs) >= 2 {
-			names = append(names, f)
-		}
-	}
-	slices.Sort(names)
-	f := finger{name: names[rng.Intn(len(names))]}
-	f.letters = fingers[f.name]
-	for _, c := range f.letters {
-		t.Weaken(c, min(1, t.Err(c)+p.WeakFingerErr), 0, false)
-	}
-	return app, t, rng, f, pairs, nil
+	return app, t, rng, pairs, nil
 }

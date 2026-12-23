@@ -125,54 +125,25 @@ func TestPractice_ControlLettersStaySlower(t *testing.T) {
 	}
 }
 
-func TestLevels_LettersAndPairsEachGiveSomething(t *testing.T) {
+// What the app reads of the typist's hands must be worth having: without it the slow pairs stay slow.
+func TestPractice_FamiliesSpeedUpTheSlowPairs(t *testing.T) {
 	t.Parallel()
 	cfg, p := config.Default(), sim.Default()
 	p.MaxRounds = 1 // only Practice is checked here
-	vs := sim.Variants()
-	var app, noLetters, noPairs, random sim.Variant
-	for _, v := range vs {
-		switch v.Name {
-		case "random words":
-			random = v
-		case "the app":
-			app = v
-		case "without the letters":
-			noLetters = v
-		case "without the pairs":
-			noPairs = v
-		}
-	}
-	goal, goalOff, pairs, pairsOff, pairsRandom := 0, 0, 0.0, 0.0, 0.0
+	left := map[string]float64{}
 	for seed := int64(1); seed <= typists; seed++ {
-		a, err := sim.RunLevels(cfg, p, seed, app)
-		if err != nil {
-			t.Fatal(err)
+		for _, v := range sim.Variants() {
+			l, err := sim.RunLevels(cfg, p, seed, v)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Logf("typist %d, %s: first goal %d, pair delay %.0f ms", seed, v.Name, l.FirstGoal, l.Pairs)
+			left[v.Name] += l.Pairs / typists
 		}
-		l, err := sim.RunLevels(cfg, p, seed, noLetters)
-		if err != nil {
-			t.Fatal(err)
-		}
-		pr, err := sim.RunLevels(cfg, p, seed, noPairs)
-		if err != nil {
-			t.Fatal(err)
-		}
-		r, err := sim.RunLevels(cfg, p, seed, random)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Logf("typist %d: first goal %d, without letters %d; pair delay %.0f, without pairs %.0f, random words %.0f ms",
-			seed, a.FirstGoal, l.FirstGoal, a.Pairs, pr.Pairs, r.Pairs)
-		goal, goalOff, pairs, pairsOff = goal+a.FirstGoal, goalOff+l.FirstGoal, pairs+a.Pairs, pairsOff+pr.Pairs
-		pairsRandom += r.Pairs
 	}
-	if 2*goalOff < 3*goal {
-		t.Errorf("without the letter level Practice reached the first goal in %d rounds in all, with it %d: not 1.5 times more", goalOff, goal)
-	}
-	if pairsOff <= pairs {
-		t.Errorf("without the pair level the pairs kept %.0f ms of delay, with it %.0f ms", pairsOff/typists, pairs/typists)
-	}
-	if pairsRandom <= pairs {
-		t.Errorf("random words left %.0f ms of delay on the pairs, the app %.0f ms", pairsRandom/typists, pairs/typists)
+	for _, other := range []string{"without the hands", "random words"} {
+		if left[other] <= left["the app"] {
+			t.Errorf("%s left %.0f ms of delay on the pairs, the app %.0f ms", other, left[other], left["the app"])
+		}
 	}
 }

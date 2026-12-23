@@ -115,7 +115,7 @@ type Stats struct {
 	Letters  []trainer.Letter `json:"letters"` // in the order they open
 	Unlocked int              `json:"unlocked"`
 	Start    int              `json:"start"`    // how many letters Learn begins with
-	Focus    string           `json:"focus"`    // the letter the next round leans on, "" where each portion draws its own
+	Focus    string           `json:"focus"`    // the letter the next round leans on
 	Mastery  float64          `json:"mastery"`  // the accuracy a letter is mastered at, in %
 	FillFrom int              `json:"fillFrom"` // the accuracy, in %, from which a key fills faster toward the mark
 	// how a letter's accuracy is counted, so the page can count it on as a round is typed: the last AccWindow presses,

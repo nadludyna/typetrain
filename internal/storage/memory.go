@@ -79,18 +79,6 @@ func (m *MemoryStore) Rounds(user, mode string, limit int) ([]Round, error) {
 	return out, nil
 }
 
-func (m *MemoryStore) LearnChars(user string, unlocked int) (int, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	n := 0
-	for _, r := range m.of(user).rounds {
-		if r.Mode == ModeLearn && r.Unlocked >= unlocked {
-			n += r.Chars
-		}
-	}
-	return n, nil
-}
-
 func (m *MemoryStore) Heads(user, mode string) ([]Round, error) {
 	rounds, err := m.Rounds(user, mode, 0)
 	for i := range rounds {

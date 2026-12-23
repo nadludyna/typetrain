@@ -2,7 +2,7 @@
 // the layout and each mode's stats. One object, so any part can read it and
 // Svelte redraws exactly what reads a changed field.
 
-import type { Layout, LearnStats, PracticeStats } from "./api-types";
+import type { Layout, LearnStats, Portions, PracticeStats } from "./api-types";
 import { keep, kept, keptOneOf } from "./stored";
 import { type Lang, storedLang, useLang } from "./texts.svelte";
 
@@ -28,8 +28,11 @@ class State {
   learn = $state.raw<LearnStats | null>(null);
   practice = $state.raw<PracticeStats | null>(null);
 
-  /** learnFocus: the letter Learn's words lean on this round, as the server picked it */
-  learnFocus = $state("");
+  /** leans: what the words of each mode's round lean on, as the server picked it: Learn's letter and the slow pairs */
+  leans = $state<Record<Mode, Pick<Portions, "focus" | "pairs">>>({
+    learn: { focus: "", pairs: [] },
+    practice: { focus: "", pairs: [] },
+  });
   /** learnPick: the open letter the typist picked on the board to practice, "" while Learn chooses */
   learnPick = $state<string>(kept("learnPick", ""));
 

@@ -165,7 +165,7 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
 
 type Marks = Record<string, Pick<CapState, "slips" | "pair">>;
 
-const chip = (p: SlowPair) => ({ text: p.ms === null ? p.pair : `${p.pair} ${p.ms}`, next: p.next });
+const chip = (p: SlowPair) => ({ text: `${p.pair} ${p.ms}`, next: p.next });
 /** two pairs on one key: their letters only, there is no room for two times */
 const both = (a: { text: string; next: boolean }, p: SlowPair) => ({
   text: `${a.text.split(" ")[0]} ${p.pair}`,

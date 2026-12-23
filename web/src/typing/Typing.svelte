@@ -17,7 +17,7 @@
   import { MEASURE } from "../modes/look";
   import type { Settings } from "../modes/modes";
   import { type MeasureKind, msPerKey, type RoundResult, VALUE } from "../modes/result";
-  import type { Card, Piece, Source } from "../modes/source";
+  import type { Card, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
   import { tip } from "../ui/tip";
   import { board, type Corner, keysHidden, Layer, VIEW_MS } from "./boardState.svelte";
@@ -113,9 +113,9 @@
   // the round being typed. One without words takes no keys: it is here before the first text and after a round's end
   let round = new Round(draw);
 
-  function add(pieces: Piece[]) {
+  function add(portions: string[][]) {
     const before = chars.length;
-    round.append(pieces.map((p) => p.words));
+    round.append(portions);
     // the server sends whole portions: what is after the round's last letter is not shown
     const end = round.endAt < 0 ? round.text.length : round.endAt;
     chars.push(...round.text.slice(before, end));
@@ -164,14 +164,16 @@
     clearTimeout(waiting);
     begun = performance.now();
     busy = true;
+    const { mode } = source;
     const l = source.length();
     try {
-      const first = await source.start();
+      const { words, focus, pairs } = await source.start();
       if (id !== generation) return;
+      app.leans[mode] = { focus, pairs };
       round = new Round(draw, l.kind === "words" ? l.n : 0);
       clear();
       texts++;
-      add(first);
+      add(words);
     } catch {
       toast(T.server);
       if (id === generation) {
@@ -280,12 +282,12 @@
     queue = queue.then(async () => {
       try {
         if (mine !== round) return;
-        const pieces = await source.next(k, mine);
+        const words = await source.next(k, mine);
         if (mine !== round) return;
         missed = -1;
-        if (pieces.length) {
+        if (words.length) {
           const from = chars.length;
-          add(pieces);
+          add(words);
           void fadeIn(from);
         }
       } catch {
@@ -304,6 +306,7 @@
     app.focus = false;
     busy = true;
     late = skipped = false;
+    app.leans[source.mode].pairs = []; // the next round names its own
     const id = generation;
     const mine = round;
     showClock(performance.now());

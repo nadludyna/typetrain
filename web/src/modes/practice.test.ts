@@ -14,7 +14,6 @@ const stats = (level: number, moved: number): PracticeStats => ({
   goals: [],
   wordLevels: [200, 500, 1000],
   standing: { level, passes: 0, fails: 0, moved, passAccuracy: 96, passesUp: 2 },
-  pairs: [],
   owned: [],
   difficulties: [],
   sprints: [15, 30],
@@ -27,7 +26,7 @@ async function roundAt(from: number, now: PracticeStats, whileSaving = () => {},
   app.level = from;
   vi.stubGlobal("fetch", async (url: string) => {
     if (url.endsWith("/results")) whileSaving();
-    const saved = { newGoal: 0, toLearn: false, consistency: null, pairs: [], next: [] };
+    const saved = { newGoal: 0, toLearn: false, consistency: null, pairs: [] };
     return new Response(JSON.stringify(url.includes("/stats") ? now : saved));
   });
   const source = practiceSource();
@@ -99,7 +98,7 @@ describe("a round of Practice that its mistake limit ended", () => {
     vi.stubGlobal("fetch", async (url: string, { body }: { body?: string }) => {
       if (url.includes("/stats")) return new Response(JSON.stringify(app.practice));
       sent.push(JSON.parse(body ?? ""));
-      return new Response(JSON.stringify({ newGoal: 0, toLearn: false, consistency: null, pairs: [], next: [] }));
+      return new Response(JSON.stringify({ newGoal: 0, toLearn: false, consistency: null, pairs: [] }));
     });
     const r = new Round({ mark: () => {}, extras: () => {} });
     r.append([["ab"]]);

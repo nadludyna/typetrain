@@ -47,7 +47,7 @@ describe("Round", () => {
     expect(r.typedSamples()).toEqual([
       { char: "a", errors: 0, ms: 0 },
       { char: " ", errors: 0, ms: 200, skipped: "bc" },
-      { char: "d", errors: 0, ms: 200 },
+      { char: "d", errors: 0, ms: 200, skipped: "e" },
     ]);
   });
 
@@ -60,7 +60,18 @@ describe("Round", () => {
     expect(r.typedSamples().map((s) => s.skipped)).toEqual([undefined, undefined, "c"]);
     r.backspace(false, 2000);
     typeAll(r, "c d", 2200);
-    expect(r.typedSamples().map((s) => s.skipped)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    expect(r.typedSamples().map((s) => s.skipped)).toEqual([undefined, undefined, undefined, undefined, "e"]);
+  });
+
+  it("names the letters of the word the round's end cut off", () => {
+    const { r } = newRound();
+    r.append([["abc", "de"]]);
+    typeAll(r, "a");
+    expect(r.typedSamples().map((s) => s.skipped)).toEqual(["bc"]);
+    typeAll(r, "bc", 1200);
+    expect(r.typedSamples().map((s) => s.skipped)).toEqual([undefined, undefined, undefined]);
+    r.type(" ", 1600);
+    expect(r.typedSamples().at(-1)?.skipped).toBeUndefined();
   });
 
   it("keeps letters typed where a space belongs as extras, errors of that space", () => {

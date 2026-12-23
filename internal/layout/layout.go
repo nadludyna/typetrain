@@ -43,19 +43,6 @@ func Parse(data []byte) (*Layout, error) {
 	return &l, nil
 }
 
-// FingerOf is the finger of every key but the space bar, by its character.
-func (l *Layout) FingerOf() map[string]string {
-	out := map[string]string{}
-	for _, row := range l.Rows {
-		for _, k := range row {
-			if k.Char != " " {
-				out[k.Char] = k.Finger
-			}
-		}
-	}
-	return out
-}
-
 func (l *Layout) RestingKeys() []string {
 	for _, row := range l.Rows {
 		bump := false
