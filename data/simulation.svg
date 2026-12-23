@@ -1,141 +1,147 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="ui-sans-serif, system-ui, sans-serif">
 <rect width="1280" height="720" fill="#ffffff"/>
 <text x="48.0" y="64.0" font-size="30" font-weight="700" fill="#1f2328">One trainer, two typists</text>
-<text x="48.0" y="96.0" font-size="18" font-weight="400" fill="#656d76">Practice, after 20 rounds: the words of the next round</text>
+<text x="48.0" y="96.0" font-size="18" font-weight="400" fill="#656d76">Practice, round 21: the words with the slow pairs it found</text>
 <text x="48.0" y="150.0" font-size="24" font-weight="700" fill="#1f2328">Typist A</text>
-<text x="48.0" y="202.0" font-size="15" font-weight="600" fill="#656d76">weak</text>
-<rect x="140.0" y="176.0" width="176.5" height="42" rx="9" fill="#c084fc"/>
-<text x="153.0" y="205.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">Left pinky</text>
-<rect x="326.5" y="176.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="339.5" y="205.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">th</text>
-<rect x="392.6" y="176.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="405.6" y="205.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">er</text>
+<text x="48.0" y="202.0" font-size="15" font-weight="600" fill="#656d76">slow</text>
+<rect x="140.0" y="176.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
+<text x="153.0" y="205.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">th</text>
+<rect x="206.1" y="176.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
+<text x="219.1" y="205.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">er</text>
 <text x="48.0" y="258.0" font-size="15" font-weight="600" fill="#656d76">found</text>
-<rect x="140.0" y="232.0" width="176.5" height="42" rx="9" fill="#c084fc"/>
-<text x="153.0" y="261.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">Left pinky</text>
-<rect x="326.5" y="232.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="339.5" y="261.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">er</text>
-<rect x="392.6" y="232.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="405.6" y="261.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">et</text>
-<rect x="458.7" y="232.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="471.7" y="261.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">us</text>
-<rect x="48.0" y="314.0" width="131.4" height="42" rx="9" fill="#9ec5fe"/>
-<text x="61.0" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">beca<tspan font-weight="700" text-decoration="underline">u</tspan><tspan font-weight="700" text-decoration="underline">s</tspan>e</text>
-<rect x="189.4" y="314.0" width="116.3" height="42" rx="9" fill="#c7ebd1"/>
-<text x="202.4" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">a</tspan>round</text>
-<rect x="315.7" y="314.0" width="116.3" height="42" rx="9" fill="#c7ebd1"/>
-<text x="328.7" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">re<tspan font-weight="700" text-decoration="underline">a</tspan>lly</text>
-<rect x="442.0" y="314.0" width="116.3" height="42" rx="9" fill="#c084fc"/>
-<text x="455.0" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">a</tspan>lw<tspan font-weight="700" text-decoration="underline">a</tspan>ys</text>
+<rect x="140.0" y="232.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
+<text x="153.0" y="261.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">th</text>
+<rect x="206.1" y="232.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
+<text x="219.1" y="261.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">wo</text>
+<rect x="48.0" y="314.0" width="56.1" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="61.0" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">do</text>
+<rect x="114.1" y="314.0" width="86.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="127.1" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">bear</text>
+<rect x="210.3" y="314.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="223.3" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">mon<tspan font-weight="700" text-decoration="underline">th</tspan></text>
+<rect x="321.6" y="314.0" width="86.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="334.6" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">wi<tspan font-weight="700" text-decoration="underline">th</tspan></text>
+<rect x="417.8" y="314.0" width="86.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="430.8" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">wo</tspan>rk</text>
+<rect x="514.0" y="314.0" width="86.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="527.0" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">th</tspan>en</text>
 <rect x="48.0" y="366.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="61.0" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">aft<tspan font-weight="700" text-decoration="underline">e</tspan><tspan font-weight="700" text-decoration="underline">r</tspan></text>
-<rect x="159.2" y="366.0" width="86.2" height="42" rx="9" fill="#c084fc"/>
-<text x="172.2" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">a</tspan>w<tspan font-weight="700" text-decoration="underline">a</tspan>y</text>
-<rect x="255.4" y="366.0" width="86.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="268.4" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">v<tspan font-weight="700" text-decoration="underline">e</tspan><tspan font-weight="700" text-decoration="underline">r</tspan>y</text>
-<rect x="351.6" y="366.0" width="56.1" height="42" rx="9" fill="#c084fc"/>
-<text x="364.6" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">a</tspan>s</text>
-<rect x="417.8" y="366.0" width="71.2" height="42" rx="9" fill="#c084fc"/>
-<text x="430.8" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">a</tspan>ll</text>
-<rect x="498.9" y="366.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="511.9" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">ho<tspan font-weight="700" text-decoration="underline">u</tspan><tspan font-weight="700" text-decoration="underline">s</tspan>e</text>
-<rect x="48.0" y="418.0" width="86.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="61.0" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">make</text>
-<rect x="144.2" y="418.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="157.2" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">u</tspan><tspan font-weight="700" text-decoration="underline">s</tspan></text>
-<rect x="210.3" y="418.0" width="71.2" height="42" rx="9" fill="#c084fc"/>
-<text x="223.3" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">a</tspan>re</text>
-<rect x="291.4" y="418.0" width="71.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="304.4" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">h<tspan font-weight="700" text-decoration="underline">e</tspan><tspan font-weight="700" text-decoration="underline">r</tspan></text>
-<rect x="372.6" y="418.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="385.6" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">nev<tspan font-weight="700" text-decoration="underline">e</tspan><tspan font-weight="700" text-decoration="underline">r</tspan></text>
-<rect x="483.9" y="418.0" width="116.3" height="42" rx="9" fill="#9ec5fe"/>
-<text x="496.9" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">bett<tspan font-weight="700" text-decoration="underline">e</tspan><tspan font-weight="700" text-decoration="underline">r</tspan></text>
-<rect x="48.0" y="470.0" width="86.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="61.0" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">ov<tspan font-weight="700" text-decoration="underline">e</tspan><tspan font-weight="700" text-decoration="underline">r</tspan></text>
-<rect x="144.2" y="470.0" width="116.3" height="42" rx="9" fill="#9ec5fe"/>
-<text x="157.2" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">fath<tspan font-weight="700" text-decoration="underline">e</tspan><tspan font-weight="700" text-decoration="underline">r</tspan></text>
-<rect x="270.5" y="470.0" width="71.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="283.5" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">l<tspan font-weight="700" text-decoration="underline">e</tspan><tspan font-weight="700" text-decoration="underline">t</tspan></text>
-<rect x="351.6" y="470.0" width="86.2" height="42" rx="9" fill="#c7ebd1"/>
-<text x="364.6" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">wi<tspan font-weight="700" text-decoration="underline">l</tspan><tspan font-weight="700" text-decoration="underline">l</tspan></text>
-<rect x="447.8" y="470.0" width="86.2" height="42" rx="9" fill="#c7ebd1"/>
-<text x="460.8" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">l</tspan>ong</text>
-<rect x="48.0" y="522.0" width="101.2" height="42" rx="9" fill="#c7ebd1"/>
-<text x="61.0" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">p<tspan font-weight="700" text-decoration="underline">l</tspan>ace</text>
-<rect x="159.2" y="522.0" width="86.2" height="42" rx="9" fill="#c7ebd1"/>
-<text x="172.2" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">ca<tspan font-weight="700" text-decoration="underline">l</tspan><tspan font-weight="700" text-decoration="underline">l</tspan></text>
-<rect x="255.4" y="522.0" width="86.2" height="42" rx="9" fill="#c7ebd1"/>
-<text x="268.4" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">te<tspan font-weight="700" text-decoration="underline">l</tspan><tspan font-weight="700" text-decoration="underline">l</tspan></text>
+<text x="61.0" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">dea<tspan font-weight="700" text-decoration="underline">th</tspan></text>
+<rect x="159.2" y="366.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="172.2" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">ear<tspan font-weight="700" text-decoration="underline">th</tspan></text>
+<rect x="270.5" y="366.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="283.5" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">wo</tspan>uld</text>
+<rect x="381.8" y="366.0" width="101.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="394.8" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">quite</text>
+<rect x="48.0" y="418.0" width="161.5" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="61.0" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">questions</text>
+<rect x="219.5" y="418.0" width="86.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="232.5" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">half</text>
+<rect x="315.7" y="418.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="328.7" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">mou<tspan font-weight="700" text-decoration="underline">th</tspan></text>
+<rect x="426.9" y="418.0" width="86.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="439.9" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">bo<tspan font-weight="700" text-decoration="underline">th</tspan></text>
+<rect x="48.0" y="470.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="61.0" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">wo</tspan>rld</text>
+<rect x="159.2" y="470.0" width="146.4" height="42" rx="9" fill="#9ec5fe"/>
+<text x="172.2" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">any<tspan font-weight="700" text-decoration="underline">th</tspan>ing</text>
+<rect x="315.6" y="470.0" width="116.3" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="328.6" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">expect</text>
+<rect x="441.9" y="470.0" width="101.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="454.9" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">crazy</text>
+<rect x="48.0" y="522.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="61.0" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">tru<tspan font-weight="700" text-decoration="underline">th</tspan></text>
+<rect x="159.2" y="522.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="172.2" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">wor<tspan font-weight="700" text-decoration="underline">th</tspan></text>
+<rect x="270.5" y="522.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="283.5" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">wo</tspan>rse</text>
+<rect x="381.8" y="522.0" width="86.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="394.8" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">took</text>
+<rect x="477.9" y="522.0" width="101.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="490.9" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">major</text>
+<rect x="48.0" y="574.0" width="101.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="61.0" y="603.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">quick</text>
+<rect x="159.2" y="574.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="172.2" y="603.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">sou<tspan font-weight="700" text-decoration="underline">th</tspan></text>
+<rect x="270.5" y="574.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="283.5" y="603.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">nor<tspan font-weight="700" text-decoration="underline">th</tspan></text>
+<rect x="381.8" y="574.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="394.8" y="603.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">wo</tspan>man</text>
+<rect x="493.0" y="574.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="506.0" y="603.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">o<tspan font-weight="700" text-decoration="underline">th</tspan>er</text>
+<rect x="48.0" y="626.0" width="56.1" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="61.0" y="655.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">in</text>
+<rect x="114.1" y="626.0" width="71.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="127.1" y="655.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">own</text>
 <text x="664.0" y="150.0" font-size="24" font-weight="700" fill="#1f2328">Typist B</text>
-<text x="664.0" y="202.0" font-size="15" font-weight="600" fill="#656d76">weak</text>
-<rect x="756.0" y="176.0" width="191.6" height="42" rx="9" fill="#fb923c"/>
-<text x="769.0" y="205.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">Right index</text>
-<rect x="957.5" y="176.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="970.5" y="205.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">in</text>
-<rect x="1023.6" y="176.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="1036.7" y="205.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">ou</text>
+<text x="664.0" y="202.0" font-size="15" font-weight="600" fill="#656d76">slow</text>
+<rect x="756.0" y="176.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
+<text x="769.0" y="205.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">in</text>
+<rect x="822.1" y="176.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
+<text x="835.1" y="205.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">ou</text>
 <text x="664.0" y="258.0" font-size="15" font-weight="600" fill="#656d76">found</text>
 <rect x="756.0" y="232.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="769.0" y="261.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">ou</text>
+<text x="769.0" y="261.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">in</text>
 <rect x="822.1" y="232.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="835.1" y="261.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">in</text>
-<rect x="888.2" y="232.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="901.2" y="261.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">su</text>
-<rect x="664.0" y="314.0" width="116.3" height="42" rx="9" fill="#9ec5fe"/>
-<text x="677.0" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">sh<tspan font-weight="700" text-decoration="underline">o</tspan><tspan font-weight="700" text-decoration="underline">u</tspan>ld</text>
-<rect x="790.3" y="314.0" width="86.2" height="42" rx="9" fill="#c7ebd1"/>
-<text x="803.3" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">fee<tspan font-weight="700" text-decoration="underline">l</tspan></text>
-<rect x="886.5" y="314.0" width="116.3" height="42" rx="9" fill="#c7ebd1"/>
-<text x="899.5" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">l</tspan>itt<tspan font-weight="700" text-decoration="underline">l</tspan>e</text>
-<rect x="1012.8" y="314.0" width="101.2" height="42" rx="9" fill="#c7ebd1"/>
-<text x="1025.8" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">l</tspan>eave</text>
-<rect x="1124.0" y="314.0" width="86.2" height="42" rx="9" fill="#c7ebd1"/>
-<text x="1137.0" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">ta<tspan font-weight="700" text-decoration="underline">l</tspan>k</text>
-<rect x="664.0" y="366.0" width="86.2" height="42" rx="9" fill="#c7ebd1"/>
-<text x="677.0" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">l</tspan>ast</text>
-<rect x="760.2" y="366.0" width="86.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="773.2" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">s</tspan><tspan font-weight="700" text-decoration="underline">u</tspan>re</text>
-<rect x="856.4" y="366.0" width="86.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="869.4" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">well</text>
-<rect x="952.6" y="366.0" width="56.1" height="42" rx="9" fill="#9ec5fe"/>
-<text x="965.6" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">i</tspan><tspan font-weight="700" text-decoration="underline">n</tspan></text>
-<rect x="1018.7" y="366.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="1031.7" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">h<tspan font-weight="700" text-decoration="underline">o</tspan><tspan font-weight="700" text-decoration="underline">u</tspan>se</text>
-<rect x="1130.0" y="366.0" width="86.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="1143.0" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">much</text>
-<rect x="664.0" y="418.0" width="71.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="677.0" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">o</tspan><tspan font-weight="700" text-decoration="underline">u</tspan>r</text>
-<rect x="745.1" y="418.0" width="86.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="758.1" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">y<tspan font-weight="700" text-decoration="underline">o</tspan><tspan font-weight="700" text-decoration="underline">u</tspan>r</text>
-<rect x="841.4" y="418.0" width="86.2" height="42" rx="9" fill="#c7ebd1"/>
-<text x="854.4" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">j<tspan font-weight="700" text-decoration="underline">u</tspan>st</text>
-<rect x="937.6" y="418.0" width="71.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="950.6" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">o</tspan><tspan font-weight="700" text-decoration="underline">u</tspan>t</text>
-<rect x="1018.7" y="418.0" width="86.2" height="42" rx="9" fill="#c7ebd1"/>
-<text x="1031.7" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">m<tspan font-weight="700" text-decoration="underline">u</tspan>st</text>
-<rect x="1114.9" y="418.0" width="56.1" height="42" rx="9" fill="#c7ebd1"/>
-<text x="1127.9" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">u</tspan>s</text>
+<text x="835.1" y="261.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">ou</text>
+<rect x="664.0" y="314.0" width="56.1" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="677.0" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">to</text>
+<rect x="730.1" y="314.0" width="56.1" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="743.1" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">we</text>
+<rect x="796.2" y="314.0" width="131.4" height="42" rx="9" fill="#9ec5fe"/>
+<text x="809.2" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">work<tspan font-weight="700" text-decoration="underline">in</tspan>g</text>
+<rect x="937.6" y="314.0" width="131.4" height="42" rx="9" fill="#9ec5fe"/>
+<text x="950.6" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">leav<tspan font-weight="700" text-decoration="underline">in</tspan>g</text>
+<rect x="1078.9" y="314.0" width="71.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="1091.9" y="343.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">ou</tspan>t</text>
+<rect x="664.0" y="366.0" width="86.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="677.0" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">hold</text>
+<rect x="760.2" y="366.0" width="116.3" height="42" rx="9" fill="#9ec5fe"/>
+<text x="773.2" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">com<tspan font-weight="700" text-decoration="underline">in</tspan>g</text>
+<rect x="886.5" y="366.0" width="146.4" height="42" rx="9" fill="#9ec5fe"/>
+<text x="899.5" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">stand<tspan font-weight="700" text-decoration="underline">in</tspan>g</text>
+<rect x="1042.9" y="366.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="1055.9" y="395.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">ab<tspan font-weight="700" text-decoration="underline">ou</tspan>t</text>
+<rect x="664.0" y="418.0" width="131.4" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="677.0" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">realize</text>
+<rect x="805.4" y="418.0" width="86.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="818.4" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">next</text>
+<rect x="901.6" y="418.0" width="71.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="914.6" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">off</text>
+<rect x="982.7" y="418.0" width="116.3" height="42" rx="9" fill="#9ec5fe"/>
+<text x="995.7" y="447.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">try<tspan font-weight="700" text-decoration="underline">in</tspan>g</text>
 <rect x="664.0" y="470.0" width="131.4" height="42" rx="9" fill="#9ec5fe"/>
-<text x="677.0" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">th<tspan font-weight="700" text-decoration="underline">o</tspan><tspan font-weight="700" text-decoration="underline">u</tspan>ght</text>
-<rect x="805.4" y="470.0" width="56.1" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="818.4" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">up</text>
-<rect x="871.5" y="470.0" width="71.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="884.5" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">can</text>
-<rect x="952.6" y="470.0" width="86.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="965.6" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">home</text>
-<rect x="1048.8" y="470.0" width="176.5" height="42" rx="9" fill="#9ec5fe"/>
-<text x="1061.8" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">everyth<tspan font-weight="700" text-decoration="underline">i</tspan><tspan font-weight="700" text-decoration="underline">n</tspan>g</text>
-<rect x="664.0" y="522.0" width="56.1" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="677.0" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">am</text>
-<rect x="730.1" y="522.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
-<text x="743.1" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">ab<tspan font-weight="700" text-decoration="underline">o</tspan><tspan font-weight="700" text-decoration="underline">u</tspan>t</text>
-<rect x="48.0" y="620.0" width="161.5" height="42" rx="9" fill="#9ec5fe"/>
-<text x="61.0" y="649.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">slow pair</text>
-<rect x="219.5" y="620.0" width="191.6" height="42" rx="9" fill="#c084fc"/>
-<text x="232.5" y="649.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">weak finger</text>
-<rect x="421.0" y="620.0" width="251.8" height="42" rx="9" fill="#c7ebd1"/>
-<text x="434.0" y="649.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">letter in focus</text>
-<rect x="682.8" y="620.0" width="161.5" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="695.8" y="649.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">no reason</text>
+<text x="677.0" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">wait<tspan font-weight="700" text-decoration="underline">in</tspan>g</text>
+<rect x="805.4" y="470.0" width="131.4" height="42" rx="9" fill="#9ec5fe"/>
+<text x="818.4" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">with<tspan font-weight="700" text-decoration="underline">ou</tspan>t</text>
+<rect x="946.7" y="470.0" width="176.5" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="959.7" y="499.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">experience</text>
+<rect x="664.0" y="522.0" width="101.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="677.0" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">queen</text>
+<rect x="775.2" y="522.0" width="86.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="788.2" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">joke</text>
+<rect x="871.5" y="522.0" width="146.4" height="42" rx="9" fill="#9ec5fe"/>
+<text x="884.5" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">th<tspan font-weight="700" text-decoration="underline">in</tspan>king</text>
+<rect x="1027.9" y="522.0" width="131.4" height="42" rx="9" fill="#9ec5fe"/>
+<text x="1040.9" y="551.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">wedd<tspan font-weight="700" text-decoration="underline">in</tspan>g</text>
+<rect x="664.0" y="574.0" width="131.4" height="42" rx="9" fill="#9ec5fe"/>
+<text x="677.0" y="603.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328"><tspan font-weight="700" text-decoration="underline">ou</tspan>tside</text>
+<rect x="805.4" y="574.0" width="161.5" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="818.4" y="603.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">president</text>
+<rect x="976.8" y="574.0" width="101.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="989.8" y="603.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">crazy</text>
+<rect x="1088.1" y="574.0" width="71.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="1101.1" y="603.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">box</text>
+<rect x="664.0" y="626.0" width="131.4" height="42" rx="9" fill="#9ec5fe"/>
+<text x="677.0" y="655.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">runn<tspan font-weight="700" text-decoration="underline">in</tspan>g</text>
+<rect x="805.4" y="626.0" width="131.4" height="42" rx="9" fill="#9ec5fe"/>
+<text x="818.4" y="655.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">noth<tspan font-weight="700" text-decoration="underline">in</tspan>g</text>
+<rect x="946.7" y="626.0" width="101.2" height="42" rx="9" fill="#9ec5fe"/>
+<text x="959.7" y="655.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">m<tspan font-weight="700" text-decoration="underline">ou</tspan>th</text>
+<rect x="1058.0" y="626.0" width="131.4" height="42" rx="9" fill="#9ec5fe"/>
+<text x="1071.0" y="655.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">work<tspan font-weight="700" text-decoration="underline">in</tspan>g</text>
+<rect x="664.0" y="678.0" width="71.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="677.0" y="707.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">how</text>
+<rect x="745.1" y="678.0" width="71.2" height="42" rx="9" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="758.1" y="707.0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="25" fill="#1f2328">run</text>
 </svg>

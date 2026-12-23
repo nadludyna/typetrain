@@ -94,6 +94,11 @@ func TestReadWords_AWordLeftUnfinishedIsNotClean(t *testing.T) {
 	if got := owned(ReadWords([][]Key{cut, cut, cut}, wordParams)); got != "" {
 		t.Fatalf("owned: %q", got)
 	}
+	cut = cut[:3] // the round ended there
+	cut[2].Skipped = "re"
+	if got := ReadWords([][]Key{cut, cut, cut}, wordParams); len(got) > 0 {
+		t.Fatalf("owned: %v", got)
+	}
 }
 
 func TestWords(t *testing.T) {

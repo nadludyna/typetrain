@@ -10,25 +10,22 @@ import { refreshStats } from "./refresh";
 import type { Source } from "./source";
 
 /** learnFocus is the letter the round leans on: the one the server gave the round, before a round the one its stats
- * name for the next, else the newest open letter. */
+ * name for the next. */
 export function learnFocus(
   s: Pick<LearnStats, "letters" | "unlocked" | "focus"> | null = app.learn,
-  pick = app.learnFocus,
+  pick = app.leans.learn.focus,
 ): string {
   if (!s) return "";
-  const open = s.letters.slice(0, s.unlocked);
-  const isOpen = (c: string) => open.some((l) => l.char === c);
-  if (isOpen(pick)) return pick;
-  if (isOpen(s.focus)) return s.focus;
-  return open.at(-1)?.char ?? "";
+  return s.letters.slice(0, s.unlocked).some((l) => l.char === pick) ? pick : s.focus;
 }
 
 /** learnTarget is the letter this round leans on, the letter that opens next, and whether an older letter holds that
  * back. An older letter comes into focus under the slip line, and the server keeps it there until it is back at the
- * mastery mark (engine.FocusLetter), not just over the slip line. */
+ * mastery mark (engine.FocusLetter), not just over the slip line. With every letter open each round leans on the lowest
+ * one. */
 export function learnTarget(
   s: Pick<LearnStats, "letters" | "unlocked" | "focus"> | null = app.learn,
-  pick = app.learnFocus,
+  pick = app.leans.learn.focus,
 ): { letter: Letter; next: Letter | undefined; holding: boolean } | null {
   const newest = s?.letters[s.unlocked - 1];
   if (!s || !newest) return null;
@@ -72,7 +69,7 @@ export const levelText = (level: number) => (isAccuracy() ? T.letter.accuracy(le
 
 /** learnNote says what a letter's level is for, in words. The newest letter opens the next at the mark (no other letter
  * is under the slip line then, or it would be in work); an older one, or one of the first lesson's, takes the rounds
- * until it reaches the mark; one picked by hand, or the last, says only its level. */
+ * until it reaches the mark; one picked by hand, the last, or any with every letter open says only its level. */
 export function learnNote(l: Letter, level: number): string {
   const s = app.learn;
   const t = learnTarget();
@@ -82,7 +79,7 @@ export function learnNote(l: Letter, level: number): string {
   // no press of it yet: an invitation, not a zero
   const next = t.holding ? "" : (t.next?.char.toUpperCase() ?? "");
   if (!pressed(l)) return T.letter.noteNew(name, s.mastery, next);
-  if (t.holding) return level < s.mastery ? T.letter.noteHold(name, levelText(level), s.mastery) : only;
+  if (t.holding) return t.next && level < s.mastery ? T.letter.noteHold(name, levelText(level), s.mastery) : only;
   return next ? T.letter.noteTip(name, levelText(level), s.mastery, next) : only;
 }
 
@@ -117,11 +114,7 @@ export function learnSource(): Source {
   return {
     mode: "learn",
     length: () => ({ kind: "words", n: ROUND_WORDS }),
-    async start() {
-      const pieces = await stream.start();
-      app.learnFocus = pieces[0]?.focus ?? "";
-      return pieces;
-    },
+    start: () => stream.start(),
     next: (k, r) => stream.next(k, r, ROUND_WORDS),
     async finish(r) {
       const round = stream.result(r, `words-${ROUND_WORDS}`);
@@ -129,6 +122,7 @@ export function learnSource(): Source {
       const before = app.learn?.letters ?? [];
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
+      app.leans.learn.focus = app.learnPick; // the finished round's letter: the stats name the next one's
       // the round's numbers over the next round's text, until its first key; a letter it opened is a card
       const s = app.learn;
       const result = {
@@ -143,13 +137,14 @@ export function learnSource(): Source {
         }),
       };
       const finish = s?.letters.every((l) => l.open) ?? false;
-      if (res.newLetter) return { result, next: { show: "letter", letter: res.newLetter, finish } };
-      // a typist who types already hears once that Learn starts from zero, and where their speed is trained
-      if (res.skilled && !app.offered) {
+      // a typist who types already hears once that Learn starts from zero, and where their speed is trained: before a new
+      // letter, as their every round opens one
+      if (res.skilled && !app.offered && !finish) {
         app.offered = true;
         keep("offered", true);
         return { result, next: { show: "skilled" } };
       }
+      if (res.newLetter) return { result, next: { show: "letter", letter: res.newLetter, finish } };
       return { result, next: null };
     },
   };

@@ -123,11 +123,6 @@ export interface Pair {
   cost: number;
 }
 
-export interface Portion {
-  words: string[];
-  focus: string;
-}
-
 export interface PortionRequest {
   start: boolean;
   recent: string[];
@@ -138,7 +133,9 @@ export interface PortionRequest {
 }
 
 export interface Portions {
-  portions: Portion[];
+  words: string[][];
+  focus: string;
+  pairs: Pair[];
 }
 
 export interface PracticeResult {
@@ -146,7 +143,6 @@ export interface PracticeResult {
   toLearn: boolean;
   consistency: number | null;
   pairs: Move[];
-  next: string[];
 }
 
 export interface PracticeStats {
@@ -157,7 +153,6 @@ export interface PracticeStats {
   goals: number[];
   wordLevels: number[];
   standing: Standing;
-  pairs: Pair[];
   owned: number[];
   difficulties: Difficulty[];
   sprints: number[];

@@ -63,7 +63,7 @@ func (t *Trainer) CheckSamples(samples []engine.Sample) string {
 	if len(samples) > t.Cfg.MaxEvents {
 		return "samples: too many"
 	}
-	for _, s := range samples {
+	for i, s := range samples {
 		if utf8.RuneCountInString(s.Char) != 1 || s.Ms < 0 || s.Ms > t.Cfg.MaxKeyMs || s.Errors < 0 {
 			return "samples: each needs exactly one char, errors >= 0 and ms from 0 to an hour"
 		}
@@ -73,8 +73,8 @@ func (t *Trainer) CheckSamples(samples []engine.Sample) string {
 		if s.Char != " " && !strings.Contains(t.Cfg.Alphabet, s.Char) {
 			return "samples: " + s.Char + " is not a letter"
 		}
-		if s.Skipped != "" && (s.Char != " " || len(s.Skipped) > maxSkipped || strings.Trim(s.Skipped, t.Cfg.Alphabet) != "") {
-			return "samples: skipped is the letters left out of one word, and only on a space"
+		if s.Skipped != "" && (s.Char != " " && i < len(samples)-1 || len(s.Skipped) > maxSkipped || strings.Trim(s.Skipped, t.Cfg.Alphabet) != "") {
+			return "samples: skipped is the letters left out of one word, and only on a space or the last press"
 		}
 	}
 	return ""

@@ -1,16 +1,13 @@
 // The text is a stream of short portions, a few words each, built while the
-// typist types. Learn and Practice build theirs from the letter model here.
+// typist types. Learn and Practice build theirs from the letter model and the
+// last rounds here.
 
 package trainer
 
 import (
-	"math"
 	"slices"
-	"time"
 
 	"typetrain/internal/engine"
-	"typetrain/internal/levels"
-	"typetrain/internal/profile"
 	"typetrain/internal/storage"
 )
 
@@ -22,11 +19,6 @@ type PortionRequest struct {
 	Kind   string   `json:"kind"`
 	Level  int      `json:"level"` // Practice's word level, 1..
 	Focus  string   `json:"focus"` // Learn: the letter the typist picked to practise, "" for Learn's own choice
-}
-
-// Portions is the answer.
-type Portions struct {
-	Portions []engine.Portion `json:"portions"`
 }
 
 // CheckPortion is what is wrong with the request, "" when nothing is.
@@ -46,43 +38,26 @@ func (t *Trainer) CheckPortion(req PortionRequest) string {
 // LetterPortions builds Learn's (practice false) or Practice's portions
 // from the letter model as it is: the round's presses reach it only at the
 // end, so every portion of a round reads the same numbers.
-func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool) (Portions, error) {
+func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool) (engine.Portions, error) {
 	now, err := t.Store.Progress(user)
 	if err != nil {
-		return Portions{}, err
+		return engine.Portions{}, err
 	}
-	gen, all := t.Words.Gen, len(t.Words.Gen.Order())
-	open := gen.Clamp(now.Unlocked)
-	if practice {
-		open = all
-	}
-	p := t.ParamsOf(now).ForStage(open, all)
-	typed := 0
-	if practice {
-		gen, typed = t.Words.Levels[req.Level-1](), math.MaxInt32
-		if req.Kind == storage.KindSprint {
-			p.OwnedBoost = t.Cfg.SprintBoost
-		}
-	} else if open == all {
-		// how far the ramp to rarer words has come
-		if typed, err = t.Store.LearnChars(user, all); err != nil {
-			return Portions{}, err
-		}
-	}
-	owned, seen, err := t.Vocabulary(user, req.Start)
+	known, err := t.Known(user, practice, req.Start)
 	if err != nil {
-		return Portions{}, err
+		return engine.Portions{}, err
 	}
-	returning := profile.Returning(seen, gen.Order()[:open], time.Now(), t.Cfg.Time)
-	pairs, letters, err := t.WeakSpots(user)
-	if err != nil {
-		return Portions{}, err
-	}
-	gen = gen.WithPairs(append(returning, levels.Names(pairs)...)).WithFinger(letters)
+	gen, order := t.Words.Gen, t.Words.Gen.Order()
+	round := engine.Round{Open: gen.Clamp(now.Unlocked), Hands: known.Hands}
 	if practice {
-		gen = gen.WithOwned(owned)
-	} else {
-		gen = gen.WithFocus(req.Focus)
+		gen, round = t.practiceRound(req.Kind, req.Level, known)
+	}
+	p := t.ParamsOf(now).ForStage(round.Open, len(order))
+	round.Letters, round.Recent, round.Retry = now.Letters, req.Recent, req.Retry
+	if !practice {
+		if round.Focus = req.Focus; !slices.Contains(order[:round.Open], req.Focus) {
+			round.Focus = gen.RoundFocus(now.Letters, round.Open, p)
+		}
 	}
 	count := 1
 	if req.Start {
@@ -90,5 +65,14 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	}
 	t.gen.Lock()
 	defer t.gen.Unlock()
-	return Portions{Portions: gen.Portions(count, now.Letters, open, typed, req.Recent, req.Retry, p)}, nil
+	return gen.Portions(count, round, p), nil
+}
+
+// practiceRound is where a Practice round takes its words from, and what they are chosen by whatever the letters' numbers.
+func (t *Trainer) practiceRound(kind string, level int, known Known) (*engine.Generator, engine.Round) {
+	round := engine.Round{Open: len(t.Words.Gen.Order()), Hands: known.Hands}
+	if kind == storage.KindSprint {
+		round.Sprint = known.Owned
+	}
+	return t.Words.Levels[level-1](), round
 }

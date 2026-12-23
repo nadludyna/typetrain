@@ -164,7 +164,6 @@ export function practiceSource(): Source {
           best: best > 0 && Math.round(s?.history.best ?? 0) > best,
           changes,
           pairs: res.pairs,
-          next: res.next,
         },
         // first rounds that came hard: Learn may suit the typist better, said once, as the server says it once
         next: res.toLearn ? { show: "toLearn" } : null,

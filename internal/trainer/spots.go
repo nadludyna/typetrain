@@ -1,37 +1,39 @@
-// What a typist's rounds say about them: the weak pairs, the weak finger,
-// the owned words and tiredness.
+// What a typist's rounds say about them: their hands, the owned words and tiredness.
 
 package trainer
 
 import (
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
-	"typetrain/internal/levels"
+	"typetrain/internal/engine"
 	"typetrain/internal/profile"
 	"typetrain/internal/storage"
 )
 
-// WeakSpots is what the words of the next round lean on: the slow pairs of the
-// typist's last rounds in both modes, the slowest first, and the letters of
-// their weak finger.
-func (t *Trainer) WeakSpots(user string) (pairs []levels.Pair, letters string, err error) {
-	rounds, err := t.Store.Rounds(user, "", max(t.Cfg.Levels.WeakRounds, t.Cfg.Profile.Rounds))
-	if err != nil {
-		return nil, "", err
-	}
-	pairs = levels.WeakPairs(Keys(rounds[:min(len(rounds), t.Cfg.Levels.WeakRounds)]), t.Cfg.Levels)
-	_, finger := t.WeakFinger(rounds)
-	return pairs, strings.Join(finger, ""), nil
+// Move is what a round did with a slow pair: what the pair cost over the
+// rounds before it, and what it cost in this round alone.
+type Move struct {
+	Pair string  `json:"pair"`
+	Was  float64 `json:"was"`
+	Now  float64 `json:"now"`
 }
 
-// WeakFinger is the finger that misses the most in the last Profile.Rounds of
-// these rounds (newest first), and its letters; "" for none.
-func (t *Trainer) WeakFinger(rounds []storage.Round) (finger string, letters []string) {
-	rounds = rounds[:min(len(rounds), t.Cfg.Profile.Rounds)]
-	return profile.WeakFinger(Keys(rounds), t.Words.Fingers, t.Cfg.Profile)
+// Moves is what a Practice round did with the slow pairs it brought more of;
+// known is what its words were chosen by. Never nil: the page gets [].
+func (t *Trainer) Moves(res Result, known Known) []Move {
+	typed := engine.PairCosts(res.Keys, t.Cfg.Engine)
+	out := []Move{}
+	t.gen.Lock()
+	defer t.gen.Unlock()
+	gen, round := t.practiceRound(res.Kind, res.Level, known)
+	for _, p := range gen.SlowPairs(round, t.Cfg.Engine) {
+		if c := typed[p.Pair]; c.N > 0 {
+			out = append(out, Move{Pair: p.Pair, Was: p.Cost, Now: c.Mean()})
+		}
+	}
+	return out
 }
 
 // Tired says whether these rounds (newest first) end in a sitting where
@@ -44,60 +46,65 @@ func (t *Trainer) Tired(rounds []storage.Round) bool {
 	return profile.Tired(stamps, t.Cfg.Time)
 }
 
-// ---------- the owned words ----------
+// ---------- the hands and the owned words ----------
 
-type vocabCache struct {
+type knownCache struct {
 	mu      sync.Mutex
-	entries map[string]vocabAt
+	entries map[knownKey]Known
 }
 
-type vocabAt struct {
+type knownKey struct {
+	user     string
+	practice bool
+}
+
+// Known is what the last rounds of every mode say of the typist.
+type Known struct {
+	Hands engine.Hands
+	Owned map[string]bool // the words they own
 	at    time.Time
-	owned map[string]bool
-	seen  profile.Seen // when each letter was last typed
 }
 
-// vocabKept is how long a typist's owned words are kept between the
-// portions of one round.
-const vocabKept = time.Hour
+// knownFor is how long it is kept.
+const knownFor = time.Hour
 
-// Vocabulary is the words the typist owns, read from the last Owned.Rounds
-// rounds of every mode, and when each letter was last typed. It is read again
-// when a round starts (fresh) and kept for the round's other portions.
-func (t *Trainer) Vocabulary(user string, fresh bool) (owned map[string]bool, seen profile.Seen, err error) {
-	c := &t.vocab
+// Known is what a round of the mode is built by. It is read when the round
+// starts and kept for its other portions and its result: a round of the other
+// mode may come between.
+func (t *Trainer) Known(user string, practice, start bool) (Known, error) {
+	c, key := &t.known, knownKey{user, practice}
 	c.mu.Lock()
-	kept, ok := c.entries[user]
+	kept, ok := c.entries[key]
 	c.mu.Unlock()
-	if ok && !fresh && time.Since(kept.at) < vocabKept {
-		return kept.owned, kept.seen, nil
+	if ok && !start && time.Since(kept.at) < knownFor {
+		return kept, nil
 	}
-	rounds, err := t.Store.Rounds(user, "", t.Cfg.Owned.Rounds)
+	now, err := t.ReadKnown(user)
 	if err != nil {
-		return nil, seen, err
+		return Known{}, err
 	}
-	seen.Last = map[string]time.Time{}
-	for _, r := range rounds {
-		if seen.Oldest.IsZero() || r.FinishedAt.Before(seen.Oldest) {
-			seen.Oldest = r.FinishedAt
-		}
-		for _, k := range r.Keys {
-			if r.FinishedAt.After(seen.Last[k.Char]) {
-				seen.Last[k.Char] = r.FinishedAt
-			}
-		}
-	}
-	slices.Reverse(rounds) // ReadWords wants the oldest first
-	owned = profile.ReadWords(Keys(rounds), t.Cfg.Owned)
 	c.mu.Lock()
+	defer c.mu.Unlock()
 	for k, old := range c.entries {
-		if time.Since(old.at) >= vocabKept {
+		if time.Since(old.at) >= knownFor {
 			delete(c.entries, k)
 		}
 	}
-	c.entries[user] = vocabAt{at: time.Now(), owned: owned, seen: seen}
-	c.mu.Unlock()
-	return owned, seen, nil
+	c.entries[key] = now
+	return now, nil
+}
+
+// ReadKnown reads the last rounds.
+func (t *Trainer) ReadKnown(user string) (Known, error) {
+	rounds, err := t.Store.Rounds(user, "", t.Cfg.Owned.Rounds)
+	if err != nil {
+		return Known{}, err
+	}
+	keys := Keys(rounds)
+	now := Known{at: time.Now(), Hands: engine.ReadHands(keys[:min(len(keys), t.Cfg.Engine.Rounds)], t.Cfg.Engine)}
+	slices.Reverse(keys) // ReadWords wants the oldest first
+	now.Owned = profile.ReadWords(keys, t.Cfg.Owned)
+	return now, nil
 }
 
 // OwnedPerList is how many of the n most common words the typist owns, for each n.

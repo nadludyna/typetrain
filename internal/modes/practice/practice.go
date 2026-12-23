@@ -1,7 +1,7 @@
 // Package practice is the Practice mode: it trains speed. Real words of a
-// word level (the 200 to the 25 000 most common), weighted to the slow
-// letters and pairs; the speed goal grows in steps, and the word level moves
-// by itself with the rounds.
+// word level (the 200 to the 25 000 most common): families of words that share
+// a slow move, and the letters behind the goal in turn. The speed goal grows in
+// steps, and the word level moves by itself with the rounds.
 package practice
 
 import (
@@ -52,11 +52,10 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 
 // Result is what a finished round changed.
 type Result struct {
-	NewGoal     float64       `json:"newGoal"` // the speed goal of the step the round reached, 0 for none
-	ToLearn     bool          `json:"toLearn"` // the first rounds came hard: Learn may suit the typist better (config.ToLearn)
-	Consistency *float64      `json:"consistency"`
-	Pairs       []levels.Move `json:"pairs"` // the weak pairs the round typed: what each cost before, and in the round
-	Next        []string      `json:"next"`  // the weak pairs the next round leans on, this one counted
+	NewGoal     float64        `json:"newGoal"` // the speed goal of the step the round reached, 0 for none
+	ToLearn     bool           `json:"toLearn"` // the first rounds came hard: Learn may suit the typist better (config.ToLearn)
+	Consistency *float64       `json:"consistency"`
+	Pairs       []trainer.Move `json:"pairs"` // the slow pairs the round brought more of: what each cost before, and in the round
 }
 
 func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
@@ -83,8 +82,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if again {
 		learnt = nil
 	}
-	// the pairs the round's words leaned on: read before the round is saved
-	weak, _, err := m.t.WeakSpots(user)
+	known, err := m.t.Known(user, true, false) // before the round is saved
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -111,13 +109,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	next, _, err := m.t.WeakSpots(user)
-	if err != nil {
-		trainer.Fail(w, err)
-		return
-	}
-	trainer.JSON(w, Result{NewGoal: done.NewGoal, ToLearn: toLearn, Consistency: round.Consistency,
-		Pairs: levels.Moves(weak, res.Keys, m.t.Cfg.Levels), Next: levels.Names(next)})
+	trainer.JSON(w, Result{NewGoal: done.NewGoal, ToLearn: toLearn, Consistency: round.Consistency, Pairs: m.t.Moves(res, known)})
 }
 
 // Stats is Practice's stats and what the settings of a round show.
@@ -129,7 +121,6 @@ type Stats struct {
 	Goals        []float64           `json:"goals"`        // the goal at each step: the picker's choices
 	WordLevels   []int               `json:"wordLevels"`   // each level's words: the n most common
 	Standing     Standing            `json:"standing"`     // where the rounds leave the word level
-	Pairs        []levels.Pair       `json:"pairs"`        // the slow pairs the next round leans on
 	Owned        []int               `json:"owned"`        // the words owned in each level
 	Difficulties []config.Difficulty `json:"difficulties"` // above the normal one: each ends a round at its mistakes
 	Sprints      []int               `json:"sprints"`      // how many seconds a sprint may be
@@ -154,12 +145,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	pairs, _, err := m.t.WeakSpots(user)
-	if err != nil {
-		trainer.Fail(w, err)
-		return
-	}
-	owned, _, err := m.t.Vocabulary(user, true)
+	known, err := m.t.ReadKnown(user)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -172,8 +158,8 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	sizes := m.t.Cfg.WordLevels[:len(m.t.Words.Levels)]
 	trainer.JSON(w, Stats{
 		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order())), Goal: m.t.Params(lap).TargetWPM, Calibrate: m.t.Cfg.Calibrate, Step: lap, Goals: goals,
-		WordLevels: sizes, Standing: m.standing(rounds), Pairs: pairs,
-		Owned: m.t.OwnedPerList(owned, sizes), Difficulties: m.t.Cfg.Difficulties, Sprints: m.t.Cfg.SprintSeconds,
+		WordLevels: sizes, Standing: m.standing(rounds),
+		Owned: m.t.OwnedPerList(known.Owned, sizes), Difficulties: m.t.Cfg.Difficulties, Sprints: m.t.Cfg.SprintSeconds,
 		History: trainer.HistoryOf(rounds, last, trainer.Since(r), func(r storage.Round) float64 { return r.WPM }), Tired: m.t.Tired(trainer.Whole(rounds)),
 	})
 }

@@ -9,12 +9,10 @@ var testParams = Params{
 	Alpha: 0.1, ErrAlpha: 0.1, MaxIntervalMs: 2000,
 	TargetWPM: 30, SlowMs: 1000, MaxErrorRate: 0.25, ErrorWeight: 0.6, SpeedWeight: 0.4,
 	PriorDifficulty: 0.7, PriorStrength: 5,
-	Temperature:       0.1,
 	MasteryMinSamples: 20, MasteryLevel: 80,
-	UnmasteredBonus: 0.2,
-	StartLetters:    6, MinWords: 30, MinWordLetters: 2, MaxRepeats: 2,
-	PortionWords: 6, AheadPortions: 2, RecentWords: 24, RetryWords: 2, RoundPortions: 5,
-	RankStart: 200, RankStep: 200, RankPenalty: 0.5,
+	StartLetters: 6, MinWords: 30, MinWordLetters: 2, CommonWords: 1000,
+	AheadPortions: 2, RoundPortions: 5,
+	Rounds: 20, MissMs: 1000, SlowFrom: 0.15, Returns: []int{1, 3, 9}, ShortLetters: 4,
 }
 
 func near(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
@@ -102,21 +100,6 @@ func TestMastered(t *testing.T) {
 	}
 	if Mastered(repeat(KeyStat{}, Sample{Ms: 800}, 50), testParams) {
 		t.Error("800 ms, twice the 400 ms target, should be below the mastery level")
-	}
-}
-
-func TestSoftmaxWeight_TemperatureControlsFocus(t *testing.T) {
-	ratio := SoftmaxWeight(1, testParams) / SoftmaxWeight(0, testParams)
-	if !near(ratio/math.Exp(10), 1) {
-		t.Fatalf("ratio = %v, want e^10", ratio)
-	}
-	hot := testParams
-	hot.Temperature = 10
-	if r := SoftmaxWeight(1, hot) / SoftmaxWeight(0, hot); r > 1.2 {
-		t.Fatalf("high temperature should make letters almost equal, ratio = %v", r)
-	}
-	if SoftmaxWeight(0, testParams) <= 0 {
-		t.Fatal("weight must never be 0")
 	}
 }
 

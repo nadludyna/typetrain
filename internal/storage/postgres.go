@@ -219,13 +219,6 @@ func (p *PostgresStore) read(user, mode string, limit int, keys string) ([]Round
 	return out, rows.Err()
 }
 
-func (p *PostgresStore) LearnChars(user string, unlocked int) (int, error) {
-	var n int
-	err := p.db.QueryRow(`SELECT COALESCE(SUM(chars), 0) FROM rounds
-		WHERE user_id = $1 AND deleted_at IS NULL AND mode = $2 AND unlocked >= $3`, user, ModeLearn, unlocked).Scan(&n)
-	return n, err
-}
-
 func (p *PostgresStore) Reset(user string) error {
 	return inTx(p.db, func(tx *sql.Tx) error {
 		if _, err := tx.Exec(`DELETE FROM progress WHERE user_id = $1`, user); err != nil {

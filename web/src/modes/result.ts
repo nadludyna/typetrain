@@ -31,8 +31,7 @@ export interface RoundResult {
   best?: boolean;
   /** the one that matters most first */
   changes: Change[];
-  pairs: Move[]; // the weak letter pairs the round typed, with what each cost in the round
-  next?: string[]; // Practice's weak pairs the next round leans on
+  pairs: Move[]; // the slow pairs a Practice round brought more of, with what each cost before it and in it
   /** letters: Learn's letters whose mastery the round changed, in the order they open, with the change in % */
   letters?: { char: string; d: number }[];
 }

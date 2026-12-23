@@ -2,7 +2,7 @@
 // new browser, so a new guest with no rounds.
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import type { LearnResult, LearnStats, Portions, PracticeResult } from "../src/core/api-types.ts";
+import type { LearnResult, LearnStats, Portions } from "../src/core/api-types.ts";
 import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
@@ -12,6 +12,7 @@ import {
   demo,
   keep,
   letters,
+  namePairs,
   opensLetter,
   pick,
   progress,
@@ -549,6 +550,7 @@ test("Basics: the fingers of the open keys are named above the board", async ({ 
 test("the last round in the stats fits a phone's width, in Russian", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.setViewportSize({ width: 390, height: 844 });
+  await namePairs(page, () => [{ pair: "th", cost: 420 }]); // one more fact than there is room for
   await keep(page, { lang: "ru", screen: "practice", checkedIn: true });
   await page.goto("/");
   await expect(page.getByRole("region", { name: named("name.text") })).toHaveAttribute("aria-busy", "false");
@@ -576,6 +578,7 @@ test("the last round in the stats fits a phone's width, in Russian", async ({ pa
 
 test("a Learn round is typed and saved, its numbers over the next one until that one's first key", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
+  await opensLetter(page, ""); // a clean first round can open one, and its card takes the numbers' place
   await toLearn(page);
   await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
   await typeRound(page, 3);
@@ -986,7 +989,7 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
   await expect(key).toHaveRole("button");
   const picked = round("a");
   await key.click();
-  expect((await (await picked).json()).portions[0].focus).toBe("a");
+  expect((await (await picked).json()).focus).toBe("a");
   await expect(key).toHaveAttribute("aria-pressed", "true");
   // it is the letter in work, and no other key is
   await expect(key).toHaveClass(/\bwork\b/);
@@ -1378,6 +1381,7 @@ test("a typist who types already is told once, and Enter takes them to Practice"
     const response = await route.fetch();
     const body: LearnResult = await response.json();
     body.skilled = true;
+    body.newLetter = "t"; // rounds this good open a letter each
     await route.fulfill({ response, json: body });
   });
   await toLearn(page);
@@ -1640,7 +1644,7 @@ test("Practice: a word level is picked, and a mistake past the number allowed en
     if (!r.url().endsWith("/api/practice/portion") || r.request().postDataJSON()?.start !== true) return;
     r.json().then(
       (body: Portions) => {
-        latest = body.portions[0]?.words.join(" ") ?? "";
+        latest = body.words[0]?.join(" ") ?? "";
       },
       () => {},
     );
@@ -1936,6 +1940,7 @@ test("a double click opens what a click opens, and does not close it again", asy
 test("the stats' data can be exported, imported and started over; Learn started over is counted in its stats", async ({
   page,
 }) => {
+  await opensLetter(page, ""); // its card would hold the stats back
   await toLearn(page);
   await typeRound(page);
   await page.keyboard.press("Backquote");
@@ -2183,6 +2188,7 @@ test("a round whose next words do not come ends with what is typed and is saved,
   page,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
+  await opensLetter(page, ""); // a clean first round can open one, and its card takes the numbers' place
   await toLearn(page);
   // the round's first words came; every later portion fails
   await page.route("**/api/learn/portion", (route) => route.abort());
@@ -2205,13 +2211,13 @@ test("after a round the stats show the pairs the next one brings more of on thei
   page,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  await page.route("**/api/practice/results", async (route) => {
-    const response = await route.fetch();
-    const body: PracticeResult = await response.json();
-    body.next = ["th", "er"];
-    await route.fulfill({ response, json: body });
-  });
+  let pairs = [{ pair: "ou", cost: 400 }];
+  await namePairs(page, () => pairs);
   await toPractice(page);
+  pairs = [
+    { pair: "th", cost: 420 },
+    { pair: "er", cost: 380 },
+  ];
   await typeRound(page);
   await expect(page.locator("[data-last-round]")).toBeVisible();
   await page.keyboard.press("Backquote");
@@ -2530,10 +2536,10 @@ test("the first visit's question marks no mode open in the header: none is chose
 });
 
 /** demoLearn opens Learn on the demo's rounds: letters typed, one of them in work. */
-async function demoLearn(page: Page) {
+async function demoLearn(page: Page, data?: unknown) {
   await answered(page);
   await page.goto("/");
-  await bring(page);
+  await bring(page, data);
   await page.reload();
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
@@ -3082,10 +3088,7 @@ test("a letter's slow pairs are on their other key while it is pointed at, with 
     { pair: "ee", cost: 390 },
     { pair: "he", cost: 370 },
   ];
-  await page.route("**/api/practice/stats?*", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, json: { ...(await response.json()), pairs } });
-  });
+  await namePairs(page, () => pairs);
   await demoLearn(page);
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
@@ -3251,7 +3254,10 @@ test("from the text Shift+Tab goes to the controls, and it says so; in the stats
 });
 
 test("the stats say what the typist does on average now, and how that has changed", async ({ page }) => {
-  await demoLearn(page);
+  const data = JSON.parse(demo());
+  const learnt = data.rounds.filter((r: { mode: string }) => r.mode === "learn");
+  for (const [i, round] of learnt.entries()) round.accuracy = i < learnt.length - 10 ? 91 : 95;
+  await demoLearn(page, data);
   await page.keyboard.press("Backquote");
   const stats = page.getByRole("region", { name: "Learn Stats" });
   const average = stats.getByRole("img", { name: /^average: \d+%, [+−]\d+$/ });

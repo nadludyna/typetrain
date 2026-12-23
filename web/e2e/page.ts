@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { type BrowserContext, expect, type Page } from "@playwright/test";
-import type { LearnResult } from "../src/core/api-types.ts";
+import type { LearnResult, Pair, Portions } from "../src/core/api-types.ts";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 let rounds = "";
@@ -70,6 +70,15 @@ export const opensLetter = (page: Page, letter = "k") =>
     const body: LearnResult = await response.json();
     body.newLetter = letter;
     await route.fulfill({ response, json: body });
+  });
+
+/** namePairs makes each new round of Practice bring more of these slow pairs, as the server says it. */
+export const namePairs = (page: Page, pairs: () => Pair[]) =>
+  page.route("**/api/practice/portion", async (route) => {
+    if (!route.request().postDataJSON().start) return route.fallback();
+    const response = await route.fetch();
+    const body: Portions = await response.json();
+    await route.fulfill({ response, json: { ...body, pairs: pairs() } });
   });
 
 /** progress opens the panel of the progress data (export, import, starting over), with the stats on the screen. */

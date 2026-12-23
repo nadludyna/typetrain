@@ -180,7 +180,7 @@ describe("explain", () => {
     learn([96, 94, 90, 88]);
     if (app.learn) app.learn.confusions = [{ want: "a", typed: "c", n: 4 }];
     practice(60, [200, 210, 220, 230]);
-    if (app.practice) app.practice.pairs = pairs.map(([pair, cost]) => ({ pair, cost }));
+    app.leans.practice.pairs = pairs.map(([pair, cost]) => ({ pair, cost }));
   };
   const chips = (caps: ReturnType<typeof learnCaps>) =>
     Object.fromEntries(Object.entries(caps).flatMap(([k, c]) => (c.pair ? [[k, c.pair.text]] : [])));
@@ -211,10 +211,25 @@ describe("explain", () => {
     expect(only).toBe("");
   });
 
-  it("after a round names the pairs the next one brings more of and keeps their usual time, not the round's", () => {
+  it("after a round names the pairs of the next one, and of the round's own what they took before it and in it", () => {
+    known([
+      ["ab", 400],
+      ["cd", 360],
+    ]);
+    const pairs = [
+      { pair: "ab", was: 420, now: 90 },
+      { pair: "bd", was: 300, now: 280 },
+    ];
+    const landed: RoundResult = { round: { wpm: 0, accuracy: 0 }, changes: [], pairs };
+    const ab = { pair: "ab", ms: 420, now: 90, next: true };
+    expect(nextPairs(landed)).toEqual([ab, { pair: "cd", ms: 360, now: null, next: true }]);
+    expect(practiceLetter("b", landed)?.pairs).toEqual([ab, { pair: "bd", ms: 300, now: 280, next: false }]);
+  });
+
+  it("names Learn's own pairs in Learn", () => {
     known([["ab", 400]]);
-    const landed = { next: ["ab"], pairs: [{ pair: "ab", was: 420, now: 90 }] } as RoundResult;
-    expect(nextPairs(landed)).toEqual([{ pair: "ab", ms: 400, now: 90, next: true }]);
+    app.leans.learn.pairs = [{ pair: "ac", cost: 500 }];
+    expect(learnLetter("a")?.pairs).toMatchObject([{ pair: "ac", ms: 500 }]);
   });
 
   it("knows nothing of a key that is no letter, and of a locked letter in Learn when its turn comes", () => {

@@ -82,9 +82,6 @@ type Store interface {
 	// newest first, without their presses: what the history and the levels
 	// read, without loading every press ever typed.
 	Heads(user, mode string) ([]Round, error)
-	// LearnChars is the chars of the typist's Learn rounds that ended with
-	// at least unlocked letters open, summed without reading the rounds.
-	LearnChars(user string, unlocked int) (int, error)
 	// Reset deletes everything of the typist; ResetLearn deletes Learn's
 	// rounds (those an import marked deleted too) and starts its progress
 	// over (Progress.StartOver). Practice's rounds stay.

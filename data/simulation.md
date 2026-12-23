@@ -1,17 +1,29 @@
 # Simulation: how fast the modes teach
 
-Simulated typists of known skill type rounds through the app's own handlers and settings; the tables compare the app's words with random words.
+Simulated typists of known skill type rounds through the app's own handlers and settings; the tables compare the words the app chooses with random words and with everyday text.
 
-The tables are written by the simulator: `go run ./tools/sim -write data/simulation.md` from the repository root (a few minutes on 4 cores). `go test ./tools/sim/...` checks the claims below on 3 beginners: with the app they need at most a third of the rounds they need with random words, and the letters it never sees stay weaker.
+The tables are written by the simulator: `go run ./tools/sim -write data/simulation.md` from the repository root (a few minutes on 4 cores). `go test ./tools/sim/...` checks the main claims below on 3 beginners: at most a third of the rounds they need with random words, weaker letters where the app cannot see them, a goal within reach, and less delay on the slow pairs.
+
+## How the app chooses words
+
+A round has 30 words (`internal/engine/round.go`):
+
+- **Two families** of words run through it. The words of a family share a move of three keys: *night, right, fought*. The app picks the families that cost this typist the most: how common the words are, times how much longer than usual the typist takes for the move, measured over the last 20 rounds. In Learn, every word of the families has the letter in focus.
+- **Short words** begin and end the round.
+- **Missed words** come back, up to five a round: one missed at the start of a round at its end, the others in the next round, then 3 and 9 rounds after they were typed right. Only the 5000 most common words do.
+- **Letters behind the goal** take turns in the other places.
+- **Rest.** A word is likely again only about 20 rounds after it was typed. A family rests with its words, and a letter waits for its turn while they do, so two rounds in a row are seldom about the same move.
 
 ## How it works
 
-- **The app, not a copy of it.** Each typist gets their own app: `trainer.New` with `config.Default()`, a memory store and the HTTP handlers of Learn and Practice. A round is sent the way the page sends it: the first portion request, one request after each typed portion with the words typed with a mistake, then the result with every press. In Practice the word level follows the standing after each round, as the page does.
-- **Random words** are the baseline: words drawn from the open letters (Learn) or the word level (Practice), sent as the same result, so letters open, the goal steps and the level moves by the same rules.
+- **The app, not a copy of it.** Each typist gets their own app: `trainer.New` with `config.Default()`, a memory store and the HTTP handlers of Learn and Practice. A round is sent the way the page sends it: the first request brings four of its five portions, the second one, after the first portion is typed, the last, with the words typed with a mistake; then the result has every press. In Practice the word level follows the standing after each round, as the page does.
+- **Random words** are the baseline: words drawn from the open letters (Learn) or the word level (Practice), each as likely as any other. They are sent as the same result, so letters open, the goal steps and the level moves by the same rules.
+- **Everyday words** are the second baseline in Practice: words of the level drawn as often as they come in everyday text.
 - **The typist.** Each letter starts with a share of mistakes and a time per press drawn between two bounds, and every press of it moves both a little closer to a floor. Three kinds: a beginner and a middle typist, who learn, and a fast, steady one, who does not. Their numbers are in `sim.Default` and `sim.Kinds`.
-- **The control group.** A beginner gets pairs of letters next to each other in the opening order (so about as common and opened at about the same time), both letters equally weak. The app receives the presses of one letter of each pair as clean and at the round's mean time: it never targets that letter, but the typist still learns it whenever it comes in a word.
+- **The typist with real hands**, for speed in everyday text. Every pair of letters has its own delay, the tenth press in a row teaches less than the first, skill fades a little when it is not used, and a word typed often becomes one move (`Params.Hands`). The quick typist here learns too.
+- **The control group.** A beginner gets pairs of letters next to each other in the opening order, so opened at about the same time, both letters equally weak. A coin decides which letter of a pair is hidden: the app receives its presses as clean and at the round's mean time. It takes the letter for an average one and leans on it only as it would on that, while it is new in Learn and while the typist is behind the goal in Practice. The typist still learns it whenever it comes in a word.
 
-Every random source has a fixed seed, so a run repeats exactly. Each table uses its own group of typists, so the same measure differs a little between tables.
+Every random source has a fixed seed, so a run repeats exactly. Every table has the same typists; some give them weak letters or slow pairs, so the same measure differs a little between tables.
 
 ## Learn
 
@@ -19,39 +31,61 @@ Every random source has a fixed seed, so a run repeats exactly. Each table uses 
 
 <!-- sim:learn-open -->
 
-Median of 20 typists of each kind; stuck: did not open every letter in 1000 rounds.
+Median of 20 typists of each kind; stuck: did not open every letter in 1000 rounds. Again: the words of a round that the round before it had; different: words met in the first 40 rounds.
 
-| typist | words | half the letters | all 26 | stuck |
-|---|---|--:|--:|--:|
-| beginner | the app | 87 | 139 | 0 |
-| beginner | random words | 291 | 911 | 6 |
-| middle | the app | 34 | 73 | 0 |
-| middle | random words | 138 | 486 | 0 |
-| fast, steady | the app | 32 | 60 | 0 |
-| fast, steady | random words | 81 | 329 | 0 |
+| typist | words | half the letters | all 26 | stuck | again | different |
+|---|---|--:|--:|--:|--:|--:|
+| beginner | the app | 38 | 100 | 0 | 24 % | 557 |
+| beginner | random words | 92 | stuck | 18 | 21 % | 293 |
+| middle | the app | 20 | 54 | 0 | 14 % | 848 |
+| middle | random words | 49 | 618 | 2 | 13 % | 404 |
+| fast, steady | the app | 16 | 49 | 0 | 16 % | 822 |
+| fast, steady | random words | 38 | 433 | 0 | 11 % | 441 |
 
 <!-- /sim -->
 
-The gap is largest for the last letters: random words rarely contain a newly opened rare letter, so it takes long to collect enough presses of it.
+The gap is largest for the last letters: random words rarely contain a newly opened rare letter, so it takes long to collect enough presses of it. The text also stays varied: a typist meets about twice as many different words as with random ones in as many rounds, mostly because more letters are open. A round has a little more of the one before it than random words do, as missed words come back and few words have the letter in focus.
 
 ### The control group
 
 <!-- sim:learn-control -->
 
-Each of 20 beginners has 3 pairs of letters next to each other in the order, both at 30 % mistakes. Mean share of mistakes when every letter is open.
+Each of 20 beginners has 3 pairs of letters next to each other in the order, both at 30 % mistakes. Mean share of mistakes when every letter is open, or after 1000 rounds (stuck).
 
 | words | rounds | seen | hidden | the other letters |
 |---|--:|--:|--:|--:|
-| the app | 139 | 1.8 % | 6.5 % | 2.0 % |
-| random words | 1000 | 1.5 % | 2.6 % | 1.9 % |
+| the app | 92 | 1.7 % | 6.2 % | 1.9 % |
+| random words | stuck | 2.4 % | 2.5 % | 2.1 % |
 
 <!-- /sim -->
 
-With the app, the weak letters it never saw end much weaker than those it saw, which are as good as the rest: the gain comes from targeting the weak letters. With random words both groups end close; the small gap left comes from the opening order (when the seen letter of a pair opens first, the next one waits until it is mastered, and gets more practice). For a single typist the hidden letters can end as good as the seen ones when they are common, so the claim holds for the mean.
+With the app, the weak letters it never saw end much weaker than those it saw, which are as good as the rest: the gain comes from targeting the weak letters. With random words both groups end close. For a single typist the hidden letters can end as good as the seen ones when they are common, so the claim holds for the mean.
 
 ## Practice
 
 Every letter is open from the first round and the store is empty, as for a typist who starts with Practice.
+
+### Speed in everyday text
+
+<!-- sim:practice-everyday -->
+
+Mean of 20 typists of each kind: wpm in everyday text, before Practice and after so many letters typed. Everyday words: drawn from the word level as often as they come in everyday text. Again and different: as in Learn's table, over the first 40 rounds.
+
+| typist | words | before | 1000 | 2000 | 4000 | 8000 | again | different |
+|---|---|--:|--:|--:|--:|--:|--:|--:|
+| beginner | the app | 17.6 | 28.8 | 37.4 | 47.5 | 53.6 | 13 % | 613 |
+| beginner | everyday words | 17.6 | 28.6 | 36.2 | 46.1 | 53.1 | 26 % | 401 |
+| beginner | random words | 17.6 | 29.0 | 37.3 | 47.1 | 53.0 | 6 % | 770 |
+| middle | the app | 30.0 | 39.8 | 45.4 | 50.7 | 54.6 | 8 % | 756 |
+| middle | everyday words | 30.0 | 39.9 | 45.4 | 50.9 | 54.6 | 19 % | 552 |
+| middle | random words | 30.0 | 39.8 | 45.4 | 50.3 | 53.7 | 3 % | 1042 |
+| quick | the app | 47.4 | 63.2 | 73.1 | 83.1 | 91.5 | 7 % | 778 |
+| quick | everyday words | 47.4 | 63.7 | 73.1 | 83.2 | 91.3 | 17 % | 579 |
+| quick | random words | 47.4 | 63.3 | 72.7 | 82.3 | 90.0 | 2 % | 1080 |
+
+<!-- /sim -->
+
+**The choice of words hardly changes how fast everyday speed grows.** The three texts stay within 2 wpm of each other at every point; what counts is how much is typed. The app's text repeats about half as much as everyday text, though more than random words. The next tables show what its words give: the goal is reached sooner, slow letters and slow pairs catch up.
 
 ### The speed goal
 
@@ -61,16 +95,16 @@ Every letter is open from the first round and the store is empty, as for a typis
 
 | typist | words | first goal | stuck | goal then, wpm | word level then | own wpm then |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 31 | 0 | 60 | 9 (15000 words) | 60 |
-| beginner | random words | 227 | 0 | 60 | 10 (25000 words) | 58 |
-| middle | the app | 20 | 0 | 60 | 8 (10000 words) | 60 |
-| middle | random words | 126 | 0 | 60 | 10 (25000 words) | 59 |
+| beginner | the app | 51 | 0 | 60 | 10 (25000 words) | 59 |
+| beginner | random words | 222 | 0 | 60 | 10 (25000 words) | 59 |
+| middle | the app | 34 | 0 | 60 | 10 (25000 words) | 59 |
+| middle | random words | 135 | 0 | 60 | 10 (25000 words) | 60 |
 | fast, steady | the app | 3 | 0 | 60 | 10 (25000 words) | 64 |
 | fast, steady | random words | 3 | 0 | 60 | 10 (25000 words) | 64 |
 
 <!-- /sim -->
 
-The first three rounds set the goal where the typist is, so the fast typist has theirs after them with any words. A slower typist reaches the first goal by typing. From then on the goal follows the typist and stops where their rounds are, and the word level climbs.
+The first three rounds set the goal where the typist is, so the fast typist has theirs after them with any words. A slower typist reaches the first goal by typing, about four times sooner with the app. From then on the goal follows the typist and stops where their rounds are, and the word level climbs.
 
 **Why the goal needs both the letters and the rounds.** Mastered letters alone overestimate speed: a letter's time leaves out reading a word and the spaces, and its time part is scaled against a fixed `SlowMs`, so at a high goal a letter well slower than the goal still reads as mastered. On letters alone the goal runs away from the typist, every round fails, and the word level falls to the first one. The rounds must reach part of the *next* goal, not the current one: otherwise a typist who stopped improving steps up by chance once and then fails every round for good.
 
@@ -82,44 +116,33 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 249 ms | 315 ms | 241 ms |
-| random words | 319 ms | 339 ms | 292 ms |
+| the app | 291 ms | 345 ms | 270 ms |
+| random words | 331 ms | 341 ms | 289 ms |
 
 <!-- /sim -->
 
-With the app the slow letters it saw catch up with the rest, while those it never saw stay slower; with random words both groups stay slow. Later every letter reaches the typist's floor and the groups cannot differ.
+With the app the slow letters it saw come close to the rest, while those it never saw stay slower; with random words both groups stay slow. Later every letter reaches the typist's floor and the groups cannot differ.
 
-## Each part of the profile switched off
+## What it gives to know the hands
 
-The typist's profile has five parts: letter, pair, finger, word, time. Three are measured here; the word part (owned words) and the time part (forgetting over days, the warm-up round) need a typist who remembers words and an app clock that moves.
-
-Each part is switched off with the app's own setting, everything else unchanged:
-
-- **letters**: `Engine.Temperature` so high that every word weighs the same whatever its letters (Learn's focus letter, chosen by a fixed rule, stays);
-- **pairs**: `Engine.PairBoost` = 0;
-- **finger**: `Engine.FingerBoost` = 0.
+"Without the hands" is the app with `Engine.Rounds` = 0: it knows the letters but not the last rounds, so a round has no families, no missed words of earlier rounds, and no word rests.
 
 <!-- sim:levels -->
 
-20 beginners who also stumble on 6 of the 30 most common pairs (+400 ms) and have a weak finger (+10 % mistakes on each of its letters) type Learn until every letter is open and, from a new start, Practice until the first speed goal. Medians of the rounds; after 10 Practice rounds, how many typists' weak finger the app found and the mean share of its mistakes; after 30, the mean delay left on the pairs.
+20 beginners who also stumble on 6 of the 30 most common pairs (+400 ms) type Learn until every letter is open and, from a new start, Practice until the first speed goal. Medians of the rounds and of the letters typed in them; the mean delay left on the pairs after 4000 letters of Practice.
 
-| words | Learn: all letters | Practice: first goal | finger named | finger mistakes | pair delay left |
+| words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 144 | 32 | 8 of 20 | 10.1 % | 167 ms |
-| without the letters | 153 | 73 | 6 of 20 | 11.7 % | 117 ms |
-| without the pairs | 147 | 32 | 9 of 20 | 10.4 % | 217 ms |
-| without the finger | 144 | 32 | 8 of 20 | 10.5 % | 165 ms |
-| random words | stuck | 227 | 10 of 20 | 13.2 % | 188 ms |
+| the app | 98 | 15148 | 51 | 7631 | 128 ms |
+| without the hands | 101 | 13880 | 51 | 5996 | 209 ms |
+| random words | stuck | stuck | 239 | 50521 | 194 ms |
 
 <!-- /sim -->
 
-- **Letters** carry most of the gain in Practice. In Learn they change little, because Learn's focus letter and the opening rule do the work there.
-- **Pairs** leave less delay than without them or with random words. The letter part pulls the words toward weak letters and away from the pairs, so without it the pairs improve fastest.
-- **Why `PairBoost` is 8.** A word with a slow pair weighs `PairBoost` + 1 times more. At 2 the app is no better on the pairs than random words; higher values help the pairs, but at 16 opening the letters in Learn slows down. 8 helps the pairs and leaves the rest where it was.
-- **The finger** gives nothing measurable on its own: the app finds the weak finger of few typists in the first rounds, and its letters are already among the weak letters, so the letter part targets them anyway. It stays because it costs nothing measurable either.
+The hands bring the slow pairs down: for the same typing about 40 % less delay is left on them. Without the hands the app is no better at the pairs than random words are. They do not open letters sooner or bring the first goal closer: it takes about as many rounds, and longer ones, as the words of the families are long.
 
 ## The picture: one trainer, two typists
 
-![Two typists with different weak spots get different words from the same trainer](simulation.svg)
+![Two typists with different slow pairs get different words from the same trainer](simulation.svg)
 
-Two typists with the same letters and different weak spots: A has a weak left pinky and stumbles on th and er; B has a weak right index finger and stumbles on in and ou. They do not learn, so the weak spots are still there after 20 Practice rounds. The picture shows what the app found then and the first words of the next round, each coloured by the weak spot it holds, the letters of that spot underlined. It is drawn by `go run ./tools/sim -svg data/simulation.svg`.
+Two typists who type every letter equally well and have different slow pairs: A stumbles on th and er, B on in and ou. They do not learn, so the slow pairs are still there after 20 Practice rounds. The picture shows the pairs the app found and all the words of round 21, the ones with a found pair coloured. It is drawn by `go run ./tools/sim -svg data/simulation.svg`.

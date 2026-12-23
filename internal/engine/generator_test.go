@@ -22,32 +22,6 @@ func newTestGen(seed int64) *Generator {
 	return NewGenerator(testWords, nil, rand.New(rand.NewSource(seed)), testParams)
 }
 
-func TestWeightedPick(t *testing.T) {
-	w := []float64{1, 3}
-	for _, c := range []struct {
-		r    float64
-		want int
-	}{{0, 0}, {0.24, 0}, {0.25, 1}, {0.999, 1}} {
-		if got := WeightedPick(w, c.r); got != c.want {
-			t.Errorf("r=%v: got %d, want %d", c.r, got, c.want)
-		}
-	}
-}
-
-func TestWeightedPick_EdgeCases(t *testing.T) {
-	if got := WeightedPick(nil, 0.5); got != -1 {
-		t.Errorf("empty: got %d, want -1", got)
-	}
-	if got := WeightedPick([]float64{0, 0, 0, 0}, 0.6); got != 2 {
-		t.Errorf("all zero (uniform fallback): got %d, want 2", got)
-	}
-	for _, r := range []float64{0, 0.3, 0.5, 0.999} {
-		if WeightedPick([]float64{1, 0, 1}, r) == 1 {
-			t.Errorf("r=%v picked a zero weight", r)
-		}
-	}
-}
-
 func TestLetterOrder_MostFrequentFirst(t *testing.T) {
 	order := letterOrder([]string{"eee", "ee", "ta", "t"}, nil)
 	if strings.Join(order, "") != "eta" {
@@ -91,42 +65,6 @@ func TestFirstLesson_HasEnoughRealWords(t *testing.T) {
 	}
 }
 
-func TestPortion_WeakLetterComesMoreOften(t *testing.T) {
-	all := len(newTestGen(0).Order())
-	good := repeat(KeyStat{}, Sample{Ms: 250}, 60)
-	bad := repeat(KeyStat{}, Sample{Errors: 1}, 20)
-	bad = repeat(bad, Sample{Ms: 800}, 20)
-
-	share := func(stats map[string]KeyStat, letter string) float64 {
-		g := newTestGen(42)
-		hit, total := 0, 0
-		for i := 0; i < 200; i++ {
-			for _, r := range strings.Join(g.Portion(stats, all, 0, nil, nil, testParams).Words, "") {
-				total++
-				if string(r) == letter {
-					hit++
-				}
-			}
-		}
-		return float64(hit) / float64(total)
-	}
-
-	even := map[string]KeyStat{}
-	for _, c := range newTestGen(0).Order() {
-		even[c] = good
-	}
-	weak := map[string]KeyStat{}
-	for k, v := range even {
-		weak[k] = v
-	}
-	weak["w"] = bad
-
-	before, after := share(even, "w"), share(weak, "w")
-	if after < before*2 {
-		t.Fatalf("'w' share went from %.3f to %.3f, expected at least 2x", before, after)
-	}
-}
-
 func TestPortion_MultiByteLetters(t *testing.T) {
 	for name, words := range map[string][]string{
 		"polish":    strings.Fields("się że jest już tak nie mnie coś będzie wiem pan może są tylko ją ta za na"),
@@ -141,20 +79,16 @@ func TestPortion_MultiByteLetters(t *testing.T) {
 				t.Fatalf("%s: %q is %d letters, want 1", name, c, n)
 			}
 		}
-		por := g.Portion(nil, 0, 0, nil, nil, p)
-		if len(por.Words) == 0 {
-			t.Fatalf("%s: empty portion", name)
-		}
 		open := strings.Join(g.Order()[:g.Start()], "")
-		for _, w := range por.Words {
+		for _, w := range g.play(Round{}, p) {
 			for _, r := range w {
 				if !strings.ContainsRune(open, r) {
 					t.Fatalf("%s: locked letter %q in %q", name, r, w)
 				}
 			}
 		}
-		if all := g.Portion(nil, len(g.Order()), 0, nil, nil, p); len(all.Words) != p.PortionWords {
-			t.Fatalf("%s: got %q", name, all.Words)
+		if all := g.play(Round{Open: len(g.Order())}, p); len(all) != p.RoundWords() {
+			t.Fatalf("%s: got %q", name, all)
 		}
 	}
 }
@@ -167,34 +101,6 @@ func TestLetterRune(t *testing.T) {
 	}
 }
 
-func TestUnmasteredBonus_SlowLetterGetsTheFocus(t *testing.T) {
-	g := newTestGen(1)
-	open := g.Order()[:10]
-	stats := map[string]KeyStat{}
-	for _, c := range open {
-		stats[c] = KeyStat{Count: 200, TimeEMA: 700, TimedCount: 200, Held: true}
-	}
-	slow := open[3]
-	stats[slow] = KeyStat{Count: 200, TimeEMA: 730, TimedCount: 200}
-	share := func(p Params) float64 {
-		pl := g.newPool(stats, 10, 0, p)
-		total := 0.0
-		for _, w := range pl.letterW {
-			total += w
-		}
-		return pl.letterW[3] / total
-	}
-	off := testParams
-	off.UnmasteredBonus = 0
-	with, without := share(testParams), share(off)
-	if with < 0.4 {
-		t.Errorf("slow letter gets %.0f%% of the focus with the bonus, want at least 40%%", with*100)
-	}
-	if without > 0.2 {
-		t.Errorf("without the bonus it gets %.0f%%: the test no longer shows the problem", without*100)
-	}
-}
-
 func TestWithWords_ALevelDrawsOnlyItsWords(t *testing.T) {
 	g := newTestGen(1)
 	level := g.WithWords([]string{"then", "the", "a", "when", "the"}, testParams)
@@ -204,7 +110,7 @@ func TestWithWords_ALevelDrawsOnlyItsWords(t *testing.T) {
 	all := len(g.Order())
 	seen := map[string]bool{}
 	for i := 0; i < 20; i++ {
-		for _, w := range level.Portion(nil, all, 1<<30, nil, nil, testParams).Words {
+		for _, w := range level.play(Round{Open: all}, testParams) {
 			seen[w] = true
 		}
 	}
@@ -215,29 +121,6 @@ func TestWithWords_ALevelDrawsOnlyItsWords(t *testing.T) {
 	}
 	if !slices.Equal(level.Order(), g.Order()) {
 		t.Error("the letter order changed")
-	}
-}
-
-func TestWithPairs_WeakPairsComeMoreOften(t *testing.T) {
-	g := newTestGen(3).WithWords([]string{"they", "them", "want", "went", "fold", "gold"}, testParams)
-	p := testParams
-	p.PairBoost, p.PortionWords = 20, 2
-	count := func(gen *Generator) (n int) {
-		for i := 0; i < 200; i++ {
-			for _, w := range gen.Portion(nil, len(gen.Order()), 1<<30, nil, nil, p).Words {
-				if strings.Contains(w, "th") {
-					n++
-				}
-			}
-		}
-		return
-	}
-	plain, weak := count(g), count(g.WithPairs([]string{"th"}))
-	if weak <= plain*3/2 {
-		t.Errorf("words with the weak pair: %d with it, %d without", weak, plain)
-	}
-	if g.WithPairs(nil) != g {
-		t.Error("no pairs: the same generator")
 	}
 }
 
@@ -257,126 +140,42 @@ func TestSetHome_MostCommonOtherLetterClosesTheFirstLesson(t *testing.T) {
 	}
 }
 
-func TestPortion_FewFocusWordsDoNotRepeat(t *testing.T) {
-	words := []string{"aa", "ab", "ba", "aab", "bba", "abb", "baa", "aaa", "bbb", "bb", "jab"}
-	for seed := int64(1); seed <= 20; seed++ {
-		g := NewGenerator(words, nil, newRng(seed), testParams)
-		p := testParams
-		p.StartLetters, p.MinWords = 3, 0
-		weak := map[string]KeyStat{"a": {Count: 100, TimeEMA: 100, TimedCount: 100}, "b": {Count: 100, TimeEMA: 100, TimedCount: 100}}
-		por := g.Portion(weak, 3, 0, nil, nil, p)
-		n := 0
-		for _, w := range por.Words {
-			if w == "jab" {
-				n++
+// A letter with hardly any words would fill every round with the same two, so it waits.
+func TestSetHome_ALetterOpensOnceItHasWords(t *testing.T) {
+	g := realGen(1)
+	open := g.Start()
+	if first := len(g.eligible(open)); first < testParams.MinWords {
+		t.Errorf("the first lesson has %d words, want %d", first, testParams.MinWords)
+	}
+	with := func(n int, c string) (count int) {
+		for _, w := range g.words {
+			if strings.Contains(w, c) && strings.Trim(w, strings.Join(g.Order()[:n], "")+c) == "" {
+				count++
 			}
 		}
-		if por.Focus == "j" && n != 1 {
-			t.Fatalf("seed %d: the only j word came %d times in %v", seed, n, por.Words)
+		return count
+	}
+	for n := open; n < len(g.Order()); n++ {
+		if c := g.Order()[n]; with(n, c) < testParams.MinWords {
+			for _, later := range g.Order()[n+1:] {
+				if with(n, later) >= testParams.MinWords {
+					t.Errorf("%s opens with %d words, and %s has %d", c, with(n, c), later, with(n, later))
+				}
+			}
 		}
 	}
 }
 
-// The word pool's fixed part is built once per number of open letters and
-// shared by the copies with the same words; other words or another letter
-// order build their own.
-func TestGenerator_PoolBaseIsKeptAndRenewed(t *testing.T) {
+func TestRoundFocus_EveryLetterOpenIsTheOneFurthestFromTheGoal(t *testing.T) {
 	g := newTestGen(1)
-	b := g.base(8)
-	if g.base(8) != b {
-		t.Fatal("the same open letters build the pool's base again")
+	all := len(g.Order())
+	letters := allMastered()
+	letters["w"] = KeyStat{Count: 200, TimeEMA: 700, TimedCount: 200}
+	if got := g.RoundFocus(letters, all, testParams); got != "w" {
+		t.Errorf("w is slow, the focus is %s", got)
 	}
-	if g.base(9) == b {
-		t.Fatal("more open letters share the base of fewer")
-	}
-	if g.WithPairs([]string{"th"}).base(8) != b {
-		t.Fatal("a copy with pairs (the same words) builds its own base")
-	}
-	if g.WithWords(testWords[:40], testParams).base(8) == b {
-		t.Fatal("other words share the base of these")
-	}
-	g.SetHome([]string{"a", "s", "d", "f", "j", "k", "l"}, testParams)
-	if g.base(8) == b {
-		t.Fatal("a new letter order keeps the old base")
-	}
-	for i, w := range b.words {
-		if b.index[w] != i || b.rank[i] != rankOf(g, w) {
-			t.Fatalf("%q: index %d rank %d", w, b.index[w], b.rank[i])
-		}
-	}
-}
-
-// A word mostly typed by the weak finger comes more often; one letter of it
-// in a long word is not enough.
-func TestWithFinger_ItsWordsComeMoreOften(t *testing.T) {
-	g := newTestGen(3).WithWords([]string{"they", "them", "want", "went", "fold", "gold"}, testParams)
-	p := testParams
-	p.FingerShare, p.FingerBoost, p.PortionWords = 0.3, 20, 2
-	count := func(gen *Generator) (n int) {
-		for i := 0; i < 200; i++ {
-			for _, w := range gen.Portion(nil, len(gen.Order()), 1<<30, nil, nil, p).Words {
-				if w == "they" || w == "them" {
-					n++
-				}
-			}
-		}
-		return
-	}
-	plain, weak := count(g), count(g.WithFinger("th"))
-	if weak <= plain*3/2 {
-		t.Errorf("words of the weak finger: %d with it, %d without", weak, plain)
-	}
-	if g.WithFinger("") != g {
-		t.Error("no weak finger: the same generator")
-	}
-}
-
-func TestWithOwned_OwnedWordsComeLessOften(t *testing.T) {
-	g := newTestGen(3).WithWords([]string{"they", "them", "want", "went", "fold", "gold"}, testParams)
-	p := testParams
-	p.OwnedPenalty, p.PortionWords = 0.1, 2
-	count := func(gen *Generator) (n int) {
-		for i := 0; i < 200; i++ {
-			for _, w := range gen.Portion(nil, len(gen.Order()), 1<<30, nil, nil, p).Words {
-				if w == "they" || w == "them" {
-					n++
-				}
-			}
-		}
-		return
-	}
-	plain, owned := count(g), count(g.WithOwned(map[string]bool{"they": true, "them": true}))
-	if owned >= plain*2/3 {
-		t.Errorf("owned words: %d when owned, %d when not", owned, plain)
-	}
-	if g.WithOwned(nil) != g {
-		t.Error("nothing owned: the same generator")
-	}
-}
-
-func TestWithOwned_SprintBringsOwnedWords(t *testing.T) {
-	g := newTestGen(3).WithWords([]string{"they", "them", "want", "went", "fold", "gold"}, testParams)
-	p := testParams
-	p.OwnedPenalty, p.OwnedBoost, p.PortionWords = 0.1, 50, 2
-	share := func(gen *Generator) float64 {
-		with, all := 0, 0
-		for i := 0; i < 200; i++ {
-			for _, w := range gen.Portion(nil, len(gen.Order()), 1<<30, nil, nil, p).Words {
-				all++
-				if w == "they" || w == "them" {
-					with++
-				}
-			}
-		}
-		return float64(with) / float64(all)
-	}
-	// A word is not repeated in a portion, so of 2 owned words a sprint
-	// can be at most all; the usual round has them less often than none owned.
-	owned := g.WithOwned(map[string]bool{"they": true, "them": true})
-	sprint, plain := share(owned), share(g)
-	p.OwnedBoost = 0
-	usual := share(owned)
-	if sprint < 2*plain || usual >= plain {
-		t.Errorf("owned words: %.2f in a sprint, %.2f with none owned, %.2f in a usual round", sprint, plain, usual)
+	letters["w"], letters["k"], letters["v"] = letters["a"], KeyStat{Count: 3}, KeyStat{Count: 1}
+	if got := g.RoundFocus(letters, all, testParams); got != "v" {
+		t.Errorf("k and v have no speed yet and v was typed less, the focus is %s", got)
 	}
 }

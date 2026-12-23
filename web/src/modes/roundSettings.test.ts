@@ -25,7 +25,6 @@ function set({ wpm = 47, pace = 47, more = {} }: { wpm?: number; pace?: number; 
     goals: GOALS,
     wordLevels: [200, 500, 1000, 2000],
     standing: { level: 2, passes: 1, fails: 0, moved: 0, passAccuracy: 96, passesUp: 4 },
-    pairs: [],
     owned: [],
     difficulties: [
       { name: "expert", mistakes: 3 },

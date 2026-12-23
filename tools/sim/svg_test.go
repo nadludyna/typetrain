@@ -34,13 +34,10 @@ func TestPicture_IsValidSVGWithBothTypists(t *testing.T) {
 	}
 }
 
-func TestMarked_BoldsThePairOrTheLetters(t *testing.T) {
+func TestMarked_BoldsThePair(t *testing.T) {
 	bold := `<tspan font-weight="700" text-decoration="underline">`
-	if got := marked("there", "er"); got != "th"+bold+"e</tspan>"+bold+"r</tspan>e" {
+	if got := marked("there", "er"); got != "th"+bold+"er</tspan>e" {
 		t.Errorf("pair: %s", got)
-	}
-	if got := marked("aza", "z"); got != "a"+bold+"z</tspan>a" {
-		t.Errorf("letter: %s", got)
 	}
 	if got := marked("a<b", ""); got != "a&lt;b" {
 		t.Errorf("escape: %s", got)

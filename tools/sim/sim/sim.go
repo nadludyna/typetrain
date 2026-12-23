@@ -3,7 +3,9 @@
 package sim
 
 import (
+	"math"
 	"math/rand"
+	"strings"
 
 	"typetrain/internal/engine"
 )
@@ -27,15 +29,15 @@ func Default() Params {
 		ControlErr:     0.30,
 		ControlMs:      900,
 
-		PracticeRounds: 300,
-		ControlRounds:  30,
+		PracticeRounds:  300,
+		ControlRounds:   30,
+		VarietyRounds:   40,
+		EverydayLetters: []int{1000, 2000, 4000, 8000},
 
-		StumblePairs: 6,
-		StumbleMs:    400,
-		CommonPairs:  30,
-
-		WeakFingerErr: 0.10,
-		LevelRounds:   10,
+		StumblePairs:   6,
+		StumbleMs:      400,
+		StumbleLetters: 4000,
+		CommonPairs:    30,
 	}
 }
 
@@ -63,12 +65,27 @@ type Params struct {
 	PracticeRounds int // Practice rounds each typist types
 	ControlRounds  int // Practice rounds of the control group: later every letter is at the floor
 
-	StumblePairs int     // pairs a typist stumbles on, drawn among the CommonPairs most common
-	StumbleMs    float64 // the extra time of a stumble pair at the start
-	CommonPairs  int
+	VarietyRounds   int   // the first rounds of a typist, whose words are counted
+	EverydayLetters []int // how many letters typed before the speed in everyday text is measured
 
-	WeakFingerErr float64 // added to the share of mistakes of every letter of the weak finger
-	LevelRounds   int     // Practice rounds after which the weak finger is measured: later it is at the floor
+	StumblePairs   int     // pairs a typist stumbles on, drawn among the CommonPairs most common
+	StumbleMs      float64 // the extra time of a stumble pair at the start
+	StumbleLetters int     // how many letters typed in Practice before what is left of it is measured
+	CommonPairs    int
+
+	// What a real hand adds to the letters; 0 switches each off.
+	PairSpread float64 // every pair has its own extra time at the start, drawn with this mean, ms
+	Massed     float64 // a press this many presses after the last one of its letter teaches 63 % of what a rested one does
+	Forget     float64 // the share of what was learned that a letter or a pair left out of a round loses
+	Chunk      float64 // a word typed ChunkTimes times is typed as one move, this share faster
+	ChunkTimes float64
+}
+
+// Hands is these typists with real hands: pairs that differ, practice that wears off when it is massed and fades when it
+// is left, and words that become one move.
+func (p Params) Hands() Params {
+	p.PairSpread, p.Massed, p.Forget, p.Chunk, p.ChunkTimes = 60, 6, 0.01, 0.15, 6
+	return p
 }
 
 type Typist struct {
@@ -76,16 +93,35 @@ type Typist struct {
 	time   map[string]float64
 	pairs  map[string]float64 // the extra time of a stumble pair's second letter, ms
 	hidden map[string]bool    // letters whose presses reach the trainer as average
+	words  map[string]float64 // how many times each word was typed, faded
+	err0   map[string]float64 // where each letter and pair began
+	time0  map[string]float64
+	pairs0 map[string]float64
+	last   map[string]int // the press each letter and pair was last typed at
+	n      int            // how many letters they have typed
+	began  int            // how many before this round
 	rng    *rand.Rand
 	p      Params
 }
 
 func NewTypist(letters []string, p Params, rng *rand.Rand) *Typist {
 	t := &Typist{err: map[string]float64{}, time: map[string]float64{}, pairs: map[string]float64{},
-		hidden: map[string]bool{}, rng: rng, p: p}
+		hidden: map[string]bool{}, words: map[string]float64{}, err0: map[string]float64{}, time0: map[string]float64{},
+		pairs0: map[string]float64{}, last: map[string]int{}, rng: rng, p: p}
 	for _, c := range letters {
 		t.err[c] = p.ErrMin + rng.Float64()*(p.ErrMax-p.ErrMin)
 		t.time[c] = p.TimeMin + rng.Float64()*(p.TimeMax-p.TimeMin)
+		t.err0[c], t.time0[c] = t.err[c], t.time[c]
+	}
+	if p.PairSpread > 0 {
+		for _, a := range letters {
+			for _, b := range letters {
+				if a != b {
+					t.pairs[a+b] = rng.ExpFloat64() * p.PairSpread
+					t.pairs0[a+b] = t.pairs[a+b]
+				}
+			}
+		}
 	}
 	return t
 }
@@ -94,9 +130,9 @@ func NewTypist(letters []string, p Params, rng *rand.Rand) *Typist {
 func (t *Typist) Err(c string) float64 { return t.err[c] }
 
 // Weaken sets the letter's share of mistakes and, if ms > 0, its time per
-// press; hidden, its presses never reach the trainer as they are, so it never
-// targets the letter, but the typist still learns it whenever it comes in a
-// word.
+// press; hidden, its presses never reach the trainer as they are, so it takes
+// the letter for an average one and leans on it only as it would on that. The
+// typist still learns it whenever it comes in a word.
 func (t *Typist) Weaken(c string, err, ms float64, hidden bool) {
 	t.err[c] = err
 	if ms > 0 {
@@ -120,7 +156,8 @@ func (t *Typist) Delay(pair string) float64 { return t.pairs[pair] }
 func (t *Typist) Type(text string) []engine.Sample {
 	var out []engine.Sample
 	prev := ""
-	for _, r := range text {
+	word, chunk := t.chunks(text), 1.0
+	for i, r := range text {
 		c := string(r)
 		smp := engine.Sample{Char: c}
 		if r == ' ' {
@@ -129,18 +166,97 @@ func (t *Typist) Type(text string) []engine.Sample {
 			if t.rng.Float64() < t.err[c] {
 				smp.Errors = 1
 			}
-			smp.Ms = t.time[c] * (1 + t.p.TimeNoise*(2*t.rng.Float64()-1))
-			if d, ok := t.pairs[prev+c]; ok {
-				smp.Ms += d
-				t.pairs[prev+c] = d * (1 - t.p.PairRate)
+			if w, ok := word[i]; ok {
+				chunk = 1 - t.p.Chunk*min(1, t.words[w]/max(t.p.ChunkTimes, 1))
 			}
-			t.err[c] = t.p.ErrFloor + (t.err[c]-t.p.ErrFloor)*(1-t.p.LearnRate)
-			t.time[c] = t.p.TimeFloor + (t.time[c]-t.p.TimeFloor)*(1-t.p.LearnRate)
+			t.n++
+			smp.Ms = t.time[c] * chunk * (1 + t.p.TimeNoise*(2*t.rng.Float64()-1))
+			if d, ok := t.pairs[prev+c]; ok {
+				smp.Ms += d * chunk
+				t.pairs[prev+c] = d * (1 - t.p.PairRate*t.rested(prev+c))
+			}
+			rate := t.p.LearnRate * t.rested(c)
+			t.err[c] = t.p.ErrFloor + (t.err[c]-t.p.ErrFloor)*(1-rate)
+			t.time[c] = t.p.TimeFloor + (t.time[c]-t.p.TimeFloor)*(1-rate)
 		}
 		out = append(out, smp)
 		prev = c
 	}
 	return out
+}
+
+// chunks is where each word of the text begins; it counts the words as typed once more.
+func (t *Typist) chunks(text string) map[int]string {
+	if t.p.Chunk == 0 {
+		return nil
+	}
+	out := map[int]string{}
+	at := 0
+	for _, w := range strings.Split(text, " ") {
+		if w != "" {
+			out[at] = w
+			t.words[w]++
+		}
+		at += len(w) + 1
+	}
+	return out
+}
+
+// rested is how much a press of the letter or pair teaches, 0..1: less the sooner it follows the last one.
+func (t *Typist) rested(c string) float64 {
+	last, ok := t.last[c]
+	t.last[c] = t.n
+	if t.p.Massed == 0 || !ok {
+		return 1
+	}
+	return 1 - math.Exp(-float64(t.n-last)/t.p.Massed)
+}
+
+// Rest is the time after a round: what the round left out fades.
+func (t *Typist) Rest() {
+	defer func() { t.began = t.n }()
+	if t.p.Forget == 0 {
+		return
+	}
+	fade := func(now, start map[string]float64) {
+		for c, v := range now {
+			if last, ok := t.last[c]; ok && last > t.began {
+				continue
+			}
+			if s := start[c]; s > v {
+				now[c] = v + (s-v)*t.p.Forget
+			}
+		}
+	}
+	fade(t.err, t.err0)
+	fade(t.time, t.time0)
+	fade(t.pairs, t.pairs0)
+	for w, n := range t.words {
+		t.words[w] = n * (1 - t.p.Forget)
+	}
+}
+
+// Typed is how many letters the typist has typed.
+func (t *Typist) Typed() int { return t.n }
+
+// Everyday is the typist's speed in everyday text now, wpm; words is every word, the most common first.
+func (t *Typist) Everyday(words []string) float64 {
+	ms, n := 0.0, 0.0
+	for r, w := range words {
+		f := often(r)
+		chunk := 1.0
+		if t.p.Chunk > 0 {
+			chunk = 1 - t.p.Chunk*min(1, t.words[w]/max(t.p.ChunkTimes, 1))
+		}
+		prev := ""
+		for _, l := range w {
+			c := string(l)
+			ms += f * chunk * (t.time[c] + t.pairs[prev+c])
+			n += f
+			prev = c
+		}
+	}
+	return 12000 / (ms / n)
 }
 
 // Seen is the presses as the trainer gets them: a press of a hidden letter is

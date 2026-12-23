@@ -8,35 +8,27 @@ import (
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 
 	"typetrain/internal/config"
 	"typetrain/internal/engine"
-	"typetrain/internal/levels"
 	"typetrain/internal/modes/learn"
 	"typetrain/internal/modes/practice"
 	"typetrain/internal/storage"
 	"typetrain/internal/trainer"
 )
 
-// recentWords is how many of the round's last words the page sends with a
-// portion request (Round.recent in web/src/core/round.ts).
-const recentWords = 40
-
 // Words is where a round's words come from.
 type Words int
 
 const (
-	AppWords    Words = iota // the app's portions, built from what it knows of the typist
-	RandomWords              // words of the open letters or the word level, drawn at random
+	AppWords      Words = iota // the app's portions, built from what it knows of the typist
+	RandomWords                // words of the open letters or the word level, drawn at random
+	EverydayWords              // the same, each as often as in everyday text
 )
 
-func (w Words) String() string {
-	if w == RandomWords {
-		return "random words"
-	}
-	return "the app"
-}
+func (w Words) String() string { return [...]string{"the app", "random words", "everyday words"}[w] }
 
 // App is Learn and Practice as one typist's browser sees them: the app's own
 // handlers and settings, over a store in memory.
@@ -47,8 +39,8 @@ type App struct {
 	open  int      // Learn's open letters
 	level int      // Practice's word level, 1..
 	step  int      // Practice's speed goal step
-	weak  string   // the weak finger the app found
-	slow  []string // the slow pairs Practice's stats name
+	typed []string // the words of the last round
+	pairs []string // the slow pairs it brought more of
 	sent  int
 }
 
@@ -64,43 +56,15 @@ func NewApp(cfg config.Config, seed int64) (*App, error) {
 	mux := http.NewServeMux()
 	learn.Register(mux, t)
 	practice.Register(mux, t)
-	return &App{h: mux, t: t, words: cfg.Engine.RoundPortions * cfg.Engine.PortionWords,
+	return &App{h: mux, t: t, words: cfg.Engine.RoundWords(),
 		open: words.Gen.Clamp(0), level: cfg.Levels.LevelStart}, nil
 }
 
-// Fingers is the letters each finger presses, in the order Learn opens them.
-func (a *App) Fingers() map[string][]string {
-	out := map[string][]string{}
-	for _, c := range a.Letters() {
-		if finger, ok := a.t.Words.Fingers[c]; ok {
-			out[finger] = append(out[finger], c)
-		}
-	}
-	return out
-}
+// Typed is the words of the last round.
+func (a *App) Typed() []string { return a.typed }
 
-// WeakFinger is the weak finger the app found after the last Practice round,
-// "" for none.
-func (a *App) WeakFinger() string { return a.weak }
-
-// SlowPairs is the slow pairs Practice's stats named after the last round.
-func (a *App) SlowPairs() []string { return a.slow }
-
-// NextPractice is the words the next Practice round starts with, and the
-// letter in focus for each, as the app answers the round's first request.
-func (a *App) NextPractice() (words, focus []string, err error) {
-	var got trainer.Portions
-	req := trainer.PortionRequest{Start: true, Level: a.level}
-	if err := a.post("/api/practice/portion", req, &got); err != nil {
-		return nil, nil, err
-	}
-	for _, p := range got.Portions {
-		for _, w := range p.Words {
-			words, focus = append(words, w), append(focus, p.Focus)
-		}
-	}
-	return words, focus, nil
-}
+// SlowPairs is the slow pairs the last round of the app's words brought more of.
+func (a *App) SlowPairs() []string { return a.pairs }
 
 // Corpus is every word, the most common first.
 func (a *App) Corpus() []string { return a.t.Words.Common }
@@ -150,12 +114,6 @@ func (a *App) PracticeRound(t *Typist, from Words, rng *rand.Rand) error {
 	if st.Standing.Moved != 0 {
 		a.level = st.Standing.Level
 	}
-	a.slow = levels.Names(st.Pairs)
-	rounds, err := a.t.Store.Rounds(storage.LocalUser, "", a.t.Cfg.Profile.Rounds)
-	if err != nil {
-		return err
-	}
-	a.weak, _ = a.t.WeakFinger(rounds)
 	return nil
 }
 
@@ -164,14 +122,20 @@ func (a *App) PracticeRound(t *Typist, from Words, rng *rand.Rand) error {
 func (a *App) typeRound(t *Typist, from Words, rng *rand.Rand, mode string, cands []string) (trainer.Result, error) {
 	a.sent++
 	var keys []engine.Sample
-	if from == RandomWords {
-		keys = t.Type(strings.Join(pick(cands, a.words, rng), " "))
-	} else {
+	switch from {
+	case AppWords:
 		var err error
 		if keys, err = a.portions(t, mode); err != nil {
 			return trainer.Result{}, err
 		}
+	case RandomWords:
+		a.typed = pick(cands, a.words, rng)
+		keys = t.Type(strings.Join(a.typed, " "))
+	case EverydayWords:
+		a.typed = everyday(cands, a.words, rng)
+		keys = t.Type(strings.Join(a.typed, " "))
 	}
+	t.Rest()
 	keys = t.Seen(keys)
 	keys[0].Ms = 0
 	res := trainer.Result{ID: fmt.Sprintf("sim-%d", a.sent), Keys: keys, Length: fmt.Sprintf("words-%d", a.words)}
@@ -179,26 +143,28 @@ func (a *App) typeRound(t *Typist, from Words, rng *rand.Rand, mode string, cand
 	return res, nil
 }
 
-// portions types the app's portions, asking for the next one after each
-// typed, with the words typed with a mistake, until the round has its words.
+// portions types the app's portions, asking for the next one after each typed,
+// with the words typed with a mistake, until the round has its words: as the
+// first answer has most of them, that is once.
 func (a *App) portions(t *Typist, mode string) ([]engine.Sample, error) {
 	path := "/api/" + mode + "/portion"
 	level := 0
 	if mode == "practice" {
 		level = a.level
 	}
-	var got trainer.Portions
+	var got engine.Portions
 	if err := a.post(path, trainer.PortionRequest{Start: true, Level: level}, &got); err != nil {
 		return nil, err
 	}
-	pors := got.Portions
-	var loaded []string
-	for _, p := range pors {
-		loaded = append(loaded, p.Words...)
+	a.pairs = nil
+	for _, p := range got.Pairs {
+		a.pairs = append(a.pairs, p.Pair)
 	}
+	portions := got.Words
+	loaded := slices.Concat(portions...)
 	var keys []engine.Sample
-	for i := 0; i < len(pors); i++ {
-		text := strings.Join(pors[i].Words, " ")
+	for i := 0; i < len(portions); i++ {
+		text := strings.Join(portions[i], " ")
 		if i > 0 {
 			text = " " + text
 		}
@@ -207,16 +173,15 @@ func (a *App) portions(t *Typist, mode string) ([]engine.Sample, error) {
 		if len(loaded) >= a.words {
 			continue
 		}
-		req := trainer.PortionRequest{Level: level, Recent: loaded[max(0, len(loaded)-recentWords):], Retry: mistyped(pors[i].Words, t.Seen(typed))}
-		got = trainer.Portions{}
+		req := trainer.PortionRequest{Level: level, Recent: loaded, Retry: mistyped(portions[i], t.Seen(typed))}
+		got = engine.Portions{}
 		if err := a.post(path, req, &got); err != nil {
 			return nil, err
 		}
-		pors = append(pors, got.Portions...)
-		for _, p := range got.Portions {
-			loaded = append(loaded, p.Words...)
-		}
+		portions = append(portions, got.Words...)
+		loaded = append(loaded, slices.Concat(got.Words...)...)
 	}
+	a.typed = loaded
 	return keys, nil
 }
 
@@ -276,6 +241,29 @@ func score(keys []engine.Sample) (wpm, accuracy float64) {
 		wpm = min(float64(clean)/5/(ms/60000), 400)
 	}
 	return wpm, 100 * float64(clean) / float64(len(keys))
+}
+
+// often is how often a word comes in everyday text, by its place among the most common, 0 for the first: Zipf's law, as
+// Mandelbrot fitted it to English.
+func often(place int) float64 { return 1 / (float64(place) + 2.7) }
+
+// everyday is n words of cands, the most common first, each drawn as often as it comes in everyday text.
+func everyday(cands []string, n int, rng *rand.Rand) []string {
+	sum := 0.0
+	for r := range cands {
+		sum += often(r)
+	}
+	out := make([]string, 0, n)
+	for len(out) < n {
+		at := rng.Float64() * sum
+		for r, w := range cands {
+			if at -= often(r); at <= 0 {
+				out = append(out, w)
+				break
+			}
+		}
+	}
+	return out
 }
 
 // pick is n words drawn at random, never the same one twice in a row.

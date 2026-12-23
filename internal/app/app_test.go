@@ -79,12 +79,12 @@ func importOnePractice(t *testing.T, h http.Handler) {
 func TestLearnRound(t *testing.T) {
 	h := newApp(t)
 	code, out := call(t, h, "POST", "/api/learn/portion", `{"start":true}`)
-	portions := out["portions"].([]any)
+	portions := out["words"].([]any)
 	if code != 200 || len(portions) != 4 {
 		t.Fatalf("a round starts with the portion and three waiting (three lines of text): %d %v", code, out)
 	}
 	for _, p := range portions {
-		words := p.(map[string]any)["words"].([]any)
+		words := p.([]any)
 		if len(words) != 6 {
 			t.Fatalf("a portion has 6 words: %v", words)
 		}
@@ -95,7 +95,7 @@ func TestLearnRound(t *testing.T) {
 		}
 	}
 	body := result(presses("saldfe", 30), `,"id":"r1"`)
-	if code, out := call(t, h, "POST", "/api/learn/results", body); code != 200 || out["newLetter"] != "k" {
+	if code, out := call(t, h, "POST", "/api/learn/results", body); code != 200 || out["newLetter"] != "t" {
 		t.Fatalf("30 clean presses of each letter open the next one: %d %v", code, out)
 	}
 	if _, out := call(t, h, "POST", "/api/learn/results", body); out["newLetter"] != "" || out["unlocked"] != 7.0 {
@@ -109,8 +109,8 @@ func TestLearnRound(t *testing.T) {
 		t.Fatalf("the first letter: %v", letter)
 	}
 	_, next := call(t, h, "POST", "/api/learn/portion", `{"start":true}`)
-	if focus := get(next, "portions").([]any)[0].(map[string]any)["focus"]; focus != "k" || st["focus"] != focus {
-		t.Fatalf("the stats name the letter the next round leans on: stats %v, portion %v", st["focus"], focus)
+	if next["focus"] != "t" || st["focus"] != "t" {
+		t.Fatalf("the stats name the letter the next round leans on: stats %v, round %v, want t", st["focus"], next["focus"])
 	}
 }
 
@@ -148,9 +148,9 @@ func TestLearnMark(t *testing.T) {
 	}
 }
 
-// The stats bring the last round back word by word, a word left in the middle whole.
+// The stats bring the last round back word by word, a word left in the middle or cut off by the end whole.
 func TestStatsBringTheLastRoundsWords(t *testing.T) {
-	keys := `[{"char":"a","errors":0,"ms":0},{"char":" ","errors":0,"ms":200,"skipped":"s"},{"char":"i","errors":1,"ms":200,"typed":"o"},{"char":"t","errors":0,"ms":200}]`
+	keys := `[{"char":"a","errors":0,"ms":0},{"char":" ","errors":0,"ms":200,"skipped":"s"},{"char":"i","errors":1,"ms":200,"typed":"o"},{"char":"t","errors":0,"ms":200,"skipped":"s"}]`
 	for mode, more := range map[string]string{"learn": "", "practice": `,"level":1`} {
 		h := newApp(t)
 		if _, st := call(t, h, "GET", "/api/"+mode+"/stats", ""); get(st, "history", "last") != nil {
@@ -160,7 +160,7 @@ func TestStatsBringTheLastRoundsWords(t *testing.T) {
 			t.Fatalf("%s: %d %v", mode, code, out)
 		}
 		_, st := call(t, h, "GET", "/api/"+mode+"/stats", "")
-		if got := fmt.Sprint(get(st, "history", "last", "words")); got != "[map[accuracy:67 word:as wpm:60] map[accuracy:50 word:it wpm:60]]" {
+		if got := fmt.Sprint(get(st, "history", "last", "words")); got != "[map[accuracy:67 word:as wpm:60] map[accuracy:50 word:its wpm:60]]" {
 			t.Errorf("%s: the words %s", mode, got)
 		}
 	}
@@ -170,7 +170,7 @@ func TestLearnRejects(t *testing.T) {
 	h := newApp(t)
 	for _, body := range []string{
 		result(`[{"char":"ж","errors":0,"ms":1}]`, ""),
-		result(`[{"char":"s","errors":0,"ms":1,"skipped":"ad"}]`, ""),
+		result(`[{"char":"s","errors":0,"ms":1,"skipped":"ad"},{"char":"s","errors":0,"ms":1}]`, ""),
 		result(presses("s", 1), `,"kind":"weak"`),
 		result(presses("s", 1), `,"level":2`),
 		strings.Replace(result(presses("s", 1), ""), "words-30", "words-31", 1),
@@ -192,7 +192,7 @@ func TestPractice(t *testing.T) {
 		t.Fatal("a round kind Practice does not make")
 	}
 	code, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1,"kind":"sprint"}`)
-	if code != 200 || len(out["portions"].([]any)) != 4 {
+	if code != 200 || len(out["words"].([]any)) != 4 {
 		t.Fatalf("portions: %d %v", code, out)
 	}
 	pass := result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`)
@@ -222,7 +222,7 @@ func TestPractice(t *testing.T) {
 	}
 }
 
-// slowPair is n times the word, its second letter slow after the first: these two are the one weak pair.
+// slowPair is n times the word, its second letter slow after the first: these two are the one slow pair.
 func slowPair(word string, n int) string {
 	var keys []string
 	for range n {
@@ -237,31 +237,63 @@ func slowPair(word string, n int) string {
 	return "[" + strings.Join(keys, ",") + "]"
 }
 
-func TestPracticeResultNamesThePairsTheNextRoundLeansOn(t *testing.T) {
+// pairsOf is the pairs an answer names, each as JSON.
+func pairsOf(answer map[string]any) string {
+	out, _ := json.Marshal(answer["pairs"])
+	return string(out)
+}
+
+func TestPracticeRoundNamesTheSlowPairsItBringsMoreOf(t *testing.T) {
 	h := newApp(t)
-	code, out := call(t, h, "POST", "/api/practice/results", result(slowPair("the", 20), `,"level":1`))
-	if code != 200 {
-		t.Fatalf("results: %d %v", code, out)
+	next := func(kind string) string {
+		t.Helper()
+		code, out := call(t, h, "POST", "/api/practice/portion", fmt.Sprintf(`{"start":true,"level":1,"kind":%q}`, kind))
+		if code != 200 {
+			t.Fatalf("a round: %d %v", code, out)
+		}
+		return pairsOf(out)
 	}
-	if next, _ := out["next"].([]any); len(next) != 1 || next[0] != "th" {
-		t.Fatalf("the next round leans on th: %v", out["next"])
+	finish := func(more string) string {
+		t.Helper()
+		code, out := call(t, h, "POST", "/api/practice/results", result(slowPair("the", 20), `,"level":1`+more))
+		if code != 200 {
+			t.Fatalf("results: %d %v", code, out)
+		}
+		return pairsOf(out)
+	}
+	if got := next(""); got != "[]" {
+		t.Errorf("nothing is known yet: %s", got)
+	}
+	if got := finish(""); got != "[]" {
+		t.Errorf("the round had no slow pairs to bring more of: %s", got)
+	}
+	if got := next(""); got != `[{"cost":600,"pair":"th"}]` {
+		t.Errorf("the next round brings more of th: %s", got)
+	}
+	if got := finish(""); got != `[{"now":600,"pair":"th","was":600}]` {
+		t.Errorf("what the round did with th: %s", got)
+	}
+	// a sprint has the words known best, whatever pairs they have
+	if got := next("sprint"); got != "[]" {
+		t.Errorf("a sprint: %s", got)
+	}
+	if got := finish(`,"kind":"sprint","length":"time-15"`); got != "[]" {
+		t.Errorf("after a sprint: %s", got)
 	}
 }
 
-// The page says of the pairs in the stats that the next round brings more of them. A round leans on the pairs of the
-// last rounds of both modes, so after enough rounds of Learn these are Learn's.
-func TestPracticeStatsNameThePairsTheNextRoundLeansOn(t *testing.T) {
+// A round goes by the last rounds of both modes, so after enough rounds of Learn its slow pairs are Learn's.
+func TestPracticeRoundReadsTheRoundsOfBothModes(t *testing.T) {
 	h := newApp(t)
 	for range 3 {
 		call(t, h, "POST", "/api/practice/results", result(slowPair("the", 20), `,"level":1`))
 	}
-	for range config.Default().Levels.WeakRounds {
+	for range config.Default().Engine.Rounds {
 		call(t, h, "POST", "/api/learn/results", result(slowPair("sad", 20), ""))
 	}
-	_, st := call(t, h, "GET", "/api/practice/stats", "")
-	pairs := st["pairs"].([]any)
-	if len(pairs) != 1 || get(pairs[0].(map[string]any), "pair") != "sa" {
-		t.Fatalf("the slow pairs of the last rounds of both modes: %v, want sa alone", pairs)
+	_, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":5}`)
+	if got := pairsOf(out); got != `[{"cost":600,"pair":"sa"}]` {
+		t.Fatalf("%s, want sa alone", got)
 	}
 }
 
@@ -605,7 +637,7 @@ func TestRestartLearnKeepsPractice(t *testing.T) {
 		t.Fatalf("restart: %d", code)
 	}
 	after := practice()
-	for _, k := range []string{"letters", "goal", "step", "standing", "pairs", "history"} {
+	for _, k := range []string{"letters", "goal", "step", "standing", "history"} {
 		if !reflect.DeepEqual(before[k], after[k]) {
 			t.Errorf("Practice's %s changed: %v, was %v", k, after[k], before[k])
 		}

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"typetrain/internal/app"
+	"typetrain/internal/engine"
 	"typetrain/internal/layout"
 	"typetrain/internal/modes/learn"
 	"typetrain/internal/modes/practice"
@@ -27,7 +28,7 @@ var types = []struct {
 	v    any
 }{
 	{"PortionRequest", trainer.PortionRequest{}},
-	{"Portions", trainer.Portions{}},
+	{"Portions", engine.Portions{}},
 	{"Result", trainer.Result{}},
 	{"LearnResult", learn.Result{}},
 	{"LearnStats", learn.Stats{}},

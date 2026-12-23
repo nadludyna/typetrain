@@ -4,7 +4,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { bar, letters, open, startOver, untyped } from "./page.ts";
+import { bar, letters, namePairs, open, startOver, untyped } from "./page.ts";
 
 const DELAY = 40; // ms between presses: under the server's 400 wpm
 
@@ -434,6 +434,7 @@ for (const lang of ["pl", "ru"])
   }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await wordsEnd(page);
+    await namePairs(page, () => [{ pair: "th", cost: 420 }]);
     // the round typed below passes a low goal
     await page.route("**/api/practice/results", async (route) => {
       const response = await route.fetch();

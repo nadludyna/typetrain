@@ -6,6 +6,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"math"
 	"os"
 	"runtime"
 	"slices"
@@ -33,7 +34,7 @@ func run(cfg config.Config, p sim.Params, svg, write string) error {
 		return writePicture(svg, cfg, p)
 	}
 	var tables []table
-	for _, f := range []func(config.Config, sim.Params) ([]table, error){learn, speed, levels} {
+	for _, f := range []func(config.Config, sim.Params) ([]table, error){learn, everyday, speed, levels} {
 		t, err := f(cfg, p)
 		if err != nil {
 			return err
@@ -61,12 +62,13 @@ func run(cfg config.Config, p sim.Params, svg, write string) error {
 const (
 	learnOpen      = "learn-open"
 	learnControl   = "learn-control"
+	everydayText   = "practice-everyday"
 	speedGoal      = "practice-goal"
 	speedControl   = "practice-control"
 	levelsSwitched = "levels"
 )
 
-var tableNames = []string{learnOpen, learnControl, speedGoal, speedControl, levelsSwitched}
+var tableNames = []string{learnOpen, learnControl, everydayText, speedGoal, speedControl, levelsSwitched}
 
 // table is one result: what was measured, in a line, and the Markdown table.
 type table struct {
@@ -97,31 +99,33 @@ var sources = []sim.Words{sim.AppWords, sim.RandomWords}
 func learn(cfg config.Config, p sim.Params) ([]table, error) {
 	letters := len(cfg.Alphabet)
 	var b strings.Builder
-	fmt.Fprintf(&b, "Median of %d typists of each kind; stuck: did not open every letter in %d rounds.\n\n", p.Runs, p.MaxRounds)
-	fmt.Fprintf(&b, "| typist | words | half the letters | all %d | stuck |\n|---|---|--:|--:|--:|\n", letters)
+	fmt.Fprintf(&b, "Median of %d typists of each kind; stuck: did not open every letter in %d rounds. Again: the words of a round that "+
+		"the round before it had; different: words met in the first %d rounds.\n\n", p.Runs, p.MaxRounds, p.VarietyRounds)
+	fmt.Fprintf(&b, "| typist | words | half the letters | all %d | stuck | again | different |\n|---|---|--:|--:|--:|--:|--:|\n", letters)
 	for _, k := range sim.Kinds(p) {
 		for _, from := range sources {
 			res, err := each(k.P.Runs, func(seed int64) (sim.Unlock, error) { return sim.RunUnlock(cfg, k.P, seed, from) })
 			if err != nil {
 				return nil, err
 			}
-			var half, all []int
+			var half, all, again, different []int
 			stuck := 0
 			for _, r := range res {
 				half = append(half, orMax(r.Half, p.MaxRounds))
 				all = append(all, orMax(r.All, p.MaxRounds))
+				again, different = append(again, percent(r.Again)), append(different, r.Different)
 				if r.All == 0 {
 					stuck++
 				}
 			}
-			fmt.Fprintf(&b, "| %s | %s | %s | %s | %d |\n", k.Name, from, median(half, p.MaxRounds), median(all, p.MaxRounds), stuck)
+			fmt.Fprintf(&b, "| %s | %s | %s | %s | %d | %d %% | %d |\n", k.Name, from, median(half, p.MaxRounds), median(all, p.MaxRounds), stuck, mid(again), mid(different))
 		}
 	}
 	open := table{learnOpen, b.String()}
 
 	b.Reset()
 	fmt.Fprintf(&b, "Each of %d beginners has %d pairs of letters next to each other in the order, both at %.0f %% mistakes. "+
-		"Mean share of mistakes when every letter is open.\n\n", p.Runs, p.ControlLetters, 100*p.ControlErr)
+		"Mean share of mistakes when every letter is open, or after %d rounds (stuck).\n\n", p.Runs, p.ControlLetters, 100*p.ControlErr, p.MaxRounds)
 	fmt.Fprintf(&b, "| words | rounds | seen | hidden | the other letters |\n|---|--:|--:|--:|--:|\n")
 	for _, from := range sources {
 		res, err := each(p.Runs, func(seed int64) (sim.Control, error) { return sim.RunControl(cfg, p, seed, from) })
@@ -135,10 +139,46 @@ func learn(cfg config.Config, p sim.Params) ([]table, error) {
 			seen, hidden, others = seen+r.Seen, hidden+r.Hidden, others+r.Others
 		}
 		n := float64(len(res)) / 100
-		fmt.Fprintf(&b, "| %s | %s | %.1f %% | %.1f %% | %.1f %% |\n", from, median(rounds, p.MaxRounds+1), seen/n, hidden/n, others/n)
+		fmt.Fprintf(&b, "| %s | %s | %.1f %% | %.1f %% | %.1f %% |\n", from, median(rounds, p.MaxRounds), seen/n, hidden/n, others/n)
 	}
 	return []table{open, {learnControl, b.String()}}, nil
 }
+
+func everyday(cfg config.Config, p sim.Params) ([]table, error) {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Mean of %d typists of each kind: wpm in everyday text, before Practice and after so many letters typed. "+
+		"Everyday words: drawn from the word level as often as they come in everyday text. Again and different: as in Learn's "+
+		"table, over the first %d rounds.\n\n", p.Runs, p.VarietyRounds)
+	b.WriteString("| typist | words | before |")
+	for _, n := range p.EverydayLetters {
+		fmt.Fprintf(&b, " %d |", n)
+	}
+	b.WriteString(" again | different |\n|---|---|--:|" + strings.Repeat("--:|", len(p.EverydayLetters)+2) + "\n")
+	for _, k := range sim.Learners(p) {
+		for _, from := range []sim.Words{sim.AppWords, sim.EverydayWords, sim.RandomWords} {
+			res, err := each(k.P.Runs, func(seed int64) (sim.Everyday, error) { return sim.RunEveryday(cfg, k.P, seed, from) })
+			if err != nil {
+				return nil, err
+			}
+			wpm := make([]float64, len(p.EverydayLetters)+1)
+			var again, different []int
+			for _, r := range res {
+				for i, v := range r.WPM {
+					wpm[i] += v / float64(len(res))
+				}
+				again, different = append(again, percent(r.Again)), append(different, r.Different)
+			}
+			fmt.Fprintf(&b, "| %s | %s |", k.Name, from)
+			for _, v := range wpm {
+				fmt.Fprintf(&b, " %.1f |", v)
+			}
+			fmt.Fprintf(&b, " %d %% | %d |\n", mid(again), mid(different))
+		}
+	}
+	return []table{{everydayText, b.String()}}, nil
+}
+
+func percent(share float64) int { return int(100*share + 0.5) }
 
 func speed(cfg config.Config, p sim.Params) ([]table, error) {
 	goal := cfg.Engine.TargetWPM
@@ -187,33 +227,28 @@ func speed(cfg config.Config, p sim.Params) ([]table, error) {
 	return []table{goals, {speedControl, b.String()}}, nil
 }
 
+const never = math.MaxInt // the letters typed by a typist who did not get there
+
 func levels(cfg config.Config, p sim.Params) ([]table, error) {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%d beginners who also stumble on %d of the %d most common pairs (+%.0f ms) and have a weak finger (+%.0f %% mistakes "+
-		"on each of its letters) type Learn until every letter is open and, from a new start, Practice until the first "+
-		"speed goal. Medians of the rounds; after %d Practice rounds, how many typists' weak finger the app found "+
-		"and the mean share of its mistakes; after %d, the mean delay left on the pairs.\n\n",
-		p.Runs, p.StumblePairs, p.CommonPairs, p.StumbleMs, 100*p.WeakFingerErr, p.LevelRounds, p.ControlRounds)
-	fmt.Fprintf(&b, "| words | Learn: all letters | Practice: first goal | finger named | finger mistakes | pair delay left |\n"+
-		"|---|--:|--:|--:|--:|--:|\n")
+	fmt.Fprintf(&b, "%d beginners who also stumble on %d of the %d most common pairs (+%.0f ms) type Learn until every letter is open "+
+		"and, from a new start, Practice until the first speed goal. Medians of the rounds and of the letters typed in them; the "+
+		"mean delay left on the pairs after %d letters of Practice.\n\n", p.Runs, p.StumblePairs, p.CommonPairs, p.StumbleMs, p.StumbleLetters)
+	fmt.Fprintf(&b, "| words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |\n|---|--:|--:|--:|--:|--:|\n")
 	for _, v := range sim.Variants() {
 		res, err := each(p.Runs, func(seed int64) (sim.Levels, error) { return sim.RunLevels(cfg, p, seed, v) })
 		if err != nil {
 			return nil, err
 		}
-		var learn, goal []int
-		named, finger, pairs := 0, 0.0, 0.0
+		var learn, learnTyped, goal, goalTyped []int
+		pairs := 0.0
 		for _, r := range res {
-			learn = append(learn, orMax(r.LearnRounds, p.MaxRounds))
-			goal = append(goal, orMax(r.FirstGoal, p.PracticeRounds+1))
-			if r.Named {
-				named++
-			}
-			finger, pairs = finger+r.Finger, pairs+r.Pairs
+			learn, learnTyped = append(learn, orMax(r.LearnRounds, p.MaxRounds)), append(learnTyped, orMax(r.LearnLetters, never))
+			goal, goalTyped = append(goal, orMax(r.FirstGoal, p.PracticeRounds+1)), append(goalTyped, orMax(r.GoalLetters, never))
+			pairs += r.Pairs
 		}
-		n := float64(len(res))
-		fmt.Fprintf(&b, "| %s | %s | %s | %d of %d | %.1f %% | %.0f ms |\n", v.Name, median(learn, p.MaxRounds),
-			median(goal, p.PracticeRounds+1), named, len(res), 100*finger/n, pairs/n)
+		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %.0f ms |\n", v.Name, median(learn, p.MaxRounds), median(learnTyped, never),
+			median(goal, p.PracticeRounds+1), median(goalTyped, never), pairs/float64(len(res)))
 	}
 	return []table{{levelsSwitched, b.String()}}, nil
 }

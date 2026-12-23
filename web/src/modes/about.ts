@@ -4,7 +4,7 @@
 // says about them (learnLetter, practiceLetter), named in the table of the modes.
 
 import type { Letter } from "../core/api-types";
-import { app } from "../core/state.svelte";
+import { app, type Mode } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { learnTarget, levelText, liveLevel, pressed } from "./learn";
 import { speedGoal } from "./practice";
@@ -13,8 +13,8 @@ import { msPerKey, type RoundResult } from "./result";
 /** Two letters the user types slowly one after the other. */
 export interface SlowPair {
   pair: string;
-  /** the time to the second letter over the last rounds, in ms; null when it is not known */
-  ms: number | null;
+  /** the time to the second letter over the last rounds, in ms; of a round just finished, over those before it */
+  ms: number;
   /** the same in the round just finished, when the pair was in it */
   now: number | null;
   /** the next round brings more words with this pair */
@@ -48,26 +48,20 @@ export function paceMark(): number {
   return goal ? Math.round(msPerKey(goal)) : 0;
 }
 
-const known = () => app.practice?.pairs ?? [];
-
-/** slowPairs is the slow pairs, the slowest first: those of `next`, which the next round brings more of, then the
- * others, or after a Practice round only the others that it typed. */
-function slowPairs(landed: RoundResult | null, next = landed?.next ?? []): SlowPair[] {
+/** slowPairs is the slow pairs that the mode's next round brings more of, then the others of the round just finished. */
+function slowPairs(mode: Mode, landed: RoundResult | null): SlowPair[] {
+  const next = app.leans[mode].pairs;
   const typed = landed?.pairs ?? [];
-  const all = new Set([...next, ...(landed?.next ? typed : known()).map((p) => p.pair)]);
-  return [...all].map((pair) => {
+  return [...new Set([...next, ...typed].map((p) => p.pair))].map((pair) => {
     const move = typed.find((p) => p.pair === pair);
-    const ms = known().find((p) => p.pair === pair)?.cost ?? move?.was;
-    return { pair, ms: ms ? Math.round(ms) : null, now: move ? Math.round(move.now) : null, next: next.includes(pair) };
+    const now = next.find((p) => p.pair === pair);
+    const ms = move?.was ?? now?.cost ?? 0;
+    return { pair, ms: Math.round(ms), now: move ? Math.round(move.now) : null, next: !!now };
   });
 }
 
-/** practicePairs is Practice's slow pairs: before a round, the next one brings more of every one of them. */
-const practicePairs = (landed: RoundResult | null) =>
-  slowPairs(landed, landed ? undefined : known().map((p) => p.pair));
-
 /** nextPairs is the pairs that the next Practice round brings more of. */
-export const nextPairs = (landed: RoundResult | null) => practicePairs(landed).filter((p) => p.next);
+export const nextPairs = (landed: RoundResult | null) => slowPairs("practice", landed).filter((p) => p.next);
 
 const learnt = (char: string) => app.learn?.letters.find((l) => l.char === char);
 
@@ -107,7 +101,7 @@ export function learnLetter(char: string, landed: RoundResult | null = null): Ab
   const l = learnt(char);
   const t = learnTarget();
   if (!l) return null;
-  const numbers = numbersOf(l, slowPairs(landed));
+  const numbers = numbersOf(l, slowPairs("learn", landed));
   // the letter in progress counts the round being typed, as its key does
   const live = l === t?.letter && pressed(l);
   const level = live ? liveLevel(l) : numbers.level;
@@ -119,7 +113,7 @@ export function practiceLetter(char: string, landed: RoundResult | null = null):
   const l = learnt(char);
   if (!l) return null;
   const goal = paceMark() ? goalAt(`${paceMark()} ${T.live.ms}`) : null;
-  return { ...numbersOf(l, practicePairs(landed)), main: "ms", goal, ahead: 0, pick: false };
+  return { ...numbersOf(l, slowPairs("practice", landed)), main: "ms", goal, ahead: 0, pick: false };
 }
 
 /** pairsNow lists the letter's slow pairs in the round just finished, with their times; "" for none. */
@@ -138,9 +132,7 @@ export function aboutName(a: About): string {
     `${a.presses} ${T.letter.presses(a.presses)}`,
     a.goal ? `${a.goal.says} ${a.goal.at}` : "",
     a.slips.length ? `${T.letter.instead(a.char)}: ${a.slips.map((s) => `${s.key} ${s.n}×`).join(", ")}` : "",
-    a.pairs.length
-      ? `${T.letter.slowPairs}: ${a.pairs.map((p) => (p.ms === null ? p.pair : `${p.pair} ${p.ms} ${T.live.ms}`)).join(", ")}`
-      : "",
+    a.pairs.length ? `${T.letter.slowPairs}: ${a.pairs.map((p) => `${p.pair} ${p.ms} ${T.live.ms}`).join(", ")}` : "",
     pairsNow(a),
   ];
   return `${parts.filter(Boolean).join(". ")}.`;

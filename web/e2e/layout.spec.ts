@@ -247,7 +247,7 @@ for (const [kind, words] of Object.entries(WORDS)) {
       const response = await route.fetch();
       const body: Portions = await response.json();
       let n = 0;
-      for (const p of body.portions) p.words = p.words.map(() => words[n++ % words.length] ?? "");
+      body.words = body.words.map((some) => some.map(() => words[n++ % words.length] ?? ""));
       await route.fulfill({ response, json: body });
     });
     await page.goto("/");

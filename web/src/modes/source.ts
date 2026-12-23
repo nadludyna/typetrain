@@ -2,15 +2,10 @@
 // happens at the end of a round. The typing screen knows no mode; a mode is
 // one of these (learn.ts, practice.ts), named in the table of the modes (modes.ts).
 
+import type { Portions } from "../core/api-types";
 import type { Round } from "../core/round";
 import type { Mode } from "../core/state.svelte";
 import type { RoundResult } from "./result";
-
-/** A few words and the letter they lean on. */
-export interface Piece {
-  words: string[];
-  focus?: string;
-}
 
 export interface Length {
   kind: "words" | "time";
@@ -32,9 +27,10 @@ export interface Source {
   length(): Length;
   /** struck: the round has as many mistakes as Practice's difficulty allows, and ends here. */
   struck?(r: Round): boolean;
-  start(): Promise<Piece[]>;
+  /** start is a new round: its first words, a few at a time, and what it leans on. */
+  start(): Promise<Portions>;
   /** next is the words after portion k is typed; none when the round has all it needs. */
-  next(k: number, r: Round): Promise<Piece[]>;
+  next(k: number, r: Round): Promise<string[][]>;
   /** finish saves the round. `here`: it is still the one on the screen; the save may outlast a change of mode or text. */
   finish(r: Round, here: () => boolean): Promise<RoundEnd>;
   /** holds: the round may end in the middle of typing (a sprint's time, a mistake), so its last keys must not put its

@@ -6,34 +6,9 @@ import (
 	"time"
 )
 
-var timeParams = TimeParams{Forget: 5 * 24 * time.Hour, Returning: 2, Sitting: 30 * time.Minute, TiredRuns: 3, TiredDrop: 3, ColdAfter: 6 * time.Hour}
+var timeParams = TimeParams{Sitting: 30 * time.Minute, TiredRuns: 3, TiredDrop: 3, ColdAfter: 6 * time.Hour}
 
 var now = time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
-
-func days(n float64) time.Time { return now.Add(-time.Duration(n * 24 * float64(time.Hour))) }
-
-func TestReturning(t *testing.T) {
-	letters := []string{"a", "q", "x", "z"}
-	if got := Returning(Seen{}, letters, now, timeParams); got != nil {
-		t.Fatalf("no rounds: %v", got)
-	}
-	seen := Seen{Oldest: days(20), Last: map[string]time.Time{"a": days(0.1), "q": days(6), "x": days(4.9), "z": days(9)}}
-	if got := Returning(seen, letters, now, timeParams); !slices.Equal(got, []string{"z", "q"}) {
-		t.Fatalf("away for 5 days or more, the longest first: %v", got)
-	}
-	// j was never typed in the rounds read: it counts from the oldest round
-	if got := Returning(seen, []string{"a", "j", "x"}, now, timeParams); !slices.Equal(got, []string{"j"}) {
-		t.Fatalf("a letter never typed: %v", got)
-	}
-	fresh := Seen{Oldest: days(2), Last: map[string]time.Time{"a": days(1)}}
-	if got := Returning(fresh, []string{"a", "q"}, now, timeParams); len(got) != 0 {
-		t.Fatalf("a history of two days has forgotten nothing: %v", got)
-	}
-	three := Seen{Oldest: days(30), Last: map[string]time.Time{}}
-	if got := Returning(three, letters, now, timeParams); len(got) != 2 {
-		t.Fatalf("at most two letters come back at once: %v", got)
-	}
-}
 
 func TestTired(t *testing.T) {
 	sitting := func(gap time.Duration, acc ...float64) []Stamp {

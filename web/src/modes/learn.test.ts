@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Letter } from "../core/api-types";
+import type { LearnStats, Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
-import { learnFocus, learnTarget, liveLevel } from "./learn";
+import { T } from "../core/texts.svelte";
+import { learnFocus, learnNote, learnTarget, liveLevel } from "./learn";
 
 const letter = (char: string, open: boolean): Letter => ({ char, count: 0, level: 0, avgMs: 0, open });
 const learn = (unlocked: number, focus = "") => ({
@@ -18,11 +19,6 @@ describe("learnFocus", () => {
   it("is the letter the stats name before a round has started", () => {
     expect(learnFocus(learn(4, "a"), "")).toBe("a");
     expect(learnFocus(learn(4, "a"), "l")).toBe("l");
-  });
-
-  it("is the newest open letter when neither names an open one", () => {
-    expect(learnFocus(learn(4), "")).toBe("d");
-    expect(learnFocus(learn(4), "f")).toBe("d");
   });
 
   it("is nothing without Learn's stats", () => {
@@ -48,6 +44,30 @@ describe("learnTarget", () => {
 
   it("is nothing without Learn's stats", () => {
     expect(learnTarget(null, "a")).toBeNull();
+  });
+});
+
+describe("learnNote", () => {
+  const note = (unlocked: number) => {
+    const letters = learn(unlocked).letters.map((l) => ({ ...l, count: 50, level: 60 }));
+    app.learn = {
+      ...learn(unlocked, "a"),
+      letters,
+      mastery: 95,
+      accWindow: unlocked < 5 ? 100 : 0,
+    } as unknown as LearnStats;
+    app.liveLetters = {};
+    const said = learnNote(app.learn.letters[1] ?? letter("a", true), 60);
+    app.learn = null;
+    return said;
+  };
+
+  it("says that rounds lean on an older letter until it is back at the mark", () => {
+    expect(note(4)).toBe(T.letter.noteHold("A", T.letter.accuracy(60), 95));
+  });
+
+  it("does not once every letter is open: then each round leans on the lowest one", () => {
+    expect(note(5)).toBe(`A: ${T.letter.mastered(60)}.`);
   });
 });
 

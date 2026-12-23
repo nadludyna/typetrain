@@ -20,34 +20,22 @@ type Params struct {
 	PriorDifficulty float64
 	PriorStrength   float64
 
-	Temperature float64
-
 	MasteryMinSamples int
 	MasteryLevel      float64
 
-	UnmasteredBonus float64
-
 	StartLetters   int
-	MinWords       int
+	CommonWords    int // Learn's words are the most common this many; a missed word comes back only if it is one of them
+	MinWords       int // the first lesson has as many letters as it takes for this many words, and a letter opens once it has them
 	MinWordLetters int
-	MaxRepeats     int
 
-	PortionWords  int
-	AheadPortions int
-	RecentWords   int
-	RetryWords    int
 	RoundPortions int
+	AheadPortions int
 
-	RankStart   int
-	RankStep    float64
-	RankPenalty float64
-
-	PairBoost float64 // a word's weight grows by this for each weak pair in it (Practice)
-	// A word with at least FingerShare of its letters on the weak finger weighs 1 + FingerBoost.
-	FingerShare  float64
-	FingerBoost  float64
-	OwnedPenalty float64 // a word the typist owns weighs this much of its weight (Practice)
-	OwnedBoost   float64 // in a sprint an owned word weighs 1 + this instead; 0 outside a sprint
+	Rounds       int     // the last rounds the words of the next one are chosen by; what was typed rests for as long
+	MissMs       float64 // what a mistake costs a pair of letters, as time, on top of its own
+	SlowFrom     float64 // a pair of letters is called slow from this share over what a press usually costs
+	Returns      []int   // a missed word comes back this many rounds after its last try: first at once, then after it went right once, twice, …
+	ShortLetters int     // a round begins and ends on words of this many letters or fewer
 
 	// Accuracy rules of Learn; off while AccWindow is 0.
 	AccWindow int     // presses of a letter the accuracy looks at
@@ -65,7 +53,7 @@ type Sample struct {
 	Errors  int     `json:"errors"`
 	Ms      float64 `json:"ms"`
 	Typed   string  `json:"typed,omitempty"`
-	Skipped string  `json:"skipped,omitempty"` // on a space: the letters left out before it, as it was pressed inside a word
+	Skipped string  `json:"skipped,omitempty"` // on a space: the letters left out before it, as it was pressed inside a word. On the last press: those the round had no time for
 }
 
 type KeyStat struct {
@@ -223,8 +211,4 @@ func Mastered(s KeyStat, p Params) bool {
 		return MeetsGoal(s, p)
 	}
 	return s.Held || MeetsGoal(s, p)
-}
-
-func SoftmaxWeight(difficulty float64, p Params) float64 {
-	return math.Exp(difficulty / p.Temperature)
 }
