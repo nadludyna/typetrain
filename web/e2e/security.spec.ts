@@ -70,9 +70,12 @@ test("characters typed by mistake come back from an imported file as text, not m
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await page.keyboard.press("Backquote");
   await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
-  // whatever the stats show of those characters is text: nothing in them became an element
+  // whatever the stats show of those characters is text: nothing in them became an element. The one image is the logo's
   const injected = await page.evaluate(
-    () => document.querySelectorAll("body script, body img, body iframe, body object, body embed").length,
+    () =>
+      document.querySelectorAll(
+        "body script, body img:not(header img[src$='favicon.svg']), body iframe, body object, body embed",
+      ).length,
   );
   expect(injected).toBe(0);
   expect(await violations(page)).toEqual([]);

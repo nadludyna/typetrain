@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
-  <!-- the logo's mark: a yellow key seen from above, with the home-row bump (like F and J) -->
-  <rect width="44" height="44" rx="9.5" fill="#a89044"/>
-  <rect x="3" y="2" width="38" height="35" rx="7.5" fill="#e9c85e"/>
-  <rect x="13" y="25.5" width="18" height="4" rx="2" fill="#141414"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="0" y="0" width="28" height="26.32" rx="6.5" fill="#c084fc"/><rect x="4" y="4" width="35" height="32.9" rx="8" fill="#60a5fa"/><rect x="8" y="8" width="43" height="40.42" rx="9.5" fill="#4ade80"/><path fill="#c25f12" d="M12 47h52V53a11 11 0 0 1 -11 11h-30a11 11 0 0 1 -11 -11Z"/><rect x="12" y="12" width="52" height="48" rx="11" fill="#fb923c"/><path fill="#141414" d="M33 16H39a1 1 0 0 1 1 1V24H51a1 1 0 0 1 1 1V31a1 1 0 0 1 -1 1H40V44a4 4 0 0 0 4 4H51a1 1 0 0 1 1 1V55a1 1 0 0 1 -1 1H44a12 12 0 0 1 -12 -12V32H25a1 1 0 0 1 -1 -1V25a1 1 0 0 1 1 -1H32V17a1 1 0 0 1 1 -1Z"/></svg>
