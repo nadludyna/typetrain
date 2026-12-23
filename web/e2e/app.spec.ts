@@ -2,7 +2,7 @@
 // new browser, so a new guest with no rounds.
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import type { LearnResult, LearnStats, Pair, Portions } from "../src/core/api-types.ts";
+import type { LearnResult, LearnStats, Portions } from "../src/core/api-types.ts";
 import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
@@ -12,6 +12,7 @@ import {
   demo,
   keep,
   letters,
+  namePairs,
   opensLetter,
   pick,
   progress,
@@ -79,14 +80,6 @@ async function toPractice(page: Page) {
   await page.getByRole("button", { name: "Practice" }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
 }
-
-/** namePairs makes each new round of Practice bring more of these slow pairs, as the server says it. */
-const namePairs = (page: Page, pairs: () => Pair[]) =>
-  page.route("**/api/practice/portion", async (route) => {
-    const response = await route.fetch();
-    const body: Portions = await response.json();
-    await route.fulfill({ response, json: { ...body, pairs: pairs() } });
-  });
 
 test("the first visit's question gives way to a mode picked in the header, by click or alt and its number", async ({
   browser,
