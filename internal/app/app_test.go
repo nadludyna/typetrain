@@ -1020,6 +1020,20 @@ func TestLearnConfusionsRecent(t *testing.T) {
 	}
 }
 
+// Presses that begin a word and took no time at all are refused: the stats divided by that time and answered nothing.
+func TestImport_WordStartsWithNoTime(t *testing.T) {
+	h := newApp(t)
+	file := `{"progress":{"unlocked":6,"letters":{"j":{"count":5,"startCount":5,"startEma":%s},"t":{"count":5,"timedCount":5,"timeEma":200}}},"rounds":[]}`
+	for ema, want := range map[string]int{"0": 400, "260": 200} {
+		if code, out := call(t, h, "POST", "/api/import", fmt.Sprintf(file, ema)); code != want {
+			t.Errorf("startEma %s: %d %v, want %d", ema, code, out, want)
+		}
+		if code, out := call(t, h, "GET", "/api/practice/stats", ""); code != 200 {
+			t.Errorf("startEma %s, then the stats: %d %v", ema, code, out)
+		}
+	}
+}
+
 // A key's time past any typing (1e308 ms) is refused: four of them add up to
 // +Inf, which JSON cannot carry, and the stats came back empty until 20 newer
 // rounds pushed the round out.

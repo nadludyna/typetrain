@@ -239,3 +239,15 @@ func TestPaces_ALetterThatOnlyBeginsWords(t *testing.T) {
 		t.Errorf("no press of j was timed: %+v", s)
 	}
 }
+
+// With no time of a word's beginning to compare with there is no pace, and never one that is not a number.
+func TestPaces_NothingToCompareWith(t *testing.T) {
+	for name, stats := range map[string]map[string]KeyStat{
+		"starts that took no time": {"j": {Count: 5, StartCount: 5}, "t": {Count: 5, TimedCount: 5, TimeEMA: 200}},
+		"nothing inside words":     {"j": {Count: 5, StartCount: 5, StartEMA: 260}},
+	} {
+		if j, ok := Paces(stats)["j"]; ok {
+			t.Errorf("%s: j takes %v ms", name, j)
+		}
+	}
+}

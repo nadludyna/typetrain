@@ -197,7 +197,7 @@ func Paces(stats map[string]KeyStat) map[string]float64 {
 		switch {
 		case s.TimedCount > 0:
 			out[c] = s.TimeEMA
-		case s.StartCount > 0 && insides > 0:
+		case s.StartCount > 0 && insides > 0 && start > 0:
 			out[c] = s.StartEMA * (inside / insides) / (start / starts)
 		}
 	}
