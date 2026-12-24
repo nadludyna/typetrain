@@ -20,7 +20,7 @@ const picked = (page: Page) =>
 /** closed: the keys show their letters, and the space bar the settings in short. */
 async function closed(page: Page) {
   await expect(page.locator(".cap.turned")).toHaveCount(0);
-  await expect(page.locator('[data-key="q"]')).toHaveText("q");
+  await expect(page.locator('[data-key="q"] .legend')).toHaveText("q");
   await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
 }
 

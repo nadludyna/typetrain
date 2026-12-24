@@ -171,7 +171,11 @@ test("a letter turns dark only when its key's fill has reached it", async ({ pag
 });
 
 test("the light over the keys after a round at the goal speed leaves out those that are not full", async ({ page }) => {
-  await open(page, "practice"); // Q and J have not been typed yet
+  await open(page, "practice");
+  // a goal far over the typist's pace: the letters this one fast round has little of stay slow
+  expect((await page.request.post("/api/practice/step", { data: { step: 7 } })).ok()).toBe(true);
+  await page.reload();
+  await expect(page.locator('.board [data-key="q"]')).not.toHaveClass(/poured/);
   while (!(await page.locator("[data-last-round]").count())) {
     await page.keyboard.type(await untyped(page), { delay: 40 }); // the server turns down a faster round
     await page.waitForTimeout(100); // the next words, or the round's numbers, come
