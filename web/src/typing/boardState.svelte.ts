@@ -23,8 +23,6 @@ export interface BoardState {
   space?: Space;
   /** False hides the board: the keyboard is off by the setting. */
   shown?: boolean;
-  /** Dims the keys while the user types, all but the next one. */
-  dimmed?: boolean;
   /** A letter that has just unlocked: the other keys dim and a fingertip shows the reach from the home row. */
   born?: string;
   /** Names the fingers of the open keys above their columns. */

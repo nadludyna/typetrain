@@ -74,7 +74,12 @@ function build(lang: Lang) {
       github: s("page.github"),
       loading: s("page.loading"),
     },
-    what: { basics: s("what.basics"), learn: s("what.learn"), practice: s("what.practice") },
+    what: {
+      basics: s("what.basics"),
+      learn: s("what.learn"),
+      practice: s("what.practice"),
+      stats: s("what.stats"),
+    },
     live: {
       wpm: s("live.wpm"),
       seconds: s("live.seconds"),

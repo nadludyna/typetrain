@@ -4,7 +4,7 @@
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/boardState.svelte";
-  import { goalPage, recommended, settingCaps } from "./roundSettings";
+  import { goalPage, settingCaps } from "./roundSettings";
 
   let { close }: { close: () => void } = $props();
 
@@ -18,7 +18,6 @@
 
   board(Layer.card, () => ({
     caps,
-    next: recommended(page),
     corner: { key: "esc", name: T.stats.back, press: close },
     space: { label: T.settings.done, sign: DONE, pick: close },
     help: false,

@@ -54,7 +54,7 @@
   <div class="note text-pretty">{@render children()}</div>
   <div bind:this={row} class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[16px] leading-6 font-medium text-sub short:mt-1.5">
     {#each actions as a, i (a.chip)}
-      <button type="button" class="ctl -mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 {i ? '' : 'text-ink'}" onclick={a.go}><kbd class="kbd">{a.chip}</kbd>{a.label}</button>
+      <button type="button" class="flex items-center gap-2 rounded-lg py-1.5 {i ? 'ctl -mx-2 px-2' : 'chosen pr-3.5 pl-2 phone:pl-3.5'}" onclick={a.go}><kbd class="kbd">{a.chip}</kbd>{a.label}</button>
     {/each}
   </div>
 </div>

@@ -15,7 +15,7 @@
 
   const BARS = "M5 20v-8M12 20V5M19 20v-5";
   // a keyboard: its case, two rows of keys and the space bar
-  const KEYBOARD = "M3 6.5h18v11H3zM7 10h.01M11 10h.01M15 10h.01M19 10h.01M8 14h8";
+  const KEYBOARD = "M3 6.5h18v11H3zM7 10h.01M10.33 10h.01M13.67 10h.01M17 10h.01M8 14h8";
   let { screen, over, keyboard, site }: {
     /** the screen on the page; null for the first visit's question, where no mode is chosen yet */
     screen: Screen | null;
@@ -28,7 +28,7 @@
   } = $props();
   const mode = $derived(screen === "basics" ? null : screen);
   const stats = $derived(over === "stats");
-  const statsTip = $derived(stats ? { text: T.stats.back, keys: "esc" } : { keys: "~" });
+  const statsTip = $derived(stats ? { text: T.stats.back, keys: "esc" } : { text: T.what.stats, keys: "~" });
 
   const KEY = "h-[30px] items-center rounded-lg px-3.5 text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-9";
   const look = (on: boolean) => (on ? "chosen" : "ctl text-sub");
@@ -36,7 +36,7 @@
 
 <!-- Two equal outer columns, so the modes stand in the middle. A strip under 834 px has room for the logo's sign and the
      stats' icon only, with the site's controls beside them; a window under 640 px gives the modes a row of their own -->
-<header class="calm grid h-full w-full grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-2.5 pb-2.5 max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2 {app.calm ? 'away' : ''}">
+<header class="grid h-full w-full grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-2.5 pb-2.5 max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2">
   <div class="flex items-center gap-1 justify-self-start">
     <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typetrain/. A click opens
          Basics without a reload -->
@@ -75,7 +75,7 @@
 
   <div class="flex items-center gap-1 justify-self-end {mode ? '' : 'invisible'}" data-mode-buttons>
     <button type="button" class="flex @max-[834px]:hidden {KEY} {look(stats)}" aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>{T.nav.stats}</button>
-    <button type="button" class="icon-button ctl hidden @max-[834px]:grid {stats ? 'text-ink' : ''}" aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={{ text: T.nav.stats, ...statsTip }} onclick={once(() => app.toggle("stats"))}>
+    <button type="button" class="icon-button hidden @max-[834px]:grid {stats ? 'chosen' : 'ctl'}" aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
         ><path d={BARS} /></svg
       >

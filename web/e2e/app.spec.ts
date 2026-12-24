@@ -431,17 +431,17 @@ test("Basics: the line of every step has the text size of the other modes", asyn
   }
 });
 
-test("Basics: a wrong key strikes the letter to type through, and the caret waits before it", async ({ page }) => {
+test("Basics: a wrong key underlines the letter to type in red, and the caret waits before it", async ({ page }) => {
   await answered(page);
   await page.goto("/");
   const first = page.locator("main p[aria-label] > span").first();
   await page.keyboard.press("k");
-  await expect(first).toHaveCSS("text-decoration-line", "line-through");
+  await expect(first).toHaveCSS("background-image", /gradient/);
   await page.keyboard.press("f");
-  await expect(first).toHaveCSS("text-decoration-line", "none");
+  await expect(first).toHaveCSS("background-image", "none");
 });
 
-test("Basics: a wrong key where the space belongs is written over the gap, as in a round, and moves nothing", async ({
+test("Basics: a wrong key where the space belongs is written in the gap, as in a round, and moves nothing", async ({
   page,
 }) => {
   await answered(page);
@@ -457,7 +457,7 @@ test("Basics: a wrong key where the space belongs is written over the gap, as in
   const before = await places();
   await page.keyboard.press("g");
   await expect(shown.locator(".extra")).toHaveText("g");
-  await expect(shown.locator("> span").nth(space)).toHaveCSS("text-decoration-line", "none"); // a line there is a hyphen
+  await expect(shown.locator("> span").nth(space)).toHaveCSS("background-image", "none"); // the mark is the letter's
   expect(await places()).toEqual(before);
   await page.keyboard.press("Space");
   await expect(shown.locator(".extra")).toHaveCount(0);
@@ -526,14 +526,14 @@ test("Basics: the space bar counts the lines of a step and moves on with every l
   const space = page.getByRole("region", { name: "Keyboard" }).locator("[data-key=' ']");
   const done = async () => Number(await space.getAttribute("data-fill"));
   await expect(step).toHaveAccessibleName(`1. ${STEP[0]} 0 of 5 lines`);
-  await expect(space).toHaveText("0 / 5");
+  await expect(space).toHaveText("0 of 5 lines");
   expect(await done()).toBe(0);
   await page.keyboard.press("f");
   await expect.poll(done).toBe(0.1);
   await page.keyboard.press("j");
   await expect(shown).not.toHaveAttribute("aria-label", "fj"); // the next line is up
   await expect(step).toHaveAccessibleName(`1. ${STEP[0]} 1 of 5 lines`);
-  await expect(space).toHaveText("1 / 5");
+  await expect(space).toHaveText("1 of 5 lines");
   expect(await done()).toBe(0.2);
 });
 
@@ -779,11 +779,10 @@ test("on a pause a key that types nothing wakes the round, and the page does not
   const paused = page.getByText("Still there? Your round is safe — just keep typing.");
   await expect(paused).toBeVisible({ timeout: 12_000 });
   await page.keyboard.press("Space"); // at a word's start a space types nothing
-  // the notice goes and stays gone, as after any key; the page around stays, as nothing was typed
+  // the notice goes and stays gone, as after any key
   await expect(paused).toBeHidden();
   await page.waitForTimeout(700);
   await expect(paused).toBeHidden();
-  await expect(page.locator(".calm.away")).toHaveCount(0);
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(chars.indexOf(" ") + 1);
 });
 
@@ -872,10 +871,8 @@ for (const [size, rounding] of [
       const gap = await caretToInk(page);
       if (gap) {
         seen++;
-        // only the font's widest letter, w, leaves less room than the caret takes, and is drawn over it
-        const least = (letter = "") => (letter === "w" ? -0.5 : 0) - rounding;
-        expect(gap.before, `clear of the ${last} typed`).toBeGreaterThan(least(last));
-        expect(gap.after, `clear of the ${c} to type`).toBeGreaterThan(least(c));
+        expect(gap.before, `clear of the ${last} typed`).toBeGreaterThan(-rounding);
+        expect(gap.after, `clear of the ${c} to type`).toBeGreaterThan(-rounding);
       }
       await page.keyboard.press(c === " " ? "Space" : c);
       last = c;
@@ -919,7 +916,9 @@ test("Learn has the caret of every mode, and the letter to type in its finger's 
   }
 });
 
-test("letters typed past a word, wrong ones and skipped ones move no letter of the text", async ({ page }) => {
+test("a mistake moves no letter of the text, and the word it is left in has one line under all of it", async ({
+  page,
+}) => {
   await toPractice(page);
   const places = () =>
     page.$$eval("[data-text] > span[data-m]", (all) =>
@@ -933,15 +932,28 @@ test("letters typed past a word, wrong ones and skipped ones move no letter of t
   const space = letters.indexOf(" ");
   for (const c of letters.slice(0, space)) await page.keyboard.press(c);
   for (const c of "xyzxyz") await page.keyboard.press(c); // past the word's end
-  await expect(page.locator("[data-text] > span:not([data-m])")).toHaveText("xyzxyz");
+  const extra = page.locator("[data-text] > span:not([data-m])");
+  await expect(extra).toHaveText("z"); // the last of them, in the gap
   expect(await places(), "with letters typed past the word").toEqual(before);
+  // the line goes from the word's first letter to its last: a mistake is seen without its colour
+  const lined = () =>
+    page.$$eval("[data-text] > span[data-m]", (all) =>
+      all.flatMap((el, i) => (getComputedStyle(el).backgroundImage === "none" ? [] : [i])),
+    );
+  const word = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i);
+  expect(await lined(), "while the word is typed").toEqual([]);
   await page.keyboard.press("Space");
+  await expect(extra).toHaveCount(0);
+  expect(await lined(), "a word with letters too many").toEqual(word(0, space));
   await page.keyboard.press(letters[space + 1] === "x" ? "z" : "x"); // a wrong letter
+  expect(await lined(), "a wrong letter, at once").toEqual([...word(0, space), space + 1]);
   await page.keyboard.press("Space"); // the rest of the word is skipped
-  // both are struck through: a mistake is seen without its colour
-  for (const mark of ["2", "3"])
-    for (const el of await page.locator(`[data-text] > span[data-m='${mark}']`).all())
-      await expect(el).toHaveCSS("text-decoration-line", "line-through");
+  const end = letters.indexOf(" ", space + 1);
+  expect(await lined(), "a word cut short").toEqual([...word(0, space), ...word(space + 1, end)]);
+  // the typist goes back into the word: only its wrong letter is marked, as while it was typed
+  await page.keyboard.press("Backspace");
+  expect(await lined(), "back in the word").toEqual([...word(0, space), space + 1]);
+  await page.keyboard.press("Space");
   expect(await places(), "with a wrong letter and a word skipped").toEqual(before);
 });
 
@@ -1007,7 +1019,7 @@ test("Learn: a click on an open letter makes the rounds lean on it, and a click 
   await expect(page.locator('[data-key="q"]')).not.toHaveRole("button");
 });
 
-test("an open key wears its finger's colour, and its letter reads on it, on both pages and as the next key", async ({
+test("an open key stands on its finger's colour, is whole in it as the next key, and its letter reads on both", async ({
   page,
 }) => {
   await toLearn(page);
@@ -1028,9 +1040,10 @@ test("an open key wears its finger's colour, and its letter reads on it, on both
         const v = (name: string) => rgb(css.getPropertyValue(name).trim());
         return {
           key: el.getAttribute("data-key"),
+          side: v("--open-side"),
           looks: {
             empty: [v("--open-face"), v("--key-on")],
-            filled: [v("--poured"), v("--on-key")],
+            filled: [v("--poured"), v("--key-on")],
             "next, empty": [v("--lit-face"), v("--on-key")],
             "next, filled": [v("--lit"), v("--on-key")],
           },
@@ -1057,12 +1070,15 @@ test("an open key wears its finger's colour, and its letter reads on it, on both
     const keys = await read();
     expect(keys.length).toBeGreaterThan(0);
     // any open key may be the next one: it must read then too, not only when the round happens to start with it
-    for (const { key, looks } of keys)
+    for (const { key, side, looks } of keys) {
+      expect.soft(chroma(side), `${theme}: the side of ${key}`).toBeGreaterThan(0.09);
       for (const [look, [face = [], ink = []]] of Object.entries(looks)) {
-        // the finger's colour on the key itself, not a grey with a coloured letter; an empty key has less of it
-        expect.soft(chroma(face), `${theme}: ${key}'s colour, ${look}`).toBeGreaterThan(look === "empty" ? 0.03 : 0.05);
+        // the key to press is the one in full colour; the others' faces are quiet
+        if (look.startsWith("next")) expect.soft(chroma(face), `${theme}: ${key}, ${look}`).toBeGreaterThan(0.08);
+        else expect.soft(chroma(face), `${theme}: ${key}, ${look}`).toBeLessThan(0.05);
         expect.soft(ratio(face, ink), `${theme}: ${key} on its key, ${look}`).toBeGreaterThanOrEqual(4.5);
       }
+    }
   }
 });
 
@@ -1106,13 +1122,17 @@ test("Learn's board shows how far every open letter is mastered, and the letter 
   const fill = Number(await work.getAttribute("data-fill"));
   expect(fill).toBeGreaterThan(0);
   expect(fill).toBeLessThan(1);
-  // its number stands on it with no pointer near, on a dark chip; the others' come with the pointer, and on none
+  // its number stands on it with no pointer near, on a dark chip; another's comes with the pointer on its key, on none
   await page.mouse.move(1, 1);
   await expect(work.locator(".num")).toHaveCSS("opacity", "1");
   await expect(work.locator(".num")).toHaveCSS("background-color", "rgb(20, 20, 22)");
+  const [one, two] = typed.filter((l) => l.char !== s.focus).map((l) => board.locator(`[data-key="${l.char}"]`));
   const other = board.locator(`[data-key="${typed.find((l) => l.char !== s.focus)?.char}"] .num`);
   await expect(other).toHaveCSS("opacity", "0");
-  await board.locator('[data-key="s"]').hover();
+  await two?.hover();
+  await expect(two?.locator(".num") ?? other).toHaveCSS("opacity", "1");
+  await expect(other).toHaveCSS("opacity", "0");
+  await one?.hover();
   await expect(other).toHaveCSS("opacity", "1");
   await expect(other).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(page.locator("#tip")).toContainText(/\d+% accuracy/);
@@ -1529,12 +1549,12 @@ test("the key in the board's corner is Tab where a round begins, Esc where it go
   await corner(0, 0, "a card");
 });
 
-test("while you type the header and the signs of the page's keys step back", async ({ page }) => {
+test("while you type nothing on the page dims or leaves", async ({ page }) => {
   await toLearn(page);
-  // what the eye gets of the clearest of them: its own opacity times all its parents'
+  // what the eye gets of the faintest of them: its own opacity times all its parents'
   const seen = (all: Locator) =>
     all.evaluateAll((els) =>
-      Math.max(
+      Math.min(
         ...els.map((el) => {
           let o = 1;
           for (let at: Element | null = el; at; at = at.parentElement) o *= Number(getComputedStyle(at).opacity);
@@ -1542,13 +1562,15 @@ test("while you type the header and the signs of the page's keys step back", asy
         }),
       ),
     );
-  await page.mouse.move(1, 1); // out of the way: the mouse brings the page back
-  for (const c of (await untyped(page)).slice(0, 5)) {
+  await page.mouse.move(1, 1);
+  await still(page);
+  for (const c of (await untyped(page)).slice(0, 12)) {
     await page.keyboard.press(c === " " ? "Space" : c);
     await page.waitForTimeout(DELAY);
+    expect(await seen(page.getByRole("banner").getByRole("button"))).toBe(1);
+    expect(await seen(page.locator(".board").getByRole("button").locator("svg, .legend"))).toBe(1);
+    await expect(page.locator(".at.aside")).toHaveCount(0);
   }
-  await expect.poll(() => seen(page.getByRole("banner").getByText("Stats"))).toBe(0);
-  await expect.poll(() => seen(page.locator(".board").getByRole("button").locator("svg"))).toBe(0);
 });
 
 test("the text shows three lines and the caret one line tall", async ({ page }) => {

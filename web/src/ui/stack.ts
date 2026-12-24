@@ -6,8 +6,9 @@
 
 import { EASE, reduced } from "../core/motion";
 
-const IN = 180; // ms, the fade-in of `stack` in app.css
-const OUT = 120;
+const WAIT = 60; // ms, before the fade-in of `stack` in app.css
+const IN = 180;
+const OUT = 90;
 
 export function stack(node: HTMLElement) {
   const added = new WeakMap<Node, number>();
@@ -24,7 +25,7 @@ export function stack(node: HTMLElement) {
       }
     }
     // a child removed while it was still fading in starts to fade out from there, not from full opacity
-    const from = Math.min(1, ...gone.map((n) => (now - (added.get(n) ?? 0)) / IN));
+    const from = Math.min(1, ...gone.map((n) => (now - (added.get(n) ?? 0) - WAIT) / IN));
     if (!gone.length || from < 0.1 || reduced()) return;
     picture?.remove();
     picture = document.createElement("div");

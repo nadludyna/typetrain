@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Letter, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import type { RoundResult } from "./result";
-import { goalPage, pagesOf, recommended, settingCaps, settingsBar } from "./roundSettings";
+import { goalPage, pagesOf, settingCaps, settingsBar } from "./roundSettings";
 
 const GOALS = Array.from({ length: 18 }, (_, i) => 30 + i * 10);
 
@@ -84,10 +84,9 @@ describe("settingCaps", () => {
     expect(keysOf((c) => c.picked)).toBe("wfv/");
   });
 
-  it("fills what the typist has: the levels under theirs and the goals their last rounds reach", () => {
-    set({ wpm: 52 });
-    // the level above is on its way: two of its key's sides at once would say nothing
-    expect(keysOf((c) => c.fill === 1 && !c.picked)).toBe("qsd");
+  it("fills only what is in use, and the way to the next level as far as it is gone", () => {
+    set({ pace: 25 }); // no goal to go for yet
+    expect(keysOf((c) => c.fill === 1)).toBe("waz,");
     expect(keysOf((c) => c.ahead)).toBe("e");
     expect(settingCaps(0, () => {}).e?.fill).toBe(0.25);
   });
@@ -118,28 +117,31 @@ describe("settingCaps", () => {
   });
 });
 
-describe("recommended", () => {
+describe("the goal to go for next", () => {
+  /** the key with the dashed edge on the row of goals */
+  const next = (page = 0) => keysOf((c) => c.ahead, page).replace("e", "");
+
   it("is the first goal above the last rounds' speed, once every key keeps the pace of the one in use", () => {
-    expect(recommended(0)).toBe("d"); // 50, not the 40 that 47 has passed already
+    expect(next()).toBe("d"); // 50, not the 40 that 47 has passed already
     set({ wpm: 49.6 });
-    expect(recommended(0)).toBe("f"); // the page shows it as 50
+    expect(next()).toBe("f"); // the page shows it as 50
     set({ wpm: 30 });
-    expect(recommended(0)).toBe("s");
+    expect(next()).toBe("s");
     set({ pace: 25 });
-    expect(recommended(0)).toBe("");
+    expect(next()).toBe("");
   });
 
   it("is on the page it is on, and on the other one the way there", () => {
     set({ pace: 130, more: { step: 8, goal: 110 } });
-    expect([recommended(0), recommended(1)]).toEqual([";", "s"]);
-    expect(recommended(0)).toBe(keysOf((c) => c.sign));
+    expect([next(0), next(1)]).toEqual([";", "s"]);
+    expect(next(0)).toBe(keysOf((c) => c.sign));
   });
 
   it("is the last goal for a typist faster than all of them, and none above it", () => {
     set({ wpm: 230, pace: 230 });
-    expect(settingCaps(1, () => {})[recommended(1)]?.label).toBe("200");
+    expect(settingCaps(1, () => {})[next(1)]?.label).toBe("200");
     set({ wpm: 230, pace: 230, more: { step: 17, goal: 200 } });
-    expect([recommended(0), recommended(1)]).toEqual(["", ""]);
+    expect([next(0), next(1)]).toEqual(["", ""]);
   });
 });
 

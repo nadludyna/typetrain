@@ -31,11 +31,9 @@ describe("texts", () => {
     useLang("en");
     expect(shown(T.server)).toBe("The server is daydreaming_— try again in a moment.");
     useLang("pl");
-    expect(shown(T.guide.practice)).toMatch(/cel_— klawisz pełny\. Spacja_— ustawienia\.$/);
+    expect(shown(T.pause.kept)).toBe("Runda czeka_— pisz dalej.");
     useLang("ru");
-    expect(shown(T.guide.learn)).toBe(
-      "Сначала точность: освой букву с_процентом на клавише_— откроется та, что с_пунктиром.",
-    );
+    expect(shown(T.guide.learn)).toBe("Сначала точность: освой букву с_процентом_— откроется пунктирная.");
     expect(shown(T.basics.step[0] ?? "")).toMatch(/^Указательные на F_и_J: /);
     useLang("en");
   });

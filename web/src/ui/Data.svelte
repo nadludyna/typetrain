@@ -139,7 +139,7 @@
   }
 
   const hint = $derived([...(rounds ? [T.data.export] : []), T.data.import, ...(rounds ? [T.data.startOver] : [])].join(", ").toLowerCase());
-  const PANEL = "pop floating absolute right-0 bottom-[calc(100%+10px)] z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
+  const PANEL = "pop floating absolute right-0 max-sm:-right-2.5 bottom-[calc(100%+10px)] z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
   const ROW = "ctl rounded-lg px-3 py-1.5 text-left lowercase";
 </script>
 
@@ -150,7 +150,7 @@
 />
 
 <div bind:this={root} class="relative" data-progress>
-  <button bind:this={opener} type="button" class="icon-button ctl {view ? 'text-ink' : ''}" aria-label={T.data.progress} aria-expanded={view !== ""} aria-controls="progress" use:tip={view ? undefined : hint} onclick={once(() => (view ? close() : (view = "all")))}>
+  <button bind:this={opener} type="button" class="icon-button {view ? 'chosen' : 'ctl'}" aria-label={T.data.progress} aria-expanded={view !== ""} aria-controls="progress" use:tip={view ? undefined : hint} onclick={once(() => (view ? close() : (view = "all")))}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"
       ><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" /></svg
     >
@@ -172,7 +172,7 @@
       </div>
     </div>
   {:else if shown() === "reset"}
-    <div id="progress" class="{PANEL} w-[400px]" role="dialog" aria-label={T.data.startOver} inert={view !== "reset"}>
+    <div id="progress" class="{PANEL} w-[400px] gap-1.5" role="dialog" aria-label={T.data.startOver} inert={view !== "reset"}>
       {#if learnRounds}{@render way(T.data.restartLearn, T.data.confirmLearn, "learn")}{/if}
       {@render way(T.data.reset, T.data.confirmReset, "all")}
       <div class="flex justify-end">{@render cancel()}</div>
@@ -183,7 +183,7 @@
 {#snippet cancel()}<button bind:this={no} type="button" class={ROW} onclick={close}>{T.data.cancel}</button>{/snippet}
 
 {#snippet way(name: string, erases: string, what: "learn" | "all")}
-  <button type="button" class="flex flex-col gap-0.5 rounded-lg px-3 py-2 text-left hover:bg-bad-soft" aria-describedby="erases-{what}" aria-label={name} onclick={() => erase(what)}>
+  <button type="button" class="flex flex-col gap-0.5 rounded-lg bg-(--key) px-3 py-2 text-left hover:bg-bad-soft" aria-describedby="erases-{what}" aria-label={name} onclick={() => erase(what)}>
     <span class="font-semibold text-bad lowercase">{name}</span>
     <span id="erases-{what}" class="text-pretty text-sub">{erases}</span>
   </button>

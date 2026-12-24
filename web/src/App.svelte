@@ -69,8 +69,8 @@
   $effect.pre(() => {
     app.calm = calm();
   });
-  // The mouse shows the controls again, and so does Shift+Tab, which puts the focus on one of them. A move of the mouse in
-  // the middle of typing does not: a hand that brushes it must not make them come and go with every letter
+  // The mouse ends it, and so does Shift+Tab, which puts the focus on a control. A move of the mouse in the middle of
+  // typing does not: a hand that brushes it must not make the hint at the next key come and go with every letter
   let keyAt = Number.NEGATIVE_INFINITY;
   const REST_MS = 500;
 

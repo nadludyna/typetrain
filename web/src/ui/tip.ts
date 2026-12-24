@@ -1,12 +1,12 @@
 // tip is the page's tooltip: a line about the thing pointed at, for what the thing does not say itself, and the keys that
-// do the same, as chips. One bubble for the whole page, above the thing or under it where there is no room above, never
-// off the window. It shows after a short rest of the pointer, or at once with keyboard focus, and hides on a key, a
-// click or when the pointer leaves.
+// do the same, as chips. One bubble for the whole page, above the thing, or under it where there is no room above and in
+// the strip under the keys, where it would cover them; never off the window. It shows after a short rest of the pointer,
+// or at once with keyboard focus, and hides on a key, a click or when the pointer leaves.
 
 const REST = 350; // ms the pointer rests on a thing before its tip comes
 const GAP = 8; // px between the thing and its tip, and between the tip and the window's edge
 const LOOK =
-  "tier floating pointer-events-none fixed top-0 left-0 z-[60] w-max max-w-[340px] px-3 py-2 text-pretty transition-[opacity,visibility]";
+  "tier floating pointer-events-none fixed top-0 left-0 z-[60] w-max max-w-[min(540px,calc(100vw/var(--zoom)-16px))] px-3 py-2 text-pretty transition-[opacity,visibility]";
 
 /** Tip: a line about the thing, the keys that do it ("alt 2", each a chip), or both. */
 export type Tip = string | { text?: string; keys: string };
@@ -44,7 +44,9 @@ function show(node: HTMLElement, said: Tip) {
   const at = node.getBoundingClientRect();
   const size = bubble.getBoundingClientRect();
   const over = at.top - GAP - size.height;
-  const top = over >= GAP ? over : at.bottom + GAP;
+  const under = at.bottom + GAP;
+  const foot = !!node.closest("header") && under + size.height + GAP <= innerHeight;
+  const top = over >= GAP && !foot ? over : under;
   const left = Math.min(Math.max(GAP, at.left + at.width / 2 - size.width / 2), innerWidth - size.width - GAP);
   // the bubble is drawn as big as the page (app.css, tier), and its own lengths are scaled with it
   const zoom = bubble.currentCSSZoom || 1;

@@ -145,7 +145,7 @@ test("the goals that do not fit on their row are on its next page, which opens w
   await expect(setting(page, "Speed goal: 30 wpm")).toHaveAttribute("aria-pressed", "false");
 });
 
-test("the next goal is the key to press once every key keeps the pace, and the next level says how near it is", async ({
+test("the next goal opens next once every key keeps the pace, and the next level says how near it is", async ({
   page,
 }) => {
   const data = JSON.parse(demo());
@@ -154,7 +154,7 @@ test("the next goal is the key to press once every key keeps the pace, and the n
   await page.keyboard.press("Space");
   // the first goal over the speed of the last rounds, however many of the goals below it are passed over
   const next = setting(page, "Speed goal: 60 wpm");
-  await expect(next).toHaveClass(/now/);
+  await expect(next).toHaveClass(/ahead/);
   await next.focus(); // a tip comes with the focus
   await expect(next).toHaveAccessibleDescription("Your letters reach the goal. Go for 60 wpm?");
   const level = setting(page, "top words: 500");
@@ -308,7 +308,7 @@ for (const [lang, shown] of [
       const cut = await page.evaluate(() => {
         const out: string[] = [];
         for (const el of document.querySelectorAll(
-          ":is(.board, [data-text-block]) :is(.legend, .caption, button .calm > span)",
+          ":is(.board, [data-text-block]) :is(.legend, .caption, button .face span)",
         )) {
           if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
           const range = document.createRange();

@@ -1,10 +1,9 @@
 <script lang="ts">
   // A button of the page that is a key of the board: it stands on a plate beside the letters or the space bar. It has the
   // look of a closed key; while what it opens is on the screen it is pressed in, in the accent, as a setting in use is
-  // (ui/Cap.svelte). While the user types it is a blank key: its sign fades with the rest of the page.
+  // (ui/Cap.svelte).
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
-  import { app } from "../core/state.svelte";
   import { type Tip, tip } from "./tip";
 
   let { on, strong = false, small = false, hint, children, ...rest }: HTMLButtonAttributes & {
@@ -19,7 +18,7 @@
   } = $props();
 </script>
 
-<button type="button" class="key" class:on={on && !app.calm} class:strong class:small aria-pressed={on} use:tip={hint} {...rest}><span class="face"><span class="calm grid place-items-center gap-1.5 {small ? 'grid-flow-col px-3.5' : ''} {app.calm ? 'away' : ''}">{@render children()}</span></span></button>
+<button type="button" class="key" class:on class:strong class:small aria-pressed={on} use:tip={hint} {...rest}><span class="face"><span class="grid place-items-center gap-1.5 {small ? 'grid-flow-col px-3.5' : ''}">{@render children()}</span></span></button>
 
 <style>
   .key {

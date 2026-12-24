@@ -30,8 +30,8 @@
   } = $props();
 
   // Limits on brightness changes (photosensitive users): the whole board changes at most every VIEW_MS and one key
-  // lights at most once a second, however fast the user types or switches screens.
-  const KEY_MS = 1000;
+  // lights at most twice a second, however fast the user types or switches screens.
+  const KEY_MS = 500;
   const EVENT_MS = 3000; // the one-time animations of an event end within this time
 
   const owner = settled(boardOwner, VIEW_MS);
@@ -51,7 +51,6 @@
     return before.caps;
   });
   const space = $derived(now.space);
-  const dimmed = $derived(now.dimmed ?? false);
   const born = $derived(now.born ?? "");
   const event = $derived(now.event);
   const help = $derived(now.help !== false);
@@ -158,7 +157,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div use:fit={(z) => (zoom = z)} class="place w-fit flex-none" class:off inert={off}>
-          <Keyboard layout={app.layout} {caps} next={lit} {pulse} {named} map={map()} {space} {dimmed} {born} {wave} {playing} {counted} {only} {explained} bind:aim aimed={aimed()} plates={{ corner: corner && cornerKey, ...(keyed && { theme: themeKey, lang: langKey, guide: guideKey }), hand: hands ? hand : undefined }} />
+          <Keyboard layout={app.layout} {caps} next={lit} {pulse} {named} map={map()} {space} {born} {wave} {playing} {counted} {only} {explained} bind:aim aimed={aimed()} plates={{ corner: corner && cornerKey, ...(keyed && { theme: themeKey, lang: langKey, guide: guideKey }), hand: hands ? hand : undefined }} />
         </div>
       {/if}
     </div>
@@ -249,8 +248,14 @@
       transition: opacity 180ms var(--ease);
     }
   }
-  /* what stands on it is faded while the user types (ui/Header.svelte) */
-  .strip.bare::before {
-    opacity: 0;
+  /* and where the keys do not fit over it either, it makes way for them while the user types */
+  @media (max-width: 59.94em) and (min-height: 20em) and (max-height: 32.6em) {
+    .strip:not(.alone) :global(header) {
+      transition: opacity 120ms var(--ease);
+    }
+    .strip.bare:not(.alone)::before,
+    .strip.bare:not(.alone) :global(header) {
+      opacity: 0;
+    }
   }
 </style>

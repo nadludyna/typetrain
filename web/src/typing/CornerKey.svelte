@@ -14,5 +14,5 @@
 <KeyButton strong={key === "esc"} {small} hint={key === "tab" ? `${name}. ${T.name.controls}` : name} aria-label="{key}: {name}" aria-keyshortcuts={key === "tab" ? "Tab" : "Escape"} onclick={press}>
   <svg width={small ? 15 : 19} height={small ? 15 : 19} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={small ? 2.2 : 1.8} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
     ><path d={key === "tab" ? AGAIN : BACK} /></svg
-  ><span class="font-mono text-[13px] leading-none font-medium" aria-hidden="true">{key}</span>
+  ><span class="font-mono text-[13px] font-medium {small ? 'leading-[14px]' : 'leading-none'}" aria-hidden="true">{key}</span>
 </KeyButton>

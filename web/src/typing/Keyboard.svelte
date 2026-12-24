@@ -39,7 +39,6 @@
     map = false,
     named = false,
     space,
-    dimmed = false,
     born = "",
     wave = false,
     playing = false,
@@ -60,8 +59,6 @@
     /** names the fingers of the open keys above their columns */
     named?: boolean;
     space?: Space;
-    /** dims the keys while the user types, all but the lit one */
-    dimmed?: boolean;
     /** a letter that has just unlocked */
     born?: string;
     /** runs a light over the filled keys while `playing` */
@@ -141,7 +138,7 @@
   });
 
   // named once, at the end of the top row
-  const unit = $derived(map || born ? "" : Object.values(caps).find((c) => c.show && c.unit)?.unit);
+  const unit = $derived(map || born ? "" : Object.values(caps).find((c) => c.show && c.num && c.unit)?.unit);
 
   let section: HTMLElement | undefined = $state();
   const capOf = (ch: string) => [...(section?.querySelectorAll<HTMLElement>("[data-key]") ?? [])].find((k) => k.dataset.key === ch);
@@ -276,7 +273,7 @@
 <svelte:window onkeydown={press} onkeydowncapture={enter} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.page.keyboard} class="board" class:wave={wave && playing} class:playing class:counted class:walked style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
+<section bind:this={section} aria-label={T.page.keyboard} class="board" class:map class:wave={wave && playing} class:playing class:counted class:walked style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
     {#if !w.of || w.of === "unit" || !plates[w.of]}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{#if w.of === "unit"}{unit}{/if}</span>{/if}
@@ -290,7 +287,7 @@
     <div
       class="at sharp-layer"
       class:alive
-      class:aside={!now && (only ? !only.includes(k.char) : dimmed || born)}
+      class:aside={!now && (only ? !only.includes(k.char) : born)}
       class:aimed={k.char === aimed}
       style:left="{k.x}px"
       style:top="{k.y}px"
@@ -367,13 +364,29 @@
     right: auto;
     left: 5px;
   }
-  /* a dimmed key: only its colour fades, its letter and number stay readable */
+  /* a key that steps back behind the one the screen is about: its colour fades, its letter and number stay readable */
   .aside :global(.pour) {
-    opacity: 0.2;
+    opacity: 0.3;
   }
   .aside :global(.open) {
-    --side: color-mix(in srgb, var(--open-side) 40%, var(--key-side));
+    --side: color-mix(in srgb, var(--open-side) 30%, var(--key-side));
     color: var(--key-dim);
+  }
+  /* the finger map: every key whole in its finger's colour */
+  .map :global(.cap:not(.across)) {
+    --poured: oklch(from var(--c) calc(l * 0.94) calc(c * 0.97) h);
+    --open-side: oklch(from var(--c) 0.5 calc(c * 0.8) h);
+    color: var(--on-key);
+  }
+  /* a letter turns dark only once the colour has risen to it */
+  .map :global(.cap:not(.across, .now) .legend) {
+    animation: hold 100ms step-end;
+  }
+  @keyframes hold {
+    from,
+    to {
+      color: var(--key-on);
+    }
   }
   /* the key explained above the board: an empty key would look the same as the dimmed ones */
   .aimed > :global(.cap:not(:focus-visible)) {
@@ -388,10 +401,9 @@
       color: GrayText;
     }
   }
-  /* every key shows its number while the board is hovered or focused, and while the page changes its look under the
-     pointer (ui/swap.ts), which the browser does not count as hovered then */
-  .board:is(:hover, .walked) :global(.num),
-  :global(.vt-over) .board :global(.num) {
+  /* a key shows its number while it is pointed at or focused */
+  .at:hover :global(.num),
+  .walked .at:focus-within :global(.num) {
     opacity: 1;
   }
   .name {
@@ -411,10 +423,11 @@
     opacity: 0;
     visibility: hidden;
   }
-  /* the new key: it grows, fills from below and stays a little larger than the others */
+  /* the new key: it grows, fills from below and stays a little larger than the others: with its ring it still
+     fits between them */
   .alive {
     z-index: 2;
-    scale: 1.16;
+    scale: 1.08;
     transition: none;
     animation: alive 900ms var(--ease) backwards;
   }
@@ -459,7 +472,7 @@
     border-radius: 50%;
     background: var(--tip);
   }
-  /* a light over the keys, column by column. A key with little fill has a light letter, which would vanish in it */
+  /* a light over the filled keys, column by column. Half the light: whole, their letters would vanish in it */
   .wave :global(.poured > .face::before) {
     animation: run 1000ms var(--ease) calc(200ms + var(--col) * 60ms) backwards;
   }
@@ -468,7 +481,7 @@
       opacity: 0;
     }
     25% {
-      opacity: 1;
+      opacity: 0.5;
     }
   }
   @media (pointer: coarse) and (max-width: 767px) {

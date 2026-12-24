@@ -25,23 +25,26 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 
 | On a key | Means |
 |---|---|
-| Fill | progress to its target: accuracy in Learn, goal speed in Practice; in the settings a value the typist has reached |
-| Accent ring, lit | press it now. A key has no other outline |
+| Fill, one step off the key's face | progress to its target: accuracy in Learn, goal speed in Practice, passed rounds on the next level |
+| Whole in its finger's colour, with a ring | press it now. A key has no other outline |
 | Accent on a dark chip | in progress: the letter Learn works on, a slow pair the next round brings more of |
 | Accent, pressed in | in use: a setting, the open step of Basics |
-| Dashed edge | opens next |
-| Hue | the finger that types it, nothing else |
+| Dashed edge | opens next: a letter, a level, the goal to go for |
+| Hue, on the key's side | the finger that types it, nothing else |
 
 - Show it before you write it. Do not repeat in words what a key already shows; put details in a tip that opens on hover and on focus.
 - Every element carries information the typist acts on. Remove the rest.
 - Nothing stands above the text but the screen itself, and nothing under the board. The page's controls are on the board: the logo, the modes and the open mode's buttons on the strip under the keys, the theme, the language, the guide and the finger map on the keys beside the space bar, and in the corner left of Q the key of the page: Tab for a new round, Esc for the way back.
 - A message is shown between the text and the board and covers neither; with the keyboard hidden, and on a phone, at the top of the page.
 - Nothing moves its neighbours: the board, the first line of text and its left edge keep one position on every screen. Only hiding the keyboard moves the round: with the row above it, to the middle of the free room.
-- One caret in every mode: same shape, size and colour, always visible, no blink, 85 ms per letter.
+- One caret in every mode: same shape, size and colour, always visible, no blink, 85 ms per letter. It stands in the space between two letters and touches neither.
+- The text to type: typed is bright, not typed is pale. A mistake is a red letter on a red line, and when the word is left the line is under all of it. No other marks, sizes or strikes.
+- The keys are quiet: graphite, or pale on the light page, with the finger's colour on their side. Only the key to press is in full colour, and all of them while the finger map is on.
+- While the user types, only the text, the caret, the count and the lit key change. Nothing dims or leaves.
 - A key press changes colours and moves the caret. It never changes layout; text scrolls one line at a time.
 - Motion shows what changed. Animate only `transform` and `opacity` with `EASE` (`core/motion.ts`).
 - No dropdowns, pickers or sliders: a value to choose is a key, and all of them are in sight. The settings of Practice's round are on the other side of the keys (`modes/roundSettings.ts`); the space bar says what they are and turns the keys over.
-- Keep the dark theme near-black. On the light page the accent is only a fill: as text or a line it is too pale, so these are in the ink.
+- Keep the dark theme near-black. On the light page the accent is only a fill: as text or a line it is too pale, so these are in the ink, and the caret is a deeper shade of it.
 - Separate groups with space, not lines.
 - A phone needs a keyboard attached to type, so check it with `look.ts` at 390 px only; polish the no-keyboard screen.
 - UI text is final in en, pl and ru (`web/src/core/texts/`).
@@ -50,7 +53,7 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 - Nothing flashes or pulses quickly, however fast the user types.
 - Colour is never the only signal.
 - Everything works from the keyboard, with visible focus and an accessible name.
-- Text contrast is at least 4.5:1. The page works at 400 % zoom, in forced colours and with reduced motion.
+- Text contrast is at least 4.5:1; the letters not typed yet, from 24 px up, have 3:1, and 7:1 when the system asks for more contrast. The page works at 400 % zoom, in forced colours and with reduced motion.
 - No time limits: a card stays until the user closes it.
 
 ## Code

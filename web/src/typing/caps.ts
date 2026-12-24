@@ -190,7 +190,7 @@ function pairMarks(pairs: SlowPair[], of = ""): Marks {
 
 /** explain adds the marks of one letter to the other keys: how often each was hit instead of it, and its slow pairs.
  * With no letter pointed at, the marks are those of the letter in progress in Learn and all pairs of the next round
- * in Practice. `only` is the keys these marks are about, for the board to dim the rest; "" at rest. */
+ * in Practice. `only` is the keys these marks are about, for the board to dim the rest; "" with no marks to single out. */
 export function explain(caps: Caps, letter: About | null, rest: { slips: About["slips"]; pairs: SlowPair[] }) {
   const slips = letter ? letter.slips : rest.slips;
   const marks = pairMarks(letter ? letter.pairs : rest.pairs, letter?.char);
@@ -198,7 +198,8 @@ export function explain(caps: Caps, letter: About | null, rest: { slips: About["
   const out = { ...caps };
   for (const [key, mark] of Object.entries(marks)) out[key] = { fill: 0, closed: !caps[key], ...caps[key], ...mark };
   const work = letter?.ahead === 1 ? (learnTarget()?.letter.char ?? "") : "";
-  return { caps: out, only: letter ? [letter.char, work, ...Object.keys(marks)].join("") : "" };
+  const others = [work, ...Object.keys(marks)].join("");
+  return { caps: out, only: letter && others ? letter.char + others : "" };
 }
 
 /** fullCaps fills these keys and leaves the rest locked. */

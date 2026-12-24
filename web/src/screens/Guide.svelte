@@ -28,8 +28,6 @@
     if (next) out[next] = { fill: 0, ahead: true, tip: T.letter.opens(1), name: `${next.toUpperCase()}. ${T.letter.opens(1)}` };
     return out;
   });
-  // the sentence about the controls, its keys drawn as keys: split leaves them in the odd places
-  const keyed = $derived(T.name.controls.split(/(Shift|Tab)/).map((part) => part.replace(/^\+$/, " ")));
   const close = () => (app.over = "");
   board(Layer.page, () => ({ caps, corner: { key: "esc", name: T.stats.back, press: close } }));
   layer(
@@ -46,16 +44,15 @@
 <section class="flex flex-col pt-(--head-room) short:pt-2 phone:pt-0" aria-labelledby="guide-title">
   <div class="flex items-center justify-between gap-6">
     <h2 id="guide-title" class="headline">{T.guide.open}</h2>
-    <span class="ml-auto text-[15px] font-medium text-sub max-md:hidden phone:hidden">{#each keyed as part, i (i)}{#if i % 2}<kbd class="kbd">{part}</kbd>{:else}{part}{/if}{/each}</span>
     <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" aria-label={T.page.github} class="icon-button ctl -mr-2" use:tip={T.page.github}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={GITHUB} /></svg>
     </a>
   </div>
-  <ol class="mt-1 grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-5">
+  <ol class="mt-1 grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-4">
     {#each stages as s (s.name)}
       <li>
         <b class="text-[20px] leading-7 font-semibold">{s.name}</b>
-        <p class="note text-pretty">{s.text}</p>
+        <p class="note text-pretty max-md:leading-[25px]">{s.text}</p>
       </li>
     {/each}
   </ol>
