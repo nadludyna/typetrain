@@ -52,6 +52,7 @@
 
   const SAVING_MS = 400; // a save, or the next words, that take longer say so: on a fast connection nothing flickers
   const HABIT_MS = 700; // a key this soon after another one goes on typing: a space opens no settings, a letter no round
+  const MEANT = 3; // so many letters of the next text, typed without that pause, are no habit: they begin it
   const WORDS_MS = 150; // new words at the end of the text fade in
 
   let chars = $state<string[]>([]);
@@ -63,13 +64,14 @@
   let typed = $state(0);
   let started = $state(false);
   let setting = $state(false); // the settings of the round are on the keys
-  let pressed = Number.NEGATIVE_INFINITY; // when a key was last pressed
+  let pressed = Number.NEGATIVE_INFINITY; // when a letter or a space was last pressed, or Tab
   let pause = $state<Pause>("");
   let back = $state(false); // the pause is a look at another screen, so nobody is asked whether they are still there
   let woke = 0; // when a key that typed nothing last ended a pause
   // the round just finished, until the next one is begun: its numbers stand in the head row above that one's text
   let shown = $state.raw<RoundResult | null>(null);
   let holds = false; // letters still typed on from that round begin no other one
+  let held: { ch: string; at: number }[] = []; // the last MEANT of them
   let told = $state(false); // the settings were opened since: the space bar says them, no longer what that round changed
   let skipped = false; // Tab was pressed while a round was on its way to the server: the next one begins at once
   let busy = $state(false);
@@ -334,6 +336,7 @@
       if (!skipped) {
         shown = a.result;
         holds = !!source.holds;
+        held = [];
         told = false;
       }
       // what the round opened (a new letter, the finish) is an event: it is shown at once, not behind a key
@@ -366,8 +369,8 @@
     // whoever types slowly has longer gaps: twice the usual one of the round just finished is still no pause
     const gap = Math.max(HABIT_MS, shown ? 2 * msPerKey(shown.round.wpm) : 0);
     const typesOn = e.timeStamp - pressed <= Math.min(gap, QUIET_AFTER_MS);
-    pressed = e.timeStamp;
     if (e.key === "Tab") {
+      pressed = e.timeStamp;
       e.preventDefault();
       begin();
       return;
@@ -384,8 +387,11 @@
       return;
     }
     if (e.key === " ") e.preventDefault();
-    if (e.key.length !== 1 || e.repeat) return;
-    if (e.key === " " && settings && !started) {
+    if (e.key.length !== 1) return;
+    pressed = e.timeStamp;
+    if (e.repeat) return;
+    const waits = holds && typesOn;
+    if (e.key === " " && settings && !started && !waits) {
       if (!typesOn) setUp();
       return;
     }
@@ -399,9 +405,16 @@
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
       document.activeElement.blur();
     }
-    if (holds && typesOn) return;
+    const at = e.timeStamp || performance.now();
+    if (!waits) {
+      holds = false;
+      press(ch, at);
+      return;
+    }
+    held = [...held, { ch, at }].slice(-MEANT);
+    if (held.length < MEANT || held.some((k, i) => k.ch !== chars[i])) return;
     holds = false;
-    press(ch, e.timeStamp || performance.now());
+    for (const k of held) press(k.ch, k.at);
   }
 
   /** showClock sets a time round's countdown to the time at. */

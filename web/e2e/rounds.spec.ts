@@ -428,6 +428,27 @@ test("whoever types slowly has longer gaps: a letter pressed on from the last ro
   await expect(right(page)).toHaveCount(1);
 });
 
+test("whoever types the next text without a pause loses no letter of it", async ({ page }) => {
+  test.slow(); // a whole round
+  await open(page, "practice");
+  await finish(page);
+  const next = (await untyped(page)).slice(0, 20);
+  await page.keyboard.type(`qz ${next}`, { delay: 120 }); // first what the hand types on from the last round
+  await expect(result(page)).toHaveCount(0);
+  await expect(right(page)).toHaveCount(next.length);
+  await expect(wrong(page)).toHaveCount(0);
+});
+
+test("after a pause a key that types nothing does not hold the next round back", async ({ page }) => {
+  test.slow(); // a whole round
+  await open(page, "practice");
+  await finish(page);
+  await page.waitForTimeout(800); // the hands were still
+  for (const key of ["Shift", "Escape", "Backspace"]) await page.keyboard.press(key);
+  await type(page, 1);
+  await expect(right(page)).toHaveCount(1);
+});
+
 for (const lang of ["pl", "ru"])
   test(`a round that raises the goal: the stats have room for every fact over the chart (${lang})`, async ({
     page,
