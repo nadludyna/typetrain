@@ -194,3 +194,48 @@ func TestApply_WordStartsAreNotTimed(t *testing.T) {
 		t.Errorf("no presses: %v", got)
 	}
 }
+
+// A letter met only where words begin has a pace of its own on the page, without the reading in it, and the model still
+// counts it as not timed.
+func TestPaces_ALetterThatOnlyBeginsWords(t *testing.T) {
+	typed := func(text string, first, inside map[string]float64) []Sample {
+		var out []Sample
+		for i, r := range text {
+			c, of, ms := string(r), inside, 200.0
+			if i == 0 || text[i-1] == ' ' {
+				of, ms = first, 300
+			}
+			if v, ok := of[c]; ok {
+				ms = v
+			}
+			out = append(out, Sample{Char: c, Ms: ms})
+		}
+		return out
+	}
+	// 300 ms at the beginning of a word is 200 inside one, and j takes a fifth more than the others there
+	keys := typed("the just and the other to just ", map[string]float64{"j": 360}, nil)
+	stats := Apply(nil, keys, testParams)
+	got := Paces(stats)
+	if j := got["j"]; j < 210 || j > 240 {
+		t.Errorf("j takes %v ms, want a little more than the 200 of the letters inside words", j)
+	}
+	if !near(got["h"], 200) || !near(got["t"], 200) {
+		t.Errorf("a letter timed inside words keeps that time: h %v, t %v", got["h"], got["t"])
+	}
+	if _, ok := got["q"]; ok {
+		t.Error("a letter never typed has no pace")
+	}
+	if s := stats["j"]; s.TimedCount != 0 || s.TimeEMA != 0 || s.StartCount != 2 || MeetsGoal(repeat(s, Sample{}, 100), testParams) {
+		t.Errorf("for the model j is not timed: %+v", s)
+	}
+	// once it was met inside a word, that time is its pace
+	stats = Apply(stats, typed("enjoy ", nil, map[string]float64{"j": 250}), testParams)
+	if got := Paces(stats)["j"]; !near(got, 250) {
+		t.Errorf("j takes %v ms after enjoy, want 250", got)
+	}
+	// a mistake, a pause and a press with no time measure nothing
+	stats = Apply(nil, []Sample{{Char: "j", Ms: 300, Errors: 1}, {Char: "o", Ms: 200}, {Char: " ", Ms: 1}, {Char: "j", Ms: testParams.MaxIntervalMs + 1}, {Char: " ", Ms: 1}, {Char: "j"}}, testParams)
+	if s := stats["j"]; s.StartCount != 0 || s.Count != 3 {
+		t.Errorf("no press of j was timed: %+v", s)
+	}
+}

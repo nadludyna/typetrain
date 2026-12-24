@@ -24,6 +24,7 @@ function set({ wpm = 47, pace = 47, more = {} }: { wpm?: number; pace?: number; 
     step: 0,
     goals: GOALS,
     wordLevels: [200, 500, 1000, 2000],
+    absent: ["qxz", "", "", ""],
     standing: { level: 2, passes: 1, fails: 0, moved: 0, passAccuracy: 96, passesUp: 4 },
     owned: [],
     difficulties: [

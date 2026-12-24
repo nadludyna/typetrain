@@ -141,6 +141,7 @@ function build(lang: Lang) {
       unpick: s("letter.unpick"),
       pace: (l: string, ms: number) => s("letter.pace", { L: up(l), ms }),
       untimed: (l: string) => s("letter.untimed", { L: up(l) }),
+      absent: (l: string, n: number) => s("letter.absent", { L: up(l), n: written(n) }),
       paceGoal: (g: number) => s("letter.paceGoal", { g }),
       mastery: s("letter.mastery"),
       perPress: s("letter.perPress"),

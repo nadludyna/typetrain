@@ -112,7 +112,7 @@ type Letter struct {
 	Char  string  `json:"char"`
 	Count int     `json:"count"`
 	Level float64 `json:"level"` // 0..100: Learn's accuracy, or with every letter open the mix of accuracy and speed
-	AvgMs float64 `json:"avgMs"`
+	AvgMs float64 `json:"avgMs"` // the time of a press (engine.Paces), 0 for a letter never timed
 	Open  bool    `json:"open"`
 }
 
@@ -120,10 +120,11 @@ type Letter struct {
 func (t *Trainer) Letters(p storage.Progress, open int) []Letter {
 	gen := t.Words.Gen
 	params := t.ParamsOf(p).ForStage(open, len(gen.Order()))
+	paces := engine.Paces(p.Letters)
 	out := make([]Letter, 0, len(gen.Order()))
 	for i, c := range gen.Order() {
 		st := p.Letters[c]
-		out = append(out, Letter{Char: c, Count: st.Count, AvgMs: math.Round(st.TimeEMA),
+		out = append(out, Letter{Char: c, Count: st.Count, AvgMs: math.Round(paces[c]),
 			Level: shownLevel(engine.Level(st, params), params), Open: i < open})
 	}
 	return out

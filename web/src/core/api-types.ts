@@ -44,6 +44,8 @@ export interface KeyStat {
   errEma: number;
   timeEma: number;
   timedCount: number;
+  startEma?: number;
+  startCount?: number;
   held?: boolean;
   hits?: string;
   slipped?: boolean;
@@ -152,6 +154,7 @@ export interface PracticeStats {
   step: number;
   goals: number[];
   wordLevels: number[];
+  absent: string[];
   standing: Standing;
   owned: number[];
   difficulties: Difficulty[];

@@ -61,10 +61,12 @@ type KeyStat struct {
 	ErrEMA     float64 `json:"errEma"`
 	TimeEMA    float64 `json:"timeEma"`
 	TimedCount int     `json:"timedCount"`
-	Held       bool    `json:"held,omitempty"`    // met the speed goal: mastered in Practice until the goal changes
-	Hits       string  `json:"hits,omitempty"`    // last AccWindow presses, 1 = correct
-	Slipped    bool    `json:"slipped,omitempty"` // under AccSlip, back at AccMaster clears it
-	Before     int     `json:"before,omitempty"`  // presses made before Learn was last started over: Practice's, not Learn's
+	StartEMA   float64 `json:"startEma,omitempty"`   // the time of presses that begin a word, with the reading of the word in it: for Paces alone
+	StartCount int     `json:"startCount,omitempty"` // those presses
+	Held       bool    `json:"held,omitempty"`       // met the speed goal: mastered in Practice until the goal changes
+	Hits       string  `json:"hits,omitempty"`       // last AccWindow presses, 1 = correct
+	Slipped    bool    `json:"slipped,omitempty"`    // under AccSlip, back at AccMaster clears it
+	Before     int     `json:"before,omitempty"`     // presses made before Learn was last started over: Practice's, not Learn's
 }
 
 // Learnt is how many presses of the letter Learn counts.
@@ -85,6 +87,11 @@ func emaStep(n int, alpha float64) float64 {
 	return math.Max(alpha, 1/float64(n))
 }
 
+// timed is whether the press says how fast the finger is: right at once, and not after a pause.
+func (p Params) timed(smp Sample) bool {
+	return smp.Errors == 0 && smp.Ms > 0 && smp.Ms <= p.MaxIntervalMs
+}
+
 func Update(s KeyStat, smp Sample, p Params) KeyStat {
 	s.Count++
 	miss := 0.0
@@ -93,7 +100,7 @@ func Update(s KeyStat, smp Sample, p Params) KeyStat {
 	}
 	s.ErrEMA += emaStep(s.Count, p.ErrAlpha) * (miss - s.ErrEMA)
 
-	if smp.Errors == 0 && smp.Ms > 0 && smp.Ms <= p.MaxIntervalMs {
+	if p.timed(smp) {
 		s.TimedCount++
 		s.TimeEMA += emaStep(s.TimedCount, p.Alpha) * (smp.Ms - s.TimeEMA)
 	}
@@ -138,7 +145,7 @@ func (p Params) practice() Params {
 // Apply learns from a batch of presses. A batch is whole words (a round's
 // presses), so the first press of a batch and every press right after a space
 // begin a word: their time includes reading the word, not only the finger, so
-// they count for accuracy but not for speed.
+// they count for accuracy but not for speed. That time is kept apart (Paces).
 func Apply(stats map[string]KeyStat, samples []Sample, p Params) map[string]KeyStat {
 	out := make(map[string]KeyStat, len(stats))
 	for k, v := range stats {
@@ -146,10 +153,15 @@ func Apply(stats map[string]KeyStat, samples []Sample, p Params) map[string]KeyS
 	}
 	touched := map[string]bool{}
 	for i, smp := range samples {
+		s := out[smp.Char]
 		if i == 0 || samples[i-1].Char == " " {
+			if p.timed(smp) {
+				s.StartCount++
+				s.StartEMA += emaStep(s.StartCount, p.Alpha) * (smp.Ms - s.StartEMA)
+			}
 			smp.Ms = 0
 		}
-		out[smp.Char] = Update(out[smp.Char], smp, p)
+		out[smp.Char] = Update(s, smp, p)
 		touched[smp.Char] = true
 	}
 	for c := range touched {
@@ -163,6 +175,31 @@ func Apply(stats map[string]KeyStat, samples []Sample, p Params) map[string]KeyS
 		}
 		s.Held = s.Held || MeetsGoal(s, p.practice())
 		out[c] = s
+	}
+	return out
+}
+
+// Paces is how long a press of each letter takes, in ms, for the page to show; a letter never timed is not in it. The
+// common words have some letters only at their beginning (just, quite), where the time has the reading of the word in it.
+// Such a letter is as much slower or faster inside a word as it is, at the beginning, than the typist's other letters
+// there. The model does not read this: for it the letter is not timed yet.
+func Paces(stats map[string]KeyStat) map[string]float64 {
+	var inside, start, insides, starts float64
+	for c, s := range stats {
+		if c == " " {
+			continue
+		}
+		inside, insides = inside+s.TimeEMA*float64(s.TimedCount), insides+float64(s.TimedCount)
+		start, starts = start+s.StartEMA*float64(s.StartCount), starts+float64(s.StartCount)
+	}
+	out := make(map[string]float64, len(stats))
+	for c, s := range stats {
+		switch {
+		case s.TimedCount > 0:
+			out[c] = s.TimeEMA
+		case s.StartCount > 0 && insides > 0:
+			out[c] = s.StartEMA * (inside / insides) / (start / starts)
+		}
 	}
 	return out
 }

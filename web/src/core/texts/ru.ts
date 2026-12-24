@@ -45,6 +45,7 @@ export const ru: Table = {
   "letter.unpick": "Кликни, чтобы вернуть обычный порядок.",
   "letter.pace": "{L}: {ms} мс на нажатие.",
   "letter.untimed": "{L}: время ещё не измерено.",
+  "letter.absent": "{L}: в {n} самых частых словах её нет.",
   "letter.paceGoal": "Цель: {g} мс.",
   "letter.noteTip": "{L}: {level}. На {m}% откроется {N}.",
   "letter.noteNew": "{L} — новая буква. Доведи её до {m}%.",

@@ -274,12 +274,31 @@ test("the finger map does not hide why a round ended", async ({ page }) => {
 });
 
 test("a key with no time yet says so, and the arrow keys stop at it", async ({ page }) => {
-  await open(page, "practice");
+  await open(page, "practice", { level: 2 }, "");
   const key = page.locator('[data-key="q"]');
-  await expect(key).toHaveAccessibleName(/^Q: not timed yet\. Goal: \d+ ms\.$/);
+  await expect(key).toHaveAccessibleName("Q: not timed yet.");
   await page.locator('[data-key="w"]').focus();
   await page.keyboard.press("ArrowLeft");
   await expect(key).toBeFocused();
+});
+
+test("every letter typed in Practice fills its key, one that only begins words too", async ({ page }) => {
+  await open(page, "practice", { level: 1 }, "");
+  // just and quite are the common words with j and q: a letter there is timed with the reading of the word in it
+  const words = "just quite just the other five just";
+  const first = "very"; // the first press of a round has no time at all
+  const typed = `${first} ${words}`;
+  const keys = [...typed].map((char, i) => ({ char, errors: 0, ms: i ? (typed[i - 1] === " " ? 260 : 180) : 0 }));
+  const data = { id: "r-j", keys, wpm: 60, accuracy: 100, perSecond: [5, 5, 5, 5], length: "words-30", level: 1 };
+  expect((await page.request.post("/api/practice/results", { data })).ok()).toBe(true);
+  await page.reload();
+  const key = (k: string) => page.locator(`.board [data-key="${k}"]`);
+  await expect.poll(async () => Number(await key("u").getAttribute("data-fill"))).toBeGreaterThan(0);
+  for (const k of new Set(typed.replaceAll(" ", "")))
+    expect(Number(await key(k).getAttribute("data-fill")), k).toBeGreaterThan(0.1);
+  // no word of the top 200 has a z: its key is not in play, and says so
+  await expect(key("z")).toHaveAccessibleName("Z: not in the 200 most common words.");
+  await expect(key("z")).not.toHaveAttribute("data-fill");
 });
 
 test("the page has one ring: with the focus on a control no key is lit until the next letter", async ({ page }) => {

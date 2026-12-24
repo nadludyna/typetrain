@@ -46,6 +46,7 @@ export const pl: Table = {
   "letter.unpick": "Kliknij, aby wrócić do zwykłej kolejności.",
   "letter.pace": "{L}: {ms} ms na wciśnięcie.",
   "letter.untimed": "{L}: jeszcze bez pomiaru.",
+  "letter.absent": "{L}: nie ma jej w {n} najczęstszych słowach.",
   "letter.paceGoal": "Cel: {g} ms.",
   "letter.noteTip": "{L}: {level}. Przy {m}% otworzy się {N}.",
   "letter.noteNew": "{L} jest nowa. Doprowadź ją do {m}%.",

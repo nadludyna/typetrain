@@ -26,8 +26,10 @@ const practice = (goal: number, ms: number[], calibrate = 0) => {
   app.practice = {
     goal,
     calibrate,
+    absent: [""],
+    wordLevels: [200],
     history: { rounds: [] as Round[] },
-    letters: ms.map((avgMs, i) => letter(String.fromCharCode(97 + i), { avgMs })),
+    letters: ms.map((avgMs, i) => letter(String.fromCharCode(97 + i), { avgMs, count: avgMs ? 50 : 0 })),
   } as PracticeStats;
 };
 
@@ -145,6 +147,24 @@ describe("practiceCaps", () => {
     practice(60, [260, 0]);
     expect(practiceCaps().a?.tip).toBe("A: 260 ms a press. Goal: 200 ms.");
     expect(practiceCaps().b?.tip).toBe("B: not timed yet. Goal: 200 ms.");
+  });
+
+  it("changes the key of every letter typed, one with no time yet too", () => {
+    practice(60, [260, 0, 0]);
+    if (app.practice?.letters[1]) app.practice.letters[1].count = 1; // the first press of a round has no time
+    const { b, c } = practiceCaps();
+    expect(b?.fill).toBeGreaterThan(0.1);
+    expect(c?.fill).toBe(0);
+    expect(b?.tip).toBe("B: not timed yet. Goal: 200 ms.");
+  });
+
+  it("puts a letter that no word of the level has out of play, until it is typed", () => {
+    practice(60, [260, 0, 0]);
+    if (app.practice) app.practice.absent = ["ab"];
+    const { a, b, c } = practiceCaps();
+    expect([a?.closed, b?.closed, c?.closed]).toEqual([false, true, false]);
+    expect(b?.tip).toBe("B: not in the 200 most common words.");
+    expect(c?.tip).toBe("C: not timed yet. Goal: 200 ms.");
   });
 
   it("names no goal while the first rounds measure for one: every typed key has the same low fill", () => {

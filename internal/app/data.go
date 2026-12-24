@@ -103,6 +103,7 @@ func check(t *trainer.Trainer, f File) string {
 			return "progress: " + c + " is not a letter"
 		}
 		if k.Count < 0 || k.TimedCount < 0 || k.TimedCount > k.Count || k.Before < 0 || k.Before > k.Count ||
+			k.StartCount < 0 || k.StartCount > k.Count-k.TimedCount || k.StartEMA < 0 || k.StartEMA > t.Cfg.MaxKeyMs ||
 			k.ErrEMA < 0 || k.ErrEMA > 1 || k.TimeEMA < 0 || k.TimeEMA > t.Cfg.MaxKeyMs {
 			return "progress: impossible numbers for " + c
 		}

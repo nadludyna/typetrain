@@ -13,6 +13,7 @@ const stats = (level: number, moved: number): PracticeStats => ({
   step: 5,
   goals: [],
   wordLevels: [200, 500, 1000],
+  absent: ["qxz", "", ""],
   standing: { level, passes: 0, fails: 0, moved, passAccuracy: 96, passesUp: 2 },
   owned: [],
   difficulties: [],

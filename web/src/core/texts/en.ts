@@ -44,6 +44,7 @@ export const en = {
   "letter.unpick": "Click to go back to the usual order.",
   "letter.pace": "{L}: {ms} ms a press.",
   "letter.untimed": "{L}: not timed yet.",
+  "letter.absent": "{L}: not in the {n} most common words.",
   "letter.paceGoal": "Goal: {g} ms.",
   "letter.noteTip": "{L}: {level}. At {m}% {N} opens.",
   "letter.noteNew": "{L} is new. Bring it to {m}%.",
