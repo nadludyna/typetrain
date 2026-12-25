@@ -2853,7 +2853,7 @@ test("the first tip fades in as every later one does", async ({ page }) => {
   ).toBe(true);
 });
 
-test("a new theme opens as one picture: nothing in it eases from the old colours; a language cross-fades on the page's easing", async ({
+test("a new theme fades in as one picture: nothing in it eases from the old colours; a language cross-fades on the page's easing", async ({
   page,
 }) => {
   await answered(page);
@@ -2878,7 +2878,7 @@ test("a new theme opens as one picture: nothing in it eases from the old colours
   await page.keyboard.press("Enter");
   expect(await transitions()).toEqual([]);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.waitForTimeout(400);
+  await expect(page.locator("html")).not.toHaveClass(/vt-/); // the theme has faded in
   await page.getByRole("button", { name: /Switch language/ }).focus();
   await page.keyboard.press("Enter");
   const easing = await page.evaluate(async () => {
@@ -2897,6 +2897,46 @@ test("a new theme opens as one picture: nothing in it eases from the old colours
   });
   expect(easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
 });
+
+// the light of the whole screen changes with the theme: fast, that is a flash
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+  test(`a new theme fades in slowly and evenly, and no click cuts it short (motion: ${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await keep(page, { checkedIn: true, screen: "practice", theme: "dark" });
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+    const learn = await page.getByRole("button", { name: "Learn", exact: true }).boundingBox();
+    const fade = page.evaluate(async () => {
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const find = () =>
+        document
+          .getAnimations()
+          .map((a) => a.effect as KeyframeEffect)
+          .find((e) => e.pseudoElement === "::view-transition-new(root)");
+      const from = performance.now();
+      while (!find() && performance.now() - from < 2000) await frame();
+      const effect = find();
+      const start = performance.now();
+      while (find()) await frame();
+      const props = effect?.getKeyframes().flatMap((k) => Object.keys(k)) ?? [];
+      return {
+        lasts: performance.now() - start,
+        easing: effect?.getKeyframes()[0]?.easing,
+        moves: props.includes("clipPath"),
+      };
+    });
+    await page.getByRole("button", { name: "Switch theme" }).click();
+    await page.waitForTimeout(200);
+    await page.mouse.click((learn?.x ?? 0) + 10, (learn?.y ?? 0) + 10);
+    const { lasts, easing, moves } = await fade;
+    expect(lasts).toBeGreaterThan(600);
+    expect(easing).toBe("linear");
+    expect(moves).toBe(false);
+    // the click was meant for a button, and it gets there
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("tt.screen"))).toBe('"learn"');
+  });
 
 test("a new letter's card waits for a key: no countdown starts the round by itself", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests

@@ -657,21 +657,21 @@
   animation: fade 180ms var(--ease) backwards;
 }
 
-/* The page changing its look (ui/swap.ts): a language cross-fades, a theme opens as a circle. */
-html.vt-fade::view-transition-old(root),
-html.vt-fade::view-transition-new(root) {
+/* The page changing its look (ui/swap.ts): one picture of it fades into the other. The light of the whole screen changes
+   with the theme, so that fade is slow and even. */
+html.vt-lang::view-transition-old(root),
+html.vt-lang::view-transition-new(root) {
   animation-duration: 180ms;
   animation-timing-function: var(--ease);
 }
-/* the new picture is the page as it now is: nothing in it eases from the old look on its own (a button's colour) */
-html.vt-fade *,
-html.vt-circle * {
-  transition: none !important;
+html.vt-theme::view-transition-old(root),
+html.vt-theme::view-transition-new(root) {
+  animation-duration: 800ms;
+  animation-timing-function: linear;
 }
-html.vt-circle::view-transition-old(root),
-html.vt-circle::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
+/* the new picture is the page as it now is: nothing in it eases from the old look on its own (a button's colour) */
+html:is(.vt-lang, .vt-theme) * {
+  transition: none !important;
 }
 
 @layer base {

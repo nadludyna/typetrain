@@ -50,7 +50,7 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 - UI text is final in en, pl and ru (`web/src/core/texts/`).
 
 ## Accessibility
-- Nothing flashes or pulses quickly, however fast the user types.
+- Nothing flashes or pulses quickly, however fast the user types. A new theme changes the light of the whole screen, so it fades in slowly and evenly, with reduced motion too.
 - Colour is never the only signal.
 - Everything works from the keyboard, with visible focus and an accessible name.
 - Text contrast is at least 4.5:1; the letters not typed yet, from 24 px up, have 3:1, and 7:1 when the system asks for more contrast. The page works at 400 % zoom, in forced colours and with reduced motion.

@@ -11,11 +11,11 @@
   let theme = app.theme;
   function nextLang() {
     lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length] ?? "en";
-    swap(() => app.setLang(lang));
+    swap("lang", () => app.setLang(lang));
   }
-  function nextTheme(from: HTMLElement) {
+  function nextTheme() {
     theme = theme === "dark" ? "light" : "dark";
-    swap(() => app.setTheme(theme), from);
+    swap("theme", () => app.setTheme(theme));
   }
 
   const MOON = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z";
@@ -46,7 +46,7 @@
   const on = $derived(of === "guide" ? guide : undefined);
   const openGuide = once(() => app.toggle("guide"));
   const act: MouseEventHandler<HTMLButtonElement> = (e) => {
-    if (of === "theme") nextTheme(e.currentTarget);
+    if (of === "theme") nextTheme();
     else if (of === "lang") nextLang();
     else openGuide(e);
   };
