@@ -311,14 +311,34 @@ func TestPracticeGoalWaitsForTheRounds(t *testing.T) {
 	if got := round(20); got != 0 {
 		t.Fatalf("every letter is mastered, but a 20 wpm round must not step the goal up to %v", got)
 	}
-	// The next goal is 40 wpm; a round passes on to it at 90 % of it, 36 wpm.
-	for i := range 2 {
-		if got := round(36); got != 0 {
-			t.Fatalf("round %d at 36 wpm: the 20 wpm round is still among the last three, yet the goal stepped to %v", i+1, got)
+	// the next goal is 40 wpm, and three rounds in a row must reach it: near it is not at it
+	for i, wpm := range []int{36, 36, 36, 40, 40} {
+		if got := round(wpm); got != 0 {
+			t.Fatalf("round %d at %d wpm: the goal stepped to %v", i+2, wpm, got)
 		}
 	}
-	if got := round(36); got != 40 {
-		t.Fatalf("three rounds at 90 %% of the next goal step it up to 40 wpm, got %v", got)
+	if got := round(40); got != 40 {
+		t.Fatalf("three rounds at the next goal step it up to 40 wpm, got %v", got)
+	}
+}
+
+// The goal stays at the typist's own speed: over it, half of their rounds would fail and the word level would fall. Good
+// rounds, up to three in a row, come close to the next goal by chance.
+func TestPracticeGoalDoesNotRunAway(t *testing.T) {
+	h := newApp(t)
+	mastered := presses("abcdefghijklmnopqrstuvwxyz", 40)
+	for i, wpm := range []int{71, 72, 70, 75, 73, 76, 69, 74, 72, 78, 73, 75, 80, 72, 77, 81, 74} {
+		code, out := call(t, h, "POST", "/api/practice/results", result(mastered, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":100`, wpm)))
+		if code != 200 {
+			t.Fatalf("round: %d %v", code, out)
+		}
+		if goal := out["newGoal"].(float64); goal > 70 {
+			t.Fatalf("round %d at %d wpm: a typist of about 74 wpm has the goal %v", i+1, wpm, goal)
+		}
+	}
+	_, st := call(t, h, "GET", "/api/practice/stats", "")
+	if st["goal"] != 70.0 {
+		t.Errorf("the goal is %v, want 70", st["goal"])
 	}
 }
 
@@ -332,7 +352,7 @@ func TestPracticeGoalStepsUpAlikeAtEveryStageOfLearn(t *testing.T) {
 		}
 		var goals []any
 		for _, keys := range []string{presses("abcdefghijklm", 40), presses("nopqrstuvwxyz", 40), missed} {
-			code, out := call(t, h, "POST", "/api/practice/results", result(keys, `,"level":1,"wpm":36,"accuracy":100`))
+			code, out := call(t, h, "POST", "/api/practice/results", result(keys, `,"level":1,"wpm":40,"accuracy":100`))
 			if code != 200 {
 				t.Fatalf("round: %d %v", code, out)
 			}
@@ -340,6 +360,48 @@ func TestPracticeGoalStepsUpAlikeAtEveryStageOfLearn(t *testing.T) {
 		}
 		if got := fmt.Sprint(goals); got != "[0 0 40]" {
 			t.Errorf("%d letters open in Learn: goals after each round %s, want [0 0 40]", open, got)
+		}
+	}
+}
+
+// The goal steps up on the words of every level: the common ones have some letters nowhere (q, x, z) or only where a word
+// begins (just), and a letter is timed in neither, so the goal does not wait for it.
+func TestPracticeGoalStepsUpAtEveryWordLevel(t *testing.T) {
+	for level := 1; level <= 4; level++ {
+		h, _, err := New(storage.NewMemoryStore(), false) // with no limits: a hundred rounds at once
+		if err != nil {
+			t.Fatal(err)
+		}
+		// a round of the level's own words, 100 ms a press; the first three, at 60 wpm, set the goal
+		round := func(wpm int) float64 {
+			t.Helper()
+			var keys []string
+			_, out := call(t, h, "POST", "/api/practice/portion", fmt.Sprintf(`{"start":true,"level":%d}`, level))
+			for _, portion := range out["words"].([]any) {
+				for _, word := range portion.([]any) {
+					for _, c := range word.(string) + " " {
+						keys = append(keys, fmt.Sprintf(`{"char":%q,"errors":0,"ms":100}`, string(c)))
+					}
+				}
+			}
+			code, out := call(t, h, "POST", "/api/practice/results",
+				result("["+strings.Join(keys, ",")+"]", fmt.Sprintf(`,"level":%d,"wpm":%d,"accuracy":100`, level, wpm)))
+			if code != 200 {
+				t.Fatalf("round: %d %v", code, out)
+			}
+			return out["newGoal"].(float64)
+		}
+		for range 3 {
+			round(60)
+		}
+		rounds, goal := 0, 0.0
+		for ; goal == 0 && rounds < 150; rounds++ {
+			goal = round(100)
+		}
+		if goal != 70 {
+			t.Errorf("level %d: the goal of 60 wpm is %v after %d rounds at 100 wpm, want 70", level, goal, rounds)
+		} else {
+			t.Logf("level %d: 70 wpm after %d rounds", level, rounds)
 		}
 	}
 }
@@ -441,7 +503,7 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 	t.Run("the next goal", func(t *testing.T) {
 		h := newApp(t)
 		mastered := presses("abcdefghijklmnopqrstuvwxyz", 40)
-		// the next goal is 40 wpm; three rounds at 90 % of it, 36 wpm, step it up
+		// the next goal is 40 wpm; three rounds at it step it up
 		for i := range 4 {
 			if goal := round(t, h, mastered, 300, 99, true); goal != 0 {
 				t.Fatalf("round %d cut off by the limit stepped the goal up to %v", i+1, goal)
@@ -451,7 +513,7 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 			wpm    int
 			struck bool
 			want   float64
-		}{{36, false, 0}, {36, false, 0}, {300, true, 0}, {5, true, 0}, {36, false, 40}} {
+		}{{36, false, 0}, {36, false, 0}, {36, false, 0}, {40, false, 0}, {40, false, 0}, {300, true, 0}, {5, true, 0}, {40, false, 40}} {
 			if goal := round(t, h, mastered, r.wpm, 100, r.struck); goal != r.want {
 				t.Fatalf("round %d at %d wpm, cut off: %v: goal %v, want %v", i+1, r.wpm, r.struck, goal, r.want)
 			}

@@ -1,6 +1,6 @@
 // The letter model Learn and Practice share: a round's presses update each
 // letter; Learn opens the next letter, and the speed goal steps up once
-// every letter is mastered at it.
+// the letters are mastered at it.
 
 package trainer
 
@@ -33,12 +33,13 @@ func (t *Trainer) Mastery() int { return int(math.Round(100 * t.Cfg.Engine.AccMa
 func (t *Trainer) LastLap() int { return t.Cfg.Engine.LastLap(t.Cfg.Laps) }
 
 // Learn applies a round's presses to the typist's letters; wpm is the
-// round's speed, 0 for a round that is no measure of it (Whole). A Practice
+// round's speed, 0 for a round that is no measure of it (Whole), and level
+// the word level of a Practice round, 0 for a round of Learn. A Practice
 // round trains every letter as a Learn round would, but only a Learn round
-// opens the next letter. The speed goal steps up when every letter, open in
-// Learn or not, is mastered at it and the rounds reach the next goal
-// (reachesNext). The caller holds Write.
-func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, practice bool) (Learned, error) {
+// opens the next letter. The speed goal steps up when the letters, in Practice
+// those its words time (Timed), open in Learn or not, are mastered at it and
+// the rounds reach the next goal (reachesNext). The caller holds Write.
+func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level int) (Learned, error) {
 	p, err := t.Store.Progress(user)
 	if err != nil {
 		return Learned{}, err
@@ -52,6 +53,7 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, pract
 		return out, nil
 	}
 	params := t.ParamsOf(p)
+	practice := level > 0
 	before := p.Unlocked
 	p.Letters = engine.Apply(p.Letters, samples, params.ForStage(before, all))
 	if !practice {
@@ -63,11 +65,12 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, pract
 			p.Finished++
 		}
 	}
-	open := p.Unlocked
+	// Learn's goal waits for every letter to be open; Practice has them all
+	needed, met := gen.Order(), p.Unlocked >= all
 	if practice {
-		open = all
+		needed, met = t.Timed(level), true
 	}
-	if p.Lap < t.LastLap() && engine.LapDone(p.Letters, gen.Order(), open, params.ForStage(open, all)) {
+	if p.Lap < t.LastLap() && met && engine.LapDone(p.Letters, needed, params.ForStage(all, all)) {
 		reach, err := t.reachesNext(user, p.Lap, wpm, practice)
 		if err != nil {
 			return Learned{}, err
@@ -83,10 +86,10 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, pract
 
 // reachesNext is whether the typist's rounds let the goal step up from lap:
 // the last Laps.Rounds whole rounds of the mode at this step, wpm's round included,
-// each at least Levels.FailSpeed of the next goal. Mastered letters alone
-// are not enough: a letter is timed without the reading and the spaces, so
-// its level can master goals the rounds never reach, and rounds under
-// FailSpeed of the goal fail (levels.Judge).
+// each at the next goal or faster. Mastered letters alone are not enough: a
+// letter is timed without the reading and the spaces, so its level can master
+// goals the rounds never reach. Nor is a part of the next goal: nothing takes
+// the goal down again, and rounds a little under it fail (levels.Judge).
 func (t *Trainer) reachesNext(user string, lap int, wpm float64, practice bool) (bool, error) {
 	mode := storage.ModeLearn
 	if practice {
@@ -103,8 +106,7 @@ func (t *Trainer) reachesNext(user string, lap int, wpm float64, practice bool) 
 		}
 		wpms = append(wpms, r.WPM)
 	}
-	need := t.Cfg.Levels.FailSpeed * t.Params(lap+1).TargetWPM
-	return engine.RoundsReach(wpms, need, t.Cfg.Laps), nil
+	return engine.RoundsReach(wpms, t.Params(lap+1).TargetWPM, t.Cfg.Laps), nil
 }
 
 // Letter is one letter as the page shows it.

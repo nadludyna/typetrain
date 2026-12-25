@@ -91,7 +91,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if res.Struck {
 		speed = 0
 	}
-	done, err := m.t.Learn(user, learnt, speed, true)
+	done, err := m.t.Learn(user, learnt, speed, res.Level)
 	if err != nil {
 		trainer.Fail(w, err)
 		return

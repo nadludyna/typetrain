@@ -122,6 +122,19 @@ func (t *Trainer) Absent(sizes []int) []string {
 	return out
 }
 
+// Timed is the letters that some word of a Practice level has after its beginning: a letter is timed nowhere else
+// (engine.Apply), so a goal that waited for the others, j and q in just and quite, would never step up.
+func (t *Trainer) Timed(level int) []string {
+	words := t.Words.Common[:min(t.Cfg.WordLevels[level-1], len(t.Words.Common))]
+	var out []string
+	for _, c := range t.Words.Gen.Order() {
+		if slices.ContainsFunc(words, func(w string) bool { return strings.LastIndex(w, c) > 0 }) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 // OwnedPerList is how many of the n most common words the typist owns, for each n.
 func (t *Trainer) OwnedPerList(owned map[string]bool, sizes []int) []int {
 	out := make([]int, len(sizes))
