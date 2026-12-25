@@ -9,7 +9,7 @@
   import { type BoardState, boardOwner, hideKeys, ownsBoard, point, settled, VIEW_MS } from "./boardState.svelte";
   import { type Caps, unchanged } from "./caps";
   import CornerKey from "./CornerKey.svelte";
-  import Keyboard from "./Keyboard.svelte";
+  import Keyboard, { PITCH } from "./Keyboard.svelte";
 
   let { ready, zoom = $bindable() }: {
     /** the page has been shown */
@@ -129,7 +129,7 @@
     <!-- absolute: the keyboard must not size the place it is scaled to -->
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
-        <div use:fit={(z) => (zoom = z)} class="place w-fit flex-none" class:off inert={off}>
+        <div use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:off inert={off}>
           <Keyboard layout={app.layout} {caps} next={lit()} {pulse} map={map()} {mapped} turnMap={hands ? () => (mapped = !mapped) : undefined} finger={pointed()} points={!!finger} bind:over {space} {born} {wave} {playing} {counted} {only} {explained} bind:aim aimed={aimed()} corner={corner && cornerKey} />
         </div>
       {/if}

@@ -177,6 +177,7 @@
 >
   <!-- the other side comes up as far as it is: the turn is the motion -->
   {#if !across}{#key up}<span class="rail" class:bare={!s?.fill} aria-hidden="true"><i style:translate="-{left} 0"></i></span>{/key}{/if}
+  {#if s?.ahead}<svg class="edge" aria-hidden="true"><rect pathLength="24" /></svg>{/if}
   <span class="face">
     {#if across}
       <!-- the settings' line and the round's count are two values: the one does not glide into the other -->
@@ -400,13 +401,18 @@
     background: var(--lit);
   }
   /* the accent ring says where the typist is: at this key, as the caret is at its letter. It is the only outline a key
-     has, so it never has to be told from another one */
+     has, so it never has to be told from another one. It goes round what is seen of the pressed key, 2px down from the
+     top, and is an outline: the browser gives it whole pixels, the same on every side. On a board scaled down it stays
+     2px thick and 2px away, or it would lose half of both, until the keys are too close for it. The hundredths are for
+     the browser, which cuts 1.999px to 1 */
   .cap::before {
+    --line: calc(2.02px / max(var(--fit, 1), 0.7));
     content: "";
     position: absolute;
-    inset: -4px;
-    border-radius: calc(var(--round) + 4px);
-    border: 3px solid var(--accent-text);
+    inset: 2px 0 0;
+    border-radius: var(--round);
+    outline: var(--line) solid var(--accent-text);
+    outline-offset: var(--line);
     opacity: 0;
     pointer-events: none;
   }
@@ -480,7 +486,8 @@
   .blank > .face {
     visibility: hidden;
   }
-  /* unlocks next: a dashed outline, as tall as the keys beside it with their sides */
+  /* unlocks next: a dashed outline, as tall as the keys beside it with their sides. Drawn, as a dashed border has other
+     dashes at its corners: 24 of them all the way round, with one in the middle of every side */
   .ahead {
     --side: transparent;
     color: var(--sub);
@@ -489,9 +496,27 @@
     background: none;
   }
   .ahead > .face::after {
-    inset: 0 0 calc(-1 * var(--lip)) 0;
     box-shadow: none;
-    border: 2px dashed var(--faint);
+  }
+  .edge {
+    --thick: 2px;
+    --from: 0.04; /* how far into a dash the line starts, at the end of its first corner */
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .edge rect {
+    x: calc(var(--thick) / 2);
+    y: calc(var(--thick) / 2);
+    width: calc(100% - var(--thick));
+    height: calc(100% - var(--thick));
+    rx: calc(var(--round) - var(--thick) / 2);
+    fill: none;
+    stroke: var(--faint);
+    stroke-width: var(--thick);
+    stroke-dasharray: 0.56 0.44;
+    stroke-dashoffset: var(--from);
   }
   /* its line, between the dashes and what the key says */
   .ahead > .rail {
@@ -521,12 +546,12 @@
     text-transform: none;
     word-spacing: -0.15em; /* a space as wide as a letter is a hole between words this short */
   }
-  /* the way still to go: two rails on their sleepers */
+  /* the way still to go: two rails on their sleepers. As long as they are, there is a sleeper under either end */
   .way {
     position: absolute;
-    right: 14px;
+    right: 13px;
     bottom: 6px;
-    left: 14px;
+    left: 13px;
     height: 9px;
     background:
       linear-gradient(var(--sleeper) 0 0) 0 2px / 100% 1px no-repeat,
@@ -588,8 +613,9 @@
     font: 600 14px/1 var(--font-mono);
     text-transform: none;
   }
-  .small.ahead > .face::after {
-    border-width: 1.5px;
+  .small > .edge {
+    --thick: 1.5px;
+    --from: 0.91;
   }
   /* forced colours remove every background, and with it the keys: here a key is an outline, its line and the train are in
      the colour of the text, and the key to press has the system's highlight */
@@ -605,6 +631,9 @@
     }
     .ahead > .face {
       outline: none;
+    }
+    .edge rect {
+      stroke: CanvasText;
     }
     .rail i,
     .way i::before,

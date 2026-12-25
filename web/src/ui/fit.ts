@@ -10,15 +10,16 @@ interface Size {
 const MAX = 1;
 const MIN = 0.3;
 
-/** zoomFor is the zoom at which a drawing of this size fits the room. It is rounded down, so the drawing is never a
- * fraction too big; the 0.05 absorbs the noise of measured sizes, which could turn 1 into 0.999. */
-export function zoomFor(drawing: Size, room: Size): number {
+/** zoomFor is the zoom at which a drawing of this size fits the room, in steps of 1/steps. It is rounded down, so the
+ * drawing is never a fraction too big; the 0.02 absorbs the noise of measured sizes, which could turn 1 into 0.999. */
+export function zoomFor(drawing: Size, room: Size, steps: number): number {
   const fits = Math.max(MIN, Math.min(MAX, room.width / drawing.width, room.height / drawing.height));
-  return Math.floor(fits * 1000 + 0.05) / 1000;
+  return Math.floor(fits * steps + 0.02) / steps;
 }
 
-/** fit scales node, which holds the keyboard, to its parent's box, and gives every zoom it sets to zoomed. */
-export function fit(node: HTMLElement, zoomed?: (zoom: number) => void) {
+/** fit scales node, which holds the keyboard, to its parent's box, and gives every zoom it sets to zoomed. From a key to
+ * the next one it is always a whole number of the screen's pixels, so all the keys and gaps of a row are drawn alike. */
+export function fit(node: HTMLElement, { pitch, zoomed }: { pitch: number; zoomed?: (zoom: number) => void }) {
   const parent = node.parentElement;
   const drawing = node.firstElementChild;
   if (!parent || !(drawing instanceof HTMLElement)) return {};
@@ -34,6 +35,7 @@ export function fit(node: HTMLElement, zoomed?: (zoom: number) => void) {
     const fits = zoomFor(
       { width: drawing.offsetWidth, height: drawing.offsetHeight },
       { width: room.width / page, height: room.height / page },
+      pitch * page * devicePixelRatio,
     );
     if (fits === zoom) return;
     zoom = fits;

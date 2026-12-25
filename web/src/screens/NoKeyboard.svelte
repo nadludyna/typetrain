@@ -4,7 +4,7 @@
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { fullCaps } from "../typing/caps";
-  import Keyboard from "../typing/Keyboard.svelte";
+  import Keyboard, { PITCH } from "../typing/Keyboard.svelte";
   import { fit } from "../ui/fit";
   import Logo from "../ui/Logo.svelte";
 
@@ -15,7 +15,7 @@
   <h1><Logo class="h-9" /></h1>
   <!-- absolute: the keyboard must not size the place it is scaled to -->
   <div class="relative aspect-[var(--board-w)/var(--board-h)] w-full" inert aria-hidden="true"><div class="absolute inset-0 flex justify-center">
-    {#if app.layout}<div use:fit class="appear w-fit flex-none"><Keyboard layout={app.layout} caps={fullCaps(letters)} /></div>{/if}
+    {#if app.layout}<div use:fit={{ pitch: PITCH }} class="appear w-fit flex-none"><Keyboard layout={app.layout} caps={fullCaps(letters)} /></div>{/if}
   </div></div>
   <div class="flex flex-col gap-3">
     <p class="text-lg leading-normal font-medium text-balance text-ink">{T.phone}</p>

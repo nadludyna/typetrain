@@ -2685,7 +2685,7 @@ test("the ring of the key to press stands out from the board on the dark page an
         );
         return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
       };
-      const mark = light(getComputedStyle(el, "::before").borderTopColor);
+      const mark = light(getComputedStyle(el, "::before").outlineColor);
       const tray = light(getComputedStyle(el.closest(".board") as Element).backgroundColor);
       return Math.max(mark, tray) / Math.min(mark, tray);
     });

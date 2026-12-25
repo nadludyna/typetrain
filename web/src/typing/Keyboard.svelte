@@ -1,13 +1,15 @@
 <script module lang="ts">
-  // sizes in px: the tray holds KEYS keys with their gaps
+  // sizes in px: the tray holds KEYS keys with their gaps. A quarter of PITCH, by which the rows are set off, is a whole
+  // number, so every key is as wide as the next one and all the gaps are alike
   const KEYS = 11.5;
+  export const PITCH = 80;
   const GAP = 8;
   const PAD = 14;
   const ROW = 78;
   const TALL = ROW - GAP;
   const FOOT = 54; // height of the space bar's row
   /** The size of the drawing. main.ts gives it to the styles too, as --board-w and --board-h. */
-  export const WIDTH = 955;
+  export const WIDTH = 2 * PAD + KEYS * PITCH - GAP;
   export const HEIGHT = 2 * PAD + 3 * ROW + FOOT;
 </script>
 
@@ -91,7 +93,6 @@
     corner?: Snippet;
   } = $props();
 
-  const PITCH = (WIDTH - 2 * PAD + GAP) / KEYS;
   const KEEP = [10, 10, 10, 1]; // keys drawn in each row
   const TAB = 0.75; // the width of the corner's key, which is Tab on a real keyboard, in keys: Q stands after it
   // the space bar's place on a real keyboard, in keys: from C to the comma
@@ -360,7 +361,6 @@
   }
   .at {
     position: absolute;
-    transition: scale 180ms var(--ease); /* the new letter's key goes back to the size of the others */
   }
   /* on the key's upper half, clear of its letter and number */
   .at > .chip {
@@ -406,11 +406,9 @@
   .walked .at:focus-within :global(.num) {
     opacity: 1;
   }
-  /* the new key: it grows and stays a little larger than the others: with its ring it still fits between them */
+  /* the new key: it grows and comes back to the size of the others, or its ring would touch the keys beside it */
   .alive {
     z-index: 2;
-    scale: 1.08;
-    transition: none;
     animation: alive 900ms var(--ease) backwards;
   }
   @keyframes alive {
