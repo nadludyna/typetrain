@@ -8,6 +8,7 @@
  * theme, or a letter the theme's font cannot draw. */
 export function layoutProblems(): string[] {
   const fonts = ["Geist Mono", "Space Grotesk"]; // the theme's, app.css
+  const cyrillic: Record<string, string> = { "Space Grotesk": '"Manrope", ' }; // and the one that draws it for them
   const out: string[] = [];
   const letters = new Map<string, Set<string>>(); // the letters each font is asked to draw
   // a weight each font is drawn in here: the browser has loaded that file, and may have loaded no other
@@ -192,7 +193,7 @@ export function layoutProblems(): string[] {
     const set = letters.get(font);
     if (!ctx || !set) continue;
     const width = (c: string, fallback: string) => {
-      ctx.font = `${weights.get(font) ?? 400} 20px "${font}", ${fallback}`;
+      ctx.font = `${weights.get(font) ?? 400} 20px "${font}", ${cyrillic[font] ?? ""}${fallback}`;
       return ctx.measureText(c).width;
     };
     const missing = [...set].filter((c) => c.trim() && width(c, "monospace") !== width(c, "serif"));

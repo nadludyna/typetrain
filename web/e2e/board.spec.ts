@@ -67,18 +67,22 @@ function unreadable(): string[] {
 }
 
 for (const theme of ["dark", "light"]) {
-  test(`while typing the dimmed keys stay readable, the count too, and the lit key alone has an outline, ${theme}`, async ({
+  test(`while typing every key is readable, the count too, and the lit key alone has an outline, ${theme}`, async ({
     page,
   }) => {
     for (const screen of ["learn", "practice"] as const) {
       await open(page, screen, { theme }, screen === "learn" ? "" : demo()); // the keys empty, then with their fills
       const lit = page.locator(".cap.now");
       await expect(lit).toHaveCount(1);
-      // hue is not the only sign of the lit key: it has a ring in the caret's colour. No other key has one, and no key
-      // has a second outline, not even the letter in progress when it is the key to press
-      const caret = await page
-        .locator("[data-caret]")
-        .evaluate((el) => getComputedStyle(el, "::before").backgroundColor);
+      // hue is not the only sign of the lit key: it has a ring. No other key has one, and no key has a second outline,
+      // not even the letter in progress when it is the key to press
+      const accent = await page.evaluate(() => {
+        const el = document.body.appendChild(document.createElement("i"));
+        el.style.color = "var(--accent-text)";
+        const { color } = getComputedStyle(el);
+        el.remove();
+        return color;
+      });
       const outlines = await page.locator(".board .cap").evaluateAll((all) =>
         all.flatMap((el) => {
           const ring = getComputedStyle(el, "::before");
@@ -89,9 +93,8 @@ for (const theme of ["dark", "light"]) {
           ];
         }),
       );
-      expect(outlines, screen).toEqual([`${await lit.getAttribute("data-key")}: ring ${caret}`]);
+      expect(outlines, screen).toEqual([`${await lit.getAttribute("data-key")}: ring ${accent}`]);
       await page.keyboard.type((await untyped(page)).slice(0, 8), { delay: 60 });
-      await expect(page.locator(".board .at.aside").first()).toBeAttached();
       await still(page);
       expect(await page.evaluate(unreadable), screen).toEqual([]);
     }
@@ -111,6 +114,8 @@ for (const theme of ["dark", "light"]) {
       "the surface of a fill on the empty part": ["var(--surface-line)", "var(--open-face)"],
       "the edge of the key that opens next": [dashes[0] ?? "", "var(--tray)"],
       "the space bar's line on its track": ["var(--accent-text)", "var(--track)"],
+      "the caret": ["var(--caret)", "var(--paper)"],
+      "the text to type": ["var(--muted)", "var(--paper)"],
       "the rounds behind the mean": [drawn, "var(--paper)"],
     });
     for (const [name, ratio] of Object.entries(found)) expect.soft(ratio, name).toBeGreaterThanOrEqual(2.99);
@@ -137,14 +142,14 @@ for (const theme of ["dark", "light"]) {
 }
 
 test("a letter turns dark only when its key's fill has reached it", async ({ page }) => {
-  await open(page, "basics");
+  await open(page, "learn");
   await still(page);
   await page.evaluate(() => {
     const w = window as unknown as { early: string[]; seen: number };
     w.early = [];
     w.seen = 0;
     const frame = () => {
-      for (const key of document.querySelectorAll<HTMLElement>(".board .cap.poured:not(.now)")) {
+      for (const key of document.querySelectorAll<HTMLElement>(".board .cap.open:not(.now, .across)")) {
         const [pour, legend] = [key.querySelector(".pour"), key.querySelector(".legend")];
         if (!pour || !legend || pour.getBoundingClientRect().top < legend.getBoundingClientRect().bottom) continue;
         w.seen++;
@@ -154,7 +159,7 @@ test("a letter turns dark only when its key's fill has reached it", async ({ pag
     };
     frame();
   });
-  await page.keyboard.press("Alt+3");
+  await page.getByRole("button", { name: "Which finger types which key" }).click();
   await expect(page.locator(".board .cap.poured").nth(20)).toBeAttached();
   await still(page);
   const { early, seen } = await page.evaluate(() => {
@@ -165,26 +170,28 @@ test("a letter turns dark only when its key's fill has reached it", async ({ pag
   expect(early).toEqual([]);
 });
 
-test("the light over the keys after a round at the goal speed leaves out those with a light letter", async ({
-  page,
-}) => {
-  await open(page, "practice"); // Q and J have not been typed yet
+test("the light over the keys after a round at the goal speed leaves out those that are not full", async ({ page }) => {
+  await open(page, "practice");
+  // a goal far over the typist's pace: the letters this one fast round has little of stay slow
+  expect((await page.request.post("/api/practice/step", { data: { step: 7 } })).ok()).toBe(true);
+  await page.reload();
+  await expect(page.locator('.board [data-key="q"]')).not.toHaveClass(/poured/);
   while (!(await page.locator("[data-last-round]").count())) {
     await page.keyboard.type(await untyped(page), { delay: 40 }); // the server turns down a faster round
     await page.waitForTimeout(100); // the next words, or the round's numbers, come
   }
   const keys = await page.locator(".board .cap.open").evaluateAll((all) =>
     all.map((key) => ({
-      dark: key.classList.contains("poured"),
+      full: key.classList.contains("poured"),
       lit: getComputedStyle(key.querySelector(".face") ?? key, "::before").animationName !== "none",
     })),
   );
   expect(keys.filter((k) => k.lit).length).toBeGreaterThan(15);
-  expect(keys.filter((k) => !k.dark).length).toBeGreaterThan(0);
-  expect(keys.filter((k) => k.lit !== k.dark)).toEqual([]);
+  expect(keys.filter((k) => !k.full).length).toBeGreaterThan(0);
+  expect(keys.filter((k) => k.lit !== k.full)).toEqual([]);
 });
 
-test("one key lights and moves at most once a second, however fast it is pressed", async ({ page }) => {
+test("one key lights at most twice a second and moves at most once, however fast it is pressed", async ({ page }) => {
   await open(page, "basics");
   await still(page);
   await page.evaluate(() => {
@@ -221,7 +228,7 @@ test("one key lights and moves at most once a second, however fast it is pressed
       .filter(([key]) => key.startsWith(what))
       .flatMap(([, at]) => at.slice(1).map((t, i) => t - (at[i] ?? 0)));
     expect(gaps.length, what).toBeGreaterThan(0);
-    expect(Math.min(...gaps), what).toBeGreaterThan(950);
+    expect(Math.min(...gaps), what).toBeGreaterThan(what === "lit" ? 450 : 950);
   }
 });
 
@@ -237,7 +244,7 @@ test("with the finger map on every key says its finger, and a click still picks 
   await expect(key("e")).toHaveClass(/work/);
 });
 
-test("the finger map leaves the space bar its count, lies aside in the stats and takes no accent while typing", async ({
+test("the finger map leaves the space bar its count, stays on while typing and lies aside in the stats", async ({
   page,
 }) => {
   await open(page, "learn");
@@ -249,7 +256,7 @@ test("the finger map leaves the space bar its count, lies aside in the stats and
   const word = (await untyped(page)).split(" ")[0] ?? "";
   await page.keyboard.type(`${word} `, { delay: 60 });
   await expect(space).toHaveText("1 / 30");
-  await expect(hand).not.toHaveClass(/\bon\b/);
+  await expect(hand).toHaveClass(/\bon\b/);
   await expect(hand).toHaveAttribute("aria-pressed", "true");
   // the stats mark the keys themselves
   await page.keyboard.press("Backquote");
@@ -271,12 +278,31 @@ test("the finger map does not hide why a round ended", async ({ page }) => {
 });
 
 test("a key with no time yet says so, and the arrow keys stop at it", async ({ page }) => {
-  await open(page, "practice");
+  await open(page, "practice", { level: 2 }, "");
   const key = page.locator('[data-key="q"]');
-  await expect(key).toHaveAccessibleName(/^Q: not timed yet\. Goal: \d+ ms\.$/);
+  await expect(key).toHaveAccessibleName("Q: not timed yet.");
   await page.locator('[data-key="w"]').focus();
   await page.keyboard.press("ArrowLeft");
   await expect(key).toBeFocused();
+});
+
+test("every letter typed in Practice fills its key, one that only begins words too", async ({ page }) => {
+  await open(page, "practice", { level: 1 }, "");
+  // just and quite are the common words with j and q: a letter there is timed with the reading of the word in it
+  const words = "just quite just the other five just";
+  const first = "very"; // the first press of a round has no time at all
+  const typed = `${first} ${words}`;
+  const keys = [...typed].map((char, i) => ({ char, errors: 0, ms: i ? (typed[i - 1] === " " ? 260 : 180) : 0 }));
+  const data = { id: "r-j", keys, wpm: 60, accuracy: 100, perSecond: [5, 5, 5, 5], length: "words-30", level: 1 };
+  expect((await page.request.post("/api/practice/results", { data })).ok()).toBe(true);
+  await page.reload();
+  const key = (k: string) => page.locator(`.board [data-key="${k}"]`);
+  await expect.poll(async () => Number(await key("u").getAttribute("data-fill"))).toBeGreaterThan(0);
+  for (const k of new Set(typed.replaceAll(" ", "")))
+    expect(Number(await key(k).getAttribute("data-fill")), k).toBeGreaterThan(0.1);
+  // no word of the top 200 has a z: its key is not in play, and says so
+  await expect(key("z")).toHaveAccessibleName("Z: not in the 200 most common words.");
+  await expect(key("z")).not.toHaveAttribute("data-fill");
 });
 
 test("the page has one ring: with the focus on a control no key is lit until the next letter", async ({ page }) => {

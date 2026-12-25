@@ -34,7 +34,8 @@ export interface Source {
   /** finish saves the round. `here`: it is still the one on the screen; the save may outlast a change of mode or text. */
   finish(r: Round, here: () => boolean): Promise<RoundEnd>;
   /** holds: the round may end in the middle of typing (a sprint's time, a mistake), so its last keys must not put its
-   * numbers away unread: the next round begins with the first letter after a short pause, not with any letter. */
+   * numbers away unread: the next round begins with the first letter after a short pause, or with the first three of its
+   * text, not with any letter. */
   holds?: boolean;
 }
 

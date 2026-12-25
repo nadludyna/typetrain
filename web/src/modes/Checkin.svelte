@@ -74,9 +74,10 @@
       >
         <Cap label="" color="var(--color-accent)" now={shown() === a}>
           <span class="said absolute inset-0 z-[2] flex flex-col justify-center pl-4 text-left max-lg:pl-3">
-            <span class="own text-[20px] leading-7 font-semibold short:leading-6">{T.checkin[a]}</span>
+            <span class="own flex items-baseline justify-between pr-3.5 text-[20px] leading-7 font-semibold short:leading-6"
+              >{T.checkin[a]}<span class="number font-mono text-[14px] phone:hidden" aria-hidden="true">{i + 1}</span></span
+            >
             <span class="opens text-[15px] leading-snug font-medium max-lg:text-[14px]"><span class="mode">{T.nav[MODE[a]]}:{" "}</span>{T.checkin.to[a]}</span>
-            <span class="number absolute top-3 right-3.5 font-mono text-[14px] leading-none font-semibold phone:hidden" aria-hidden="true">{i + 1}</span>
           </span>
         </Cap>
       </button>

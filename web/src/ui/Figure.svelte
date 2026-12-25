@@ -25,7 +25,8 @@
 {#snippet number(size: string)}{said}{#if unit && value !== null}<small class="{unit === '%' ? 'ml-1' : 'ml-1.5'} {size} font-medium tracking-normal text-sub">{unit}</small>{/if}{/snippet}
 
 {#if main}
-  <b class="font-mono text-[72px] leading-[0.86] font-semibold tracking-[-0.05em] short:text-[56px] max-md:text-[56px] {value === null ? 'text-sub' : 'text-accent-text'}" role="img" aria-label={name}
+  <!-- its first digit stands on the left edge of what is over and under it -->
+  <b class="md:-ml-[0.04em] font-mono text-[60px] leading-[0.86] font-semibold tracking-[-0.05em] short:text-[56px] max-md:text-[56px] {value === null ? 'text-sub' : 'text-accent-text'}" role="img" aria-label={name}
     >{@render number("text-xl")}</b
   >
 {:else}

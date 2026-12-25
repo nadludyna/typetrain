@@ -52,23 +52,26 @@
 
   const SAVING_MS = 400; // a save, or the next words, that take longer say so: on a fast connection nothing flickers
   const HABIT_MS = 700; // a key this soon after another one goes on typing: a space opens no settings, a letter no round
+  const MEANT = 3; // so many letters of the next text, typed without that pause, are no habit: they begin it
   const WORDS_MS = 150; // new words at the end of the text fade in
 
   let chars = $state<string[]>([]);
   let marks = $state<Mark[]>([]);
+  let flaws = $state<boolean[]>([]);
   let extras = $state<Record<number, string[]>>({});
 
   let pos = $state(0);
   let typed = $state(0);
   let started = $state(false);
   let setting = $state(false); // the settings of the round are on the keys
-  let pressed = Number.NEGATIVE_INFINITY; // when a key was last pressed
+  let pressed = Number.NEGATIVE_INFINITY; // when a letter or a space was last pressed, or Tab, or Backspace soon after
   let pause = $state<Pause>("");
   let back = $state(false); // the pause is a look at another screen, so nobody is asked whether they are still there
   let woke = 0; // when a key that typed nothing last ended a pause
   // the round just finished, until the next one is begun: its numbers stand in the head row above that one's text
   let shown = $state.raw<RoundResult | null>(null);
   let holds = false; // letters still typed on from that round begin no other one
+  let held: { ch: string; at: number }[] = []; // the last MEANT of them
   let told = $state(false); // the settings were opened since: the space bar says them, no longer what that round changed
   let skipped = false; // Tab was pressed while a round was on its way to the server: the next one begins at once
   let busy = $state(false);
@@ -92,8 +95,7 @@
   let shownLines = $state(3);
   let starts = $state.raw<number[]>([]); // the index each line begins at
   const firsts = $derived(new Set(starts.slice(1)));
-  const rowOf = (i: number) => Math.max(0, starts.findLastIndex((s) => s <= i));
-  const row = $derived(rowOf(pos));
+  const row = $derived(Math.max(0, starts.findLastIndex((s) => s <= pos)));
   const scroll = $derived(Math.max(0, row - (shownLines >= 3 ? 1 : 0)));
 
   const length = $derived(source.length());
@@ -109,6 +111,9 @@
     extras: (at, letters) => {
       extras[at] = letters;
     },
+    flaw: (start, end, on) => {
+      flaws.fill(on, start, end);
+    },
   };
   // the round being typed. One without words takes no keys: it is here before the first text and after a round's end
   let round = new Round(draw);
@@ -120,6 +125,7 @@
     const end = round.endAt < 0 ? round.text.length : round.endAt;
     chars.push(...round.text.slice(before, end));
     marks.push(...round.marks.slice(before, end));
+    flaws.push(...round.flaws.slice(before, end));
     setLines(before);
     late = false;
   }
@@ -194,6 +200,7 @@
   function clear() {
     chars = [];
     marks = [];
+    flaws = [];
     extras = {};
     starts = [];
     pos = typed = gone = 0;
@@ -247,7 +254,7 @@
     const out = round.type(ch, now);
     if (!out.taken) {
       // a key that types nothing still says the typist is here: the pause's notice goes, and the still time
-      // counts from it; the page around stays, as nothing was typed
+      // counts from it
       if (pause) {
         pause = "";
         woke = now;
@@ -258,7 +265,7 @@
     started = round.startTime !== null;
     pause = "";
     if (!app.focus) {
-      app.focus = true; // the page around the text fades out
+      app.focus = true;
       box?.scrollIntoView({ block: "nearest" }); // zoomed in far, the text may be below the window's edge
     }
     pos = round.pos;
@@ -329,6 +336,7 @@
       if (!skipped) {
         shown = a.result;
         holds = !!source.holds;
+        held = [];
         told = false;
       }
       // what the round opened (a new letter, the finish) is an event: it is shown at once, not behind a key
@@ -361,8 +369,8 @@
     // whoever types slowly has longer gaps: twice the usual one of the round just finished is still no pause
     const gap = Math.max(HABIT_MS, shown ? 2 * msPerKey(shown.round.wpm) : 0);
     const typesOn = e.timeStamp - pressed <= Math.min(gap, QUIET_AFTER_MS);
-    pressed = e.timeStamp;
     if (e.key === "Tab") {
+      pressed = e.timeStamp;
       e.preventDefault();
       begin();
       return;
@@ -370,6 +378,9 @@
     if (e.metaKey || ((e.altKey || e.ctrlKey) && e.key !== "Backspace")) return;
     if (e.key === "Backspace") {
       e.preventDefault();
+      // a hand correcting the last round's end is still typing on; after a pause this key begins nothing
+      if (typesOn) pressed = e.timeStamp;
+      held.pop();
       if (busy) return;
       // with Ctrl, or Option on a Mac, the whole word back
       round.backspace(e.ctrlKey || e.altKey, e.timeStamp || performance.now());
@@ -379,8 +390,11 @@
       return;
     }
     if (e.key === " ") e.preventDefault();
-    if (e.key.length !== 1 || e.repeat) return;
-    if (e.key === " " && settings && !started) {
+    if (e.key.length !== 1) return;
+    pressed = e.timeStamp;
+    if (e.repeat) return;
+    const waits = holds && typesOn;
+    if (e.key === " " && settings && !started && !waits) {
       if (!typesOn) setUp();
       return;
     }
@@ -394,9 +408,17 @@
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
       document.activeElement.blur();
     }
-    if (holds && typesOn) return;
+    const at = e.timeStamp || performance.now();
+    if (!waits) {
+      holds = false;
+      press(ch, at);
+      return;
+    }
+    if (busy) return; // the last text is still on the page
+    held = [...held, { ch, at }].slice(-MEANT);
+    if (held.length < MEANT || held.some((k, i) => k.ch !== chars[i])) return;
     holds = false;
-    press(ch, e.timeStamp || performance.now());
+    for (const k of held) press(k.ch, k.at);
   }
 
   /** showClock sets a time round's countdown to the time at. */
@@ -407,7 +429,7 @@
 
   // The clock: a time round ends when its time is up. A still moment stops the clock of a words round at its last key
   // (core/pause.ts). That is not announced: whoever types slower than that would be told after every letter. Only a
-  // typist who is away is, and gets the page around the text back.
+  // typist who is away is.
   $effect(() => {
     const timer = setInterval(() => {
       if (round.startTime === null || round.lastKey === null || busy) return;
@@ -522,7 +544,6 @@
     caps: keysNow,
     next: !guide && app.calm && !pause ? "" : next,
     shown: kbShown,
-    dimmed: app.calm,
     corner,
     space: bar ?? count,
     counted: true,
@@ -556,20 +577,13 @@
     land(null);
   });
 
-  /** extraShift moves letters typed past the word at i left where they would stand out of the text's right edge, in
-   * their own widths: 2.5 of them are as wide as one letter of the text. */
-  function extraShift(i: number, n: number) {
-    const col = i - (starts[rowOf(i)] ?? 0);
-    return Math.min(0, (cols - col) * 2.5 - n);
-  }
-
-  // the state of a letter, by its brightness and one sign for every mistake, a red line through it: a skipped letter
-  // stays grey under the line, as it was not typed
+  // A letter not typed is pale, also one left out. The one sign of a mistake is a red line under it (flaw, app.css): under
+  // a wrong letter at once, and under the whole word once it is left, which also says that letters are missing or too many
   const LETTER: Record<Mark, string> = {
     [Mark.Untyped]: "text-muted",
     [Mark.Right]: "text-ink",
-    [Mark.Wrong]: "text-bad line-through decoration-2",
-    [Mark.Skipped]: "text-muted line-through decoration-bad decoration-2",
+    [Mark.Wrong]: "text-bad flaw",
+    [Mark.Skipped]: "text-muted",
   };
 </script>
 
@@ -578,13 +592,13 @@
   <span id="controls" class="sr-only">{T.name.controls}</span>
   <!-- a screen reader says the numbers of a round once, when they come -->
   <span class="sr-only" aria-live="polite">{[...said.map((m) => `${MEASURE[m.kind].label()} ${m.value} ${MEASURE[m.kind].unit()}`), shown?.best ? T.stats.record : ""].filter(Boolean).join(", ")}</span>
-  <!-- The head row. Left: the speed and accuracy of the last round until the next one starts, and the count of the
-       round where the space bar does not show it. Right: what the round waits for: the typist, the next words or its
-       save. Its height is fixed (app.css, --head-room), so the text under it never moves -->
-  <div class="flex h-(--head-room) items-start justify-between gap-x-6 font-mono text-sub">
-    <div class="flex h-8 shrink-0 items-center gap-6 text-lg whitespace-nowrap">
+  <!-- The head row, from its left: the speed and accuracy of the last round until the next one starts, the count of the
+       round where the space bar does not show it, and what the round waits for: the typist, the next words or its save.
+       Its height is fixed (app.css, --head-room), so the text under it never moves -->
+  <div class="flex h-(--head-room) items-start gap-6 font-mono text-sub">
+    <div class="contents text-lg whitespace-nowrap">
       {#if last}
-        <span class="tick flex items-baseline gap-5" data-last-round>
+        <span class="tick mt-0.5 flex flex-none items-baseline gap-5" data-last-round>
           {#each said.slice(0, 2) as { kind, value } (kind)}
             <!-- svelte-ignore a11y_no_noninteractive_tabindex (it takes the focus to show its tip) -->
             <span class="rounded-sm outline-offset-4" role="img" aria-label="{MEASURE[kind].label()}: {value} {MEASURE[kind].unit()}" tabindex="0" use:tip={T.result.tip[kind]}
@@ -592,25 +606,26 @@
               ></span
             >
           {/each}
-          {#if last.best}<span class="flex items-center gap-1.5 self-center text-sm"><span class="size-[11px] rounded-full border-[2.5px] border-accent-text"></span>{T.stats.record}</span>{/if}
+          {#if last.best}<span class="flex items-center gap-1.5 self-center translate-y-0.5 text-sm"><span class="size-[11px] rounded-full border-[2.5px] border-accent-text"></span>{T.stats.record}</span>{/if}
         </span>
       {:else}
         <!-- the count is on the space bar; it is here where the board is hidden, or too small to read, and as there only
              once a round with settings has begun -->
-        <span class="tick items-center {kbShown ? 'hidden upright:flex' : 'flex'} {bar ? 'invisible' : ''}" data-count>{count.label}</span>
+        <span class="tick h-8 flex-none items-center {kbShown ? 'hidden upright:flex' : 'flex'} {bar ? 'invisible' : ''}" data-count>{count.label}</span>
       {/if}
-      {#if brief}<span class={kbShown ? "hidden tiny:flex" : "flex"}>{@render brief()}</span>{/if}
+      {#if brief}<span class="h-8 flex-none items-center {kbShown ? 'hidden tiny:flex' : 'flex'}">{@render brief()}</span>{/if}
     </div>
-    <span class="flex min-h-8 min-w-0 items-center text-right font-ui text-sm font-medium" aria-live="polite">
+    <span class="flex min-h-8 min-w-0 items-center font-ui text-sm font-medium" aria-live="polite">
       {#if saving}<span class="tick block">{T.save.saving}</span
         >{:else if late}<span class="tick block">{T.pause.words}</span
         >{:else if pause === "away"}<span class="tick block">{back ? T.pause.kept : T.pause.away}</span>{/if}
     </span>
   </div>
-  <!-- a little wider than the text, so the caret is whole before its first letter -->
+  <!-- a little wider than the text, so the caret is whole before its first letter, and after a line's last one a letter
+       that does not belong there -->
   <div
     bind:this={box}
-    class="typed relative -mx-2 overflow-hidden px-2 sharp-layer [contain:layout_paint]"
+    class="typed relative -mr-4 -ml-2 overflow-hidden pr-4 pl-2 sharp-layer [contain:layout_paint]"
     style:height="calc(var(--lines) * 1lh)"
     data-text-window
   >
@@ -622,18 +637,16 @@
              nothing to type -->
         {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
         <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
-          {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span
-                class="extra"
-                style:margin-left="{extraShift(i, extras[i].length)}ch">{extras[i].join("")}</span
-              >{/if}<span bind:this={spans[i]} class={LETTER[marks[i] ?? Mark.Untyped]} data-m={marks[i]}>{ch}</span
+          {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length && i === pos}<span class="extra flaw">{extras[i].at(-1)}</span
+              >{/if}<span bind:this={spans[i]} class="{LETTER[marks[i] ?? Mark.Untyped]} {flaws[i] ? 'flaw' : ''}" data-m={marks[i]}>{ch}</span
             >{/each}
         </div>
       </div>
     {/key}
   </div>
   <!-- the page's keys, small, where the board is hidden or too small to read -->
-  <div class="calm appear h-(--small-keys) [animation-delay:90ms] gap-3 pt-6 {keysHidden() ? 'flex' : 'hidden upright:flex'} {app.calm ? 'away' : ''}">
-    <div class="w-[84px] flex-none"><CornerKey {...corner} small /></div>
+  <div class="appear h-(--small-keys) [animation-delay:90ms] gap-3 pt-6 {keysHidden() ? 'flex' : 'hidden upright:flex'}">
+    <div class="w-[76px] flex-none"><CornerKey {...corner} small /></div>
     {#if bar}<SettingsKey {bar} on={setting} {close} />{/if}
   </div>
 </section>

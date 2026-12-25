@@ -109,7 +109,7 @@
   {#if at && picked !== null}
     <span class="dot bg-ink" style:left="{at.x}px" style:top="{at.y}px"></span>
     {#if tip}<span
-      class="pointer-events-none absolute z-10 flex items-center gap-3 rounded-lg bg-(--key) px-3 font-mono text-sm font-semibold whitespace-nowrap {edge(at.x / size.width)}"
+      class="pointer-events-none absolute z-10 flex items-center gap-3 rounded-lg bg-(--key) px-3 font-mono text-sm font-semibold whitespace-nowrap text-ink {edge(at.x / size.width)}"
       style:left="{at.x}px"
       style:top="{under ? Math.min(at.y + AWAY, size.height - LABEL) : at.y - AWAY - LABEL}px"
       style:height="{LABEL}px"

@@ -22,7 +22,7 @@ describe("the numbers of a letter after a round", () => {
     history: { rounds: [], count: saved, best: 0, today: 0, since: 0 },
     standing: { level: 1, passes: 0, fails: 0, moved: 0, passesUp: 2 },
   });
-  const round = () => new Round({ mark: () => {}, extras: () => {} });
+  const round = () => new Round({ mark: () => {}, extras: () => {}, flaw: () => {} });
   const practise = () => practiceSource().finish(round(), () => true);
 
   beforeEach(async () => {

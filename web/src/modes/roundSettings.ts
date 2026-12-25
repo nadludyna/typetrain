@@ -55,11 +55,11 @@ function higher(): number | undefined {
   return above < 0 ? s.goals.length - 1 : above;
 }
 
-/** a value on a key: filled where the typist has it already, else as a closed key is */
-const value = (label: string, has: boolean, picked: boolean, rest: Omit<CapState, "label" | "picked">): CapState => ({
+/** a value on a key: in the accent while it is in use. What is worth going for next has a dashed edge (ahead) */
+const value = (label: string, picked: boolean, rest: Omit<CapState, "label" | "picked">): CapState => ({
   label,
-  fill: has || picked ? 1 : 0,
-  closed: !has && !picked,
+  fill: picked ? 1 : 0,
+  closed: !picked && !rest.ahead,
   picked,
   ...rest,
 });
@@ -69,9 +69,9 @@ function levels(s: PracticeStats): CapState[] {
   return s.wordLevels.map((n, i) => {
     const words = T.words(n);
     const opens = i === app.level && next; // the level above opens by itself: how near it is
-    return value(words, i < app.level, i + 1 === app.level, {
+    return value(words, i + 1 === app.level, {
       caption: i ? undefined : T.level.label,
-      ...(opens && { ahead: true, closed: false, fill: opens.passes / opens.up }),
+      ...(opens && { ahead: true, fill: opens.passes / opens.up }),
       pick: () => setLevel(i + 1),
       name: `${T.level.label}: ${words}`,
       tip: opens ? `${opens.said}.` : T.level.tip(n),
@@ -80,9 +80,10 @@ function levels(s: PracticeStats): CapState[] {
 }
 
 function goals(s: PracticeStats, page: number, turn: (page: number) => void): CapState[] {
-  const speed = lately(s);
   const pages = pagesOf(s.goals.length);
   const { from, to } = pages[page] ?? { from: 0, to: 0 };
+  // the goal to go for next: its own key has the dashed edge, or the key to the page it is on
+  const next = higher();
   // a page of the row is another side of its keys
   const side = page + 1;
   const arrow = (by: 1 | -1): CapState[] =>
@@ -90,7 +91,7 @@ function goals(s: PracticeStats, page: number, turn: (page: number) => void): Ca
       ? [
           {
             side,
-            closed: true,
+            ...(by > 0 && next !== undefined && next >= to ? { ahead: true } : { closed: true }),
             sign: by > 0 ? ON : BACK,
             name: by > 0 ? T.goal.faster : T.goal.slower,
             pick: () => turn(page + by),
@@ -98,12 +99,13 @@ function goals(s: PracticeStats, page: number, turn: (page: number) => void): Ca
         ]
       : [];
   const row = s.goals.slice(from, to).map((wpm, i) =>
-    value(`${wpm}`, speed >= wpm, from + i === s.step, {
+    value(`${wpm}`, from + i === s.step, {
       side,
-      measure: i ? undefined : T.live.wpm,
+      caption: i ? undefined : T.goal.label,
+      ahead: from + i === next,
       pick: () => setStep(from + i),
       name: `${T.goal.speed}: ${wpm} ${T.live.wpm}`,
-      tip: from + i === higher() ? T.goal.full(wpm) : T.goal.tip,
+      tip: from + i === next ? T.goal.full(wpm) : T.goal.tip,
     }),
   );
   return [...arrow(-1), ...row, ...arrow(1)];
@@ -112,7 +114,7 @@ function goals(s: PracticeStats, page: number, turn: (page: number) => void): Ca
 function lengths(s: PracticeStats): CapState[] {
   return [0, ...s.sprints].map((n) => {
     const label = n ? `${n} ${T.live.seconds}` : `${ROUND_WORDS}`;
-    return value(label, false, n === sprintSeconds(), {
+    return value(label, n === sprintSeconds(), {
       measure: n ? undefined : T.round.unit(ROUND_WORDS),
       pick: () => setRound(n),
       name: `${T.round.label}: ${n ? label : T.round.words(ROUND_WORDS)}`,
@@ -125,7 +127,7 @@ function lengths(s: PracticeStats): CapState[] {
 function limits(): CapState[] {
   return HARDNESS.filter((h) => h === "" || limitOf(h)).map((h, i) => {
     const limit = limitOf(h);
-    return value(limit ? `${limit - 1}` : "∞", false, h === app.difficulty, {
+    return value(limit ? `${limit - 1}` : "∞", h === app.difficulty, {
       caption: i ? undefined : T.mistakes.label,
       pick: () => {
         app.difficulty = h;
@@ -151,13 +153,6 @@ export function settingCaps(page: number, turn: (page: number) => void): Caps {
   return Object.fromEntries(
     rows.flatMap(([keys, caps]) => [...keys].map((k, i) => [k, { side: 1, ...(caps[i] ?? { blank: true }) }])),
   );
-}
-
-/** recommended is the key of the goal that is worth going for now, or of the way to the page it is on; "" for none. */
-export function recommended(page: number): string {
-  const step = higher();
-  const { from, to } = pagesOf(app.practice?.goals.length ?? 0)[page] ?? { from: 0, to: 0 };
-  return step === undefined || step < from ? "" : (ROWS.goals[Math.min(step, to) - from + Math.min(page, 1)] ?? "");
 }
 
 /** inShort is the settings in use in a few words. Where they take two lines (typing/SettingsKey.svelte), none of them is

@@ -19,6 +19,8 @@ export type Mark = (typeof Mark)[keyof typeof Mark];
 export interface Draw {
   mark(i: number, m: Mark): void;
   extras(at: number, letters: string[]): void;
+  /** the word from start to end was left with a mistake, or is typed again */
+  flaw(start: number, end: number, on: boolean): void;
 }
 
 /** What a press did. */
@@ -39,6 +41,7 @@ export class Round {
   text = "";
   pos = 0;
   marks: Mark[] = [];
+  flaws: boolean[] = []; // the letters of each word left with a mistake
   samples: (Sample | null)[] = [];
   portions: Portion[] = [];
   wordsTyped = 0;
@@ -77,6 +80,7 @@ export class Round {
       this.text += `${body} `;
       for (let i = start; i < this.text.length; i++) {
         this.marks.push(Mark.Untyped);
+        this.flaws.push(false);
         this.samples.push(null);
       }
       this.portions.push({ start, end: start + body.length });
@@ -117,11 +121,11 @@ export class Round {
     if (expected === " " && ch !== " ") {
       this.record(this.pos, true, now, ch);
       const list = this.extraLetters.get(this.pos) ?? [];
-      if (list.length < MAX_EXTRA) {
-        list.push(ch);
-        this.extraLetters.set(this.pos, list);
-        this.draw.extras(this.pos, [...list]);
-      }
+      // the last one is the one on the screen, so a full list gives up the one before it
+      if (list.length === MAX_EXTRA) list.pop();
+      list.push(ch);
+      this.extraLetters.set(this.pos, list);
+      this.draw.extras(this.pos, [...list]);
     } else {
       if (ch === " " && expected !== " ") {
         const end = this.wordEnd(this.pos);
@@ -135,6 +139,7 @@ export class Round {
       const space = this.text[this.pos] === " ";
       if (space) {
         this.leaveBackWord();
+        this.setFlaw(this.wordStart(this.pos), this.pos);
         this.wordsTyped++;
       }
       this.pos++;
@@ -164,6 +169,7 @@ export class Round {
       while (this.pos > 0 && this.marks[this.pos - 1] === Mark.Skipped) this.setMark(--this.pos, Mark.Untyped);
       this.backWord = this.wordStart(space);
       this.backErrors = this.errorsIn(this.backWord, space);
+      this.setFlaw(this.backWord, space, false);
       this.wordsTyped--;
       if (whole) this.clearWord();
     } else if (whole) {
@@ -232,6 +238,12 @@ export class Round {
     if (m === Mark.Right) this.rightChars++;
     this.marks[i] = m;
     this.draw.mark(i, m);
+  }
+
+  private setFlaw(start: number, end: number, on = this.hasError(start, end)) {
+    if (on === this.flaws[start]) return;
+    this.flaws.fill(on, start, end);
+    this.draw.flaw(start, end, on);
   }
 
   private errorsIn(start: number, end: number) {

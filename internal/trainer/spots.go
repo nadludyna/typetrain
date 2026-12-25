@@ -4,6 +4,7 @@ package trainer
 
 import (
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -105,6 +106,20 @@ func (t *Trainer) ReadKnown(user string) (Known, error) {
 	slices.Reverse(keys) // ReadWords wants the oldest first
 	now.Owned = profile.ReadWords(keys, t.Cfg.Owned)
 	return now, nil
+}
+
+// Absent is, for each n, the letters that none of the n most common words has.
+func (t *Trainer) Absent(sizes []int) []string {
+	out := make([]string, len(sizes))
+	for _, c := range t.Words.Gen.Order() {
+		first := slices.IndexFunc(t.Words.Common, func(w string) bool { return strings.Contains(w, c) })
+		for i, n := range sizes {
+			if first < 0 || first >= n {
+				out[i] += c
+			}
+		}
+	}
+	return out
 }
 
 // OwnedPerList is how many of the n most common words the typist owns, for each n.

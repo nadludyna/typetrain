@@ -97,7 +97,7 @@
     caps: fullCaps(finished ? firstLetters : (OPEN[stage] ?? ""), 0),
     named: !finished,
     next,
-    space: finished ? undefined : { fill: run, label: `${reps} / ${REPS}`, tip: T.basics.lines(reps, REPS) },
+    space: finished ? undefined : { fill: run, label: T.basics.lines(reps, REPS) },
     pulse: stage === 0 && reps === 0 && at === 0 && !finished,
   }));
 
@@ -163,8 +163,8 @@
         {#each line as ch, i (i)}
           {@const now = i === at && !ticked}
           <span
-            class="whitespace-pre {i < at || ticked ? 'text-ink' : now ? (!wrong ? 'finger-text' : ch === ' ' ? '' : 'text-bad line-through decoration-2') : 'text-muted'}"
-            style:--finger={now ? fingerColor(ch) : undefined}>{#if now && ch === " " && wrong}<span class="extra">{wrong}</span>{/if}{ch}</span
+            class="whitespace-pre {i < at || ticked ? 'text-ink' : now ? (!wrong ? 'finger-text' : ch === ' ' ? '' : 'text-bad flaw') : 'text-muted'}"
+            style:--finger={now ? fingerColor(ch) : undefined}>{#if now && ch === " " && wrong}<span class="extra flaw">{wrong}</span>{/if}{ch}</span
           >
         {/each}
         <!-- absolute, so it does not widen the line -->
@@ -184,7 +184,7 @@
   {/if}
   {#if finished}
     <!-- the steps are in the card's own empty head row -->
-    <div class="-mt-(--head-room) short:mt-0 short:max-md:-mt-4 phone:mt-0">
+    <div class="-mt-(--head-room) short:-mt-2 short:max-md:-mt-3 phone:mt-0">
       <Card
         title={T.basics.doneTitle}
         actions={[
@@ -194,13 +194,22 @@
       >
     </div>
   {:else}
-    {#key stage}<h2 class="note appear text-ink text-pretty">{T.basics.step[stage]}</h2>{/key}
+    {#key stage}<h2 class="note appear mt-3.5 text-ink text-pretty short:mt-0">{T.basics.step[stage]}</h2>{/key}
   {/if}
 </section>
 
 <style>
   /* 52px: the tick after the line and its gap */
   .line {
-    font-size: min(var(--text-size), (100cqw - 52px) / var(--widest) / 0.64);
+    font-size: min(var(--text-size), round(down, (100cqw - 52px) / var(--widest), 1px) * 1.5);
+  }
+  /* it shrinks to fit: under 24px a letter not typed yet needs 4.5:1, as in the narrowest windows (app.css) */
+  @media (max-width: 42.99em) and (prefers-contrast: no-preference) {
+    .line {
+      --muted: #7c7c85;
+    }
+    :global(:root[data-theme="light"]) .line {
+      --muted: #6e6e78;
+    }
   }
 </style>

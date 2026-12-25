@@ -55,7 +55,7 @@
         {#if letter.ahead}<span class="lowercase">{T.letter.opens(letter.ahead)}</span>{/if}
         {#if letter.goal && !pairsNow(letter)}<span>{letter.goal.says} <b class="font-mono font-semibold text-ink">{letter.goal.at}</b></span>{/if}
         {#if letter.slips.length}<span><b class="chip slips">{letter.slips.reduce((n, s) => n + s.n, 0)}×</b>{T.letter.instead(letter.char)}</span>{/if}
-        {#if letter.pairs[0]}<span><b class="chip {letter.pairs[0].next ? 'next' : ''}" aria-hidden="true">{letter.pairs[0].pair}</b>{T.letter.slowPairs}</span>{/if}
+        {#if letter.pairs[0]}<span><b class="chip {letter.pairs[0].next ? 'next' : ''}" aria-hidden="true">{letter.pairs[0].pair} {letter.pairs[0].ms}</b>{T.letter.slowPairs}</span>{/if}
         {#if pairsNow(letter)}<span>{pairsNow(letter)}</span>{/if}
         {#if letter.pick}<span class="text-ink md:ml-auto">{letter.char === app.learnPick ? T.letter.clickUndo : T.letter.click}</span>{/if}
       </div>
@@ -112,19 +112,12 @@
     gap: 8px;
   }
   /* a chip stands on the page here, not on a key: on a dark page it needs an edge */
-  .facts :global(.chip.next) {
+  .facts :global(.chip) {
     box-shadow: 0 0 0 1px var(--ghost);
   }
-  /* the top of the number is level with the top of the text's letters */
   .column {
     display: flex;
     flex-direction: column;
-    padding-top: 11px;
-  }
-  @media (max-height: 43.74em) {
-    .column {
-      padding-top: 4px;
-    }
   }
   .column > :global(.others) {
     display: flex;

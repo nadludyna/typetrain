@@ -38,16 +38,17 @@
     content: "0";
     visibility: hidden;
   }
-  /* in the space between two characters clear of the ink on both sides, from a little over the tallest letter to a
-     little under the longest tail: 3px wide at the text's full size */
+  /* in the space between two characters, clear of the ink on both sides, from the top of the tallest letter to the end of
+     the longest tail, over the line that marks a mistake (app.css): 2px wide at the text's full size */
   i::before {
     content: "";
     position: absolute;
     top: calc(50% - 0.47em);
-    left: -0.0534em;
-    width: 0.08em;
-    height: 1.12em;
-    background: var(--accent-text);
+    left: calc(-1em / 18);
+    width: calc(1em / 18);
+    height: 1em;
+    border-radius: 0.04em;
+    background: var(--caret);
   }
   @media (forced-colors: active) {
     /* the browser paints a plate under every text: the caret stands over the letters' one, and its own cell has none, as

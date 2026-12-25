@@ -438,9 +438,7 @@ test("in a window zoomed in far the round with the keyboard hidden starts at the
   }
 });
 
-test("with the keyboard hidden the Tab key stands under the text and goes from sight while typing", async ({
-  page,
-}) => {
+test("with the keyboard hidden the Tab key stands under the text, also while typing", async ({ page }) => {
   await open(page, "practice", { lang: "ru" }); // the longest settings
   await page.keyboard.press("Alt+k");
   await expect(page.locator(".board")).toBeHidden();
@@ -459,9 +457,6 @@ test("with the keyboard hidden the Tab key stands under the text and goes from s
   await type(page, 3);
   const typed = page.locator("[data-text] > span[data-m='1']");
   await expect(typed).toHaveCount(3);
-  await expect(tab.locator("xpath=ancestor::*[contains(@class, 'calm')]")).toHaveCSS("opacity", "0");
-  await page.mouse.move(5, 5); // the mouse brings the page back
-  await page.mouse.move(50, 50);
   await tab.click();
   await expect(typed).toHaveCount(0);
 });
@@ -567,15 +562,15 @@ test("the stats over a hidden keyboard bring it back and stand in their usual pl
   expect(await place()).toEqual(usual);
 });
 
-test("with the keyboard hidden only the text and its count are left while typing, not the header's tray", async ({
-  page,
-}) => {
+test("with the keyboard hidden the header stays on its tray while typing", async ({ page }) => {
   await open(page, "learn");
   await page.keyboard.press("Alt+k");
   const tray = () => page.locator(".strip").evaluate((el) => getComputedStyle(el, "::before").opacity);
   await expect.poll(tray).toBe("1");
   await type(page, 3);
-  await expect.poll(tray).toBe("0");
+  await page.waitForTimeout(700); // the page has had its turn to change
+  expect(await tray()).toBe("1");
+  await expect(page.getByRole("banner")).toHaveCSS("opacity", "1");
 });
 
 test("in a zoomed window the modes are in sight with nothing scrolled", async ({ page }) => {
@@ -1168,14 +1163,15 @@ test("a server that was away is asked again: the page and the next text come by 
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(3);
 });
 
-test("a mouse brushed while typing does not bring the controls back; a move after it and Shift+Tab do", async ({
+test("a mouse brushed while typing does not bring the hint at the next key back; a move after it does", async ({
   page,
 }) => {
   await open(page, "practice");
-  const head = page.locator(".calm").first();
+  const hint = page.locator(".cap.now");
+  await expect(hint).toHaveCount(1);
   await type(page, 1);
-  await expect(head).toHaveCSS("opacity", "0");
-  const changes = await watch(page, "document.querySelector('.calm').classList.contains('away')");
+  await expect(hint).toHaveCount(0);
+  const changes = await watch(page, "document.querySelectorAll('.cap.now').length");
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press("a");
     await page.mouse.move(300 + i, 300);
@@ -1183,11 +1179,13 @@ test("a mouse brushed while typing does not bring the controls back; a move afte
   expect((await changes()).count).toBe(0);
   await page.waitForTimeout(600);
   await page.mouse.move(400, 300);
-  await expect(head).toHaveCSS("opacity", "1");
+  await expect(hint).toHaveCount(1);
   await page.waitForTimeout(600);
   await page.keyboard.press("a");
-  await expect(head).toHaveCSS("opacity", "0");
+  await expect(hint).toHaveCount(0);
   await page.waitForTimeout(600);
+  // on a control the focus has the page's one ring, so no key is lit
   await page.keyboard.press("Shift+Tab");
-  await expect(head).toHaveCSS("opacity", "1");
+  await expect(page.locator("button:focus-visible")).toHaveCount(1);
+  await expect(hint).toHaveCount(0);
 });

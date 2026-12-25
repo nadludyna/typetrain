@@ -4,8 +4,11 @@ import { Mark, Round } from "./round";
 function newRound(words = 0) {
   const marks: Record<number, Mark> = {};
   const extras: Record<number, string[]> = {};
-  const r = new Round({ mark: (i, m) => (marks[i] = m), extras: (at, l) => (extras[at] = l) }, words);
-  return { r, marks, extras };
+  const flaws: string[] = []; // what is underlined, in the order it was drawn
+  const flaw = (start: number, end: number, on: boolean) =>
+    flaws.push(`${on ? "" : "not "}${r.text.slice(start, end)}`);
+  const r = new Round({ mark: (i, m) => (marks[i] = m), extras: (at, l) => (extras[at] = l), flaw }, words);
+  return { r, marks, extras, flaws };
 }
 
 /** typeAll types s, one press every step ms from start. */
@@ -51,6 +54,20 @@ describe("Round", () => {
     ]);
   });
 
+  it("marks a whole word when it is left with a mistake, until the typist goes back into it", () => {
+    const { r, flaws } = newRound();
+    r.append([["abc", "de", "fg", "hi"]]);
+    typeAll(r, "xbc"); // the wrong letter alone, while the word is typed
+    expect(flaws).toEqual([]);
+    r.type(" ", 2000);
+    expect(flaws).toEqual(["abc"]);
+    typeAll(r, "de fgx d ", 2200); // a right word, one with a letter too many, one with its end left out
+    expect(flaws).toEqual(["abc", "fg", "hi"]);
+    expect(r.flaws.map((on, i) => (on ? r.text[i] : ".")).join("")).toBe("abc....fg.hi.");
+    r.backspace(false, 5000);
+    expect(flaws.at(-1)).toBe("not hi");
+  });
+
   it("names only the letters still left out once the word is typed again", () => {
     const { r } = newRound();
     r.append([["abc", "de"]]);
@@ -72,6 +89,14 @@ describe("Round", () => {
     expect(r.typedSamples().map((s) => s.skipped)).toEqual([undefined, undefined, undefined]);
     r.type(" ", 1600);
     expect(r.typedSamples().at(-1)?.skipped).toBeUndefined();
+  });
+
+  it("keeps the last letter typed past a word, however many there are, and no more than ten to take back", () => {
+    const { r, extras } = newRound();
+    r.append([["ab", "cd"]]);
+    typeAll(r, "abqwertyuiopz");
+    expect(extras[2]).toHaveLength(10);
+    expect(extras[2]?.at(-1)).toBe("z");
   });
 
   it("keeps letters typed where a space belongs as extras, errors of that space", () => {

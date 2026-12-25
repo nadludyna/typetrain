@@ -123,6 +123,27 @@
 
 <section class="relative h-full" aria-label="{T.nav[mode]} {T.nav.stats}">
   {#if none}<h2 class="headline absolute top-(--head-room) left-0 transition-opacity {letter ? 'opacity-0' : ''}">{T.stats.none}</h2>{/if}
+  <!-- the last round word by word, in words a minute: beside the speed, also where the large number is the accuracy -->
+  {#snippet byWord()}
+    {#if words}
+      <div class="{main === 'speed' ? 'mt-auto' : 'mt-3'} short:hidden">
+        <Plot name={T.result.byWord} points={words.points} line={words.line} behind={words.left} small bind:size={strip} bind:picked={aim} said={(n) => {
+          const w = words.points[n]?.word;
+          return w ? `${w.word}: ${w.wpm} ${T.live.wpm}, ${w.accuracy} %` : "";
+        }}>
+          {#snippet marks(picked)}
+            {#each words.points as p, n (n)}
+              {#if n !== picked && p.word.accuracy < 100}
+                <svg class="pointer-events-none absolute size-3.5 -translate-1/2 stroke-bad" style:left="{p.x}px" style:top="{p.y}px" viewBox="-7 -7 14 14" fill="none" stroke-linecap="round" aria-hidden="true" data-miss
+                  ><path d={CROSS} class="stroke-paper" stroke-width="6" /><path d={CROSS} stroke-width="2.5" /></svg
+                >
+              {/if}
+            {/each}
+          {/snippet}
+        </Plot>
+      </div>
+    {/if}
+  {/snippet}
   <Band {letter} hint={pointed() === " " ? space?.tip : ""}>
     {#snippet name()}
       {#if word}
@@ -131,25 +152,9 @@
     {/snippet}
     {#snippet numbers()}
       {#if last}<Figure {...figure(main)} main />{/if}
-      {#if words}
-        <div class="mt-auto short:hidden">
-          <Plot name={T.result.byWord} points={words.points} line={words.line} behind={words.left} small bind:size={strip} bind:picked={aim} said={(n) => {
-            const w = words.points[n]?.word;
-            return w ? `${w.word}: ${w.wpm} ${T.live.wpm}, ${w.accuracy} %` : "";
-          }}>
-            {#snippet marks(picked)}
-              {#each words.points as p, n (n)}
-                {#if n !== picked && p.word.accuracy < 100}
-                  <svg class="pointer-events-none absolute size-3.5 -translate-1/2 stroke-bad" style:left="{p.x}px" style:top="{p.y}px" viewBox="-7 -7 14 14" fill="none" stroke-linecap="round" aria-hidden="true" data-miss
-                    ><path d={CROSS} class="stroke-paper" stroke-width="6" /><path d={CROSS} stroke-width="2.5" /></svg
-                  >
-                {/if}
-              {/each}
-            {/snippet}
-          </Plot>
-        </div>
-      {/if}
+      {#if main === "speed"}{@render byWord()}{/if}
       <div class="others">{#each view.numbers.slice(1).map(figure).filter((f) => f.value !== null) as f (f.label)}<Figure {...f} />{/each}</div>
+      {#if main !== "speed"}{@render byWord()}{/if}
     {/snippet}
     {#snippet row()}
       {#if landed() && app[mode]?.tired}<span>{T.tired}</span>{/if}
@@ -160,18 +165,19 @@
         >
       {/if}
       {#if rounds.length}<span>{#if ringed}<span class="size-[11px] rounded-full border-[2.5px] border-accent-text" data-ring></span>{/if}{T.stats.record} <b class="font-mono font-semibold text-ink">{record}{percent}</b></span>{/if}
-      {#if measuring}<span>{T.result.measuring(measuring.n, measuring.of)}</span>
+      {#if measuring && rounds.length}<span>{T.result.measuring(measuring.n, measuring.of)}</span>
       {:else if goal && rounds.length}
         <span class="lowercase"
           ><span class="w-4 border-t-2 border-dashed border-faint"></span>{#if newGoal}<b class="font-semibold text-accent-text">{changeText(newGoal)}</b>{:else}{T.goal.label} <b class="font-mono font-semibold text-ink">{goal}{percent}</b>{/if}</span
         >
       {/if}
+      {#if above.length}<span class="lowercase max-md:hidden!"><b class="font-mono font-semibold text-ink uppercase">{above[0]?.char}</b>{T.letter.newTitle}</span>{/if}
       {#if work?.slips.length}<span><b class="chip slips">{work.slips.reduce((n, s) => n + s.n, 0)}×</b>{T.letter.instead(work.char)}</span>{/if}
-      {#if pairs[0]}<span><b class="chip next" aria-hidden="true">{pairs[0].pair}</b>{T.letter.slowPairs}</span>{/if}
+      {#if pairs[0]}<span><b class="chip next" aria-hidden="true">{pairs[0].pair} {pairs[0].ms}</b>{T.letter.slowPairs}</span>{/if}
     {/snippet}
     {#snippet chart()}
       <Plot name="{MEASURE[main].label()}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={rounds.length ? trend.ticks : []} unit={percent} mark={rounds.length ? trend.mark : null} {head} bind:size said={(n) => [`${whole(values[n] ?? 0)} ${unit}`, side(rounds[n]), day(rounds[n]), openedIn(n)].filter(Boolean).join(", ")}>
-        {#snippet tip(n)}{#if openedIn(n)}<span class="font-ui">{openedIn(n)}</span>{/if}<span>{whole(values[n] ?? 0)}<span class="text-sub">{percent || ` ${unit}`}</span></span>{#if side(rounds[n])}<span>{side(rounds[n])}</span>{/if}<span class="font-normal text-sub">{day(rounds[n])}</span>{/snippet}
+        {#snippet tip(n)}{#if openedIn(n)}<span class="font-ui">{openedIn(n)}</span>{/if}<span>{whole(values[n] ?? 0)}<span class="text-sub">{percent || ` ${unit}`}</span></span>{#if side(rounds[n])}<span>{side(rounds[n])}</span>{/if}<span class="text-sub">{day(rounds[n])}</span>{/snippet}
         {#snippet marks()}
           {#if ringed}<span class="dot border-[2.5px] border-accent-text bg-paper" style:left="{ringed.x}px" style:top="{ringed.y}px" data-ring></span>{/if}
           {#if newest}<span class="dot bg-accent-text {newest === ringed ? 'both' : ''}" style:left="{newest.x}px" style:top="{newest.y}px" data-newest></span>{/if}
@@ -188,7 +194,7 @@
           {/each}
         {/snippet}
         {#snippet foot()}
-          {#if day(rounds.at(-1)) !== day(rounds[0])}<span>{day(rounds.at(-1))}</span>{/if}<span>{typed}</span><span>{day(rounds[0])}</span>
+          {#if day(rounds.at(-1)) !== day(rounds[0])}<span>{day(rounds.at(-1))}</span>{/if}{#if typed}<span><span class="mr-2 inline-block w-4 border-t-[1.5px] border-faint align-middle max-md:hidden"></span>{typed}</span>{/if}<span>{day(rounds[0])}</span>
         {/snippet}
       </Plot>
     {/snippet}

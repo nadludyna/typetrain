@@ -74,7 +74,12 @@ function build(lang: Lang) {
       github: s("page.github"),
       loading: s("page.loading"),
     },
-    what: { basics: s("what.basics"), learn: s("what.learn"), practice: s("what.practice") },
+    what: {
+      basics: s("what.basics"),
+      learn: s("what.learn"),
+      practice: s("what.practice"),
+      stats: s("what.stats"),
+    },
     live: {
       wpm: s("live.wpm"),
       seconds: s("live.seconds"),
@@ -136,6 +141,7 @@ function build(lang: Lang) {
       unpick: s("letter.unpick"),
       pace: (l: string, ms: number) => s("letter.pace", { L: up(l), ms }),
       untimed: (l: string) => s("letter.untimed", { L: up(l) }),
+      absent: (l: string, n: number) => s("letter.absent", { L: up(l), n: written(n) }),
       paceGoal: (g: number) => s("letter.paceGoal", { g }),
       mastery: s("letter.mastery"),
       perPress: s("letter.perPress"),

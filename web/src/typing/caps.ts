@@ -21,7 +21,7 @@ const FULL_FROM = 20;
  * key at its target is full to the top. The surface must not cut through the legend at the foot of the key, so the
  * height jumps over it. A key that was typed has some fill at any value: it must not look untouched. */
 type Scale = readonly (readonly [value: number, height: number])[];
-/** the fill of a key that was typed, with no goal yet to set its pace against */
+/** the fill of a key that was typed, with no time yet or no goal to set its pace against */
 const TIMED = 0.18;
 /** how near the pace of the goal is: 0 at SLOWEST times slower, 1 at the goal */
 const PACE: Scale = [
@@ -138,11 +138,16 @@ export function boardFull(): boolean {
  * pairs name them in their tip. `explained` as in learnCaps. */
 export function practiceCaps(landed: RoundResult | null = null, explained = false): Caps {
   const mark = paceMark();
+  const absent = app.practice?.absent[app.level - 1] ?? "";
+  const words = app.practice?.wordLevels[app.level - 1] ?? 0;
   return Object.fromEntries(
     (app.practice?.letters ?? []).map((l) => {
       const ms = Math.round(l.avgMs);
+      // a letter that no word of the level has never comes up: its key is not in play, as the ones that are no letters
+      const closed = !l.count && absent.includes(l.char);
       const cap: CapState = {
-        fill: ms ? (mark ? poured((SLOWEST - ms / mark) / (SLOWEST - 1), PACE) : TIMED) : 0,
+        closed,
+        fill: ms && mark ? poured((SLOWEST - ms / mark) / (SLOWEST - 1), PACE) : ms || l.count ? TIMED : 0,
         num: ms ? `${ms}` : undefined,
         unit: T.live.ms,
         show: explained,
@@ -152,8 +157,8 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
       else {
         const pairs = (landed?.pairs ?? []).filter((p) => p.pair.includes(l.char));
         cap.tip = [
-          ms ? T.letter.pace(l.char, ms) : T.letter.untimed(l.char),
-          ...(mark ? [T.letter.paceGoal(mark)] : []),
+          closed ? T.letter.absent(l.char, words) : ms ? T.letter.pace(l.char, ms) : T.letter.untimed(l.char),
+          ...(mark && !closed ? [T.letter.paceGoal(mark)] : []),
           ...pairs.map((p) => `${p.pair}: ${Math.round(p.now)} ${T.live.ms}.`),
         ].join(" ");
         cap.name = cap.tip;
@@ -190,7 +195,7 @@ function pairMarks(pairs: SlowPair[], of = ""): Marks {
 
 /** explain adds the marks of one letter to the other keys: how often each was hit instead of it, and its slow pairs.
  * With no letter pointed at, the marks are those of the letter in progress in Learn and all pairs of the next round
- * in Practice. `only` is the keys these marks are about, for the board to dim the rest; "" at rest. */
+ * in Practice. `only` is the keys these marks are about, for the board to dim the rest; "" with no marks to single out. */
 export function explain(caps: Caps, letter: About | null, rest: { slips: About["slips"]; pairs: SlowPair[] }) {
   const slips = letter ? letter.slips : rest.slips;
   const marks = pairMarks(letter ? letter.pairs : rest.pairs, letter?.char);
@@ -198,7 +203,8 @@ export function explain(caps: Caps, letter: About | null, rest: { slips: About["
   const out = { ...caps };
   for (const [key, mark] of Object.entries(marks)) out[key] = { fill: 0, closed: !caps[key], ...caps[key], ...mark };
   const work = letter?.ahead === 1 ? (learnTarget()?.letter.char ?? "") : "";
-  return { caps: out, only: letter ? [letter.char, work, ...Object.keys(marks)].join("") : "" };
+  const others = [work, ...Object.keys(marks)].join("");
+  return { caps: out, only: letter && others ? letter.char + others : "" };
 }
 
 /** fullCaps fills these keys and leaves the rest locked. */

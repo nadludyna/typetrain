@@ -18,7 +18,7 @@
     blank?: boolean;
     /** the label is good or bad news: in the accent or in red */
     tone?: "good" | "bad";
-    /** the exact value; visible while the board is hovered or focused, or always with `show` */
+    /** the exact value; visible while the key is pointed at or focused, or always with `show` */
     num?: string;
     /** the unit of num, where num does not say it: the board names it once */
     unit?: string;
@@ -210,29 +210,6 @@
     --side: var(--open-side);
     color: var(--key-on);
   }
-  /* the fill covers the legend: a dark legend for contrast */
-  .poured {
-    color: var(--on-key);
-  }
-  /* until the fill has risen to it the legend keeps the colour it has on an empty key. A finished animation does not
-     start again when its duration changes back, so a key that was lit does not repeat it */
-  .poured .legend {
-    animation: wait 100ms step-end;
-  }
-  .now .legend {
-    animation-duration: 0s;
-  }
-  /* the other side comes up filled, and so does the letter after it; a small key changes at once */
-  .turned .legend,
-  .small .legend {
-    animation: wait 0s step-end;
-  }
-  @keyframes wait {
-    from,
-    to {
-      color: var(--key-on);
-    }
-  }
   .face {
     position: absolute;
     inset: 0 0 var(--lip) 0;
@@ -257,7 +234,8 @@
     background: var(--lit);
     opacity: 0;
   }
-  /* what a round changed goes over the board from left to right (--col), as its light does (typing/Keyboard.svelte) */
+  /* what a round changed goes over the board from left to right (--col), as its light does (typing/Keyboard.svelte). Half
+     the light: whole, the letter would vanish in it */
   :global(.playing) .filled > .face::before {
     animation: flash 1100ms var(--ease) calc(420ms + var(--col) * 60ms) backwards;
   }
@@ -266,7 +244,7 @@
       opacity: 0;
     }
     30% {
-      opacity: 1;
+      opacity: 0.5;
     }
   }
   .open > .face {
@@ -311,7 +289,9 @@
     transition: none;
   }
   /* full: the key's own upper edge is the surface */
-  .pour.full {
+  /* and none on a key that closes: it would run through the letter on its way down */
+  .pour.full,
+  .cap:not(.open) .pour {
     box-shadow: none;
   }
   .legend {
@@ -356,9 +336,9 @@
   .bump {
     position: absolute;
     z-index: 2;
-    bottom: 5px;
-    left: calc(50% - 9px);
-    width: 18px;
+    bottom: 4px;
+    left: calc(50% - 12px);
+    width: 24px;
     height: 3px;
     border-radius: 2px;
     background: currentColor;
@@ -377,14 +357,18 @@
       opacity: 1;
     }
   }
-  /* the key to press now: lit, pressed in and with the accent ring, as a full key beside it has nearly the same colour;
-     its fill still shows */
+  /* the key to press now: whole in its finger's colour, pressed in and with the accent ring; its fill still shows */
   .now {
     --side: var(--lit-side);
+    --surface-line: var(--lit-side);
     color: var(--on-key);
   }
   .now > .face {
     background: var(--lit-face);
+  }
+  /* in its ring also under the pointer */
+  .now > .face,
+  .now.pick:hover:not(:active) > .face {
     translate: 0 2px;
   }
   .now .pour {
@@ -417,10 +401,15 @@
     background: var(--on-key);
     color: var(--color-accent);
   }
-  /* the other side says a value, in the type of the numbers, and small above it what it counts */
+  /* the other side says a value, in the type of the numbers, and small above it what it counts. All of them can be chosen,
+     so all are in the ink */
+  .turned.pick {
+    color: var(--ink);
+  }
   .turned .legend {
     font: 600 20px/1 var(--font-mono);
     letter-spacing: -0.03em;
+    word-spacing: -0.3em;
     text-transform: none;
   }
   /* the one sign its type draws half as big as a digit */
@@ -438,7 +427,7 @@
     z-index: 2;
     top: 9px;
     left: 11px;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     line-height: 1;
     letter-spacing: -0.02em;
@@ -450,8 +439,9 @@
   .small > .face {
     transition: translate 120ms var(--ease);
   }
-  .picked {
+  .picked.cap {
     --side: transparent;
+    color: var(--on-key);
   }
   .picked > .face,
   .picked.pick:hover > .face {
@@ -464,7 +454,7 @@
   .blank > .face {
     visibility: hidden;
   }
-  /* unlocks next: a dashed outline */
+  /* unlocks next: a dashed outline, as tall as the keys beside it with their sides */
   .ahead {
     --side: transparent;
     color: var(--sub);
@@ -473,11 +463,12 @@
     background: none;
   }
   .ahead > .face::after {
+    inset: 0 0 calc(-1 * var(--lip)) 0;
     box-shadow: none;
     border: 2px dashed var(--faint);
   }
   .ahead .vessel {
-    inset: 3px;
+    inset: 3px 3px calc(3px - var(--lip)) 3px;
     border-radius: calc(var(--round) - 3px);
   }
   .ahead .pour {
@@ -526,21 +517,15 @@
     vertical-align: middle;
     opacity: 0.7;
   }
+  .now .way {
+    background: var(--lit-side);
+  }
   .way i {
     position: absolute;
     inset: 0;
     border-radius: 2px;
     background: var(--accent-text);
     transition: translate 260ms var(--ease);
-  }
-  .across.now {
-    color: var(--on-key);
-  }
-  .across.now .way {
-    background: rgb(0 0 0 / 0.2);
-  }
-  .across.now .way i {
-    background: var(--on-key);
   }
   /* a small key outside the board */
   .small .legend {

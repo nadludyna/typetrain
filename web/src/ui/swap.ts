@@ -9,12 +9,10 @@ import { EASE, reduced } from "../core/motion";
 import { VIEW_MS } from "../typing/boardState.svelte";
 
 const KINDS = ["vt-circle", "vt-fade"];
-const OVER = "vt-over"; // the pointer is on the board
 // the change in motion now: a new one starts and the browser drops this one
 let current: ViewTransition | undefined;
 
 type Point = { x: number; y: number };
-const HOVERED_MS = 100; // until the browser finds the pointer over the page again
 
 let last = Number.NEGATIVE_INFINITY;
 let waiting: (() => void)[] = [];
@@ -59,8 +57,6 @@ function animate(change: () => void, from?: Point) {
   const root = document.documentElement;
   root.classList.remove(...KINDS);
   root.classList.add(from ? "vt-circle" : "vt-fade");
-  // nothing is hovered under the pictures, and for a frame or two after them: the numbers on the keys would blink
-  if (document.querySelector(".board:hover")) root.classList.add(OVER);
   const t = document.startViewTransition(() => flushSync(change));
   current = t;
   t.finished
@@ -69,9 +65,6 @@ function animate(change: () => void, from?: Point) {
       if (current !== t) return;
       current = undefined;
       root.classList.remove(...KINDS);
-      setTimeout(() => {
-        if (!current) root.classList.remove(OVER);
-      }, HOVERED_MS);
     });
   if (!from) {
     t.ready.catch(() => {});

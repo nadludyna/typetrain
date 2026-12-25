@@ -46,7 +46,7 @@
 
   --font-*: initial;
   --font-mono: "Geist Mono", ui-monospace, monospace;
-  --font-ui: "Space Grotesk", system-ui, sans-serif;
+  --font-ui: "Space Grotesk", "Manrope", system-ui, sans-serif;
 }
 
 :root {
@@ -55,8 +55,8 @@
   /* The page frame, the same on every screen: a head row, the text, a gap, the board with the strip under its keys. The
      heights depend on the window only, never on the content, so nothing moves when the screen changes */
   --font-scale: 1; /* the browser's font size over the usual 16px (public/theme.js): the page is drawn that much bigger */
-  /* the text to type (the utility typed): its letters, of 0.64em each a whole number of pixels, and its lines */
-  --text-size: 37.5px;
+  /* the text to type (the utility typed): its letters, of 2/3em each a whole number of pixels, and its lines */
+  --text-size: 36px;
   --text-line: 57px;
   --lines: 3; /* lines of text shown */
   --head-room: 60px; /* the row above the text (numbers, steps) and the space under it */
@@ -90,40 +90,45 @@
   --open-edge: rgb(255 255 255 / 0.14);
   --key-side: #1b1b1f;
   --key-off: #96969f; /* 4.8:1 on the cap */
-  --key-on: #ffffff; /* and while it is open, before its colour stands over it */
-  --key-dim: #c6c6cd; /* and on an open key that is dimmed */
+  --key-on: #ffffff; /* and while it is open */
+  --key-dim: #a4a4ad; /* and on an open key that steps back behind another one */
   --gain: #fafafa; /* what a round gave a key, on a dark chip in either theme */
-  --key-plain: #a9a9b2; /* poured where no finger has a say: a setting, a step of Basics */
-  --on-key: #141416; /* on a key lit whole */
+  --key-plain: #a9a9b2; /* where no finger has a say: a setting, a step of Basics */
+  --on-key: #141416; /* on a key lit whole, and the chips on the keys */
   --tip: #fafafa; /* the fingertip that shows a new letter's reach */
   --ink: #f1f1f3;
   --sub: #a2a2aa;
   --faint: #94949c;
   --ghost: #3a3a41;
-  --muted: #a4a4ac; /* text not typed yet: bright enough to lead the board under it, the typed ink still over it */
-  --accent-text: var(--color-accent); /* the accent as text and as a line: the caret, the ring round the key to press */
-  --bad: #f28885;
-  --bad-soft: rgb(242 136 133 / 0.16);
+  /* text not typed yet, 3:1 on the page: enough at this size, and the typed ink is over five times brighter, so how far
+     the typist is shows at a glance */
+  --muted: #606068;
+  --accent-text: var(--color-accent); /* the accent as text and as a line: the ring round the key to press, a chart */
+  --caret: var(--color-accent);
+  --bad: #f8605e;
+  --bad-soft: rgb(248 96 94 / 0.08);
 }
-/* A key's own colours, worked out where its finger's colour (--c) is known: what is poured in a key is its finger's
-   colour nearly whole, the bare cap over it a deep shade of the same. A key on the light page has the dark theme's
-   colour too (ui/Cap.svelte): it is a surface, not text. Whole and bright it is only while it says "now": the
-   key to press, a key that has just filled */
+/* A key's own colours, worked out where its finger's colour (--c) is known. A key is a quiet surface on a side in that
+   colour, as the letters of the logo stand on their cars; what is poured in it is the surface one step lighter, or darker
+   on the light page. The surface is a neutral grey: a dark orange is a brown, and ten letters in it were the muddiest
+   place on the page. In its colour whole it is only while it says "now" (the key to press, a key that has just filled),
+   and all of them are while the finger map is on. A key on the light page has the dark theme's colour too
+   (ui/Cap.svelte): it is no text */
 .cap {
-  --open-face: oklch(from var(--c) 0.33 calc(c * 0.34) h);
-  --open-side: oklch(from var(--c) 0.45 calc(c * 0.68) h);
-  --poured: oklch(from var(--c) calc(l * 0.94) calc(c * 0.97) h);
-  --surface-line: oklch(from var(--c) calc(l + 0.1) calc(c * 0.8) h);
-  --lit-face: oklch(from var(--c) 0.66 calc(c * 0.92) h);
-  --lit: oklch(from var(--c) calc(l + 0.05) c h);
+  --open-face: #252529;
+  --open-side: oklch(from var(--c) 0.65 calc(c * 0.85) h);
+  --poured: #45454d;
+  --surface-line: oklch(from var(--c) 0.66 calc(c * 0.75) h); /* 3:1 on the empty part of the key */
+  --lit-face: oklch(from var(--c) 0.68 calc(c * 0.92) h);
+  --lit: oklch(from var(--c) calc(l + 0.03) c h);
   --lit-side: oklch(from var(--c) 0.52 calc(c * 0.85) h);
 }
 :root[data-theme="light"] .cap {
-  --open-face: oklch(from var(--c) 0.935 calc(c * 0.36) h);
-  --open-side: oklch(from var(--c) 0.55 calc(c * 0.95) h);
-  --poured: oklch(from var(--c) calc(l - 0.035) calc(c * 1.04) h);
-  --surface-line: oklch(from var(--c) 0.55 calc(c * 0.95) h); /* 3:1 on the empty part of the key */
-  --lit-face: oklch(from var(--c) 0.88 calc(c * 0.7) h);
+  --open-face: #f6f6f8;
+  --open-side: oklch(from var(--c) 0.7 calc(c * 0.95) h);
+  --poured: #dcdce2;
+  --surface-line: oklch(from var(--c) 0.58 calc(c * 0.95) h);
+  --lit-face: oklch(from var(--c) 0.83 calc(c * 0.85) h);
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
   --lit-side: oklch(from var(--c) 0.52 c h);
 }
@@ -134,21 +139,26 @@
   --round: 9px;
 }
 /* a key without a finger's colour (ui/Cap.svelte): the space bar, the other side of a letter, a step of Basics. Neutral
-   greys, as the formulas above would give a grey a tint */
-.cap.across {
-  --lit: #d9d9dd;
-  --lit-side: #8b8b92;
+   greys, as the formulas above would give a grey a tint. The space bar is only one step off its neighbours while it is
+   the key to press: whole and bright, something this large would flash after every word */
+.cap.plain {
+  --open-face: #2a2a2f;
+  --open-side: #7e7e88;
+  --surface-line: #9a9aa4;
+  --lit: #4b4b54;
+  --lit-side: #2f2f35;
 }
 :root[data-theme="light"] .cap.plain {
-  --open-face: #e6e6eb;
+  --open-face: #f0f0f3;
   --open-side: #a6a6b0;
-  --poured: #c8c8d0;
-  --lit-face: #e9e9ee;
+  --surface-line: #85858f;
   --lit: #dcdce3;
-  --lit-side: #a6a6b0;
+  --lit-side: #c2c2cb;
 }
-:root[data-theme="light"] .cap.across {
-  --lit: #c9c9d1;
+/* a setting in use, the open step of Basics: the accent itself */
+.cap.picked,
+:root[data-theme="light"] .cap.picked {
+  --poured: var(--color-accent);
 }
 
 /* The same sizes by the window. Low windows give up space first, then lines of text */
@@ -186,18 +196,18 @@
     --room: 460px;
   }
   @media (max-width: 39.94em) {
-    --text-size: 28.125px;
+    --text-size: 27px;
     --text-line: 44px;
     --small-keys: 74px; /* two lines on a key */
     --room: 420px;
     --strip: 86px; /* two rows */
   }
-  /* narrow and tall: the text fills the place down to the board */
+  /* narrow and tall: more lines, as many as the first words of a round fill */
   @media (max-width: 47.94em) and (min-height: 56em), (max-width: 39.94em) and (min-height: 40em) {
-    --lines: 5;
+    --lines: 4;
   }
-  @media (max-width: 39.94em) and (min-height: 50em) {
-    --lines: 6;
+  @media (max-width: 27em) and (min-height: 40em) {
+    --lines: 5;
   }
   @variant upright {
     --under: var(--small-keys);
@@ -206,7 +216,7 @@
 
 /* The light page: a white board on soft grey. A key is white on the page and grey on the board, so a closed one stays
    quiet and the fingers' colours lead. Yellow is too pale there for text and lines, so these are in the ink; the accent
-   stays as a fill and on the dark chips */
+   stays as a fill and on the dark chips. The caret is a deeper shade of it: in the ink it would be one more letter */
 :root[data-theme="light"] {
   color-scheme: light;
   --paper: #f3f3f5;
@@ -221,22 +231,33 @@
   --key-side: #d2d2d9;
   --key-off: #5f5f68;
   --key-on: #141417;
-  --key-dim: #3f3f46;
+  --key-dim: #5f5f68;
   --key-plain: #b9b9bf;
   --tip: #141417;
   --ink: #141417;
   --sub: #54545d;
   --faint: #64646d;
   --ghost: #d6d6dc;
-  --muted: #5f5f69; /* 5.7:1 on the light page */
+  --muted: #8b8b93;
   --accent-text: var(--ink);
+  --caret: #b57d00;
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
 }
-:root[data-theme="light"] :is(.case, .board) {
+:root[data-theme="light"] :is(.case, .board, .floating) {
   --key: #f0f0f3;
   --key-side: #d6d6dd;
   --hover: #f6f6f8;
+}
+
+/* the narrowest windows, as a laptop at 400 % zoom: under 24px a letter needs 4.5:1 on the page to be read */
+@media (max-width: 20.99em) {
+  :root {
+    --muted: #7c7c85;
+  }
+  :root[data-theme="light"] {
+    --muted: #6e6e78;
+  }
 }
 
 /* the system asks for more contrast: the quiet texts and edges of both themes come close to the ink */
@@ -261,7 +282,7 @@
     --ghost: #85858e;
   }
   :root[data-theme="light"],
-  :root[data-theme="light"] :is(.case, .board) {
+  :root[data-theme="light"] :is(.case, .board, .floating) {
     --key-side: #85858c;
   }
 }
@@ -272,12 +293,20 @@
   font-weight: 400 700;
   font-display: swap;
 }
-/* Space Grotesk has no Cyrillic: Russian letters come from Manrope, under the same name, so
-   the page asks for one font and the browser loads this file only when such a letter shows. */
+/* Space Grotesk has no Cyrillic: Russian letters come from Manrope, and the browser loads this file only when such a
+   letter shows. Its strokes are thinner than Space Grotesk's at the same weight, so a word in Latin letters or a number
+   would stand out as bold: each weight in use, 500 and 600, is drawn 90 heavier, where the stems are equal. */
 @font-face {
-  font-family: "Space Grotesk";
+  font-family: "Manrope";
   src: url("/fonts/Manrope-cyrillic.woff2") format("woff2");
-  font-weight: 400 700; /* the same range as Space Grotesk's: else the browser keeps them apart */
+  font-weight: 590;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/Manrope-cyrillic.woff2") format("woff2");
+  font-weight: 690;
   font-display: swap;
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
@@ -351,29 +380,47 @@
   }
 }
 
-/* The text to type, in every mode. A character cell is 0.6em of the font and the letter spacing: 24px, a whole number, so
-   every letter is drawn alike (core/lines.ts counts in these cells, typing/Caret.svelte moves by them). In a window too
-   narrow for the longest word, 19 letters, the font is smaller; the parent is a size container */
+/* The text to type, in every mode. A character cell is 0.6em of the font and the letter spacing: 24px, and a whole number
+   of the screen's pixels at every zoom of the page, so every letter is drawn alike (core/lines.ts counts in these cells,
+   typing/Caret.svelte moves by them). In a window too narrow for the longest word, 19 letters, the font is smaller; the
+   parent is a size container */
 @utility typed {
   font-family: var(--font-mono);
-  font-size: min(var(--text-size), 100cqw / 19 / 0.64);
+  font-size: min(var(--text-size), round(down, 100cqw / 19, 1px) * 1.5);
   line-height: var(--text-line);
-  letter-spacing: 0.04em;
-  text-rendering: geometricPrecision; /* no rounding of a letter's own width, 22.5px */
-  /* letters typed where a space belongs: written small over the gap, as a proofreader inserts them, so they push nothing.
-     The margin lifts their tails (p, j) clear of the tall letters of the next word, over which a long run of them goes */
+  letter-spacing: calc(round(2em / 3, 1px / var(--zoom)) - 0.6em);
+  text-rendering: geometricPrecision; /* no rounding of a letter's own width, 21.6px */
+  /* a letter typed where a space belongs stands in the gap, so it pushes nothing */
   & .extra {
     position: absolute;
-    margin-top: -0.2em;
-    font-size: 0.42em;
-    line-height: 1.2;
-    letter-spacing: 0;
     color: var(--bad);
+  }
+  /* a mistake: a line under the letters, as thick as the caret, clear of it and of the letters' tails. An underline would
+     show a seam between every two letters of a word; a background ends on whole pixels, and where the screen's own scale
+     has none (125 %), it reaches a little under the next letter, which stays in its place */
+  & .flaw {
+    --lap: calc(1px / var(--zoom));
+    --under: 0.61em;
+    --thick: max(1px / var(--zoom), round(down, 1em / 18, 1px / var(--zoom)));
+    background: linear-gradient(var(--bad) 0 0) 0 round(down, calc(50% + var(--under)), 1px / var(--zoom)) / 100%
+      var(--thick) no-repeat;
+    padding-right: var(--lap);
+    margin-right: calc(-1 * var(--lap));
+  }
+  & .extra.flaw {
+    --under: 0.59em; /* its box is as tall as the line */
   }
   /* the letters to come: forced colours would draw them as the typed ones */
   @media (forced-colors: active) {
     & .text-muted {
       color: GrayText;
+    }
+    /* and leave out every background */
+    & .flaw {
+      background: none;
+      text-decoration: underline 0.06em;
+      text-decoration-skip-ink: none;
+      text-underline-offset: 0.2em;
     }
   }
 }
@@ -397,6 +444,7 @@
     font-size: 24px;
     line-height: 34px;
     white-space: normal;
+    text-wrap: balance;
   }
 }
 @utility note {
@@ -411,8 +459,7 @@
 }
 
 /* A mark on a key, and the same mark in the legend above the board: what a round changed on it, or in the accent a slow
-   pair that the next round brings more of, or in red how often it was hit by mistake. Dark on both pages: the keys'
-   colours are the same on both. */
+   pair that the next round brings more of, or in red how often it was hit by mistake. Dark on both pages. */
 @utility chip {
   padding: 2px 5px 3px;
   border-radius: 7px;
@@ -425,8 +472,7 @@
     color: var(--color-accent);
   }
   &.slips {
-    background: #f28885;
-    color: var(--on-key);
+    color: #ff9d99;
   }
   @media (forced-colors: active) {
     outline: 1px solid;
@@ -511,14 +557,6 @@
   }
 }
 
-/* The controls around the text: hidden while the user types. */
-@utility calm {
-  transition: opacity 120ms var(--ease);
-  &.away {
-    opacity: 0;
-  }
-}
-
 /* A value that changed in place: it slides in from below. */
 @utility tick {
   animation: tick 120ms var(--ease) backwards;
@@ -552,7 +590,8 @@
 }
 
 /* Children that take turns in one place, one visible at a time. A new child fades in; a covered one (`under`) stays
-   mounted and fades out; ui/stack.ts fades out a removed one. Opacity only: nothing moves when a screen changes. */
+   mounted and fades out; ui/stack.ts fades out a removed one. The old goes ahead of the new, or two texts would be read
+   through each other. Opacity only: nothing moves when a screen changes. */
 @utility stack {
   position: relative;
   display: grid;
@@ -560,15 +599,16 @@
   & > * {
     grid-area: 1 / 1;
     min-width: 0;
-    animation: fade 180ms var(--ease) backwards;
-    transition:
-      opacity 180ms var(--ease),
-      visibility 180ms;
+    animation: fade 180ms 60ms var(--ease) backwards;
+    /* seen from the first frame: stacks are nested, and a delay here would be waited for twice */
+    transition: opacity 180ms 60ms var(--ease);
   }
   & > .under {
     opacity: 0;
     visibility: hidden;
-    transition-duration: 120ms;
+    transition:
+      opacity 90ms var(--ease),
+      visibility 90ms;
   }
   & > .picture {
     position: absolute;
