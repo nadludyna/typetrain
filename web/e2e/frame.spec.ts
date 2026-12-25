@@ -788,6 +788,7 @@ test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async 
       for (const [width, height] of [
         [320, 480],
         [342, 192], // a laptop at 400 % zoom
+        [353, 640], // the narrowest with the whole logo and the stats as a word
         [360, 640],
         [640, 480],
         [683, 384],
