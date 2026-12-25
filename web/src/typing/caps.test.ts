@@ -89,9 +89,9 @@ describe("learnCaps with locked letters", () => {
   it("says on every locked key when it opens, and draws only the next one's edge", () => {
     lock(2);
     const { c, d, e } = learnCaps();
-    expect(c).toMatchObject({ ahead: true, closed: false, tip: "Next station" });
-    expect(d).toMatchObject({ ahead: false, closed: true, tip: "Opens after 1 more station" });
-    expect(e).toMatchObject({ ahead: false, closed: true, tip: "Opens after 2 more stations" });
+    expect(c).toMatchObject({ ahead: true, closed: false, tip: "Opens next" });
+    expect(d).toMatchObject({ ahead: false, closed: true, tip: "Opens after 1 more letter" });
+    expect(e).toMatchObject({ ahead: false, closed: true, tip: "Opens after 2 more letters" });
     // in the stats the screen says it, so the key has only its name
     expect(learnCaps(null, true).e).toMatchObject({ tip: undefined, name: expect.stringContaining("Opens after 2") });
   });
@@ -118,9 +118,9 @@ describe("learnCaps after a round", () => {
     expect(c).toMatchObject({ gain: "−2", filled: false });
     expect(d?.gain).toBeUndefined();
     // the change is on the key, so it is in its name too
-    expect(a?.name).toMatch(/^A\. .*[^.]\. this trip: \+3\.$/);
-    expect(learnCaps(landed, true).c?.name).toMatch(/[^.]\. this trip: −2\.$/);
-    expect(d?.name).not.toContain("this trip");
+    expect(a?.name).toMatch(/^A\. .*[^.]\. this round: \+3\.$/);
+    expect(learnCaps(landed, true).c?.name).toMatch(/[^.]\. this round: −2\.$/);
+    expect(d?.name).not.toContain("this round");
   });
 
   it("offers a letter to practise until the round's first key: a click would lose the round", () => {

@@ -26,10 +26,10 @@ test("a backup goes round: export, reset everything, import it back, and every r
   await expect(panel).toHaveCount(0);
   await expect.poll(async () => (await page.request.get("/api/export").then((r) => r.json())).rounds).toHaveLength(0);
   // the stats say so before the backup goes back in
-  await expect(page.getByText("Finish a trip and the numbers show up")).toBeVisible();
+  await expect(page.getByText("Finish a round and the numbers show up")).toBeVisible();
 
   await page.locator("[data-progress] input[type=file]").setInputFiles(file);
-  await expect(page.getByText(`Loaded ${before.rounds.length} trips.`)).toBeVisible();
+  await expect(page.getByText(`Loaded ${before.rounds.length} rounds.`)).toBeVisible();
   const after = await page.request.get("/api/export").then((r) => r.json());
   expect(after.rounds).toEqual(before.rounds);
 });
@@ -46,7 +46,7 @@ async function loseRound(page: Page) {
   await page.keyboard.press(first === "x" ? "z" : "x"); // one mistake ends it
   await expect(page.getByText(en["save.failed"])).toBeVisible();
   await page.keyboard.press("Alt+1");
-  await expect(page.getByRole("button", { name: "Depot", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Boarding", exact: true })).toHaveAttribute("aria-current", "page");
   return () => page.unroute("**/results");
 }
 
@@ -71,7 +71,7 @@ test("a letter opened by a round that was sent later is said, as it had no card"
     await route.fulfill({ response, json: { ...s, unlocked: s.unlocked + 1 } });
   });
   await back();
-  const said = page.getByText(/^New station: [A-Z]\. (Left|Right) \w+ finger\.$/);
+  const said = page.getByText(/^New letter: [A-Z]\. (Left|Right) \w+ finger\.$/);
   await expect(said).toBeVisible({ timeout: 8000 });
   await expect(said).toContainText(`: ${opened}.`);
 });
@@ -112,7 +112,7 @@ test("Learn's stats open on a backup in which the same letter opens twice", asyn
   file.rounds = [...file.rounds.slice(0, 6), ...file.rounds];
   await open(page, "learn", {}, JSON.stringify(file));
   await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Route Logbook" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Coach Stats" })).toBeVisible();
   const opened = await page
     .locator("[data-opened]")
     .evaluateAll((all) => all.map((el) => el.getAttribute("data-opened")));
@@ -145,9 +145,9 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
 
   await page.keyboard.press("Backquote");
   const panel = await startOver(page);
-  await expect(panel.getByText("The Express stays")).toBeVisible();
+  await expect(panel.getByText("Your rounds in Train stay")).toBeVisible();
   const read = page.waitForResponse((r) => r.url().includes("/api/practice/stats"));
-  await panel.getByRole("button", { name: "Restart the Route" }).click();
+  await panel.getByRole("button", { name: "Restart with the coach" }).click();
   await read;
   await expect(panel).toHaveCount(0);
   await expect
@@ -158,8 +158,8 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
   expect({ words: await words(), fills: await fills() }).toEqual(had);
 
   // Learn itself is at its start: six letters open, none of them typed
-  await page.getByRole("button", { name: "Route", exact: true }).click();
-  await expect(page.locator("[data-board]")).toContainText(/: a new station\. Goal: 95%/);
+  await page.getByRole("button", { name: "Coach", exact: true }).click();
+  await expect(page.locator("[data-board]")).toContainText(/ is new\. Bring it to 95%(?! and)/);
   await expect(page.locator(".board .cap.open")).toHaveCount(6);
   expect((await fills()).filter((f) => /^[a-z] (0\.0*[1-9]|[1-9])/.test(f))).toEqual([]);
 });

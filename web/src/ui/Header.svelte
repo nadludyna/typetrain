@@ -67,7 +67,7 @@
   </nav>
 
   <div class="flex items-center gap-1 justify-self-end -mr-2 {mode ? '' : 'invisible'}" data-mode-buttons>
-    <button type="button" class="flex slim:hidden {KEY} {look(stats)}" aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>{T.nav.stats}</button>
+    <button type="button" class="flex slim:hidden max-[24rem]:px-2 {KEY} {look(stats)}" aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>{T.nav.stats}</button>
     <button type="button" class="icon-button hidden slim:grid {stats ? 'chosen' : 'ctl'}" aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
         ><path d={BARS} /></svg

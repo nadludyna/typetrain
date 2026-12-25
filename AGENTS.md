@@ -21,23 +21,29 @@
 - Report only output you have read.
 
 ## Interface
-The site is a railway, in its signs and in its words: a mode is a stretch of the line, a letter is a station, a round is a trip, and progress is a line that runs from left to right. Never show it as something that fills from below. On the page the modes are Depot, Route and Express, and their stats the Logbook; the code calls them `basics`, `learn`, `practice` and `stats`. Everyday words where a railway one would have to be guessed: goal, mistakes, accuracy.
+The site is a railway in its drawing, not in its words. Progress is a line that runs from left to right: never draw it as something that fills from below, and never write that a key fills up. The text says letter, round, words, stats. A railway word is allowed only where its everyday meaning is the right one on its own, so that the joke is there for those who look for it. The names of the modes are such words, and the name of a new mode must be one too:
+
+| In the code | en | pl | ru | Teaches |
+|---|---|---|---|---|
+| `basics` | Boarding | Rozkład | Посадка | where the hands are and which finger types what |
+| `learn` | Coach | Kurs | Курс | the letters, one by one, for accuracy |
+| `practice` | Train | Rozpęd | Обкатка | the same letters in real words, for speed |
 
 The keyboard is the interface. One instance (the board) stays mounted under every screen; a screen only sets what its keys show and what is above them.
 
 | On the board | Means |
 |---|---|
-| The line on a key's side, in its finger's colour | the way to the key's target: accuracy in the Route, goal speed in the Express. Run to the end: it is there |
+| The line on a key's side, in its finger's colour | the way to the key's target: accuracy in Coach, goal speed in Train. Run to the end: it is there |
 | A key whole in its finger's colour, with a ring | press it now. A key has no other outline |
-| A number in the accent, on a dark chip | in progress: the letter the Route works on, a slow pair the next trip brings more of |
+| A number in the accent, on a dark chip | in progress: the letter Coach works on, a slow pair the next round brings more of |
 | A key in the accent, pressed in | in use: a setting |
 | Dashed edge | opens next: a letter, a level, the goal to go for |
-| The train on the space bar | the trip: a car for every word, or for every line in the Depot |
+| The train on the space bar | the round: a car for every word, or for every line in Boarding |
 | The hands beside the space bar, a train for each finger | the one that has pulled ahead types the key to press, or the key pointed at. A click colours every key by its finger |
 
 - Show it before you write it. Do not repeat in words what a key already shows; put details in a tip that opens on hover and on focus.
 - Every element carries information the typist acts on. Remove the rest.
-- The header has the logo, the modes and the open mode's buttons; the footer the line map, the source, the language and the theme. Both are as wide as the board and stay while the user types. The key left of Q is the page's: Tab for a new trip, Esc for the way back.
+- The header has the logo, the modes and the open mode's buttons; the footer the guide to the modes ("What's what"), the source, the language and the theme. Both are as wide as the board and stay while the user types. The key left of Q is the page's: Tab for a new round, Esc for the way back.
 - The logo's sign is four trains, one for each finger of a hand (`ui/Hand.svelte`). The browser's tab, the header and the board have the same one.
 - A message is shown between the text and the board and covers neither; with the keyboard hidden, and on a phone, at the top of the page.
 - Nothing moves its neighbours: the board, the first line of text and its left edge keep one position on every screen. Only hiding the keyboard moves the round: with the row above it, to the middle of the free room.
@@ -47,7 +53,7 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 - While the user types, only the text, the caret, the train, the lit key and its finger change. Nothing dims or leaves.
 - A key press changes colours and moves the caret. It never changes layout; text scrolls one line at a time.
 - Motion shows what changed. Animate only `transform` and `opacity` with `EASE` (`core/motion.ts`).
-- No dropdowns, pickers or sliders: a value to choose is a key, and all of them are in sight. The settings of a trip on the Express are on the other side of the keys (`modes/roundSettings.ts`); the space bar says what they are and turns the keys over.
+- No dropdowns, pickers or sliders: a value to choose is a key, and all of them are in sight. The settings of a round in Train are on the other side of the keys (`modes/roundSettings.ts`); the space bar says what they are and turns the keys over.
 - Keep the dark theme near-black. On the light page the accent is only a fill: as text or a line it is too pale, so these are in the ink, and the caret is a deeper shade of it.
 - Separate groups with space, not lines.
 - A phone needs a keyboard attached to type, so check it with `look.ts` at 390 px only; polish the no-keyboard screen.
