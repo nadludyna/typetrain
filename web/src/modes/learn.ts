@@ -4,6 +4,7 @@ import type { LearnResult, LearnStats, Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { keep } from "../core/stored";
 import { T } from "../core/texts.svelte";
+import type { Space } from "../typing/boardState.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
 import { refreshStats } from "./refresh";
@@ -83,6 +84,12 @@ export function learnNote(l: Letter, level: number): string {
   return next ? T.letter.noteTip(name, levelText(level), s.mastery, next) : only;
 }
 
+/** learnBar is the space bar before a round: the train at the station it stops at, and what for. */
+export function learnBar(): Space | null {
+  const letter = learnTarget()?.letter;
+  return letter ? { fill: 0, label: learnNote(letter, liveLevel(letter)).replace(/\.$/, "") } : null;
+}
+
 /** openNote says how many letters are open, and where to go once all of them are. */
 export function openNote(): string {
   const s = app.learn;
@@ -104,6 +111,7 @@ export function learnCount() {
   ];
   return {
     fill: s.unlocked / all,
+    cars: all,
     label: T.letter.openOf(s.unlocked, all),
     tip: tip.filter(Boolean).join(" · ") || undefined,
   };

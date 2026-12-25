@@ -33,7 +33,7 @@ export interface About {
   /** the keys hit instead of this letter, the most frequent first */
   slips: { key: string; n: number }[];
   pairs: SlowPair[];
-  /** what the letter's key fills up to, in words, and its number; null when there is nothing to add */
+  /** where the letter's line ends, in words, and its number; null when there is nothing to add */
   goal: { says: string; at: string } | null;
   /** still locked: its turn to open, 1 for the next one; 0 for an open letter */
   ahead: number;
@@ -86,7 +86,7 @@ export function turnOf(l: Letter): number {
 
 const goalAt = (at: string, says = T.goal.label.toLowerCase()) => ({ says, at });
 
-/** goalOf says what the letter's key fills up for in Learn: the letter it opens, or its goal. */
+/** goalOf says where the letter's line goes in Learn: the letter it opens, or its goal. */
 function goalOf(l: Letter): About["goal"] {
   const s = app.learn;
   const t = learnTarget();

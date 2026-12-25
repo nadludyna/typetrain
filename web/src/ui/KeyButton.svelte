@@ -1,7 +1,7 @@
 <script lang="ts">
-  // A button of the page that is a key of the board: it stands on a plate beside the letters or the space bar. It has the
-  // look of a closed key; while what it opens is on the screen it is pressed in, in the accent, as a setting in use is
-  // (ui/Cap.svelte).
+  // A button of the page that is a key of the board: it stands in the board's corner, left of Q, or small under the text
+  // where the board is hidden or too small to read. It has the look of a closed key; while what it opens is on the screen
+  // it is pressed in, in the accent, as a setting in use is (ui/Cap.svelte).
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
   import { type Tip, tip } from "./tip";

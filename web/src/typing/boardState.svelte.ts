@@ -8,7 +8,10 @@ import type { CapState } from "../ui/Cap.svelte";
 import type { Caps } from "./caps";
 
 /** Space is the space bar: what it counts, 0..1, with its label. `news`: the label says what the last round changed. */
-export type Space = Pick<CapState, "fill" | "sign" | "tone" | "tip" | "pick"> & { label: string; news?: boolean };
+export type Space = Pick<CapState, "fill" | "cars" | "sign" | "tone" | "tip" | "pick"> & {
+  label: string;
+  news?: boolean;
+};
 
 /** spaceName is the space bar's accessible name: its label, and what a press of it does. */
 export function spaceName(s?: Space) {
@@ -25,8 +28,6 @@ export interface BoardState {
   shown?: boolean;
   /** A letter that has just unlocked: the other keys dim and a fingertip shows the reach from the home row. */
   born?: string;
-  /** Names the fingers of the open keys above their columns. */
-  named?: boolean;
   /** Pulses the bumps on F and J. */
   pulse?: boolean;
   /** The button that shows the finger map; on by default. */
@@ -42,7 +43,7 @@ export interface BoardState {
   /** One-time animations (filled keys, changes, the wave) play once per event object, not each time a screen is
    * opened again. */
   event?: object;
-  /** Runs a light over the open keys, once per event. */
+  /** Runs a light over the keys that are more than half of their way, once per event. */
   wave?: boolean;
 }
 

@@ -13,7 +13,7 @@ const right = (page: Page) => page.locator("[data-text] > span[data-m='1']");
 const wrong = (page: Page) => page.locator("[data-text] > span[data-m='2']");
 const type = async (page: Page, n: number) => page.keyboard.type((await untyped(page)).slice(0, n), { delay: DELAY });
 const result = (page: Page) => page.locator("[data-last-round]");
-const stats = (page: Page) => page.getByRole("region", { name: "Practice Stats" });
+const stats = (page: Page) => page.getByRole("region", { name: "Express Logbook" });
 const count = (page: Page) => page.locator("[data-count]");
 /** safe is what a round says that waited while something else was on the screen. */
 const safe = (page: Page) => page.getByText(en["pause.kept"], { exact: true });
@@ -109,7 +109,7 @@ test("letters typed after a quick look at another mode go to the mode the header
   await expect(wrong(page)).toHaveCount(0);
   await page.waitForTimeout(500); // the next change comes at once
   await page.keyboard.press("Alt+2");
-  await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Route", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.locator('[data-key="e"]')).toHaveRole("button"); // Learn's board: no round begun
   await expect(right(page)).toHaveCount(0);
   await expect(wrong(page)).toHaveCount(0);
@@ -126,7 +126,7 @@ for (const all of [false, true])
     const typed = await right(page).count();
     expect(typed).toBeGreaterThan(3);
     await page.keyboard.press("Alt+3");
-    await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
+    await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
     await page.keyboard.press("Alt+2");
     await expect(safe(page).or(page.getByText(en["pause.words"]))).toBeVisible();
     await expect(right(page)).toHaveCount(typed);
@@ -251,7 +251,7 @@ test("a sprint stops under the stats and the guide, as it does for another mode"
   await type(page, 1);
   await expect(safe(page)).toHaveCount(0);
   await expect(right(page)).toHaveCount(6);
-  await page.getByRole("button", { name: "How it works" }).click();
+  await page.getByRole("button", { name: "Line map" }).click();
   await page.keyboard.press("Escape");
   await expect(safe(page)).toBeVisible();
 });
@@ -266,7 +266,7 @@ test("a round ended by its mistake limit is saved at once, and the stats say why
   await page.keyboard.press("Backquote");
   const said = stats(page).getByText(en["stats.struck"], { exact: true }).locator("..");
   // as it is drawn: in one line, the space after the dot kept
-  await expect(said).toHaveText(new RegExp(`^last round · ${en["stats.struck"]}$`), { useInnerText: true });
+  await expect(said).toHaveText(new RegExp(`^last trip · ${en["stats.struck"]}$`), { useInnerText: true });
   // seven words and the one it ended in, on a line that goes a quarter of its way
   const words = stats(page).getByRole("slider", { name: en["result.byWord"] });
   await expect(words).toHaveAttribute("aria-valuemax", /^[78]$/);
@@ -366,7 +366,7 @@ test("the space bar says what the last round changed, in the accent, until the n
   await expect(said).toHaveText("0 / 30");
 });
 
-test("the line on the space bar never runs back: what a round changed does not glide out of its count", async ({
+test("the train on the space bar never runs back: what a round changed does not glide out of its count", async ({
   page,
 }) => {
   await open(page, "practice");
@@ -374,11 +374,12 @@ test("the line on the space bar never runs back: what a round changed does not g
     const seen: { label: string; at: number }[] = [];
     const frame = () => {
       const space = document.querySelector('[data-key=" "]');
-      const line = space?.querySelector(".way i");
-      if (line)
+      const [train, way] = [".way i", ".way"].map((s) => space?.querySelector(s)?.getBoundingClientRect());
+      // how much of the way is behind its front, in percent
+      if (train && way)
         seen.push({
           label: space?.querySelector(".legend")?.textContent ?? "",
-          at: Number.parseFloat(getComputedStyle(line).translate),
+          at: ((train.right - way.left) / way.width) * 100,
         });
       requestAnimationFrame(frame);
     };
@@ -388,13 +389,15 @@ test("the line on the space bar never runs back: what a round changed does not g
   await finish(page);
   await expect(bar(page)).toHaveText(/more like this open/);
   await page.waitForTimeout(600);
-  const back = await page.evaluate(() => {
+  const { ran, back } = await page.evaluate(() => {
     const { seen } = window as unknown as { seen: { label: string; at: number }[] };
-    return seen.filter(({ label, at }, i) => {
+    const back = seen.filter(({ label, at }, i) => {
       const before = seen[i - 1];
       return before?.label === label && at < before.at - 0.1;
     });
+    return { ran: Math.max(...seen.map(({ at }) => at)), back };
   });
+  expect(ran).toBeGreaterThan(90);
   expect(back).toEqual([]);
 });
 

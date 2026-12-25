@@ -32,14 +32,14 @@ test("the first visit, every mode and its stats run under the policy", async ({ 
   await expect(page.getByRole("heading", { name: "Can you type without looking at the keys?" })).toHaveCount(0);
 
   await bring(page);
-  for (const mode of ["Learn", "Practice"]) {
+  for (const mode of ["Route", "Express"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
     await page.keyboard.press("Backquote");
-    await expect(page.getByRole("region", { name: `${mode} Stats` })).toBeVisible();
+    await expect(page.getByRole("region", { name: `${mode} Logbook` })).toBeVisible();
     await expect(await progress(page)).toBeVisible();
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("region", { name: `${mode} Stats` })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: `${mode} Logbook` })).toHaveCount(0);
   }
   await page.getByRole("button", { name: "Switch theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -67,9 +67,9 @@ test("characters typed by mistake come back from an imported file as text, not m
   const ok = await page.request.post("/api/import", { data: { progress: { unlocked: 6 }, rounds: [round] } });
   expect(ok.status(), await ok.text()).toBe(200);
   await page.reload();
-  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await page.getByRole("button", { name: "Route", exact: true }).click();
   await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Route Logbook" })).toBeVisible();
   // whatever the stats show of those characters is text: nothing in them became an element. The one image is the logo's
   const injected = await page.evaluate(
     () =>

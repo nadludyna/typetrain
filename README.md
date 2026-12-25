@@ -1,4 +1,4 @@
-<p align="center"><img src="web/public/favicon.svg" width="112" alt="The logo: four keys one behind another, like a train"></p>
+<p align="center"><img src="web/public/favicon.svg" width="112" alt="The logo: four trains side by side, as long as the fingers of a hand"></p>
 
 <h1 align="center">typetrain</h1>
 
@@ -12,10 +12,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-101510?style=flat-square" alt="License: MIT"></a>
 </p>
 
-The keyboard on the screen is your progress. A key fills up as you get better at it, the letter you are working on shows its percent, and a dashed edge marks the one that opens next.
+Every letter is a station. The line under its key grows as you get better at it, the letter you are working on shows its percent, and a dashed edge marks the station that opens next. The two hands beside the space bar show which finger to use.
 
 <p align="center">
-  <img src="data/screenshot.png" width="860" alt="A round in Learn: three lines of words above an on-screen keyboard, whose keys are filled as far as each letter is learned">
+  <img src="data/screenshot.png" width="860" alt="A trip on the Route: three lines of words above an on-screen keyboard. Each key has a line in its finger's colour that gets longer as the letter is learned">
 </p>
 
 In active development.

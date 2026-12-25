@@ -58,7 +58,6 @@ function higher(): number | undefined {
 /** a value on a key: in the accent while it is in use. What is worth going for next has a dashed edge (ahead) */
 const value = (label: string, picked: boolean, rest: Omit<CapState, "label" | "picked">): CapState => ({
   label,
-  fill: picked ? 1 : 0,
   closed: !picked && !rest.ahead,
   picked,
   ...rest,
@@ -190,11 +189,12 @@ export function settingsBar(landed: RoundResult | null, pick: () => void): Space
       news: true,
       label: changeText(change),
       fill,
+      cars: change.kind === "measuring" || change.kind === "closer" ? change.of : undefined,
       tone: change.kind === "struck" ? "bad" : good ? "good" : undefined,
     };
   }
   const first = measured();
-  if (first) return { ...bar, label: T.result.measuring(first.n, first.of), fill: first.n / first.of };
+  if (first) return { ...bar, label: T.result.measuring(first.n, first.of), fill: first.n / first.of, cars: first.of };
   const up = landed && higher();
   if (up) return { ...bar, label: T.goal.full(s.goals[up] ?? 0) };
   return { ...bar, label: inShort(s) };

@@ -65,8 +65,8 @@ class State {
   replaced = $state({ learn: 0, practice: 0 });
   /** focus: a round is being typed, until a pause, the end of the round or a mouse move */
   focus = $state(false);
-  /** calm: a round is typed and nothing is open over it: Practice's hint at the next key is off, and in a low window the
-   * strip makes way for the keys. App.svelte sets it, twice a second at most */
+  /** calm: a round is typed and nothing is open over it: Practice's hint at the next key is off. App.svelte
+   * sets it, twice a second at most */
   calm = $state(false);
   /** liveLetters: this round's presses of each letter, [right, all] */
   liveLetters = $state<Record<string, [number, number]>>({});

@@ -1,30 +1,26 @@
 <script lang="ts">
-  // The header, on the strip under the keys. Left: the logo, which opens Basics, and the controls of the whole site when
-  // they have no keys to stand on. Middle: the modes, the open one drawn as a key. Right: the buttons of the open mode,
-  // its stats and its keyboard; the stats need the keyboard, and what can be done with their data has its button's place.
-  // The two keep their slots where no mode is open, so nothing moves from screen to screen. It shows the view App.svelte
-  // has on the screen, not what was asked for last, so with a key hammered it changes with the page, twice a second at
-  // most.
+  // The header. Left: the logo, which opens Basics. Middle: the modes, the open one drawn as a key. Right: the buttons of
+  // the open mode, its stats and its keyboard; the stats need the keyboard, and what can be done with their data has its
+  // button's place. The two keep their slots where no mode is open, so nothing moves from screen to screen. It shows the
+  // view App.svelte has on the screen, not what was asked for last, so with a key hammered it changes with the page, twice
+  // a second at most.
   import { app, type Over, SCREENS, type Screen } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Data from "./Data.svelte";
   import Logo, { NAME } from "./Logo.svelte";
   import { once } from "./once";
-  import SiteControl, { SITE } from "./SiteControl.svelte";
   import { tip } from "./tip";
 
   const BARS = "M5 20v-8M12 20V5M19 20v-5";
   // a keyboard: its case, two rows of keys and the space bar
   const KEYBOARD = "M3 6.5h18v11H3zM7 10h.01M10.33 10h.01M13.67 10h.01M17 10h.01M8 14h8";
-  let { screen, over, keyboard, site }: {
+  let { screen, over, keyboard }: {
     /** the screen on the page; null for the first visit's question, where no mode is chosen yet */
     screen: Screen | null;
     /** what is open over it */
     over: Over;
     /** the open mode has its keyboard on */
     keyboard: boolean;
-    /** the theme, the language and the guide stand here, not on the board's keys */
-    site: boolean;
   } = $props();
   const mode = $derived(screen === "basics" ? null : screen);
   const stats = $derived(over === "stats");
@@ -34,27 +30,24 @@
   const look = (on: boolean) => (on ? "chosen" : "ctl text-sub");
 </script>
 
-<!-- Two equal outer columns, so the modes stand in the middle. A strip under 834 px has room for the logo's sign and the
-     stats' icon only, with the site's controls beside them; a window under 640 px gives the modes a row of their own -->
-<header class="grid h-full w-full grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-2.5 pb-2.5 max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2">
-  <div class="flex items-center gap-1 justify-self-start">
-    <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typetrain/. A click opens
-         Basics without a reload -->
-    <a
-      href={import.meta.env.BASE_URL}
-      class="mx-2 rounded-md"
-      aria-label={NAME}
-      onclick={(e) => {
-        e.preventDefault();
-        app.go("basics");
-      }}
-    >
-      <Logo class="h-[26px] @max-[834px]:hidden" />
-      <!-- the sign of the browser's tab -->
-      <img src="{import.meta.env.BASE_URL}favicon.svg" alt="" class="hidden size-8 max-w-none @max-[834px]:block" />
-    </a>
-    {#if site}{#each SITE as of (of)}<SiteControl {of} guide={over === "guide"} />{/each}{/if}
-  </div>
+<!-- Two equal outer columns, so the modes stand in the middle; a window under 640 px gives them a row of their own. Its ends
+     are at the board's: the last button reaches out by the room around its sign -->
+<header class="grid h-full w-full grid-cols-[1fr_auto_1fr] items-center gap-x-3 max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2">
+  <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typetrain/. A click opens Basics
+       without a reload -->
+  <a
+    href={import.meta.env.BASE_URL}
+    class="flex items-center gap-2.5 justify-self-start rounded-md outline-offset-4"
+    aria-label={NAME}
+    onclick={(e) => {
+      e.preventDefault();
+      app.go("basics");
+    }}
+  >
+    <!-- the sign of the browser's tab -->
+    <img src="{import.meta.env.BASE_URL}favicon.svg" alt="" class="size-[30px] max-w-none" />
+    <Logo class="h-6 slim:hidden" />
+  </a>
 
   <nav aria-label={T.page.modes} class="flex items-center gap-1 max-sm:order-last max-sm:col-span-full">
     {#each SCREENS as id, i (id)}
@@ -73,9 +66,9 @@
     {/each}
   </nav>
 
-  <div class="flex items-center gap-1 justify-self-end {mode ? '' : 'invisible'}" data-mode-buttons>
-    <button type="button" class="flex @max-[834px]:hidden {KEY} {look(stats)}" aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>{T.nav.stats}</button>
-    <button type="button" class="icon-button hidden @max-[834px]:grid {stats ? 'chosen' : 'ctl'}" aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>
+  <div class="flex items-center gap-1 justify-self-end -mr-2 {mode ? '' : 'invisible'}" data-mode-buttons>
+    <button type="button" class="flex slim:hidden {KEY} {look(stats)}" aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>{T.nav.stats}</button>
+    <button type="button" class="icon-button hidden slim:grid {stats ? 'chosen' : 'ctl'}" aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
         ><path d={BARS} /></svg
       >

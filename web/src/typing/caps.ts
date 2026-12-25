@@ -1,6 +1,6 @@
-// What the keys show in each mode. A key is full when its letter has reached the target of the mode: the mastery mark
-// in Learn, the pace of the speed goal in Practice. The targets do not move while the user types, so a key only fills
-// as the user gets better.
+// What the keys show in each mode. A key's line is run to its end when its letter has reached the target of the mode:
+// the mastery mark in Learn, the pace of the speed goal in Practice. The targets do not move while the user types, so a
+// line only grows as the user gets better.
 
 import type { LearnStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
@@ -12,40 +12,39 @@ import type { CapState } from "../ui/Cap.svelte";
 
 export type Caps = Record<string, CapState>;
 
-/** A key this many times slower than the goal is empty. */
+/** A key this many times slower than the goal has only left. */
 const SLOWEST = 2;
 /** The board counts as full only when at least this many letters were timed. */
 const FULL_FROM = 20;
 
-/** A scale maps a value to the height of the fill, linear between its points; the last point is the target, and only a
- * key at its target is full to the top. The surface must not cut through the legend at the foot of the key, so the
- * height jumps over it. A key that was typed has some fill at any value: it must not look untouched. */
-type Scale = readonly (readonly [value: number, height: number])[];
-/** the fill of a key that was typed, with no time yet or no goal to set its pace against */
-const TIMED = 0.18;
+/** A scale maps a value to how much of the line is behind, evenly between its points; the last point is the target, and
+ * only a key at its target is at the end. One just short of it is seen to be short: the key's corner hides the last tenth
+ * of the line. A key that was typed has always left: it must not look untouched. */
+type Scale = readonly (readonly [value: number, way: number])[];
+const LEFT = 0.12;
+const NEAR = 0.82;
 /** how near the pace of the goal is: 0 at SLOWEST times slower, 1 at the goal */
 const PACE: Scale = [
-  [0, 0.1],
-  [0.2, 0.18],
-  [0.2, 0.56],
-  [1, 0.88],
+  [0, LEFT],
+  [1, NEAR],
 ];
-/** The mastery of a letter in percent. The height is near the number on the key; accuracy starts high, so from fillFrom
- * on it rises faster. */
+/** The mastery of a letter in percent. The line is about as long as the number says; accuracy starts high, so from
+ * fillFrom on it grows faster. */
 const mastery = (s: Pick<LearnStats, "fillFrom" | "mastery">): Scale => [
-  [0, 0.1],
-  [50, 0.18],
-  [50, 0.56],
-  [s.fillFrom, 0.68],
-  [s.mastery, 0.9],
+  [0, LEFT],
+  [s.fillFrom, 0.65],
+  [s.mastery, NEAR],
 ];
 
-function poured(value: number, scale: Scale): number {
+function wayAt(value: number, scale: Scale): number {
   const at = Math.max(0, value);
   const i = scale.findIndex(([v]) => v > at);
   const [[from, low] = [0, 0], [to, high] = [0, 0]] = scale.slice(i - 1, i + 1);
   return i < 0 ? 1 : low + ((at - from) / (to - from)) * (high - low);
 }
+
+/** learnWay is how much of its line a letter of this level has in Learn. */
+export const learnWay = (level: number): number => (app.learn ? wayAt(level, mastery(app.learn)) : 0);
 
 /** looks is everything a key shows, as text to compare; the action is left out. */
 const looks = (cap: CapState) => JSON.stringify({ ...cap, pick: !!cap.pick });
@@ -80,6 +79,7 @@ export function learnCaps(landed: RoundResult | null = null, explained = false, 
       out[l.char] = {
         fill: 0,
         ahead: turn === 1,
+        caption: turn === 1 && !explained ? T.letter.ahead : undefined,
         closed: turn > 1,
         tip: known ? undefined : opens,
         name: known ? aboutName(known) : `${l.char.toUpperCase()}. ${opens}.`,
@@ -95,7 +95,7 @@ export function learnCaps(landed: RoundResult | null = null, explained = false, 
     const typed = work ? pressed(l) : l.count > 0;
     const note = typed || work ? learnNote(l, level) : "";
     out[l.char] = {
-      fill: typed ? poured(level, mastery(s)) : 0,
+      fill: typed ? learnWay(level) : 0,
       num: typed ? `${level}%` : undefined,
       show: explained || work,
       gain,
@@ -147,7 +147,7 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
       const closed = !l.count && absent.includes(l.char);
       const cap: CapState = {
         closed,
-        fill: ms && mark ? poured((SLOWEST - ms / mark) / (SLOWEST - 1), PACE) : ms || l.count ? TIMED : 0,
+        fill: ms && mark ? wayAt((SLOWEST - ms / mark) / (SLOWEST - 1), PACE) : ms || l.count ? LEFT : 0,
         num: ms ? `${ms}` : undefined,
         unit: T.live.ms,
         show: explained,
@@ -207,6 +207,6 @@ export function explain(caps: Caps, letter: About | null, rest: { slips: About["
   return { caps: out, only: letter && others ? letter.char + others : "" };
 }
 
-/** fullCaps fills these keys and leaves the rest locked. */
+/** fullCaps opens these keys, their lines at the end or as far as `fill`, and leaves the rest locked. */
 export const fullCaps = (keys: Iterable<string>, fill = 1): Caps =>
   Object.fromEntries([...keys].map((k) => [k, { fill }]));

@@ -38,17 +38,17 @@ afterEach(() => {
 });
 
 describe("learnCaps", () => {
-  it("draws a letter just short of the mark nearly full, and only one at the mark to the brim", () => {
+  it("runs the line of a letter just short of the mark nearly to its end, and only of one at the mark to the end", () => {
     learn([94, 95, 88, 80]);
     const fill = Object.values(learnCaps()).map((c) => c.fill);
-    expect(fill[0]).toBeGreaterThan(0.8);
-    expect(fill[0]).toBeLessThan(1);
+    expect(fill[0]).toBeGreaterThan(0.75);
+    expect(fill[0]).toBeLessThan(0.85); // the corner of the key hides the last tenth: more would look finished
     expect(fill[1]).toBe(1);
     expect(fill[2]).toBeLessThan(fill[0] ?? 0);
     expect(fill[3]).toBeLessThan(fill[2] ?? 0);
   });
 
-  it("fills a typed key about as high as its number says, and leaves only an untyped one empty", () => {
+  it("runs a typed key's line about as far as its number says, and only an untyped one has not left", () => {
     learn([79, 77, 65, 30, 0]);
     if (app.learn) app.learn.letters.push(letter("z", { level: 0, count: 0 }));
     const { z, ...typed } = learnCaps();
@@ -89,9 +89,9 @@ describe("learnCaps with locked letters", () => {
   it("says on every locked key when it opens, and draws only the next one's edge", () => {
     lock(2);
     const { c, d, e } = learnCaps();
-    expect(c).toMatchObject({ ahead: true, closed: false, tip: "Opens next" });
-    expect(d).toMatchObject({ ahead: false, closed: true, tip: "Opens after 1 more letter" });
-    expect(e).toMatchObject({ ahead: false, closed: true, tip: "Opens after 2 more letters" });
+    expect(c).toMatchObject({ ahead: true, closed: false, tip: "Next station" });
+    expect(d).toMatchObject({ ahead: false, closed: true, tip: "Opens after 1 more station" });
+    expect(e).toMatchObject({ ahead: false, closed: true, tip: "Opens after 2 more stations" });
     // in the stats the screen says it, so the key has only its name
     expect(learnCaps(null, true).e).toMatchObject({ tip: undefined, name: expect.stringContaining("Opens after 2") });
   });
@@ -118,9 +118,9 @@ describe("learnCaps after a round", () => {
     expect(c).toMatchObject({ gain: "−2", filled: false });
     expect(d?.gain).toBeUndefined();
     // the change is on the key, so it is in its name too
-    expect(a?.name).toMatch(/^A\. .*[^.]\. this round: \+3\.$/);
-    expect(learnCaps(landed, true).c?.name).toMatch(/[^.]\. this round: −2\.$/);
-    expect(d?.name).not.toContain("this round");
+    expect(a?.name).toMatch(/^A\. .*[^.]\. this trip: \+3\.$/);
+    expect(learnCaps(landed, true).c?.name).toMatch(/[^.]\. this trip: −2\.$/);
+    expect(d?.name).not.toContain("this trip");
   });
 
   it("offers a letter to practise until the round's first key: a click would lose the round", () => {
@@ -131,19 +131,19 @@ describe("learnCaps after a round", () => {
 });
 
 describe("practiceCaps", () => {
-  it("never empties a key because the others got faster", () => {
+  it("never takes a line back because the others got faster", () => {
     practice(60, [250, 250, 250]);
     const before = practiceCaps().a?.fill;
     practice(60, [250, 90, 90]);
     expect(practiceCaps().a?.fill).toBe(before);
   });
 
-  it("does not empty a typed key, however slow", () => {
+  it("has left with a typed key, however slow", () => {
     practice(60, [900]);
-    expect(practiceCaps().a?.fill).toBeCloseTo(0.1);
+    expect(practiceCaps().a?.fill).toBeCloseTo(0.12);
   });
 
-  it("says how fast a key is, or that it is not timed yet, and the pace that fills it", () => {
+  it("says how fast a key is, or that it is not timed yet, and the pace of the goal", () => {
     practice(60, [260, 0]);
     expect(practiceCaps().a?.tip).toBe("A: 260 ms a press. Goal: 200 ms.");
     expect(practiceCaps().b?.tip).toBe("B: not timed yet. Goal: 200 ms.");

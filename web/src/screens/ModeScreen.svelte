@@ -52,6 +52,7 @@
       {after}
       guide={view.guide}
       settings={view.settings}
+      note={view.note}
       brief={view.brief && brief}
     />
   </div>

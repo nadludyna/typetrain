@@ -1,7 +1,7 @@
 // tip is the page's tooltip: a line about the thing pointed at, for what the thing does not say itself, and the keys that
-// do the same, as chips. One bubble for the whole page, above the thing, or under it where there is no room above and in
-// the strip under the keys, where it would cover them; never off the window. It shows after a short rest of the pointer,
-// or at once with keyboard focus, and hides on a key, a click or when the pointer leaves.
+// do the same, as chips. One bubble for the whole page, above the thing, or under it where there is no room above; never
+// off the window. It shows after a short rest of the pointer, or at once with keyboard focus, and hides on a key, a click
+// or when the pointer leaves.
 
 const REST = 350; // ms the pointer rests on a thing before its tip comes
 const GAP = 8; // px between the thing and its tip, and between the tip and the window's edge
@@ -45,8 +45,7 @@ function show(node: HTMLElement, said: Tip) {
   const size = bubble.getBoundingClientRect();
   const over = at.top - GAP - size.height;
   const under = at.bottom + GAP;
-  const foot = !!node.closest("header") && under + size.height + GAP <= innerHeight;
-  const top = over >= GAP && !foot ? over : under;
+  const top = over >= GAP ? over : under;
   const left = Math.min(Math.max(GAP, at.left + at.width / 2 - size.width / 2), innerWidth - size.width - GAP);
   // the bubble is drawn as big as the page (app.css, tier), and its own lengths are scaled with it
   const zoom = bubble.currentCSSZoom || 1;

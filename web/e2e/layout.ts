@@ -37,18 +37,8 @@ export function layoutProblems(): string[] {
     const label = el.getAttribute("aria-label");
     return `${el.tagName.toLowerCase()}${label ? `[${label}]` : ""} "${(el.textContent ?? "").trim().slice(0, 30)}"`;
   };
-  // in a window that scrolls the header stays at its lower edge, over the keys there: they are cut at the header's top
-  const header = document.querySelector("body > * header");
-  const boardCase = header?.closest("[data-board]");
-  const edge = header?.getBoundingClientRect() ?? new DOMRect();
-  const stuck = !!boardCase && boardCase.getBoundingClientRect().bottom > edge.bottom + 1;
   // what an ancestor that hides or scrolls its overflow cuts off is not drawn (the text window's lines past the last,
   // what a scrolled box holds below its fold)
-  const drawn = (el: Element, r: DOMRect, from: Element | null = el.parentElement) => {
-    const { left, top, right, bottom } = clipped(r, from);
-    const covered = stuck && boardCase.contains(el) && !header?.contains(el);
-    return new DOMRect(left, top, right - left, Math.max(0, (covered ? Math.min(bottom, edge.top) : bottom) - top));
-  };
   const clipped = (r: DOMRect, from: Element | null) => {
     let { left, top, right, bottom } = r;
     for (let at = from; at; at = at.parentElement) {
@@ -110,18 +100,18 @@ export function layoutProblems(): string[] {
   for (const [i, a] of controls.entries()) {
     for (const b of controls.slice(i + 1)) {
       if (a.contains(b) || b.contains(a) || layer(a) !== layer(b)) continue;
-      const x = drawn(a, a.getBoundingClientRect());
-      const y = drawn(b, b.getBoundingClientRect());
+      const x = clipped(a.getBoundingClientRect(), a.parentElement);
+      const y = clipped(b.getBoundingClientRect(), b.parentElement);
       const w = Math.min(x.right, y.right) - Math.max(x.left, y.left);
       const h = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
       if (w > 1 && h > 1) out.push(`overlap: ${name(a)} and ${name(b)}`);
     }
   }
-  // the page's parts keep to their places: no labelled section runs into the header
-  for (const frame of document.querySelectorAll("body > * header")) {
+  // the page's parts keep to their places: no labelled section runs into the header or the footer
+  for (const frame of document.querySelectorAll("body > * :is(header, footer)")) {
     const f = frame.getBoundingClientRect();
     for (const part of all.filter((el) => el.matches("section[aria-label]") && !frame.contains(el))) {
-      const r = drawn(part, part.getBoundingClientRect());
+      const r = clipped(part.getBoundingClientRect(), part.parentElement);
       const h = Math.min(r.bottom, f.bottom) - Math.max(r.top, f.top);
       const w = Math.min(r.right, f.right) - Math.max(r.left, f.left);
       if (h > 1 && w > 1)
@@ -136,7 +126,7 @@ export function layoutProblems(): string[] {
         const range = document.createRange();
         range.selectNodeContents(n);
         return [...range.getClientRects()]
-          .map((r) => drawn(el, r, el))
+          .map((r) => clipped(r, el))
           .filter((r) => r.width > 1 && r.height > 1)
           .map((r) => ({ el, r }));
       }),

@@ -26,8 +26,8 @@ async function scan(page: Page, state: string) {
 }
 
 /**
- * lowContrast lists the board's keys whose letter or number reads under 4.5:1 on what is drawn under it: the fill, or
- * the empty key above it, and over them the number's own chip. axe skips text over a positioned layer. Runs in the page.
+ * lowContrast lists the board's keys whose letter or number reads under 4.5:1 on what is drawn under it: the key, and
+ * over it the number's own chip. axe skips text over a positioned layer. Runs in the page.
  */
 function lowContrast(): string[] {
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -49,7 +49,7 @@ function lowContrast(): string[] {
   const out: string[] = [];
   for (const key of document.querySelectorAll<HTMLElement>(".board [data-key][data-lit]")) {
     const [letter, value, caption] = [".legend", ".num", ".caption"].map((part) => key.querySelector(part));
-    const under = key.querySelector(key.classList.contains("poured") ? ".pour" : ".face");
+    const under = key.querySelector(".face");
     if (!letter || !under) continue;
     const bg = rgba(getComputedStyle(under).backgroundColor);
     if (!bg[3]) {
