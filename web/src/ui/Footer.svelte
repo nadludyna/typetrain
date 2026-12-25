@@ -17,7 +17,8 @@
   } = $props();
 </script>
 
-<footer class="flex h-full w-full items-center justify-between">
+<!-- pb: the open guide's key has its side under it, which is not counted in its place -->
+<footer class="flex h-full w-full items-center justify-between pb-1">
   <div class="-ml-2.5 flex items-center gap-1">
     <button type="button" class="{LINK} {guide ? 'chosen' : 'ctl text-faint'}" aria-pressed={guide} use:tip={T.guide.tip} onclick={once(() => app.toggle("guide"))}>{T.guide.open}</button>
     <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" aria-label={T.page.github} class="{LINK} ctl text-faint" use:tip={T.page.github}>

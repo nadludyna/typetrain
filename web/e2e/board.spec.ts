@@ -130,6 +130,18 @@ for (const theme of ["dark", "light"]) {
       .locator(".board .hand .cars")
       .evaluateAll((all) => all.map((el) => getComputedStyle(el).fill));
     expect(new Set(trains).size).toBe(4);
+    // the line under the train is as plain on the key to press as at rest
+    const drawnAs = (lit: boolean) =>
+      page.locator(".board .cap.across").evaluate((el, lit) => {
+        el.classList.toggle("now", lit);
+        const [line = "", key = ""] = ["--sleeper", lit ? "--lit" : "--key"].map((of) =>
+          getComputedStyle(el).getPropertyValue(of),
+        );
+        el.classList.remove("now");
+        return [line, key] as [string, string];
+      }, lit);
+    const line = await contrast(page, { rest: await drawnAs(false), lit: await drawnAs(true) });
+    expect(line.lit).toBeGreaterThan(0.9 * (line.rest ?? Number.NaN));
     // the space bar's face, at rest and as the key to press
     const bars = await page.locator(".board .cap.across").evaluate((el) => {
       const train = getComputedStyle(el.querySelector(".way i") ?? el, "::before").backgroundColor;
@@ -295,6 +307,21 @@ test("the finger map leaves the space bar its count, stays on while typing and l
   await expect(space).toHaveText("thumb");
   const coloured = page.locator(".board .cap.whole");
   await expect(coloured).toHaveCount(30); // every key but the space bar
+  // the key to press is the brightest of its finger's
+  await still(page);
+  const [lit, other] = await page.evaluate(() => {
+    const now = document.querySelector<HTMLElement>(".board .cap.now");
+    const face = (el?: Element | null) => (el ? getComputedStyle(el.querySelector(".face") ?? el).backgroundColor : "");
+    const same = [...document.querySelectorAll<HTMLElement>(".board .cap.whole:not(.now)")].find(
+      (el) => el.style.getPropertyValue("--c") === now?.style.getPropertyValue("--c"),
+    );
+    return [face(now), face(same)];
+  });
+  const { ratio } = await contrast(page, { ratio: [lit ?? "", other ?? ""] });
+  expect(ratio).toBeGreaterThan(1.1);
+  expect((await contrast(page, { lit: [lit ?? "", "#000"] })).lit).toBeGreaterThan(
+    (await contrast(page, { other: [other ?? "", "#000"] })).other ?? 0,
+  );
   const word = (await untyped(page)).split(" ")[0] ?? "";
   await page.keyboard.type(`${word} `, { delay: 60 });
   await expect(space).toHaveText("1 / 30");

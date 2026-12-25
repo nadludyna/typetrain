@@ -144,6 +144,19 @@
   }
   // 106 %: what has not left is moved past the edge, or a scaled board would show a line of it
   const left = $derived((open || s?.ahead) && s?.fill ? `${Math.round((1 - s.fill) * 1000) / 10}%` : "106%");
+
+  // The train on the space bar. Where its cars are only a share of too many things to draw, they come in whole: a piece of
+  // one, standing there, would look like a mistake of the drawing. The train never runs backwards: where less is done than
+  // before, as in a new round, another one stands in its place at once
+  const cars = $derived(s?.cars ?? 30);
+  const behind = $derived(s?.cars ? (s.fill ?? 0) : Math.floor((s?.fill ?? 0) * cars + 1e-6) / cars);
+  let ran = 0;
+  let trips = 0;
+  const train = $derived.by(() => {
+    if (behind < ran) trips++;
+    ran = behind;
+    return trips;
+  });
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (a key that only has a tip must take the focus to show it) -->
@@ -181,7 +194,7 @@
   <span class="face">
     {#if across}
       <!-- the settings' line and the round's count are two values: the one does not glide into the other -->
-      <span class="way" class:none={!label || s?.fill === undefined} style:--cars={s?.cars} aria-hidden="true">{#key !!s?.sign}<i style:--to-go={1 - (s?.fill ?? 0)}></i>{/key}</span>
+      <span class="way" class:none={!label || s?.fill === undefined} style:--cars={cars} aria-hidden="true">{#key `${!!s?.sign} ${train}`}<i style:--to-go={1 - behind}></i>{/key}</span>
     {/if}
     <!-- a phone's board is too small to read what a letter has beside it -->
     {#if s?.caption}<span class="caption {up ? '' : 'upright:hidden'}">{s.caption}</span>{/if}
@@ -283,8 +296,10 @@
   .pick {
     cursor: pointer;
   }
-  .pick:hover > .face {
+  .pick > .face {
     transition: translate 120ms var(--ease);
+  }
+  .pick:hover > .face {
     translate: 0 -2px;
   }
   .pick:active > .face {
@@ -360,7 +375,9 @@
   }
   .whole > .face {
     background: var(--whole);
-    transition: background-color 180ms linear;
+    transition:
+      background-color 180ms linear,
+      translate 120ms var(--ease);
   }
   .whole .legend {
     animation: hold 120ms step-end;
@@ -421,10 +438,10 @@
   }
   /* the letter in progress: its number on a dark chip, so it is not the hue alone that tells it from the others */
   .work .num {
-    right: 4px;
+    right: 5px;
     bottom: 12px;
     padding: 5px;
-    border-radius: 6px;
+    border-radius: 7px;
     background: var(--on-key);
     color: var(--color-accent);
   }
@@ -534,7 +551,12 @@
   }
   /* the space bar: a centred label above its railway */
   .across {
+    --bed: var(--key); /* what the railway lies on */
     color: var(--ink);
+  }
+  .across.now {
+    --bed: var(--lit);
+    --sleeper: var(--sleeper-lit);
   }
   .across .legend {
     top: 13px;
@@ -577,11 +599,14 @@
     vertical-align: middle;
     opacity: 0.7;
   }
-  /* the train: a car for everything counted, and the engine in front of them, which is there from the start */
+  /* the train: a car for everything counted, and the engine in front of them, which is there from the start. It covers the
+     track up to the engine's nose, or one gap between two cars would have a sleeper in it and the next one none. Without
+     the engine the bar is 450px long: 30 cars of a whole number of pixels */
   .way i {
-    --engine: 18px;
+    --engine: 16px;
     position: absolute;
     inset: 0;
+    background: linear-gradient(var(--bed) 0 0) 0 0 / calc(100% - 8px) 100% no-repeat;
     translate: calc((var(--engine) - 100%) * var(--to-go)) 0;
     transition: translate 260ms var(--ease);
   }
@@ -595,13 +620,14 @@
     left: 0;
     right: var(--engine);
     background: var(--accent-text);
-    mask: linear-gradient(90deg, transparent 2px, #000 0) 0 0 / calc(100% / var(--cars, 30)) 100%;
+    /* half of the gap at either end of a car: with all of it at one, a hair of the last car would show behind the train */
+    mask: linear-gradient(90deg, transparent 1px, #000 0 calc(100% - 1px), transparent 0) 0 0 / calc(100% / var(--cars)) 100%;
   }
   .way i::after {
     right: 0;
-    width: calc(var(--engine) - 2px);
+    width: calc(var(--engine) - 1px);
     border-radius: 2px 5px 5px 2px;
-    background: radial-gradient(circle at 0 50%, var(--windscreen) 3.4px, transparent 3.6px) 9px 0 / 6px 100% no-repeat var(--accent-text);
+    background: radial-gradient(circle at 0 50%, var(--windscreen) 3.4px, transparent 3.6px) 8px 0 / 6px 100% no-repeat var(--accent-text);
   }
   /* a small key outside the board */
   .small .legend {
@@ -640,6 +666,9 @@
     .way i::after {
       forced-color-adjust: none;
       background: CanvasText;
+    }
+    .way i {
+      background: none; /* the bar has a colour of the system */
     }
     .whole > .face {
       forced-color-adjust: none;

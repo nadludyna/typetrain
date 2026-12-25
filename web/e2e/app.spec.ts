@@ -1386,6 +1386,9 @@ test("a new letter's card holds its words on a phone, in Polish: none spill out 
   await typeRound(page);
   const card = page.getByRole("status");
   await expect(card).toBeVisible();
+  // the key named on the button that is itself as a key: seen whole, not only by its lower edge
+  const fill = (s: string) => card.locator(s).evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await fill("button.chosen .kbd")).not.toBe(await fill("button.chosen"));
   // no block of the card is too small for its words: they would spill over what stands under it. Polled: the
   // card may still be coming in
   const over = () =>
@@ -3123,7 +3126,7 @@ test("the hands point out the finger of the key to press, and of the key pointed
       const end = Math.max(...trains.map((t) => t.box.bottom));
       const which = (is: (t: (typeof trains)[number]) => boolean) =>
         fingers.filter((_, i) => trains[i] && is(trains[i]));
-      return { lit: which((t) => t.lit), ahead: which((t) => end - t.box.bottom > 3) };
+      return { lit: which((t) => t.lit), ahead: which((t) => end - t.box.bottom > 2) };
     }, FINGERS);
   const says = (key: string) => {
     const finger = layout.rows.flat().find((k) => k.char === key)?.finger ?? "";

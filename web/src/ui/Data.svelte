@@ -139,7 +139,7 @@
   }
 
   const hint = $derived([...(rounds ? [T.data.export] : []), T.data.import, ...(rounds ? [T.data.startOver] : [])].join(", ").toLowerCase());
-  const PANEL = "pop floating absolute right-2 top-[calc(100%+10px)] z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
+  const PANEL = "appear floating absolute right-2 top-[calc(100%+10px)] z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
   const ROW = "ctl rounded-lg px-3 py-1.5 text-left lowercase";
 </script>
 

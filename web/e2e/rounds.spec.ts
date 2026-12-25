@@ -366,38 +366,60 @@ test("the space bar says what the last round changed, in the accent, until the n
   await expect(said).toHaveText("0 / 30");
 });
 
-test("the train on the space bar never runs back: what a round changed does not glide out of its count", async ({
-  page,
-}) => {
-  await open(page, "practice");
+/** trainRuns notes where the train on the space bar is, frame by frame, until the returned function is called. */
+async function trainRuns(page: Page) {
   await page.evaluate(() => {
-    const seen: { label: string; at: number }[] = [];
+    const seen: { train: number; at: number }[] = [];
+    const trains: Element[] = [];
     const frame = () => {
       const space = document.querySelector('[data-key=" "]');
-      const [train, way] = [".way i", ".way"].map((s) => space?.querySelector(s)?.getBoundingClientRect());
-      // how much of the way is behind its front, in percent
-      if (train && way)
-        seen.push({
-          label: space?.querySelector(".legend")?.textContent ?? "",
-          at: ((train.right - way.left) / way.width) * 100,
-        });
+      const [train, way] = [".way i", ".way"].map((s) => space?.querySelector(s));
+      if (train && way) {
+        if (!trains.includes(train)) trains.push(train);
+        const [front, all] = [train.getBoundingClientRect(), way.getBoundingClientRect()];
+        // how much of the way is behind its front, in percent
+        seen.push({ train: trains.indexOf(train), at: ((front.right - all.left) / all.width) * 100 });
+      }
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
     Object.assign(window, { seen });
   });
+  return () =>
+    page.evaluate(() => {
+      const { seen } = window as unknown as { seen: { train: number; at: number }[] };
+      const back = seen.filter(({ train, at }, i) => {
+        const before = seen[i - 1];
+        return before?.train === train && at < before.at - 0.1;
+      });
+      return { ran: Math.max(...seen.map(({ at }) => at)), back };
+    });
+}
+
+test("the train on the space bar never runs back: what a round changed does not glide out of its count", async ({
+  page,
+}) => {
+  await open(page, "practice");
+  const runs = await trainRuns(page);
   await finish(page);
   await expect(bar(page)).toHaveText(/more like this open/);
   await page.waitForTimeout(600);
-  const { ran, back } = await page.evaluate(() => {
-    const { seen } = window as unknown as { seen: { label: string; at: number }[] };
-    const back = seen.filter(({ label, at }, i) => {
-      const before = seen[i - 1];
-      return before?.label === label && at < before.at - 0.1;
-    });
-    return { ran: Math.max(...seen.map(({ at }) => at)), back };
-  });
+  const { ran, back } = await runs();
   expect(ran).toBeGreaterThan(90);
+  expect(back).toEqual([]);
+});
+
+test("the next step of Boarding has its own train on the space bar: the last one does not run back", async ({
+  page,
+}) => {
+  await open(page, "basics", { basics: { step: 0, reps: 4, done: [] } });
+  const runs = await trainRuns(page);
+  const line = page.locator("main p[aria-label]");
+  await page.keyboard.type((await line.getAttribute("aria-label")) ?? "", { delay: DELAY }); // the step's fifth line
+  await expect(bar(page)).toHaveText("0 of 5 lines");
+  await page.waitForTimeout(600);
+  const { ran, back } = await runs();
+  expect(ran).toBeGreaterThan(80);
   expect(back).toEqual([]);
 });
 
