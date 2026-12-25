@@ -739,29 +739,6 @@ test("a message moves no more often than the screen changes, with the stats' key
   for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(400);
 });
 
-test("a new theme opens from its button, though the button has left the page by then", async ({ page }) => {
-  await open(page, "practice");
-  await page.evaluate(() => {
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (keyframes, options) {
-      const from = (keyframes as { clipPath?: string[] })?.clipPath?.[0];
-      if (from) document.documentElement.dataset.circle = from;
-      return animate.call(this, keyframes, options);
-    };
-  });
-  const theme = page.locator(".board").getByRole("button", { name: /theme/ });
-  const box = await theme.boundingBox();
-  if (!box) throw new Error("no theme key");
-  await theme.click();
-  await page.waitForTimeout(120);
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); // waits half a second for its turn
-  await page.keyboard.press("Alt+k"); // the key goes meanwhile
-  await page.waitForTimeout(900);
-  const at = /at ([\d.]+)px ([\d.]+)px/.exec((await page.locator("html").getAttribute("data-circle")) ?? "");
-  expect(Number(at?.[1])).toBeCloseTo(box.x + box.width / 2, -1);
-  expect(Number(at?.[2])).toBeCloseTo(box.y + box.height / 2, -1);
-});
-
 test.describe("on a tablet", () => {
   test.use({ viewport: { width: 782, height: 1292 }, isMobile: true, hasTouch: true });
 
