@@ -87,7 +87,7 @@ for (const theme of ["dark", "light"]) {
           const ring = getComputedStyle(el, "::before");
           const edge = getComputedStyle(el.querySelector(".face") ?? el, "::after").boxShadow;
           return [
-            ...(ring.opacity === "0" ? [] : [`${(el as HTMLElement).dataset.key}: ring ${ring.borderTopColor}`]),
+            ...(ring.opacity === "0" ? [] : [`${(el as HTMLElement).dataset.key}: ring ${ring.outlineColor}`]),
             ...(/ 0px 0px 0px [1-9][\d.]*px/.test(edge) ? [`${(el as HTMLElement).dataset.key}: edge`] : []),
           ];
         }),
@@ -108,8 +108,8 @@ for (const theme of ["dark", "light"]) {
     await expect(behind).toBeVisible();
     const drawn = await behind.evaluate((el) => getComputedStyle(el).stroke);
     const dashes = await page
-      .locator(".cap.ahead > .face")
-      .evaluate((el) => [getComputedStyle(el, "::after").borderTopColor, getComputedStyle(el, "::after").opacity]);
+      .locator(".cap.ahead > .edge rect")
+      .evaluate((el) => [getComputedStyle(el).stroke, getComputedStyle(el).opacity]);
     expect(dashes[1]).toBe("1");
     // a key's line touches its rail, the key over it and the tray under it. One key of each finger, as their colours differ
     const lines = await page.locator(".board .cap.open").evaluateAll((all) =>
@@ -431,11 +431,84 @@ test("the hands are whole on the board, and what is above it stays off it, in ev
   }
 });
 
+for (const [width, height, scale] of [
+  [1366, 768, 1],
+  [1000, 560, 1], // the board is smaller than its drawing
+  [1536, 730, 1.25],
+  [1920, 1080, 1], // and bigger
+] as const)
+  test.describe(`${width}×${height} at ${scale}`, () => {
+    test.use({ viewport: { width, height }, deviceScaleFactor: scale });
+    test("the keys of a row are alike to a pixel, and the ring is as far from its key on every side", async ({
+      page,
+    }) => {
+      await open(page, "learn");
+      await still(page);
+      const rows = await page.evaluate(() =>
+        ["qwertyuiop", "asdfghjkl;", "zxcvbnm,./"].map((row) => {
+          const px = (v: number) => Math.round(v * devicePixelRatio);
+          const at = [...row].map((k) => document.querySelector(`.board [data-key="${k}"]`)?.getBoundingClientRect());
+          return {
+            widths: new Set(at.map((r) => r && px(r.right) - px(r.left))).size,
+            gaps: new Set(at.slice(1).map((r, i) => r && px(r.left) - px(at[i]?.right ?? 0))).size,
+          };
+        }),
+      );
+      expect(rows).toEqual(rows.map(() => ({ widths: 1, gaps: 1 })));
+      // the tray between the ring and the key, counted on the screen
+      const shot = (await page.screenshot({ animations: "disabled" })).toString("base64");
+      const gaps = await page.locator(".cap.now").evaluate(async (el, png) => {
+        const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+        const picture = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const ctx = new OffscreenCanvas(picture.width, picture.height).getContext("2d");
+        ctx?.drawImage(picture, 0, 0);
+        const color = (x: number, y: number) => [...(ctx?.getImageData(x, y, 1, 1).data ?? [])].slice(0, 3);
+        const tray =
+          getComputedStyle(el.closest(".board") as Element)
+            .backgroundColor.match(/\d+/g)
+            ?.map(Number) ?? [];
+        /** how much of a pixel is the tray: an edge may end inside one */
+        const bare = (x: number, y: number) => {
+          const off = Math.max(...color(x, y).map((v, i) => Math.abs(v - (tray[i] ?? 0))));
+          return Math.max(0, 1 - off / 60);
+        };
+        const r = el.getBoundingClientRect();
+        const [left, right, top, bottom] = [r.left, r.right, r.top, r.bottom].map((v) =>
+          Math.round(v * devicePixelRatio),
+        ) as [number, number, number, number];
+        const [x, y] = [Math.round((left + right) / 2), Math.round((2 * top + bottom) / 3)]; // clear of the number on it
+        const reach = Math.round((right - left) / 10);
+        /** from inside the key out to the ring */
+        const count = (at: (i: number) => [number, number]) => {
+          let n = 0;
+          for (let i = reach; i > -reach; i--) {
+            const more = bare(...at(i));
+            if (n && !more) break;
+            n += more;
+          }
+          return n;
+        };
+        return {
+          left: count((i) => [left + i, y]),
+          right: count((i) => [right - 1 - i, y]),
+          top: count((i) => [x, top + i]),
+          bottom: count((i) => [x, bottom - 1 - i]),
+        };
+      }, shot);
+      const all = Object.values(gaps);
+      expect(Math.min(...all), JSON.stringify(gaps)).toBeGreaterThan(1);
+      expect(Math.max(...all) - Math.min(...all), JSON.stringify(gaps)).toBeLessThanOrEqual(1);
+    });
+  });
+
 test("the browser's zoom makes the letters on the keys bigger", async ({ page }) => {
   await open(page, "learn");
-  // a letter's size on the glass: its CSS size times the zoom. A zoomed window has fewer CSS pixels
+  // a letter's size on the glass: its CSS size times the zoom. A zoomed window has fewer CSS pixels, and each of them has
+  // more of the screen's
+  const browser = await page.context().newCDPSession(page);
   const letter = async (zoom: number) => {
-    await page.setViewportSize({ width: Math.round(1366 / zoom), height: Math.round(768 / zoom) });
+    const size = { width: Math.round(1366 / zoom), height: Math.round(768 / zoom) };
+    await browser.send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: zoom, mobile: false });
     await still(page);
     return page.locator('[data-key="e"] .legend').evaluate((el, by) => {
       const board = el.closest<HTMLElement>(".board");
@@ -448,7 +521,12 @@ test("the browser's zoom makes the letters on the keys bigger", async ({ page })
   for (const zoom of [1.25, 1.5, 1.75, 2, 3, 4])
     await expect.poll(async () => (await letter(zoom)) / full, { message: `at ${zoom * 100} %` }).toBeGreaterThan(1.2);
   // and the numbers are on them
-  await page.setViewportSize({ width: 683, height: 384 });
+  await browser.send("Emulation.setDeviceMetricsOverride", {
+    width: 683,
+    height: 384,
+    deviceScaleFactor: 2,
+    mobile: false,
+  });
   await expect(page.locator(".cap.work .num")).toBeVisible();
 });
 
