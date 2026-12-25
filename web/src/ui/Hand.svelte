@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The sign of the site: four trains side by side, as long as the fingers of a hand, each in its finger's colour. It is
-  // the logo, and on the board it says which finger types a key: that one's train stands out and has pulled ahead.
+  // The hands on the board: four trains side by side, as long as the fingers of a hand, each in its finger's colour. They
+  // say which finger types a key: that one's train stands out and has pulled ahead.
   import { tone } from "../core/keys";
   import { app } from "../core/state.svelte";
 
@@ -15,7 +15,7 @@
     all?: boolean;
   } = $props();
 
-  // from the pinky to the index finger: where its train ends, on the grid of 64 that the tab's icon has (public/favicon.svg)
+  // from the pinky to the index finger: where its train ends, on a grid of 64
   const TRAINS = [
     { finger: "p", y: 20 },
     { finger: "r", y: 8 },

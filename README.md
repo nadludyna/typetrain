@@ -1,4 +1,4 @@
-<p align="center"><img src="web/public/favicon.svg" width="112" alt="The logo: four trains side by side, as long as the fingers of a hand"></p>
+<p align="center"><img src="web/public/favicon.svg" width="112" alt="The logo: the letter t"></p>
 
 <h1 align="center">typetrain</h1>
 
