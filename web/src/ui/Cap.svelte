@@ -568,17 +568,24 @@
     text-transform: none;
     word-spacing: -0.15em; /* a space as wide as a letter is a hole between words this short */
   }
-  /* the way still to go: two rails on their sleepers. As long as they are, there is a sleeper under either end */
+  /* The way still to go: two rails on their sleepers, drawn from the right end, where one of them lies; the other end is
+     always under the train. All in whole pixels of the screen (--px, on a board scaled to its window), or some of the
+     sleepers would be thicker and some gaps wider */
   .way {
+    --px: calc(var(--dot) / var(--fit, 1));
+    --rail: max(var(--px), round(down, 1px, var(--px)));
+    --inset: round(2px, var(--px));
+    --tie: round(1.98px, var(--px)); /* 2px, and the thinner one where that is 2.5 of the screen's */
+    --step: round(8px, var(--px));
     position: absolute;
     right: 13px;
     bottom: 6px;
     left: 13px;
-    height: 9px;
+    height: round(9px, var(--px));
     background:
-      linear-gradient(var(--sleeper) 0 0) 0 2px / 100% 1px no-repeat,
-      linear-gradient(var(--sleeper) 0 0) 0 6px / 100% 1px no-repeat,
-      repeating-linear-gradient(90deg, var(--sleeper) 0 2px, transparent 2px 8px);
+      linear-gradient(var(--sleeper) 0 0) 0 var(--inset) / 100% var(--rail) no-repeat,
+      linear-gradient(var(--sleeper) 0 0) left 0 bottom var(--inset) / 100% var(--rail) no-repeat,
+      repeating-linear-gradient(270deg, var(--sleeper) 0 var(--tie), transparent 0 var(--step));
     overflow: hidden;
   }
   .way.none {

@@ -63,7 +63,7 @@
   /* A whole number of sleepers, in the middle between two stops: from one under its left end to one under its right end.
      A sleeper and the step to the next one are whole numbers of the screen's pixels, or some would be thicker */
   .way {
-    --tie: round(down, 2px, var(--dot));
+    --tie: round(1.98px, var(--dot)); /* as on the space bar (Cap.svelte) */
     --step: round(8px, var(--dot));
     --free: calc(100% + var(--gap) - 14px);
     --run: calc(round(down, var(--free) - 8px - var(--tie), var(--step)) + var(--tie));

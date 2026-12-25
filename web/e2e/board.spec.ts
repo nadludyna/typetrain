@@ -3,7 +3,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
-import { demo, open, still, untyped } from "./page.ts";
+import { bar, demo, open, still, untyped } from "./page.ts";
 
 /** contrast gives the contrast of colours written as CSS, each a colour and what is under it, from the top down. */
 const contrast = (page: Page, pairs: Record<string, [string, string]>) =>
@@ -525,6 +525,30 @@ for (const [width, height, scale] of [
       const all = Object.values(gaps);
       expect(Math.min(...all), JSON.stringify(gaps)).toBeGreaterThan(1);
       expect(Math.max(...all) - Math.min(...all), JSON.stringify(gaps)).toBeLessThanOrEqual(1);
+    });
+  });
+
+for (const [width, height, scale] of [
+  [1000, 560, 1], // the board is smaller than its drawing
+  [1536, 640, 1.25],
+  [2048, 1152, 1.25], // and bigger
+  [1706, 960, 1.5],
+] as const)
+  test.describe(`${width}×${height} at ${scale}`, () => {
+    test.use({ viewport: { width, height }, deviceScaleFactor: scale });
+    test("the sleepers of the railways are whole pixels of the screen, so all of them are alike", async ({ page }) => {
+      await open(page, "basics");
+      await still(page);
+      for (const line of [page.locator("li .way").first(), bar(page).locator(".way")]) {
+        const [tie = 0, step = 0] = await line.evaluate((el) => {
+          const sleepers = getComputedStyle(el).backgroundImage.split("repeating-linear-gradient")[1] ?? "";
+          const ends = [...sleepers.matchAll(/([\d.]+)px/g)].map(([, px]) => Number(px));
+          return [...new Set(ends)].filter(Boolean).map((px) => px * el.currentCSSZoom * devicePixelRatio);
+        });
+        expect(step).toBeGreaterThan(tie);
+        for (const px of [tie, step])
+          expect(Math.abs(px - Math.max(1, Math.round(px))), `${tie}, ${step}`).toBeLessThan(0.02);
+      }
     });
   });
 
