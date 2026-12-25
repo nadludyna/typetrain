@@ -89,8 +89,8 @@ test("the modes' keys hammered: the screen changes twice a second at most, and t
     await page.keyboard.press(`Alt+${(i % 3) + 1}`);
     await page.waitForTimeout(40);
   }
-  await expect(page.getByRole("button", { name: "Express", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
+  await expect(page.getByRole("button", { name: "Train", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
   await clean(page);
   twiceASecond(await changes());
 });
@@ -109,7 +109,7 @@ test("the header follows hammered shortcuts with the page, twice a second at mos
     "[...document.querySelectorAll('header [aria-current], header [aria-keyshortcuts=Backquote]')].map((e) => e.textContent + e.ariaPressed).join()",
   );
   await hammer(Array.from({ length: 24 }, (_, i) => ["Alt+1", "Alt+3", "Backquote", "Alt+2"][i % 4] ?? ""));
-  await expect(page.getByRole("button", { name: "Route", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Coach", exact: true })).toHaveAttribute("aria-current", "page");
   await clean(page);
   twiceASecond(await modes());
   // the button that hides the board
@@ -146,7 +146,7 @@ test("the panel of the data hammered comes and goes twice a second at most, and 
 test("the stats' key, the guide and the modes hammered together leave one whole screen", async ({ page }) => {
   await open(page, "practice");
   const changes = await watch(page, SCREEN);
-  const guide = page.getByRole("button", { name: "Line map" });
+  const guide = page.getByRole("button", { name: "What's what" });
   for (let i = 0; i < 6; i++) {
     for (const key of ["Backquote", "Alt+2", "Backquote", "Tab", "Escape", "Alt+3"]) {
       await page.keyboard.press(key);
@@ -155,17 +155,17 @@ test("the stats' key, the guide and the modes hammered together leave one whole 
     await guide.click();
   }
   await page.keyboard.press("Escape");
-  await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
   await clean(page);
   twiceASecond(await changes());
   // an odd number of presses: the stats are open, and nothing else
   for (let i = 0; i < 9; i++) await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Express Logbook" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Train Stats" })).toBeVisible();
   await clean(page);
 });
 
 for (const [from, checkedIn, key] of [
-  ["Depot", true, "Alt+2"],
+  ["Boarding", true, "Alt+2"],
   ["the first visit's question", false, "3"],
 ] as const)
   test(`the board stays in sight and in place from ${from} to a mode whose first text is slow`, async ({ page }) => {
@@ -186,28 +186,28 @@ for (const [from, checkedIn, key] of [
 test("the stats' key takes the place of a guide just asked for, as the stats' button does", async ({ page }) => {
   await open(page, "learn");
   await page.keyboard.press("Alt+3");
-  await page.getByRole("button", { name: "Line map" }).click();
+  await page.getByRole("button", { name: "What's what" }).click();
   await page.keyboard.press("Backquote");
-  const stats = page.getByRole("region", { name: "Express Logbook" });
+  const stats = page.getByRole("region", { name: "Train Stats" });
   await expect(stats).toBeVisible();
   await page.waitForTimeout(700);
   await page.keyboard.press("Escape");
   await expect(stats).toHaveCount(0);
-  await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
   await clean(page);
 });
 
 test("the page has its keys back at once when the stats and the guide close, however soon", async ({ page }) => {
   await open(page, "practice");
   await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Express Logbook" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Train Stats" })).toBeVisible();
   await page.keyboard.press("Escape");
   // the stats may still be on the screen: the key is the text's already
   const [first = "a"] = await untyped(page);
   await page.keyboard.press(first);
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
   await page.waitForTimeout(700);
-  await page.getByRole("button", { name: "Line map" }).click();
+  await page.getByRole("button", { name: "What's what" }).click();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Alt+k");
   await expect(page.locator(".board")).toBeHidden();
@@ -281,9 +281,9 @@ for (const width of [1366, 1000, 700, 390]) {
     const place = await slots();
     for (const [key, what] of [
       ["Backquote", "the stats"],
-      ["Escape", "Express"],
-      ["Alt+1", "Depot"],
-      ["Alt+2", "Route"],
+      ["Escape", "Train"],
+      ["Alt+1", "Boarding"],
+      ["Alt+2", "Coach"],
       ["Alt+k", "Learn with the keyboard hidden"],
     ] as const) {
       await page.keyboard.press(key);
@@ -308,7 +308,7 @@ test("the site's controls are in the footer and in sight, in every window and wi
       [".board", "header", "footer"].map(
         (place) =>
           [...document.querySelectorAll(`${place} :is(a, button)`)]
-            .filter((el) => /theme|language|GitHub|Line map/.test(el.ariaLabel ?? el.textContent ?? ""))
+            .filter((el) => /theme|language|GitHub|What's what/.test(el.ariaLabel ?? el.textContent ?? ""))
             .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true })).length,
       ),
     );
@@ -336,8 +336,8 @@ test("the focus stays on the guide's button when it opens and closes, with the k
   await expect(page.locator(".board")).toBeHidden();
   await page.waitForTimeout(600);
   // the guide brings the board back, and the button that opened it closes it
-  const guide = page.getByRole("region", { name: "Line map" });
-  const button = page.getByRole("contentinfo").getByRole("button", { name: "Line map" });
+  const guide = page.getByRole("region", { name: "What's what" });
+  const button = page.getByRole("contentinfo").getByRole("button", { name: "What's what" });
   await button.focus();
   await page.keyboard.press("Enter");
   await expect(guide).toBeVisible();
@@ -453,7 +453,7 @@ test("with the keyboard hidden the Tab key stands under the text, also while typ
   await open(page, "practice", { lang: "ru" }); // the longest settings
   await page.keyboard.press("Alt+k");
   await expect(page.locator(".board")).toBeHidden();
-  const tab = page.getByRole("button", { name: "Новый рейс" });
+  const tab = page.getByRole("button", { name: "Новый раунд" });
   await expect(tab).toHaveCount(1);
   for (const [width, height] of [
     [1366, 768],
@@ -477,7 +477,7 @@ test("with the keyboard hidden the keys under the text take a click up to their 
   await open(page, "practice");
   await page.keyboard.press("Alt+k");
   await page.waitForTimeout(700);
-  const settings = page.locator("[data-text-block]").getByRole("button", { name: /Trip settings$/ });
+  const settings = page.locator("[data-text-block]").getByRole("button", { name: /Round settings$/ });
   const words = page.getByRole("button", { name: "top words: 200" });
   for (const edge of ["top", "bottom"]) {
     const box = await settings.boundingBox();
@@ -618,8 +618,8 @@ test("in a zoomed window a mode opened from the keyboard has its text in sight",
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(200);
-    for (const mode of ["Route", "Express"]) {
-      await page.getByRole("banner").getByRole("button", { name: mode }).focus();
+    for (const mode of ["Coach", "Train"]) {
+      await page.getByRole("banner").getByRole("button", { name: mode, exact: true }).focus();
       expect(await page.evaluate(() => scrollY), `focus on ${mode} at ${width}×${height}`).toBe(0);
       await page.keyboard.press("Enter");
       await expect(page.locator('[data-text] > span[data-m="0"]').first()).toBeInViewport({ ratio: 1 });
@@ -631,7 +631,7 @@ test("in a zoomed window a mode opened from the keyboard has its text in sight",
 test("in a zoomed window a message leaves the header and the footer free", async ({ page }) => {
   await open(page, "practice");
   await page.route("**/api/practice/portion", (route) => route.abort());
-  const message = page.getByText("No signal from the server");
+  const message = page.getByText("The server is daydreaming");
   for (const [width, height] of [
     [911, 433],
     [640, 360],
@@ -705,7 +705,7 @@ test("without the server the header and the footer are whole in every window: no
   await page.route("**/api/**", (route) => route.abort());
   await keep(page, { checkedIn: true, screen: "practice" });
   await page.goto("/");
-  await expect(page.getByRole("banner").getByRole("button", { name: "Route" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Coach", exact: true })).toBeVisible();
   for (const [width, height] of [
     [390, 844],
     [640, 360],
@@ -900,13 +900,13 @@ test("nothing but the footer stands under the board: no hint, no button, no mess
     await page.waitForTimeout(700);
     expect(await below(page), `a round at ${width}`).toEqual([]);
     await page.keyboard.press("Backquote");
-    await expect(page.getByRole("region", { name: "Express Logbook" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Train Stats" })).toBeVisible();
     await page.waitForTimeout(600);
     expect(await below(page), `the stats at ${width}`).toEqual([]);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(600);
-    await page.getByRole("button", { name: "Line map" }).click();
-    await expect(page.getByRole("heading", { name: "Line map" })).toBeVisible();
+    await page.getByRole("button", { name: "What's what" }).click();
+    await expect(page.getByRole("heading", { name: "What's what" })).toBeVisible();
     await page.waitForTimeout(600);
     expect(await below(page), `the guide at ${width}`).toEqual([]);
     await page.keyboard.press("Escape");
@@ -914,7 +914,7 @@ test("nothing but the footer stands under the board: no hint, no button, no mess
     await page.keyboard.press("Alt+k");
     await expect(page.locator(".board")).toBeHidden();
     await page.keyboard.press("Tab"); // the next text does not come, and a message says so
-    await expect(page.getByText("No signal from the server")).toBeVisible();
+    await expect(page.getByText("The server is daydreaming")).toBeVisible();
     await page.waitForTimeout(300);
     expect(await below(page), `the keyboard hidden, with a message, at ${width}`).toEqual([]);
     await page.keyboard.press("Alt+k");
@@ -927,7 +927,7 @@ test("a message stands over the board and covers no letter, no key, no hand and 
 }) => {
   await open(page, "practice");
   await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
-  const message = page.getByText("No signal from the server");
+  const message = page.getByText("The server is daydreaming");
   const covered = () =>
     message.evaluate((el) => {
       const at = el.getBoundingClientRect();
@@ -969,7 +969,7 @@ test("a message stands over the board and covers no letter, no key, no hand and 
     await page.waitForTimeout(600);
   }
   await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Express Logbook" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Train Stats" })).toBeVisible();
   await page.waitForTimeout(600);
   expect(await covered(), "the stats").toEqual([]);
   await page.keyboard.press("Escape");
@@ -979,7 +979,7 @@ test("a message stands over the board and covers no letter, no key, no hand and 
   await page.keyboard.press("Alt+1"); // in Basics it stands under what the step says
   await expect(page.locator("main h2")).toBeVisible();
   await page.waitForTimeout(600);
-  expect(await covered(), "Depot").toEqual([]);
+  expect(await covered(), "Boarding").toEqual([]);
   await page.keyboard.press("Alt+3");
   await page.waitForTimeout(600);
   // the server is back, and the text asked for comes by itself. The message stays five seconds at least, and goes with
@@ -996,7 +996,7 @@ test("a message is in sight wherever a window too low for the page is scrolled t
   await open(page, "practice");
   await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
   await page.keyboard.press("Tab");
-  const message = page.getByText("No signal from the server");
+  const message = page.getByText("The server is daydreaming");
   await expect(message).toBeVisible();
   for (const to of [0, 80, 1000]) {
     await page.evaluate((y) => scrollTo(0, y), to);
@@ -1068,17 +1068,17 @@ test("in forced colours the open mode and the picked settings are still marked",
   await open(page, "practice");
   const fill = (name: string) =>
     page.getByRole("button", { name, exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await fill("Express")).not.toBe(await fill("Route"));
+  expect(await fill("Train")).not.toBe(await fill("Coach"));
   await page.keyboard.press("Space");
   const board = page.getByRole("region", { name: "Keyboard" });
-  await expect(board.getByRole("button", { name: "Trip: 30 words" })).toBeVisible();
+  await expect(board.getByRole("button", { name: "Round: 30 words" })).toBeVisible();
   await page.waitForTimeout(700); // the keys have turned over
   const face = (name: string) =>
     board
       .getByRole("button", { name, exact: true })
       .locator(".face")
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await face("Trip: 30 words")).not.toBe(await face("Trip: 15 s"));
+  expect(await face("Round: 30 words")).not.toBe(await face("Round: 15 s"));
   expect(await face("Mistakes: No limit")).not.toBe(await face("Mistakes: 2"));
 });
 
@@ -1096,7 +1096,7 @@ async function type(page: Page, most = Number.POSITIVE_INFINITY) {
 test("the browser's font size makes the whole page bigger", async ({ page }) => {
   await open(page, "practice");
   const height = () =>
-    page.getByRole("button", { name: "Express", exact: true }).evaluate((el) => el.getBoundingClientRect().height);
+    page.getByRole("button", { name: "Train", exact: true }).evaluate((el) => el.getBoundingClientRect().height);
   const usual = await height();
   const client = await page.context().newCDPSession(page);
   await client.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
@@ -1146,12 +1146,12 @@ test("a server that was away is asked again: the page and the next text come by 
   let away = true;
   await page.route("**/api/**", (route) => (away ? route.abort() : route.continue()));
   await page.reload();
-  await expect(page.getByText("No signal from the server")).toBeVisible();
+  await expect(page.getByText("The server is daydreaming")).toBeVisible();
   away = false;
   await expect(page.locator(".board")).toBeVisible({ timeout: 8000 });
-  await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
   await expect(page.locator("[data-text] > span").first()).toBeVisible();
-  await expect(page.getByText("No signal from the server")).toHaveCount(0); // no longer true, so it does not wait for a key
+  await expect(page.getByText("The server is daydreaming")).toHaveCount(0); // no longer true, so it does not wait for a key
   // the same for a new round that did not come
   const text = await page.locator("[data-text]").textContent();
   away = true;

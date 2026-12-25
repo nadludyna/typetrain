@@ -163,7 +163,7 @@ describe("settingsBar", () => {
   it("says first what a round changed: good news in the accent, the limit in red", () => {
     expect(said(landed([{ kind: "goal", from: 30, to: 40 }]))).toEqual(["goal 30 → 40", undefined, "good"]);
     expect(said(landed([{ kind: "goal", to: 50 }]))).toEqual(["your goal: 50 wpm", undefined, "good"]);
-    expect(said(landed([{ kind: "struck" }]))).toEqual(["Red signal: mistake limit. One more go?", undefined, "bad"]);
+    expect(said(landed([{ kind: "struck" }]))).toEqual(["Oops, mistake limit. One more go?", undefined, "bad"]);
     expect(said(landed([{ kind: "level", up: false, words: 200 }]))?.[2]).toBeUndefined();
     expect(said(landed([{ kind: "closer", left: 1, of: 4, words: 1000 }]))?.slice(1)).toEqual([0.75, "good"]);
   });
@@ -173,7 +173,7 @@ describe("settingsBar", () => {
     set({ pace: 25 });
     expect(said(landed([]))?.[0]).toBe("goal 30 wpm · top 500 · 30 words");
     set({ more: { history: { rounds: [], count: 0, best: 0, today: 0, since: 0 } } });
-    expect(said()).toEqual(["measuring your speed: 0 of 3 trips", 0, undefined]);
+    expect(said()).toEqual(["measuring your speed: 0 of 3 rounds", 0, undefined]);
   });
 
   it("is not there before the stats are", () => {

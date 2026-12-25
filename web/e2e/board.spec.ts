@@ -2,6 +2,7 @@
 // changes its brightness.
 
 import { expect, type Page, test } from "@playwright/test";
+import { en } from "../src/core/texts/en.ts";
 import { demo, open, still, untyped } from "./page.ts";
 
 /** contrast gives the contrast of colours written as CSS, each a colour and what is under it, from the top down. */
@@ -301,7 +302,7 @@ test("the finger map leaves the space bar its count, stays on while typing and l
   await expect(hand).toHaveAttribute("aria-pressed", "true");
   // the stats mark the keys themselves
   await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Route Logbook" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Coach Stats" })).toBeVisible();
   await expect(hand).toHaveCount(0);
   await expect(coloured).toHaveCount(0);
   await expect(page.locator('[data-key="e"] .num')).toBeVisible();
@@ -315,7 +316,7 @@ test("the finger map does not hide why a round ended", async ({ page }) => {
   const space = page.locator('[data-key=" "]');
   await expect(space).toHaveText("thumb");
   await page.keyboard.press((await untyped(page)).startsWith("x") ? "z" : "x");
-  await expect(space).toHaveText("Red signal: mistake limit. One more go?");
+  await expect(space).toHaveText("Oops, mistake limit. One more go?");
 });
 
 test("a key with no time yet says so, and the arrow keys stop at it", async ({ page }) => {
@@ -469,15 +470,15 @@ test("at 200 % zoom what a screen says is in sight, and the scroll keys reach wh
     }, selector);
   await expect.poll(() => whole("h2.note"), "what the step asks for").toBe(true);
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("heading", { name: "Ready to depart" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en["basics.doneTitle"] })).toBeVisible();
   await expect.poll(() => whole("[data-frame] .scrolls button"), "the card's buttons").toBe(true);
   await page.keyboard.press("Alt+2");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Route Logbook" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Coach Stats" })).toBeVisible();
   await expect.poll(() => whole("[data-numbers], [data-plot]"), "the numbers and the chart").toBe(true);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Line map" }).click();
+  await page.getByRole("button", { name: "What's what" }).click();
   const last = page.locator("[data-frame] li p").last();
   await expect(last).toBeAttached();
   expect(await whole("[data-frame] li p")).toBe(false);

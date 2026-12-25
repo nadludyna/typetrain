@@ -21,7 +21,7 @@ const picked = (page: Page) =>
 async function closed(page: Page) {
   await expect(page.locator(".cap.turned")).toHaveCount(0);
   await expect(page.locator('[data-key="q"] .legend')).toHaveText("q");
-  await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
 }
 
 test("Space turns the keys over to the settings, and a letter picks what is on its key", async ({ page }) => {
@@ -31,10 +31,10 @@ test("Space turns the keys over to the settings, and a letter picks what is on i
   await page.keyboard.press("Space");
   await expect
     .poll(() => picked(page))
-    .toEqual(["top words: 200", "Speed goal: 30 wpm", "Trip: 30 words", "Mistakes: No limit"]);
+    .toEqual(["top words: 200", "Speed goal: 30 wpm", "Round: 30 words", "Mistakes: No limit"]);
   await expect(bar(page)).toHaveText("done");
   for (const key of ["d", "s", ".", "e", "x"]) await page.keyboard.press(key); // the last key of a row wins
-  await expect.poll(() => picked(page)).toEqual(["top words: 1k", "Speed goal: 40 wpm", "Trip: 15 s", "Mistakes: 2"]);
+  await expect.poll(() => picked(page)).toEqual(["top words: 1k", "Speed goal: 40 wpm", "Round: 15 s", "Mistakes: 2"]);
   await page.keyboard.press("Space");
   await closed(page);
   await expect(bar(page)).toHaveText("goal 40 wpm · top 1k · 15 s · ≤2 mistakes");
@@ -122,7 +122,7 @@ test("a setting is picked by the place of its key: in another layout too, and wi
   await press("Ы", "KeyS");
   await press("ю", "Period");
   await expect.poll(() => picked(page)).toContain("top words: 500");
-  expect(await picked(page)).toEqual(["top words: 500", "Speed goal: 40 wpm", "Trip: 30 words", "Mistakes: 2"]);
+  expect(await picked(page)).toEqual(["top words: 500", "Speed goal: 40 wpm", "Round: 30 words", "Mistakes: 2"]);
 });
 
 test("the goals that do not fit on their row are on its next page, which opens where the goal in use is", async ({
@@ -161,7 +161,7 @@ test("the next goal opens next once every key keeps the pace, and the next level
   await expect(level).toHaveClass(/ahead/);
   await level.focus();
   await expect(level).toHaveAccessibleDescription(
-    /^\d+ more trips? at goal speed and 96% accuracy opens? the top 500 words\.$/,
+    /^\d+ more rounds? at goal speed and 96% accuracy opens? the top 500 words\.$/,
   );
   // the same words for the eyes, under the mouse
   await level.hover();
@@ -172,17 +172,17 @@ test("with the keyboard hidden its key under the text opens the settings, and th
   page,
 }) => {
   await open(page, { keyboard: { learn: true, practice: false } });
-  const key = page.locator("[data-text-block]").getByRole("button", { name: /Trip settings$/ });
+  const key = page.locator("[data-text-block]").getByRole("button", { name: /Round settings$/ });
   await expect(page.locator(".board")).toBeHidden();
   await expect(key).toHaveText("goal 30 wpm · top 200 · 30 words");
   await key.click();
-  await setting(page, "Trip: 60 s").click();
+  await setting(page, "Round: 60 s").click();
   await page.keyboard.press("Escape");
   await expect(page.locator(".board")).toBeHidden();
   await expect(key).toHaveText("goal 30 wpm · top 200 · 60 s");
   await page.waitForTimeout(750);
   await page.keyboard.press("Space");
-  await expect(setting(page, "Trip: 60 s")).toHaveAttribute("aria-pressed", "true");
+  await expect(setting(page, "Round: 60 s")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Space");
   await expect(page.locator(".board")).toBeHidden();
   // in a round the count takes its place
@@ -197,13 +197,13 @@ test("the stats, the guide and another mode take the place of the settings, and 
 }) => {
   await open(page);
   for (const [key, there] of [
-    ["Backquote", page.getByRole("region", { name: "Express Logbook" })],
-    ["guide", page.getByRole("region", { name: "Line map" })],
+    ["Backquote", page.getByRole("region", { name: "Train Stats" })],
+    ["guide", page.getByRole("region", { name: "What's what" })],
   ] as const) {
     await page.waitForTimeout(750);
     await page.keyboard.press("Space");
     await expect(setting(page, "top words: 200")).toBeVisible();
-    if (key === "guide") await page.getByRole("button", { name: "Line map" }).click();
+    if (key === "guide") await page.getByRole("button", { name: "What's what" }).click();
     else await page.keyboard.press(key);
     await expect(there).toBeVisible();
     await expect(page.locator(".cap.turned")).toHaveCount(0);
@@ -215,7 +215,7 @@ test("the stats, the guide and another mode take the place of the settings, and 
   await page.keyboard.press("Space");
   await expect(setting(page, "top words: 200")).toBeVisible();
   await page.keyboard.press("Alt+2");
-  await expect(bar(page)).toHaveText(/Next station P/); // Learn's: what its round is for
+  await expect(bar(page)).toHaveText(/P opens/); // Learn's: what its round is for
   await expect(page.locator(".cap.turned")).toHaveCount(0);
   await page.keyboard.press("Alt+3");
   await closed(page);

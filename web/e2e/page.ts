@@ -98,7 +98,7 @@ export const bar = (page: Page) => page.locator('[data-key=" "]');
 
 /** pick turns the keys over to the settings of Practice's round, clicks these keys and turns them back. */
 export async function pick(page: Page, ...names: string[]) {
-  await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
   await bar(page).click();
   await expect(bar(page)).toHaveAccessibleName("done"); // the board has begun to turn over
   const board = page.getByRole("region", { name: "Keyboard" });
@@ -108,5 +108,5 @@ export async function pick(page: Page, ...names: string[]) {
     await expect(key).toHaveAttribute("aria-pressed", "true");
   }
   await page.keyboard.press("Escape");
-  await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
 }

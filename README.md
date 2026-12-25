@@ -12,10 +12,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-101510?style=flat-square" alt="License: MIT"></a>
 </p>
 
-Every letter is a station. The line under its key grows as you get better at it, the letter you are working on shows its percent, and a dashed edge marks the station that opens next. The two hands beside the space bar show which finger to use.
+Letters open one by one. The line under each key grows as you get better at that letter. The letter in progress shows its percent, and a dashed edge marks the letter that opens next. The two hands beside the space bar show which finger to use.
 
 <p align="center">
-  <img src="data/screenshot.png" width="860" alt="A trip on the Route: three lines of words above an on-screen keyboard. Each key has a line in its finger's colour that gets longer as the letter is learned">
+  <img src="data/screenshot.png" width="860" alt="A round of typing: three lines of words above an on-screen keyboard. Each key has a line in its finger's colour that gets longer as the letter is learned">
 </p>
 
 In active development.

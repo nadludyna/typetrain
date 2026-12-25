@@ -13,7 +13,7 @@ const right = (page: Page) => page.locator("[data-text] > span[data-m='1']");
 const wrong = (page: Page) => page.locator("[data-text] > span[data-m='2']");
 const type = async (page: Page, n: number) => page.keyboard.type((await untyped(page)).slice(0, n), { delay: DELAY });
 const result = (page: Page) => page.locator("[data-last-round]");
-const stats = (page: Page) => page.getByRole("region", { name: "Express Logbook" });
+const stats = (page: Page) => page.getByRole("region", { name: "Train Stats" });
 const count = (page: Page) => page.locator("[data-count]");
 /** safe is what a round says that waited while something else was on the screen. */
 const safe = (page: Page) => page.getByText(en["pause.kept"], { exact: true });
@@ -109,7 +109,7 @@ test("letters typed after a quick look at another mode go to the mode the header
   await expect(wrong(page)).toHaveCount(0);
   await page.waitForTimeout(500); // the next change comes at once
   await page.keyboard.press("Alt+2");
-  await expect(page.getByRole("button", { name: "Route", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Coach", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.locator('[data-key="e"]')).toHaveRole("button"); // Learn's board: no round begun
   await expect(right(page)).toHaveCount(0);
   await expect(wrong(page)).toHaveCount(0);
@@ -126,7 +126,7 @@ for (const all of [false, true])
     const typed = await right(page).count();
     expect(typed).toBeGreaterThan(3);
     await page.keyboard.press("Alt+3");
-    await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
+    await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
     await page.keyboard.press("Alt+2");
     await expect(safe(page).or(page.getByText(en["pause.words"]))).toBeVisible();
     await expect(right(page)).toHaveCount(typed);
@@ -251,7 +251,7 @@ test("a sprint stops under the stats and the guide, as it does for another mode"
   await type(page, 1);
   await expect(safe(page)).toHaveCount(0);
   await expect(right(page)).toHaveCount(6);
-  await page.getByRole("button", { name: "Line map" }).click();
+  await page.getByRole("button", { name: "What's what" }).click();
   await page.keyboard.press("Escape");
   await expect(safe(page)).toBeVisible();
 });
@@ -266,7 +266,7 @@ test("a round ended by its mistake limit is saved at once, and the stats say why
   await page.keyboard.press("Backquote");
   const said = stats(page).getByText(en["stats.struck"], { exact: true }).locator("..");
   // as it is drawn: in one line, the space after the dot kept
-  await expect(said).toHaveText(new RegExp(`^last trip · ${en["stats.struck"]}$`), { useInnerText: true });
+  await expect(said).toHaveText(new RegExp(`^last round · ${en["stats.struck"]}$`), { useInnerText: true });
   // seven words and the one it ended in, on a line that goes a quarter of its way
   const words = stats(page).getByRole("slider", { name: en["result.byWord"] });
   await expect(words).toHaveAttribute("aria-valuemax", /^[78]$/);

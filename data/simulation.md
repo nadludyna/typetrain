@@ -1,6 +1,6 @@
 # Simulation: how fast the modes teach
 
-Simulated typists of known skill type rounds through the app's own handlers and settings; the tables compare the words the app chooses with random words and with everyday text. Learn and Practice are the code's names for the Route and the Express, a round is a trip.
+Simulated typists of known skill type rounds through the app's own handlers and settings; the tables compare the words the app chooses with random words and with everyday text. Learn and Practice are the code's names for two modes; the page calls them Coach and Train.
 
 The tables are written by the simulator: `go run ./tools/sim -write data/simulation.md` from the repository root (a few minutes on 4 cores). `go test ./tools/sim/...` checks the main claims below on 3 beginners: at most a third of the rounds they need with random words, weaker letters where the app cannot see them, a goal within reach, and less delay on the slow pairs.
 

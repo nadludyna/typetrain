@@ -84,7 +84,7 @@ export function learnNote(l: Letter, level: number): string {
   return next ? T.letter.noteTip(name, levelText(level), s.mastery, next) : only;
 }
 
-/** learnBar is the space bar before a round: the train at the station it stops at, and what for. */
+/** learnBar is the space bar before a round: the train at its start, and in words the letter the round is for. */
 export function learnBar(): Space | null {
   const letter = learnTarget()?.letter;
   return letter ? { fill: 0, label: learnNote(letter, liveLevel(letter)).replace(/\.$/, "") } : null;
