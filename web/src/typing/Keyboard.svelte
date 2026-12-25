@@ -361,7 +361,6 @@
   }
   .at {
     position: absolute;
-    transition: scale 180ms var(--ease); /* the new letter's key goes back to the size of the others */
   }
   /* on the key's upper half, clear of its letter and number */
   .at > .chip {
@@ -407,11 +406,9 @@
   .walked .at:focus-within :global(.num) {
     opacity: 1;
   }
-  /* the new key: it grows and stays a little larger than the others: with its ring it still fits between them */
+  /* the new key: it grows and comes back to the size of the others, or its ring would touch the keys beside it */
   .alive {
     z-index: 2;
-    scale: 1.08;
-    transition: none;
     animation: alive 900ms var(--ease) backwards;
   }
   @keyframes alive {
