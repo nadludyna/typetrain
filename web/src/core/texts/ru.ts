@@ -81,7 +81,7 @@ export const ru: Table = {
   "checkin.toBasics": "палец за пальцем",
   "checkin.toLearn": "буква за буквой",
   "checkin.toPractice": "печатай быстрее",
-  "checkin.calm": "Слова английские. Поезд можно сменить в любой момент.",
+  "checkin.calm": "Слова английские. Пересадка в любой момент.",
   "finish.title": "Конечная: открыты все {n} станций",
   "finish.took": "{days} день | {days} дня | {days} дней",
   "finish.rounds": "рейс | рейса | рейсов",

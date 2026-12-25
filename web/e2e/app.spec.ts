@@ -2409,7 +2409,7 @@ test("the language button goes round the languages and the choice stays", async 
   await expect(page.getByRole("button", { name: "Zajezdnia", exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Zmień język" })).toHaveText("pl");
-  await expect(page.getByRole("heading", { name: "Palce wskazujące na F i J" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Wskazujące na F i J" })).toBeVisible();
 });
 
 test("keys go to the layer on top: the stats take Escape and the round's keys", async ({ page }) => {
