@@ -22,7 +22,7 @@
   const name = $derived(`${label}: ${said} ${unit}`.trim());
 </script>
 
-{#snippet number(size: string)}{said}{#if unit && value !== null}<small class="{unit === '%' ? 'ml-1' : 'ml-1.5'} {size} font-medium tracking-normal text-sub">{unit}</small>{/if}{/snippet}
+{#snippet number(size: string)}{said}{#if unit && value !== null}<small class="{unit === '%' ? 'ml-1' : 'ml-1.5'} {size} leading-none font-medium tracking-normal text-sub">{unit}</small>{/if}{/snippet}
 
 {#if main}
   <!-- its first digit stands on the left edge of what is over and under it -->

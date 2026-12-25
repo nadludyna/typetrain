@@ -112,6 +112,15 @@
   const hands = $derived(help && !now.explained);
   const map = settled(() => mapped && hands, VIEW_MS);
   const off = $derived(!ready || !app.layout || !shown());
+
+  // The page opens whole: the keyboard comes with the rest of it, not after it, as it does when it is shown again
+  const OPENED_MS = 200;
+  let opening = $state(true);
+  $effect(() => {
+    if (!ready || !app.layout) return;
+    const timer = setTimeout(() => (opening = false), OPENED_MS);
+    return () => clearTimeout(timer);
+  });
 </script>
 
 <svelte:window
@@ -124,12 +133,12 @@
 {#snippet cornerKey()}{#if corner}<CornerKey {...corner} />{/if}{/snippet}
 
 <div class="case relative mt-(--kb-gap) flex min-h-(--board-least) w-full flex-[0_1_var(--board)] flex-col items-center" data-board>
-  <span class="shell" class:off></span>
+  <span class="shell" class:off class:opening></span>
   <div class="relative min-h-0 w-full flex-1">
     <!-- absolute: the keyboard must not size the place it is scaled to -->
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
-        <div use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:off inert={off}>
+        <div use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:off class:opening inert={off}>
           <Keyboard layout={app.layout} {caps} next={lit()} {pulse} map={map()} {mapped} turnMap={hands ? () => (mapped = !mapped) : undefined} finger={pointed()} points={!!finger} bind:over {space} {born} {wave} {playing} {counted} {only} {explained} bind:aim aimed={aimed()} corner={corner && cornerKey} />
         </div>
       {/if}
@@ -173,6 +182,9 @@
       opacity var(--keys) var(--ease),
       translate var(--keys) var(--ease),
       visibility 0s var(--keys);
+  }
+  .opening {
+    transition: none;
   }
   .place :global(.board) {
     box-shadow: none; /* the case has it */

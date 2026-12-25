@@ -598,7 +598,7 @@
   <!-- The head row, from its left: the speed and accuracy of the last round until the next one starts, the count of the
        round where the space bar does not show it, and what the round waits for: the typist, the next words or its save.
        Its height is fixed (app.css, --head-room), so the text under it never moves -->
-  <div class="flex h-(--head-room) items-start gap-6 font-mono text-sub">
+  <div class="flex h-(--head-room) items-baseline gap-6 font-mono text-sub">
     <div class="contents text-lg whitespace-nowrap">
       {#if last}
         <span class="tick mt-0.5 flex flex-none items-baseline gap-5" data-last-round>
@@ -609,16 +609,17 @@
               ></span
             >
           {/each}
-          {#if last.best}<span class="flex items-center gap-1.5 self-center translate-y-0.5 text-sm"><span class="size-[11px] rounded-full border-[2.5px] border-accent-text"></span>{T.stats.record}</span>{/if}
+          {#if last.best}<span class="flex items-baseline gap-1.5 text-sm"><span class="size-3 self-center rounded-full border-[2.5px] border-accent-text"></span>{T.stats.record}</span>{/if}
         </span>
       {:else}
         <!-- the count is on the space bar; it is here where the board is hidden, or too small to read, and as there only
              once a round with settings has begun -->
         <span class="tick h-8 flex-none items-center {kbShown ? 'hidden upright:flex' : 'flex'} {bar ? 'invisible' : ''}" data-count>{count.label}</span>
       {/if}
-      {#if brief}<span class="h-8 flex-none items-center {kbShown ? 'hidden tiny:flex' : 'flex'}">{@render brief()}</span>{/if}
+      <!-- in a narrow window a message takes its place: beside it, the message would run down over the text -->
+      {#if brief}<span class="h-8 flex-none items-center {kbShown ? 'hidden tiny:flex' : 'flex'} {saving || late || pause === 'away' ? 'max-sm:hidden!' : ''}">{@render brief()}</span>{/if}
     </div>
-    <span class="flex min-h-8 min-w-0 items-center font-ui text-sm font-medium" aria-live="polite">
+    <span class="mt-1.5 min-w-0 font-ui text-sm font-medium" aria-live="polite">
       {#if saving}<span class="tick block">{T.save.saving}</span
         >{:else if late}<span class="tick block">{T.pause.words}</span
         >{:else if pause === "away"}<span class="tick block">{back ? T.pause.kept : T.pause.away}</span>{/if}
@@ -640,7 +641,7 @@
              nothing to type -->
         {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
         <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
-          {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length && i === pos}<span class="extra flaw">{extras[i].at(-1)}</span
+          {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length && i === pos}<span class="extra"><span class="flaw">{extras[i].at(-1)}</span></span
               >{/if}<span bind:this={spans[i]} class="{LETTER[marks[i] ?? Mark.Untyped]} {flaws[i] ? 'flaw' : ''}" data-m={marks[i]}>{ch}</span
             >{/each}
         </div>

@@ -193,7 +193,7 @@
         actions={[
           { keys: ["Enter", "Escape"], chip: "enter", label: T.basics.start, go: start },
           { keys: ["ArrowLeft"], chip: "←", label: T.stats.back, go: () => go(STEPS - 1) },
-        ]}>{#if firstLetters.length}{T.basics.doneText(firstLetters.length)}<span class="short:hidden">{" "}{T.basics.doneKeys}</span>{:else}{T.server}{/if}</Card
+        ]}>{#if firstLetters.length}{T.basics.doneText(firstLetters.length)}<span class="block short:hidden">{T.basics.doneKeys}</span>{:else}{T.server}{/if}</Card
       >
     </div>
   {:else}

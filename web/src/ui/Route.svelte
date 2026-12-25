@@ -38,8 +38,10 @@
 
 <style>
   ol {
+    --gap: 0px;
     display: flex;
     width: 100%;
+    gap: var(--gap);
   }
   li {
     position: relative;
@@ -58,14 +60,20 @@
     flex: none;
     align-items: flex-end;
   }
+  /* A whole number of sleepers, in the middle between two stops: from one under its left end to one under its right end.
+     A sleeper and the step to the next one are whole numbers of the screen's pixels, or some would be thicker */
   .way {
+    --tie: round(down, 2px, var(--dot));
+    --step: round(8px, var(--dot));
+    --free: calc(100% + var(--gap) - 14px);
+    --run: calc(round(down, var(--free) - 8px - var(--tie), var(--step)) + var(--tie));
     position: absolute;
     top: 5px;
-    right: 4px;
-    left: 18px;
+    left: round(calc(14px + (var(--free) - var(--run)) / 2), var(--dot));
+    width: var(--run);
     height: 4px;
     overflow: hidden;
-    background: repeating-linear-gradient(90deg, var(--sleeper) 0 2px, transparent 2px 8px);
+    background: repeating-linear-gradient(90deg, var(--sleeper) 0 var(--tie), transparent 0 var(--step));
   }
   .way i {
     position: absolute;
@@ -112,15 +120,12 @@
   }
   /* the stops of the guide have a sentence each, in columns of one width */
   .told {
-    gap: 32px;
+    --gap: 32px;
   }
   .told .last {
     display: block;
     width: auto;
     flex: 1;
-  }
-  .told .way {
-    right: -28px;
   }
   .told button {
     color: var(--ink);

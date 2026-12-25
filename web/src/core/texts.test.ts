@@ -26,7 +26,7 @@ describe("texts", () => {
     useLang("en");
   });
 
-  it("keeps a dash off the start of a line, and a word of one letter off its end", () => {
+  it("keeps a dash off the start of a line, and a short word off its end", () => {
     const shown = (s: string) => s.replaceAll("\u00a0", "_");
     useLang("en");
     expect(shown(T.server)).toBe("The server is daydreaming_— try again in a moment.");
@@ -34,7 +34,7 @@ describe("texts", () => {
     expect(shown(T.pause.kept)).toBe("Runda czeka_— pisz dalej.");
     useLang("ru");
     expect(shown(T.pause.kept)).toBe("Раунд ждёт_— печатай дальше.");
-    expect(shown(T.basics.step[0] ?? "")).toMatch(/^Указательные на F_и_J: /);
+    expect(shown(T.basics.step[0] ?? "")).toMatch(/^Указательные на_F_и_J: /);
     useLang("en");
   });
 

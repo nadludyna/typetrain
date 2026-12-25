@@ -97,7 +97,7 @@
 >
   <div class="drawn pointer-events-none absolute inset-0">
     <svg class="lines size-full overflow-visible" fill="none" stroke-linejoin="round" aria-hidden="true">
-      {#if mark !== null}<line x1="0" x2={size.width} y1={mark} y2={mark} stroke="var(--faint)" stroke-dasharray="4 5" />{/if}
+      {#if mark !== null}<line x1="0" x2={size.width} y1={mark} y2={mark} stroke="var(--faint)" stroke-dasharray="4 5" shape-rendering="crispEdges" style:stroke-width="var(--dot)" />{/if}
       {#if behind}<path d={behind} stroke="var(--behind)" stroke-width="1.5" />{/if}
       <path class="main" d={line} stroke="var(--accent-text)" stroke-width={small ? 2 : 3} stroke-linecap="round" />
       {#if at}<line x1={at.x} x2={at.x} y1={head} y2={size.height} stroke="var(--faint)" />{/if}
@@ -123,8 +123,8 @@
 <style>
   div > :global(.dot) {
     position: absolute;
-    width: 11px;
-    height: 11px;
+    width: 12px; /* a whole number of pixels on the page drawn 1.25 times bigger too, or it is no circle */
+    height: 12px;
     border-radius: 50%;
     translate: -50% -50%;
     pointer-events: none;

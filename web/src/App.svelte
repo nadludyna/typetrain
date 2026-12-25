@@ -243,7 +243,7 @@
 <!-- The page is as tall as the window. Every size in it comes from the window (app.css), none from the content: a
      shorter window has less space around the frame, then fewer lines of text, then a smaller board (ui/fit.ts), and
      only then does the page scroll. -->
-<div class="rise flex min-h-dvh flex-col items-center px-8 [container-type:inline-size] max-sm:px-4">
+<div class="{boardShown ? 'appear' : ''} flex min-h-dvh flex-col items-center px-8 [container-type:inline-size] max-sm:px-4">
   <div class="{EDGE} h-(--bar) {boardShown ? '' : 'invisible'}"><Header screen={view.asking ? null : view.screen} over={view.over} keyboard={!low} /></div>
   <!-- a tall window leaves room around the frame, above and under it alike -->
   <div class="flex w-full flex-1 flex-col items-center justify-center">
@@ -267,6 +267,7 @@
     <Board ready={boardShown} bind:zoom={fit} />
   </div>
   </div>
-  <div class="{EDGE} h-(--foot) {boardShown ? '' : 'invisible'}"><Footer guide={view.over === "guide"} /></div>
+  <!-- positioned, so that the board's shadow is under it -->
+  <div class="{EDGE} relative h-(--foot) {boardShown ? '' : 'invisible'}"><Footer guide={view.over === "guide"} /></div>
 </div>
 {/if}

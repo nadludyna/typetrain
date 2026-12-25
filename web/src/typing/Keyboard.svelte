@@ -26,6 +26,7 @@
   import type { Layout } from "../core/api-types";
   import { homeKey, letterOf } from "../core/keys";
   import { EASE, ms, reduced } from "../core/motion";
+  import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Cap, { type CapState } from "../ui/Cap.svelte";
   import Hand from "../ui/Hand.svelte";
@@ -283,7 +284,7 @@
 <svelte:window onkeydown={press} onkeydowncapture={enter} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.page.keyboard} class="board" class:wave={wave && playing} class:playing class:counted class:walked style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
+<section bind:this={section} aria-label={T.page.keyboard} class="board" class:wave={wave && playing} class:playing class:counted class:walked class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
     {#if w.of !== "corner" || !corner}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{#if w.of === "unit"}{unit}{/if}</span>{/if}
@@ -393,6 +394,10 @@
     outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
+  /* while the user types, the key that was to press is up at once, as the next one is down */
+  .typing :global(.pick:not(:hover) > .face) {
+    transition: none;
+  }
   .aimed > :global(.pick:hover:not(:active) > .face) {
     translate: 0 0; /* it does not rise into its outline */
   }
@@ -459,8 +464,12 @@
   @media (pointer: coarse) and (max-width: 767px) {
     /* too small to read on a phone's board */
     .counted :global(.cap.across .legend),
-    .counted > .corner {
+    .counted > .corner > :global(*) {
       display: none;
+    }
+    .counted > .corner {
+      border-radius: var(--round);
+      background: var(--well);
     }
   }
 </style>

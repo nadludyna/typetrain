@@ -88,6 +88,7 @@
   --well: #1c1c20;
   --board-shadow: none;
   --sleeper: #45454e; /* a railway line not travelled yet: the space bar's, and the one of Basics */
+  --sleeper-lit: #6a6a75; /* the same on the space bar while it is the key to press */
   --windscreen: #141416; /* of the engine on it */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
@@ -129,6 +130,10 @@
   --lit: oklch(from var(--c) calc(l + 0.03) c h);
   --lit-face: oklch(from var(--c) 0.68 calc(c * 0.92) h);
   --lit-side: oklch(from var(--c) 0.52 calc(c * 0.85) h);
+}
+/* on the finger map the key to press is brighter than the others of its colour: --lit-face is for the grey board */
+.cap.whole {
+  --lit-face: var(--lit);
 }
 :root[data-theme="light"] .cap {
   --open-face: #e3e3e9;
@@ -233,6 +238,7 @@
   --well: #f7f7f9;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --sleeper: #bcbcc6;
+  --sleeper-lit: #a2a2ad;
   --windscreen: #ffffff;
   --key: #ffffff;
   --key-edge: transparent;
@@ -379,7 +385,18 @@
    drops a step at most, and grows the page by more than it) */
 @utility tier {
   --zoom: var(--font-scale);
+  /* a length that is a whole number of the screen's pixels: a line of so many of them is sharp, and all are alike */
+  --dot: calc(1px / var(--zoom));
   zoom: var(--zoom);
+  @media (resolution: 1.25dppx) {
+    --dot: calc(0.8px / var(--zoom));
+  }
+  @media (resolution: 1.5dppx) {
+    --dot: calc(1px / 1.5 / var(--zoom));
+  }
+  @media (resolution: 1.75dppx) {
+    --dot: calc(1px / 1.75 / var(--zoom));
+  }
   @media (min-width: 100em) and (min-height: 54em) {
     --zoom: calc(1.15 * var(--font-scale));
   }
@@ -407,19 +424,15 @@
     color: var(--bad);
   }
   /* a mistake: a line under the letters, as thick as the caret, clear of it and of the letters' tails. An underline would
-     show a seam between every two letters of a word; a background ends on whole pixels, and where the screen's own scale
-     has none (125 %), it reaches a little under the next letter, which stays in its place */
+     show a seam between every two letters of a word; a background ends on whole pixels, and where a letter does not (at a
+     screen's scale of 125 %), it reaches a little under the next letter, which stays in its place */
   & .flaw {
-    --lap: calc(1px / var(--zoom));
-    --under: 0.61em;
-    --thick: max(1px / var(--zoom), round(down, 1em / 18, 1px / var(--zoom)));
-    background: linear-gradient(var(--bad) 0 0) 0 round(down, calc(50% + var(--under)), 1px / var(--zoom)) / 100%
-      var(--thick) no-repeat;
+    --lap: var(--dot);
+    --thick: max(var(--dot), round(down, 1em / 18, var(--dot)));
+    background: linear-gradient(var(--bad) 0 0) 0 round(down, calc(50% + 0.61em), var(--dot)) / 100% var(--thick)
+      no-repeat;
     padding-right: var(--lap);
     margin-right: calc(-1 * var(--lap));
-  }
-  & .extra.flaw {
-    --under: 0.59em; /* its box is as tall as the line */
   }
   /* the letters to come: forced colours would draw them as the typed ones */
   @media (forced-colors: active) {
@@ -516,6 +529,10 @@
   background: var(--key);
   color: var(--ink);
   box-shadow: 0 3px 0 var(--key-side);
+  /* a key named on it is one step off its colour, or only the key's lower edge would be seen */
+  & .kbd {
+    background: color-mix(in srgb, var(--ink) 7%, var(--key));
+  }
   /* forced colours drop the fill, which is all that marks the choice */
   @media (forced-colors: active) {
     forced-color-adjust: none;
@@ -554,18 +571,6 @@
 /* text in a finger's colour (--finger): the shade for the page it is on, from core/keys.ts */
 @utility finger-text {
   color: var(--finger);
-}
-
-/* The page when it is opened. */
-@utility rise {
-  animation: rise 180ms var(--ease) backwards;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    translate: 0 10px;
-  }
 }
 
 /* A value that changed in place: it slides in from below. */
@@ -693,7 +698,7 @@ html:is(.vt-lang, .vt-theme) * {
     font-family: var(--font-ui);
     /* a trainer, not a document: a stray drag or ctrl+a must not paint the page blue */
     user-select: none;
-    overflow-anchor: none; /* nothing here changes its height, and the page's entrance would scroll a small window */
+    overflow-anchor: none; /* nothing here changes its height: a small window must not scroll by itself as the page opens */
     -webkit-tap-highlight-color: transparent;
   }
   /* a button answers the pointer: its colours ease in, and it gives a little under a press (transform only) */

@@ -449,6 +449,36 @@ test("in a window zoomed in far the round with the keyboard hidden starts under 
   }
 });
 
+test("a message in a narrow window stays off the text under it, with the keyboard shown or hidden", async ({
+  page,
+}) => {
+  for (const [lang, keyboard] of [
+    ["en", false],
+    ["pl", false],
+    ["ru", false],
+    ["en", true],
+  ] as const) {
+    await show(page, "learn", { lang, keyboard: { learn: keyboard } });
+    await page.keyboard.type((await untyped(page)).slice(0, 8), { delay: 40 });
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    const message = page.locator("section [aria-live] .block");
+    await expect(message).toBeVisible();
+    for (const [width, height] of [
+      [320, 256], // 1280×1024 at 400 %
+      [360, 740],
+      [480, 270],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const room = async () => {
+        const [said, text] = [await message.boundingBox(), await letters(page).first().boundingBox()];
+        return said && text ? text.y - said.y - said.height : Number.NaN;
+      };
+      await expect.poll(room, `${lang}, ${width} px, keyboard ${keyboard}`).toBeGreaterThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 1366, height: 820 });
+  }
+});
+
 test("with the keyboard hidden the Tab key stands under the text, also while typing", async ({ page }) => {
   await open(page, "practice", { lang: "ru" }); // the longest settings
   await page.keyboard.press("Alt+k");
@@ -733,7 +763,41 @@ test("without the server the header and the footer are whole in every window: no
   }
 });
 
-test("a window too small for the whole page opens at its top: the page's entrance does not scroll it", async ({
+test("the page opens as one: the board comes with the header, a hidden keyboard does not show itself, and nothing scrolls", async ({
+  page,
+}) => {
+  // how much of the header and of the board is there, frame by frame, and how far the page is taller than the window: a
+  // scrollbar that comes for a moment pushes the whole page aside
+  await page.addInitScript(() => {
+    const seen: number[][] = [];
+    const there = (el: Element | null) => {
+      if (!el || getComputedStyle(el).visibility === "hidden") return 0;
+      let all = 1;
+      for (let e: Element | null = el; e; e = e.parentElement) all *= Number(getComputedStyle(e).opacity);
+      return all;
+    };
+    const frame = () => {
+      const { scrollHeight, clientHeight } = document.documentElement;
+      if (document.body)
+        seen.push([...["header", ".place"].map((s) => there(document.querySelector(s))), scrollHeight - clientHeight]);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    Object.assign(window, { seen });
+  });
+  const shown = async (keyboard: boolean) => {
+    await show(page, "learn", { keyboard: { learn: keyboard } });
+    await expect(page.locator(".place")).toHaveCSS("opacity", keyboard ? "1" : "0");
+    await page.waitForTimeout(500);
+    return page.evaluate(() => (window as unknown as { seen: number[][] }).seen);
+  };
+  const parts = await shown(true);
+  expect(parts.filter(([header = 0, board = 0]) => Math.abs(header - board) > 0.05)).toEqual([]);
+  expect(parts.filter(([, , over = 0]) => over > 0)).toEqual([]);
+  expect((await shown(false)).filter(([, board = 0]) => board > 0.05)).toEqual([]);
+});
+
+test("a window too small for the whole page opens at its top: nothing scrolls it as the page comes", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 600, height: 400 });

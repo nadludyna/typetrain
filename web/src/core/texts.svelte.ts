@@ -18,12 +18,13 @@ const up = (s: string) => s.toUpperCase();
 /** sentence starts a text with a capital. */
 const sentence = (s: string) => up(s.slice(0, 1)) + s.slice(1);
 
-/** bound keeps a dash off the start of a line and, in Polish and Russian, a word of one letter off its end. */
+/** bound keeps a dash off the start of a line and, in Polish and Russian, a word of one or two letters off its end. */
 const bound = (text: string, lang: Lang) =>
   text
     .split(" ")
     .reduce(
-      (line, word) => line + (word === "—" || (lang !== "en" && /(^|\s)\p{L}$/u.test(line)) ? "\u00a0" : " ") + word,
+      (line, word) =>
+        line + (word === "—" || (lang !== "en" && /(^|\s)\p{L}{1,2}$/u.test(line)) ? "\u00a0" : " ") + word,
     );
 
 /** words reads a language's texts: s(key, fill, count) is the text with its gaps filled, in the form for count. */

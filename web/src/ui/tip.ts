@@ -32,7 +32,7 @@ function show(node: HTMLElement, said: Tip) {
   if (keys) {
     // spaces between the chips, so a screen reader says "alt 2", not "alt2"
     const chips = document.createElement("span");
-    chips.className = `inline-flex gap-1 align-middle ${text ? "ml-2" : ""}`;
+    chips.className = `inline-flex -translate-y-px gap-1 align-middle ${text ? "ml-2" : ""}`;
     for (const k of keys.split(" ")) {
       const chip = document.createElement("kbd");
       chip.className = "kbd";
