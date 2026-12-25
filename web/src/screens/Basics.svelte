@@ -1,10 +1,10 @@
 <script lang="ts">
   // Basics: five steps from the bumps on F and J to the first words, then Learn. A step is five short lines; after the
-  // fifth the next one opens. The steps are small keys in the head row, full once their lines are typed; a click or the
-  // left and right arrow keys open any of them. Enter does nothing: it is next to the ; of the lines, and a slip of the
-  // finger must not end the step. The line to type is where every mode has its text,
-  // the board shows the keys of the step with the names of their fingers, and the space bar counts the lines. Nothing
-  // here is saved to the stats; the browser keeps the open step and the finished ones.
+  // fifth the next one opens. The steps are the stops of a line in the head row, with Learn at its end; a click or the left
+  // and right arrow keys open any of them. Enter does nothing: it is next to the ; of the lines, and a slip of the finger
+  // must not end the step. The line to type is where every mode has its text, the board shows the keys of the step, and the
+  // space bar couples a car to its train for every line typed. Nothing here is saved to the stats; the browser keeps the
+  // open step and the finished ones.
   import { FIRST, line as freshLine, OPEN, progressOf, REPS, STEPS, WIDEST } from "../core/basics";
   import { fingerColor, letterOf } from "../core/keys";
   import { app } from "../core/state.svelte";
@@ -15,7 +15,7 @@
   import { board, Layer, VIEW_MS } from "../typing/boardState.svelte";
   import Card from "../modes/Card.svelte";
   import { fullCaps } from "../typing/caps";
-  import Steps, { type Item } from "../ui/Steps.svelte";
+  import Route, { type Stop } from "../ui/Route.svelte";
 
   const PAUSE = 300; // ms the tick shows before the next line
   const from = progressOf(kept("basics", null));
@@ -43,18 +43,19 @@
   const firstLetters = $derived((app.learn?.letters ?? []).slice(0, app.learn?.start ?? 0).map((l) => l.char));
   // how far the step has come: its lines typed, and the letters of the line on the screen
   const run = $derived((reps + (ticked ? 0 : at / line.length)) / REPS);
-  const items = $derived<Item[]>(
-    FIRST.map((_, i) => ({
-      label: String(i + 1),
-      name: `${i + 1}. ${T.basics.step[i]} ${T.basics.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
-      // the open step's sentence is on the screen
-      tip: i === stage ? undefined : { text: T.basics.step[i], keys: { [stage - 1]: "←", [stage + 1]: "→" }[i] ?? "" },
-      fill: 1,
-      work: i === stage,
-      closed: i !== stage && !done.has(i),
+  const items = $derived<Stop[]>([
+    ...FIRST.map((_, i) => ({
+      label: T.basics.stop[i] ?? "",
+      name: `${T.basics.stop[i]}. ${T.basics.step[i]} ${T.basics.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
+      tip: `${T.basics.stop[i]}. ${T.basics.step[i]}`,
+      // it moves once a line: the train on the space bar goes with every letter
+      way: i === stage ? reps / REPS : done.has(i) ? 1 : 0,
+      here: i === stage,
+      done: i !== stage && done.has(i),
       pick: () => go(i),
     })),
-  );
+    { label: T.nav.learn, name: T.basics.start, here: finished, pick: start },
+  ]);
 
   /** go picks a step (STEPS is the end) and opens it, at once or VIEW_MS after the one before. */
   function go(step: number) {
@@ -93,11 +94,11 @@
   $effect(() => keep("basics", { step: finished ? 0 : stage, reps: finished ? 0 : reps % REPS, done: [...done] }));
 
   board(Layer.screen, () => ({
-    // empty: in the lesson the lit key is the only bright one, and after it these are the letters Learn begins with
-    caps: fullCaps(finished ? firstLetters : (OPEN[stage] ?? ""), 0),
-    named: !finished,
+    // in the lesson an open key has its finger's colour on its side; after it these are the letters Learn begins with, and
+    // none of their way is behind yet
+    caps: fullCaps(finished ? firstLetters : (OPEN[stage] ?? ""), finished ? 0 : 1),
     next,
-    space: finished ? undefined : { fill: run, label: T.basics.lines(reps, REPS) },
+    space: finished ? undefined : { fill: run, cars: REPS, label: T.basics.lines(reps, REPS) },
     pulse: stage === 0 && reps === 0 && at === 0 && !finished,
   }));
 
@@ -120,6 +121,8 @@
       return;
     }
     e.preventDefault(); // space is a key of the lesson, not a page scroll
+    // the focus goes back to the lesson: a stop or a button that keeps it takes the space, and no key is lit meanwhile
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
     if (picked !== stage) return; // the line on the screen is about to go
     const k = letterOf(e).toLowerCase();
     if (ticked) {
@@ -154,7 +157,7 @@
 
 <!-- a container: the size of the line depends on its width -->
 <section class="[container-type:inline-size]" aria-label={T.name.line}>
-  <div class="min-h-(--head-room) max-md:pb-3 short:max-md:min-h-0 short:max-md:pb-1"><Steps {items} label={T.page.steps} /></div>
+  <div class="min-h-(--head-room) max-md:pb-3 short:max-md:min-h-0 short:max-md:pb-1"><Route stops={items} label={T.page.steps} /></div>
   <!-- all lines of a step have one size: the text's, or less where the longest would not fit (a letter is 0.6 em) -->
   {#if !finished}
     <div bind:this={lineEl} class="line typed relative" style:--widest={WIDEST[stage] ?? 1}>

@@ -179,6 +179,27 @@ for (const size of [
   });
 }
 
+// Another browser, or another version of this one, draws the same letters a little wider: a line that has only just room
+// here takes a second one there, and pushes what is under it out of the window.
+test("the first question and the first lesson are whole where letters come out a little wider", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  for (const [lang, table] of Object.entries(LANGS)) {
+    await keep(page, { lang });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: table["checkin.title"] })).toBeVisible();
+    await page.evaluate(() => {
+      const wider = new CSSStyleSheet();
+      wider.replaceSync("* { letter-spacing: 0.2px }");
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, wider];
+    });
+    await check(page, `${lang}: the first question`);
+    await page.keyboard.press("1");
+    await expect(page.getByRole("heading", { name: table["basics.step.0"] })).toBeVisible();
+    await check(page, `${lang}: step 1 of Basics`);
+    await page.evaluate(() => localStorage.clear());
+  }
+});
+
 // A larger font in the browser's settings makes the page bigger, so the same window is narrower and lower for it.
 test("the first question is whole with a larger font in the browser", async ({ page }) => {
   const client = await page.context().newCDPSession(page);

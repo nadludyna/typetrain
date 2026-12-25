@@ -21,29 +21,33 @@
 - Report only output you have read.
 
 ## Interface
+The site is a railway, in its signs and in its words: a mode is a stretch of the line, a letter is a station, a round is a trip, and progress is a line that runs from left to right. Never show it as something that fills from below. On the page the modes are Depot, Route and Express, and their stats the Logbook; the code calls them `basics`, `learn`, `practice` and `stats`. Everyday words where a railway one would have to be guessed: goal, mistakes, accuracy.
+
 The keyboard is the interface. One instance (the board) stays mounted under every screen; a screen only sets what its keys show and what is above them.
 
-| On a key | Means |
+| On the board | Means |
 |---|---|
-| Fill, one step off the key's face | progress to its target: accuracy in Learn, goal speed in Practice, passed rounds on the next level |
-| Whole in its finger's colour, with a ring | press it now. A key has no other outline |
-| Accent on a dark chip | in progress: the letter Learn works on, a slow pair the next round brings more of |
-| Accent, pressed in | in use: a setting, the open step of Basics |
+| The line on a key's side, in its finger's colour | the way to the key's target: accuracy in the Route, goal speed in the Express. Run to the end: it is there |
+| A key whole in its finger's colour, with a ring | press it now. A key has no other outline |
+| A number in the accent, on a dark chip | in progress: the letter the Route works on, a slow pair the next trip brings more of |
+| A key in the accent, pressed in | in use: a setting |
 | Dashed edge | opens next: a letter, a level, the goal to go for |
-| Hue, on the key's side | the finger that types it, nothing else |
+| The train on the space bar | the trip: a car for every word, or for every line in the Depot |
+| The hands beside the space bar, a train for each finger | the one that has pulled ahead types the key to press, or the key pointed at. A click colours every key by its finger |
 
 - Show it before you write it. Do not repeat in words what a key already shows; put details in a tip that opens on hover and on focus.
 - Every element carries information the typist acts on. Remove the rest.
-- Nothing stands above the text but the screen itself, and nothing under the board. The page's controls are on the board: the logo, the modes and the open mode's buttons on the strip under the keys, the theme, the language, the guide and the finger map on the keys beside the space bar, and in the corner left of Q the key of the page: Tab for a new round, Esc for the way back.
+- The header has the logo, the modes and the open mode's buttons; the footer the line map, the source, the language and the theme. Both are as wide as the board and stay while the user types. The key left of Q is the page's: Tab for a new trip, Esc for the way back.
+- The logo's sign is four trains, one for each finger of a hand (`ui/Hand.svelte`). The browser's tab, the header and the board have the same one.
 - A message is shown between the text and the board and covers neither; with the keyboard hidden, and on a phone, at the top of the page.
 - Nothing moves its neighbours: the board, the first line of text and its left edge keep one position on every screen. Only hiding the keyboard moves the round: with the row above it, to the middle of the free room.
 - One caret in every mode: same shape, size and colour, always visible, no blink, 85 ms per letter. It stands in the space between two letters and touches neither.
 - The text to type: typed is bright, not typed is pale. A mistake is a red letter on a red line, and when the word is left the line is under all of it. No other marks, sizes or strikes.
-- The keys are quiet: graphite, or pale on the light page, with the finger's colour on their side. Only the key to press is in full colour, and all of them while the finger map is on.
-- While the user types, only the text, the caret, the count and the lit key change. Nothing dims or leaves.
+- The keys are quiet: graphite, or pale on the light page, with the finger's colour on their side only. Only the key to press is in full colour, and all of them while the finger map is on.
+- While the user types, only the text, the caret, the train, the lit key and its finger change. Nothing dims or leaves.
 - A key press changes colours and moves the caret. It never changes layout; text scrolls one line at a time.
 - Motion shows what changed. Animate only `transform` and `opacity` with `EASE` (`core/motion.ts`).
-- No dropdowns, pickers or sliders: a value to choose is a key, and all of them are in sight. The settings of Practice's round are on the other side of the keys (`modes/roundSettings.ts`); the space bar says what they are and turns the keys over.
+- No dropdowns, pickers or sliders: a value to choose is a key, and all of them are in sight. The settings of a trip on the Express are on the other side of the keys (`modes/roundSettings.ts`); the space bar says what they are and turns the keys over.
 - Keep the dark theme near-black. On the light page the accent is only a fill: as text or a line it is too pale, so these are in the ink, and the caret is a deeper shade of it.
 - Separate groups with space, not lines.
 - A phone needs a keyboard attached to type, so check it with `look.ts` at 390 px only; polish the no-keyboard screen.

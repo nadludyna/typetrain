@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The page: one frame, a column with two places and nothing under them. In the first place the screens change; in the
-  // second the board stays (typing/boardState.svelte.ts), with the header on the strip under its keys. A message comes
-  // between the two (ui/Toasts.svelte).
+  // The page: the header, one frame and the footer, all as wide as the board. The frame is a column with two places: in the
+  // first the screens change, in the second the board stays (typing/boardState.svelte.ts). A message comes between the two
+  // (ui/Toasts.svelte).
   import { onMount, tick, untrack } from "svelte";
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
@@ -21,6 +21,7 @@
   import Board from "./typing/Board.svelte";
   import { keysHidden, settled, VIEW_MS } from "./typing/boardState.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
+  import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";
   import { NAME } from "./ui/Logo.svelte";
   import Toasts from "./ui/Toasts.svelte";
@@ -86,7 +87,7 @@
     if (!frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
     if (low) scrollTo(0, 0);
     else if (app.focus) {
-      // only as far as the keys need: the strip, which covers the last of them, is blank while the user types
+      // only as far as the keys need
       const last = frame.querySelector('[data-key=" "]')?.getBoundingClientRect().bottom ?? 0;
       if (last > innerHeight) scrollBy(0, last + 4 - innerHeight);
     }
@@ -195,6 +196,8 @@
   }
   keys(shortcut);
 
+  const EDGE = "tier w-full max-w-[calc(var(--board-w)*1px)] flex-none"; // the header and the footer
+
   // A screen asked for so soon after a change that it is not shown yet (VIEW_MS): the keys typed meanwhile are meant for
   // it, not for the text still on the page. They wait and are given to it when it comes, with the times they were typed at
   const coming = () => view.screen !== wanted.screen || (wanted.over !== "" && view !== wanted);
@@ -240,7 +243,10 @@
 <!-- The page is as tall as the window. Every size in it comes from the window (app.css), none from the content: a
      shorter window has less space around the frame, then fewer lines of text, then a smaller board (ui/fit.ts), and
      only then does the page scroll. -->
-<div class="rise flex min-h-dvh flex-col items-center justify-center px-8 py-3 [container-type:inline-size] max-sm:px-4 snug:py-2">
+<div class="rise flex min-h-dvh flex-col items-center px-8 [container-type:inline-size] max-sm:px-4">
+  <div class="{EDGE} h-(--bar) {boardShown ? '' : 'invisible'}"><Header screen={view.asking ? null : view.screen} over={view.over} keyboard={!low} /></div>
+  <!-- a tall window leaves room around the frame, above and under it alike -->
+  <div class="flex w-full flex-1 flex-col items-center justify-center">
   <!-- size containment: nothing in the frame changes its height -->
   <div bind:this={frame} data-frame class="tier relative flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-[calc(var(--board-w)*1px)] flex-1 flex-col [contain:size]" style:--fit={fit}>
     <main class="flex min-h-(--text-room) flex-[0_9999_var(--room)] flex-col">
@@ -257,10 +263,10 @@
         {#if slow}<p class="headline pt-(--head-room) text-sub" role="status">{T.page.loading}</p>{/if}
       </div>
     </main>
-    <Toasts top={low} named={view.screen === "basics" && !view.asking && !view.over} />
-    <Board ready={boardShown} guide={view.over === "guide"} bind:zoom={fit}>
-      {#snippet strip(site)}<Header screen={view.asking ? null : view.screen} over={view.over} keyboard={!low} {site} />{/snippet}
-    </Board>
+    <Toasts top={low} />
+    <Board ready={boardShown} bind:zoom={fit} />
   </div>
+  </div>
+  <div class="{EDGE} h-(--foot) {boardShown ? '' : 'invisible'}"><Footer guide={view.over === "guide"} /></div>
 </div>
 {/if}

@@ -1,5 +1,5 @@
-// The frame of the page (header, messages, the site's controls) in every window, and what a hammered shortcut or
-// button leaves on the screen.
+// The frame of the page (header, footer, messages) in every window, and what a hammered shortcut or button leaves on the
+// screen.
 
 import { expect, type Page, test } from "@playwright/test";
 import { bar, demo, keep, letters, open as show, untyped } from "./page.ts";
@@ -89,8 +89,8 @@ test("the modes' keys hammered: the screen changes twice a second at most, and t
     await page.keyboard.press(`Alt+${(i % 3) + 1}`);
     await page.waitForTimeout(40);
   }
-  await expect(page.getByRole("button", { name: "Practice", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
+  await expect(page.getByRole("button", { name: "Express", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
   await clean(page);
   twiceASecond(await changes());
 });
@@ -109,7 +109,7 @@ test("the header follows hammered shortcuts with the page, twice a second at mos
     "[...document.querySelectorAll('header [aria-current], header [aria-keyshortcuts=Backquote]')].map((e) => e.textContent + e.ariaPressed).join()",
   );
   await hammer(Array.from({ length: 24 }, (_, i) => ["Alt+1", "Alt+3", "Backquote", "Alt+2"][i % 4] ?? ""));
-  await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Route", exact: true })).toHaveAttribute("aria-current", "page");
   await clean(page);
   twiceASecond(await modes());
   // the button that hides the board
@@ -146,7 +146,7 @@ test("the panel of the data hammered comes and goes twice a second at most, and 
 test("the stats' key, the guide and the modes hammered together leave one whole screen", async ({ page }) => {
   await open(page, "practice");
   const changes = await watch(page, SCREEN);
-  const guide = page.getByRole("button", { name: "How it works" });
+  const guide = page.getByRole("button", { name: "Line map" });
   for (let i = 0; i < 6; i++) {
     for (const key of ["Backquote", "Alt+2", "Backquote", "Tab", "Escape", "Alt+3"]) {
       await page.keyboard.press(key);
@@ -155,17 +155,17 @@ test("the stats' key, the guide and the modes hammered together leave one whole 
     await guide.click();
   }
   await page.keyboard.press("Escape");
-  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
+  await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
   await clean(page);
   twiceASecond(await changes());
   // an odd number of presses: the stats are open, and nothing else
   for (let i = 0; i < 9; i++) await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Practice Stats" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Express Logbook" })).toBeVisible();
   await clean(page);
 });
 
 for (const [from, checkedIn, key] of [
-  ["Basics", true, "Alt+2"],
+  ["Depot", true, "Alt+2"],
   ["the first visit's question", false, "3"],
 ] as const)
   test(`the board stays in sight and in place from ${from} to a mode whose first text is slow`, async ({ page }) => {
@@ -186,28 +186,28 @@ for (const [from, checkedIn, key] of [
 test("the stats' key takes the place of a guide just asked for, as the stats' button does", async ({ page }) => {
   await open(page, "learn");
   await page.keyboard.press("Alt+3");
-  await page.getByRole("button", { name: "How it works" }).click();
+  await page.getByRole("button", { name: "Line map" }).click();
   await page.keyboard.press("Backquote");
-  const stats = page.getByRole("region", { name: "Practice Stats" });
+  const stats = page.getByRole("region", { name: "Express Logbook" });
   await expect(stats).toBeVisible();
   await page.waitForTimeout(700);
   await page.keyboard.press("Escape");
   await expect(stats).toHaveCount(0);
-  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
+  await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
   await clean(page);
 });
 
 test("the page has its keys back at once when the stats and the guide close, however soon", async ({ page }) => {
   await open(page, "practice");
   await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Practice Stats" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Express Logbook" })).toBeVisible();
   await page.keyboard.press("Escape");
   // the stats may still be on the screen: the key is the text's already
   const [first = "a"] = await untyped(page);
   await page.keyboard.press(first);
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
   await page.waitForTimeout(700);
-  await page.getByRole("button", { name: "How it works" }).click();
+  await page.getByRole("button", { name: "Line map" }).click();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Alt+k");
   await expect(page.locator(".board")).toBeHidden();
@@ -267,22 +267,23 @@ test("Tab hammered gives a new text twice a second at most, and a letter typed k
 });
 
 for (const width of [1366, 1000, 700, 390]) {
-  test(`the header's buttons keep their slots on every screen, ${width} px`, async ({ page }) => {
+  test(`the buttons of the header and the footer keep their slots on every screen, ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 768 });
     await open(page, "practice");
-    // in the page's own order, the ones that do not apply too; the site's controls come here with the keyboard hidden
+    // in the page's own order, the ones that do not apply too
     const slots = () =>
       page.evaluate(() =>
-        [...document.querySelectorAll("header nav button, header [data-mode-buttons] button, header a")]
-          .map((el) => Math.round(el.getBoundingClientRect().left))
+        [...document.querySelectorAll(":is(header, footer) :is(a, button)")]
+          .map((el) => el.getBoundingClientRect())
+          .map((r) => `${Math.round(r.left)},${Math.round(r.top)}`)
           .join(" "),
       );
     const place = await slots();
     for (const [key, what] of [
       ["Backquote", "the stats"],
-      ["Escape", "Practice"],
-      ["Alt+1", "Basics"],
-      ["Alt+2", "Learn"],
+      ["Escape", "Express"],
+      ["Alt+1", "Depot"],
+      ["Alt+2", "Route"],
       ["Alt+k", "Learn with the keyboard hidden"],
     ] as const) {
       await page.keyboard.press(key);
@@ -297,49 +298,59 @@ for (const width of [1366, 1000, 700, 390]) {
   });
 }
 
-test("the site's controls are keys of the board, and stand in the header while it is hidden or too small to point at", async ({
+test("the site's controls are in the footer and in sight, in every window and with the keyboard hidden", async ({
   page,
 }) => {
   await open(page, "practice");
-  /** where: how many of the three are on the board and in the header */
+  /** where: how many of the four are on the board, in the header and in the footer */
   const where = () =>
     page.evaluate(() =>
-      [".board", "header"].map(
+      [".board", "header", "footer"].map(
         (place) =>
-          [...document.querySelectorAll(`${place} button`)]
-            .filter((el) => /theme|language|How it works/.test(el.getAttribute("aria-label") ?? ""))
+          [...document.querySelectorAll(`${place} :is(a, button)`)]
+            .filter((el) => /theme|language|GitHub|Line map/.test(el.ariaLabel ?? el.textContent ?? ""))
             .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true })).length,
       ),
     );
-  await expect.poll(where).toEqual([3, 0]);
-  await page.keyboard.press("Alt+k");
-  await expect.poll(where, "the keyboard hidden").toEqual([0, 3]);
-  await page.keyboard.press("Alt+k");
-  await expect.poll(where, "the keyboard shown again").toEqual([3, 0]);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(where, "a narrow window").toEqual([0, 3]);
-  await page.setViewportSize({ width: 1366, height: 440 });
-  await expect.poll(where, "a low window with small keys").toEqual([0, 3]);
+  for (const [width, height] of [
+    [1366, 768],
+    [390, 844],
+    [1366, 440], // low, with small keys
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const hidden of [false, true]) {
+      if (hidden) await page.keyboard.press("Alt+k");
+      await expect(page.locator(".board")).toBeVisible({ visible: !hidden });
+      await page.waitForTimeout(600);
+      const at = `${width}×${height}${hidden ? ", the keyboard hidden" : ""}`;
+      expect(await where(), at).toEqual([0, 0, 4]);
+      await expect(page.getByRole("contentinfo"), at).toBeInViewport({ ratio: 1 });
+    }
+    await page.keyboard.press("Alt+k");
+  }
 });
 
-test("the focus goes with a control of the site between the board and the header", async ({ page }) => {
+test("the focus stays on the guide's button when it opens and closes, with the keyboard hidden", async ({ page }) => {
   await open(page, "practice");
   await page.keyboard.press("Alt+k");
   await expect(page.locator(".board")).toBeHidden();
   await page.waitForTimeout(600);
-  // the guide brings the board back, and with it the key that closes it
-  const guide = page.getByRole("region", { name: "How it works" });
-  await page.getByRole("banner").getByRole("button", { name: "How it works" }).focus();
+  // the guide brings the board back, and the button that opened it closes it
+  const guide = page.getByRole("region", { name: "Line map" });
+  const button = page.getByRole("contentinfo").getByRole("button", { name: "Line map" });
+  await button.focus();
   await page.keyboard.press("Enter");
   await expect(guide).toBeVisible();
-  await expect(page.locator(".board").getByRole("button", { name: "How it works" })).toBeFocused();
+  await expect(page.locator(".board")).toBeVisible();
+  await expect(button).toBeFocused();
   await page.waitForTimeout(600);
   await page.keyboard.press("Enter");
   await expect(guide).toHaveCount(0);
-  await expect(page.getByRole("banner").getByRole("button", { name: "How it works" })).toBeFocused();
+  await expect(page.locator(".board")).toBeHidden();
+  await expect(button).toBeFocused();
 });
 
-test("the header has one place under the keys, with the keyboard shown or hidden", async ({ page }) => {
+test("the header and the footer have one place, with the keyboard shown or hidden", async ({ page }) => {
   await open(page, "learn", { lang: "ru" }); // the longest names
   for (const [width, height] of [
     [1366, 768],
@@ -349,30 +360,30 @@ test("the header has one place under the keys, with the keyboard shown or hidden
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(300);
-    const header = page.getByRole("navigation");
-    const place = await header.boundingBox();
+    const places = async () => [
+      await page.getByRole("navigation").boundingBox(),
+      await page.getByRole("contentinfo").boundingBox(),
+    ];
+    const place = await places();
     await page.keyboard.press("Alt+k");
     await expect(page.locator(".board")).toBeHidden();
     await page.waitForTimeout(600);
-    expect(await header.boundingBox(), `${width} px`).toEqual(place);
+    expect(await places(), `${width} px`).toEqual(place);
     await page.keyboard.press("Alt+k");
     await expect(page.locator(".board")).toBeVisible();
     await page.waitForTimeout(600);
   }
 });
 
-/** roundAt: the room over the round, the room under it, with its Tab key, down to the header's tray, and the place of its
- * text. */
+/** roundAt: the room over the round, up to the header, the room under it, with its Tab key, down to the footer or to the
+ * window's edge over it, and the place of its text. */
 const roundAt = (page: Page) =>
   page.evaluate(() => {
     const box = (query: string) => document.querySelector(query)?.getBoundingClientRect() ?? new DOMRect();
-    const strip = document.querySelector(".strip");
-    const tray =
-      box(".strip").top +
-      (strip ? Number.parseFloat(getComputedStyle(strip, "::before").top) : 0) * (strip?.currentCSSZoom ?? 1);
     const round = box("[data-text-block] > section");
-    const over = round.top - box("[data-frame]").top;
-    return { over, under: tray - round.bottom, top: round.top, text: box("[data-text-window]").top };
+    const over = round.top - box("header").bottom;
+    const under = Math.min(box("footer").top, innerHeight) - round.bottom;
+    return { over, under, top: round.top, text: box("[data-text-window]").top };
   });
 
 test("the keyboard's shortcut hammered: the round goes to its other place twice a second at most", async ({ page }) => {
@@ -418,7 +429,7 @@ test("with the keyboard hidden the round stands in the middle of the free room, 
   }
 });
 
-test("in a window zoomed in far the round with the keyboard hidden starts at the page's top, not above it", async ({
+test("in a window zoomed in far the round with the keyboard hidden starts under the header, not over it", async ({
   page,
 }) => {
   await open(page, "practice");
@@ -432,7 +443,7 @@ test("in a window zoomed in far the round with the keyboard hidden starts at the
     await page.keyboard.press("Alt+k");
     await page.waitForTimeout(700);
     expect(await page.evaluate(() => scrollY)).toBe(0);
-    expect((await roundAt(page)).top, `${width} px`).toBeGreaterThanOrEqual(0);
+    expect((await roundAt(page)).over, `${width} px`).toBeGreaterThanOrEqual(0);
     await page.keyboard.press("Alt+k");
     await page.waitForTimeout(700);
   }
@@ -442,7 +453,7 @@ test("with the keyboard hidden the Tab key stands under the text, also while typ
   await open(page, "practice", { lang: "ru" }); // the longest settings
   await page.keyboard.press("Alt+k");
   await expect(page.locator(".board")).toBeHidden();
-  const tab = page.getByRole("button", { name: "Новый раунд" });
+  const tab = page.getByRole("button", { name: "Новый рейс" });
   await expect(tab).toHaveCount(1);
   for (const [width, height] of [
     [1366, 768],
@@ -466,7 +477,7 @@ test("with the keyboard hidden the keys under the text take a click up to their 
   await open(page, "practice");
   await page.keyboard.press("Alt+k");
   await page.waitForTimeout(700);
-  const settings = page.locator("[data-text-block]").getByRole("button", { name: /Round settings$/ });
+  const settings = page.locator("[data-text-block]").getByRole("button", { name: /Trip settings$/ });
   const words = page.getByRole("button", { name: "top words: 200" });
   for (const edge of ["top", "bottom"]) {
     const box = await settings.boundingBox();
@@ -562,15 +573,21 @@ test("the stats over a hidden keyboard bring it back and stand in their usual pl
   expect(await place()).toEqual(usual);
 });
 
-test("with the keyboard hidden the header stays on its tray while typing", async ({ page }) => {
+test("the header and the footer stay as they are while typing, with the keyboard shown or hidden", async ({ page }) => {
   await open(page, "learn");
-  await page.keyboard.press("Alt+k");
-  const tray = () => page.locator(".strip").evaluate((el) => getComputedStyle(el, "::before").opacity);
-  await expect.poll(tray).toBe("1");
-  await type(page, 3);
-  await page.waitForTimeout(700); // the page has had its turn to change
-  expect(await tray()).toBe("1");
-  await expect(page.getByRole("banner")).toHaveCSS("opacity", "1");
+  const parts = [page.getByRole("banner"), page.getByRole("contentinfo")];
+  for (const keyboard of ["shown", "hidden"]) {
+    if (keyboard === "hidden") await page.keyboard.press("Alt+k");
+    await page.keyboard.press("Tab"); // before a round
+    await page.waitForTimeout(700);
+    const before = await Promise.all(parts.map((part) => part.screenshot()));
+    await type(page, 3);
+    await page.waitForTimeout(700); // the page has had its turn to change
+    for (const [i, part] of parts.entries()) {
+      await expect(part).toBeInViewport({ ratio: 1 });
+      expect((await part.screenshot()).equals(before[i] ?? Buffer.of()), `${keyboard}, part ${i}`).toBe(true);
+    }
+  }
 });
 
 test("in a zoomed window the modes are in sight with nothing scrolled", async ({ page }) => {
@@ -601,7 +618,7 @@ test("in a zoomed window a mode opened from the keyboard has its text in sight",
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(200);
-    for (const mode of ["Learn", "Practice"]) {
+    for (const mode of ["Route", "Express"]) {
       await page.getByRole("banner").getByRole("button", { name: mode }).focus();
       expect(await page.evaluate(() => scrollY), `focus on ${mode} at ${width}×${height}`).toBe(0);
       await page.keyboard.press("Enter");
@@ -611,10 +628,10 @@ test("in a zoomed window a mode opened from the keyboard has its text in sight",
   }
 });
 
-test("in a zoomed window a message leaves the modes free", async ({ page }) => {
+test("in a zoomed window a message leaves the header and the footer free", async ({ page }) => {
   await open(page, "practice");
   await page.route("**/api/practice/portion", (route) => route.abort());
-  const message = page.getByText("The server is daydreaming");
+  const message = page.getByText("No signal from the server");
   for (const [width, height] of [
     [911, 433],
     [640, 360],
@@ -627,9 +644,12 @@ test("in a zoomed window a message leaves the modes free", async ({ page }) => {
     for (const atEnd of [false, true]) {
       if (atEnd) await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
       await page.waitForTimeout(200);
-      const [said, header] = [await message.boundingBox(), await page.getByRole("banner").boundingBox()];
-      const clear = !!said && !!header && (said.y + said.height <= header.y || said.y >= header.y + header.height);
-      expect(clear, `${width}×${height}${atEnd ? ", at the page's end" : ""}`).toBe(true);
+      const said = await message.boundingBox();
+      for (const role of ["banner", "contentinfo"] as const) {
+        const bar = await page.getByRole(role).boundingBox();
+        const clear = !!said && !!bar && (said.y + said.height <= bar.y || said.y >= bar.y + bar.height);
+        expect(clear, `${role} at ${width}×${height}${atEnd ? ", at the page's end" : ""}`).toBe(true);
+      }
       expect((said?.y ?? 0) + (said?.height ?? 0)).toBeLessThanOrEqual(height);
     }
     await page.evaluate(() => scrollTo(0, 0));
@@ -668,23 +688,24 @@ test("the logo's sign keeps its size in every narrow window", async ({ page }) =
   for (const [width, height] of [
     [390, 844],
     [640, 480],
-    [640, 1000], // the strip at its narrowest with three columns
+    [640, 1000], // the header at its narrowest with three columns
     [683, 384],
     [800, 600],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(200);
     const box = await sign.boundingBox();
-    expect([box?.width, box?.height], `${width}×${height}`).toEqual([32, 32]);
+    expect([box?.width, box?.height], `${width}×${height}`).toEqual([30, 30]);
   }
 });
 
-test("without the server the header is whole in every window: no keyboard has been measured yet", async ({ page }) => {
+test("without the server the header and the footer are whole in every window: no keyboard has been measured yet", async ({
+  page,
+}) => {
   await page.route("**/api/**", (route) => route.abort());
   await keep(page, { checkedIn: true, screen: "practice" });
   await page.goto("/");
-  const header = page.getByRole("banner");
-  await expect(header.getByRole("button", { name: "Learn" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Route" })).toBeVisible();
   for (const [width, height] of [
     [390, 844],
     [640, 360],
@@ -693,8 +714,8 @@ test("without the server the header is whole in every window: no keyboard has be
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(150);
-    const out = await header.evaluate((el) =>
-      [...el.querySelectorAll("a, button")]
+    const out = await page.evaluate(() =>
+      [...document.querySelectorAll(":is(header, footer) :is(a, button)")]
         .filter((b) => b.checkVisibility({ visibilityProperty: true }))
         .map((b) => b.getBoundingClientRect())
         .some((r) => r.left < 0 || r.right > innerWidth),
@@ -781,13 +802,17 @@ test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async 
         await page.setViewportSize({ width, height });
         await page.waitForTimeout(150);
         const off = await page.evaluate(() => {
-          const strip = document.querySelector(".strip")?.getBoundingClientRect() ?? new DOMRect();
-          const out = [...document.querySelectorAll("[data-board] button, :is(header, main) a, main button")]
+          const out = [...document.querySelectorAll(":is(header, main, [data-board], footer) :is(a, button)")]
             .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
             .filter((el) => {
               const r = el.getBoundingClientRect();
-              const on = el.closest("header") ? strip : { left: 0, right: innerWidth };
-              return r.left < on.left || r.right > on.right;
+              // the header and the footer end where the board does: the room around a sign reaches out, the sign does not
+              const edges = el.closest("header, footer")?.getBoundingClientRect() ?? r;
+              const sign = document.createRange();
+              sign.selectNodeContents(el);
+              const { left, right } = sign.getBoundingClientRect();
+              const past = left < edges.left - 1 || right > edges.right + 1;
+              return r.left < 0 || r.right > innerWidth || past;
             })
             .map((el) => el.getAttribute("aria-label") ?? el.textContent);
           if (document.documentElement.scrollWidth > innerWidth) out.push("the page scrolls sideways");
@@ -850,7 +875,7 @@ test("a short window gives up air first, then lines of text, and the board last"
   expect(least.board).toBeGreaterThan(200);
 });
 
-/** below names what the page shows under the board: a word, a link or a control. */
+/** below names what the page shows under the board, but for the footer: a word, a link or a control. */
 const below = (page: Page) =>
   page.evaluate(() => {
     const edge = document.querySelector("[data-board]")?.getBoundingClientRect().bottom ?? 0;
@@ -858,12 +883,12 @@ const below = (page: Page) =>
       [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
     return [...document.querySelectorAll("body *")]
       .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-      .filter((el) => el.matches("a, button") || said(el))
+      .filter((el) => (el.matches("a, button") || said(el)) && !el.closest("footer"))
       .filter((el) => el.getBoundingClientRect().bottom > edge + 1)
       .map((el) => el.getAttribute("aria-label") ?? el.textContent);
   });
 
-test("nothing stands under the board: no hint, no button, no message", async ({ page }) => {
+test("nothing but the footer stands under the board: no hint, no button, no message", async ({ page }) => {
   await open(page, "practice");
   await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
   for (const [width, height] of [
@@ -875,13 +900,13 @@ test("nothing stands under the board: no hint, no button, no message", async ({ 
     await page.waitForTimeout(700);
     expect(await below(page), `a round at ${width}`).toEqual([]);
     await page.keyboard.press("Backquote");
-    await expect(page.getByRole("region", { name: "Practice Stats" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Express Logbook" })).toBeVisible();
     await page.waitForTimeout(600);
     expect(await below(page), `the stats at ${width}`).toEqual([]);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(600);
-    await page.getByRole("button", { name: "How it works" }).click();
-    await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+    await page.getByRole("button", { name: "Line map" }).click();
+    await expect(page.getByRole("heading", { name: "Line map" })).toBeVisible();
     await page.waitForTimeout(600);
     expect(await below(page), `the guide at ${width}`).toEqual([]);
     await page.keyboard.press("Escape");
@@ -889,7 +914,7 @@ test("nothing stands under the board: no hint, no button, no message", async ({ 
     await page.keyboard.press("Alt+k");
     await expect(page.locator(".board")).toBeHidden();
     await page.keyboard.press("Tab"); // the next text does not come, and a message says so
-    await expect(page.getByText("The server is daydreaming")).toBeVisible();
+    await expect(page.getByText("No signal from the server")).toBeVisible();
     await page.waitForTimeout(300);
     expect(await below(page), `the keyboard hidden, with a message, at ${width}`).toEqual([]);
     await page.keyboard.press("Alt+k");
@@ -897,19 +922,21 @@ test("nothing stands under the board: no hint, no button, no message", async ({ 
   }
 });
 
-test("a message stands over the board and covers no letter, no key, no finger's name and none of the header", async ({
+test("a message stands over the board and covers no letter, no key, no hand and none of the header and the footer", async ({
   page,
 }) => {
   await open(page, "practice");
   await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
-  const message = page.getByText("The server is daydreaming");
+  const message = page.getByText("No signal from the server");
   const covered = () =>
     message.evaluate((el) => {
       const at = el.getBoundingClientRect();
       if (at.top < 0 || at.bottom > innerHeight) return ["the message is out of sight"];
       const lines = document.querySelector("[data-text-window]")?.getBoundingClientRect().bottom ?? 0;
       return [
-        ...document.querySelectorAll("[data-text] > span[data-m], .board .cap, .board .name, header :is(a, button)"),
+        ...document.querySelectorAll(
+          "[data-text] > span[data-m], main h2, .board :is(.cap, .hands), :is(header, footer) :is(a, button)",
+        ),
       ]
         .filter((part) => part.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
         .filter((part) => {
@@ -942,24 +969,17 @@ test("a message stands over the board and covers no letter, no key, no finger's 
     await page.waitForTimeout(600);
   }
   await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Practice Stats" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Express Logbook" })).toBeVisible();
   await page.waitForTimeout(600);
   expect(await covered(), "the stats").toEqual([]);
   await page.keyboard.press("Escape");
-  // the names of the finger map have the message's place, and leave it; in Basics it stands over them
-  const names = page.locator(".board .name:not(.off)");
   await page.waitForTimeout(600);
-  await page.getByRole("button", { name: "Which finger types which key" }).click();
-  await expect(page.locator(".board .name")).toHaveCount(8);
   await page.keyboard.press("Tab");
   await expect(message).toBeVisible();
-  await expect(names).toHaveCount(0);
-  await page.waitForTimeout(300);
-  expect(await covered(), "the finger map").toEqual([]);
-  await page.keyboard.press("Alt+1");
-  await expect(names).toHaveCount(8);
+  await page.keyboard.press("Alt+1"); // in Basics it stands under what the step says
+  await expect(page.locator("main h2")).toBeVisible();
   await page.waitForTimeout(600);
-  expect(await covered(), "Basics").toEqual([]);
+  expect(await covered(), "Depot").toEqual([]);
   await page.keyboard.press("Alt+3");
   await page.waitForTimeout(600);
   // the server is back, and the text asked for comes by itself. The message stays five seconds at least, and goes with
@@ -976,7 +996,7 @@ test("a message is in sight wherever a window too low for the page is scrolled t
   await open(page, "practice");
   await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
   await page.keyboard.press("Tab");
-  const message = page.getByText("The server is daydreaming");
+  const message = page.getByText("No signal from the server");
   await expect(message).toBeVisible();
   for (const to of [0, 80, 1000]) {
     await page.evaluate((y) => scrollTo(0, y), to);
@@ -994,13 +1014,16 @@ test("a tip comes from the keyboard too, stays inside the window and goes with E
   for (const control of [
     page.getByRole("button", { name: "Keyboard", exact: true }),
     page.getByRole("button", { name: /^tab/ }),
-    page.getByRole("button", { name: "How it works" }),
+    page.getByRole("button", { name: "Switch theme" }), // in the window's corner
   ]) {
     await control.focus();
+    await expect(control).toHaveAccessibleDescription(/./); // its own tip, not the one before on its way out
     await expect(tip).toHaveCSS("opacity", "1");
     const box = await tip.boundingBox();
     expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect(box?.y).toBeGreaterThanOrEqual(0);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
   }
   await page.keyboard.press("Escape");
   await expect(tip).toHaveCount(0);
@@ -1045,17 +1068,17 @@ test("in forced colours the open mode and the picked settings are still marked",
   await open(page, "practice");
   const fill = (name: string) =>
     page.getByRole("button", { name, exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await fill("Practice")).not.toBe(await fill("Learn"));
+  expect(await fill("Express")).not.toBe(await fill("Route"));
   await page.keyboard.press("Space");
   const board = page.getByRole("region", { name: "Keyboard" });
-  await expect(board.getByRole("button", { name: "Round: 30 words" })).toBeVisible();
+  await expect(board.getByRole("button", { name: "Trip: 30 words" })).toBeVisible();
   await page.waitForTimeout(700); // the keys have turned over
   const face = (name: string) =>
     board
       .getByRole("button", { name, exact: true })
       .locator(".face")
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await face("Round: 30 words")).not.toBe(await face("Round: 15 s"));
+  expect(await face("Trip: 30 words")).not.toBe(await face("Trip: 15 s"));
   expect(await face("Mistakes: No limit")).not.toBe(await face("Mistakes: 2"));
 });
 
@@ -1073,7 +1096,7 @@ async function type(page: Page, most = Number.POSITIVE_INFINITY) {
 test("the browser's font size makes the whole page bigger", async ({ page }) => {
   await open(page, "practice");
   const height = () =>
-    page.getByRole("button", { name: "Practice", exact: true }).evaluate((el) => el.getBoundingClientRect().height);
+    page.getByRole("button", { name: "Express", exact: true }).evaluate((el) => el.getBoundingClientRect().height);
   const usual = await height();
   const client = await page.context().newCDPSession(page);
   await client.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
@@ -1123,12 +1146,12 @@ test("a server that was away is asked again: the page and the next text come by 
   let away = true;
   await page.route("**/api/**", (route) => (away ? route.abort() : route.continue()));
   await page.reload();
-  await expect(page.getByText("The server is daydreaming")).toBeVisible();
+  await expect(page.getByText("No signal from the server")).toBeVisible();
   away = false;
   await expect(page.locator(".board")).toBeVisible({ timeout: 8000 });
-  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
+  await expect(bar(page)).toHaveAccessibleName(/Trip settings$/);
   await expect(page.locator("[data-text] > span").first()).toBeVisible();
-  await expect(page.getByText("The server is daydreaming")).toHaveCount(0); // no longer true, so it does not wait for a key
+  await expect(page.getByText("No signal from the server")).toHaveCount(0); // no longer true, so it does not wait for a key
   // the same for a new round that did not come
   const text = await page.locator("[data-text]").textContent();
   away = true;

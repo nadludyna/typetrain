@@ -133,6 +133,8 @@ function build(lang: Lang) {
       start: s("letter.start"),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
       reach: (dir: "up" | "down", home: string) => s("letter.reach", { dir: s(`letter.${dir}`), home: up(home) }),
+      /** on the key of the next letter to open */
+      ahead: s("letter.ahead"),
       /** a locked letter's turn: 1 for the next one to open */
       opens: (turn: number) => (turn === 1 ? s("letter.next") : s("letter.later", { n: turn - 1 }, turn - 1)),
       accuracy: (p: number) => s("letter.accuracy", { p }),
@@ -159,8 +161,9 @@ function build(lang: Lang) {
     },
     guide: {
       open: s("guide.open"),
+      tip: s("guide.tip"),
       basics: s("guide.basics"),
-      learn: s("guide.learn"),
+      learn: (m: number) => s("guide.learn", { m }),
       practice: s("guide.practice"),
       work: (m: number) => s("guide.work", { m }),
     },
@@ -245,6 +248,7 @@ function build(lang: Lang) {
     },
     basics: {
       step: [0, 1, 2, 3, 4].map((i) => s(`basics.step.${i}` as Key)),
+      stop: [0, 1, 2, 3, 4].map((i) => s(`basics.stop.${i}` as Key)),
       doneTitle: s("basics.doneTitle"),
       doneText: (n: number) => s("basics.doneText", { n }, n),
       doneKeys: s("basics.doneKeys"),

@@ -9,25 +9,26 @@
   /** The size of the drawing. main.ts gives it to the styles too, as --board-w and --board-h. */
   export const WIDTH = 955;
   export const HEIGHT = 2 * PAD + 3 * ROW + FOOT;
-  /** The plates that carry a control of the page. */
-  type Plate = "corner" | "theme" | "lang" | "guide" | "hand";
 </script>
 
 <script lang="ts">
   // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with plates where a real
-  // keyboard has other keys: blank, or with a control of the page (plates). caps says what each key shows
-  // (typing/caps.ts). The next key is lit, a pressed key moves down. `born` plays the animation of a letter that has just
-  // unlocked. The keys are one tab stop; the arrow keys move between them, and a focused key shows its tip. A screen that
-  // explains the keys itself gets the key pointed at, focused or pressed in `aim` instead, and there are no tips; Enter
-  // then does what a click on it does.
+  // keyboard has other keys: blank, or with the corner's key and, beside the space bar, the two hands. A hand is the sign
+  // of the site (ui/Hand.svelte): it says which finger types the key pointed at or to press now, and a click on it
+  // colours every key by its finger. caps says what each key shows (typing/caps.ts). The next key is lit, a pressed key
+  // moves down. `born` plays the animation of a letter that has just unlocked. The keys are one tab stop; the arrow keys
+  // move between them, and a focused key shows its tip. A screen that explains the keys itself gets the key pointed at,
+  // focused or pressed in `aim` instead, and there are no tips; Enter then does what a click on it does.
   import { type Snippet, tick } from "svelte";
   import { fade } from "svelte/transition";
   import type { Layout } from "../core/api-types";
-  import { fingerName, homeKey, letterOf, tone } from "../core/keys";
+  import { homeKey, letterOf } from "../core/keys";
   import { EASE, ms, reduced } from "../core/motion";
   import { T } from "../core/texts.svelte";
   import Cap, { type CapState } from "../ui/Cap.svelte";
-  import { toasts } from "../ui/messages.svelte";
+  import Hand from "../ui/Hand.svelte";
+  import { once } from "../ui/once";
+  import { tip } from "../ui/tip";
   import { type Space, spaceName } from "./boardState.svelte";
   import type { Caps } from "./caps";
 
@@ -37,7 +38,11 @@
     next = "",
     pulse = false,
     map = false,
-    named = false,
+    mapped = false,
+    turnMap,
+    finger = "",
+    points = false,
+    over = $bindable(""),
     space,
     born = "",
     wave = false,
@@ -47,23 +52,31 @@
     explained = false,
     aim = $bindable(""),
     aimed = "",
-    plates = {},
+    corner,
   }: {
     layout: Layout;
     caps: Caps;
     next?: string;
     /** pulses the bumps on F and J */
     pulse?: boolean;
-    /** colours every key by its finger and names the fingers above their columns */
+    /** colours every key by its finger */
     map?: boolean;
-    /** names the fingers of the open keys above their columns */
-    named?: boolean;
+    /** the map was asked for: it comes a moment later (VIEW_MS), and it lies aside while a screen explains the keys */
+    mapped?: boolean;
+    /** a click on a hand; none where there is no map to show */
+    turnMap?: () => void;
+    /** the finger that the hands point out, by its code */
+    finger?: string;
+    /** the hands point one out: the others step back, also in the moment between two */
+    points?: boolean;
+    /** the key under the pointer or with the focus, until a key is pressed */
+    over?: string;
     space?: Space;
     /** a letter that has just unlocked */
     born?: string;
-    /** runs a light over the filled keys while `playing` */
+    /** runs a light over the keys well on their way while `playing` */
     wave?: boolean;
-    /** plays the one-time animations: filled keys, their changes, the wave */
+    /** plays the one-time animations: keys that arrived, their changes, the wave */
     playing?: boolean;
     /** hides the space bar's label on a phone */
     counted?: boolean;
@@ -74,8 +87,8 @@
     aim?: string;
     /** the key explained now: `aim` after the limit on brightness changes, "" when nothing is known about it */
     aimed?: string;
-    /** what stands on the plates beside the letters and the space bar; the others are blank */
-    plates?: Partial<Record<Plate, Snippet>>;
+    /** the key left of Q */
+    corner?: Snippet;
   } = $props();
 
   const PITCH = (WIDTH - 2 * PAD + GAP) / KEYS;
@@ -83,13 +96,12 @@
   const TAB = 0.75; // the width of the corner's key, which is Tab on a real keyboard, in keys: Q stands after it
   // the space bar's place on a real keyboard, in keys: from C to the comma
   const SPACE = { x: TAB + 2.25, w: 6.25 };
-  // the plates of each row: [start, width] in keys, and what has its place there: a control of the page, or the unit of
-  // the numbers on the keys
-  const WELLS: [number, number, (Plate | "unit")?][][] = [
+  // the plates of each row: [start, width] in keys, and what has its place there; "unit" is that of the numbers on the keys
+  const WELLS: [number, number, ("corner" | "unit" | "left" | "right")?][][] = [
     [[0, TAB, "corner"], [TAB + 10, 0.75, "unit"]],
     [[0, 1], [TAB + 10.25, 0.5]],
     [[0, 1.5]],
-    [[0, 1.5, "theme"], [1.5, 1.5, "lang"], [9.25, 1.25, "guide"], [10.5, 1, "hand"]],
+    [[0, 1.5], [1.5, 1.5, "left"], [9.25, 1.25, "right"], [10.5, 1]],
   ];
   const wells = WELLS.flatMap((row, r) => row.map(([x, w, of]) => ({ of, x: PAD + x * PITCH, y: PAD + r * ROW, w: w * PITCH - GAP, h: r === 3 ? FOOT : TALL })));
 
@@ -115,28 +127,14 @@
       });
     }),
   );
-  // the finger map: every key is full and its name says the finger. A click still picks the letter, and the ring shows it
-  const mapped = (k: { char: string; finger: string }): CapState => {
-    const { pick, picked, work } = caps[k.char] ?? {};
-    return { fill: 1, pick, picked, work, name: `${k.char.toUpperCase()}, ${T.fingers[k.finger] ?? ""}` };
+  // the finger map: every key is whole in its colour and its name says the finger. A click still picks the letter, and the
+  // ring shows it
+  const inColour = (k: { char: string; finger: string }): CapState => {
+    const { pick, picked } = caps[k.char] ?? {};
+    return { fill: 1, whole: true, pick, picked, name: `${k.char.toUpperCase()}, ${T.fingers[k.finger] ?? ""}` };
   };
   // the map names the thumb on the space bar, but not over the count of a round or what the last one changed
   const thumb = $derived(map && !space?.fill && !space?.news);
-  const used = $derived(new Set(named ? keys.filter((k) => caps[k.char]).map((k) => k.finger) : []));
-  // the finger names above the top row: all of them with the map, those of the open keys with `named`; an index finger
-  // covers two columns. A message has their place while it is there, but in Basics, where it stands above them
-  // (ui/Toasts.svelte)
-  const nameless = $derived(!named && toasts.length > 0);
-  const names = $derived.by(() => {
-    const out: { finger: string; x: number; w: number; tone: string }[] = [];
-    for (const k of keys.slice(0, KEEP[0])) {
-      const last = out.at(-1);
-      if (last?.finger === k.finger) last.w = k.x + k.w - last.x;
-      else out.push({ finger: k.finger, x: k.x, w: k.w, tone: tone(layout.fingers[k.finger]) });
-    }
-    return out;
-  });
-
   // named once, at the end of the top row
   const unit = $derived(map || born ? "" : Object.values(caps).find((c) => c.show && c.num && c.unit)?.unit);
 
@@ -165,6 +163,7 @@
 
   // before the page's own Enter: a key pressed on the keyboard is not focused, so its button does not get this one
   function enter(e: KeyboardEvent) {
+    over = ""; // who types looks at the key to press, not at the one a pointer was left on
     const pick = explained && e.key === "Enter" && !e.repeat && document.activeElement === document.body && caps[aimed]?.pick;
     if (!pick || inert()) return;
     e.preventDefault();
@@ -175,7 +174,10 @@
   const REST = 120; // ms on a key before it counts, so a pointer on its way over the board changes nothing
   let under = ""; // the key under the pointer
   let resting = 0;
-  let at = ""; // where the pointer was: the browser also sends moves when only the page under it has changed
+  // where the pointer was: the browser also sends moves when only the page under it has changed. The hands follow it on
+  // every screen, `aim` only from the moment a screen explains the keys
+  let was = "";
+  let at = "";
   function rest(key: string) {
     clearTimeout(resting);
     under = key;
@@ -185,16 +187,21 @@
     }, REST);
   }
   function hover(e: PointerEvent) {
+    if (!(e.target instanceof Element)) return;
     const here = `${e.clientX} ${e.clientY}`;
-    if (!explained || here === at || !(e.target instanceof Element)) return;
-    at = here;
     const key = e.target.closest<HTMLElement>("[data-key]")?.dataset.key;
     // between two keys the last one stays
-    if (key === undefined && !e.target.closest(".plate")) return;
+    const between = key === undefined && !e.target.closest(".plate");
+    if (here !== was && !between) over = key ?? "";
+    was = here;
+    if (!explained || here === at) return;
+    at = here;
+    if (between) return;
     const now = key ?? "";
     if (now !== under || (now !== aim && !resting)) rest(now);
   }
   function left(e: PointerEvent) {
+    over = was = "";
     if (explained && e.pointerType !== "touch") rest("");
   }
   $effect(() => () => clearTimeout(resting));
@@ -226,10 +233,12 @@
     // a class, not :has(:focus-visible), which would be checked again on every key press
     walked = e.target.matches(":focus-visible");
     if (e.target.dataset.key) stop = e.target.dataset.key;
+    if (walked) over = e.target.dataset.key ?? "";
     if (explained && walked) aim = e.target.dataset.key ?? "";
   }
   function blurred() {
     if (explained && walked) aim = "";
+    if (walked) over = "";
     walked = false;
   }
 
@@ -247,7 +256,7 @@
   });
   let hand: HTMLElement | undefined = $state();
   let trail: HTMLElement | undefined = $state();
-  const COMES = 620; // ms until the key is filled and the fingertip starts
+  const COMES = 620; // ms until the key has grown and the fingertip starts
   const TRIP = 1500; // ms to the key, a press, and back
   $effect(() => {
     const r = reach;
@@ -273,16 +282,16 @@
 <svelte:window onkeydown={press} onkeydowncapture={enter} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.page.keyboard} class="board" class:map class:wave={wave && playing} class:playing class:counted class:walked style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
+<section bind:this={section} aria-label={T.page.keyboard} class="board" class:wave={wave && playing} class:playing class:counted class:walked style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
-    {#if !w.of || w.of === "unit" || !plates[w.of]}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{#if w.of === "unit"}{unit}{/if}</span>{/if}
-    {#if w.of === "corner"}{@render plate(w)}{/if}
+    {#if w.of !== "corner" || !corner}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{#if w.of === "unit"}{unit}{/if}</span>{/if}
+    {#if w.of === "corner" && corner}<div class="at plate corner" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{@render corner()}</div>{/if}
   {/each}
   {#each keys as k (k.char)}
     {@const blank = k.char === " "}
     {@const alive = k.char === born}
-    {@const state = alive ? { fill: 1 } : blank ? { ...space, fill: thumb ? undefined : space?.fill, sign: thumb ? undefined : space?.sign, label: undefined, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: spaceName(space) } : map ? mapped(k) : caps[k.char]}
+    {@const state = alive ? { fill: 1 } : blank ? { ...space, fill: thumb ? undefined : space?.fill, sign: thumb ? undefined : space?.sign, label: undefined, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: spaceName(space) } : map ? inColour(k) : caps[k.char]}
     {@const now = alive || (k.char === next && next !== "" && !born)}
     <div
       class="at sharp-layer"
@@ -313,10 +322,16 @@
       {#if state?.slips}<span class="chip slips appear" aria-hidden="true">{state.slips}×</span>{/if}
     </div>
   {/each}
-  {#if map || named}
-    {#each names as n (n.finger)}<span class="name tick" class:named={!map} class:off={nameless || (!map && !used.has(n.finger))} style:left="{n.x}px" style:width="{n.w}px" style:color={n.tone}>{fingerName(n.finger)}</span>{/each}
-  {/if}
-  {#each wells as w (`${w.x} ${w.y}`)}{#if w.of !== "corner"}{@render plate(w)}{/if}{/each}
+  {#each wells as w (`${w.x} ${w.y}`)}
+    {#if w.of === "left" || w.of === "right"}
+      {@const sign = { right: w.of === "right", points, lit: finger, all: map }}
+      <div class="at plate" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">
+        <!-- two hands, one button: the left one is there for the mouse only -->
+        {#if turnMap}<button type="button" class="hands ctl" aria-label={T.keyboard.fingers} aria-pressed={mapped} aria-hidden={w.of === "left" || undefined} tabindex={w.of === "left" ? -1 : 0} use:tip={T.keyboard.fingers} onclick={once(turnMap)}><Hand {...sign} /></button>
+        {:else}<span class="hands"><Hand {...sign} /></span>{/if}
+      </div>
+    {/if}
+  {/each}
   {#if reach && reach.length}
     <!-- the fingertip, and the path from its home key to the new one -->
     <span class="path" aria-hidden="true" out:fade={{ duration: ms(120) }} style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:width="{reach.length + 30}px" style:rotate="{reach.turn}rad"
@@ -325,11 +340,6 @@
     <span class="hand" bind:this={hand} aria-hidden="true" out:fade={{ duration: ms(120) }} style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:translate="{reach.dx}px {reach.dy}px"></span>
   {/if}
 </section>
-
-{#snippet plate({ of, x, y, w, h }: (typeof wells)[number])}
-  {@const control = of && of !== "unit" && plates[of]}
-  {#if control}<div class="at plate" class:corner={of === "corner"} style:left="{x}px" style:top="{y}px" style:width="{w}px" style:height="{h}px">{@render control()}</div>{/if}
-{/snippet}
 
 <style>
   .board {
@@ -364,29 +374,19 @@
     right: auto;
     left: 5px;
   }
-  /* a key that steps back behind the one the screen is about: its colour fades, its letter and number stay readable */
-  .aside :global(.pour) {
-    opacity: 0.3;
+  /* a key that steps back behind the one the screen is about: its line fades, its letter and number stay readable */
+  .aside :global(.rail) {
+    opacity: 0.35;
   }
   .aside :global(.open) {
-    --side: color-mix(in srgb, var(--open-side) 30%, var(--key-side));
     color: var(--key-dim);
   }
-  /* the finger map: every key whole in its finger's colour */
-  .map :global(.cap:not(.across)) {
-    --poured: oklch(from var(--c) calc(l * 0.94) calc(c * 0.97) h);
-    --open-side: oklch(from var(--c) 0.5 calc(c * 0.8) h);
-    color: var(--on-key);
-  }
-  /* a letter turns dark only once the colour has risen to it */
-  .map :global(.cap:not(.across, .now) .legend) {
-    animation: hold 100ms step-end;
-  }
-  @keyframes hold {
-    from,
-    to {
-      color: var(--key-on);
-    }
+  .hands {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    border-radius: var(--round);
   }
   /* the key explained above the board: an empty key would look the same as the dimmed ones */
   .aimed > :global(.cap:not(:focus-visible)) {
@@ -406,25 +406,7 @@
   .walked .at:focus-within :global(.num) {
     opacity: 1;
   }
-  .name {
-    position: absolute;
-    top: -24px;
-    display: flex;
-    justify-content: center;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 20px;
-    white-space: nowrap;
-    transition:
-      opacity 180ms var(--ease),
-      visibility 180ms;
-  }
-  .name.off {
-    opacity: 0;
-    visibility: hidden;
-  }
-  /* the new key: it grows, fills from below and stays a little larger than the others: with its ring it still
-     fits between them */
+  /* the new key: it grows and stays a little larger than the others: with its ring it still fits between them */
   .alive {
     z-index: 2;
     scale: 1.08;
@@ -437,14 +419,6 @@
     }
     45% {
       scale: 1.42;
-    }
-  }
-  .alive :global(.pour) {
-    animation: pour 560ms var(--ease) 120ms backwards;
-  }
-  @keyframes pour {
-    from {
-      translate: 0 100%;
     }
   }
   /* it clips the trail, which slides out of its start, so both ends are round at any length */
@@ -472,8 +446,8 @@
     border-radius: 50%;
     background: var(--tip);
   }
-  /* a light over the filled keys, column by column. Half the light: whole, their letters would vanish in it */
-  .wave :global(.poured > .face::before) {
+  /* a light over the keys well on their way, column by column. Half the light: whole, their letters would vanish in it */
+  .wave :global(.along > .face::before) {
     animation: run 1000ms var(--ease) calc(200ms + var(--col) * 60ms) backwards;
   }
   @keyframes run {
@@ -485,10 +459,7 @@
     }
   }
   @media (pointer: coarse) and (max-width: 767px) {
-    /* too small to read on a phone's board; the map, which the user opens, keeps them */
-    .named {
-      display: none;
-    }
+    /* too small to read on a phone's board */
     .counted :global(.cap.across .legend),
     .counted > .corner {
       display: none;

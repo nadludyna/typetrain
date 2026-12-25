@@ -103,7 +103,7 @@ const STATES: State[] = [
       for (let i = 0; i < 5; i++) await p.keyboard.press("ArrowRight");
     },
   },
-  { name: "guide", kept: {}, act: (p) => p.getByRole("main").getByRole("button", { name: "How it works" }).click() },
+  { name: "guide", kept: {}, act: (p) => p.getByRole("main").getByRole("button", { name: "Line map" }).click() },
   { name: "learn", kept: { screen: "learn", checkedIn: true } },
   { name: "learn-typing", kept: { screen: "learn", checkedIn: true }, act: (p) => typeSome(p, 8) },
   {
@@ -142,7 +142,7 @@ const STATES: State[] = [
       await typeRound(p, "[role=status]");
       await p.waitForTimeout(600); // a key sooner than half a second was meant for the round, and the card ignores it
       await p.keyboard.press("Enter");
-      await p.getByRole("heading", { name: "All 26 letters are yours" }).waitFor();
+      await p.getByRole("heading", { name: "Terminus: all 26 stations are open" }).waitFor();
     },
   },
   {
@@ -241,7 +241,7 @@ const STATES: State[] = [
     kept: { screen: "practice", checkedIn: true, kind: "sprint" },
     demo: true,
   },
-  // a typist some way in: the letter in work partly there, its key partly filled
+  // a typist some way in: the letter in work partly there, its line partly run
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
   // what a Learn round did to the letters it typed
   {

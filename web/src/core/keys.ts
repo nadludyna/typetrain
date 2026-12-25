@@ -3,7 +3,6 @@
 
 import type { Key, LayoutFinger } from "./api-types";
 import { app } from "./state.svelte";
-import { T } from "./texts.svelte";
 
 const NONE = { color: "#a3abb5", light: "#5f6673" };
 
@@ -17,9 +16,6 @@ export const fingerOf = (ch: string): string => app.layout?.rows.flat().find((k)
 
 /** fingerColor is the colour of that finger, on the page as it is now. */
 export const fingerColor = (ch: string): string => tone(app.layout?.fingers[fingerOf(ch)] ?? NONE);
-
-/** fingerName is a finger's name without its hand ("index"), for a place whose side of the board says which. */
-export const fingerName = (finger: string): string => (T.fingers[finger] ?? "").replace(/^\S+ (?=\S)/, "");
 
 /** homeKey is where the finger that types ch rests: its key on the home row (an index finger's bumped one). */
 export function homeKey(rows: Key[][], ch: string): string {

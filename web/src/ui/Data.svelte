@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The progress data: a button on the strip, in the place of the keyboard's while the stats are open, and the panel it
-  // opens over the board: export, import and starting over. An import over rounds you have and starting over ask first, in
+  // The progress data: a button of the header, in the place of the keyboard's while the stats are open, and the panel it
+  // opens under it: export, import and starting over. An import over rounds you have and starting over ask first, in
   // the same panel: the focus is on the answer that changes nothing, and a click on another one is the yes. Esc, a click
   // elsewhere or a key typed outside the panel closes it. It changes twice a second at most, so a button hammered does
   // not make a large area flash.
@@ -139,7 +139,7 @@
   }
 
   const hint = $derived([...(rounds ? [T.data.export] : []), T.data.import, ...(rounds ? [T.data.startOver] : [])].join(", ").toLowerCase());
-  const PANEL = "pop floating absolute right-0 max-sm:-right-2.5 bottom-[calc(100%+10px)] z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
+  const PANEL = "pop floating absolute right-2 top-[calc(100%+10px)] z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
   const ROW = "ctl rounded-lg px-3 py-1.5 text-left lowercase";
 </script>
 

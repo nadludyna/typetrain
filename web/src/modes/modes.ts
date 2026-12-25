@@ -7,7 +7,7 @@ import type { Space } from "../typing/boardState.svelte";
 import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
 import { type About, learnLetter, nextPairs, practiceLetter, type SlowPair } from "./about";
 import InWork from "./InWork.svelte";
-import { learnCount, learnSource, learnTarget } from "./learn";
+import { learnBar, learnCount, learnSource, learnTarget } from "./learn";
 import { measured, ownedCount, practiceSource, speedGoal } from "./practice";
 import RoundSettings from "./RoundSettings.svelte";
 import type { MeasureKind, RoundResult } from "./result";
@@ -40,6 +40,8 @@ interface ModeView {
   guide?: boolean;
 
   settings?: Settings;
+  /** what the space bar says before the first key of a round, in a mode without settings */
+  note?: () => Space | null;
   /** the state of the mode in a few words, where the board is hidden or too small to read the keys */
   brief?: Component;
 
@@ -54,7 +56,7 @@ interface ModeView {
   /** letters open in this mode: each stands over the line at the round it opened in */
   opens?: boolean;
   /** the space bar in the stats: the count of the whole mode */
-  count: () => { fill: number; label: string; tip?: string } | undefined;
+  count: () => { fill: number; cars?: number; label: string; tip?: string } | undefined;
 }
 
 export const MODES: Record<Mode, ModeView> = {
@@ -65,6 +67,7 @@ export const MODES: Record<Mode, ModeView> = {
     about: learnLetter,
     work: () => learnLetter(learnTarget()?.letter.char ?? ""),
     guide: true,
+    note: learnBar,
     brief: InWork,
     numbers: ["accuracy", "speed"],
     goal: () => app.learn?.mastery,

@@ -57,7 +57,7 @@ async function typeRound(page: Page) {
 
 /** says waits for the stats, open on the page, to say this. */
 const says = (page: Page, text: string) =>
-  expect(page.getByRole("region", { name: "Practice Stats" }).getByText(text)).toBeVisible();
+  expect(page.getByRole("region", { name: "Express Logbook" }).getByText(text)).toBeVisible();
 
 test("on GitHub Pages a round stays after a reload, and another tab shows it and what is erased there", async ({
   page,
@@ -73,17 +73,17 @@ test("on GitHub Pages a round stays after a reload, and another tab shows it and
   await page.reload();
   await expect(letters(page).first()).toBeVisible();
   await page.keyboard.press("Backquote");
-  await says(page, "1 round");
+  await says(page, "1 trip");
 
   const other = await context.newPage();
   await other.goto(site);
   await expect(letters(other).first()).toBeVisible();
   await other.keyboard.press("Backquote");
-  await says(other, "1 round");
+  await says(other, "1 trip");
   await (await startOver(other)).getByRole("button", { name: "Reset all" }).click();
-  await says(other, "Finish a round");
+  await says(other, "Finish a trip");
   // back to the first tab
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await says(page, "Finish a round");
+  await says(page, "Finish a trip");
   expect(errors).toEqual([]);
 });

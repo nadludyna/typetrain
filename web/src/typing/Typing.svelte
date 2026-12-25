@@ -20,7 +20,7 @@
   import type { Card, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
   import { tip } from "../ui/tip";
-  import { board, type Corner, keysHidden, Layer, VIEW_MS } from "./boardState.svelte";
+  import { board, type Corner, keysHidden, Layer, type Space, VIEW_MS } from "./boardState.svelte";
   import Caret from "./Caret.svelte";
   import type { Caps } from "./caps";
   import CornerKey from "./CornerKey.svelte";
@@ -33,6 +33,7 @@
     after,
     guide = false,
     settings,
+    note,
     brief,
   }: {
     source: Source;
@@ -46,6 +47,8 @@
     /** lights the next key while the user types, not only before the round and in a pause */
     guide?: boolean;
     settings?: Settings;
+    /** what the space bar says before the first key of a round */
+    note?: () => Space | null;
     /** the state of the mode in a few words, shown where the board is hidden or too small to read */
     brief?: Snippet;
   } = $props();
@@ -529,11 +532,11 @@
   // what the last round changed stays on the keys until the first key of the next one
   const last = $derived(started ? null : shown);
   // the space bar counts the round, the words typed or the seconds of a sprint. Before its first key it is the way to the
-  // settings of the round, where a mode has them
+  // settings of the round, where a mode has them, or says what the round is for
   const count = $derived(
     length.kind === "time"
-      ? { fill: started && length.n ? 1 - left / length.n : 0, label: `${started ? left : length.n} ${T.live.seconds}` }
-      : { fill: typed / length.n, label: `${typed} / ${length.n}`, tip: T.round.words(length.n) },
+      ? { fill: started && length.n ? 1 - left / length.n : 0, cars: length.n || undefined, label: `${started ? left : length.n} ${T.live.seconds}` }
+      : { fill: typed / length.n, cars: length.n, label: `${typed} / ${length.n}`, tip: T.round.words(length.n) },
   );
   const bar = $derived(started ? undefined : settings?.bar(told ? null : last, setUp));
   const keysNow = $derived(caps(last, false, started));
@@ -545,7 +548,7 @@
     next: !guide && app.calm && !pause ? "" : next,
     shown: kbShown,
     corner,
-    space: bar ?? count,
+    space: bar ?? (started ? null : note?.()) ?? count,
     counted: true,
     event: last ?? undefined,
     wave: last?.reached,

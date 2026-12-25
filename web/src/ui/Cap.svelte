@@ -3,8 +3,12 @@
 
   /** What one key shows. */
   export interface CapState {
-    /** progress to the key's target, 0 to 1; none on a space bar that counts nothing */
+    /** how much of its way to the target is behind the key, 0 to 1; none on a space bar that counts nothing */
     fill?: number;
+    /** the whole key is in its finger's colour */
+    whole?: boolean;
+    /** the cars of the train on the space bar, one for each thing it counts; 30 by default, for what is too many to draw */
+    cars?: number;
     /** which side of the key this is: 0 its letter, 1 and on what else it can be. A key that gets another side turns over */
     side?: number;
     /** what stands on that side in place of the letter, and small above it what it is: a caption is read before it (top
@@ -27,9 +31,9 @@
     gain?: string;
     /** the key reached its target in this round: it lights once */
     filled?: boolean;
-    /** in progress: the number on a dark chip; a small key, a step of Basics, is pressed in, in the accent */
+    /** in progress: its number is in the accent, on a dark chip */
     work?: boolean;
-    /** unlocks next: a dashed edge, and as much of it filled as is done of the way to it */
+    /** unlocks next: a dashed edge, and in it as much of a line as is done of the way to it */
     ahead?: boolean;
     /** locked */
     closed?: boolean;
@@ -48,10 +52,11 @@
 </script>
 
 <script lang="ts">
-  // One key: a letter or the space bar on the board, a step in Basics, an answer of the first visit. It is always a
-  // div with a role, never a button that turns into a div: the board keeps its DOM nodes when a screen changes what the
-  // keys show, so the fill can animate from the old state to the new one. The fill moves with transform; the light of
-  // the next key switches without a transition.
+  // One key: a letter or the space bar on the board, a letter in the stats, an answer of the first visit. Its progress
+  // runs from left to right, as a train does: along the key's side under the face, and on the space bar as the train
+  // itself. It is always a div with a role, never a button that turns into a div: the board keeps its DOM nodes when a
+  // screen changes what the keys show, so the line runs on from the old state to the new one. It moves with transform;
+  // the light of the next key switches without a transition.
   import { type Snippet, untrack } from "svelte";
   import { EASE, reduced } from "../core/motion";
   import { once } from "./once";
@@ -83,7 +88,7 @@
     now?: boolean;
     bump?: boolean;
     pulse?: boolean;
-    /** the space bar: its progress is a line filled from the left */
+    /** the space bar */
     across?: boolean;
     /** a small key outside the board, its label centred */
     small?: boolean;
@@ -124,7 +129,7 @@
 
   const label = $derived(s?.label ?? (s?.sign && !across ? "" : letter));
   const open = $derived(!!s && !s.ahead && !s.closed && !s.blank);
-  const chosen = $derived(small ? s?.work : up > 0 && s?.picked);
+  const chosen = $derived(up > 0 && s?.picked);
   const pick = $derived(s?.pick);
   const press = once(() => pick?.());
   /** clicked: the mouse leaves no focus on the key, or the next Space would be this key's and not the page's. */
@@ -137,7 +142,7 @@
     e.preventDefault();
     pick();
   }
-  // 106 %: an empty fill is moved past the edge, or a scaled board would show a line of it
+  // 106 %: what has not left is moved past the edge, or a scaled board would show a line of it
   const left = $derived((open || s?.ahead) && s?.fill ? `${Math.round((1 - s.fill) * 1000) / 10}%` : "106%");
 </script>
 
@@ -149,10 +154,10 @@
   class="cap"
   class:turned={up > 0}
   class:picked={chosen}
-  class:plain={!chosen && (up > 0 || color === PLAIN)}
   class:blank={s?.blank}
   class:open={open && !across}
-  class:poured={open && !across && (s?.fill ?? 0) > 0.5}
+  class:along={open && !across && (s?.fill ?? 0) > 0.5}
+  class:whole={s?.whole}
   class:work={s?.work}
   class:ahead={s?.ahead}
   class:filled={s?.filled}
@@ -165,21 +170,20 @@
   data-fill={open ? (s?.fill ?? 0).toFixed(2) : undefined}
   aria-label={s?.blank ? undefined : (s?.name ?? (key ? label || key : undefined))}
   aria-pressed={pick ? s?.picked : undefined}
-  aria-current={s?.work && !key ? "step" : undefined}
   style:--c={chosen ? "var(--color-accent)" : up ? PLAIN : color}
   onclick={pick && clicked}
   onkeydown={act}
   use:hint={s?.tip}
 >
+  <!-- the other side comes up as far as it is: the turn is the motion -->
+  {#if !across}{#key up}<span class="rail" class:bare={!s?.fill} aria-hidden="true"><i style:translate="-{left} 0"></i></span>{/key}{/if}
   <span class="face">
     {#if across}
       <!-- the settings' line and the round's count are two values: the one does not glide into the other -->
-      <span class="way" class:none={!label || s?.fill === undefined} aria-hidden="true">{#key !!s?.sign}<i style:translate="-{left} 0"></i>{/key}</span>
-    {:else}
-      <!-- the other side comes up as full as it is: the turn is the motion -->
-      {#key up}<span class="vessel" aria-hidden="true"><i class="pour" class:full={s?.fill === 1} style:translate="0 {left}"></i></span>{/key}
+      <span class="way" class:none={!label || s?.fill === undefined} style:--cars={s?.cars} aria-hidden="true">{#key !!s?.sign}<i style:--to-go={1 - (s?.fill ?? 0)}></i>{/key}</span>
     {/if}
-    {#if s?.caption}<span class="caption">{s.caption}</span>{/if}
+    <!-- a phone's board is too small to read what a letter has beside it -->
+    {#if s?.caption}<span class="caption {up ? '' : 'upright:hidden'}">{s.caption}</span>{/if}
     {#if label || s?.sign}<span class="legend {s?.tone ?? ''}" class:alone={!label} class:endless={label === "∞"}
         >{#if s?.sign}<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
             ><path d={s.sign} /></svg
@@ -187,7 +191,6 @@
       >{/if}
     {#if s?.measure}<span class="caption">{s.measure}</span>{/if}
     {#if s?.gain && !s.pair}<span class="chip gain">{s.gain}</span>{/if}
-    <!-- a phone's board is too small to read it -->
     {#if s?.num}<span class="num {key ? 'upright:hidden' : ''}" class:show={s.show}>{s.num}</span>{/if}
     {#if bump && !up}<i class="bump" class:pulse aria-hidden="true"></i>{/if}
     {@render children?.()}
@@ -207,7 +210,7 @@
     font-family: var(--font-ui);
   }
   .open {
-    --side: var(--open-side);
+    --side: transparent; /* its rail is there */
     color: var(--key-on);
   }
   .face {
@@ -217,7 +220,7 @@
     border-radius: var(--round);
     background: var(--key);
   }
-  /* ::after is the highlight on the upper edge; ::before is the light of a key that has just filled */
+  /* ::after is the highlight on the upper edge; ::before is the light of a key that has just arrived */
   .face::after,
   .face::before {
     content: "";
@@ -247,6 +250,29 @@
       opacity: 0.5;
     }
   }
+  /* the letter's own line: the key's side is its rail, and in the finger's colour is what of it is behind */
+  .rail {
+    position: absolute;
+    inset: 50% 0 0;
+    display: none;
+    border-radius: 0 0 var(--round) var(--round);
+    background: var(--rail);
+    overflow: hidden;
+  }
+  .open > .rail {
+    display: block;
+  }
+  .rail i {
+    position: absolute;
+    inset: 0;
+    background: var(--open-side);
+    transition:
+      translate 720ms var(--ease),
+      opacity 260ms var(--ease);
+  }
+  .work > .rail i {
+    transition-duration: 260ms;
+  }
   .open > .face {
     background: var(--open-face);
   }
@@ -262,37 +288,6 @@
   }
   .pick:active > .face {
     translate: 0 4px;
-  }
-  /* clips the fill to the shape of the key */
-  .vessel {
-    position: absolute;
-    inset: 0;
-    border-radius: var(--round);
-    overflow: hidden;
-  }
-  /* the fill, with a highlight on its surface */
-  .pour {
-    position: absolute;
-    inset: 0;
-    background: var(--poured);
-    box-shadow: inset 0 2px 0 var(--surface-line);
-    transition:
-      translate 720ms var(--ease),
-      opacity 260ms var(--ease);
-  }
-  .work .pour {
-    transition-duration: 260ms;
-  }
-  /* a choice that moves to another key is no progress: it does not pour */
-  .turned .pour,
-  .small .pour {
-    transition: none;
-  }
-  /* full: the key's own upper edge is the surface */
-  /* and none on a key that closes: it would run through the letter on its way down */
-  .pour.full,
-  .cap:not(.open) .pour {
-    box-shadow: none;
   }
   .legend {
     position: absolute;
@@ -357,23 +352,49 @@
       opacity: 1;
     }
   }
-  /* the key to press now: whole in its finger's colour, pressed in and with the accent ring; its fill still shows */
+  /* the finger map: the key whole in its finger's colour. The letter turns dark once the face is bright enough for it, and
+     is as bright as can be until then: the grey of a closed key would sink into the colour on its way */
+  .whole {
+    color: var(--on-key);
+  }
+  .whole > .face {
+    background: var(--whole);
+    transition: background-color 180ms linear;
+  }
+  .whole .legend {
+    animation: hold 120ms step-end;
+  }
+  @keyframes hold {
+    from,
+    to {
+      color: var(--key-on);
+    }
+  }
+  /* the key to press now: whole in its finger's colour, pressed in and with the accent ring */
   .now {
     --side: var(--lit-side);
-    --surface-line: var(--lit-side);
     color: var(--on-key);
+  }
+  .now > .rail {
+    background: var(--lit-side);
+  }
+  .now > .rail i {
+    opacity: 0;
+    transition: none;
   }
   .now > .face {
     background: var(--lit-face);
+    transition: none;
+  }
+  /* no `animation: none`: it would play again, a white letter for a moment, on every key that stops being the next one */
+  .now .legend {
+    animation-duration: 0s;
+    transition: none;
   }
   /* in its ring also under the pointer */
   .now > .face,
   .now.pick:hover:not(:active) > .face {
     translate: 0 2px;
-  }
-  .now .pour {
-    background: var(--lit);
-    transition: none;
   }
   .now:not(.open) > .face {
     background: var(--lit);
@@ -392,12 +413,12 @@
   .now::before {
     opacity: 1;
   }
-  /* in progress: its number on a chip, as the slow pair the next round brings more of (app.css, chip) */
+  /* the letter in progress: its number on a dark chip, so it is not the hue alone that tells it from the others */
   .work .num {
     right: 4px;
-    bottom: 13px;
-    padding: 4px 5px;
-    border-radius: 7px;
+    bottom: 12px;
+    padding: 5px;
+    border-radius: 6px;
     background: var(--on-key);
     color: var(--color-accent);
   }
@@ -434,14 +455,19 @@
     white-space: nowrap;
     text-transform: lowercase;
   }
-  /* the one in use, a setting or a step: pressed in, in the accent */
-  .turned > .face,
-  .small > .face {
+  /* the setting in use: pressed in, in the accent */
+  .turned > .face {
     transition: translate 120ms var(--ease);
   }
   .picked.cap {
     --side: transparent;
     color: var(--on-key);
+  }
+  .picked > .rail {
+    display: none;
+  }
+  .picked > .face {
+    background: var(--color-accent);
   }
   .picked > .face,
   .picked.pick:hover > .face {
@@ -467,15 +493,21 @@
     box-shadow: none;
     border: 2px dashed var(--faint);
   }
-  .ahead .vessel {
-    inset: 3px 3px calc(3px - var(--lip)) 3px;
-    border-radius: calc(var(--round) - 3px);
+  /* its line, between the dashes and what the key says */
+  .ahead > .rail {
+    inset: auto 12px 8px;
+    height: 4px;
+    display: block;
+    border-radius: 2px;
+    background: var(--ghost);
   }
-  .ahead .pour {
-    background: color-mix(in srgb, var(--key-plain) 30%, transparent);
-    box-shadow: none;
+  .ahead > .rail i {
+    background: var(--accent-text);
   }
-  /* the space bar: a centred label above its progress line */
+  .ahead > .bare {
+    display: none;
+  }
+  /* the space bar: a centred label above its railway */
   .across {
     color: var(--ink);
   }
@@ -489,14 +521,17 @@
     text-transform: none;
     word-spacing: -0.15em; /* a space as wide as a letter is a hole between words this short */
   }
+  /* the way still to go: two rails on their sleepers */
   .way {
     position: absolute;
     right: 14px;
-    bottom: 8px;
+    bottom: 6px;
     left: 14px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--track);
+    height: 9px;
+    background:
+      linear-gradient(var(--sleeper) 0 0) 0 2px / 100% 1px no-repeat,
+      linear-gradient(var(--sleeper) 0 0) 0 6px / 100% 1px no-repeat,
+      repeating-linear-gradient(90deg, var(--sleeper) 0 2px, transparent 2px 8px);
     overflow: hidden;
   }
   .way.none {
@@ -517,15 +552,31 @@
     vertical-align: middle;
     opacity: 0.7;
   }
-  .now .way {
-    background: var(--lit-side);
-  }
+  /* the train: a car for everything counted, and the engine in front of them, which is there from the start */
   .way i {
+    --engine: 18px;
     position: absolute;
     inset: 0;
-    border-radius: 2px;
-    background: var(--accent-text);
+    translate: calc((var(--engine) - 100%) * var(--to-go)) 0;
     transition: translate 260ms var(--ease);
+  }
+  .way i::before,
+  .way i::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+  }
+  .way i::before {
+    left: 0;
+    right: var(--engine);
+    background: var(--accent-text);
+    mask: linear-gradient(90deg, transparent 2px, #000 0) 0 0 / calc(100% / var(--cars, 30)) 100%;
+  }
+  .way i::after {
+    right: 0;
+    width: calc(var(--engine) - 2px);
+    border-radius: 2px 5px 5px 2px;
+    background: radial-gradient(circle at 0 50%, var(--windscreen) 3.4px, transparent 3.6px) 9px 0 / 6px 100% no-repeat var(--accent-text);
   }
   /* a small key outside the board */
   .small .legend {
@@ -540,11 +591,8 @@
   .small.ahead > .face::after {
     border-width: 1.5px;
   }
-  .small.pick:active > .face {
-    translate: 0 3px;
-  }
-  /* forced colours remove every background, and with it the keys: here a key is an outline, its fill a line at its
-     level, and the key to press has the system's highlight */
+  /* forced colours remove every background, and with it the keys: here a key is an outline, its line and the train are in
+     the colour of the text, and the key to press has the system's highlight */
   @media (forced-colors: active) {
     .face {
       outline: 1px solid GrayText;
@@ -558,13 +606,19 @@
     .ahead > .face {
       outline: none;
     }
-    .pour {
-      border-top: 3px solid CanvasText;
-      background: none;
-    }
-    .way i {
+    .rail i,
+    .way i::before,
+    .way i::after {
       forced-color-adjust: none;
       background: CanvasText;
+    }
+    .whole > .face {
+      forced-color-adjust: none;
+      background: var(--whole);
+      color: var(--on-key);
+    }
+    .work .num {
+      outline: 1px solid;
     }
     .now > .face,
     .now:not(.open) > .face,
@@ -572,10 +626,6 @@
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
-    }
-    .now .pour {
-      border-color: HighlightText;
-      background: none;
     }
     .picked > .face {
       background: CanvasText;

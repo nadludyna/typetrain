@@ -54,7 +54,7 @@
   const all = $derived((app.learn?.letters ?? []).map((l) => l.char));
   const shown = settled(() => sent || pointed, VIEW_MS); // the pointer may cross the answers fast
   const caps = $derived(fullCaps(shown() === "no" ? (OPEN[0] ?? "") : shown() === "little" ? all.slice(0, SOME) : all));
-  board(Layer.screen, () => ({ caps, named: true, help: false }));
+  board(Layer.screen, () => ({ caps, help: false }));
 </script>
 
 <section class="flex flex-col pt-(--head-room) short:pt-2 tiny:pt-1 max-sm:pt-4 phone:pt-0">
@@ -92,7 +92,7 @@
     gap: 12px;
   }
   /* a narrow window: the answers under each other, or, where it is low too, side by side without the mode's name, which is
-     on the strip as well */
+     in the header as well */
   @media (max-width: 47.94em) and (min-height: 40em) {
     .answers {
       grid-template-columns: 1fr;
@@ -136,7 +136,7 @@
       display: none;
     }
   }
-  /* 400 % zoom: only the question and its answers have room; how the site works is on the strip too */
+  /* 400 % zoom: only the question and its answers have room; how the site works is in the footer too */
   @media (max-width: 39.94em) and (max-height: 26.24em) {
     .note,
     .opens {
