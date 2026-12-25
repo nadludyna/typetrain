@@ -20,16 +20,14 @@ func (p Params) LastLap(lp LapParams) int {
 	return int((lp.MaxWPM - p.TargetWPM) / lp.StepWPM)
 }
 
-func LapDone(stats map[string]KeyStat, order []string, unlocked int, p Params) bool {
-	if unlocked < len(order) || len(order) == 0 {
-		return false
-	}
-	for _, c := range order {
+// LapDone is whether each of the letters is mastered.
+func LapDone(stats map[string]KeyStat, letters []string, p Params) bool {
+	for _, c := range letters {
 		if !Mastered(stats[c], p) {
 			return false
 		}
 	}
-	return true
+	return len(letters) > 0
 }
 
 func StartLap(stats map[string]KeyStat) map[string]KeyStat {

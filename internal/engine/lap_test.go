@@ -25,20 +25,20 @@ func TestLaps(t *testing.T) {
 	m := Params{TargetWPM: 30, MasteryMinSamples: 20, MasteryLevel: 80, PriorDifficulty: 0.7, PriorStrength: 5, SlowMs: 1000, MaxErrorRate: 0.25, ErrorWeight: 0.6, SpeedWeight: 0.4}
 	done := KeyStat{Count: 30, ErrEMA: 0.01, TimeEMA: 700, TimedCount: 30, Held: true}
 	stats := map[string]KeyStat{"a": done, "b": done}
-	if LapDone(stats, []string{"a", "b", "c"}, 2, m) {
-		t.Error("a letter still locked: the lap is not done")
+	if LapDone(stats, []string{"a", "b", "c"}, m) {
+		t.Error("a letter never typed: the lap is not done")
 	}
-	if !LapDone(stats, []string{"a", "b"}, 2, m) {
-		t.Error("every letter open and mastered: the lap is done")
+	if !LapDone(stats, []string{"a", "b"}, m) {
+		t.Error("every letter mastered: the lap is done")
 	}
-	if LapDone(nil, nil, 0, m) {
+	if LapDone(nil, nil, m) {
 		t.Error("no letters: not done")
 	}
 	next := StartLap(stats)
 	if next["a"].Held || !stats["a"].Held || next["a"].TimeEMA != 700 {
 		t.Errorf("StartLap: %+v (input %+v)", next["a"], stats["a"])
 	}
-	if LapDone(next, []string{"a", "b"}, 2, m.ForLap(1, lp)) {
+	if LapDone(next, []string{"a", "b"}, m.ForLap(1, lp)) {
 		t.Error("the next lap is done at once")
 	}
 }
