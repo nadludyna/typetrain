@@ -215,7 +215,7 @@ test("the stats, the guide and another mode take the place of the settings, and 
   await page.keyboard.press("Space");
   await expect(setting(page, "top words: 200")).toBeVisible();
   await page.keyboard.press("Alt+2");
-  await expect(bar(page)).toHaveText(/P opens/); // Learn's: what its round is for
+  await expect(bar(page)).toHaveText(/accuracy\. P opens at 95%/); // Learn's: what its round is for
   await expect(page.locator(".cap.turned")).toHaveCount(0);
   await page.keyboard.press("Alt+3");
   await closed(page);

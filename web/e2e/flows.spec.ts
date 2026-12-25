@@ -159,7 +159,7 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
 
   // Learn itself is at its start: six letters open, none of them typed
   await page.getByRole("button", { name: "Coach", exact: true }).click();
-  await expect(page.locator("[data-board]")).toContainText(/ is new\. Bring it to 95%/);
+  await expect(page.locator("[data-board]")).toContainText(/ is new\. Bring it to 95%(?! and)/);
   await expect(page.locator(".board .cap.open")).toHaveCount(6);
   expect((await fills()).filter((f) => /^[a-z] (0\.0*[1-9]|[1-9])/.test(f))).toEqual([]);
 });

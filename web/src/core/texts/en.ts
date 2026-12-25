@@ -10,7 +10,7 @@ export const en = {
   "nav.language": "Switch language",
   "what.basics": "Where the hands rest and which finger takes which key",
   "what.learn": "Accuracy first: master a letter, and the next one opens",
-  "what.practice": "Make the letters stick in real words and pick up speed",
+  "what.practice": "Type real words until the letters stick, and pick up speed",
   "what.stats": "How your accuracy and speed change",
   "page.keyboard": "Keyboard",
   "page.modes": "Modes",

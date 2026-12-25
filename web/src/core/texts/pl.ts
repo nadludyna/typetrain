@@ -30,7 +30,8 @@ export const pl: Table = {
   "save.refused": "Serwer odrzucił tę rundę, więc się nie zapisała.",
   "save.done": "Zapisano",
   "save.saving": "Zapisuję rundę…",
-  "save.notKept": "Ta przeglądarka nie zapisuje twoich postępów. Zanim wyjdziesz, zapisz je w statystykach do pliku.",
+  "save.notKept":
+    "Ta przeglądarka nie zapisuje twoich postępów. Zanim wyjdziesz, otwórz statystyki i zapisz je do pliku.",
   server: "Serwer się zamyślił — spróbuj za chwilę.",
   "session.new":
     "Zaczęła się nowa sesja, więc nie ma tu wcześniejszych rund. Jeśli masz je w pliku, wczytaj go w statystykach.",
@@ -60,8 +61,8 @@ export const pl: Table = {
   "letter.instead": "wciśnięte zamiast {L}",
   "letter.slowPairs": "wolne pary",
   "letter.opensAt": "{N} otworzy się przy",
-  "letter.click": "kliknij lub Enter, aby ćwiczyć",
-  "letter.clickUndo": "twój wybór, kliknij lub Enter, aby cofnąć",
+  "letter.click": "klik lub Enter, aby ćwiczyć",
+  "letter.clickUndo": "twój wybór; klik lub Enter, aby cofnąć",
   "letter.newTitle": "Nowa litera",
   "letter.by": "Palec: {finger}",
   "letter.openOf": "otwarto {n} z {all} liter",
@@ -160,7 +161,7 @@ export const pl: Table = {
   "data.restartLearn": "Zresetuj kurs",
   "data.reset": "Usuń wszystko",
   "data.confirmLearn":
-    "Otwarte litery i wszystkie rundy kursu zostaną usunięte. Tego nie da się cofnąć. Tryb Rozpęd pozostanie bez zmian.",
+    "Otwarte litery i wszystkie rundy kursu zostaną usunięte. Tego nie da się cofnąć. Rundy w trybie Rozpęd pozostaną.",
   "data.confirmReset": "Wszystkie rundy, statystyki i otwarte litery zostaną usunięte. Tego nie da się cofnąć.",
   "data.confirmImport":
     "Dane z pliku zastąpią twoją {n} rundę. Tego nie da się cofnąć. | Dane z pliku zastąpią twoje {n} rundy. Tego nie da się cofnąć. | Dane z pliku zastąpią twoich {n} rund. Tego nie da się cofnąć.",
