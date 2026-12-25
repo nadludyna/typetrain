@@ -13,6 +13,7 @@ import {
   keep,
   letters,
   namePairs,
+  open,
   opensLetter,
   pick,
   progress,
@@ -836,6 +837,8 @@ const caretToInk = (page: Page) =>
   page.evaluate(async () => {
     await new Promise((r) => setTimeout(r, 120));
     const caret = document.querySelector("[data-caret]");
+    // on a busy computer it may glide for longer
+    await Promise.all(caret?.getAnimations().map((a) => a.finished) ?? []);
     const letters = [...document.querySelectorAll<HTMLElement>("[data-text] > span[data-m]")];
     const i = letters.findIndex((s) => s.dataset.m === "0");
     const [before, next] = [letters[i - 1], letters[i]];
@@ -880,6 +883,33 @@ for (const [size, rounding] of [
     expect(seen).toBeGreaterThan(20);
   });
 }
+
+for (const [width, height] of [
+  [390, 844],
+  [430, 932],
+  [540, 960],
+  [767, 1000],
+] as const)
+  test(`a round's first words fill the lines shown, ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, "practice", { level: 1 }, ""); // the shortest words
+    const lines = () =>
+      page.evaluate(() => {
+        const pane = document.querySelector("[data-text-window]");
+        const tops = [...document.querySelectorAll<HTMLElement>("[data-text] > span[data-m]")].map((s) => s.offsetTop);
+        return (
+          new Set(tops).size -
+          Math.round((pane?.clientHeight ?? 0) / Number.parseFloat(pane ? getComputedStyle(pane).lineHeight : "1"))
+        );
+      });
+    for (let i = 0; i < 4; i++) {
+      expect(await lines(), "lines of words over the lines shown").toBeGreaterThanOrEqual(0);
+      await page.waitForTimeout(550); // Tab gives a new text twice a second at most
+      const before = await untyped(page);
+      await page.keyboard.press("Tab");
+      await expect.poll(() => untyped(page)).not.toBe(before);
+    }
+  });
 
 test("Learn has the caret of every mode, and the letter to type in its finger's colour", async ({ page }) => {
   await toPractice(page);

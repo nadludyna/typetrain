@@ -202,12 +202,12 @@
     --room: 420px;
     --strip: 86px; /* two rows */
   }
-  /* narrow and tall: the text fills the place down to the board */
+  /* narrow and tall: more lines, as many as the first words of a round fill */
   @media (max-width: 47.94em) and (min-height: 56em), (max-width: 39.94em) and (min-height: 40em) {
-    --lines: 5;
+    --lines: 4;
   }
-  @media (max-width: 39.94em) and (min-height: 50em) {
-    --lines: 6;
+  @media (max-width: 27em) and (min-height: 40em) {
+    --lines: 5;
   }
   @variant upright {
     --under: var(--small-keys);

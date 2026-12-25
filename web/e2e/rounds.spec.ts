@@ -439,6 +439,20 @@ test("whoever types the next text without a pause loses no letter of it", async 
   await expect(wrong(page)).toHaveCount(0);
 });
 
+test("a hand that corrects as the round ends leaves its numbers", async ({ page }) => {
+  await open(page, "practice", { difficulty: "master" });
+  await type(page, 40); // over a second: a shorter round has no speed, and any pause after it is a short one
+  await strike(page);
+  const numbers = (await result(page).textContent()) ?? "";
+  for (const key of ["x", "j", "Backspace", "Backspace", "Backspace", "Backspace", "d", "g"]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(190);
+  }
+  await expect(result(page)).toHaveText(numbers);
+  await expect(right(page)).toHaveCount(0);
+  await expect(wrong(page)).toHaveCount(0);
+});
+
 test("after a pause a key that types nothing does not hold the next round back", async ({ page }) => {
   test.slow(); // a whole round
   await open(page, "practice");

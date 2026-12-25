@@ -64,7 +64,7 @@
   let typed = $state(0);
   let started = $state(false);
   let setting = $state(false); // the settings of the round are on the keys
-  let pressed = Number.NEGATIVE_INFINITY; // when a letter or a space was last pressed, or Tab
+  let pressed = Number.NEGATIVE_INFINITY; // when a letter or a space was last pressed, or Tab, or Backspace soon after
   let pause = $state<Pause>("");
   let back = $state(false); // the pause is a look at another screen, so nobody is asked whether they are still there
   let woke = 0; // when a key that typed nothing last ended a pause
@@ -378,6 +378,9 @@
     if (e.metaKey || ((e.altKey || e.ctrlKey) && e.key !== "Backspace")) return;
     if (e.key === "Backspace") {
       e.preventDefault();
+      // a hand correcting the last round's end is still typing on; after a pause this key begins nothing
+      if (typesOn) pressed = e.timeStamp;
+      held.pop();
       if (busy) return;
       // with Ctrl, or Option on a Mac, the whole word back
       round.backspace(e.ctrlKey || e.altKey, e.timeStamp || performance.now());
@@ -411,6 +414,7 @@
       press(ch, at);
       return;
     }
+    if (busy) return; // the last text is still on the page
     held = [...held, { ch, at }].slice(-MEANT);
     if (held.length < MEANT || held.some((k, i) => k.ch !== chars[i])) return;
     holds = false;
