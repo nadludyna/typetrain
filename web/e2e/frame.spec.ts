@@ -682,20 +682,28 @@ test("the board keeps its place when the stats open", async ({ page }) => {
   }
 });
 
-test("the logo's sign keeps its size in every narrow window", async ({ page }) => {
+test("the logo is the name or, with no room for it, its letter, and neither is squeezed", async ({ page }) => {
   await open(page, "learn", { lang: "ru" }); // the longest names of the modes
-  const sign = page.getByRole("banner").locator("img");
-  for (const [width, height] of [
-    [390, 844],
-    [640, 480],
-    [640, 1000], // the header at its narrowest with three columns
-    [683, 384],
-    [800, 600],
+  const logo = page.getByRole("banner").getByRole("link");
+  const NAME = [155, 30];
+  const LETTER = [30, 30];
+  for (const [width, height, size] of [
+    [340, 700, LETTER],
+    [390, 844, NAME],
+    [640, 480, LETTER],
+    [640, 1000, LETTER], // the header at its narrowest with three columns
+    [683, 384, LETTER],
+    [800, 600, NAME],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(200);
-    const box = await sign.boundingBox();
-    expect([box?.width, box?.height], `${width}×${height}`).toEqual([30, 30]);
+    const shown = await logo.locator("svg, img").evaluateAll((all) =>
+      all
+        .map((x) => x.getBoundingClientRect())
+        .filter((r) => r.width > 0)
+        .map((r) => [Math.round(r.width), Math.round(r.height)]),
+    );
+    expect(shown, `${width}×${height}`).toEqual([size]);
   }
 });
 

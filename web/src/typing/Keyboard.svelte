@@ -13,8 +13,8 @@
 
 <script lang="ts">
   // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with plates where a real
-  // keyboard has other keys: blank, or with the corner's key and, beside the space bar, the two hands. A hand is the sign
-  // of the site (ui/Hand.svelte): it says which finger types the key pointed at or to press now, and a click on it
+  // keyboard has other keys: blank, or with the corner's key and, beside the space bar, the two hands. A hand
+  // (ui/Hand.svelte) says which finger types the key pointed at or to press now, and a click on it
   // colours every key by its finger. caps says what each key shows (typing/caps.ts). The next key is lit, a pressed key
   // moves down. `born` plays the animation of a letter that has just unlocked. The keys are one tab stop; the arrow keys
   // move between them, and a focused key shows its tip. A screen that explains the keys itself gets the key pointed at,

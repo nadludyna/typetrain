@@ -44,7 +44,7 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 - Show it before you write it. Do not repeat in words what a key already shows; put details in a tip that opens on hover and on focus.
 - Every element carries information the typist acts on. Remove the rest.
 - The header has the logo, the modes and the open mode's buttons; the footer the guide to the modes ("What's what"), the source, the language and the theme. Both are as wide as the board and stay while the user types. The key left of Q is the page's: Tab for a new round, Esc for the way back.
-- The logo's sign is four trains, one for each finger of a hand (`ui/Hand.svelte`). The browser's tab, the header and the board have the same one.
+- The logo is the name and nothing else, in the colour of the ink (`ui/Logo.svelte`). The browser's tab, and a header too narrow for the name, have its first letter (`public/favicon.svg`).
 - A message is shown between the text and the board and covers neither; with the keyboard hidden, and on a phone, at the top of the page.
 - Nothing moves its neighbours: the board, the first line of text and its left edge keep one position on every screen. Only hiding the keyboard moves the round: with the row above it, to the middle of the free room.
 - One caret in every mode: same shape, size and colour, always visible, no blink, 85 ms per letter. It stands in the space between two letters and touches neither.
