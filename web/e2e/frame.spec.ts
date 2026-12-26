@@ -1078,6 +1078,8 @@ test("a message stands over the board and covers no letter, no key, no hand and 
     [1320, 660],
     [1366, 480],
     [1366, 380],
+    [1366, 340], // a board as narrow as the message
+    [500, 700],
     [1920, 1080],
     [768, 1024],
   ] as const) {

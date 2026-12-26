@@ -85,10 +85,8 @@
       padding-top: 0;
     }
     .words {
-      margin: 0 0 -2px;
-    }
-    .words {
       height: 25px;
+      margin: 0 0 -2px;
     }
     .word {
       height: 22px;

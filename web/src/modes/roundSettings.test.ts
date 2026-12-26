@@ -106,9 +106,9 @@ describe("settingCaps", () => {
   it("says what a goal is for one key, and when the one in use goes up", () => {
     const { a, s } = settingCaps(0, () => {});
     expect(a?.tip).toBe(
-      "400 ms a key. The goal goes up to 40 wpm by itself, once your letters keep this pace and your last rounds reach 40.",
+      "400 ms a press. The goal goes up to 40 wpm by itself, once your letters keep this pace and your last rounds reach 40.",
     );
-    expect(s?.tip).toMatch(/^300 ms a key\. /);
+    expect(s?.tip).toMatch(/^300 ms a press\. /);
   });
 
   it("shows the way to the next level as far as it is gone", () => {

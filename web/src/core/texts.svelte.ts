@@ -90,6 +90,7 @@ function build(lang: Lang) {
     /** what the line on a key's side is, and what its end is */
     line: {
       accuracy: s("line.accuracy"),
+      mastery: s("line.mastery"),
       mastered: (m: number) => s("line.mastered", { m }),
       speed: s("line.speed"),
       goal: (n: number) => s("line.goal", { n }),
@@ -183,6 +184,8 @@ function build(lang: Lang) {
       noteHold: (l: string, level: string, m: number) => s("letter.noteHold", { L: l, level, m }),
       noteNew: (l: string, m: number, n = "") =>
         n ? s("letter.noteNewTip", { L: l, m, N: n }) : s("letter.noteNew", { L: l, m }),
+      /** with every letter open the mark is not of the accuracy alone */
+      noteNewLast: (l: string, m: number) => s("letter.noteNewLast", { L: l, m }),
     },
     guide: {
       open: s("guide.open"),

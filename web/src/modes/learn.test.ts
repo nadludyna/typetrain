@@ -48,8 +48,8 @@ describe("learnTarget", () => {
 });
 
 describe("learnNote", () => {
-  const note = (unlocked: number) => {
-    const letters = learn(unlocked).letters.map((l) => ({ ...l, count: 50, level: 60 }));
+  const note = (unlocked: number, count = 50) => {
+    const letters = learn(unlocked).letters.map((l) => ({ ...l, count, level: 60 }));
     app.learn = {
       ...learn(unlocked, "a"),
       letters,
@@ -68,6 +68,11 @@ describe("learnNote", () => {
 
   it("does not once every letter is open: then each round leans on the lowest one", () => {
     expect(note(5)).toBe(`A: ${T.letter.mastered(60)}.`);
+  });
+
+  it("names the accuracy as a new letter's goal only while the mark is of the accuracy alone", () => {
+    expect(note(4, 0)).toContain("accuracy");
+    expect(note(5, 0)).toBe("A is new. Bring it to 95%.");
   });
 });
 

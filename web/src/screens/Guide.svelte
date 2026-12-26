@@ -39,7 +39,7 @@
   );
 </script>
 
-{#snippet line()}<KeyLine mode="learn" />{/snippet}
+{#snippet line()}<KeyLine mode="learn" example />{/snippet}
 
 <section class="flex flex-col pt-2 phone:pt-0" aria-labelledby="guide-title">
   <h2 id="guide-title" class="headline">{T.guide.open}</h2>

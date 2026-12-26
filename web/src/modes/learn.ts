@@ -63,7 +63,7 @@ export function liveLevel(letter: Letter, s: Pick<LearnStats, "accWindow" | "acc
 
 /** A letter's level is its accuracy while letters are still opening; with all of them open the server counts the speed
  * in as well (no accWindow), and the number is called mastery. */
-const isAccuracy = () => app.learn?.accWindow !== 0;
+export const isAccuracy = () => app.learn?.accWindow !== 0;
 export const levelName = () => (isAccuracy() ? T.result.accuracy : T.letter.mastery);
 /** levelText is a level with its name, in the word order of the language. */
 export const levelText = (level: number) => (isAccuracy() ? T.letter.accuracy(level) : T.letter.mastered(level));
@@ -79,7 +79,8 @@ export function learnNote(l: Letter, level: number): string {
   if (!s || l !== t?.letter || l.char === app.learnPick) return only;
   // no press of it yet: an invitation, not a zero
   const next = t.holding ? "" : (t.next?.char.toUpperCase() ?? "");
-  if (!pressed(l)) return T.letter.noteNew(name, s.mastery, next);
+  if (!pressed(l))
+    return isAccuracy() ? T.letter.noteNew(name, s.mastery, next) : T.letter.noteNewLast(name, s.mastery);
   if (t.holding) return t.next && level < s.mastery ? T.letter.noteHold(name, levelText(level), s.mastery) : only;
   return next ? T.letter.noteTip(name, levelText(level), s.mastery, next) : only;
 }

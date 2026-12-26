@@ -4,7 +4,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { bar, letters, namePairs, open, pick, says, startOver, still, untyped } from "./page.ts";
+import { bar, demo, letters, namePairs, open, pick, says, startOver, still, untyped } from "./page.ts";
 
 const DELAY = 40; // ms between presses: under the server's 400 wpm
 
@@ -586,6 +586,14 @@ test("the board's label says what the line on a key is and where it ends, while 
   await expect(label).toHaveText(/^letter accuracy/); // the guide's example is of Learn
   await page.keyboard.press("Escape");
   await expect(label).toHaveText(/^letter speed/);
+  // with every letter open the line counts the speed in too, and the guide's example still does not
+  const all = JSON.parse(demo());
+  all.progress.unlocked = 26;
+  await open(page, "learn", {}, JSON.stringify(all));
+  await expect(label).toHaveText(/^letter mastery\s*mastered: 95%$/);
+  await page.getByRole("button", { name: "What's what" }).click();
+  await expect(label).toHaveText(/^letter accuracy/);
+  await page.keyboard.press("Escape");
   // while the first rounds measure the speed there is no goal to name
   await open(page, "practice", {}, "");
   await expect(label).toHaveCount(1);

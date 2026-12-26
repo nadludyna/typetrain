@@ -704,6 +704,15 @@
   }
 }
 
+/* The frame of the text and the board (App.svelte). What stands on the board's upper edge, its label on the left and its
+   handle on the right, begins past the round corner, and a message over the board keeps clear of the handle
+   (typing/Board.svelte, ui/Toasts.svelte) */
+[data-frame] {
+  --corner: calc(24px * max(var(--fit), 0.6));
+  --past-corner: max(0px, 50% - var(--board-w) * 0.5px * var(--fit) + var(--corner));
+  --handle: 56px;
+}
+
 /* The round while the keyboard is hidden: it stands in the middle of the frame. The frame is the place above the board
    (100%), the gap and the hidden keys, without the edge of the board that is left in sight; in a window that scrolls
    only as much of it as is seen under the header and over that edge, which all but the lowest windows keep in sight

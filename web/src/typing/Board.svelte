@@ -162,7 +162,7 @@
 
 {#snippet cornerKey()}{#if corner}<CornerKey {...corner} />{/if}{/snippet}
 
-<div bind:this={box} class="case relative mt-(--kb-gap) flex min-h-(--board-least) w-full flex-[0_1_var(--board)] flex-col items-center" class:cut={down || moving} class:under={down} class:rests={down && !moving} style:--handle={now.pull && "64px"} data-board>
+<div bind:this={box} class="case relative mt-(--kb-gap) flex min-h-(--board-least) w-full flex-[0_1_var(--board)] flex-col items-center" class:cut={down || moving} class:under={down} class:rests={down && !moving} style:--beside={now.pull && "calc(var(--handle) + 8px)"} data-board>
   <div class="drawer relative flex min-h-0 w-full flex-1 flex-col items-center" class:down class:opening>
   <span class="shell" class:gone class:opening></span>
   {#if now.pull && !gone}
@@ -193,7 +193,6 @@
     max-width: 100%;
   }
   .case {
-    --corner: calc(24px * max(var(--fit), 0.6));
     --peek: calc(var(--edge) - 24px); /* what a drawer pushed down leaves in sight: the tray's edge and the tops of the first row's keys */
   }
   .cut {
@@ -226,10 +225,10 @@
     position: absolute;
     pointer-events: auto;
     z-index: 2;
-    right: max(0px, 50% - var(--board-w) * 0.5px * var(--fit) + var(--corner));
+    right: var(--past-corner);
     bottom: calc(100% - 1px);
     display: flex;
-    width: 56px;
+    width: var(--handle);
     height: 28px; /* as the label beside it, in one line */
     align-items: center;
     justify-content: center;
@@ -275,9 +274,9 @@
     position: absolute;
     z-index: 1; /* the ring of a button on it is over the board */
     bottom: calc(100% - 1px);
-    left: max(0px, 50% - var(--board-w) * 0.5px * var(--fit) + var(--corner));
+    left: var(--past-corner);
     /* beside the handle, never under it */
-    max-width: calc(min(100%, var(--board-w) * 1px * var(--fit)) - 2 * var(--corner) - var(--handle, 0px));
+    max-width: calc(min(100%, var(--board-w) * 1px * var(--fit)) - 2 * var(--corner) - var(--beside, 0px));
     width: max-content;
     padding: 5px 16px 3px;
     border-radius: 12px 12px 0 0;
