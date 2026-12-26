@@ -65,7 +65,7 @@
   <!-- the data's button comes on the inner side, so the one that was pressed stays under the pointer -->
   <div class="relative flex items-center gap-2 justify-self-end {mode ? '' : 'invisible'}" data-mode-buttons>
     {#if stats}<Data />{/if}
-    <button type="button" class="flex slim:hidden max-[24rem]:px-2 {KEY} {look(stats)}" style:--c={HUE.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>{T.nav.stats}</button>
+    <button type="button" class="flex slim:hidden max-[25rem]:px-2 {KEY} {look(stats)}" style:--c={HUE.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>{T.nav.stats}</button>
     <button type="button" class="hue icon-button hidden slim:grid {look(stats)}" style:--c={HUE.stats} aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
         ><path d={BARS} /></svg

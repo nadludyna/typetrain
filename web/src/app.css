@@ -8,7 +8,7 @@
 /* the header has room for the logo's sign and for icons only: beside the modes, or in the narrowest window in the row
    over them */
 @custom-variant slim {
-  @media (min-width: 40em) and (max-width: 47.94em), (max-width: 23.24em) {
+  @media (min-width: 40em) and (max-width: 47.94em), (max-width: 23.94em) {
     @slot;
   }
 }
@@ -224,8 +224,9 @@
     --bar: 40px;
     --board-least: min(var(--board-wide), 50vh / var(--font-scale));
   }
-  /* narrow and low: the first question and Basics do not fit in the place of the numbers and the line or two of text */
-  @media (max-width: 59.94em) and (max-height: 26.24em), (max-width: 39.94em) and (max-height: 39.99em) {
+  /* narrow and low: the first question and Basics do not fit in the place of the numbers and the line or two of text. In
+     any window as low as the last of these the board is so small that what Basics asks for takes two lines over it */
+  @media (max-width: 59.94em) and (max-height: 26.24em), (max-width: 39.94em) and (max-height: 39.99em), (max-height: 24.99em) {
     --under: 36px;
   }
   /* Under 768 px the screens stack their parts, so there is more room for them above the board, which is small there.
@@ -239,6 +240,9 @@
     --small-keys: 74px; /* two lines on a key */
     --room: 420px;
     --bar: 98px; /* two rows, and room above them */
+  }
+  @media (max-width: 20.99em) {
+    --small-keys: 88px; /* three lines */
   }
   /* narrow and tall: more lines, as many as the first words of a round fill */
   @media (max-width: 47.94em) and (min-height: 56em), (max-width: 39.94em) and (min-height: 40em) {
@@ -330,6 +334,7 @@
     --ghost: #85858e;
     --sleeper: #3f3f46;
     --palm: #72727b;
+    --accent-line: #664600;
   }
   :root[data-theme="light"],
   :root[data-theme="light"] :is(.case, .board, .floating) {

@@ -89,6 +89,12 @@
     font-weight: 500;
     white-space: nowrap;
   }
+  /* the board is near: what its label says keeps clear of the numbers and of the chart */
+  @media (max-height: 47.49em) {
+    .band {
+      padding-bottom: 8px;
+    }
+  }
   .named,
   .facts {
     margin-top: var(--drop);

@@ -119,6 +119,7 @@
   const down = $derived(!shown());
   const off = $derived(gone || down);
   const label = $derived(off ? undefined : now.label);
+  const pulls = $derived(!!now.pull); // a round is on the page
   const turn = $derived(down ? T.keyboard.show : T.keyboard.hide);
   // what the drawer is pushed under is cut off, and only then: at rest the board has its shadow
   const MOVES_MS = 260;
@@ -135,7 +136,17 @@
   let box = $state<HTMLElement>();
   let high = $state(0);
   let tall = $state(0); // the window: the gap is read again when it changes
-  const cramped = $derived(!!tall && !!box && !!label && typeof label !== "string" && high > Number.parseFloat(getComputedStyle(box).marginTop) + LEADING);
+  let wide = $state(0);
+  const cramped = $derived.by(() => {
+    if (!tall || !wide || !box || !label || typeof label === "string") return false;
+    const gap = Number.parseFloat(getComputedStyle(box).marginTop);
+    return high > gap + (pulls ? spare() + LEADING : 0);
+  });
+  /** spare is what the place above the board has over the round's own height (--text-room, app.css). */
+  function spare() {
+    const place = box?.parentElement?.querySelector("main");
+    return place ? place.offsetHeight - Number.parseFloat(getComputedStyle(place).minHeight) : 0;
+  }
   $effect.pre(() => labels(label && !cramped ? high : 0));
 
   // The page opens whole: the keyboard comes with the rest of it, not after it, as it does when it is shown again
@@ -151,6 +162,7 @@
 <!-- not every browser says that the focus has left a button which is taken off the page: a key typed says it too -->
 <svelte:window
   bind:innerHeight={tall}
+  bind:innerWidth={wide}
   onkeydowncapture={() => {
     if (document.activeElement === document.body) held = false;
   }}

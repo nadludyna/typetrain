@@ -150,7 +150,7 @@
   .answer :global(.cap) {
     color: var(--ink);
     --side: var(--open-side);
-    --lit-face: var(--whole);
+    --lit: var(--whole);
   }
   .answer :global(.cap.now) {
     color: var(--on-key);

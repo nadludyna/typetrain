@@ -16,7 +16,7 @@
   import ToLearn from "../modes/ToLearn.svelte";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Typing from "../typing/Typing.svelte";
-  import { toasts } from "../ui/messages.svelte";
+  import { unspoken } from "../ui/messages.svelte";
   import { stack } from "../ui/stack";
 
   let props: { mode: Mode } = $props();
@@ -30,16 +30,7 @@
   // the same choices give back the source of a round kept while another mode was open (modes/kept.ts)
   const source = $derived(sourceOf(mode, choices(), view.source));
 
-  // a message has the one free place over the board, and what the board's label says comes back when it has faded
-  const FADED_MS = 200;
-  let free = $state(true);
-  $effect(() => {
-    if (toasts.length) free = false;
-    else {
-      const timer = setTimeout(() => (free = true), FADED_MS);
-      return () => clearTimeout(timer);
-    }
-  });
+  const free = unspoken();
   const asks = $derived(mode === "practice" && !app.keysAsked);
 
   let card = $state<Card | { show: "finish" } | null>(null);
@@ -72,7 +63,7 @@
       settings={view.settings}
       note={view.note}
       brief={view.brief && brief}
-      label={toasts.length || !free ? undefined : asks ? ask : line}
+      label={!free() ? undefined : asks ? ask : line}
     />
   </div>
   {#if card}

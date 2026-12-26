@@ -267,10 +267,24 @@ test("Tab hammered gives a new text twice a second at most, and a letter typed k
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
 });
 
-for (const width of [1366, 1000, 700, 390]) {
-  test(`the buttons of the header and the footer keep their slots on every screen, ${width} px`, async ({ page }) => {
+for (const [width, lang] of [
+  [1366, "en"],
+  [1000, "en"],
+  [700, "en"],
+  [390, "en"],
+  // the longest names of the three languages
+  [1000, "ru"],
+  [780, "ru"],
+  [768, "ru"],
+  [390, "ru"],
+  [375, "ru"],
+  [384, "pl"],
+] as const) {
+  test(`the buttons of the header and the footer keep their slots on every screen, ${width} px, ${lang}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 768 });
-    await open(page, "practice");
+    await open(page, "practice", { lang });
     // in the page's own order, the ones that do not apply too, but for the data's, which is there with the stats only
     const slots = () =>
       page.evaluate(() =>

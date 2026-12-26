@@ -370,6 +370,22 @@ for (const [lang, shown] of [
     }
   });
 
+test("the settings' small key has room for its words in the narrowest window", async ({ page }) => {
+  for (const lang of ["en", "pl", "ru"]) {
+    await open(page, { lang, level: 6, difficulty: "expert", keyboard: { learn: true, practice: false } });
+    for (const width of [320, 340, 360, 390]) {
+      await page.setViewportSize({ width, height: 640 });
+      await page.waitForTimeout(150);
+      const over = await page
+        .locator("[data-text-block] button[aria-keyshortcuts=Space] .face")
+        .evaluate(
+          (el) => (el.firstElementChild?.getBoundingClientRect().height ?? 0) - el.getBoundingClientRect().height,
+        );
+      expect.soft(over, `${lang}, ${width} px`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
 test("a picked setting holds for the round that follows it", async ({ page }) => {
   await open(page);
   const sent: { sprint?: number; difficulty?: string; level?: number }[] = [];

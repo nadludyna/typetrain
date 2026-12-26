@@ -44,4 +44,14 @@
     height: 4px;
     background: var(--open-side);
   }
+  @media (forced-colors: active) {
+    .key {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+    .key i {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+  }
 </style>

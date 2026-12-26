@@ -12,6 +12,7 @@
   import { app, type Mode } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { todayIn } from "../core/today";
+  import KeyLine from "../modes/KeyLine.svelte";
   import { landed } from "../modes/landed.svelte";
   import { changeText, MEASURE } from "../modes/look";
   import { MODES } from "../modes/modes";
@@ -20,6 +21,7 @@
   import { explain } from "../typing/caps";
   import Band from "../ui/Band.svelte";
   import Figure from "../ui/Figure.svelte";
+  import { unspoken } from "../ui/messages.svelte";
   import Plot from "../ui/Plot.svelte";
   import { tip as hint } from "../ui/tip";
   import { spaced, trendChart, typedShare, wordLine } from "./trend";
@@ -49,7 +51,8 @@
   const space = $derived(view.count());
   const marked = $derived(explain(caps, letter, { slips: work?.slips ?? [], pairs }));
   const close = () => (app.over = "");
-  board(Layer.page, () => ({ ...marked, explained: true, space, event: landed() ?? undefined, corner: { key: "esc", name: T.stats.back, press: close } }));
+  const free = unspoken();
+  board(Layer.page, () => ({ ...marked, label: free() ? line : undefined, explained: true, space, event: landed() ?? undefined, corner: { key: "esc", name: T.stats.back, press: close } }));
 
   // --- the last round ---
   const figure = (kind: MeasureKind) => {
@@ -120,6 +123,8 @@
   );
 </script>
 
+{#snippet line()}<KeyLine {mode} />{/snippet}
+
 <section class="relative h-full" aria-label="{T.nav[mode]} {T.nav.stats}">
   {#if none}<h2 class="headline absolute top-(--head-room) left-0 transition-opacity {letter ? 'opacity-0' : ''}">{T.stats.none}</h2>{/if}
   <!-- the last round word by word, in words a minute: beside the speed, also where the large number is the accuracy -->
@@ -166,7 +171,7 @@
       {#if measuring && rounds.length}<span>{T.result.measuring(measuring.n, measuring.of)}</span>
       {:else if goal && rounds.length}
         <span class="lowercase"
-          ><svg class="flex-none" width="22" height="2" aria-hidden="true"><line x2="22" y1="1" y2="1" class="stroke-faint forced-colors:stroke-[GrayText]" stroke-dasharray="4 5" shape-rendering="crispEdges" style:stroke-width="var(--dot)" /></svg>{#if newGoal}<b class="font-semibold text-accent-line">{changeText(newGoal)}</b>{:else}{T.goal.label} <b class="font-mono font-semibold text-ink">{goal}{percent}</b>{/if}</span
+          ><svg class="flex-none" width="22" height="2" aria-hidden="true"><line x2="22" y1="1" y2="1" class="stroke-faint forced-colors:stroke-[GrayText]" stroke-dasharray="4 5" shape-rendering="crispEdges" style:stroke-width="var(--dot)" /></svg>{#if newGoal}<b class="font-semibold text-accent-text">{changeText(newGoal)}</b>{:else}{T.goal.label} <b class="font-mono font-semibold text-ink">{goal}{percent}</b>{/if}</span
         >
       {/if}
       {#if above.length}<span class="lowercase max-md:hidden!"><b class="font-mono font-semibold text-ink uppercase">{above[0]?.char}</b>{T.letter.newTitle}</span>{/if}

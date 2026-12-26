@@ -85,6 +85,11 @@
   .all .finger {
     opacity: 1;
   }
+  /* on its key in the accent the fingers' colours would melt into it */
+  .all :is(.cars, .palm, .thumb rect) {
+    stroke: var(--on-key);
+    stroke-width: 2.5;
+  }
   .points .lit {
     opacity: 1;
     translate: 0 -7px;

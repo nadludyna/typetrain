@@ -4,7 +4,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { bar, demo, letters, namePairs, open, pick, says, startOver, still, untyped } from "./page.ts";
+import { bar, demo, letters, namePairs, open, pick, says, set, startOver, still, untyped } from "./page.ts";
 
 const DELAY = 40; // ms between presses: under the server's 400 wpm
 
@@ -422,6 +422,13 @@ for (const size of [
     const some = card.locator("p");
     await expect(some).toHaveText(/^Among them: [a-z]+( [a-z]+){7}$/);
     await still(page);
+    // the words open nothing, so they have no side, which is the sign of a key of the page
+    expect(
+      await some
+        .locator(".word")
+        .first()
+        .evaluate((el) => getComputedStyle(el).boxShadow),
+    ).toBe("none");
     // the words, the line and the button have their own room: the line is no wider than the board, which covers nothing
     const board = await page.locator("[data-board]").boundingBox();
     const go = card.getByRole("button", { name: "Start" });
@@ -455,6 +462,17 @@ test("Practice lights the key to press and its finger through the whole round, a
     await page.keyboard.press(await next());
     await page.waitForTimeout(550); // one key lights twice a second at most
   }
+  // with the keyboard hidden the letter does not say its finger either
+  const coloured = () =>
+    page.evaluate(() => {
+      const [now, next] = document.querySelectorAll("[data-text] > span[data-m='0']");
+      return !!now && !!next && getComputedStyle(now).color !== getComputedStyle(next).color;
+    });
+  expect(await coloured()).toBe(true);
+  await page.keyboard.press("Alt+k");
+  await expect.poll(coloured).toBe(false);
+  await page.keyboard.press("Alt+k");
+  await expect.poll(coloured).toBe(true);
   await page.keyboard.press("Tab");
   await page.waitForTimeout(750);
   await page.keyboard.press("Space");
@@ -529,8 +547,26 @@ test("the first visit to Practice asks nothing where the question would stand on
   await page.waitForTimeout(600);
   const question = page.getByRole("region", { name: /^Still need the keyboard/ });
   await expect(question).toHaveCount(0); // neither seen nor read out
-  await page.setViewportSize({ width: 1536, height: 664 });
-  await expect(question).toBeVisible();
+  // rounds typed without having seen it are no answer to it
+  await set(page, { words: 15 });
+  await page.reload();
+  for (let i = 0; i < 2; i++) {
+    await type(page, 1000);
+    await expect(result(page)).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(result(page)).toHaveCount(0);
+  }
+  // a narrow window has room for it, though not in the gap alone
+  for (const [width, height] of [
+    [480, 900],
+    [390, 844],
+    [1536, 664],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(question, `${width}×${height}`).toBeVisible();
+    const [text, asked] = [await page.locator("[data-text-window]").boundingBox(), await question.boundingBox()];
+    expect(asked?.y ?? 0, "under the text").toBeGreaterThanOrEqual((text?.y ?? 0) + (text?.height ?? 0) - 13);
+  }
 });
 
 test("the first visit to Practice asks whether the keyboard is still needed, over no text, and once", async ({
@@ -582,6 +618,12 @@ test("the board's label says what the line on a key is and where it ends, while 
   expect(ways.map((w) => w > 0.99)).toEqual([false, true]);
   await open(page, "practice");
   await expect(label).toHaveText(/^letter speed\s*goal: 30 wpm$/);
+  // the lines are on the keys of the stats too
+  await page.keyboard.press("Backquote");
+  await expect(stats(page)).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(label).toHaveText(/^letter speed\s*goal: 30 wpm$/);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "What's what" }).click();
   await expect(label).toHaveText(/^letter accuracy/); // the guide's example is of Learn
   await page.keyboard.press("Escape");

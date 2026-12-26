@@ -170,12 +170,13 @@ for (const theme of ["dark", "light"]) {
         muted: ["var(--muted)", "var(--paper)"],
         closed: ["var(--key-off)", "var(--key)"],
         ghost: ["var(--ghost)", "var(--paper)"],
+        line: ["var(--accent-line)", "var(--paper)"],
       });
     const usual = await read();
     await page.emulateMedia({ contrast: "more" });
     const more = await read();
     for (const [name, ratio] of Object.entries(more)) {
-      expect.soft(ratio, name).toBeGreaterThan(usual[name] ?? 0);
+      if (theme === "light" || name !== "line") expect.soft(ratio, name).toBeGreaterThan(usual[name] ?? 0); // the yellow is as light as it can be
       expect.soft(ratio, name).toBeGreaterThanOrEqual(name === "ghost" ? 3 : 7);
     }
   });
@@ -559,6 +560,36 @@ test("the browser's zoom makes the letters on the keys bigger", async ({ page })
   });
   await expect(page.locator(".cap.work .num")).toBeVisible();
 });
+
+for (const lang of ["en", "pl", "ru"])
+  test(`what a step of Basics asks for stands under the line to type, in low and narrow windows too (${lang})`, async ({
+    page,
+  }) => {
+    await open(page, "basics", { lang });
+    /** room between the line, without what it has free under its letters, and what the board says, both at one moment */
+    const room = () =>
+      page.evaluate(() => {
+        const [says, typed] = ["section.label", "main p[aria-label]"].map((s) =>
+          document.querySelector(s)?.getBoundingClientRect(),
+        );
+        return says && typed ? Math.round(says.top - typed.bottom + 12) : Number.NaN;
+      });
+    for (const [width, height] of [
+      [1536, 664],
+      [1320, 360],
+      [1320, 320],
+      [960, 360],
+      [390, 700],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      for (let step = 0; step < 5; step++) {
+        await still(page); // the board has its new size, or its new words
+        await expect.poll(room, `${width}×${height}, step ${step + 1}`).toBeGreaterThanOrEqual(0);
+        if (step < 4) await page.keyboard.press("ArrowRight");
+      }
+      for (let step = 0; step < 4; step++) await page.keyboard.press("ArrowLeft");
+    }
+  });
 
 test("at 200 % zoom what a screen says is in sight, and the scroll keys reach what is not", async ({ page }) => {
   await page.setViewportSize({ width: 683, height: 384 });

@@ -42,7 +42,7 @@
   <div class="route" style:--ride="{RIDE_MS}ms"><Route {stops} label={T.level.label} /></div>
   {#if app.practice?.newWords.length}
     <p class="words" class:here
-      ><span class="sr-only">{T.newWords.some}:</span>{#each app.practice.newWords as word (word)}{" "}<span class="word hue" style:--c={HUE.levels}>{word}</span>{/each}</p
+      ><span class="sr-only">{T.newWords.some}:</span>{#each app.practice.newWords as word (word)}{" "}<span class="word" style:--c={HUE.levels}>{word}</span>{/each}</p
     >
   {/if}
 </Card>
@@ -51,7 +51,8 @@
   .route {
     padding-top: 2px;
   }
-  /* words on plates, not a line of text: there is nothing to type here. As many as the window has room for: the plates of
+  /* words on plates, not a line of text: there is nothing to type here, and nothing to press, so they have no side as the
+     keys of the page do. As many as the window has room for: the plates of
      a second line are not seen */
   .words {
     display: flex;
@@ -74,8 +75,7 @@
     height: 29px;
     padding: 0 11px;
     border-radius: 7px;
-    background: var(--key);
-    box-shadow: 0 3px 0 var(--open-side);
+    background: color-mix(in srgb, var(--c) 16%, transparent);
     color: var(--ink);
     font: 500 18px/27px var(--font-mono);
   }

@@ -81,7 +81,7 @@ export const MODES: Record<Mode, ModeView> = {
     caps: practiceCaps,
     about: practiceLetter,
     pairs: nextPairs,
-    guide: () => app.light,
+    guide: () => app.light && app.keyboard.practice, // with the keyboard hidden the letter gives no finger away
     settings: { bar: settingsBar, layer: RoundSettings },
     numbers: ["speed", "accuracy", "steadiness"],
     goal: speedGoal,
