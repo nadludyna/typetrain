@@ -1988,7 +1988,8 @@ test("alt+k shows and hides the keyboard, as the handle on its edge does", async
 test("the caret glides along its line, appears at once on a new one, and moves with it as the text scrolls", async ({
   page,
 }) => {
-  await toPractice(page);
+  await open(page, "practice", { level: 10 }); // of the commonest words thirty may fit in three lines, and nothing scrolls
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   const caret = page.locator("[data-caret]");
   const motion = (el: Element) => {
     const s = getComputedStyle(el);
@@ -1998,22 +1999,47 @@ test("the caret glides along its line, appears at once on a new one, and moves w
   expect(glide.property).toBe("translate");
   expect(glide.duration).toBe("0.085s");
   expect(glide.easing).toMatch(/^linear\(0 0%, 0\.0281 5%, .*, 0\.5 50%, .*, 0\.9719 95%, 1 100%\)$/);
-  // after each key: which transitions it started, and the line of the letter to type
+  // after each key: which transitions it started, and the line of the letter to type. The page writes down what starts:
+  // on a busy machine a glide is over before the test could look at it
+  await page.evaluate(() => {
+    const started: string[] = [];
+    document.addEventListener("transitionrun", ({ target }) => {
+      if (target instanceof Element) started.push(target.matches("[data-caret]") ? "caret" : target.className);
+    });
+    Object.assign(window, { started });
+  });
   const press = async (key: string) => {
+    await page.evaluate(() => Reflect.get(window, "started").splice(0));
     await page.keyboard.press(key === " " ? "Space" : key);
-    return page.evaluate(() => {
-      const moving = (q: string) => (document.querySelector(q)?.getAnimations().length ?? 0) > 0;
+    return page.evaluate(async () => {
+      // it starts with the first frame after the key, and is said with the next one
+      for (let i = 0; i < 3; i++) await new Promise((drawn) => requestAnimationFrame(drawn));
+      const started: string[] = Reflect.get(window, "started");
       const letter = document.querySelector<HTMLElement>("[data-text] > span[data-m='0']");
       return {
-        glides: moving("[data-caret]"),
-        scrolls: moving("[data-text-window] > div"),
+        glides: started.includes("caret"),
+        scrolls: started.some((of) => /\bslide\b/.test(of)),
         line: Math.floor((letter?.offsetTop ?? 0) / 57),
       };
     });
   };
+  const tops = () =>
+    page.$$eval("[data-text] > span[data-m]", (all) =>
+      all.map((el) => ({ top: (el as HTMLElement).offsetTop, typed: el.getAttribute("data-m") !== "0" })),
+    );
+  const lines = async () => new Set((await tops()).map((l) => l.top)).size;
+  /** crosses: the next letter is the last one of its line */
+  const crosses = async () => {
+    const all = await tops();
+    const next = all.findIndex((l) => !l.typed);
+    return all[next + 1]?.top !== all[next]?.top;
+  };
   let line = 0;
   const letters = await untyped(page);
   for (const c of letters.slice(0, 100)) {
+    // the words after the first ones are asked for as those are typed. The text scrolls to show the line after the one
+    // typed, so that line has to be there first: the server may be slow with it
+    if (line === 1 && (await crosses())) await expect.poll(lines).toBeGreaterThan(3);
     const now = await press(c);
     if (now.line !== line) {
       line = now.line;
