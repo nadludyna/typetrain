@@ -31,7 +31,7 @@ async function roundAt(from: number, now: PracticeStats, whileSaving = () => {},
     return new Response(JSON.stringify(url.includes("/stats") ? now : saved));
   });
   const source = practiceSource();
-  const end = await source.finish(new Round({ mark: () => {}, extras: () => {}, flaw: () => {} }), () => here);
+  const end = await source.finish(new Round({ mark: () => {}, extras: () => {} }), () => here);
   return end && "result" in end ? end.result.changes : null;
 }
 
@@ -101,7 +101,7 @@ describe("a round of Practice that its mistake limit ended", () => {
       sent.push(JSON.parse(body ?? ""));
       return new Response(JSON.stringify({ newGoal: 0, toLearn: false, consistency: null, pairs: [] }));
     });
-    const r = new Round({ mark: () => {}, extras: () => {}, flaw: () => {} });
+    const r = new Round({ mark: () => {}, extras: () => {} });
     r.append([["ab"]]);
     r.type("a", 0);
     r.type("x", ms);

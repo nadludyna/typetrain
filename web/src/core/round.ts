@@ -17,10 +17,9 @@ export type Mark = (typeof Mark)[keyof typeof Mark];
 
 /** Called when a position's mark or the extra letters after a word change. */
 export interface Draw {
-  mark(i: number, m: Mark): void;
+  /** slip: the letter typed there instead, "" where the right one is or none was */
+  mark(i: number, m: Mark, slip: string): void;
   extras(at: number, letters: string[]): void;
-  /** the word from start to end was left with a mistake, or is typed again */
-  flaw(start: number, end: number, on: boolean): void;
 }
 
 /** What a press did. */
@@ -41,7 +40,7 @@ export class Round {
   text = "";
   pos = 0;
   marks: Mark[] = [];
-  flaws: boolean[] = []; // the letters of each word left with a mistake
+  slips: string[] = []; // the letter typed instead of the right one, "" for none
   samples: (Sample | null)[] = [];
   portions: Portion[] = [];
   wordsTyped = 0;
@@ -80,7 +79,7 @@ export class Round {
       this.text += `${body} `;
       for (let i = start; i < this.text.length; i++) {
         this.marks.push(Mark.Untyped);
-        this.flaws.push(false);
+        this.slips.push("");
         this.samples.push(null);
       }
       this.portions.push({ start, end: start + body.length });
@@ -134,12 +133,11 @@ export class Round {
       }
       const ok = ch === this.text[this.pos];
       this.record(this.pos, !ok, now, ch);
-      this.setMark(this.pos, ok ? Mark.Right : Mark.Wrong);
+      this.setMark(this.pos, ok ? Mark.Right : Mark.Wrong, ok ? "" : ch);
       if (ok) this.rightPresses++;
       const space = this.text[this.pos] === " ";
       if (space) {
         this.leaveBackWord();
-        this.setFlaw(this.wordStart(this.pos), this.pos);
         this.wordsTyped++;
       }
       this.pos++;
@@ -169,7 +167,6 @@ export class Round {
       while (this.pos > 0 && this.marks[this.pos - 1] === Mark.Skipped) this.setMark(--this.pos, Mark.Untyped);
       this.backWord = this.wordStart(space);
       this.backErrors = this.errorsIn(this.backWord, space);
-      this.setFlaw(this.backWord, space, false);
       this.wordsTyped--;
       if (whole) this.clearWord();
     } else if (whole) {
@@ -233,17 +230,12 @@ export class Round {
     }
   }
 
-  private setMark(i: number, m: Mark) {
+  private setMark(i: number, m: Mark, slip = "") {
     if (this.marks[i] === Mark.Right) this.rightChars--;
     if (m === Mark.Right) this.rightChars++;
     this.marks[i] = m;
-    this.draw.mark(i, m);
-  }
-
-  private setFlaw(start: number, end: number, on = this.hasError(start, end)) {
-    if (on === this.flaws[start]) return;
-    this.flaws.fill(on, start, end);
-    this.draw.flaw(start, end, on);
+    this.slips[i] = slip;
+    this.draw.mark(i, m, slip);
   }
 
   private errorsIn(start: number, end: number) {

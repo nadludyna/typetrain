@@ -48,7 +48,7 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 - A message is shown between the text and the board and covers neither; with the keyboard hidden, and on a phone, at the top of the page.
 - Nothing moves its neighbours: the board, the first line of text and its left edge keep one position on every screen. Only hiding the keyboard moves the round: with the row above it, to the middle of the free room.
 - One caret in every mode: same shape, size and colour, always visible, no blink, 85 ms per letter. It fills the space between two letters and covers neither.
-- The text to type: typed is bright, not typed is pale. A mistake is a red letter on a red line, and when the word is left the line is under all of it. No other marks, sizes or strikes.
+- The text to type: typed is bright, not typed is pale. A mistake has one of three looks and keeps it once its word is left: a wrong letter is the one that was typed, red on a red line; a letter left out stays pale, with a red dash under it; letters too many stand small and red over the gap. No other marks, sizes or strikes.
 - The keys are quiet: graphite, or pale on the light page, with the finger's colour on their side only. A key that types no letter is a blank plate, as Shift is, until it is needed: pressed by mistake, or a setting. Only the key to press is in full colour, and all of them while the finger map is on.
 - While the user types, only the text, the caret, the train, the lit key and its finger change. Nothing dims or leaves.
 - A key press changes colours and moves the caret. It never changes layout; text scrolls one line at a time.

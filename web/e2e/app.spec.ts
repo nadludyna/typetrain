@@ -988,45 +988,75 @@ test("Learn has the caret of every mode, and the letter to type in its finger's 
   }
 });
 
-test("a mistake moves no letter of the text, and the word it is left in has one line under all of it", async ({
+test("a wrong letter, a letter left out and a letter too many each have their own look, stay, and move nothing", async ({
   page,
 }) => {
   await toPractice(page);
+  const all = page.locator("[data-text] > span[data-m]");
   const places = () =>
-    page.$$eval("[data-text] > span[data-m]", (all) =>
+    all.evaluateAll((all) =>
       all.slice(0, 80).map((el) => {
         const s = getComputedStyle(el);
         return [(el as HTMLElement).offsetLeft, (el as HTMLElement).offsetTop, s.fontWeight, s.fontSize].join(" ");
       }),
     );
+  /** the letters with a mark under them: a line as wide as the letter's place, or a dash */
+  const lined = () =>
+    all.evaluateAll((all) =>
+      all.flatMap((el, i) => {
+        const s = getComputedStyle(el);
+        return s.backgroundImage === "none" ? [] : [[i, Number.parseFloat(s.backgroundSize) < 14 ? "dash" : "line"]];
+      }),
+    );
   const before = await places();
   const letters = await untyped(page);
   const space = letters.indexOf(" ");
-  for (const c of letters.slice(0, space)) await page.keyboard.press(c);
-  for (const c of "xyzxyz") await page.keyboard.press(c); // past the word's end
-  const extra = page.locator("[data-text] > span:not([data-m])");
-  await expect(extra).toHaveText("z"); // the last of them, in the gap
-  expect(await places(), "with letters typed past the word").toEqual(before);
-  // the line goes from the word's first letter to its last: a mistake is seen without its colour
-  const lined = () =>
-    page.$$eval("[data-text] > span[data-m]", (all) =>
-      all.flatMap((el, i) => (getComputedStyle(el).backgroundImage === "none" ? [] : [i])),
-    );
-  const word = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i);
-  expect(await lined(), "while the word is typed").toEqual([]);
-  await page.keyboard.press("Space");
-  await expect(extra).toHaveCount(0);
-  expect(await lined(), "a word with letters too many").toEqual(word(0, space));
-  await page.keyboard.press(letters[space + 1] === "x" ? "z" : "x"); // a wrong letter
-  expect(await lined(), "a wrong letter, at once").toEqual([...word(0, space), space + 1]);
-  await page.keyboard.press("Space"); // the rest of the word is skipped
   const end = letters.indexOf(" ", space + 1);
-  expect(await lined(), "a word cut short").toEqual([...word(0, space), ...word(space + 1, end)]);
-  // the typist goes back into the word: only its wrong letter is marked, as while it was typed
-  await page.keyboard.press("Backspace");
-  expect(await lined(), "back in the word").toEqual([...word(0, space), space + 1]);
+  const extra = page.locator("[data-text] > .extra");
+  // letters too many: all of them, over the gap, also once the word is left
+  await page.keyboard.type(`${letters.slice(0, space)}xyz`);
+  await expect(extra).toHaveText("xyz");
   await page.keyboard.press("Space");
-  expect(await places(), "with a wrong letter and a word skipped").toEqual(before);
+  await expect(extra).toHaveText("xyz");
+  expect(await lined(), "the letters of the word are right").toEqual([]);
+  // a wrong letter is the one that was typed, on a line
+  const slip = letters[space + 1] === "x" ? "z" : "x";
+  await page.keyboard.press(slip);
+  await expect(all.nth(space + 1)).toHaveText(slip);
+  expect(await lined(), "a wrong letter, at once").toEqual([[space + 1, "line"]]);
+  // the letters left out stay as they were, with a dash under each
+  await page.keyboard.press("Space");
+  const left = Array.from({ length: end - space - 2 }, (_, i) => [space + 2 + i, "dash"]);
+  expect(await lined(), "a word cut short").toEqual([[space + 1, "line"], ...left]);
+  expect((await all.allTextContents()).slice(space + 2, end).join("")).toBe(letters.slice(space + 2, end));
+  // back in the word, what is not typed yet is not left out; taken back, the wrong letter is the right one again
+  await page.keyboard.press("Backspace");
+  expect(await lined(), "back in the word").toEqual([[space + 1, "line"]]);
+  await page.keyboard.press("Backspace");
+  expect(await lined(), "taken back").toEqual([]);
+  await expect(all.nth(space + 1)).toHaveText(letters[space + 1] ?? "");
+  await page.keyboard.press(slip);
+  await page.keyboard.press("Space");
+  expect(await places(), "with every kind of mistake").toEqual(before);
+});
+
+test("letters too many at a line's end stand over their word, in sight", async ({ page }) => {
+  await toPractice(page);
+  const all = page.locator("[data-text] > span[data-m]");
+  // the last letter of the first line, before the space that ends it
+  const last = await all.evaluateAll(
+    (all) => all.findIndex((el) => (el as HTMLElement).offsetTop > (all[0] as HTMLElement).offsetTop) - 1,
+  );
+  const text = await untyped(page);
+  await page.keyboard.type(`${text.slice(0, last)}xyzxyzxyz `, { delay: 5 });
+  const extra = page.locator("[data-text] > .extra");
+  await expect(extra).toHaveText("xyzxyzxyz");
+  const seen = await extra.evaluate((el) => {
+    const box = el.closest("[data-text-window]")?.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return !!box && r.left >= box.left && r.right <= box.right && r.top >= box.top;
+  });
+  expect(seen).toBe(true);
 });
 
 test("while you type only the text and the board stay: the settings give way to the count, and nothing moves", async ({

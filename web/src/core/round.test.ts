@@ -4,11 +4,13 @@ import { Mark, Round } from "./round";
 function newRound(words = 0) {
   const marks: Record<number, Mark> = {};
   const extras: Record<number, string[]> = {};
-  const flaws: string[] = []; // what is underlined, in the order it was drawn
-  const flaw = (start: number, end: number, on: boolean) =>
-    flaws.push(`${on ? "" : "not "}${r.text.slice(start, end)}`);
-  const r = new Round({ mark: (i, m) => (marks[i] = m), extras: (at, l) => (extras[at] = l), flaw }, words);
-  return { r, marks, extras, flaws };
+  const slips: Record<number, string> = {};
+  const mark = (i: number, m: Mark, slip: string) => {
+    marks[i] = m;
+    slips[i] = slip;
+  };
+  const r = new Round({ mark, extras: (at, l) => (extras[at] = l) }, words);
+  return { r, marks, extras, slips };
 }
 
 /** typeAll types s, one press every step ms from start. */
@@ -54,18 +56,16 @@ describe("Round", () => {
     ]);
   });
 
-  it("marks a whole word when it is left with a mistake, until the typist goes back into it", () => {
-    const { r, flaws } = newRound();
-    r.append([["abc", "de", "fg", "hi"]]);
-    typeAll(r, "xbc"); // the wrong letter alone, while the word is typed
-    expect(flaws).toEqual([]);
-    r.type(" ", 2000);
-    expect(flaws).toEqual(["abc"]);
-    typeAll(r, "de fgx d ", 2200); // a right word, one with a letter too many, one with its end left out
-    expect(flaws).toEqual(["abc", "fg", "hi"]);
-    expect(r.flaws.map((on, i) => (on ? r.text[i] : ".")).join("")).toBe("abc....fg.hi.");
-    r.backspace(false, 5000);
-    expect(flaws.at(-1)).toBe("not hi");
+  it("draws the letter typed instead of the right one, until it is taken back", () => {
+    const { r, slips } = newRound();
+    r.append([["abc", "de"]]);
+    typeAll(r, "xb d"); // a wrong letter, and one left out: nothing was typed there
+    expect(slips).toEqual({ 0: "x", 1: "", 2: "", 3: "", 4: "" });
+    expect(r.slips.slice(0, 5)).toEqual(["x", "", "", "", ""]);
+    r.backspace(false, 3000);
+    r.backspace(false, 3100);
+    r.backspace(true, 3200);
+    expect(slips[0]).toBe("");
   });
 
   it("names only the letters still left out once the word is typed again", () => {

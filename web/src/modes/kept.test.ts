@@ -12,7 +12,7 @@ const source = (mode: "learn" | "practice"): Source => ({
 });
 const kept = (s: Source): Kept => ({
   source: s,
-  round: new Round({ mark: () => {}, extras: () => {}, flaw: () => {} }),
+  round: new Round({ mark: () => {}, extras: () => {} }),
   extras: {},
   cols: 37,
   starts: [0],
