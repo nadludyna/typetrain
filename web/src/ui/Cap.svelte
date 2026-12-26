@@ -220,6 +220,8 @@
     /* the side is drawn under the face only, so a pressed face shows the tray above it */
     background: linear-gradient(transparent 50%, var(--side) 50%);
     --side: var(--key-side);
+    --px: calc(var(--dot) / var(--fit, 1)); /* a pixel of the screen, on a board scaled to its window */
+    --down: round(2px, var(--px)); /* how far the key to press is pressed in, and its ring with it */
     color: var(--key-off);
     font-family: var(--font-ui);
   }
@@ -412,7 +414,7 @@
   /* in its ring also under the pointer */
   .now > .face,
   .now.pick:hover:not(:active) > .face {
-    translate: 0 2px;
+    translate: 0 var(--down);
   }
   .now:not(.open) > .face {
     background: var(--lit);
@@ -426,7 +428,7 @@
     --line: calc(2.02px / max(var(--fit, 1), 0.7));
     content: "";
     position: absolute;
-    inset: 2px 0 0;
+    inset: var(--down) 0 0;
     border-radius: var(--round);
     outline: var(--line) solid var(--accent-text);
     outline-offset: var(--line);
@@ -572,7 +574,6 @@
      always under the train. All in whole pixels of the screen (--px, on a board scaled to its window), or some of the
      sleepers would be thicker and some gaps wider */
   .way {
-    --px: calc(var(--dot) / var(--fit, 1));
     --rail: max(var(--px), round(down, 1px, var(--px)));
     --inset: round(2px, var(--px));
     --tie: round(1.98px, var(--px)); /* 2px, and the thinner one where that is 2.5 of the screen's */
