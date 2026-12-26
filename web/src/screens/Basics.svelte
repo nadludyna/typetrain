@@ -167,7 +167,7 @@
           {@const now = i === at && !ticked}
           <span
             class="whitespace-pre {i < at || ticked ? 'text-ink' : now ? (!wrong ? 'finger-text' : ch === ' ' ? '' : 'text-bad flaw') : 'text-muted'}"
-            style:--finger={now ? fingerColor(ch) : undefined}>{#if now && ch === " " && wrong}<span class="extra flaw">{wrong}</span>{/if}{ch}</span
+            style:--finger={now ? fingerColor(ch) : undefined}>{#if now && wrong}<span class="extra">{wrong}</span>{/if}{ch}</span
           >
         {/each}
         <!-- absolute, so it does not widen the line -->

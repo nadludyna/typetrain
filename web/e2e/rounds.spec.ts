@@ -4,7 +4,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { bar, letters, namePairs, open, startOver, untyped } from "./page.ts";
+import { bar, letters, namePairs, open, startOver, still, untyped } from "./page.ts";
 
 const DELAY = 40; // ms between presses: under the server's 400 wpm
 
@@ -17,6 +17,12 @@ const stats = (page: Page) => page.getByRole("region", { name: "Train Stats" });
 const count = (page: Page) => page.locator("[data-count]");
 /** safe is what a round says that waited while something else was on the screen. */
 const safe = (page: Page) => page.getByText(en["pause.kept"], { exact: true });
+
+/** wordsHere types on until every word of a round of 30 is on the page. */
+async function wordsHere(page: Page) {
+  const words = async () => (await letters(page).allTextContents()).join("").split(" ").length;
+  while ((await words()) < 30) await type(page, 10);
+}
 
 /** holdWords keeps the words after a round's first ones on their way until the returned function is called. */
 async function holdWords(page: Page) {
@@ -136,6 +142,30 @@ for (const all of [false, true])
     await type(page, 3);
     await expect(right(page)).toHaveCount(typed + 3);
   });
+
+test("the text stops with its last lines in sight: it does not scroll on for lines that do not come", async ({
+  page,
+}) => {
+  await open(page, "practice");
+  /** shown is the letters in the window, and how many lines of it have none. */
+  const shown = () =>
+    page.evaluate(() => {
+      const box = document.querySelector("[data-text-window]")?.getBoundingClientRect() ?? new DOMRect();
+      const at = [...document.querySelectorAll("[data-text] > span[data-m]")].map((el) => el.getBoundingClientRect());
+      const line = at[0]?.height ?? 1;
+      const low = Math.max(...at.map((r) => r.bottom));
+      return { empty: Math.max(0, Math.round((box.bottom - low) / line)), top: Math.round(at[0]?.top ?? 0) };
+    });
+  await wordsHere(page);
+  const tops = await letters(page).evaluateAll((all) => all.map((el) => (el as HTMLElement).offsetTop));
+  await type(page, tops.indexOf(Math.max(...tops)) - 2 - (await right(page).count())); // to the end of the line before the last one
+  await still(page);
+  const before = await shown();
+  expect(before.empty).toBe(0);
+  await type(page, 8); // over the line's end, and on in the last one
+  await still(page);
+  expect(await shown()).toEqual(before);
+});
 
 test("at the end of the text the page says that the next words are on their way, not to press a key", async ({
   page,

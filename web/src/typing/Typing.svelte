@@ -60,7 +60,7 @@
 
   let chars = $state<string[]>([]);
   let marks = $state<Mark[]>([]);
-  let flaws = $state<boolean[]>([]);
+  let slips = $state<string[]>([]);
   let extras = $state<Record<number, string[]>>({});
 
   let pos = $state(0);
@@ -99,7 +99,11 @@
   let starts = $state.raw<number[]>([]); // the index each line begins at
   const firsts = $derived(new Set(starts.slice(1)));
   const row = $derived(Math.max(0, starts.findLastIndex((s) => s <= pos)));
-  const scroll = $derived(Math.max(0, row - (shownLines >= 3 ? 1 : 0)));
+  let whole = $state(false); // the round's last word is on the screen: no line comes after the last one
+  const scroll = $derived.by(() => {
+    const to = row - (shownLines >= 3 ? 1 : 0);
+    return Math.max(0, whole ? Math.min(to, starts.length - shownLines) : to);
+  });
 
   const length = $derived(source.length());
   // a time round's seconds left, from the present length: a sprint's comes with the stats, which may be later than its text
@@ -108,14 +112,12 @@
 
   // what the round marks is drawn here
   const draw: Draw = {
-    mark: (i, m) => {
+    mark: (i, m, slip) => {
       marks[i] = m;
+      slips[i] = slip;
     },
     extras: (at, letters) => {
       extras[at] = letters;
-    },
-    flaw: (start, end, on) => {
-      flaws.fill(on, start, end);
     },
   };
   // the round being typed. One without words takes no keys: it is here before the first text and after a round's end
@@ -128,8 +130,9 @@
     const end = round.endAt < 0 ? round.text.length : round.endAt;
     chars.push(...round.text.slice(before, end));
     marks.push(...round.marks.slice(before, end));
-    flaws.push(...round.flaws.slice(before, end));
+    slips.push(...round.slips.slice(before, end));
     setLines(before);
+    whole = round.endAt >= 0;
     late = false;
   }
 
@@ -203,12 +206,12 @@
   function clear() {
     chars = [];
     marks = [];
-    flaws = [];
+    slips = [];
     extras = {};
     starts = [];
     pos = typed = gone = 0;
     app.liveLetters = {};
-    started = saving = false;
+    started = saving = whole = false;
     pause = "";
     app.focus = false;
     queue = Promise.resolve();
@@ -580,13 +583,13 @@
     land(null);
   });
 
-  // A letter not typed is pale, also one left out. The one sign of a mistake is a red line under it (flaw, app.css): under
-  // a wrong letter at once, and under the whole word once it is left, which also says that letters are missing or too many
+  // Each kind of mistake has its own look (app.css): a wrong letter is the one that was typed, on a red line; a letter left
+  // out stays pale, with a dash in its place; letters too many stand small over the gap after their word
   const LETTER: Record<Mark, string> = {
     [Mark.Untyped]: "text-muted",
     [Mark.Right]: "text-ink",
     [Mark.Wrong]: "text-bad flaw",
-    [Mark.Skipped]: "text-muted",
+    [Mark.Skipped]: "text-muted missed",
   };
 </script>
 
@@ -625,8 +628,7 @@
         >{:else if pause === "away"}<span class="tick block">{back ? T.pause.kept : T.pause.away}</span>{/if}
     </span>
   </div>
-  <!-- a little wider than the text, so the caret is whole before its first letter, and after a line's last one a letter
-       that does not belong there -->
+  <!-- a little wider than the text, so the caret is whole before its first letter -->
   <div
     bind:this={box}
     class="typed relative -mr-4 -ml-2 overflow-hidden pr-4 pl-2 sharp-layer [contain:layout_paint]"
@@ -641,8 +643,8 @@
              nothing to type -->
         {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
         <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
-          {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length && i === pos}<span class="extra"><span class="flaw">{extras[i].at(-1)}</span></span
-              >{/if}<span bind:this={spans[i]} class="{LETTER[marks[i] ?? Mark.Untyped]} {flaws[i] ? 'flaw' : ''}" data-m={marks[i]}>{ch}</span
+          {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span class="extra {firsts.has(i + 1) || i === chars.length - 1 ? 'last' : ''}">{extras[i].join("")}</span
+              >{/if}<span bind:this={spans[i]} class={LETTER[marks[i] ?? Mark.Untyped]} data-m={marks[i]}>{slips[i] || ch}</span
             >{/each}
         </div>
       </div>

@@ -425,12 +425,26 @@
   line-height: var(--text-line);
   letter-spacing: calc(round(2em / 3, 1px / var(--zoom)) - 0.6em);
   text-rendering: geometricPrecision; /* no rounding of a letter's own width, 21.6px */
-  /* a letter typed where a space belongs stands in the gap, so it pushes nothing */
+  /* Letters typed where a space belongs stand small over the gap, all of them, higher than the tallest letter: they push
+     nothing and cover nothing. At a line's end they stand over their own word */
   & .extra {
     position: absolute;
+    margin-left: 0.15em;
     color: var(--bad);
+    font-size: 0.44em;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1;
   }
-  /* a mistake: a line under the letters, clear of the caret and of the letters' tails. An underline would
+  & .extra.last {
+    translate: calc(-100% - 0.45em);
+  }
+  /* A letter left out: a dash under it, as in a blank to fill */
+  & .missed {
+    background: linear-gradient(var(--bad) 0 0) round(0.14em, var(--dot)) round(down, calc(50% + 0.61em), var(--dot)) /
+      round(0.32em, var(--dot)) max(var(--dot), round(down, 1em / 18, var(--dot))) no-repeat;
+  }
+  /* A wrong letter: a line under it, clear of the caret and of the letters' tails. An underline would
      show a seam between every two letters of a word; a background ends on whole pixels, and where a letter does not (at a
      screen's scale of 125 %), it reaches a little under the next letter, which stays in its place */
   & .flaw {
@@ -447,11 +461,15 @@
       color: GrayText;
     }
     /* and leave out every background */
-    & .flaw {
+    & .flaw,
+    & .missed {
       background: none;
       text-decoration: underline 0.06em;
       text-decoration-skip-ink: none;
       text-underline-offset: 0.2em;
+    }
+    & .missed {
+      text-decoration-style: dotted;
     }
   }
 }
