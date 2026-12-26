@@ -89,8 +89,8 @@
     font-weight: 500;
     white-space: nowrap;
   }
-  /* the board is near: what its label says keeps clear of the numbers and of the chart */
-  @media (max-height: 47.49em) {
+  /* the board is near: what its label says keeps clear of the numbers and of the chart. A lower window shows no label here */
+  @media (min-height: 35em) and (max-height: 47.49em) {
     .band {
       padding-bottom: 8px;
     }

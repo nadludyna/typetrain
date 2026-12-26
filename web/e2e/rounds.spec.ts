@@ -162,7 +162,8 @@ test("the text stops with its last lines in sight: it does not scroll on for lin
   await still(page);
   const before = await shown();
   expect(before.empty).toBe(0);
-  await type(page, 8); // over the line's end, and on in the last one
+  // over the line's end, and on in the last one, which may be a short word: its last letter would end the round
+  await type(page, Math.min(8, (await untyped(page)).length - 1));
   await still(page);
   expect(await shown()).toEqual(before);
 });

@@ -1230,8 +1230,11 @@ test("Learn's board shows how far every open letter is mastered, and the letter 
   await expect(work.locator(".num")).toHaveCSS("opacity", "1");
   await expect(work.locator(".num")).toHaveCSS("color", "rgb(233, 200, 94)");
   await expect(work.locator(".num")).toHaveCSS("background-color", "rgb(20, 20, 22)");
-  const [one, two] = typed.filter((l) => l.char !== s.focus).map((l) => board.locator(`[data-key="${l.char}"]`));
-  const other = board.locator(`[data-key="${typed.find((l) => l.char !== s.focus)?.char}"] .num`);
+  // the key to press is lit, with the ink of a lit key: the text begins with any letter, so that one is left out
+  const next = (await untyped(page))[0];
+  const [first, second] = typed.filter((l) => l.char !== s.focus && l.char !== next);
+  const [one, two] = [first, second].map((l) => board.locator(`[data-key="${l?.char}"]`));
+  const other = board.locator(`[data-key="${first?.char}"] .num`);
   await expect(other).toHaveCSS("opacity", "0");
   await two?.hover();
   await expect(two?.locator(".num") ?? other).toHaveCSS("opacity", "1");
