@@ -29,7 +29,7 @@ export const keep = (page: Page | BrowserContext, kept: Record<string, unknown>)
 /** set changes what the browser keeps; the page reads it after a reload. */
 export const set = (page: Page, kept: Record<string, unknown>) => page.evaluate(remember, kept);
 
-/** open shows a screen past the first visit's question, with these settings and rounds: the demo's, or "" for none. */
+/** open shows a screen past the questions of the first visits, with these settings and rounds: the demo's, or "" for none. */
 export async function open(
   page: Page,
   screen: "basics" | "learn" | "practice",
@@ -38,7 +38,7 @@ export async function open(
 ) {
   await page.goto("/");
   if (data) await bring(page, data);
-  await set(page, { checkedIn: true, screen, ...kept });
+  await set(page, { checkedIn: true, keysAsked: true, screen, ...kept });
   await page.reload();
   await expect(screen === "basics" ? page.locator(".board") : letters(page).first()).toBeVisible();
 }
@@ -83,8 +83,8 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
 
 /** progress opens the panel of the progress data (export, import, starting over), with the stats on the screen. */
 export async function progress(page: Page) {
-  await page.getByRole("button", { name: "Progress", exact: true }).click();
-  return page.getByRole("group", { name: "Progress" });
+  await page.getByRole("button", { name: "Your data", exact: true }).click();
+  return page.getByRole("group", { name: "Your data" });
 }
 
 /** startOver opens the question of starting over: what each of its ways erases. */
@@ -95,6 +95,9 @@ export async function startOver(page: Page) {
 
 /** bar is the space bar: it counts a round, and before the first key of one in Practice it opens the round's settings. */
 export const bar = (page: Page) => page.locator('[data-key=" "]');
+
+/** says is what the space bar says, without the name over it of what a press of it opens. */
+export const says = (page: Page) => bar(page).locator(".legend");
 
 /** pick turns the keys over to the settings of Practice's round, clicks these keys and turns them back. */
 export async function pick(page: Page, ...names: string[]) {

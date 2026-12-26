@@ -2,13 +2,13 @@
 // does not render it: it calls board() with a function that returns what the keys show. When several screens are open at
 // the same time (the stats over a round), the one with the highest layer controls the board; within a layer, the newest.
 
-import { untrack } from "svelte";
+import { type Snippet, untrack } from "svelte";
 import { T } from "../core/texts.svelte";
 import type { CapState } from "../ui/Cap.svelte";
 import type { Caps } from "./caps";
 
 /** Space is the space bar: what it counts, 0..1, with its label. `news`: the label says what the last round changed. */
-export type Space = Pick<CapState, "fill" | "cars" | "sign" | "tone" | "tip" | "pick"> & {
+export type Space = Pick<CapState, "fill" | "cars" | "sign" | "chips" | "tone" | "tip" | "pick"> & {
   label: string;
   news?: boolean;
 };
@@ -16,16 +16,23 @@ export type Space = Pick<CapState, "fill" | "cars" | "sign" | "tone" | "tip" | "
 /** spaceName is the space bar's accessible name: its label, and what a press of it does. */
 export function spaceName(s?: Space) {
   const does = typeof s?.tip === "string" ? s.tip : s?.tip?.text;
-  return [s?.label || T.name.space, does].filter(Boolean).join(". ").replace("?.", "?");
+  return [s?.chips?.map((c) => c.text).join(", ") || s?.label || T.name.space, does]
+    .filter(Boolean)
+    .join(". ")
+    .replace("?.", "?");
 }
 
 export interface BoardState {
   caps: Caps;
+  /** What stands on the label at the top of the board: what to do on the keys now, or a question about them. */
+  label?: string | Snippet;
   /** The key to press now. */
   next?: string;
   space?: Space;
   /** False hides the board: the keyboard is off by the setting. */
   shown?: boolean;
+  /** Hides the board and brings it back; a screen that needs the board has none. */
+  pull?: () => void;
   /** A letter that has just unlocked: the other keys dim and a fingertip shows the reach from the home row. */
   born?: string;
   /** Pulses the bumps on F and J. */
@@ -40,11 +47,8 @@ export interface BoardState {
   explained?: boolean;
   /** The keys to keep bright while the rest are dimmed: the key pointed at and those its marks are on; "" for all. */
   only?: string;
-  /** One-time animations (filled keys, changes, the wave) play once per event object, not each time a screen is
-   * opened again. */
+  /** One-time animations (filled keys, changes) play once per event object, not each time a screen is opened again. */
   event?: object;
-  /** Runs a light over the keys that are more than half of their way, once per event. */
-  wave?: boolean;
 }
 
 /** Corner is the page's one key beside the letters: Tab begins a round, Esc goes back to it. */
@@ -71,6 +75,13 @@ let hidden = $state(false);
 export const keysHidden = () => hidden;
 export const hideKeys = (now: boolean) => {
   hidden = now;
+};
+
+let label = $state(0);
+/** labelled is how high the label on the board's upper edge is (BoardState.label): a message stands over it. */
+export const labelled = () => label;
+export const labels = (now: number) => {
+  label = now;
 };
 
 interface Owner {

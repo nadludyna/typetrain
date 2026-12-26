@@ -1,12 +1,12 @@
 # Simulation: how fast the modes teach
 
-Simulated typists of known skill type rounds through the app's own handlers and settings; the tables compare the words the app chooses with random words and with everyday text. Learn and Practice are the code's names for two modes; the page calls them Coach and Train.
+Simulated typists of known skill type rounds through the app's own handlers and settings; the tables compare the words the app chooses with random words and with everyday text. Practice is the code's name for the mode that the page calls Reinforce.
 
 The tables are written by the simulator: `go run ./tools/sim -write data/simulation.md` from the repository root (a few minutes on 4 cores). `go test ./tools/sim/...` checks the main claims below on 3 beginners: at most a third of the rounds they need with random words, weaker letters where the app cannot see them, a goal within reach, and less delay on the slow pairs.
 
 ## How the app chooses words
 
-A round has 30 words (`internal/engine/round.go`):
+A round has 30 words (`internal/engine/round.go`). One of 15 is the first half of it, so it has fewer missed words and no short ones at its end; the typists below type whole rounds:
 
 - **Two families** of words run through it. The words of a family share a move of three keys: *night, right, fought*. The app picks the families that cost this typist the most: how common the words are, times how much longer than usual the typist takes for the move, measured over the last 20 rounds. In Learn, every word of the families has the letter in focus.
 - **Short words** begin and end the round.

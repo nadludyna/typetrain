@@ -26,6 +26,7 @@ function set({ wpm = 47, pace = 47, more = {} }: { wpm?: number; pace?: number; 
     wordLevels: [200, 500, 1000, 2000],
     absent: ["qxz", "", "", ""],
     standing: { level: 2, passes: 1, fails: 0, moved: 0, passAccuracy: 96, passesUp: 4 },
+    newWords: [],
     owned: [],
     difficulties: [
       { name: "expert", mistakes: 3 },
@@ -77,12 +78,37 @@ describe("pagesOf", () => {
 
 describe("settingCaps", () => {
   it("has one key pressed in for each setting", () => {
-    expect(keysOf((c) => c.picked)).toBe("waz,");
+    expect(keysOf((c) => c.picked)).toBe("waxn,");
     app.kind = "sprint";
     app.sprint = 60;
     app.difficulty = "master";
     set({ more: { step: 3 } });
-    expect(keysOf((c) => c.picked)).toBe("wfv/");
+    expect(keysOf((c) => c.picked)).toBe("wfbn/");
+  });
+
+  it("says on every key what it is about, and one number of mistakes on the key and in its tip", () => {
+    expect(keysOf((c) => !c.blank && !c.caption && !c.measure)).toBe("");
+    const tips = [..."./"].map((k) => settingCaps(0, () => {})[k]);
+    expect(tips.map((c) => [c?.label, c?.tip])).toEqual([
+      ["≤2", "2 mistakes are fine, the next one ends the round."],
+      ["0", "The first mistake ends the round."],
+    ]);
+  });
+
+  it("switches the light of the key to press, and says which way", () => {
+    const light = () => settingCaps(0, () => {}).n;
+    expect(light()).toMatchObject({ picked: true, name: "Key light: on" });
+    light()?.pick?.();
+    expect(light()).toMatchObject({ picked: false, name: "Key light: off" });
+    light()?.pick?.();
+  });
+
+  it("says what a goal is for one key, and when the one in use goes up", () => {
+    const { a, s } = settingCaps(0, () => {});
+    expect(a?.tip).toBe(
+      "400 ms a key. The goal goes up to 40 wpm by itself, once your letters keep this pace and your last rounds reach 40.",
+    );
+    expect(s?.tip).toMatch(/^300 ms a key\. /);
   });
 
   it("shows the way to the next level as far as it is gone", () => {
@@ -111,9 +137,9 @@ describe("settingCaps", () => {
   });
 
   it("leaves a key blank where the server has nothing for it", () => {
-    expect(keysOf((c) => c.blank)).toBe("tyuiopbnm");
+    expect(keysOf((c) => c.blank)).toBe("tyuiopm");
     set({ more: { difficulties: [{ name: "expert", mistakes: 3 }], sprints: [15] } });
-    expect(keysOf((c) => c.blank)).toBe("tyuiopcvbnm/");
+    expect(keysOf((c) => c.blank)).toBe("tyuiopvbm/");
   });
 });
 
@@ -153,25 +179,25 @@ describe("settingsBar", () => {
   };
 
   it("names the settings in use, and a mistake limit only where there is one", () => {
-    expect(said()).toEqual(["goal 30 wpm · top 500 · 30 words", undefined, undefined]);
+    expect(said()).toEqual(["goal 30 wpm · top 500 words · 30 words", undefined, undefined]);
     app.kind = "sprint";
     app.sprint = 30;
     app.difficulty = "expert";
-    expect(said()?.[0]).toBe("goal 30 wpm · top 500 · 30 s · ≤2 mistakes");
+    expect(said()?.[0]).toBe("goal 30 wpm · top 500 words · 30 s · ≤2 mistakes");
   });
 
   it("says first what a round changed: good news in the accent, the limit in red", () => {
     expect(said(landed([{ kind: "goal", from: 30, to: 40 }]))).toEqual(["goal 30 → 40", undefined, "good"]);
     expect(said(landed([{ kind: "goal", to: 50 }]))).toEqual(["your goal: 50 wpm", undefined, "good"]);
     expect(said(landed([{ kind: "struck" }]))).toEqual(["Oops, mistake limit. One more go?", undefined, "bad"]);
-    expect(said(landed([{ kind: "level", up: false, words: 200 }]))?.[2]).toBeUndefined();
+    expect(said(landed([{ kind: "back", words: 200 }]))?.[2]).toBeUndefined();
     expect(said(landed([{ kind: "closer", left: 1, of: 4, words: 1000 }]))?.slice(1)).toEqual([0.75, "good"]);
   });
 
   it("offers the next goal after a round that changed nothing, and counts the rounds that measure the speed", () => {
     expect(said(landed([]))?.[0]).toBe("Your letters reach the goal. Go for 50 wpm?");
     set({ pace: 25 });
-    expect(said(landed([]))?.[0]).toBe("goal 30 wpm · top 500 · 30 words");
+    expect(said(landed([]))?.[0]).toBe("goal 30 wpm · top 500 words · 30 words");
     set({ more: { history: { rounds: [], count: 0, best: 0, today: 0, since: 0 } } });
     expect(said()).toEqual(["measuring your speed: 0 of 3 rounds", 0, undefined]);
   });

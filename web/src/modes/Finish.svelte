@@ -6,6 +6,7 @@
   import { fullCaps } from "../typing/caps";
   import Card from "./Card.svelte";
   import { latest } from "./result";
+  import { HUE } from "../ui/hue";
 
   let { done }: { done: () => void } = $props();
 
@@ -13,14 +14,13 @@
   const all = $derived(fullCaps(letters.map((l) => l.char)));
   const LAST = 10; // the rounds the speed is the mean of
   const speed = $derived(Math.round(latest(app.learn?.history.rounds ?? [], LAST, (r) => r.wpm)));
-  const event = {}; // the wave runs once for this card
-  board(Layer.card, () => ({ caps: all, wave: true, event }));
+  board(Layer.card, () => ({ caps: all }));
 </script>
 
 <Card
   title={T.finish.title(letters.length)}
   actions={[
-    { keys: ["Enter"], chip: "enter", label: T.finish.start, go: () => app.go("practice") },
+    { keys: ["Enter"], chip: "enter", label: T.finish.start, hue: HUE.practice, go: () => app.go("practice") },
     { keys: ["Escape"], chip: "esc", label: T.finish.stay, go: done },
   ]}
 >

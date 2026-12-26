@@ -7,6 +7,7 @@ import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { type About, aboutName, learnLetter, paceMark, practiceLetter, type SlowPair, turnOf } from "../modes/about";
 import { learnNote, learnTarget, liveLevel, pressed } from "../modes/learn";
+import { speedGoal } from "../modes/practice";
 import { type RoundResult, signed } from "../modes/result";
 import type { CapState } from "../ui/Cap.svelte";
 
@@ -90,7 +91,7 @@ export function learnCaps(landed: RoundResult | null = null, explained = false, 
     const level = work ? liveLevel(l) : Math.floor(l.level);
     const d = landed?.letters?.find((x) => x.char === l.char)?.d;
     // not for the first level of a letter: it is on the key already
-    const gain = d && d !== Math.floor(l.level) ? signed(d) : undefined;
+    const gain = d && d !== Math.floor(l.level) ? `${signed(d)}%` : undefined;
     const picked = l.char === app.learnPick;
     const typed = work ? pressed(l) : l.count > 0;
     const note = typed || work ? learnNote(l, level) : "";
@@ -127,6 +128,11 @@ export function openCaps(): Caps {
   return out;
 }
 
+/** quietCaps is the same for Practice: how far each letter is on its way to the goal. */
+export function quietCaps(): Caps {
+  return Object.fromEntries(Object.entries(practiceCaps()).map(([key, { fill, closed }]) => [key, { fill, closed }]));
+}
+
 /** boardFull tells whether every timed key keeps the pace of the goal. */
 export function boardFull(): boolean {
   const mark = paceMark();
@@ -158,7 +164,7 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
         const pairs = (landed?.pairs ?? []).filter((p) => p.pair.includes(l.char));
         cap.tip = [
           closed ? T.letter.absent(l.char, words) : ms ? T.letter.pace(l.char, ms) : T.letter.untimed(l.char),
-          ...(mark && !closed ? [T.letter.paceGoal(mark)] : []),
+          ...(mark && !closed ? [T.letter.paceGoal(mark, speedGoal() ?? 0)] : []),
           ...pairs.map((p) => `${p.pair}: ${Math.round(p.now)} ${T.live.ms}.`),
         ].join(" ");
         cap.name = cap.tip;

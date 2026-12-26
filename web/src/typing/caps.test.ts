@@ -72,9 +72,9 @@ describe("learnCaps", () => {
       ],
     };
     const { a, b, c } = learnCaps(landed);
-    expect(a).toMatchObject({ gain: "+3", filled: true });
+    expect(a).toMatchObject({ gain: "+3%", filled: true });
     expect(b).toMatchObject({ gain: undefined, filled: false, num: "71%" });
-    expect(c).toMatchObject({ gain: "−2", filled: false });
+    expect(c).toMatchObject({ gain: "−2%", filled: false });
   });
 });
 
@@ -113,13 +113,13 @@ describe("learnCaps after a round", () => {
       ],
     } as RoundResult;
     const { a, b, c, d } = learnCaps(landed);
-    expect(a).toMatchObject({ gain: "+3", filled: true });
-    expect(b).toMatchObject({ gain: "+1", filled: false }); // it was at the mark before
-    expect(c).toMatchObject({ gain: "−2", filled: false });
+    expect(a).toMatchObject({ gain: "+3%", filled: true });
+    expect(b).toMatchObject({ gain: "+1%", filled: false }); // it was at the mark before
+    expect(c).toMatchObject({ gain: "−2%", filled: false });
     expect(d?.gain).toBeUndefined();
     // the change is on the key, so it is in its name too
-    expect(a?.name).toMatch(/^A\. .*[^.]\. this round: \+3\.$/);
-    expect(learnCaps(landed, true).c?.name).toMatch(/[^.]\. this round: −2\.$/);
+    expect(a?.name).toMatch(/^A\. .*[^.]\. this round: \+3%\.$/);
+    expect(learnCaps(landed, true).c?.name).toMatch(/[^.]\. this round: −2%\.$/);
     expect(d?.name).not.toContain("this round");
   });
 
@@ -145,8 +145,8 @@ describe("practiceCaps", () => {
 
   it("says how fast a key is, or that it is not timed yet, and the pace of the goal", () => {
     practice(60, [260, 0]);
-    expect(practiceCaps().a?.tip).toBe("A: 260 ms a press. Goal: 200 ms.");
-    expect(practiceCaps().b?.tip).toBe("B: not timed yet. Goal: 200 ms.");
+    expect(practiceCaps().a?.tip).toBe("A: 260 ms a press. Goal: 200 ms, which is 60 wpm.");
+    expect(practiceCaps().b?.tip).toBe("B: not timed yet. Goal: 200 ms, which is 60 wpm.");
   });
 
   it("changes the key of every letter typed, one with no time yet too", () => {
@@ -155,7 +155,7 @@ describe("practiceCaps", () => {
     const { b, c } = practiceCaps();
     expect(b?.fill).toBeGreaterThan(0.1);
     expect(c?.fill).toBe(0);
-    expect(b?.tip).toBe("B: not timed yet. Goal: 200 ms.");
+    expect(b?.tip).toBe("B: not timed yet. Goal: 200 ms, which is 60 wpm.");
   });
 
   it("puts a letter that no word of the level has out of play, until it is typed", () => {
@@ -164,7 +164,7 @@ describe("practiceCaps", () => {
     const { a, b, c } = practiceCaps();
     expect([a?.closed, b?.closed, c?.closed]).toEqual([false, true, false]);
     expect(b?.tip).toBe("B: not in the 200 most common words.");
-    expect(c?.tip).toBe("C: not timed yet. Goal: 200 ms.");
+    expect(c?.tip).toBe("C: not timed yet. Goal: 200 ms, which is 60 wpm.");
   });
 
   it("names no goal while the first rounds measure for one: every typed key has the same low fill", () => {

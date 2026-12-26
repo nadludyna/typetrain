@@ -58,14 +58,14 @@ export function layoutProblems(): string[] {
     if (s.position !== "fixed" && (r.left < -0.5 || r.right > innerWidth + 0.5)) {
       out.push(`sticks out: ${name(el)} at ${Math.round(r.left)}..${Math.round(r.right)} of ${innerWidth}`);
     }
-    // the text window shows its lines and hides the rest on purpose
-    const textWindow = el.matches("[data-text-window]");
+    // the text window shows its lines and hides the rest on purpose, and so does the frame with a board pushed down
+    const onPurpose = el.matches("[data-text-window], [data-frame]:has(.cut)");
     // each direction by itself: what scrolls down is not cut, and must still not be cut at its side
     const clips = (o: string) => /hidden|clip/.test(o);
     const over =
       (clips(s.overflowX) && el.scrollWidth > el.clientWidth + 1) ||
       (clips(s.overflowY) && el.scrollHeight > el.clientHeight + 1);
-    if (over && !textWindow && s.textOverflow !== "ellipsis" && (el.textContent ?? "").trim()) {
+    if (over && !onPurpose && s.textOverflow !== "ellipsis" && (el.textContent ?? "").trim()) {
       out.push(`cut: ${name(el)}, ${el.scrollWidth}×${el.scrollHeight} in ${el.clientWidth}×${el.clientHeight}`);
     }
     const ownText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim());

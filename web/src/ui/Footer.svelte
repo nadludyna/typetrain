@@ -19,10 +19,10 @@
 
 <!-- pb: the open guide's key has its side under it, which is not counted in its place -->
 <footer class="flex h-full w-full items-center justify-between pb-1">
-  <div class="-ml-2.5 flex items-center gap-1">
-    <button type="button" class="{LINK} {guide ? 'chosen' : 'ctl text-faint'}" aria-pressed={guide} use:tip={T.guide.tip} onclick={once(() => app.toggle("guide"))}>{T.guide.open}</button>
+  <div class="flex items-center gap-2">
+    <button type="button" class="hue {LINK} {guide ? 'chosen' : 'keyed'}" aria-pressed={guide} use:tip={T.guide.tip} onclick={once(() => app.toggle("guide"))}>{T.guide.open}</button>
     <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" aria-label={T.page.github} class="{LINK} ctl text-faint" use:tip={T.page.github}>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={GITHUB} /></svg><span aria-hidden="true">github</span>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={GITHUB} /></svg><span class="max-[24rem]:hidden" aria-hidden="true">github</span>
     </a>
   </div>
   <div class="-mr-2 flex items-center gap-1"><SiteControl of="lang" /><SiteControl of="theme" /></div>

@@ -146,7 +146,7 @@
     {#snippet name()}
       {#if word}
         <b class="min-w-0 truncate font-mono font-semibold text-ink">{word.word}</b><span class="ml-3 flex-none font-mono">{word.wpm} {T.live.wpm}</span>{#if word.accuracy < 100}<span class="ml-3 flex-none font-mono text-bad">{word.accuracy}%</span>{/if}
-      {:else if last}{#if newest}<span class="mr-2 size-3 rounded-full bg-accent-text forced-color-adjust-none forced-colors:bg-[CanvasText]"></span>{/if}<span>{T.stats.last} · {#if last.struck}<span class="text-bad">{T.stats.struck}</span>{:else}{MEASURE[main].label()}{/if}</span>{/if}
+      {:else if last}{#if newest}<span class="mr-2 size-3 rounded-full bg-accent-line forced-color-adjust-none forced-colors:bg-[CanvasText]"></span>{/if}<span>{T.stats.last} · {#if last.struck}<span class="text-bad">{T.stats.struck}</span>{:else}{MEASURE[main].label()}{/if}</span>{/if}
     {/snippet}
     {#snippet numbers()}
       {#if last}<Figure {...figure(main)} main />{/if}
@@ -159,26 +159,26 @@
       {#if trend.average}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex (it takes the focus to show its tip) -->
         <span class="-mx-1.5 rounded-md px-1.5 -outline-offset-2 lowercase" role="img" aria-label="{T.stats.average}: {whole(trend.average.now)}{percent}{change ? `, ${signed(change)}` : ''}" tabindex="0" use:hint={T.stats.lately(LATELY)}
-          ><span class="w-4 rounded-full border-t-[3px] border-accent-text"></span>{T.stats.average} <b class="font-mono font-semibold text-ink">{whole(trend.average.now)}{percent}</b>{#if change}<span class="font-mono {change > 0 ? '' : 'text-bad'}">{change > 0 ? "↑" : "↓"}{Math.abs(change)}</span>{/if}</span
+          ><span class="w-4 rounded-full border-t-[3px] border-accent-line"></span>{T.stats.average} <b class="font-mono font-semibold text-ink">{whole(trend.average.now)}{percent}</b>{#if change}<span class="font-mono {change > 0 ? '' : 'text-bad'}">{change > 0 ? "↑" : "↓"}{Math.abs(change)}</span>{/if}</span
         >
       {/if}
-      {#if rounds.length}<span>{#if ringed}<span class="size-3 rounded-full border-[2.5px] border-accent-text" data-ring></span>{/if}{T.stats.record} <b class="font-mono font-semibold text-ink">{record}{percent}</b></span>{/if}
+      {#if rounds.length}<span>{#if ringed}<span class="size-3 rounded-full border-[2.5px] border-accent-line" data-ring></span>{/if}{T.stats.record} <b class="font-mono font-semibold text-ink">{record}{percent}</b></span>{/if}
       {#if measuring && rounds.length}<span>{T.result.measuring(measuring.n, measuring.of)}</span>
       {:else if goal && rounds.length}
         <span class="lowercase"
-          ><svg class="flex-none" width="22" height="2" aria-hidden="true"><line x2="22" y1="1" y2="1" class="stroke-faint forced-colors:stroke-[GrayText]" stroke-dasharray="4 5" shape-rendering="crispEdges" style:stroke-width="var(--dot)" /></svg>{#if newGoal}<b class="font-semibold text-accent-text">{changeText(newGoal)}</b>{:else}{T.goal.label} <b class="font-mono font-semibold text-ink">{goal}{percent}</b>{/if}</span
+          ><svg class="flex-none" width="22" height="2" aria-hidden="true"><line x2="22" y1="1" y2="1" class="stroke-faint forced-colors:stroke-[GrayText]" stroke-dasharray="4 5" shape-rendering="crispEdges" style:stroke-width="var(--dot)" /></svg>{#if newGoal}<b class="font-semibold text-accent-line">{changeText(newGoal)}</b>{:else}{T.goal.label} <b class="font-mono font-semibold text-ink">{goal}{percent}</b>{/if}</span
         >
       {/if}
       {#if above.length}<span class="lowercase max-md:hidden!"><b class="font-mono font-semibold text-ink uppercase">{above[0]?.char}</b>{T.letter.newTitle}</span>{/if}
       {#if work?.slips.length}<span><b class="chip slips">{work.slips.reduce((n, s) => n + s.n, 0)}×</b>{T.letter.instead(work.char)}</span>{/if}
-      {#if pairs[0]}<span><b class="chip next" aria-hidden="true">{pairs[0].pair} {pairs[0].ms}</b>{T.letter.slowPairs}</span>{/if}
+      {#if pairs[0]}<span><b class="chip next" aria-hidden="true">{pairs[0].pair} {pairs[0].ms}</b>{T.letter.slowPairs}, {T.live.ms}</span>{/if}
     {/snippet}
     {#snippet chart()}
       <Plot name="{MEASURE[main].label()}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={rounds.length ? trend.ticks : []} stops={trend.stops} unit={percent} corner={percent ? "" : unit} mark={rounds.length ? trend.mark : null} {head} bind:size said={(n) => [`${whole(values[n] ?? 0)} ${unit}`, side(rounds[n])?.join(""), day(rounds[n]), openedIn(n)].filter(Boolean).join(", ")}>
         {#snippet tip(n)}{#if openedIn(n)}<span class="font-ui">{openedIn(n)}</span>{/if}<span>{whole(values[n] ?? 0)}<span class="text-sub">{percent || ` ${unit}`}</span></span>{@const more = side(rounds[n])}{#if more}<span>{more[0]}<span class="text-sub">{more[1]}</span></span>{/if}<span class="text-sub">{day(rounds[n])}</span>{/snippet}
         {#snippet marks()}
-          {#if ringed}<span class="dot border-[2.5px] border-accent-text bg-paper" style:left="{ringed.x}px" style:top="{ringed.y}px" data-ring></span>{/if}
-          {#if newest}<span class="dot bg-accent-text {newest === ringed ? 'both' : ''}" style:left="{newest.x}px" style:top="{newest.y}px" data-newest></span>{/if}
+          {#if ringed}<span class="dot border-[2.5px] border-accent-line bg-paper" style:left="{ringed.x}px" style:top="{ringed.y}px" data-ring></span>{/if}
+          {#if newest}<span class="dot bg-accent-line {newest === ringed ? 'both' : ''}" style:left="{newest.x}px" style:top="{newest.y}px" data-newest></span>{/if}
         {/snippet}
         {#snippet over()}
           <!-- a letter over the round it opened in, in its finger's colour; while one is pointed at, the others are grey -->
@@ -202,7 +202,7 @@
 <style>
   /* the last round is the record too: its dot stands inside the ring, and no line between the two */
   .both {
-    outline: 2.5px solid var(--accent-text);
+    outline: 2.5px solid var(--accent-line);
     outline-offset: 2px;
     box-shadow: 0 0 0 2px var(--paper);
   }

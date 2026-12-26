@@ -16,6 +16,12 @@
     label?: string;
     caption?: string;
     measure?: string;
+    /** the label in parts, each a small key of its own: on the space bar, the settings in use, in the colours of their rows */
+    chips?: { text: string; hue: string }[];
+    /** the colour of a key of this side, where it is not a finger's */
+    hue?: string;
+    /** in place of the label a picture of the board with the key to press lit, or not */
+    lamp?: boolean;
     /** a line icon, by its path: in place of the letter, or on the space bar before the label */
     sign?: string;
     /** this side has nothing on it */
@@ -24,7 +30,7 @@
     tone?: "good" | "bad";
     /** the exact value; visible while the key is pointed at or focused, or always with `show` */
     num?: string;
-    /** the unit of num, where num does not say it: the board names it once */
+    /** the unit of num, where num does not say it, small under it */
     unit?: string;
     show?: boolean;
     /** what the last round changed */
@@ -169,7 +175,6 @@
   class:picked={chosen}
   class:blank={s?.blank}
   class:open={open && !across}
-  class:along={open && !across && (s?.fill ?? 0) > 0.5}
   class:whole={s?.whole}
   class:work={s?.work}
   class:ahead={s?.ahead}
@@ -183,7 +188,7 @@
   data-fill={open ? (s?.fill ?? 0).toFixed(2) : undefined}
   aria-label={s?.blank ? undefined : (s?.name ?? (key ? label || key : undefined))}
   aria-pressed={pick ? s?.picked : undefined}
-  style:--c={chosen ? "var(--color-accent)" : up ? PLAIN : color}
+  style:--c={up ? (s?.hue ?? PLAIN) : color}
   onclick={pick && clicked}
   onkeydown={act}
   use:hint={s?.tip}
@@ -201,11 +206,14 @@
     {#if label || s?.sign}<span class="legend {s?.tone ?? ''}" class:alone={!label} class:endless={label === "∞"}
         >{#if s?.sign}<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
             ><path d={s.sign} /></svg
-          >{/if}{label}</span
+          >{/if}{#if s?.chips}{#each s.chips as chip, i (i)}{#if i}{" "}{/if}<span class="set hue" style:--c={chip.hue}>{chip.text}</span>{/each}{:else}{label}{/if}</span
+      >{/if}
+    {#if s?.lamp !== undefined}<svg class="lamp" class:lit={s.lamp} style:--c={color} width="56" height="26" viewBox="0 0 56 26" aria-hidden="true"
+        ><rect x="0" y="4" width="16" height="18" rx="4" /><rect class="press" x="20" y="4" width="16" height="18" rx="4" /><rect x="40" y="4" width="16" height="18" rx="4" /></svg
       >{/if}
     {#if s?.measure}<span class="caption">{s.measure}</span>{/if}
     {#if s?.gain && !s.pair}<span class="chip gain">{s.gain}</span>{/if}
-    {#if s?.num}<span class="num {key ? 'upright:hidden' : ''}" class:show={s.show}>{s.num}</span>{/if}
+    {#if s?.num}<span class="num {key ? 'upright:hidden' : ''}" class:show={s.show}>{s.num}{#if s.unit}<small>{s.unit}</small>{/if}</span>{/if}
     {#if bump && !up}<i class="bump" class:pulse aria-hidden="true"></i>{/if}
     {@render children?.()}
   </span>
@@ -253,8 +261,8 @@
     background: var(--lit);
     opacity: 0;
   }
-  /* what a round changed goes over the board from left to right (--col), as its light does (typing/Keyboard.svelte). Half
-     the light: whole, the letter would vanish in it */
+  /* what a round changed goes over the board from left to right (--col). Half the light: whole, the letter
+     would vanish in it */
   :global(.playing) .filled > .face::before {
     animation: flash 1100ms var(--ease) calc(420ms + var(--col) * 60ms) backwards;
   }
@@ -330,6 +338,14 @@
   .num.show {
     opacity: 1;
   }
+  /* it hangs under the number, which stays on the letter's line */
+  .num small {
+    position: absolute;
+    top: calc(100% + 2px);
+    right: 0;
+    font: 500 11px/1 var(--font-ui);
+    letter-spacing: 0;
+  }
   /* on the key's upper half, clear of the legend and the number */
   .gain {
     position: absolute;
@@ -350,8 +366,8 @@
     position: absolute;
     z-index: 2;
     bottom: 4px;
-    left: calc(50% - 12px);
-    width: 24px;
+    left: calc(50% - 15px); /* clear of the unit beside it */
+    width: 22px;
     height: 3px;
     border-radius: 2px;
     background: currentColor;
@@ -468,6 +484,10 @@
     display: grid;
     place-items: center;
   }
+  /* with a word over it the sign stands where the values do */
+  .caption + .alone {
+    inset: auto auto 13px 6px;
+  }
   .caption {
     position: absolute;
     z-index: 2;
@@ -480,7 +500,22 @@
     white-space: nowrap;
     text-transform: lowercase;
   }
-  /* the setting in use: pressed in, in the accent */
+  /* three keys of a board, the middle one as the board shows the key to press: whole in its finger's colour, in a ring */
+  .lamp {
+    position: absolute;
+    bottom: 10px;
+    left: 11px;
+    fill: color-mix(in srgb, currentColor 32%, transparent);
+  }
+  .lamp.lit .press {
+    fill: var(--c);
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  /* a setting has its side in the colour of its row, and the one in use is whole in it, and pressed in */
+  .turned.pick:not(.ahead) {
+    --side: var(--open-side);
+  }
   .turned > .face {
     transition: translate 120ms var(--ease);
   }
@@ -492,7 +527,7 @@
     display: none;
   }
   .picked > .face {
-    background: var(--color-accent);
+    background: var(--whole);
   }
   .picked > .face,
   .picked.pick:hover > .face {
@@ -546,7 +581,7 @@
     background: var(--ghost);
   }
   .ahead > .rail i {
-    background: var(--accent-text);
+    background: var(--accent-line);
   }
   .ahead > .bare {
     display: none;
@@ -595,6 +630,16 @@
   .face:has(> .none) .legend {
     top: 16px;
   }
+  /* the keys picked on the board's other side, small */
+  .set {
+    display: inline-block;
+    margin-top: -5px;
+    padding: 5px 8px 6px;
+    border-radius: 7px;
+    background: var(--small-key);
+    box-shadow: 0 2px 0 var(--open-side);
+    font-size: 14px;
+  }
   .across .legend.good {
     color: var(--accent-text);
   }
@@ -627,7 +672,7 @@
   .way i::before {
     left: 0;
     right: var(--engine);
-    background: var(--accent-text);
+    background: var(--accent-line);
     /* half of the gap at either end of a car: with all of it at one, a hair of the last car would show behind the train */
     mask: linear-gradient(90deg, transparent 1px, #000 0 calc(100% - 1px), transparent 0) 0 0 / calc(100% / var(--cars)) 100%;
   }
@@ -635,7 +680,7 @@
     right: 0;
     width: calc(var(--engine) - 1px);
     border-radius: 2px 5px 5px 2px;
-    background: radial-gradient(circle at 0 50%, var(--windscreen) 3.4px, transparent 3.6px) 8px 0 / 6px 100% no-repeat var(--accent-text);
+    background: radial-gradient(circle at 0 50%, var(--windscreen) 3.4px, transparent 3.6px) 8px 0 / 6px 100% no-repeat var(--accent-line);
   }
   /* a small key outside the board */
   .small .legend {

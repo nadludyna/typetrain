@@ -112,7 +112,7 @@
     <svg class="lines relative size-full overflow-visible" fill="none" stroke-linejoin="round" aria-hidden="true">
       {#if mark !== null}<line x1="0" x2={size.width} y1={mark} y2={mark} stroke="var(--faint)" stroke-dasharray="4 5" shape-rendering="crispEdges" style:stroke-width="var(--dot)" />{/if}
       {#if behind}<path d={behind} stroke="var(--behind)" stroke-width="1.5" />{/if}
-      <path class="main" d={line} stroke="var(--accent-text)" stroke-width={small ? 2 : 3} stroke-linecap="round" />
+      <path class="main" d={line} stroke="var(--accent-line)" stroke-width={small ? 2 : 3} stroke-linecap="round" />
       {#if at}<line x1={at.x} x2={at.x} y1={head} y2={size.height} stroke="var(--faint)" />{/if}
     </svg>
     {@render marks?.(picked)}
@@ -166,7 +166,7 @@
     .lines > .main {
       stroke: CanvasText;
     }
-    div > :global(.dot:is(.bg-ink, .bg-accent-text)) {
+    div > :global(.dot:is(.bg-ink, .bg-accent-line)) {
       forced-color-adjust: none;
       background: CanvasText;
     }

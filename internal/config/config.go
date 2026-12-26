@@ -29,7 +29,7 @@ type Config struct {
 	Limits Limits
 
 	Alphabet string   // the letters of the language
-	Lengths  []string // the round lengths a round may have
+	Lengths  []string // the round lengths a round may have; the words are those of ROUNDS in web/src/core/state.svelte.ts
 
 	ConsistencyMinSeconds int
 	ConfusionMin          int
@@ -50,6 +50,7 @@ type Config struct {
 	ToLearn               ToLearn
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. At most two, a key each
 	SprintSeconds         []int        // how long a sprint may be, the first by default; each is a "time-n" of Lengths. At most three, a key each
+	NewWords              int          // how many of the words that a new word level brings the page names
 }
 
 // Difficulty ends a round of Practice at a number of mistakes; the normal
@@ -149,7 +150,7 @@ func Default() Config {
 		},
 
 		Alphabet: "abcdefghijklmnopqrstuvwxyz",
-		Lengths:  []string{"words-30", "time-15", "time-30", "time-60"},
+		Lengths:  []string{"words-15", "words-30", "time-15", "time-30", "time-60"},
 
 		ConsistencyMinSeconds: 5,
 		ConfusionMin:          3,
@@ -159,6 +160,7 @@ func Default() Config {
 		SprintSeconds:         []int{15, 30, 60},
 		Checkin:               Checkin{SomeLetters: 10},
 		FillFrom:              80,
+		NewWords:              8,
 		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
 		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},
 		ConfusionShown:        6,

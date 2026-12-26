@@ -19,7 +19,7 @@
   import Stats from "./screens/Stats.svelte";
   import Basics from "./screens/Basics.svelte";
   import Board from "./typing/Board.svelte";
-  import { keysHidden, settled, VIEW_MS } from "./typing/boardState.svelte";
+  import { keysHidden, labelled, settled, VIEW_MS } from "./typing/boardState.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
   import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";
@@ -71,7 +71,7 @@
     app.calm = calm();
   });
   // The mouse ends it, and so does Shift+Tab, which puts the focus on a control. A move of the mouse in the middle of
-  // typing does not: a hand that brushes it must not make the hint at the next key come and go with every letter
+  // typing does not: with a hand that brushes it, what is still while the user types would move again at every letter
   let keyAt = Number.NEGATIVE_INFINITY;
   const REST_MS = 500;
 
@@ -83,12 +83,15 @@
   // waits for its turn to come back: it has the usual place at once. The mode's choice is read only when the board or the
   // screen changes, so a hammered shortcut moves the round no more often than the board
   const low = $derived(keysHidden() && !!viewMode && untrack(() => !app.keyboard[viewMode]));
+  const topOf = (el: Element) => el.getBoundingClientRect().top;
   function bringRound() {
     if (!frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
     if (low) scrollTo(0, 0);
     else if (app.focus) {
-      // only as far as the keys need
-      const last = frame.querySelector('[data-key=" "]')?.getBoundingClientRect().bottom ?? 0;
+      // only as far as the keys need, where they come to rest: the drawer may be on its way up (Board.svelte)
+      const board = frame.querySelector("[data-board]");
+      const up = board?.firstElementChild ? topOf(board.firstElementChild) - topOf(board) : 0;
+      const last = (board?.querySelector('[data-key=" "]')?.getBoundingClientRect().bottom ?? 0) - up;
       if (last > innerHeight) scrollBy(0, last + 4 - innerHeight);
     }
     if (app.focus) frame.querySelector("[data-text]")?.parentElement?.scrollIntoView({ block: "nearest" });
@@ -96,11 +99,10 @@
   $effect(() => {
     if (app.focus) untrack(bringRound);
   });
-  // The keyboard, hidden or shown again, gives the round another place, and the round goes there in sight. The keys leave
-  // before it comes, and come back after it has left (Board.svelte), so the text does not cross them
+  // The keyboard, hidden or shown again, gives the round another place, and the round goes there in sight. The board
+  // leaves before it comes, and comes up as it leaves (Board.svelte), so the text does not cross the keys
   const GO_MS = 240;
   const KEYS_MS = 90;
-  const topOf = (el: Element) => el.getBoundingClientRect().top;
   const roundNow = () => frame?.querySelector("[data-text-block] > section");
   $effect.pre(() => {
     void low;
@@ -244,7 +246,7 @@
      shorter window has less space around the frame, then fewer lines of text, then a smaller board (ui/fit.ts), and
      only then does the page scroll. -->
 <div class="{boardShown ? 'appear' : ''} flex min-h-dvh flex-col items-center px-8 [container-type:inline-size] max-sm:px-4">
-  <div class="{EDGE} h-(--bar) {boardShown ? '' : 'invisible'}"><Header screen={view.asking ? null : view.screen} over={view.over} keyboard={!low} /></div>
+  <div class="{EDGE} h-(--bar) {boardShown ? '' : 'invisible'}"><Header screen={view.asking ? null : view.screen} over={view.over} /></div>
   <!-- a tall window leaves room around the frame, above and under it alike -->
   <div class="flex w-full flex-1 flex-col items-center justify-center">
   <!-- size containment: nothing in the frame changes its height -->
@@ -263,7 +265,7 @@
         {#if slow}<p class="headline pt-(--head-room) text-sub" role="status">{T.page.loading}</p>{/if}
       </div>
     </main>
-    <Toasts top={low} />
+    <Toasts top={low} over={labelled()} />
     <Board ready={boardShown} bind:zoom={fit} />
   </div>
   </div>

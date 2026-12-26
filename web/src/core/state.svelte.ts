@@ -14,6 +14,8 @@ export const SCREENS: Screen[] = ["basics", "learn", "practice"];
 export type Over = "" | "guide" | "stats";
 export type Kind = "" | "sprint";
 const KINDS: Kind[] = ["", "sprint"];
+/** How many words a usual round of Practice may have; each is one of the Lengths in internal/config. */
+export const ROUNDS = [15, 30];
 /** How hard Practice takes a mistake: "" never ends a round, the others end it at their mistake limit. */
 export type Hardness = "" | "expert" | "master";
 export const HARDNESS: Hardness[] = ["", "expert", "master"];
@@ -48,6 +50,12 @@ class State {
   level = $state<number>(kept("level", 1)); // Practice's word level, 1..
   /** sprint: how many seconds a sprint is; 0 until picked: the first the server offers */
   sprint = $state<number>(kept("sprint", 0));
+  /** words: how many words a usual round of Practice has */
+  words = $state<number>(keptOneOf("words", ROUNDS, 30));
+  /** light: Practice lights the key to press; Learn always does */
+  light = $state<boolean>(keptOneOf("light", [true, false], true));
+  /** keysAsked: the typist has said whether Practice needs the keyboard (modes/KeysQuestion.svelte) */
+  keysAsked = $state<boolean>(kept("keysAsked", false));
   checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
   offered = $state<boolean>(kept("offered", false)); // Learn has said once that the typist types already
   theme = $state<Theme>(kept("theme", "dark"));
@@ -65,8 +73,7 @@ class State {
   replaced = $state({ learn: 0, practice: 0 });
   /** focus: a round is being typed, until a pause, the end of the round or a mouse move */
   focus = $state(false);
-  /** calm: a round is typed and nothing is open over it: Practice's hint at the next key is off. App.svelte
-   * sets it, twice a second at most */
+  /** calm: a round is typed and nothing is open over it. App.svelte sets it, twice a second at most */
   calm = $state(false);
   /** liveLetters: this round's presses of each letter, [right, all] */
   liveLetters = $state<Record<string, [number, number]>>({});
@@ -98,6 +105,13 @@ class State {
   toggleKeyboard(mode: Mode) {
     this.keyboard[mode] = !this.keyboard[mode];
     keep("keyboard", this.keyboard);
+    if (mode === "practice") this.answerKeys();
+  }
+
+  /** answerKeys: the question about the keyboard does not come again. */
+  answerKeys() {
+    this.keysAsked = true;
+    keep("keysAsked", true);
   }
 
   /** pickLetter makes Learn's rounds lean on a letter; the same letter again gives the choice back to Learn.

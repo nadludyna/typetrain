@@ -3,8 +3,8 @@
   // fifth the next one opens. The steps are the stops of a line in the head row, with Learn at its end; a click or the left
   // and right arrow keys open any of them. Enter does nothing: it is next to the ; of the lines, and a slip of the finger
   // must not end the step. The line to type is where every mode has its text, the board shows the keys of the step, and the
-  // space bar couples a car to its train for every line typed. Nothing here is saved to the stats; the browser keeps the
-  // open step and the finished ones.
+  // space bar couples a car to its train for every line typed; what to do is on the label at the board's top. Nothing here
+  // is saved to the stats; the browser keeps the open step and the finished ones.
   import { FIRST, line as freshLine, OPEN, progressOf, REPS, STEPS, WIDEST } from "../core/basics";
   import { fingerColor, letterOf } from "../core/keys";
   import { app } from "../core/state.svelte";
@@ -16,6 +16,7 @@
   import Card from "../modes/Card.svelte";
   import { fullCaps } from "../typing/caps";
   import Route, { type Stop } from "../ui/Route.svelte";
+  import { HUE } from "../ui/hue";
 
   const PAUSE = 300; // ms the tick shows before the next line
   const from = progressOf(kept("basics", null));
@@ -43,15 +44,17 @@
   const firstLetters = $derived((app.learn?.letters ?? []).slice(0, app.learn?.start ?? 0).map((l) => l.char));
   // how far the step has come: its lines typed, and the letters of the line on the screen
   const run = $derived((reps + (ticked ? 0 : at / line.length)) / REPS);
+  // what is ahead of the train is never drawn as passed, though it was on an earlier ride
+  const behind = (step: number) => step < stage && done.has(step);
   const items = $derived<Stop[]>([
     ...FIRST.map((_, i) => ({
       label: T.basics.stop[i] ?? "",
-      name: `${T.basics.stop[i]}. ${T.basics.step[i]} ${T.basics.lines(i === stage ? reps : done.has(i) ? REPS : 0, REPS)}`,
-      tip: `${T.basics.stop[i]}. ${T.basics.step[i]}`,
+      name: `${T.basics.stop[i]}. ${T.basics.step[i]} ${T.basics.lines(i === stage ? reps : behind(i) ? REPS : 0, REPS)}`,
+      tip: T.basics.step[i],
       // it moves once a line: the train on the space bar goes with every letter
-      way: i === stage ? reps / REPS : done.has(i) ? 1 : 0,
+      way: i === stage ? reps / REPS : behind(i) ? 1 : 0,
       here: i === stage,
-      done: i !== stage && done.has(i),
+      done: behind(i),
       pick: () => go(i),
     })),
     { label: T.nav.learn, name: T.basics.start, here: finished, pick: start },
@@ -99,6 +102,7 @@
     caps: fullCaps(finished ? firstLetters : (OPEN[stage] ?? ""), finished ? 0 : 1),
     next,
     space: finished ? undefined : { fill: run, cars: REPS, label: T.basics.lines(reps, REPS) },
+    label: finished ? undefined : T.basics.step[stage],
     pulse: stage === 0 && reps === 0 && at === 0 && !finished,
   }));
 
@@ -172,7 +176,7 @@
         {/each}
         <!-- absolute, so it does not widen the line -->
         <svg
-          class="absolute top-1/2 left-full ml-5 size-8 -translate-y-1/2 text-accent-text transition-opacity {ticked ? 'opacity-100' : 'opacity-0'}"
+          class="absolute top-1/2 left-full ml-5 size-8 -translate-y-1/2 text-accent-line transition-opacity {ticked ? 'opacity-100' : 'opacity-0'}"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -191,13 +195,11 @@
       <Card
         title={T.basics.doneTitle}
         actions={[
-          { keys: ["Enter", "Escape"], chip: "enter", label: T.basics.start, go: start },
+          { keys: ["Enter", "Escape"], chip: "enter", label: T.basics.start, hue: HUE.learn, go: start },
           { keys: ["ArrowLeft"], chip: "←", label: T.stats.back, go: () => go(STEPS - 1) },
         ]}>{#if firstLetters.length}{T.basics.doneText(firstLetters.length)}<span class="block short:hidden">{T.basics.doneKeys}</span>{:else}{T.server}{/if}</Card
       >
     </div>
-  {:else}
-    {#key stage}<h2 class="note appear mt-3.5 text-ink text-pretty short:mt-0">{T.basics.step[stage]}</h2>{/key}
   {/if}
 </section>
 

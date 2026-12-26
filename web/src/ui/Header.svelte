@@ -1,33 +1,29 @@
 <script lang="ts">
-  // The header. Left: the logo, which opens Basics. Middle: the modes, the open one drawn as a key. Right: the buttons of
-  // the open mode, its stats and its keyboard; the stats need the keyboard, and what can be done with their data has its
-  // button's place. The two keep their slots where no mode is open, so nothing moves from screen to screen. It shows the
-  // view App.svelte has on the screen, not what was asked for last, so with a key hammered it changes with the page, twice
-  // a second at most.
+  // The header. Left: the logo, which opens Basics. Middle: the modes, the open one drawn as a key. Right: the stats
+  // of the open mode and, while they are open, what can be done with their data. They keep their slot where no mode is
+  // open, so nothing moves from screen to screen. It shows the view App.svelte has on the screen, not what was asked for
+  // last, so with a key hammered it changes with the page, twice a second at most.
   import { app, type Over, SCREENS, type Screen } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Data from "./Data.svelte";
+  import { HUE } from "./hue";
   import Logo, { NAME } from "./Logo.svelte";
   import { once } from "./once";
   import { tip } from "./tip";
 
   const BARS = "M5 20v-8M12 20V5M19 20v-5";
-  // a keyboard: its case, two rows of keys and the space bar
-  const KEYBOARD = "M3 6.5h18v11H3zM7 10h.01M10.33 10h.01M13.67 10h.01M17 10h.01M8 14h8";
-  let { screen, over, keyboard }: {
+  let { screen, over }: {
     /** the screen on the page; null for the first visit's question, where no mode is chosen yet */
     screen: Screen | null;
     /** what is open over it */
     over: Over;
-    /** the open mode has its keyboard on */
-    keyboard: boolean;
   } = $props();
   const mode = $derived(screen === "basics" ? null : screen);
   const stats = $derived(over === "stats");
   const statsTip = $derived(stats ? { text: T.stats.back, keys: "esc" } : { text: T.what.stats, keys: "~" });
 
-  const KEY = "h-[30px] items-center rounded-lg px-3.5 text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-9";
-  const look = (on: boolean) => (on ? "chosen" : "ctl text-sub");
+  const KEY = "hue h-[30px] items-center rounded-lg px-3.5 text-[15px] font-medium whitespace-nowrap lowercase max-sm:h-9";
+  const look = (on: boolean) => (on ? "chosen" : "keyed");
 </script>
 
 <!-- Two equal outer columns, so the modes stand in the middle; a window under 640 px gives them a row of their own. Its ends
@@ -48,12 +44,13 @@
     <Logo class="h-[30px]" short />
   </a>
 
-  <nav aria-label={T.page.modes} class="flex items-center gap-1 max-sm:order-last max-sm:col-span-full">
+  <nav aria-label={T.page.modes} class="flex items-center gap-2 max-sm:order-last max-sm:col-span-full">
     {#each SCREENS as id, i (id)}
       {@const on = screen === id}
       <button
         type="button"
         class="flex max-sm:flex-auto max-sm:justify-center max-[22.4rem]:px-2 {KEY} {look(on)}"
+        style:--c={HUE[id]}
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}
@@ -65,29 +62,14 @@
     {/each}
   </nav>
 
-  <div class="flex items-center gap-1 justify-self-end -mr-2 {mode ? '' : 'invisible'}" data-mode-buttons>
-    <button type="button" class="flex slim:hidden max-[24rem]:px-2 {KEY} {look(stats)}" aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>{T.nav.stats}</button>
-    <button type="button" class="icon-button hidden slim:grid {stats ? 'chosen' : 'ctl'}" aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>
+  <!-- the data's button comes on the inner side, so the one that was pressed stays under the pointer -->
+  <div class="relative flex items-center gap-2 justify-self-end {mode ? '' : 'invisible'}" data-mode-buttons>
+    {#if stats}<Data />{/if}
+    <button type="button" class="flex slim:hidden max-[24rem]:px-2 {KEY} {look(stats)}" style:--c={HUE.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>{T.nav.stats}</button>
+    <button type="button" class="hue icon-button hidden slim:grid {look(stats)}" style:--c={HUE.stats} aria-label={T.nav.stats} aria-keyshortcuts="Backquote" aria-pressed={stats} use:tip={statsTip} onclick={once(() => app.toggle("stats"))}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
         ><path d={BARS} /></svg
       >
     </button>
-    {#if stats}<Data />
-    {:else}
-      <!-- the guide needs the keyboard, so nothing there hides it -->
-      <button
-        type="button"
-        class="icon-button ctl {over === 'guide' ? 'invisible' : ''}"
-        aria-label={T.page.keyboard}
-        aria-pressed={keyboard}
-        aria-keyshortcuts="Alt+K"
-        use:tip={{ text: keyboard ? T.keyboard.hide : T.keyboard.show, keys: "alt k" }}
-        onclick={once(() => mode && app.toggleKeyboard(mode))}
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-          ><path d={KEYBOARD} />{#if !keyboard}<path d="M4 4l16 16" />{/if}</svg
-        >
-      </button>
-    {/if}
   </div>
 </header>
