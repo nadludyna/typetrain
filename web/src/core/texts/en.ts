@@ -154,7 +154,7 @@ export const en = {
   "data.import": "Load from a file",
   "data.startOver": "Start over",
   "data.imported": "Loaded {n} round. | Loaded {n} rounds.",
-  "data.importFail": "That isn't a typeTrain file — pick one you saved here.",
+  "data.importFail": "That isn't a typetrain file — pick one you saved here.",
   "data.restartLearn": "Restart with the coach",
   "data.reset": "Reset all",
   "data.confirmLearn":
@@ -179,7 +179,7 @@ export const en = {
   "basics.doneKeys": "After a wrong key just type on, or take it back with Backspace.",
   "basics.lines": "{n} of {of} lines",
   "basics.start": "Meet the coach",
-  phone: "typeTrain won't get far without real keys. Open it on a computer, or connect a keyboard.",
+  phone: "typetrain won't get far without real keys. Open it on a computer, or connect a keyboard.",
   "phone.key": "Keyboard hooked up? Press any key.",
   "fingers.lp": "left pinky",
   "fingers.lr": "left ring",

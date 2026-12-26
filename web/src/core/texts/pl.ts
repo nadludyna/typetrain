@@ -157,7 +157,7 @@ export const pl: Table = {
   "data.import": "Wczytaj z pliku",
   "data.startOver": "Zacznij od nowa",
   "data.imported": "Wczytano {n} rundę. | Wczytano {n} rundy. | Wczytano {n} rund.",
-  "data.importFail": "To nie jest plik typeTrain — wybierz zapisany tutaj.",
+  "data.importFail": "To nie jest plik typetrain — wybierz zapisany tutaj.",
   "data.restartLearn": "Zresetuj kurs",
   "data.reset": "Usuń wszystko",
   "data.confirmLearn":
@@ -182,7 +182,7 @@ export const pl: Table = {
   "basics.doneKeys": "Po błędzie pisz dalej albo cofnij go klawiszem Backspace.",
   "basics.lines": "{n} z {of} linijek",
   "basics.start": "Zacznij kurs",
-  phone: "Bez prawdziwych klawiszy typeTrain daleko nie zajedzie. Otwórz go na komputerze albo podłącz klawiaturę.",
+  phone: "Bez prawdziwych klawiszy typetrain daleko nie zajedzie. Otwórz go na komputerze albo podłącz klawiaturę.",
   "phone.key": "Klawiatura już jest? Naciśnij dowolny klawisz.",
   "fingers.lp": "lewy mały",
   "fingers.lr": "lewy serdeczny",

@@ -45,10 +45,7 @@
       app.go("basics");
     }}
   >
-    <!-- a hair higher than the middle, so the name stands on the line of the modes -->
-    <Logo class="h-[30px] -translate-y-[3px] slim:hidden" />
-    <!-- no room for the name: the sign of the browser's tab -->
-    <img src="{import.meta.env.BASE_URL}favicon.svg" alt="" class="hidden size-[30px] max-w-none slim:block" />
+    <Logo class="h-[30px]" short />
   </a>
 
   <nav aria-label={T.page.modes} class="flex items-center gap-1 max-sm:order-last max-sm:col-span-full">

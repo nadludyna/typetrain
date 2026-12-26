@@ -56,7 +56,7 @@ func registerData(mux *http.ServeMux, t *trainer.Trainer) {
 			return
 		}
 		if in.Progress == nil {
-			trainer.Bad(w, "not a typeTrain backup: no progress")
+			trainer.Bad(w, "not a typetrain backup: no progress")
 			return
 		}
 		f := File{Progress: *in.Progress, Rounds: in.Rounds}

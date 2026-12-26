@@ -712,18 +712,20 @@ test("the board keeps its place when the stats open", async ({ page }) => {
   }
 });
 
-test("the logo is the name or, with no room for it, its letter, and neither is squeezed", async ({ page }) => {
+test("the logo is its sign and the name or, with no room for both, the sign, and neither is squeezed", async ({
+  page,
+}) => {
   await open(page, "learn", { lang: "ru" }); // the longest names of the modes
   const logo = page.getByRole("banner").getByRole("link");
-  const NAME = [155, 30];
-  const LETTER = [30, 30];
+  const SIGN = [[30, 30]];
+  const WHOLE = [...SIGN, [155, 30]];
   for (const [width, height, size] of [
-    [340, 700, LETTER],
-    [390, 844, NAME],
-    [640, 480, LETTER],
-    [640, 1000, LETTER], // the header at its narrowest with three columns
-    [683, 384, LETTER],
-    [800, 600, NAME],
+    [360, 700, SIGN],
+    [390, 844, WHOLE],
+    [640, 480, SIGN],
+    [640, 1000, SIGN], // the header at its narrowest with three columns
+    [683, 384, SIGN],
+    [800, 600, WHOLE],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(200);
@@ -733,7 +735,7 @@ test("the logo is the name or, with no room for it, its letter, and neither is s
         .filter((r) => r.width > 0)
         .map((r) => [Math.round(r.width), Math.round(r.height)]),
     );
-    expect(shown, `${width}×${height}`).toEqual([size]);
+    expect(shown, `${width}×${height}`).toEqual(size);
   }
 });
 

@@ -1585,7 +1585,7 @@ test("in Russian a screen reader hears the page's parts named in Russian", async
     page.evaluate(() =>
       [...document.querySelectorAll("[aria-label]")]
         .map((el) => el.getAttribute("aria-label") ?? "")
-        .filter((name) => /[a-z]{3,}/i.test(name.replace(/typeTrain|GitHub|^(tab|esc):/g, ""))),
+        .filter((name) => /[a-z]{3,}/i.test(name.replace(/typetrain|GitHub|^(tab|esc):/g, ""))),
     );
   expect(await english(), "the typing screen").toEqual([]);
   await page.keyboard.press("Backquote");
@@ -2136,7 +2136,7 @@ test("an import over rounds you have asks before it replaces them", async ({ pag
   const other = Buffer.from('{"name":"my-app","progress":{"done":12,"of":40}}');
   const foreign = { name: "package.json", mimeType: "application/json", buffer: other };
   await backup.setInputFiles(foreign);
-  await expect(page.getByText("isn't a typeTrain file")).toBeVisible();
+  await expect(page.getByText("isn't a typetrain file")).toBeVisible();
   await expect(question).toHaveCount(0);
   expect(await rounds()).toBe(mine);
   const file = { name: "backup.json", mimeType: "application/json", buffer: Buffer.from(empty) };
@@ -2202,7 +2202,7 @@ test("the import's question has the focus and the keys, Escape is a no, and what
   await expect(page.getByRole("button", { name: "Progress", exact: true })).toBeFocused(); // the stats are still open
 
   // the server fails: the file is not blamed
-  const wrong = page.getByText("isn't a typeTrain file");
+  const wrong = page.getByText("isn't a typetrain file");
   await page.route("**/api/import", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
   await pick();
   await question.getByRole("button", { name: "Replace" }).click();
@@ -2432,14 +2432,14 @@ test.describe("on a phone", () => {
   test("the page says typing needs a keyboard and shows no key chips", async ({ page }) => {
     await answered(page);
     await page.goto("/");
-    await expect(page.getByText("typeTrain won't get far without real keys.", { exact: false })).toBeVisible();
+    await expect(page.getByText("typetrain won't get far without real keys.", { exact: false })).toBeVisible();
     await expect(page.locator(".kbd:visible")).toHaveCount(0);
   });
 
   test("with no keyboard there is no round to type, and nothing to press", async ({ page }) => {
     await keep(page, { screen: "learn", checkedIn: true });
     await page.goto("/");
-    await expect(page.getByText("typeTrain won't get far without real keys.", { exact: false })).toBeVisible();
+    await expect(page.getByText("typetrain won't get far without real keys.", { exact: false })).toBeVisible();
     await expect(page.getByRole("heading", { name: "typetrain" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Text to type" })).toHaveCount(0);
     await expect(page.getByRole("button")).toHaveCount(0);
@@ -2448,11 +2448,11 @@ test.describe("on a phone", () => {
   test("a key pressed on a connected keyboard brings the round, and is not typed into it", async ({ page }) => {
     await keep(page, { screen: "learn", checkedIn: true });
     await page.goto("/");
-    await expect(page.getByText("typeTrain won't get far without real keys.", { exact: false })).toBeVisible();
+    await expect(page.getByText("typetrain won't get far without real keys.", { exact: false })).toBeVisible();
     await page.keyboard.press("x");
     const text = page.getByRole("region", { name: "Text to type" });
     await expect(text).toHaveAttribute("aria-busy", "false");
-    await expect(page.getByText("typeTrain won't get far without real keys.", { exact: false })).toHaveCount(0);
+    await expect(page.getByText("typetrain won't get far without real keys.", { exact: false })).toHaveCount(0);
     await expect(page.locator("[data-text] > span.text-ink, [data-text] > span.text-bad")).toHaveCount(0);
   });
 
@@ -2478,7 +2478,7 @@ test.describe("on a phone", () => {
 
 test.describe("on a phone on its side, or a tablet", () => {
   test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
-  const NEEDS = "typeTrain won't get far without real keys.";
+  const NEEDS = "typetrain won't get far without real keys.";
 
   test("the phone's page stays, and the tablet, which has room for a round, says it when the text is tapped", async ({
     page,
@@ -2500,7 +2500,7 @@ test("on a computer the page says nothing about a keyboard", async ({ page }) =>
   await answered(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText("typeTrain won't get far without real keys.", { exact: false })).toBeHidden();
+  await expect(page.getByText("typetrain won't get far without real keys.", { exact: false })).toBeHidden();
 });
 
 test("a round in progress waits in its mode while another mode is open", async ({ page }) => {
@@ -3047,7 +3047,6 @@ test("the hand on the board colours every key by its finger, as the trains of bo
   await toLearn(page);
   const help = page.getByRole("button", { name: "Which finger types which key" });
   const board = page.getByRole("region", { name: "Keyboard" });
-  const keys = board.locator("[data-key]");
   const lit = board.locator("[data-lit]");
   const whole = board.locator("[data-key].whole");
   // at rest only Learn's open letters are lit, once the board has changed to Learn's
@@ -3058,9 +3057,9 @@ test("the hand on the board colours every key by its finger, as the trains of bo
   await help.focus();
   await page.keyboard.press("Enter");
   await expect(help).toHaveAttribute("aria-pressed", "true");
-  // every key that types a character, whole in its finger's colour; the space bar is the thumb's, and says so
-  await expect(lit).toHaveCount((await keys.count()) - 1);
-  await expect(whole).toHaveCount((await keys.count()) - 1);
+  // every key that types a letter, whole in its finger's colour; the space bar is the thumb's, and says so
+  await expect(lit).toHaveCount(26);
+  await expect(whole).toHaveCount(26);
   for (const fill of await lit.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.fill)))
     expect(fill).toBe("1.00");
   const layout: {
@@ -3070,6 +3069,10 @@ test("the hand on the board colours every key by its finger, as the trains of bo
   for (const [char, finger] of layout.rows.flat().map((k) => [k.char, k.finger] as const)) {
     const key = board.locator(`[data-key=${JSON.stringify(char)}]`);
     if (char === " ") continue; // it says its finger in words
+    if (!/[a-z]/.test(char)) {
+      await expect(key).toHaveClass(/blank/); // a sign is in no text to type
+      continue;
+    }
     expect(await key.evaluate((e) => e.style.getPropertyValue("--c")), char).toBe(layout.fingers[finger]?.color);
     await expect(key).toHaveAccessibleName(new RegExp(`, ${layout.fingers[finger]?.name}$`, "i")); // not by colour alone
   }

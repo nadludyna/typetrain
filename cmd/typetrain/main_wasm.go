@@ -18,7 +18,7 @@ import (
 func main() {
 	handler, _, err := app.New(storage.NewMemoryStore(), false)
 	if err != nil {
-		js.Global().Get("console").Call("error", "typeTrain: "+err.Error())
+		js.Global().Get("console").Call("error", "typetrain: "+err.Error())
 		return
 	}
 	js.Global().Set("goApi", js.FuncOf(func(this js.Value, args []js.Value) any {
