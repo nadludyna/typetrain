@@ -1,7 +1,8 @@
 <script lang="ts">
   // A line chart above the board: a line in the accent and the value of the point nearest the pointer. The large one has
-  // a scale on the left, a dashed line to reach, a label at that point and a row under it; what the small one points at,
-  // its screen says. From the keyboard a chart is one tab stop and the arrow keys move along its points.
+  // two axes (a scale on the left, its unit where they meet, and at the foot a tick for every point), a dashed line to
+  // reach, a label at that point and a row under it; what the small one points at, its screen says. From the keyboard a
+  // chart is one tab stop and the arrow keys move along its points.
   import type { Snippet } from "svelte";
   import { edge, nearest } from "./nearest";
 
@@ -17,7 +18,9 @@
     small = false,
     behind = "",
     ticks = [],
+    stops = [],
     unit = "",
+    corner = "",
     mark = null,
     head = 0,
     size = $bindable(),
@@ -36,9 +39,13 @@
     small?: boolean;
     /** a second path, faint, under the line */
     behind?: string;
+    /** the scale, its lowest number last, on the other axis; without it the chart has no axes */
     ticks?: { value: number; y: number }[];
-    /** the unit written with the scale's numbers */
+    /** the ticks of that other axis */
+    stops?: number[];
+    /** the unit written with each of the scale's numbers, or once, where the axes meet */
     unit?: string;
+    corner?: string;
     mark?: number | null;
     /** px at the top with text over the lines, which the label of a point leaves free */
     head?: number;
@@ -77,7 +84,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (with no points there is nothing to move along, and no tab stop) -->
 <div
-  class="relative rounded-sm outline-offset-8 {small ? 'h-7 flex-none' : 'mt-2 min-h-0 flex-1 stacked:min-h-[92px] stacked:short:min-h-20'}"
+  class="relative rounded-sm outline-offset-8 {small ? 'h-7 flex-none' : 'mt-2 min-h-0 flex-1 stacked:min-h-[92px] stacked:short:min-h-20'} {ticks.length ? 'stacked:ml-11' : ''}"
   role={points.length ? "slider" : "img"}
   tabindex={points.length ? 0 : undefined}
   aria-label={name}
@@ -96,7 +103,13 @@
   data-plot
 >
   <div class="drawn pointer-events-none absolute inset-0">
-    <svg class="lines size-full overflow-visible" fill="none" stroke-linejoin="round" aria-hidden="true">
+    {#if ticks.length}
+      {#each ticks.slice(0, -1) as t (t.value)}{#if t.y !== mark}<i class="axis level inset-x-0 border-t" style:top="{t.y}px"></i>{/if}{/each}
+      <i class="axis bottom-0 border-l" style:top="{ticks[0]?.y}px"></i>
+      <i class="axis inset-x-0 top-full border-t"></i>
+      {#each stops as x (x)}<i class="axis top-full h-1.5 border-l" style:left="{x}px"></i>{/each}
+    {/if}
+    <svg class="lines relative size-full overflow-visible" fill="none" stroke-linejoin="round" aria-hidden="true">
       {#if mark !== null}<line x1="0" x2={size.width} y1={mark} y2={mark} stroke="var(--faint)" stroke-dasharray="4 5" shape-rendering="crispEdges" style:stroke-width="var(--dot)" />{/if}
       {#if behind}<path d={behind} stroke="var(--behind)" stroke-width="1.5" />{/if}
       <path class="main" d={line} stroke="var(--accent-text)" stroke-width={small ? 2 : 3} stroke-linecap="round" />
@@ -104,7 +117,8 @@
     </svg>
     {@render marks?.(picked)}
   </div>
-  {#each ticks as t (t.y)}<span class="absolute right-full -translate-y-1/2 pr-3 font-mono text-[13px] text-faint stacked:hidden" style:top="{t.y}px" aria-hidden="true">{t.value}{unit}</span>{/each}
+  {#each ticks as t (t.y)}<span class="absolute right-full -translate-y-1/2 pr-3 font-mono text-[13px] text-faint" style:top="{t.y}px" aria-hidden="true">{t.value}{unit}</span>{/each}
+  {#if corner && ticks.length}<span class="absolute top-[calc(100%+10px)] right-full pr-3 font-mono text-[13px] leading-4 text-faint stacked:hidden" aria-hidden="true">{corner}</span>{/if}
   {@render over?.()}
   {#if at && picked !== null}
     <span class="dot bg-ink" style:left="{at.x}px" style:top="{at.y}px"></span>
@@ -132,10 +146,22 @@
   .lines {
     --behind: color-mix(in srgb, var(--faint) 80%, var(--paper));
   }
+  /* Borders, which the browser draws in whole pixels of the screen: of lines in the svg as thin as one, some fell between
+     two pixels at 125 % and were not there. The scale is quieter than all the lines over it */
+  .axis {
+    position: absolute;
+    border-color: var(--muted);
+  }
+  .level {
+    border-color: color-mix(in srgb, var(--ghost) 60%, var(--paper));
+  }
   /* the system does not replace the colours of an svg */
   @media (forced-colors: active) {
     .lines > * {
       stroke: GrayText;
+    }
+    .level {
+      border-color: GrayText;
     }
     .lines > .main {
       stroke: CanvasText;

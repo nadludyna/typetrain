@@ -44,12 +44,12 @@ The keyboard is the interface. One instance (the board) stays mounted under ever
 - Show it before you write it. Do not repeat in words what a key already shows; put details in a tip that opens on hover and on focus.
 - Every element carries information the typist acts on. Remove the rest.
 - The header has the logo, the modes and the open mode's buttons; the footer the guide to the modes ("What's what"), the source, the language and the theme. Both are as wide as the board and stay while the user types. The key left of Q is the page's: Tab for a new round, Esc for the way back.
-- The logo is the name and nothing else, in the colour of the ink (`ui/Logo.svelte`). The browser's tab, and a header too narrow for the name, have its first letter (`public/favicon.svg`).
+- The logo is the name and nothing else, in the colour of the ink (`ui/Logo.svelte`). The browser's tab, and a header too narrow for the name, have its first letter (`public/favicon.svg`; a browser keeps the old one until the number after its address in `index.html` changes).
 - A message is shown between the text and the board and covers neither; with the keyboard hidden, and on a phone, at the top of the page.
 - Nothing moves its neighbours: the board, the first line of text and its left edge keep one position on every screen. Only hiding the keyboard moves the round: with the row above it, to the middle of the free room.
-- One caret in every mode: same shape, size and colour, always visible, no blink, 85 ms per letter. It stands in the space between two letters and touches neither.
+- One caret in every mode: same shape, size and colour, always visible, no blink, 85 ms per letter. It fills the space between two letters and covers neither.
 - The text to type: typed is bright, not typed is pale. A mistake is a red letter on a red line, and when the word is left the line is under all of it. No other marks, sizes or strikes.
-- The keys are quiet: graphite, or pale on the light page, with the finger's colour on their side only. Only the key to press is in full colour, and all of them while the finger map is on.
+- The keys are quiet: graphite, or pale on the light page, with the finger's colour on their side only. A key that types no letter is a blank plate, as Shift is, until it is needed: pressed by mistake, or a setting. Only the key to press is in full colour, and all of them while the finger map is on.
 - While the user types, only the text, the caret, the train, the lit key and its finger change. Nothing dims or leaves.
 - A key press changes colours and moves the caret. It never changes layout; text scrolls one line at a time.
 - Motion shows what changed. Animate only `transform` and `opacity` with `EASE` (`core/motion.ts`).

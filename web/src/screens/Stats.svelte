@@ -174,7 +174,7 @@
       {#if pairs[0]}<span><b class="chip next" aria-hidden="true">{pairs[0].pair} {pairs[0].ms}</b>{T.letter.slowPairs}</span>{/if}
     {/snippet}
     {#snippet chart()}
-      <Plot name="{MEASURE[main].label()}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={rounds.length ? trend.ticks : []} unit={percent} mark={rounds.length ? trend.mark : null} {head} bind:size said={(n) => [`${whole(values[n] ?? 0)} ${unit}`, side(rounds[n])?.join(""), day(rounds[n]), openedIn(n)].filter(Boolean).join(", ")}>
+      <Plot name="{MEASURE[main].label()}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={rounds.length ? trend.ticks : []} stops={trend.stops} unit={percent} corner={percent ? "" : unit} mark={rounds.length ? trend.mark : null} {head} bind:size said={(n) => [`${whole(values[n] ?? 0)} ${unit}`, side(rounds[n])?.join(""), day(rounds[n]), openedIn(n)].filter(Boolean).join(", ")}>
         {#snippet tip(n)}{#if openedIn(n)}<span class="font-ui">{openedIn(n)}</span>{/if}<span>{whole(values[n] ?? 0)}<span class="text-sub">{percent || ` ${unit}`}</span></span>{@const more = side(rounds[n])}{#if more}<span>{more[0]}<span class="text-sub">{more[1]}</span></span>{/if}<span class="text-sub">{day(rounds[n])}</span>{/snippet}
         {#snippet marks()}
           {#if ringed}<span class="dot border-[2.5px] border-accent-text bg-paper" style:left="{ringed.x}px" style:top="{ringed.y}px" data-ring></span>{/if}

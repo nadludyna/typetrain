@@ -129,6 +129,9 @@
       });
     }),
   );
+  // a sign's key is a blank plate, as the other keys that teach nothing here, until a screen has something to show on it:
+  // the ; of Basics, a setting, how often it was hit by mistake
+  const plate = (ch: string) => !caps[ch] && !/^[a-z ]$/.test(ch);
   // the finger map: every key is whole in its colour and its name says the finger. A click still picks the letter, and the
   // ring shows it
   const inColour = (k: { char: string; finger: string }): CapState => {
@@ -191,7 +194,7 @@
   function hover(e: PointerEvent) {
     if (!(e.target instanceof Element)) return;
     const here = `${e.clientX} ${e.clientY}`;
-    const key = e.target.closest<HTMLElement>("[data-key]")?.dataset.key;
+    const key = e.target.closest<HTMLElement>("[data-key]:not(.blank)")?.dataset.key;
     // between two keys the last one stays
     const between = key === undefined && !e.target.closest(".plate");
     if (here !== was && !between) over = key ?? "";
@@ -293,7 +296,7 @@
   {#each keys as k (k.char)}
     {@const blank = k.char === " "}
     {@const alive = k.char === born}
-    {@const state = alive ? { fill: 1 } : blank ? { ...space, fill: thumb ? undefined : space?.fill, sign: thumb ? undefined : space?.sign, label: undefined, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: spaceName(space) } : map ? inColour(k) : caps[k.char]}
+    {@const state = alive ? { fill: 1 } : blank ? { ...space, fill: thumb ? undefined : space?.fill, sign: thumb ? undefined : space?.sign, label: undefined, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: spaceName(space) } : plate(k.char) ? { blank: true } : map ? inColour(k) : caps[k.char]}
     {@const now = alive || (k.char === next && next !== "" && !born)}
     <div
       class="at sharp-layer"

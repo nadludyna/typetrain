@@ -1,15 +1,21 @@
 // The lines of the stats: the rounds, a point each in the order typed, and the last round's words. The scale of the
 // rounds is rounded out to whole steps around them and the line to reach (the accuracy or the speed that is the goal), so
-// both are always on it.
+// both are always on it. Its lowest number stands on the axis of the rounds.
 
 import type { LastRound, Word } from "../core/api-types";
 import { LATELY, mean } from "../modes/result";
 import { lengthOf } from "../modes/source";
 
-/** A line begins this far, in px, from the left side of its chart, half its own width: right under what is above it. */
+/** The line of the words begins and ends this far, in px, from the sides, half its own width: right under what is above it. */
 const EDGE = 1.5;
-/** The line of the rounds ends this far from the right side: the mark of the last one stays inside, a record's ring too. */
+/** The line of the rounds keeps this far from both sides: the marks of its ends stay clear of the axis and inside, a
+ * record's ring too. */
 const SIDE = 10;
+/** The numbers of the scale are at least this far apart, and the ticks of the rounds. */
+const LINE = 24;
+const TICK = 6;
+/** how many steps, or rounds, there may be from one number, or tick, to the next: round numbers all */
+const EVERY = [1, 2, 5, 10, 20, 50, 100, 200, 500];
 
 interface Point {
   x: number;
@@ -20,7 +26,8 @@ interface Trend {
   points: (Point & { value: number })[];
   line: string; // the path of the mean
   rounds: string; // the path through every round
-  ticks: { value: number; y: number }[]; // the scale: top and bottom
+  ticks: { value: number; y: number }[]; // the scale, from its top to its bottom, which is on the axis of the rounds
+  stops: number[]; // the ticks of that axis: every round's x, or every second, fifth... where they are too many
   mark: number | null; // the height of the line to reach
   best: number; // the index of the highest round, the latest of equals; -1 with no rounds
   /** the mean of the last LATELY rounds, and how far it is from that of as many before them, a whole number; null with none
@@ -44,20 +51,28 @@ export function trendChart(
   const { step, most = Number.POSITIVE_INFINITY, mark, head = 0 } = scale;
   const seen = mark === undefined ? values : [...values, mark];
   const [high, low] = seen.length ? [Math.max(...seen), Math.min(...seen)] : [0, 0];
-  const top = Math.min(most, Math.ceil((high + step / 2) / step) * step);
-  const bottom = Math.max(0, Math.min(Math.floor((low - step / 2) / step) * step, top - 2 * step));
+  const scaleBy = (by: number) => {
+    const top = Math.min(most, Math.ceil((high + step / 2) / by) * by);
+    const bottom = Math.max(0, Math.floor(Math.min(low - step / 2, top - 2 * step) / by) * by);
+    return { by, top, bottom, lines: Math.round((top - bottom) / by) };
+  };
+  const scales = EVERY.map((n) => scaleBy(n * step));
+  const room = Math.max(2, Math.floor((height - head) / LINE));
+  const { by, top, bottom, lines } = scales.find((s) => s.lines <= room) ?? scaleBy(step);
   const y = (v: number) => height - ((v - bottom) / (top - bottom)) * (height - head);
-  const start = values.length > 1 ? EDGE : SIDE; // the only round has its mark there
   const drawn = (vs: number[]) =>
-    vs.map((value, n) => ({ x: along(n, vs.length, start, width - SIDE), y: y(value), value }));
+    vs.map((value, n) => ({ x: along(n, vs.length, SIDE, width - SIDE), y: y(value), value }));
   const means = values.map((_, n) => mean(values.slice(Math.max(0, n + 1 - LATELY), n + 1)));
   const [now, before] = [means.at(-1), means.at(-1 - LATELY)];
   const points = drawn(values);
+  const apart = (width - 2 * SIDE) / Math.max(1, values.length - 1);
+  const nth = EVERY.find((n) => n * apart >= TICK) ?? values.length;
   return {
     points,
     line: path(drawn(means)),
     rounds: path(points),
-    ticks: [top, bottom].map((value) => ({ value, y: y(value) })),
+    ticks: Array.from({ length: lines + 1 }, (_, n) => top - n * by).map((value) => ({ value, y: y(value) })),
+    stops: points.filter((_, n) => (values.length - 1 - n) % nth === 0).map((p) => p.x), // the last round has its own
     mark: mark === undefined ? null : y(mark),
     best: values.lastIndexOf(Math.max(...values)),
     average: now === undefined ? null : { now, change: before === undefined ? null : Math.round(now - before) },

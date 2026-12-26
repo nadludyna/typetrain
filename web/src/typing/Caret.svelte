@@ -38,14 +38,16 @@
     content: "0";
     visibility: hidden;
   }
-  /* in the space between two characters, clear of the ink on both sides, from the top of the tallest letter to the end of
-     the longest tail, over the line that marks a mistake (app.css): 2px wide at the text's full size */
+  /* in the space between two characters, from the top of the tallest letter to the end of the longest tail, over the line
+     that marks a mistake (app.css): 3px wide at the text's full size, a whole number of the screen's pixels. That is all
+     the room there is: only the w is so wide that its tip reaches the bar, and it is drawn over it */
   i::before {
+    --wide: round(1em / 12, var(--dot));
     content: "";
     position: absolute;
     top: calc(50% - 0.47em);
-    left: calc(-1em / 18);
-    width: calc(1em / 18);
+    left: calc(-1 * var(--wide));
+    width: var(--wide);
     height: 1em;
     border-radius: 0.04em;
     background: var(--caret);

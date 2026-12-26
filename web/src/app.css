@@ -83,7 +83,8 @@
   color-scheme: dark;
   --paper: #0e0e10;
   --surface: #232327;
-  /* the board: the tray its keys stand on, and the keys of a real board that teach nothing here, left as blank wells */
+  /* the board: the tray its keys stand on, and the keys of a real board that teach nothing here, the signs too, left as
+     blank wells */
   --tray: #161619;
   --well: #1c1c20;
   --board-shadow: none;
@@ -172,9 +173,10 @@
   }
   @variant snug {
     --head-room: 48px;
-    --kb-gap: 30px;
+    --text-line: 54px;
+    --kb-gap: 28px;
     --bar: 50px;
-    --foot: 40px;
+    --foot: 38px;
   }
   @variant short {
     --lines: 2;
@@ -187,6 +189,11 @@
   }
   @media (max-height: 26.24em) {
     --lines: 1;
+  }
+  /* What the window has over the rest of the page goes to the header first: free room above it (ui/Header.svelte) */
+  @media (min-width: 48em) and (min-height: 35em) {
+    --rest: calc(var(--text-room) + var(--kb-gap) + var(--board) + var(--foot));
+    --bar: clamp(56px, round(down, 100vh / var(--font-scale) - var(--rest), 1px), 80px);
   }
   /* A window this narrow on a computer is a zoomed one: the board keeps the size that makes its letters bigger with the
      zoom, and the page scrolls. It still leaves room for a line of text above it */
@@ -213,7 +220,7 @@
     --text-line: 44px;
     --small-keys: 74px; /* two lines on a key */
     --room: 420px;
-    --bar: 92px; /* two rows */
+    --bar: 98px; /* two rows, and room above them */
   }
   /* narrow and tall: more lines, as many as the first words of a round fill */
   @media (max-width: 47.94em) and (min-height: 56em), (max-width: 39.94em) and (min-height: 40em) {
@@ -423,7 +430,7 @@
     position: absolute;
     color: var(--bad);
   }
-  /* a mistake: a line under the letters, as thick as the caret, clear of it and of the letters' tails. An underline would
+  /* a mistake: a line under the letters, clear of the caret and of the letters' tails. An underline would
      show a seam between every two letters of a word; a background ends on whole pixels, and where a letter does not (at a
      screen's scale of 125 %), it reaches a little under the next letter, which stays in its place */
   & .flaw {
