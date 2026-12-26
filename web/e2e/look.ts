@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
-import type { LearnResult, LearnStats, PracticeResult } from "../src/core/api-types.ts";
+import type { LearnResult, LearnStats, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
 import { bring, keep, opensLetter, progress, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
@@ -174,6 +174,24 @@ const STATES: State[] = [
     },
   },
   { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },
+  // the first visit to Practice, with its question about the keyboard
+  { name: "practice-first", kept: { screen: "practice", checkedIn: true, keysAsked: false } },
+  {
+    // the round opens a word level: its card
+    name: "practice-new-words",
+    kept: { screen: "practice", checkedIn: true },
+    demo: true,
+    act: async (p) => {
+      await p.route("**/api/practice/stats?*", async (route) => {
+        const response = await route.fetch();
+        const body: PracticeStats = await response.json();
+        body.standing = { ...body.standing, level: 2, moved: 1 };
+        await route.fulfill({ response, json: body });
+      });
+      await typeRound(p, "[role=status] h2");
+      await p.waitForTimeout(1500); // the train comes to the new level
+    },
+  },
   { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, demo: true, act: typeRound },
   // the round alone, in the middle of the room the keyboard leaves
   { name: "practice-no-keys", kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS }, demo: true },
@@ -348,7 +366,7 @@ async function shoot(dir: string): Promise<string[]> {
         hasTouch: phone(size),
       });
       const page = await context.newPage();
-      await keep(page, { ...state.kept, theme });
+      await keep(page, { keysAsked: true, ...state.kept, theme });
       await page.goto("/");
       if (state.demo) {
         await bring(page);

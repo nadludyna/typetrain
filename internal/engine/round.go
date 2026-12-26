@@ -2,7 +2,8 @@ package engine
 
 // The words of a round. A round has a theme: two families of words that share a move of three keys (night right fought),
 // the ones that cost these hands the most in everyday text and, in Learn, have the letter in focus. It begins and ends on
-// short words. In between come the words missed lately, those of letters that lag behind, and everyday text.
+// short words; one of fewer words than RoundWords is cut by the page, after any word. In between come the words missed
+// lately, those of letters that lag behind, and everyday text.
 
 import (
 	"cmp"
@@ -58,7 +59,7 @@ var (
 
 const portionWords = 6
 
-// RoundWords is how many words a round has.
+// RoundWords is how many words a whole round has.
 func (p Params) RoundWords() int { return p.RoundPortions * portionWords }
 
 // parts is what the words of a portion are for.

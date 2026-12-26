@@ -12,6 +12,7 @@
   import { board, Layer, settled, VIEW_MS } from "../typing/boardState.svelte";
   import { fullCaps } from "../typing/caps";
   import Cap from "../ui/Cap.svelte";
+  import { HUE } from "../ui/hue";
   import { refreshStats } from "./refresh";
 
   const ANSWERS = ["no", "little", "yes"] as const;
@@ -72,7 +73,7 @@
         onfocus={() => (pointed = a)}
         onblur={() => (pointed = "")}
       >
-        <Cap label="" color="var(--color-accent)" now={shown() === a}>
+        <Cap label="" color={HUE[MODE[a]]} now={shown() === a}>
           <span class="said absolute inset-0 z-[2] flex flex-col justify-center pl-4 text-left max-lg:pl-3">
             <span class="own flex items-baseline justify-between pr-3.5 text-[20px] leading-7 font-semibold short:leading-6"
               >{T.checkin[a]}<span class="number font-mono text-[14px] phone:hidden" aria-hidden="true">{i + 1}</span></span
@@ -148,7 +149,8 @@
   }
   .answer :global(.cap) {
     color: var(--ink);
-    --lit: var(--color-accent);
+    --side: var(--open-side);
+    --lit: var(--whole);
   }
   .answer :global(.cap.now) {
     color: var(--on-key);

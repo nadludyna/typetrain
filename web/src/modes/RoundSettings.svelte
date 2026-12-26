@@ -34,12 +34,13 @@
       if (!e.repeat) close();
       return;
     }
-    const cap = caps[SIGNS[e.code] ?? e.code.replace(/^Key/, "").toLowerCase()];
+    const key = SIGNS[e.code] ?? e.code.replace(/^Key/, "").toLowerCase();
+    const cap = caps[key];
     if (!cap) return;
     e.preventDefault(); // the text under the settings does not get it
     if (cap.pick && !e.repeat) {
       cap.pick();
-      said = cap.name ?? "";
+      said = (caps[key]?.side === cap.side && caps[key]?.name) || (cap.name ?? ""); // the light's key says what it is now
     }
   });
 </script>

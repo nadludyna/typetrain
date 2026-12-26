@@ -112,7 +112,7 @@ export function learnLetter(char: string, landed: RoundResult | null = null): Ab
 export function practiceLetter(char: string, landed: RoundResult | null = null): About | null {
   const l = learnt(char);
   if (!l) return null;
-  const goal = paceMark() ? goalAt(`${paceMark()} ${T.live.ms}`) : null;
+  const goal = paceMark() ? goalAt(`${paceMark()} ${T.live.ms} (${speedGoal()} ${T.live.wpm})`) : null;
   return { ...numbersOf(l, slowPairs("practice", landed)), main: "ms", goal, ahead: 0, pick: false };
 }
 

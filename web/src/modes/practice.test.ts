@@ -15,6 +15,7 @@ const stats = (level: number, moved: number): PracticeStats => ({
   wordLevels: [200, 500, 1000],
   absent: ["qxz", "", ""],
   standing: { level, passes: 0, fails: 0, moved, passAccuracy: 96, passesUp: 2 },
+  newWords: [],
   owned: [],
   difficulties: [],
   sprints: [15, 30],
@@ -22,8 +23,8 @@ const stats = (level: number, moved: number): PracticeStats => ({
   tired: false,
 });
 
-/** roundAt ends a round at word level 1 or 2 and returns what it changed. */
-async function roundAt(from: number, now: PracticeStats, whileSaving = () => {}, here = true) {
+/** endAt ends a round at word level 1 or 2. */
+async function endAt(from: number, now: PracticeStats, whileSaving = () => {}, here = true) {
   app.level = from;
   vi.stubGlobal("fetch", async (url: string) => {
     if (url.endsWith("/results")) whileSaving();
@@ -31,9 +32,11 @@ async function roundAt(from: number, now: PracticeStats, whileSaving = () => {},
     return new Response(JSON.stringify(url.includes("/stats") ? now : saved));
   });
   const source = practiceSource();
-  const end = await source.finish(new Round({ mark: () => {}, extras: () => {} }), () => here);
-  return end && "result" in end ? end.result.changes : null;
+  return source.finish(new Round({ mark: () => {}, extras: () => {} }), () => here);
 }
+
+/** roundAt is what such a round changed. */
+const roundAt = async (...round: Parameters<typeof endAt>) => (await endAt(...round)).result.changes;
 
 describe("the word level after a round of Practice", () => {
   beforeEach(() => {
@@ -45,10 +48,13 @@ describe("the word level after a round of Practice", () => {
     vi.unstubAllGlobals();
   });
 
-  it("goes up or down as the server says, and the round says so", async () => {
-    expect(await roundAt(1, stats(2, 1))).toContainEqual({ kind: "level", up: true, words: 500 });
+  it("goes up with a card or down with a word on the space bar, as the server says", async () => {
+    expect(await endAt(1, stats(2, 1))).toMatchObject({ result: { changes: [] }, next: { show: "words", level: 2 } });
     expect(app.level).toBe(2);
-    expect(await roundAt(2, stats(1, -1))).toContainEqual({ kind: "level", up: false, words: 200 });
+    expect(await endAt(2, stats(1, -1))).toMatchObject({
+      result: { changes: [{ kind: "back", words: 200 }] },
+      next: null,
+    });
     expect(app.level).toBe(1);
   });
 
@@ -109,12 +115,11 @@ describe("a round of Practice that its mistake limit ended", () => {
     return { ...result, sent: sent[0] };
   }
 
-  it("has not reached the goal, however fast", async () => {
-    const { reached, round, sent } = await end(1000, [], { goal: 10 });
+  it("is sent as such, with its speed", async () => {
+    const { round, sent } = await end(1000, [], { goal: 10 });
     expect(round).toMatchObject({ wpm: 12, accuracy: 50 });
-    expect(reached).toBe(false);
     expect(sent).toMatchObject({ struck: true, difficulty: "master", wpm: 12 });
-    expect((await end(1000, [], { goal: 10, difficulties: [] })).reached).toBe(true); // the same round without the limit
+    expect((await end(1000, [], { difficulties: [] })).sent).toMatchObject({ struck: false }); // the same round without the limit
   });
 
   it("has no speed when two keys at once ended it", async () => {

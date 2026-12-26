@@ -36,8 +36,8 @@ interface ModeView {
   work?: () => About | null;
   /** the slow pairs that the next round brings more of, on the keys while no letter is pointed at */
   pairs?: (landed: RoundResult | null) => SlowPair[];
-  /** lights the next key while the user types; Practice trains typing without looking, so it does not */
-  guide?: boolean;
+  /** whether the key to press is lit and the letter to type has its colour: always in Learn, a setting in Practice */
+  guide: () => boolean;
 
   settings?: Settings;
   /** what the space bar says before the first key of a round, in a mode without settings */
@@ -66,7 +66,7 @@ export const MODES: Record<Mode, ModeView> = {
     caps: learnCaps,
     about: learnLetter,
     work: () => learnLetter(learnTarget()?.letter.char ?? ""),
-    guide: true,
+    guide: () => true,
     note: learnBar,
     brief: InWork,
     numbers: ["accuracy", "speed"],
@@ -77,10 +77,11 @@ export const MODES: Record<Mode, ModeView> = {
   },
   practice: {
     source: practiceSource,
-    choices: () => [app.kind, app.level, app.difficulty, app.sprint, app.replaced.practice],
+    choices: () => [app.kind, app.level, app.difficulty, app.sprint, app.words, app.replaced.practice],
     caps: practiceCaps,
     about: practiceLetter,
     pairs: nextPairs,
+    guide: () => app.light && app.keyboard.practice, // with the keyboard hidden the letter gives no finger away
     settings: { bar: settingsBar, layer: RoundSettings },
     numbers: ["speed", "accuracy", "steadiness"],
     goal: speedGoal,

@@ -17,44 +17,52 @@
 - Another Chromium than Playwright's own: set `TT_CHROMIUM=<path>`.
 - Changed code that runs on a key press: `node e2e/perf.ts --against main`. CI fails above 15 % slow frames.
 - Changed word selection: run `go run ./tools/sim` before and after, then `go run ./tools/sim -write data/simulation.md`.
-- Changed the UI: look at the screens yourself with `node e2e/look.ts --only <state>` at 1320×660 and 1920, both themes. Say in the PR what you checked and what you found.
+- Changed the UI: use it before you show it. Go through whole sessions as someone who has never seen the site and knows no rule in this file: the first visit, ten rounds in a row, the settings, the stats and back, the keyboard hidden, in ru as well. Point at nothing to learn what it is. Whatever made you stop, guess, wait or look away is a bug, however good it looks in a screenshot.
+- Then look at the screens yourself with `node e2e/look.ts --only <state>` at 1320×660 and 1920, both themes. Say in the PR what you checked and what you found.
 - Report only output you have read.
 
 ## Interface
-The site is a railway in its drawing, not in its words. Progress is a line that runs from left to right: never draw it as something that fills from below, and never write that a key fills up. The text says letter, round, words, stats. A railway word is allowed only where its everyday meaning is the right one on its own, so that the joke is there for those who look for it. The names of the modes are such words, and the name of a new mode must be one too:
+The site is a railway in its drawings only. No text and no name hints at trains: say plainly what a thing is or does. Progress is a line that runs from left to right: never draw it as something that fills from below, and never write that a key fills up. The modes have plain names, everywhere the same:
 
 | In the code | en | pl | ru | Teaches |
 |---|---|---|---|---|
-| `basics` | Boarding | Rozkład | Посадка | where the hands are and which finger types what |
-| `learn` | Coach | Kurs | Курс | the letters, one by one, for accuracy |
-| `practice` | Train | Rozpęd | Обкатка | the same letters in real words, for speed |
+| `basics` | Basics | Podstawy | Основы | where the hands are and which finger types what |
+| `learn` | Learn | Nauka | Обучение | the letters, one by one, for accuracy |
+| `practice` | Reinforce | Utrwalanie | Отработка | the same letters in real words, for speed |
 
 The keyboard is the interface. One instance (the board) stays mounted under every screen; a screen only sets what its keys show and what is above them.
 
 | On the board | Means |
 |---|---|
-| The line on a key's side, in its finger's colour | the way to the key's target: accuracy in Coach, goal speed in Train. Run to the end: it is there |
-| A key whole in its finger's colour, with a ring | press it now. A key has no other outline |
-| A number in the accent, on a dark chip | in progress: the letter Coach works on, a slow pair the next round brings more of |
-| A key in the accent, pressed in | in use: a setting |
+| The line on a key's side, in its finger's colour | the way to the key's target: accuracy in Learn, goal speed in Reinforce. Run to the end: it is there. The label on the board says so beside two small keys |
+| A key whole in its finger's colour, with a ring | press it now. Learn always lights it, Reinforce until its setting turns it off. A key has no other outline |
+| A number in the accent, on a dark chip | in progress: the letter Learn works on, a slow pair the next round brings more of |
+| A key whole in the colour of its row, pressed in | in use: a setting. The small key on the space bar that says it has the same colour |
+| The label on the board's upper edge | what the keys show (the line on their side), what to do on them now (Basics), or a question about them (the first visit to Reinforce) |
 | Dashed edge | opens next: a letter, a level, the goal to go for |
-| The train on the space bar | the round: a car for every word, or for every line in Boarding |
+| The train on the space bar | the round: a car for every word, or for every line in Basics |
+| The handle on the board's upper edge | the board is a drawer: down, out of the round's place, and back |
 | The hands beside the space bar, a train for each finger | the one that has pulled ahead types the key to press, or the key pointed at. A click colours every key by its finger |
 
 - Show it before you write it. Do not repeat in words what a key already shows; put details in a tip that opens on hover and on focus.
+- Nothing has to be pointed at or pressed to learn what it is. What has a short word has the word on it: a mode, the stats, the data. The rest is a picture of what it does, made of the site's own things: the handle on the board's edge, a keyboard and the way it goes, pushes the board down and pulls it back by the edge left in sight; the key in the other theme's colours turns that theme on; the round loop of track with a train for its arrowhead starts another round; the small keys on the space bar are the ones picked on the board's other side. A picture that needs a word beside it to be understood is the wrong picture: draw a better one, or let the word stand alone.
+- Every button of the page is a key, with its side in a colour of its own (`ui/hue.ts`), always the same one: a mode wherever it is named, the stats, a row of settings. What is open or in use, and the one thing to press, is whole in it.
+- A number stands with its unit ("152 ms"), and a value with what it is of ("mistakes ≤2").
 - Every element carries information the typist acts on. Remove the rest.
-- The header has the logo, the modes and the open mode's buttons; the footer the guide to the modes ("What's what"), the source, the language and the theme. Both are as wide as the board and stay while the user types. The key left of Q is the page's: Tab for a new round, Esc for the way back.
+- The header has the logo, the modes and the open mode's stats; the footer the guide to the modes ("What's what"), the source, the languages, all in sight, and the theme. Both are as wide as the board and stay while the user types. The key left of Q is the page's: Tab for a new round, Esc for the way back.
 - The logo is a key with the letter t and the name beside it, in small letters everywhere, in the colour of the ink (`ui/Logo.svelte`). The browser's tab, and a header too narrow for the name, have the key alone (`public/favicon.svg`; a browser keeps the old one until the number after its address in `index.html` changes).
-- A message is shown between the text and the board and covers neither; with the keyboard hidden, and on a phone, at the top of the page.
+- A message is shown between the text and the board and covers neither, above the board's label where there is one; with the keyboard hidden, and on a phone, at the top of the page.
 - Nothing moves its neighbours: the board, the first line of text and its left edge keep one position on every screen. Only hiding the keyboard moves the round: with the row above it, to the middle of the free room.
 - One caret in every mode: same shape, size and colour, always visible, no blink, 85 ms per letter. It fills the space between two letters and covers neither.
 - The text to type: typed is bright, not typed is pale. A mistake has one of three looks and keeps it once its word is left: a wrong letter is the one that was typed, red on a red line; a letter left out stays pale, with a red dash under it; letters too many stand small and red over the gap. No other marks, sizes or strikes.
 - The keys are quiet: graphite, or pale on the light page, with the finger's colour on their side only. A key that types no letter is a blank plate, as Shift is, until it is needed: pressed by mistake, or a setting. Only the key to press is in full colour, and all of them while the finger map is on.
 - While the user types, only the text, the caret, the train, the lit key and its finger change. Nothing dims or leaves.
 - A key press changes colours and moves the caret. It never changes layout; text scrolls one line at a time.
+- A round that opens something, a letter or a word level, ends with a card of its own that shows it. The space bar says only the small changes, and the keyboard never changes colour as a whole to celebrate.
+- On a line of steps only what has been passed is in the accent: the way ahead is not, whatever was opened by hand.
 - Motion shows what changed. Animate only `transform` and `opacity` with `EASE` (`core/motion.ts`).
-- No dropdowns, pickers or sliders: a value to choose is a key, and all of them are in sight. The settings of a round in Train are on the other side of the keys (`modes/roundSettings.ts`); the space bar says what they are and turns the keys over.
-- Keep the dark theme near-black. On the light page the accent is only a fill: as text or a line it is too pale, so these are in the ink, and the caret is a deeper shade of it.
+- No dropdowns, pickers or sliders: a value to choose is a key, and all of them are in sight. The settings of a round in Reinforce are on the other side of the keys (`modes/roundSettings.ts`); the space bar says what they are and turns the keys over.
+- Keep the dark theme near-black. On the light page the accent is only a fill: as text or a line it is too pale, so small text and the ring round a key are in the ink, a drawing and a large number in a deeper shade of it.
 - Separate groups with space, not lines.
 - A phone needs a keyboard attached to type, so check it with `look.ts` at 390 px only; polish the no-keyboard screen.
 - UI text is final in en, pl and ru (`web/src/core/texts/`).

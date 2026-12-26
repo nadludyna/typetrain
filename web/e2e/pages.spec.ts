@@ -57,7 +57,7 @@ async function typeRound(page: Page) {
 
 /** says waits for the stats, open on the page, to say this. */
 const says = (page: Page, text: string) =>
-  expect(page.getByRole("region", { name: "Train Stats" }).getByText(text)).toBeVisible();
+  expect(page.getByRole("region", { name: "Reinforce Stats" }).getByText(text)).toBeVisible();
 
 test("on GitHub Pages a round stays after a reload, and another tab shows it and what is erased there", async ({
   page,

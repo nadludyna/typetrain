@@ -26,7 +26,7 @@
 
 {#if main}
   <!-- its first digit stands on the left edge of what is over and under it -->
-  <b class="md:-ml-[0.04em] font-mono text-[60px] leading-[0.86] font-semibold tracking-[-0.05em] short:text-[56px] max-md:text-[56px] {value === null ? 'text-sub' : 'text-accent-text'}" role="img" aria-label={name}
+  <b class="md:-ml-[0.04em] font-mono text-[60px] leading-[0.86] font-semibold tracking-[-0.05em] short:text-[56px] max-md:text-[56px] {value === null ? 'text-sub' : 'text-accent-line'}" role="img" aria-label={name}
     >{@render number("text-xl")}</b
   >
 {:else}

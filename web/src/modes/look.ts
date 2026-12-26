@@ -21,8 +21,8 @@ export const MEASURE: Record<MeasureKind, Measure> = {
 /** changeText is one change the round made. */
 export function changeText(c: Change): string {
   switch (c.kind) {
-    case "level":
-      return c.up ? T.result.levelUp(c.words) : T.result.levelDown(c.words);
+    case "back":
+      return T.result.levelDown(c.words);
     case "goal":
       return c.from ? T.result.goalUp(c.from, c.to) : T.result.goalSet(c.to);
     case "struck":

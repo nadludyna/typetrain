@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The progress data: a button of the header, in the place of the keyboard's while the stats are open, and the panel it
-  // opens under it: export, import and starting over. An import over rounds you have and starting over ask first, in
+  // The progress data: a button of the header beside the one of the stats, while they are open, and the panel it opens
+  // under it: export, import and starting over. An import over rounds you have and starting over ask first, in
   // the same panel: the focus is on the answer that changes nothing, and a click on another one is the yes. Esc, a click
   // elsewhere or a key typed outside the panel closes it. It changes twice a second at most, so a button hammered does
   // not make a large area flash.
@@ -11,6 +11,7 @@
   import { T } from "../core/texts.svelte";
   import { refreshAll, refreshStats } from "../modes/refresh";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
+  import { HUE } from "./hue";
   import { dismiss, toast } from "./messages.svelte";
   import { once } from "./once";
   import { tip } from "./tip";
@@ -139,7 +140,7 @@
   }
 
   const hint = $derived([...(rounds ? [T.data.export] : []), T.data.import, ...(rounds ? [T.data.startOver] : [])].join(", ").toLowerCase());
-  const PANEL = "appear floating absolute right-2 top-[calc(100%+10px)] z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
+  const PANEL = "appear floating absolute right-0 top-[calc(100%+10px)] z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
   const ROW = "ctl rounded-lg px-3 py-1.5 text-left lowercase";
 </script>
 
@@ -149,10 +150,14 @@
   }}
 />
 
-<div bind:this={root} class="relative" data-progress>
-  <button bind:this={opener} type="button" class="icon-button {view ? 'chosen' : 'ctl'}" aria-label={T.data.progress} aria-expanded={view !== ""} aria-controls="progress" use:tip={view ? undefined : hint} onclick={once(() => (view ? close() : (view = "all")))}>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"
-      ><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" /></svg
+<!-- its panel hangs from the header's right end (ui/Header.svelte), so it is as wide as it needs in a narrow window too -->
+<div bind:this={root} data-progress>
+  <button bind:this={opener} type="button" class="hue grid h-[30px] place-items-center rounded-lg px-3.5 text-[15px] font-medium whitespace-nowrap lowercase max-[50rem]:size-9 max-[50rem]:px-0 {view ? 'chosen' : 'keyed'}" style:--c={HUE.stats} aria-label={T.data.progress} aria-expanded={view !== ""} aria-controls="progress" use:tip={view ? undefined : hint} onclick={once(() => (view ? close() : (view = "all")))}>
+    <span class="max-[50rem]:hidden" aria-hidden="true">{T.data.progress}</span>
+    <!-- where there is no room for the word: a file, and its two ways, out of the browser and back in -->
+    <svg class="hidden max-[50rem]:block" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+      ><path d="M14 2.5H6A2 2 0 0 0 4 4.5v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5zM14 2.5V8.5h6M9.3 11.5v6m-2-2 2 2 2-2M14.7 17.5v-6m-2 2 2-2 2 2" />
+    </svg
     >
   </button>
   <input bind:this={picker} type="file" accept="application/json" class="hidden" onchange={importFile} />

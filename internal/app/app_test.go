@@ -202,6 +202,10 @@ func TestPractice(t *testing.T) {
 		}
 	}
 	_, st := call(t, h, "GET", "/api/practice/stats", "")
+	// the words the page names when it shows the new level: the most common ones over the first 200
+	if words, _ := st["newWords"].([]any); len(words) != 8 || words[0] == "the" {
+		t.Fatalf("new words: %v", st["newWords"])
+	}
 	// and, the typist's first three, set the goal where they are: 40, the step under 45 wpm
 	if get(st, "standing", "level") != 2.0 || get(st, "standing", "moved") != 1.0 || st["goal"] != 40.0 {
 		t.Fatalf("three rounds over the goal move the level up: %v, goal %v", st["standing"], st["goal"])
@@ -219,6 +223,20 @@ func TestPractice(t *testing.T) {
 	}
 	if _, learn := call(t, h, "GET", "/api/learn/stats", ""); get(learn, "history", "count") != 0.0 {
 		t.Fatal("Practice's rounds are not Learn's")
+	}
+}
+
+// A round of 15 words is a usual round: it is saved and moves the word level.
+func TestPracticeTakesAShortRound(t *testing.T) {
+	h := newApp(t)
+	short := strings.Replace(result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`), "words-30", "words-15", 1)
+	for i := range 3 {
+		if code, out := call(t, h, "POST", "/api/practice/results", short); code != 200 {
+			t.Fatalf("round %d: %d %v", i, code, out)
+		}
+	}
+	if _, st := call(t, h, "GET", "/api/practice/stats", ""); get(st, "standing", "level") != 2.0 {
+		t.Fatalf("three short rounds over the goal move the level up: %v", st["standing"])
 	}
 }
 

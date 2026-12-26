@@ -156,6 +156,7 @@ export interface PracticeStats {
   wordLevels: number[];
   absent: string[];
   standing: Standing;
+  newWords: string[];
   owned: number[];
   difficulties: Difficulty[];
   sprints: number[];

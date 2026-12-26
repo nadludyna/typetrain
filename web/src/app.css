@@ -8,7 +8,7 @@
 /* the header has room for the logo's sign and for icons only: beside the modes, or in the narrowest window in the row
    over them */
 @custom-variant slim {
-  @media (min-width: 40em) and (max-width: 45.24em), (max-width: 23.24em) {
+  @media (min-width: 40em) and (max-width: 47.94em), (max-width: 23.94em) {
     @slot;
   }
 }
@@ -40,6 +40,7 @@
   --color-muted: var(--muted); /* text not typed yet */
   --color-accent: #e9c85e;
   --color-accent-text: var(--accent-text);
+  --color-accent-line: var(--accent-line);
   --color-on-accent: #141414;
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
@@ -78,6 +79,7 @@
   --board-least: min(140px, var(--board-wide)); /* under this the page scrolls instead */
   --bar: 60px; /* the header */
   --foot: 48px; /* the footer */
+  --edge: 50px; /* what is left in sight of a hidden board, with its handle (typing/Board.svelte) */
   --frame-most: calc(var(--room) + var(--kb-gap) + var(--board));
   --frame-least: calc(var(--text-room) + var(--kb-gap) + var(--board-least));
   color-scheme: dark;
@@ -91,6 +93,12 @@
   --sleeper: #45454e; /* a railway line not travelled yet: the space bar's, and the one of Basics */
   --sleeper-lit: #6a6a75; /* the same on the space bar while it is the key to press */
   --windscreen: #141416; /* of the engine on it */
+  --small-key: #3a3a42; /* a key lying on the space bar */
+  --palm: #4a4a54; /* of the hands beside the space bar */
+  /* the key that turns the other theme on: it is in the colours of that page */
+  --other-key: #f4f4f6;
+  --other-side: #a3a3ad;
+  --other-ink: #141417;
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
@@ -113,17 +121,27 @@
   /* text not typed yet, 3:1 on the page: enough at this size, and the typed ink is over five times brighter, so how far
      the typist is shows at a glance */
   --muted: #606068;
-  --accent-text: var(--color-accent); /* the accent as text and as a line: the ring round the key to press, a chart */
-  --caret: var(--color-accent);
+  /* the fingers' colours (data/qwerty.json), for the page's own keys: a mode, the stats, a row of settings (ui/hue.ts) */
+  --blue: #60a5fa;
+  --green: #4ade80;
+  --orange: #fb923c;
+  --purple: #c084fc;
+  --yellow: oklch(from var(--color-accent) calc(l / 0.94) c h); /* no finger's: whole in it, a key is in the accent */
+  --accent-text: var(--color-accent); /* the accent as small text, and the ring round the key to press */
+  --accent-line: var(--color-accent); /* and as a drawing or a large number: the caret, the train, a chart */
   --bad: #f8605e;
   --bad-soft: rgb(248 96 94 / 0.08);
 }
-/* A key's own colours, worked out where its finger's colour (--c) is known. A key is a quiet surface, a neutral grey: a
+/* A key's own colours, worked out where its colour (--c) is known: its finger's, or its own on a key of the page (.hue). A key is a quiet surface, a neutral grey: a
    dark orange is a brown, and ten letters in it were the muddiest place on the page. Under it, where a key has its side,
    runs the letter's line: a pale rail, and in the finger's colour the part of it that is travelled. Whole in its colour a
    key is only while it says "now" (the key to press, a key that has just arrived), and all of them are while the finger
    map is on. A key on the light page has the dark theme's colour too (ui/Cap.svelte): it is no text */
-.cap {
+.hue {
+  --c: var(--yellow);
+}
+.cap,
+.hue {
   --open-face: #3a3a42;
   --open-side: oklch(from var(--c) 0.65 calc(c * 0.85) h);
   --rail: color-mix(in srgb, var(--open-side) 26%, #161619);
@@ -136,7 +154,7 @@
 .cap.whole {
   --lit-face: var(--lit);
 }
-:root[data-theme="light"] .cap {
+:root[data-theme="light"] :is(.cap, .hue) {
   --open-face: #e3e3e9;
   --open-side: oklch(from var(--c) 0.58 calc(c * 0.95) h);
   --rail: color-mix(in srgb, var(--open-side) 18%, #ffffff);
@@ -206,8 +224,9 @@
     --bar: 40px;
     --board-least: min(var(--board-wide), 50vh / var(--font-scale));
   }
-  /* narrow and low: the first question and Basics do not fit in the place of the numbers and the line or two of text */
-  @media (max-width: 59.94em) and (max-height: 26.24em), (max-width: 39.94em) and (max-height: 39.99em) {
+  /* narrow and low: the first question and Basics do not fit in the place of the numbers and the line or two of text. In
+     any window as low as the last of these the board is so small that what Basics asks for takes two lines over it */
+  @media (max-width: 59.94em) and (max-height: 26.24em), (max-width: 39.94em) and (max-height: 39.99em), (max-height: 24.99em) {
     --under: 36px;
   }
   /* Under 768 px the screens stack their parts, so there is more room for them above the board, which is small there.
@@ -222,6 +241,9 @@
     --room: 420px;
     --bar: 98px; /* two rows, and room above them */
   }
+  @media (max-width: 20.99em) {
+    --small-keys: 88px; /* three lines */
+  }
   /* narrow and tall: more lines, as many as the first words of a round fill */
   @media (max-width: 47.94em) and (min-height: 56em), (max-width: 39.94em) and (min-height: 40em) {
     --lines: 4;
@@ -235,8 +257,9 @@
 }
 
 /* The light page: a white board on soft grey. A key is white on the page and grey on the board, so a closed one stays
-   quiet and the fingers' colours lead. Yellow is too pale there for text and lines, so these are in the ink; the accent
-   stays as a fill and on the dark chips. The caret is a deeper shade of it: in the ink it would be one more letter */
+   quiet and the fingers' colours lead. Yellow is too pale there for text and lines: small text and the ring round a key are
+   in the ink, a drawing and a large number in a deeper shade of it, which has the 3:1 they need. The accent itself stays
+   as a fill and on the dark chips */
 :root[data-theme="light"] {
   color-scheme: light;
   --paper: #f3f3f5;
@@ -247,6 +270,11 @@
   --sleeper: #bcbcc6;
   --sleeper-lit: #a2a2ad;
   --windscreen: #ffffff;
+  --small-key: #ffffff;
+  --palm: #c4c4ce;
+  --other-key: #232327;
+  --other-side: #0b0b0d;
+  --other-ink: #f1f1f3;
   --key: #ffffff;
   --key-edge: transparent;
   --open-edge: rgb(255 255 255 / 0.45);
@@ -262,7 +290,7 @@
   --ghost: #d6d6dc;
   --muted: #8b8b93;
   --accent-text: var(--ink);
-  --caret: #b57d00;
+  --accent-line: #a67200;
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
 }
@@ -293,6 +321,7 @@
     --key-dim: #e2e2e6;
     --ghost: #6a6a74;
     --sleeper: #c6c6cd;
+    --palm: #92929c;
     --key-side: #4a4a52;
   }
   :root[data-theme="light"] {
@@ -304,6 +333,8 @@
     --key-dim: #26262b;
     --ghost: #85858e;
     --sleeper: #3f3f46;
+    --palm: #72727b;
+    --accent-line: #664600;
   }
   :root[data-theme="light"],
   :root[data-theme="light"] :is(.case, .board, .floating) {
@@ -549,14 +580,29 @@
   }
 }
 
-/* What is open, among the others of the header and the footer: a small key, as every key of the page. */
-@utility chosen {
+/* A button of the page is a small key, as those of the board: with its side in its own colour (.hue). */
+@utility keyed {
   background: var(--key);
   color: var(--ink);
-  box-shadow: 0 3px 0 var(--key-side);
-  /* a key named on it is one step off its colour, or only the key's lower edge would be seen */
+  box-shadow: 0 3px 0 var(--open-side);
+  transition: translate 120ms var(--ease);
+  &:hover:not(:disabled) {
+    translate: 0 -1px;
+  }
+  &:active:not(:disabled) {
+    translate: 0 2px;
+  }
+}
+
+/* What is open or in use, and the one thing to press: the same key, whole in its colour. */
+@utility chosen {
+  background: var(--whole);
+  color: var(--on-key);
+  box-shadow: 0 3px 0 oklch(from var(--c) 0.5 calc(c * 0.8) h);
   & .kbd {
-    background: color-mix(in srgb, var(--ink) 7%, var(--key));
+    background: color-mix(in srgb, var(--on-key) 14%, transparent);
+    box-shadow: none;
+    color: inherit;
   }
   /* forced colours drop the fill, which is all that marks the choice */
   @media (forced-colors: active) {
@@ -663,13 +709,26 @@
   }
 }
 
+/* The frame of the text and the board (App.svelte). What stands on the board's upper edge, its label on the left and its
+   handle on the right, begins past the round corner, and a message over the board keeps clear of the handle
+   (typing/Board.svelte, ui/Toasts.svelte) */
+[data-frame] {
+  --corner: calc(24px * max(var(--fit), 0.6));
+  --past-corner: max(0px, 50% - var(--board-w) * 0.5px * var(--fit) + var(--corner));
+  --handle: 56px;
+}
+
 /* The round while the keyboard is hidden: it stands in the middle of the frame. The frame is the place above the board
-   (100%), the gap and the hidden keys; in a window that scrolls only as much of it as the window's top shows under the
-   header, but never less than the round itself with the small keys under it. It lies over the hidden board, or the board
-   would take the clicks */
+   (100%), the gap and the hidden keys, without the edge of the board that is left in sight; in a window that scrolls
+   only as much of it as is seen under the header and over that edge, which all but the lowest windows keep in sight
+   (Board.svelte, rests), but never less than the round itself with the small keys under it. The edge of the board lies
+   over it and takes no clicks but those on its handle (typing/Board.svelte) */
 @utility low {
-  --whole-frame: calc(100% + var(--kb-gap) + var(--board-h) * 1px * var(--fit));
+  --whole-frame: calc(100% + var(--kb-gap) + var(--board-h) * 1px * var(--fit) - var(--edge));
   --in-sight: calc(100vh / var(--zoom) - var(--bar));
+  @media (min-height: 20em) {
+    --in-sight: calc(100vh / var(--zoom) - var(--bar) - var(--edge));
+  }
   position: absolute;
   z-index: 1;
   inset: 0 0 auto;

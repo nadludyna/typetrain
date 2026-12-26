@@ -7,6 +7,7 @@
   import { practiceCaps } from "../typing/caps";
   import Card from "./Card.svelte";
   import { MEASURE } from "./look";
+  import { HUE } from "../ui/hue";
 
   let { done }: { done: () => void } = $props();
 
@@ -24,7 +25,7 @@
 <Card
   title={T.toLearn.title}
   actions={[
-    { keys: ["Enter"], chip: "enter", label: T.toLearn.go, go: () => app.go("learn") },
+    { keys: ["Enter"], chip: "enter", label: T.toLearn.go, hue: HUE.learn, go: () => app.go("learn") },
     { keys: ["Escape"], chip: "esc", label: T.finish.stay, go: done },
   ]}
 >

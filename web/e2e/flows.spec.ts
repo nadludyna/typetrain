@@ -46,7 +46,7 @@ async function loseRound(page: Page) {
   await page.keyboard.press(first === "x" ? "z" : "x"); // one mistake ends it
   await expect(page.getByText(en["save.failed"])).toBeVisible();
   await page.keyboard.press("Alt+1");
-  await expect(page.getByRole("button", { name: "Boarding", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Basics", exact: true })).toHaveAttribute("aria-current", "page");
   return () => page.unroute("**/results");
 }
 
@@ -112,7 +112,7 @@ test("Learn's stats open on a backup in which the same letter opens twice", asyn
   file.rounds = [...file.rounds.slice(0, 6), ...file.rounds];
   await open(page, "learn", {}, JSON.stringify(file));
   await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Coach Stats" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
   const opened = await page
     .locator("[data-opened]")
     .evaluateAll((all) => all.map((el) => el.getAttribute("data-opened")));
@@ -124,11 +124,11 @@ test("the theme button turns the page light and back, and the choice stays after
   await page.goto("/");
   const html = page.locator("html");
   await expect(html).not.toHaveAttribute("data-theme", "light");
-  await page.getByRole("button", { name: "Switch theme" }).click();
+  await page.getByRole("button", { name: /theme$/ }).click();
   await expect(html).toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "light");
-  await page.getByRole("button", { name: "Switch theme" }).click();
+  await page.getByRole("button", { name: /theme$/ }).click();
   await expect(html).not.toHaveAttribute("data-theme", "light");
 });
 
@@ -145,9 +145,9 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
 
   await page.keyboard.press("Backquote");
   const panel = await startOver(page);
-  await expect(panel.getByText("Your rounds in Train stay")).toBeVisible();
+  await expect(panel.getByText("Your rounds in Reinforce stay")).toBeVisible();
   const read = page.waitForResponse((r) => r.url().includes("/api/practice/stats"));
-  await panel.getByRole("button", { name: "Restart with the coach" }).click();
+  await panel.getByRole("button", { name: "Restart Learn" }).click();
   await read;
   await expect(panel).toHaveCount(0);
   await expect
@@ -158,7 +158,7 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
   expect({ words: await words(), fills: await fills() }).toEqual(had);
 
   // Learn itself is at its start: six letters open, none of them typed
-  await page.getByRole("button", { name: "Coach", exact: true }).click();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.locator("[data-board]")).toContainText(/ is new\. Bring it to 95%(?! and)/);
   await expect(page.locator(".board .cap.open")).toHaveCount(6);
   expect((await fills()).filter((f) => /^[a-z] (0\.0*[1-9]|[1-9])/.test(f))).toEqual([]);

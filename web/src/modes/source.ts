@@ -12,9 +12,13 @@ export interface Length {
   n: number;
 }
 
-/** A card the mode screen shows between rounds: a letter just opened, or the advice, given once, to change from Learn to
- * Practice (skilled) or from Practice to Learn (toLearn). */
-export type Card = { show: "letter"; letter: string; finish: boolean } | { show: "skilled" } | { show: "toLearn" };
+/** A card the mode screen shows between rounds: a letter just opened, a word level just reached, or the advice, given
+ * once, to change from Learn to Practice (skilled) or from Practice to Learn (toLearn). */
+export type Card =
+  | { show: "letter"; letter: string; finish: boolean }
+  | { show: "words"; level: number }
+  | { show: "skilled" }
+  | { show: "toLearn" };
 
 /** What a saved round leads to: what it did, and the card that is shown at once, before the next round, if there is one. */
 interface RoundEnd {
@@ -39,7 +43,10 @@ export interface Source {
   holds?: boolean;
 }
 
-/** lengthOf reads a length id: "words-30", "time-60". */
+/** lengthId is a length as the server keeps it: "words-30", "time-60". */
+export const lengthId = ({ kind, n }: Length) => `${kind}-${n}`;
+
+/** lengthOf reads such an id. */
 export function lengthOf(id: string): Length {
   const [kind, n] = id.split("-");
   return { kind: kind === "time" ? "time" : "words", n: Number(n) || 30 };

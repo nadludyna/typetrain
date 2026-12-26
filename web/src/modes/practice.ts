@@ -9,10 +9,10 @@ import { keep } from "../core/stored";
 import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
-import { LetterStream, ROUND_WORDS } from "./letters";
+import { LetterStream } from "./letters";
 import { refreshStats } from "./refresh";
 import type { Change } from "./result";
-import { lengthOf, type Source } from "./source";
+import { type Length, lengthId, type Source } from "./source";
 
 const SPRINT = 15; // a sprint's seconds until the server says which it offers
 
@@ -22,16 +22,16 @@ function offered(picked: number): number {
   return sprints.includes(picked) ? picked : (sprints[0] ?? SPRINT);
 }
 
-/** sprintSeconds is the length of the round chosen, in seconds; 0 for the usual round of words. */
-export const sprintSeconds = () => (app.kind === "sprint" ? offered(app.sprint) : 0);
+/** roundLength is the length of the round chosen: the words of a usual one, or the seconds of a sprint. */
+export const roundLength = (): Length =>
+  app.kind === "sprint" ? { kind: "time", n: offered(app.sprint) } : { kind: "words", n: app.words };
 
-/** setRound picks the round: a sprint of that many seconds, or the usual round of words for 0. */
-export function setRound(seconds: number) {
-  app.kind = seconds ? "sprint" : "";
+export function setRound({ kind, n }: Length) {
+  app.kind = kind === "time" ? "sprint" : "";
   keep("kind", app.kind);
-  if (!seconds) return;
-  app.sprint = seconds;
-  keep("sprint", seconds);
+  const key = kind === "time" ? "sprint" : "words";
+  app[key] = n;
+  keep(key, n);
 }
 
 /** limitOf is the mistake that ends a round of a difficulty; 0 for the one that has none. */
@@ -117,22 +117,23 @@ export function practiceSource(): Source {
   const difficulty = app.difficulty;
   // the limit is read when asked: it comes with the stats, which may arrive after the round's first words
   const over = (r: Round) => limitOf(difficulty) > 0 && r.mistakes >= limitOf(difficulty);
-  const picked = app.sprint;
-  const length = () => (kind === "sprint" ? `time-${offered(picked)}` : `words-${ROUND_WORDS}`);
+  const { sprint, words } = app;
+  // a sprint's seconds are read when asked too
+  const length = (): Length => (kind === "sprint" ? { kind: "time", n: offered(sprint) } : { kind: "words", n: words });
   const stream = new LetterStream("practice", kind, level);
   return {
     mode: "practice",
     holds: true,
     struck: over,
-    length: () => lengthOf(length()),
+    length,
     start: () => stream.start(),
-    next: (k, r) => (kind === "sprint" ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, ROUND_WORDS)),
+    next: (k, r) => (kind === "sprint" ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, words)),
     async finish(r, here) {
-      const goal = app.practice?.goal ?? 0;
+      const goal = app.practice?.goal;
       const passes = toNext()?.passes ?? 0;
       const best = Math.round(app.practice?.history.best ?? 0);
       const struck = over(r);
-      const sent = stream.result(r, length(), { difficulty, struck });
+      const sent = stream.result(r, lengthId(length()), { difficulty, struck });
       const res = await stream.send<PracticeResult>(sent);
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
@@ -148,8 +149,9 @@ export function practiceSource(): Source {
       if (struck) changes.push({ kind: "struck" });
       if (set && s) changes.push({ kind: "goal", to: s.goal });
       // a new level makes a new text, which must not replace a round begun since
-      const moved = struck || !here() ? null : followLevel(level, kind);
-      if (moved) changes.push(moved);
+      const moved = struck || !here() ? 0 : followLevel(level, kind);
+      const words = s?.wordLevels[app.level - 1];
+      if (moved < 0 && words) changes.push({ kind: "back", words });
       if (res.newGoal && !set) changes.push({ kind: "goal", from: goal, to: res.newGoal });
       if (measuring && !set) changes.push({ kind: "measuring", n, of });
       const next = toNext();
@@ -159,14 +161,12 @@ export function practiceSource(): Source {
       return {
         result: {
           round: { ...sent, consistency: res.consistency },
-          // a round its limit ended failed, however fast
-          reached: !struck && !measuring && goal > 0 && sent.wpm >= goal,
           best: best > 0 && Math.round(s?.history.best ?? 0) > best,
           changes,
           pairs: res.pairs,
         },
         // first rounds that came hard: Learn may suit the typist better, said once, as the server says it once
-        next: res.toLearn ? { show: "toLearn" } : null,
+        next: res.toLearn ? { show: "toLearn" } : moved > 0 ? { show: "words", level: app.level } : null,
       };
     },
   };
@@ -174,11 +174,10 @@ export function practiceSource(): Source {
 
 // The word level follows its rounds, but only right after a usual round at
 // the level in use, so a level picked by hand stays until rounds move it.
-function followLevel(level: number, kind: string): Change | null {
+// What it gives is over 0 for a level up, under 0 for one down.
+function followLevel(level: number, kind: string): number {
   const s = app.practice;
-  if (!s || kind || !s.standing.moved || level !== app.level || s.standing.level === level) return null;
-  const words = s.wordLevels[s.standing.level - 1];
-  if (!words) return null;
-  setLevel(s.standing.level);
-  return { kind: "level", up: s.standing.moved > 0, words };
+  if (!s || kind || level !== app.level || s.standing.level === level || !s.wordLevels[s.standing.level - 1]) return 0;
+  if (s.standing.moved) setLevel(s.standing.level);
+  return s.standing.moved;
 }

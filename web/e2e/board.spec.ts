@@ -154,7 +154,7 @@ for (const theme of ["dark", "light"]) {
       "the edge of the key that opens next": [dashes[0] ?? "", "var(--tray)"],
       "the train on the space bar": [bars.train, bars.face],
       "the train on the lit space bar": [bars.train, bars.lit],
-      "the caret": ["var(--caret)", "var(--paper)"],
+      "the caret": ["var(--accent-line)", "var(--paper)"],
       "the text to type": ["var(--muted)", "var(--paper)"],
       "the rounds behind the mean": [drawn, "var(--paper)"],
     });
@@ -170,12 +170,13 @@ for (const theme of ["dark", "light"]) {
         muted: ["var(--muted)", "var(--paper)"],
         closed: ["var(--key-off)", "var(--key)"],
         ghost: ["var(--ghost)", "var(--paper)"],
+        line: ["var(--accent-line)", "var(--paper)"],
       });
     const usual = await read();
     await page.emulateMedia({ contrast: "more" });
     const more = await read();
     for (const [name, ratio] of Object.entries(more)) {
-      expect.soft(ratio, name).toBeGreaterThan(usual[name] ?? 0);
+      if (theme === "light" || name !== "line") expect.soft(ratio, name).toBeGreaterThan(usual[name] ?? 0); // the yellow is as light as it can be
       expect.soft(ratio, name).toBeGreaterThanOrEqual(name === "ghost" ? 3 : 7);
     }
   });
@@ -198,7 +199,7 @@ test("a letter is readable at every moment of the finger map's coming and going"
               for (const a of all) a.pause();
               stopped(all);
             }).observe(board, { subtree: true, attributeFilter: ["class"] });
-            document.querySelector<HTMLElement>(".hands:not([aria-hidden])")?.click();
+            document.querySelector<HTMLElement>(".board button:has(.hand):not([aria-hidden])")?.click();
           }),
         on,
       );
@@ -218,27 +219,6 @@ test("a letter is readable at every moment of the finger map's coming and going"
       await still(page);
     }
   }
-});
-
-test("the light over the keys after a round at the goal speed leaves out those far from it", async ({ page }) => {
-  await open(page, "practice");
-  // a goal far over the typist's pace: the letters this one fast round has little of stay slow
-  expect((await page.request.post("/api/practice/step", { data: { step: 5 } })).ok()).toBe(true);
-  await page.reload();
-  await expect(page.locator('.board [data-key="q"]')).not.toHaveClass(/along/);
-  while (!(await page.locator("[data-last-round]").count())) {
-    await page.keyboard.type(await untyped(page), { delay: 40 }); // the server turns down a faster round
-    await page.waitForTimeout(100); // the next words, or the round's numbers, come
-  }
-  const keys = await page.locator(".board .cap.open").evaluateAll((all) =>
-    all.map((key) => ({
-      along: key.classList.contains("along"),
-      lit: getComputedStyle(key.querySelector(".face") ?? key, "::before").animationName !== "none",
-    })),
-  );
-  expect(keys.filter((k) => k.lit).length).toBeGreaterThan(15);
-  expect(keys.filter((k) => !k.along).length).toBeGreaterThan(0);
-  expect(keys.filter((k) => k.lit !== k.along)).toEqual([]);
 });
 
 test("one key lights at most twice a second and moves at most once, however fast it is pressed", async ({ page }) => {
@@ -324,12 +304,12 @@ test("the finger map leaves the space bar its count, stays on while typing and l
   );
   const word = (await untyped(page)).split(" ")[0] ?? "";
   await page.keyboard.type(`${word} `, { delay: 60 });
-  await expect(space).toHaveText("1 / 30");
+  await expect(space).toHaveText("1 / 30 words");
   await expect(coloured).toHaveCount(26);
   await expect(hand).toHaveAttribute("aria-pressed", "true");
   // the stats mark the keys themselves
   await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Coach Stats" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
   await expect(hand).toHaveCount(0);
   await expect(coloured).toHaveCount(0);
   await expect(page.locator('[data-key="e"] .num')).toBeVisible();
@@ -581,6 +561,36 @@ test("the browser's zoom makes the letters on the keys bigger", async ({ page })
   await expect(page.locator(".cap.work .num")).toBeVisible();
 });
 
+for (const lang of ["en", "pl", "ru"])
+  test(`what a step of Basics asks for stands under the line to type, in low and narrow windows too (${lang})`, async ({
+    page,
+  }) => {
+    await open(page, "basics", { lang });
+    /** room between the line, without what it has free under its letters, and what the board says, both at one moment */
+    const room = () =>
+      page.evaluate(() => {
+        const [says, typed] = ["section.label", "main p[aria-label]"].map((s) =>
+          document.querySelector(s)?.getBoundingClientRect(),
+        );
+        return says && typed ? Math.round(says.top - typed.bottom + 12) : Number.NaN;
+      });
+    for (const [width, height] of [
+      [1536, 664],
+      [1320, 360],
+      [1320, 320],
+      [960, 360],
+      [390, 700],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      for (let step = 0; step < 5; step++) {
+        await still(page); // the board has its new size, or its new words
+        await expect.poll(room, `${width}×${height}, step ${step + 1}`).toBeGreaterThanOrEqual(0);
+        if (step < 4) await page.keyboard.press("ArrowRight");
+      }
+      for (let step = 0; step < 4; step++) await page.keyboard.press("ArrowLeft");
+    }
+  });
+
 test("at 200 % zoom what a screen says is in sight, and the scroll keys reach what is not", async ({ page }) => {
   await page.setViewportSize({ width: 683, height: 384 });
   await open(page, "basics");
@@ -597,14 +607,18 @@ test("at 200 % zoom what a screen says is in sight, and the scroll keys reach wh
         )
       );
     }, selector);
-  await expect.poll(() => whole("h2.note"), "what the step asks for").toBe(true);
+  // what the step asks for is on the board, and leaves the line to type its room
+  const [asks, line] = [page.locator("#board-says"), page.locator("main p[aria-label]")];
+  await expect(asks).toBeInViewport({ ratio: 1 });
+  const [says, typed] = [await asks.boundingBox(), await line.boundingBox()];
+  expect(says?.y ?? 0).toBeGreaterThanOrEqual((typed?.y ?? 0) + (typed?.height ?? 0));
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("heading", { name: en["basics.doneTitle"] })).toBeVisible();
   await expect.poll(() => whole("[data-frame] .scrolls button"), "the card's buttons").toBe(true);
   await page.keyboard.press("Alt+2");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Coach Stats" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
   await expect.poll(() => whole("[data-numbers], [data-plot]"), "the numbers and the chart").toBe(true);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "What's what" }).click();

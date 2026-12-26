@@ -122,6 +122,7 @@ type Stats struct {
 	WordLevels   []int               `json:"wordLevels"`   // each level's words: the n most common
 	Absent       []string            `json:"absent"`       // the letters that none of a level's words has
 	Standing     Standing            `json:"standing"`     // where the rounds leave the word level
+	NewWords     []string            `json:"newWords"`     // the first of the words that level has over the one below it
 	Owned        []int               `json:"owned"`        // the words owned in each level
 	Difficulties []config.Difficulty `json:"difficulties"` // above the normal one: each ends a round at its mistakes
 	Sprints      []int               `json:"sprints"`      // how many seconds a sprint may be
@@ -157,12 +158,24 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		goals[i] = m.t.Params(i).TargetWPM
 	}
 	sizes := m.t.Cfg.WordLevels[:len(m.t.Words.Levels)]
+	standing := m.standing(rounds)
 	trainer.JSON(w, Stats{
 		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order())), Goal: m.t.Params(lap).TargetWPM, Calibrate: m.t.Cfg.Calibrate, Step: lap, Goals: goals,
-		WordLevels: sizes, Absent: m.t.Absent(sizes), Standing: m.standing(rounds),
+		WordLevels: sizes, Absent: m.t.Absent(sizes), Standing: standing, NewWords: m.newWords(standing.Level),
 		Owned: m.t.OwnedPerList(known.Owned, sizes), Difficulties: m.t.Cfg.Difficulties, Sprints: m.t.Cfg.SprintSeconds,
 		History: trainer.HistoryOf(rounds, last, trainer.Since(r), func(r storage.Round) float64 { return r.WPM }), Tired: m.t.Tired(trainer.Whole(rounds)),
 	})
+}
+
+// newWords is the most common words of a level that the level below it does
+// not have; none for the first level.
+func (m mode) newWords(level int) []string {
+	if level < 2 {
+		return []string{}
+	}
+	sizes, common := m.t.Cfg.WordLevels, m.t.Words.Common
+	from := min(sizes[level-2], len(common))
+	return common[from:min(from+m.t.Cfg.NewWords, sizes[level-1], len(common))]
 }
 
 // Standing is where the rounds leave the word level, and how many passes move

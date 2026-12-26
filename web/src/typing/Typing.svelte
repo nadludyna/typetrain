@@ -35,6 +35,7 @@
     settings,
     note,
     brief,
+    label,
   }: {
     source: Source;
     /** the numbers of a round, the main one first; two of them stand over the next one's text */
@@ -44,13 +45,15 @@
     caps: (landed: RoundResult | null, explained: boolean, started: boolean) => Caps;
     /** shows a card and resolves when it is closed */
     after: (c: Card) => Promise<void>;
-    /** lights the next key while the user types, not only before the round and in a pause */
+    /** lights the key to press, and gives the letter to type its finger's colour */
     guide?: boolean;
     settings?: Settings;
     /** what the space bar says before the first key of a round */
     note?: () => Space | null;
     /** the state of the mode in a few words, shown where the board is hidden or too small to read */
     brief?: Snippet;
+    /** what the board's label says: what the lines on the keys are, or a question about the keyboard */
+    label?: Snippet;
   } = $props();
 
   const SAVING_MS = 400; // a save, or the next words, that take longer say so: on a fast connection nothing flickers
@@ -78,6 +81,7 @@
   let told = $state(false); // the settings were opened since: the space bar says them, no longer what that round changed
   let skipped = false; // Tab was pressed while a round was on its way to the server: the next one begins at once
   let busy = $state(false);
+  let ended = $state(false); // this text's round is over: a text it left in the middle has no key to press
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
   let late = $state(false); // the text is typed to its end, or there is none, and the next words are still on their way
   let gone = $state(0); // a time round's whole seconds gone
@@ -211,7 +215,7 @@
     starts = [];
     pos = typed = gone = 0;
     app.liveLetters = {};
-    started = saving = whole = false;
+    started = ended = saving = whole = false;
     pause = "";
     app.focus = false;
     queue = Promise.resolve();
@@ -317,7 +321,7 @@
   async function finish() {
     if (busy) return;
     app.focus = false;
-    busy = true;
+    busy = ended = true;
     late = skipped = false;
     app.leans[source.mode].pairs = []; // the next round names its own
     const id = generation;
@@ -530,7 +534,10 @@
     round = new Round(draw);
   });
 
+  const lights = $derived(guide && !ended);
   const kbShown = $derived(app.keyboard[source.mode]);
+  // in a narrow window a message has the row to itself: beside the count it would run down over the text
+  const aside = $derived(saving || late || pause === "away" ? "max-sm:hidden!" : "");
 
   // what the last round changed stays on the keys until the first key of the next one
   const last = $derived(started ? null : shown);
@@ -539,7 +546,7 @@
   const count = $derived(
     length.kind === "time"
       ? { fill: started && length.n ? 1 - left / length.n : 0, cars: length.n || undefined, label: `${started ? left : length.n} ${T.live.seconds}` }
-      : { fill: typed / length.n, cars: length.n, label: `${typed} / ${length.n}`, tip: T.round.words(length.n) },
+      : { fill: typed / length.n, cars: length.n, label: `${typed} / ${T.round.words(length.n)}` },
   );
   const bar = $derived(started ? undefined : settings?.bar(told ? null : last, setUp));
   const keysNow = $derived(caps(last, false, started));
@@ -548,13 +555,14 @@
 
   board(Layer.screen, () => ({
     caps: keysNow,
-    next: !guide && app.calm && !pause ? "" : next,
+    label,
+    next: lights ? next : "",
     shown: kbShown,
+    pull: () => app.toggleKeyboard(source.mode),
     corner,
     space: bar ?? (started ? null : note?.()) ?? count,
     counted: true,
     event: last ?? undefined,
-    wave: last?.reached,
   }));
 
   /** said is the numbers of the last round, a missing one left out. */
@@ -568,7 +576,7 @@
   // the letter to type has its finger's colour, as its key has. Set on that one element and not in every letter's class,
   // so a key press updates two letters, not the whole text
   $effect(() => {
-    const el = guide ? spans[pos] : undefined;
+    const el = lights ? spans[pos] : undefined;
     if (!el) return;
     el.style.color = fingerColor(next);
     return () => {
@@ -608,19 +616,18 @@
           {#each said.slice(0, 2) as { kind, value } (kind)}
             <!-- svelte-ignore a11y_no_noninteractive_tabindex (it takes the focus to show its tip) -->
             <span class="rounded-sm outline-offset-4" role="img" aria-label="{MEASURE[kind].label()}: {value} {MEASURE[kind].unit()}" tabindex="0" use:tip={T.result.tip[kind]}
-              ><b class="text-2xl leading-7 font-semibold {kind === numbers[0] ? 'text-accent-text' : 'text-ink'}">{value}</b><span class="text-sm {kind === 'speed' ? 'ml-1.5' : 'ml-0.5'}">{MEASURE[kind].unit()}</span
+              ><b class="text-2xl leading-7 font-semibold {kind === numbers[0] ? 'text-accent-line' : 'text-ink'}">{value}</b><span class="text-sm {kind === 'speed' ? 'ml-1.5' : 'ml-0.5'}">{MEASURE[kind].unit()}</span
               ></span
             >
           {/each}
-          {#if last.best}<span class="flex items-baseline gap-1.5 text-sm"><span class="size-3 self-center rounded-full border-[2.5px] border-accent-text"></span>{T.stats.record}</span>{/if}
+          {#if last.best}<span class="flex items-baseline gap-1.5 text-sm"><span class="size-3 self-center rounded-full border-[2.5px] border-accent-line"></span>{T.stats.record}</span>{/if}
         </span>
       {:else}
         <!-- the count is on the space bar; it is here where the board is hidden, or too small to read, and as there only
              once a round with settings has begun -->
-        <span class="tick h-8 flex-none items-center {kbShown ? 'hidden upright:flex' : 'flex'} {bar ? 'invisible' : ''}" data-count>{count.label}</span>
+        <span class="tick h-8 flex-none items-center {kbShown ? 'hidden upright:flex' : 'flex'} {bar ? 'invisible' : ''} {aside}" data-count>{count.label}</span>
       {/if}
-      <!-- in a narrow window a message takes its place: beside it, the message would run down over the text -->
-      {#if brief}<span class="h-8 flex-none items-center {kbShown ? 'hidden tiny:flex' : 'flex'} {saving || late || pause === 'away' ? 'max-sm:hidden!' : ''}">{@render brief()}</span>{/if}
+      {#if brief}<span class="h-8 flex-none items-center {kbShown ? 'hidden tiny:flex' : 'flex'} {aside}">{@render brief()}</span>{/if}
     </div>
     <span class="mt-1.5 min-w-0 font-ui text-sm font-medium" aria-live="polite">
       {#if saving}<span class="tick block">{T.save.saving}</span
@@ -652,7 +659,7 @@
   </div>
   <!-- the page's keys, small, where the board is hidden or too small to read -->
   <div class="appear h-(--small-keys) [animation-delay:90ms] gap-3 pt-6 {keysHidden() ? 'flex' : 'hidden upright:flex'}">
-    <div class="w-[76px] flex-none"><CornerKey {...corner} small /></div>
+    <div class="w-[82px] flex-none"><CornerKey {...corner} small /></div>
     {#if bar}<SettingsKey {bar} on={setting} {close} />{/if}
   </div>
 </section>

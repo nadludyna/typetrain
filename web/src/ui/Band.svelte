@@ -55,7 +55,7 @@
         {#if letter.ahead}<span class="lowercase">{T.letter.opens(letter.ahead)}</span>{/if}
         {#if letter.goal && !pairsNow(letter)}<span>{letter.goal.says} <b class="font-mono font-semibold text-ink">{letter.goal.at}</b></span>{/if}
         {#if letter.slips.length}<span><b class="chip slips">{letter.slips.reduce((n, s) => n + s.n, 0)}×</b>{T.letter.instead(letter.char)}</span>{/if}
-        {#if letter.pairs[0]}<span><b class="chip {letter.pairs[0].next ? 'next' : ''}" aria-hidden="true">{letter.pairs[0].pair} {letter.pairs[0].ms}</b>{T.letter.slowPairs}</span>{/if}
+        {#if letter.pairs[0]}<span><b class="chip {letter.pairs[0].next ? 'next' : ''}" aria-hidden="true">{letter.pairs[0].pair} {letter.pairs[0].ms}</b>{T.letter.slowPairs}, {T.live.ms}</span>{/if}
         {#if pairsNow(letter)}<span>{pairsNow(letter)}</span>{/if}
         {#if letter.pick}<span class="text-ink md:ml-auto">{letter.char === app.learnPick ? T.letter.clickUndo : T.letter.click}</span>{/if}
       </div>
@@ -89,6 +89,12 @@
     font-weight: 500;
     white-space: nowrap;
   }
+  /* the board is near: what its label says keeps clear of the numbers and of the chart. A lower window shows no label here */
+  @media (min-height: 35em) and (max-height: 47.49em) {
+    .band {
+      padding-bottom: 8px;
+    }
+  }
   .named,
   .facts {
     margin-top: var(--drop);
@@ -107,7 +113,7 @@
     margin-inline: -6px;
     padding-inline: 6px;
     flex-wrap: wrap;
-    column-gap: 18px;
+    column-gap: 14px;
     overflow: hidden;
   }
   .facts > :global(*) {
@@ -144,7 +150,7 @@
   @media (min-width: 47.95em) and (max-width: 59.94em) {
     .band {
       --drop: 0px;
-      grid-template-rows: 68px minmax(0, 1fr);
+      grid-template-rows: 62px minmax(0, 1fr);
     }
     .facts {
       height: 60px;

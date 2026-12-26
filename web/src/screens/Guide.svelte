@@ -6,13 +6,15 @@
   import { app, SCREENS } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/boardState.svelte";
+  import KeyLine from "../modes/KeyLine.svelte";
   import { type Caps, fullCaps, learnWay } from "../typing/caps";
+  import { HUE } from "../ui/hue";
   import Route from "../ui/Route.svelte";
 
   const mark = $derived(app.learn?.mastery ?? 95);
   const texts = $derived({ basics: T.guide.basics, learn: T.guide.learn(mark), practice: T.guide.practice });
   const stops = $derived(
-    SCREENS.map((id) => ({ label: T.nav[id], text: texts[id], here: !app.asking && id === app.screen, pick: () => app.choose(id) })),
+    SCREENS.map((id) => ({ label: T.nav[id], text: texts[id], hue: HUE[id], here: !app.asking && id === app.screen, pick: () => app.choose(id) })),
   );
 
   // the example: Learn after its first letters, in the real order of the letters
@@ -25,7 +27,7 @@
     return out;
   });
   const close = () => (app.over = "");
-  board(Layer.page, () => ({ caps, corner: { key: "esc", name: T.stats.back, press: close } }));
+  board(Layer.page, () => ({ caps, label: line, corner: { key: "esc", name: T.stats.back, press: close } }));
   layer(
     Rank.stats,
     (e) => {
@@ -37,7 +39,9 @@
   );
 </script>
 
-<section class="flex flex-col pt-(--head-room) short:pt-2 phone:pt-0" aria-labelledby="guide-title">
+{#snippet line()}<KeyLine mode="learn" example />{/snippet}
+
+<section class="flex flex-col pt-2 phone:pt-0" aria-labelledby="guide-title">
   <h2 id="guide-title" class="headline">{T.guide.open}</h2>
   <div class="mt-3 short:mt-1"><Route {stops} label={T.page.modes} /></div>
 </section>

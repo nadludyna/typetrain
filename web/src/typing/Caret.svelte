@@ -50,7 +50,7 @@
     width: var(--wide);
     height: 1em;
     border-radius: 0.04em;
-    background: var(--caret);
+    background: var(--accent-line);
   }
   @media (forced-colors: active) {
     /* the browser paints a plate under every text: the caret stands over the letters' one, and its own cell has none, as

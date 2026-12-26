@@ -15,7 +15,7 @@ export const VALUE: Record<MeasureKind, (r: Numbers) => number | null> = {
 
 /** What a round changed. */
 export type Change =
-  | { kind: "level"; up: boolean; words: number } // Practice's word level
+  | { kind: "back"; words: number } // Practice's word level went down; the next one up is a card (NewWords.svelte)
   | { kind: "goal"; from?: number; to: number } // without `from`: the one the first rounds have measured
   | { kind: "struck" } // its difficulty's mistake limit ended the round
   | { kind: "passed" } // it ran its length under that limit
@@ -25,8 +25,6 @@ export type Change =
 export interface RoundResult {
   /** as the server keeps them, so the stats show the same ones */
   round: Numbers;
-  /** it was at the speed goal or faster */
-  reached?: boolean;
   /** it was faster than every round before it */
   best?: boolean;
   /** the one that matters most first */
