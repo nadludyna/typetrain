@@ -31,8 +31,9 @@
 </script>
 
 <!-- Two equal outer columns, so the modes stand in the middle; a window under 640 px gives them a row of their own. Its ends
-     are at the board's: the last button reaches out by the room around its sign -->
-<header class="grid h-full w-full grid-cols-[1fr_auto_1fr] items-center gap-x-3 max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2">
+     are at the board's: the last button reaches out by the room around its sign. The row is 58px high at the foot of the
+     bar: what the bar has more (app.css, --bar) is free room above it -->
+<header class="grid h-full w-full grid-cols-[1fr_auto_1fr] items-center gap-x-3 pt-[calc(var(--bar)-58px)] max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2 max-sm:pt-1.5">
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typetrain/. A click opens Basics
        without a reload -->
   <a
@@ -44,10 +45,7 @@
       app.go("basics");
     }}
   >
-    <!-- a hair higher than the middle, so the name stands on the line of the modes -->
-    <Logo class="h-[30px] -translate-y-[3px] slim:hidden" />
-    <!-- no room for the name: the sign of the browser's tab -->
-    <img src="{import.meta.env.BASE_URL}favicon.svg" alt="" class="hidden size-[30px] max-w-none slim:block" />
+    <Logo class="h-[30px]" short />
   </a>
 
   <nav aria-label={T.page.modes} class="flex items-center gap-1 max-sm:order-last max-sm:col-span-full">

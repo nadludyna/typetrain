@@ -143,7 +143,7 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
   return Object.fromEntries(
     (app.practice?.letters ?? []).map((l) => {
       const ms = Math.round(l.avgMs);
-      // a letter that no word of the level has never comes up: its key is not in play, as the ones that are no letters
+      // a letter that no word of the level has never comes up: its key is not in play
       const closed = !l.count && absent.includes(l.char);
       const cap: CapState = {
         closed,

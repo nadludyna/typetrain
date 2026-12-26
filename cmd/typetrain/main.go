@@ -39,11 +39,11 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	log.Printf("typeTrain running. Open %s in your browser", pageURL(cfg.Addr, ln.Addr().(*net.TCPAddr).Port))
+	log.Printf("typetrain running. Open %s in your browser", pageURL(cfg.Addr, ln.Addr().(*net.TCPAddr).Port))
 	if err := serve(ctx, newServer(cfg, handler), ln, cfg.Server); err != nil {
 		log.Fatal(err)
 	}
-	log.Println("typeTrain stopped")
+	log.Println("typetrain stopped")
 }
 
 // pageURL is where a browser on this computer opens the page: a server that

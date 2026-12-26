@@ -81,12 +81,17 @@
     display: grid;
     width: 100%;
     height: var(--text-room);
+    --drop: calc(var(--head-room) - 40px); /* the head row is nearer to what it names than to the header */
     grid-template: var(--head-room) minmax(0, 1fr) / 252px minmax(0, 1fr);
     column-gap: 52px;
     color: var(--sub);
     font-size: 15px;
     font-weight: 500;
     white-space: nowrap;
+  }
+  .named,
+  .facts {
+    margin-top: var(--drop);
   }
   .named {
     display: flex;
@@ -138,6 +143,7 @@
   /* narrow, but still two columns: the facts take two lines, from the chart's height */
   @media (min-width: 47.95em) and (max-width: 59.94em) {
     .band {
+      --drop: 0px;
       grid-template-rows: 68px minmax(0, 1fr);
     }
     .facts {
@@ -148,6 +154,7 @@
      no room in one line there, so they have two, always, and the chart keeps its height */
   @media (max-width: 47.94em) and (max-height: 39.99em) {
     .band {
+      --drop: 0px;
       grid-template: 40px minmax(0, 1fr) / 220px minmax(0, 1fr);
       gap: 6px 44px;
       font-size: 13px;
@@ -173,6 +180,7 @@
   /* the variant stacked (app.css) */
   @media (max-width: 39.94em), (max-width: 47.94em) and (min-height: 40em) {
     .band {
+      --drop: 0px;
       display: flex;
       height: auto;
       min-height: 100%;

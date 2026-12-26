@@ -11,7 +11,7 @@ import (
 	"testing/fstest"
 )
 
-var page = strings.Repeat("<p>typeTrain</p>\n", 200)
+var page = strings.Repeat("<p>typetrain</p>\n", 200)
 
 func testFS() fstest.MapFS {
 	return fstest.MapFS{

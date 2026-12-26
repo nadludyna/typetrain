@@ -306,7 +306,7 @@ test("the finger map leaves the space bar its count, stays on while typing and l
   const space = page.locator('[data-key=" "]');
   await expect(space).toHaveText("thumb");
   const coloured = page.locator(".board .cap.whole");
-  await expect(coloured).toHaveCount(30); // every key but the space bar
+  await expect(coloured).toHaveCount(26); // every key that types a letter
   // the key to press is the brightest of its finger's
   await still(page);
   const [lit, other] = await page.evaluate(() => {
@@ -325,7 +325,7 @@ test("the finger map leaves the space bar its count, stays on while typing and l
   const word = (await untyped(page)).split(" ")[0] ?? "";
   await page.keyboard.type(`${word} `, { delay: 60 });
   await expect(space).toHaveText("1 / 30");
-  await expect(coloured).toHaveCount(30);
+  await expect(coloured).toHaveCount(26);
   await expect(hand).toHaveAttribute("aria-pressed", "true");
   // the stats mark the keys themselves
   await page.keyboard.press("Backquote");
@@ -334,7 +334,7 @@ test("the finger map leaves the space bar its count, stays on while typing and l
   await expect(coloured).toHaveCount(0);
   await expect(page.locator('[data-key="e"] .num')).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(coloured).toHaveCount(30);
+  await expect(coloured).toHaveCount(26);
 });
 
 test("the finger map does not hide why a round ended", async ({ page }) => {

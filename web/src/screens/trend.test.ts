@@ -4,23 +4,38 @@ import { spaced, trendChart, typedShare, wordLine } from "./trend";
 describe("trendChart", () => {
   it("scales to whole steps around the rounds and the line to reach", () => {
     const t = trendChart([31, 38, 44], 800, 150, { step: 10, mark: 50 });
-    expect(t.ticks.map((k) => k.value)).toEqual([60, 20]);
+    expect(t.ticks).toEqual([60, 50, 40, 30, 20].map((value, n) => ({ value, y: n * 37.5 })));
     expect(t.mark).toBeCloseTo(37.5);
+  });
+  it("has as many numbers on the scale as there is room for, round ones", () => {
+    const scale = (height: number, values = [24, 61]) =>
+      trendChart(values, 800, height, { step: 10 }).ticks.map((k) => k.value);
+    expect(scale(150)).toEqual([70, 60, 50, 40, 30, 20, 10]);
+    expect(scale(120)).toEqual([80, 60, 40, 20, 0]);
+    expect(scale(60)).toEqual([100, 50, 0]);
+  });
+  it("has a tick for every round, or for every second, fifth and so on, the last one always", () => {
+    const stops = (rounds: number) => trendChart(Array(rounds).fill(40), 620, 150, { step: 10 }).stops;
+    expect(stops(3)).toEqual([10, 310, 610]);
+    expect(stops(101)).toHaveLength(101); // 6 px apart
+    expect(stops(201)).toHaveLength(101);
+    expect(stops(500).length).toBeLessThanOrEqual(101);
+    expect(stops(500).at(-1)).toBe(610);
   });
   it("never scales a percentage over its top or a number under zero", () => {
     expect(trendChart([96, 99, 100], 800, 150, { step: 5, most: 100, mark: 90 }).ticks.map((k) => k.value)).toEqual([
-      100, 85,
+      100, 95, 90, 85,
     ]);
     expect(trendChart([0, 0], 800, 150, { step: 5, most: 100 }).ticks.map((k) => k.value)).toEqual([5, 0]);
-    expect(trendChart([5, 250], 800, 150, { step: 10 }).ticks.map((k) => k.value)).toEqual([260, 0]);
+    expect(trendChart([5, 250], 800, 90, { step: 10 }).ticks.map((k) => k.value)).toEqual([300, 200, 100, 0]);
   });
   it("marks the highest round, the latest of equals", () => {
     expect(trendChart([50, 62, 62, 40], 800, 150, { step: 10 }).best).toBe(2);
   });
   it("draws the rounds, and over them the mean of the ten up to each", () => {
     const t = trendChart([40, 60], 800, 100, { step: 10 });
-    expect(t.rounds).toBe("M1.5 75.0 L790.0 25.0");
-    expect(t.line).toBe("M1.5 75.0 L790.0 50.0");
+    expect(t.rounds).toBe("M10.0 75.0 L790.0 25.0");
+    expect(t.line).toBe("M10.0 75.0 L790.0 50.0");
     const long = trendChart([...Array(10).fill(40), ...Array(10).fill(60)], 800, 100, { step: 10 });
     expect(long.line.endsWith(" 25.0")).toBe(true); // the last ten only: none of the slow ones is in it
   });
@@ -35,7 +50,7 @@ describe("trendChart", () => {
     expect(trendChart([40], 800, 150, { step: 10 }).points).toEqual([{ x: 10, y: 75, value: 40 }]);
     const none = trendChart([], 800, 150, { step: 5, most: 100, mark: 95 });
     expect(none).toMatchObject({ points: [], line: "", best: -1, average: null });
-    expect(none.ticks.map((k) => k.value)).toEqual([100, 90]);
+    expect(none.ticks.map((k) => k.value)).toEqual([100, 95, 90]);
   });
 });
 
