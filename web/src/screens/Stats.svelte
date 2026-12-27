@@ -125,7 +125,8 @@
   <!-- the last round word by word, in words a minute: beside the speed, also where the large number is the accuracy -->
   {#snippet byWord()}
     {#if words}
-      <div class="{main === 'speed' ? 'mt-auto' : 'mt-3'} short:hidden">
+      <!-- the right margin keeps the line away from the scale of the chart beside it -->
+      <div class="{main === 'speed' ? 'mt-auto' : 'mt-3'} mr-6 stacked:mr-0 short:hidden">
         <Plot name={T.result.byWord} points={words.points} line={words.line} behind={words.left} small bind:size={strip} bind:picked={aim} said={(n) => {
           const w = words.points[n]?.word;
           return w ? `${w.word}: ${w.wpm} ${T.live.wpm}, ${w.accuracy} %` : "";

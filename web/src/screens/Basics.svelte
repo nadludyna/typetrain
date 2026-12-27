@@ -254,12 +254,15 @@
     transform-origin: left;
     transition: scale 140ms var(--ease);
   }
+  /* shifted down by --lower, into the gap above the board, to keep the keys away from the instruction above them */
   .exercise {
+    --lower: calc(var(--kb-gap) / 4);
     position: relative;
     display: flex;
     min-height: 96px;
     flex: 1;
-    margin-top: 10px;
+    margin-top: calc(10px + var(--lower));
+    margin-bottom: calc(-1 * var(--lower));
     align-items: center;
     gap: 44px;
   }
@@ -267,7 +270,7 @@
     flex: none;
   }
   /* beside the column where the window has the room, so the exercise is as wide as the keyboard */
-  @media (min-width: 75em) {
+  @media (min-width: 77em) {
     .side {
       position: absolute;
       top: 50%;
@@ -279,10 +282,14 @@
       left: calc(100% + 44px);
     }
   }
-  /* the keyboard says the same: in a narrow window the exercise has the whole width */
+  /* the keyboard says the same: in a narrow window the exercise has the whole width. No shift down there: the container
+     scrolls and would cut it off */
   @media (max-width: 47.94em) {
     .side {
       display: none;
+    }
+    .exercise {
+      --lower: 0px;
     }
   }
   .picture {
@@ -306,7 +313,7 @@
       font-size: 16px;
     }
     .exercise {
-      margin-top: 6px;
+      margin-top: calc(6px + var(--lower));
     }
     :global(.scrolls:has(> .lesson)) {
       overflow: visible;
@@ -315,6 +322,9 @@
   @media (forced-colors: active) {
     .step::before {
       background: GrayText;
+    }
+    .step.here::before {
+      background: CanvasText;
     }
     .step i {
       forced-color-adjust: none;

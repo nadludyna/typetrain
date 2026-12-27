@@ -188,9 +188,10 @@ export function settingCaps(page: number, turn: (page: number) => void): Caps {
       [...ROWS[row]].map((k, i) => {
         const cap = caps[i];
         if (!cap) return [k, { side: 1, blank: true }];
-        // what the values are is said once, on the first of them
+        // only the first key of a group has the caption, except for the lengths: 15 and 30 are both words and seconds, so
+        // each of those keys has its unit
         const { caption, measure } = cap;
-        const before = caps[i - 1];
+        const before = row === "lengths" ? undefined : caps[i - 1];
         return [
           k,
           {

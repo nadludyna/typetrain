@@ -113,7 +113,7 @@
     margin-inline: -6px;
     padding-inline: 6px;
     flex-wrap: wrap;
-    column-gap: 12px;
+    column-gap: 18px; /* over three times the gap inside a fact, so a sign reads with the word after it */
     overflow: hidden;
     font-size: 14px;
   }
@@ -121,7 +121,7 @@
     display: flex;
     height: 30px;
     align-items: center;
-    gap: 8px;
+    gap: 5px;
   }
   /* a chip stands on the page here, not on a key: on a dark page it needs an edge */
   .facts :global(.chip) {

@@ -450,10 +450,10 @@
     white-space: nowrap;
     text-transform: lowercase;
   }
+  /* 12px is the most that fits: "top words" has under 4px left on its key, and some machines draw it 1-2px wider */
   .turned .caption {
     top: 9px;
     bottom: auto;
-    font-size: 11px; /* "top words" has room to spare: another machine draws it a pixel or two wider */
   }
   /* three keys of a board, the middle one as the board shows the key to press: dark */
   .lamp {

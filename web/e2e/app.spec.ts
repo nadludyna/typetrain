@@ -536,6 +536,39 @@ test("Basics: the hands beside the exercise light the finger of every key to pre
   }
 });
 
+test("Basics: the finger, the key to press and its key on the board have one colour, and a pressed key stays visible", async ({
+  page,
+}) => {
+  await answered(page);
+  await page.goto("/");
+  await stepBar(page, "wave").click();
+  await expect(lesson(page, "wave")).toBeVisible();
+  await page.keyboard.press("a");
+  /** drawn is a computed colour of the first element that matches, converted to sRGB by a canvas. */
+  const drawn = (selector: string, property: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el, name) => {
+        const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+        if (!ctx) return [];
+        ctx.fillStyle = getComputedStyle(el).getPropertyValue(name);
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+      }, property);
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") await page.getByRole("button", { name: /theme$/ }).click();
+    if (theme === "light") await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await still(page);
+    const key = await drawn(".path .key.lit", "background-color");
+    expect(await drawn(".board .now > .face", "background-color"), `${theme}: on the board`).toEqual(key);
+    expect(await drawn(".hand .finger.lit stop", "stop-color"), `${theme}: the finger`).toEqual(key);
+    const [paper, past] = [await drawn("html", "background-color"), await drawn(".path .key.past", "background-color")];
+    const apart = Math.max(...paper.map((c, i) => Math.abs(c - (past[i] ?? 0))));
+    expect(apart, `${theme}: a pressed key on the page`).toBeGreaterThanOrEqual(12);
+  }
+});
+
 test("the last round in the stats fits a phone's width, in Russian", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1076,6 +1109,7 @@ test("an open key's line is in its finger's colour, the key is whole in it as th
         const v = (name: string) => rgb(css.getPropertyValue(name).trim());
         return {
           key: el.getAttribute("data-key"),
+          work: el.classList.contains("work"),
           line: rgb(getComputedStyle(el.querySelector(".rail i") ?? el).backgroundColor),
           looks: {
             open: [v("--open-face"), v("--key-on")],
@@ -1102,10 +1136,14 @@ test("an open key's line is in its finger's colour, the key is whole in it as th
     if (theme === "light") await page.getByRole("button", { name: /theme$/ }).click();
     if (theme === "light") await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     const keys = await read();
-    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.filter((k) => k.work).length).toBe(1);
+    expect(keys.length).toBeGreaterThan(1);
     // any open key may be the next one: it must read then too, not only when the round happens to start with it
-    for (const { key, line, looks } of keys) {
-      expect.soft(chroma(line), `${theme}: the line of ${key}`).toBeGreaterThan(0.09);
+    for (const { key, work, line, looks } of keys) {
+      // the letter in work has the accent's line, which is the ink in the light theme: check its contrast, not its colour
+      if (work && theme === "light")
+        expect.soft(ratio(line, looks.open[0] ?? []), `${theme}: the line of ${key}, in work`).toBeGreaterThan(3);
+      else expect.soft(chroma(line), `${theme}: the line of ${key}`).toBeGreaterThan(0.09);
       for (const [look, [face = [], ink = []]] of Object.entries(looks)) {
         // the key to press is the one in full colour; the others' faces are quiet
         if (look === "open") expect.soft(chroma(face), `${theme}: ${key}, ${look}`).toBeLessThan(0.05);
@@ -1199,9 +1237,12 @@ test("the open mode has a line under it, and only it, by click and by key", asyn
   await page.goto("/");
   const nav = page.locator("header nav");
   const marked = () =>
-    nav.evaluate((el) =>
+    page.locator("header").evaluate((el) =>
       [...el.querySelectorAll("button")]
-        .filter((b) => getComputedStyle(b, "::after").opacity === "1")
+        .filter((b) => {
+          const { opacity, content } = getComputedStyle(b, "::after");
+          return opacity === "1" && content !== "none";
+        })
         .map((b) => b.getAttribute("aria-label")),
     );
   await page.mouse.move(0, 400);
@@ -1214,6 +1255,14 @@ test("the open mode has a line under it, and only it, by click and by key", asyn
   }
   await page.keyboard.press("Alt+3");
   await expect.poll(marked).toEqual(["Reinforce"]);
+  // the stats open on top of the mode: a background, no underline
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await page.keyboard.press("Backquote");
+  const stats = page.getByRole("button", { name: "Stats", exact: true });
+  await expect(stats).toHaveAttribute("aria-pressed", "true");
+  await still(page);
+  expect(await marked()).toEqual(["Reinforce"]);
+  await expect(stats).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
 
 for (const size of [

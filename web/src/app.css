@@ -95,7 +95,7 @@
   --well: #202025;
   --board-shadow: none;
   --groove: #37373d; /* a line not run yet: the space bar's, and between the steps of Basics */
-  --palm: #4a4a54; /* of the hands in Basics */
+  --palm: #3c3c44; /* the hands in Basics, close to an open key's face */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
@@ -235,8 +235,8 @@
 }
 
 /* The light page: a white board on soft grey. A key is white on the page and grey on the board, so a closed one stays
-   quiet and the fingers' colours lead. Yellow is too pale there for text and lines: small text is in the ink, a drawing and a large number in a deeper shade of it, which has the 3:1 they need. The accent itself stays
-   as a fill and on the dark chips */
+   quiet and the fingers' colours lead. Text, lines and large numbers use the ink: yellow is too pale for them, and a
+   darker yellow looks like the index fingers' orange. The accent itself stays as a fill and on the dark chips */
 :root[data-theme="light"] {
   color-scheme: light;
   --paper: #f3f3f5;
@@ -245,7 +245,7 @@
   --well: #f1f1f4;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --groove: #cfcfd7;
-  --palm: #c4c4ce;
+  --palm: #cfcfd8;
   --key-num: #54545d;
   --key: #ffffff;
   --key-edge: transparent;
@@ -262,7 +262,7 @@
   --ghost: #d6d6dc;
   --muted: #8b8b93;
   --accent-text: var(--ink);
-  --accent-line: #a67200;
+  --accent-line: var(--ink);
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
 }
@@ -294,7 +294,7 @@
     --key-dim: #e2e2e6;
     --ghost: #6a6a74;
     --groove: #6a6a74;
-    --palm: #92929c;
+    --palm: #56565f;
     --key-side: #4a4a52;
   }
   :root[data-theme="light"] {
@@ -308,7 +308,6 @@
     --ghost: #85858e;
     --groove: #85858e;
     --palm: #72727b;
-    --accent-line: #664600;
   }
   :root[data-theme="light"],
   :root[data-theme="light"] :is(.case, .board, .floating) {
@@ -572,8 +571,9 @@
   }
 }
 
-/* The switches of the header and the footer: plain words and signs. What is open is in the ink, and in the header with a
-   line in the accent under it. The footer's are smaller (`quiet`). */
+/* The switches of the header and the footer: plain words and signs, in the ink when open. The open mode is underlined in
+   the accent. The buttons that open something on top of the mode (`over`: stats, settings, data) get a background instead.
+   The footer's are smaller (`quiet`). */
 @utility tab {
   position: relative;
   height: 44px;
@@ -605,6 +605,26 @@
   &.on::after {
     opacity: 1;
   }
+  &.over {
+    transition:
+      color 120ms var(--ease),
+      background-color 120ms var(--ease);
+    &::after {
+      content: none;
+    }
+    &.on {
+      background: var(--key);
+    }
+    @variant tiny {
+      height: 34px; /* a smaller background, or it touches the top edge of the window */
+      margin-block: 3px;
+    }
+    @media (prefers-contrast: more) {
+      &.on {
+        box-shadow: inset 0 0 0 2px var(--ink);
+      }
+    }
+  }
   &.quiet {
     height: 32px;
     font-size: 15px;
@@ -618,7 +638,8 @@
     height: 40px;
   }
   @media (forced-colors: active) {
-    &.on {
+    &.on,
+    &.over.on {
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;

@@ -33,10 +33,12 @@ export function stack(node: HTMLElement) {
     picture.inert = true;
     picture.ariaHidden = "true";
     picture.append(...gone);
-    // the picture is not the screen any more: nothing may find it by its role, id or data attributes
+    // the picture is not the screen any more: nothing may find it by its role, id or data attributes. The ids inside a
+    // drawing stay: its shapes are filled by url(#id)
     for (const el of picture.querySelectorAll("*")) {
       for (const name of el.getAttributeNames())
-        if (name === "id" || name === "role" || name.startsWith("data-")) el.removeAttribute(name);
+        if ((name === "id" && el instanceof HTMLElement) || name === "role" || name.startsWith("data-"))
+          el.removeAttribute(name);
     }
     node.append(picture);
     const old = picture;

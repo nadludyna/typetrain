@@ -1,20 +1,27 @@
 <script module lang="ts">
-  // from the pinky to the index finger: how high its tip is
+  // The left hand in the units of the viewBox, from the pinky to the index finger: the position of the knuckle, the angle
+  // from upright, the length from the knuckle to the centre of the round tip, and the radius at the tip and at the knuckle
   const FINGERS = [
-    { finger: "p", y: 20 },
-    { finger: "r", y: 8 },
-    { finger: "m", y: 0 },
-    { finger: "i", y: 12 },
+    { finger: "p", x: 17.8, y: 74.4, turn: -9.5, long: 40.4, tip: 6.9, knuckle: 7.6 },
+    { finger: "r", x: 35.8, y: 66.2, turn: -4, long: 50.2, tip: 7.4, knuckle: 8.2 },
+    { finger: "m", x: 55, y: 63.6, turn: 0, long: 55, tip: 7.6, knuckle: 8.4 },
+    { finger: "i", x: 74.6, y: 66, turn: 4.5, long: 49.2, tip: 7.4, knuckle: 8.3 },
   ];
-  // the palm with its thumb, in one piece, and the thumb alone, as a stroke 12.4 wide with round ends
-  const PALM = "M0 40H60V44C60 48 63 49 66 46L72.5 38.6A6.2 6.2 0 0 1 82 46.6L70 60C64 66 56 68 46 68H22A22 22 0 0 1 0 46Z";
-  const THUMB = "M66 54.6 77.2 42.6";
+  // the wrist, the palm and the skin between the fingers; the outline meets the sides of the fingers and of the thumb
+  const PALM =
+    "M26 146V140C26 125 15.4 113 11.3 81.7L10.3 75.7L24.2 67.4A1.7 1.7 0 0 0 27.6 66.8L43.3 57.6A1.7 1.7 0 0 0 46.7 57.6L63.4 60.7A1.7 1.7 0 0 0 66.7 61.1L83 64.7C82 80 83.4 87.6 87.6 87.6C91.6 87.6 95 78.6 99.4 70.2L100 100L94 107.6C84.6 115.5 78.5 126 78.5 140V146Z";
+  const THUMB =
+    "M77.5 102.8C86.2 92.8 93.3 81.9 99.4 70.2A8.1 8.1 0 0 1 114.2 76.9C108.6 91.4 99.8 104 87.3 113.3A7.2 7.2 0 0 1 77.5 102.8Z";
+
+  /** shape is a finger with its knuckle at 0,0: two round ends of different size and straight sides. */
+  const shape = (long: number, tip: number, knuckle: number) =>
+    `M${-knuckle} 0L${-tip} ${-long}a${tip} ${tip} 0 0 1 ${2 * tip} 0L${knuckle} 0a${knuckle} ${knuckle} 0 0 1 ${-2 * knuckle} 0Z`;
 </script>
 
 <script lang="ts">
-  // A hand beside the exercise of Basics: a palm with its thumb, and four fingers in the colours of their keys. The finger
-  // to press with is bright and the rest step back; none of them moves. The space bar has no colour, so the thumb of
-  // either hand comes out in the ink.
+  // A hand beside the exercise of Basics, seen from above, as the user sees their own. It shows the finger to press with:
+  // that finger is filled with the colour of the lit key, the others only have a muted tip. Only colours change, nothing
+  // moves. The space bar has no colour, so for it the thumbs of both hands are filled with the ink.
   import { app } from "../core/state.svelte";
 
   let { right = false, lit = "" }: {
@@ -24,15 +31,26 @@
     lit?: string;
   } = $props();
 
+  const id = $props.id();
   const side = $derived(right ? "r" : "l");
 </script>
 
-<svg viewBox="0 0 84 68" class="hand" class:right class:points={lit} aria-hidden="true">
+<svg viewBox="0 0 120 146" class="hand" class:right aria-hidden="true">
   <path class="palm" d={PALM} />
   <path class="thumb" class:out={lit === "th"} d={THUMB} />
-  {#each FINGERS as { finger, y }, i (finger)}
-    <g class="finger" class:lit={lit === side + finger} style:--c={app.layout?.fingers[side + finger]?.color}>
-      <path class="skin" d="M{16 * i} {y + 6}a6 6 0 0 1 12 0V37H{16 * i}Z" />
+  {#each FINGERS as { finger, x, y, turn, long, tip, knuckle } (finger)}
+    <g
+      class="finger hue"
+      class:lit={lit === side + finger}
+      style:--c={app.layout?.fingers[side + finger]?.color}
+      transform="translate({x} {y}) rotate({turn})"
+    >
+      <!-- the tip's colour, down to the first joint; the edge is an arc -->
+      <radialGradient id="{id}-{finger}" gradientUnits="userSpaceOnUse" cx="0" cy={1.7 * tip - 14 - long} r="14">
+        <stop class="tip" offset=".94" />
+        <stop offset="1" />
+      </radialGradient>
+      <path d={shape(long, tip, knuckle)} fill="url(#{id}-{finger})" />
     </g>
   {/each}
 </svg>
@@ -40,43 +58,64 @@
 <style>
   .hand {
     display: block;
-    height: 84px;
-    overflow: visible;
+    height: 146px;
+    /* fades out the wrist, slowly at first so that the start of the fade is not visible */
+    mask-image: linear-gradient(#000 78%, rgb(0 0 0 / 0.8) 86%, rgb(0 0 0 / 0.25) 95%, transparent);
   }
   .right {
     transform: scaleX(-1);
   }
-  .finger,
+  .palm,
   .thumb {
-    transition: opacity 120ms var(--ease);
-  }
-  .palm {
     fill: var(--palm);
   }
   .thumb {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 12.4;
-    stroke-linecap: round;
-    opacity: 0;
+    transition: fill 120ms var(--ease);
   }
   .thumb.out {
-    opacity: 1;
+    fill: var(--ink);
   }
-  .skin {
-    fill: var(--c);
+  stop {
+    stop-color: var(--palm);
+    transition: stop-color 120ms var(--ease);
   }
-  /* on the light page the shade of the keys' lines (app.css, --open-side): the finger's own is too pale there */
-  :global(:root[data-theme="light"]) .skin {
-    fill: oklch(from var(--c) 0.58 calc(c * 0.95) h);
+  .tip {
+    stop-color: color-mix(in srgb, var(--lit-face) 56%, var(--palm));
   }
-  .finger {
-    opacity: 0.8;
+  .lit stop {
+    stop-color: var(--lit-face);
   }
-  .points .finger {
-    opacity: 0.4;
+  /* light theme: the lit colour is about as light as the hand, so the finger has an edge, as the lit key has a dark side.
+     The stroke is always there: a finger may not change its size */
+  .finger path {
+    stroke: transparent;
+    stroke-width: 2.2;
+    transition: stroke 120ms var(--ease);
   }
-  .points .lit {
-    opacity: 1;
+  @media (forced-colors: none) {
+    :global(:root[data-theme="light"]) .lit path {
+      stroke: var(--lit-side);
+    }
+  }
+  /* smaller in a low window, and where the hands take width from the exercise: below the breakpoint in Basics.svelte */
+  @media (max-height: 39.99em), (max-width: 76.99em) {
+    .hand {
+      height: 112px;
+    }
+  }
+  @media (forced-colors: active) {
+    .hand {
+      --palm: color-mix(in srgb, GrayText 50%, Canvas);
+      forced-color-adjust: none;
+    }
+    .tip {
+      stop-color: GrayText;
+    }
+    .lit stop {
+      stop-color: Highlight;
+    }
+    .thumb.out {
+      fill: Highlight;
+    }
   }
 </style>

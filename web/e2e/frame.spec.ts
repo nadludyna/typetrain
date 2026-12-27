@@ -1123,6 +1123,11 @@ test("in forced colours the open mode and the picked settings are still marked",
       .evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await face("Round: 30 words")).not.toBe(await face("Round: 15 seconds"));
   expect(await face("Mistakes: No limit")).not.toBe(await face("Mistakes: ≤2"));
+  // the open button of the header is marked and its word can be read on the mark
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  await expect(settings).toHaveAttribute("aria-pressed", "true");
+  expect(await fill("Settings")).toBe(await fill("Reinforce"));
+  expect(await fill("Settings")).not.toBe(await settings.evaluate((el) => getComputedStyle(el).color));
 });
 
 /** type types the next letters of the text, as many as asked or to the end of the round. */

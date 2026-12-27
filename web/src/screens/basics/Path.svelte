@@ -22,7 +22,7 @@
   const paint = (ch: string) => (ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
 </script>
 
-<div class="path hue appear {step}" class:ticked aria-hidden="true">
+<div class="path appear {step}" class:ticked aria-hidden="true">
   {#if !echo && step !== "words"}
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">
       {#each ways as { from, to }, i (i)}
@@ -35,7 +35,7 @@
     {@const lit = echo ? i === showing : i === at && !ticked}
     {@const blank = echo && !past && !lit}
     <span class="place" style:--x={places[i]?.x} style:--y={places[i]?.y}>
-      <span class="key" class:past class:lit class:blank style:--c={paint(ch)} style:--i={i}>
+      <span class="key hue" class:past class:lit class:blank style:--c={paint(ch)} style:--i={i}>
         {#if ch === " "}<svg class="space" viewBox="0 0 24 10"><path d="M2 2v5h20V2" /></svg>{:else}{blank ? "?" : ch.toUpperCase()}{/if}
       </span>
       {#if wrong && i === at}<b class="wrong">{wrong.toUpperCase()}</b>{/if}
@@ -106,10 +106,23 @@
     translate: 0 4px;
     animation: land 200ms var(--ease);
   }
+  /* the same colour as the lit key on the board and the lit finger (ui/Hand.svelte) */
   .key.lit {
-    background: var(--c);
-    box-shadow: 0 5px 0 oklch(from var(--c) 0.5 calc(c * 0.8) h);
+    background: var(--lit-face);
+    box-shadow: 0 5px 0 var(--lit-side);
     color: var(--on-key);
+  }
+  /* the grey of the space bar: the formulas of .hue would tint it pink */
+  .key.lit:has(.space) {
+    --lit-face: var(--key-plain);
+    --lit-side: color-mix(in srgb, var(--key-plain) 65%, #141417);
+  }
+  /* light theme: a waiting key is white and a pressed one grey, because --well is almost the page's own colour there */
+  :global(:root[data-theme="light"]) .key:not(.lit, .blank) {
+    background: var(--key);
+  }
+  :global(:root[data-theme="light"]) .key.past {
+    background: var(--open-face);
   }
   .key.blank {
     background: none;
