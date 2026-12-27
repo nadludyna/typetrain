@@ -323,7 +323,7 @@ test("the finger map does not hide why a round ended", async ({ page }) => {
   const space = page.locator('[data-key=" "]');
   await expect(space).toHaveText("thumb");
   await page.keyboard.press((await untyped(page)).startsWith("x") ? "z" : "x");
-  await expect(space).toHaveText("Oops, mistake limit. One more go?");
+  await expect(space).toHaveText(/Mistake limit: \w for \w in/);
 });
 
 test("a key with no time yet says so, and the arrow keys stop at it", async ({ page }) => {

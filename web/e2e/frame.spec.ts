@@ -1127,12 +1127,9 @@ test("a message stands over the board and covers no letter, no key, no hand and 
   expect(await covered(), "Basics").toEqual([]);
   await page.keyboard.press("Alt+3");
   await page.waitForTimeout(600);
-  // the server is back, and the text asked for comes by itself. The message stays five seconds at least, and goes with
-  // the next key
+  // the server is back, and the text asked for comes by itself: the message is no longer true, and goes with no key
   await page.unroute("**/api/*/portion*");
   await expect(page.locator("section[aria-busy=false]")).toBeVisible();
-  await page.waitForTimeout(5200);
-  await page.keyboard.press("Shift");
   await expect(message).toHaveCount(0);
 });
 

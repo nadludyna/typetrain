@@ -70,7 +70,8 @@ export const levelText = (level: number) => (isAccuracy() ? T.letter.accuracy(le
 
 /** learnNote says what a letter's level is for, in words. The newest letter opens the next at the mark (no other letter
  * is under the slip line then, or it would be in work); an older one, or one of the first lesson's, takes the rounds
- * until it reaches the mark; one picked by hand, the last, or any with every letter open says only its level. */
+ * until it reaches the mark; one picked by hand, the last, or any with every letter open says only its level. Before the
+ * first round no letter is newer than another: it speaks of them all. */
 export function learnNote(l: Letter, level: number): string {
   const s = app.learn;
   const t = learnTarget();
@@ -79,6 +80,8 @@ export function learnNote(l: Letter, level: number): string {
   if (!s || l !== t?.letter || l.char === app.learnPick) return only;
   // no press of it yet: an invitation, not a zero
   const next = t.holding ? "" : (t.next?.char.toUpperCase() ?? "");
+  const first = isAccuracy() && s.letters.every((x) => !x.count);
+  if (!pressed(l) && first) return T.letter.noteFirst(s.unlocked, s.mastery);
   if (!pressed(l))
     return isAccuracy() ? T.letter.noteNew(name, s.mastery, next) : T.letter.noteNewLast(name, s.mastery);
   if (t.holding) return t.next && level < s.mastery ? T.letter.noteHold(name, levelText(level), s.mastery) : only;

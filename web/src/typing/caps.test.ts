@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { LearnStats, Letter, PracticeStats, Round } from "../core/api-types";
 import { app } from "../core/state.svelte";
-import { learnLetter, nextPairs, practiceLetter } from "../modes/about";
+import { aboutName, learnLetter, nextPairs, pairsLabel, pairsNow, practiceLetter } from "../modes/about";
 import type { RoundResult } from "../modes/result";
 import { boardFull, explain, learnCaps, openCaps, practiceCaps, unchanged } from "./caps";
 
@@ -231,6 +231,23 @@ describe("explain", () => {
     expect(only).toBe("");
   });
 
+  it("counts the mistakes of a pair that is weak by them, and says what the numbers are", () => {
+    known([["ab", 400]]);
+    app.leans.practice.pairs.push({ pair: "cd", cost: 6, misses: true });
+    const { caps } = explain(practiceCaps(null, true), null, { slips: [], pairs: nextPairs(null) });
+    expect(chips(caps)).toEqual({ b: "ab 400", d: "cd 6×" });
+    expect(pairsLabel(nextPairs(null))).toBe("weak pairs, ms and mistakes");
+    expect(pairsLabel(nextPairs(null).slice(0, 1))).toBe("weak pairs, ms");
+    expect(pairsLabel(nextPairs(null).slice(1))).toBe("weak pairs, mistakes");
+    const c = practiceLetter("c", {
+      round: { wpm: 0, accuracy: 0 },
+      changes: [],
+      pairs: [{ pair: "cd", misses: true, was: 6, now: 1 }],
+    });
+    expect(c && pairsNow(c)).toBe("this round: cd 1×");
+    expect(c && aboutName(c)).toContain("weak pairs: cd 6×. this round: cd 1×.");
+  });
+
   it("after a round names the pairs of the next one, and of the round's own what they took before it and in it", () => {
     known([
       ["ab", 400],
@@ -241,24 +258,32 @@ describe("explain", () => {
       { pair: "bd", was: 300, now: 280 },
     ];
     const landed: RoundResult = { round: { wpm: 0, accuracy: 0 }, changes: [], pairs };
-    const ab = { pair: "ab", ms: 420, now: 90, next: true };
-    expect(nextPairs(landed)).toEqual([ab, { pair: "cd", ms: 360, now: null, next: true }]);
-    expect(practiceLetter("b", landed)?.pairs).toEqual([ab, { pair: "bd", ms: 300, now: 280, next: false }]);
+    const ab = { pair: "ab", n: 420, unit: "ms", now: 90, next: true };
+    expect(nextPairs(landed)).toEqual([ab, { pair: "cd", n: 360, unit: "ms", now: null, next: true }]);
+    expect(practiceLetter("b", landed)?.pairs).toEqual([ab, { pair: "bd", n: 300, unit: "ms", now: 280, next: false }]);
   });
 
   it("names Learn's own pairs in Learn", () => {
     known([["ab", 400]]);
     app.leans.learn.pairs = [{ pair: "ac", cost: 500 }];
-    expect(learnLetter("a")?.pairs).toMatchObject([{ pair: "ac", ms: 500 }]);
+    expect(learnLetter("a")?.pairs).toMatchObject([{ pair: "ac", n: 500 }]);
   });
 
   it("knows nothing of a key that is no letter, and of a locked letter in Learn when its turn comes", () => {
     known([]);
     if (!app.learn) throw new Error("no stats");
     app.learn.unlocked = 2;
+    app.learn.focus = "b";
     for (const l of app.learn.letters.slice(2)) l.open = false;
     expect(learnLetter(";")).toBeNull();
-    expect(learnLetter("c")).toMatchObject({ ahead: 1, pick: false });
+    // it opens by another letter's number, not by its own
+    expect(learnLetter("c")).toMatchObject({
+      ahead: 1,
+      pick: false,
+      goal: { says: "opens next when B reaches", at: "95%" },
+    });
+    const c = learnLetter("c");
+    expect(c && aboutName(c)).toMatch(/^C\. opens next when B reaches 95%\. /);
     expect(learnLetter("d")).toMatchObject({ ahead: 2, pick: false, goal: null });
     expect(practiceLetter("d")).toMatchObject({ level: 88, ahead: 0 });
   });

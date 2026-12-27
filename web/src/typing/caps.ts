@@ -5,7 +5,16 @@
 import type { LearnStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
-import { type About, aboutName, learnLetter, paceMark, practiceLetter, type SlowPair, turnOf } from "../modes/about";
+import {
+  type About,
+  aboutName,
+  learnLetter,
+  paceMark,
+  pairText,
+  practiceLetter,
+  type SlowPair,
+  turnOf,
+} from "../modes/about";
 import { learnNote, learnTarget, liveLevel, pressed } from "../modes/learn";
 import { speedGoal } from "../modes/practice";
 import { type RoundResult, signed } from "../modes/result";
@@ -165,7 +174,9 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
         cap.tip = [
           closed ? T.letter.absent(l.char, words) : ms ? T.letter.pace(l.char, ms) : T.letter.untimed(l.char),
           ...(mark && !closed ? [T.letter.paceGoal(mark, speedGoal() ?? 0)] : []),
-          ...pairs.map((p) => `${p.pair}: ${Math.round(p.now)} ${T.live.ms}.`),
+          ...pairs.map(({ pair, now, misses }) =>
+            misses ? `${pair}: ${T.letter.mistakes} ${now}.` : `${pair}: ${Math.round(now)} ${T.live.ms}.`,
+          ),
         ].join(" ");
         cap.name = cap.tip;
       }
@@ -176,8 +187,8 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
 
 type Marks = Record<string, Pick<CapState, "slips" | "pair">>;
 
-const chip = (p: SlowPair) => ({ text: `${p.pair} ${p.ms}`, next: p.next });
-/** two pairs on one key: their letters only, there is no room for two times */
+const chip = (p: SlowPair) => ({ text: pairText(p), next: p.next });
+/** two pairs on one key: their letters only, there is no room for two numbers */
 const both = (a: { text: string; next: boolean }, p: SlowPair) => ({
   text: `${a.text.split(" ")[0]} ${p.pair}`,
   next: a.next || p.next,

@@ -260,6 +260,21 @@ test("Tab with no server leaves the round in progress to be typed on", async ({ 
   await expect(right(page)).toHaveCount(8);
 });
 
+test("the server away for one portion of a round: the message about it goes once the next words are in", async ({
+  page,
+}) => {
+  test.slow(); // most of a round
+  await open(page, "learn");
+  const message = page.getByText(en.server);
+  let asked = 0;
+  await page.route("**/portion", (route) => (++asked === 1 ? route.abort() : route.continue()));
+  for (let n = 0; n < 200 && !(await message.count()); n++) await type(page, 1);
+  await expect(message).toBeVisible();
+  for (let n = 0; n < 200 && asked < 2; n++) await type(page, 1);
+  await expect(message).toHaveCount(0); // in the middle of the round, over whose text it would stand to its end
+  await expect(result(page)).toHaveCount(0);
+});
+
 test("a click on the board in the middle of a Learn round leaves the round", async ({ page }) => {
   await open(page, "learn");
   const key = page.locator('[data-key="e"]');

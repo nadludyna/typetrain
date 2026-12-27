@@ -39,11 +39,11 @@ describe("trendChart", () => {
     const long = trendChart([...Array(10).fill(40), ...Array(10).fill(60)], 800, 100, { step: 10 });
     expect(long.line.endsWith(" 25.0")).toBe(true); // the last ten only: none of the slow ones is in it
   });
-  it("says the average of the last ten rounds, and its change against the ten before", () => {
+  it("says the average of the last ten rounds, and its change against the ten before once there are ten", () => {
     const average = (values: number[]) => trendChart(values, 800, 100, { step: 10 }).average;
     expect(average([])).toBeNull();
     expect(average([40, 50])).toEqual({ now: 45, change: null });
-    expect(average([...Array(10).fill(40), 60])).toEqual({ now: 42, change: 2 }); // one round before them
+    expect(average([90, ...Array(18).fill(40)])).toEqual({ now: 40, change: null }); // nine: a fast one would weigh too much
     expect(average([...Array(10).fill(60), ...Array(10).fill(41)])).toEqual({ now: 41, change: -19 });
   });
   it("keeps every number finite with one round, and with none it is the scale and the line to reach", () => {

@@ -16,9 +16,10 @@ import (
 // Move is what a round did with a slow pair: what the pair cost over the
 // rounds before it, and what it cost in this round alone.
 type Move struct {
-	Pair string  `json:"pair"`
-	Was  float64 `json:"was"`
-	Now  float64 `json:"now"`
+	Pair   string  `json:"pair"`
+	Was    float64 `json:"was"`
+	Now    float64 `json:"now"`
+	Misses bool    `json:"misses,omitempty"` // both count its mistakes; else they are its time, ms (engine.Pair)
 }
 
 // Moves is what a Practice round did with the slow pairs it brought more of;
@@ -31,7 +32,11 @@ func (t *Trainer) Moves(res Result, known Known) []Move {
 	gen, round := t.practiceRound(res.Kind, res.Level, known)
 	for _, p := range gen.SlowPairs(round, t.Cfg.Engine) {
 		if c := typed[p.Pair]; c.N > 0 {
-			out = append(out, Move{Pair: p.Pair, Was: p.Cost, Now: c.Mean()})
+			now := c.Time(t.Cfg.Engine)
+			if p.Misses {
+				now = float64(c.Missed)
+			}
+			out = append(out, Move{Pair: p.Pair, Was: p.Cost, Now: now, Misses: p.Misses})
 		}
 	}
 	return out

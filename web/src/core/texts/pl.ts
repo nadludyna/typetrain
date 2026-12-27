@@ -34,8 +34,7 @@ export const pl: Table = {
   "save.notKept":
     "Ta przeglądarka nie zapisuje twoich postępów. Zanim wyjdziesz, otwórz statystyki i zapisz je do pliku.",
   server: "Serwer się zamyślił — spróbuj za chwilę.",
-  "session.new":
-    "Zaczęła się nowa sesja, więc nie ma tu wcześniejszych rund. Jeśli masz je w pliku, wczytaj go w statystykach.",
+  "session.new": "Nowa sesja: nie ma tu wcześniejszych rund. Masz je w pliku? Wczytaj go w statystykach.",
   "keyboard.hide": "Ukryj klawiaturę",
   "keyboard.show": "Pokaż klawiaturę",
   "keyboard.fingers": "Który palec do którego klawisza",
@@ -60,6 +59,8 @@ export const pl: Table = {
   "letter.absent": "{L}: nie ma jej w {n} najczęstszych słowach.",
   "letter.paceGoal": "Cel: {g} ms, czyli {n} sł./min.",
   "letter.noteTip": "{L}: {level}. Przy {m}% otworzy się {N}.",
+  "letter.noteFirst":
+    "{n} litera na start. Doprowadź ją do {m}% celności. | {n} litery na start. Doprowadź każdą do {m}% celności. | {n} liter na start. Doprowadź każdą do {m}% celności.",
   "letter.noteNew": "Nowa litera: {L}. Cel: {m}% celności.",
   "letter.noteNewLast": "Nowa litera: {L}. Cel: {m}%.",
   "letter.noteNewTip": "Nowa litera: {L}. Przy {m}% celności otworzy się {N}.",
@@ -69,8 +70,11 @@ export const pl: Table = {
   "letter.time": "czas na wciśnięcie",
   "letter.presses": "wciśnięcie | wciśnięcia | wciśnięć",
   "letter.instead": "wciśnięte zamiast {L}",
-  "letter.slowPairs": "wolne pary",
+  "letter.weakPairs": "słabe pary",
+  "letter.mistakes": "błędy",
+  "letter.and": "{a} i {b}",
   "letter.opensAt": "{N} otworzy się przy",
+  "letter.opensOnce": "otworzy się jako następna, gdy {L} dojdzie do",
   "letter.click": "klik lub Enter, aby ćwiczyć",
   "letter.clickUndo": "twój wybór; klik lub Enter, aby cofnąć",
   "letter.newTitle": "Nowa litera",
@@ -152,10 +156,14 @@ export const pl: Table = {
   "newWords.title": "Nowe słowa: top {n}",
   "newWords.some": "Wśród nich",
   "result.levelDown": "znów top {n} słów",
-  "result.struck": "Ups, limit błędów. Jeszcze raz?",
+  "result.struck": "Limit błędów: {typed} zamiast {want} w {word}",
+  "result.struckExtra": "Limit błędów: zbędne {typed} po {word}",
   "result.passed": "w limicie błędów",
   "result.closer":
     "jeszcze {left} taka runda otworzy top {words} słów | jeszcze {left} takie rundy otworzą top {words} słów | jeszcze {left} takich rund otworzy top {words} słów",
+  "result.inaccurate": "top {words} słów wymaga {p}% celności",
+  "result.over":
+    "od nowa: jeszcze {left} runda do top {words} słów | od nowa: jeszcze {left} rundy do top {words} słów | od nowa: jeszcze {left} rund do top {words} słów",
   "result.measuring": "mierzymy prędkość: {n} z {of} rund",
   "stats.none": "Ukończ rundę, a pojawią się liczby",
   "stats.last": "ostatnia runda",

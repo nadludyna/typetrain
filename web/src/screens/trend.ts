@@ -30,8 +30,8 @@ interface Trend {
   stops: number[]; // the ticks of that axis: every round's x, or every second, fifth... where they are too many
   mark: number | null; // the height of the line to reach
   best: number; // the index of the highest round, the latest of equals; -1 with no rounds
-  /** the mean of the last LATELY rounds, and how far it is from that of as many before them, a whole number; null with none
-   * before */
+  /** the mean of the last LATELY rounds, and how far it is from that of as many before them, a whole number; null while
+   * there are fewer */
   average: { now: number; change: number | null } | null;
 }
 
@@ -63,7 +63,8 @@ export function trendChart(
   const drawn = (vs: number[]) =>
     vs.map((value, n) => ({ x: along(n, vs.length, SIDE, width - SIDE), y: y(value), value }));
   const means = values.map((_, n) => mean(values.slice(Math.max(0, n + 1 - LATELY), n + 1)));
-  const [now, before] = [means.at(-1), means.at(-1 - LATELY)];
+  const now = means.at(-1);
+  const before = values.length < 2 * LATELY ? undefined : means.at(-1 - LATELY);
   const points = drawn(values);
   const apart = (width - 2 * SIDE) / Math.max(1, values.length - 1);
   const nth = EVERY.find((n) => n * apart >= TICK) ?? values.length;

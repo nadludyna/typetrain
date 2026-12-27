@@ -118,11 +118,13 @@ export interface Move {
   pair: string;
   was: number;
   now: number;
+  misses?: boolean;
 }
 
 export interface Pair {
   pair: string;
   cost: number;
+  misses?: boolean;
 }
 
 export interface PortionRequest {

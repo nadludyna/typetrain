@@ -13,7 +13,7 @@ func TestPairCosts(t *testing.T) {
 	keys[11].Errors, keys[11].Ms = 1, 0       // h of then: not timed either
 	keys = slices.Delete(keys, 12, 14)        // e and n
 	got := PairCosts(keys, testParams)
-	for pair, want := range map[string]Cost{"wh": {Ms: 200 + testParams.MissMs + 200, N: 2}, "he": {Ms: 1800, N: 2}} {
+	for pair, want := range map[string]Cost{"wh": {Ms: 200 + testParams.MissMs + 200, N: 2, Missed: 1}, "he": {Ms: 1800, N: 2}} {
 		if got[pair] != want {
 			t.Errorf("%s: %+v, want %+v", pair, got[pair], want)
 		}
@@ -54,6 +54,34 @@ func TestExcess_AMissCostsTheSlowestTypistToo(t *testing.T) {
 	h := ReadHands([][]Sample{keys}, testParams)
 	if a, b := h.excess("th", testParams), h.excess("an", testParams); a <= b {
 		t.Errorf("th, always missed: %v; an, always right: %v", a, b)
+	}
+}
+
+// What a mistake adds to a pair is for choosing the words: it is no time anyone has typed. A pair says the time it takes,
+// or, when it is its mistakes that single it out, how many there were.
+func TestWeak_SaysTheTimeOrTheMistakes(t *testing.T) {
+	keys := typed(append(slices.Repeat([]string{"when", "then", "hand"}, 20), slices.Repeat([]string{"back"}, 10)...), "ck")
+	missed := 0
+	for i := range keys {
+		if i > 0 && keys[i-1].Char == "h" && keys[i].Char == "a" && missed < 8 {
+			keys[i].Errors, missed = 1, missed+1
+		}
+	}
+	for i := range keys { // a mistake in a pair that is slow anyway
+		if keys[i].Char == "k" {
+			keys[i].Errors = 1
+			break
+		}
+	}
+	h := ReadHands([][]Sample{keys}, testParams)
+	for pair, want := range map[string]Pair{
+		"ha": {Pair: "ha", Cost: 8, Misses: true},
+		"ck": {Pair: "ck", Cost: 900},
+		"he": {Pair: "he", Cost: 200},
+	} {
+		if got := h.weak(pair, testParams); got != want {
+			t.Errorf("%+v, want %+v", got, want)
+		}
 	}
 }
 

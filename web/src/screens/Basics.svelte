@@ -6,7 +6,7 @@
   // space bar couples a car to its train for every line typed; what to do is on the label at the board's top. Nothing here
   // is saved to the stats; the browser keeps the open step and the finished ones.
   import { FIRST, line as freshLine, OPEN, progressOf, REPS, STEPS, WIDEST } from "../core/basics";
-  import { fingerColor, letterOf } from "../core/keys";
+  import { fingerColor, lessonKey } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { keep, kept } from "../core/stored";
   import { keys } from "../core/route.svelte";
@@ -93,8 +93,12 @@
     app.go("learn");
   }
 
-  // the end of the last step is the way to Learn, so the next visit starts at the first one
-  $effect(() => keep("basics", { step: finished ? 0 : stage, reps: finished ? 0 : reps % REPS, done: [...done] }));
+  $effect(() => keep("basics", { step: stage, reps: reps % REPS, done: [...done] }));
+  // the end of the last step is the way to Learn: once another mode is opened from it, Basics begins at its first step
+  // again. A page closed there comes back to it
+  $effect(() => () => {
+    if (finished) keep("basics", { step: 0, reps: 0, done: [...done] });
+  });
 
   board(Layer.screen, () => ({
     // in the lesson an open key has its finger's colour on its side; after it these are the letters Learn begins with, and
@@ -128,7 +132,7 @@
     // the focus goes back to the lesson: a stop or a button that keeps it takes the space, and no key is lit meanwhile
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
     if (picked !== stage) return; // the line on the screen is about to go
-    const k = letterOf(e).toLowerCase();
+    const k = lessonKey(e);
     if (ticked) {
       // a key during the tick goes on at once: the next line comes, and the key counts on it if it is its first
       onward();
@@ -207,6 +211,12 @@
   /* 52px: the tick after the line and its gap */
   .line {
     font-size: min(var(--text-size), round(down, (100cqw - 52px) / var(--widest), 1px) * 1.5);
+  }
+  /* the wrong letter stands over the one to type, not over a gap: in the middle of it, and high enough for its own tail
+     (g, j, p) to end above a tall letter */
+  .line :global(.extra) {
+    margin-left: 0.38em;
+    translate: 0 -0.35em;
   }
   /* it shrinks to fit: under 24px a letter not typed yet needs 4.5:1, as in the narrowest windows (app.css) */
   @media (max-width: 42.99em) and (prefers-contrast: no-preference) {

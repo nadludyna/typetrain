@@ -127,7 +127,7 @@ func TestPortions_TheSlowPairsLeadTheRound(t *testing.T) {
 			t.Fatalf("slow on %v, the round brings more of %v", slow, got.Pairs)
 		}
 		for _, p := range got.Pairs {
-			if !slices.Contains(slow, p.Pair) || p.Cost != 900 {
+			if !slices.Contains(slow, p.Pair) || p.Cost != 900 || p.Misses {
 				t.Errorf("slow on %v, 900 ms: got %v", slow, p)
 			}
 		}

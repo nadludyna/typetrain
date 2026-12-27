@@ -233,7 +233,7 @@
   }}
   onfocusin={() => (app.focus = false)}
   onclick={(e) => {
-    if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>("button, [role=button], [data-key]")?.blur();
+    if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>("a, button, [role=button], [tabindex='0'], [data-key]")?.blur();
   }}
 />
 

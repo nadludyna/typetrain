@@ -159,7 +159,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus:   gen.RoundFocus(p.Letters, open, params),
-		Mastery: float64(m.t.Mastery()), FillFrom: m.t.Cfg.FillFrom, History: trainer.HistoryOf(rounds, recent, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
+		Mastery: float64(m.t.Mastery()), FillFrom: m.t.Cfg.FillFrom, History: trainer.HistoryOf(rounds, recent, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
 		AccWindow: params.AccWindow, AccPrior: params.AccPrior,
 		Confusions: history.Confusions(recent, c.ConfusionMin, c.ConfusionShown), Tired: m.t.Tired(rounds),
 		Days: days(rounds), Finished: p.Finished, Restarts: p.Restarts,

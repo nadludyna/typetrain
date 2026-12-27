@@ -184,6 +184,7 @@
     const l = source.length();
     try {
       const { words, focus, pairs } = await source.start();
+      dismiss(T.server);
       if (id !== generation) return;
       app.leans[mode] = { focus, pairs };
       round = new Round(draw, l.kind === "words" ? l.n : 0);
@@ -300,6 +301,7 @@
       try {
         if (mine !== round) return;
         const words = await source.next(k, mine);
+        dismiss(T.server); // it was away for a moment only
         if (mine !== round) return;
         missed = -1;
         if (words.length) {

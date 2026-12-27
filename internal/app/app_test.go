@@ -300,6 +300,38 @@ func TestPracticeRoundNamesTheSlowPairsItBringsMoreOf(t *testing.T) {
 	}
 }
 
+// A pair typed as fast as any other and often mistyped is a slow one by its mistakes: they are what the page is told, not a
+// time that nobody has typed.
+func TestPracticeRoundSaysThePairsMistakes(t *testing.T) {
+	h := newApp(t)
+	round := func(missed int) string {
+		t.Helper()
+		var keys []string
+		for i := range 20 {
+			for _, c := range "the" {
+				wrong := ""
+				if c == 'h' && i < missed {
+					wrong = `,"typed":"g"`
+				}
+				keys = append(keys, fmt.Sprintf(`{"char":%q,"errors":%d,"ms":200%s}`, string(c), min(1, len(wrong)), wrong))
+			}
+		}
+		code, out := call(t, h, "POST", "/api/practice/results", result("["+strings.Join(keys, ",")+"]", `,"level":1`))
+		if code != 200 {
+			t.Fatalf("results: %d %v", code, out)
+		}
+		return pairsOf(out)
+	}
+	round(5)
+	_, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1}`)
+	if got := pairsOf(out); got != `[{"cost":5,"misses":true,"pair":"th"}]` {
+		t.Errorf("the next round brings more of th for its mistakes: %s", got)
+	}
+	if got := round(2); got != `[{"misses":true,"now":2,"pair":"th","was":5}]` {
+		t.Errorf("what the round did with th: %s", got)
+	}
+}
+
 // A round goes by the last rounds of both modes, so after enough rounds of Learn its slow pairs are Learn's.
 func TestPracticeRoundReadsTheRoundsOfBothModes(t *testing.T) {
 	h := newApp(t)
@@ -1023,8 +1055,8 @@ func (s *wholeReads) Rounds(user, mode string, limit int) ([]storage.Round, erro
 	return s.Store.Rounds(user, mode, limit)
 }
 
-// The stats send the last rounds one by one, but the best round, today's rounds and Learn's days are counted over every
-// round there is: more than those sent may be of today, and the best one may be long ago.
+// The stats send the rounds one by one, months of them, for the chart: it says how many rounds there are, so it cannot
+// show the last few. The best round, today's rounds and Learn's days are counted over every round there is.
 func TestStatsCountOverEveryRound(t *testing.T) {
 	h := newApp(t)
 	now := time.Now()
@@ -1046,8 +1078,8 @@ func TestStatsCountOverEveryRound(t *testing.T) {
 	}
 	for mode, best := range map[string]float64{"learn": 99, "practice": 90} {
 		_, st := call(t, h, "GET", fmt.Sprintf("/api/%s/stats?since=%d", mode, day.UnixMilli()), "")
-		if sent := len(get(st, "history", "rounds").([]any)); sent != 50 || get(st, "history", "count") != 61.0 {
-			t.Errorf("%s: %d rounds sent of %v, want 50 of 61", mode, sent, get(st, "history", "count"))
+		if sent := len(get(st, "history", "rounds").([]any)); sent != 61 || get(st, "history", "count") != 61.0 {
+			t.Errorf("%s: %d rounds sent of %v, want all 61", mode, sent, get(st, "history", "count"))
 		}
 		if got := get(st, "history", "best"); got != best {
 			t.Errorf("%s: the best round is %v, want %v", mode, got, best)

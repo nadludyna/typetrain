@@ -30,10 +30,11 @@ type Portions struct {
 	Pairs []Pair     `json:"pairs"` // the slow pairs the round brings more of. Never nil: the page gets []
 }
 
-// Pair is a pair of letters that takes longer than usual, and what it costs the typist, ms.
+// Pair is a pair of letters that costs the typist more than usual, and why.
 type Pair struct {
-	Pair string  `json:"pair"`
-	Cost float64 `json:"cost"`
+	Pair   string  `json:"pair"`
+	Cost   float64 `json:"cost"`             // the time it takes, ms
+	Misses bool    `json:"misses,omitempty"` // its mistakes single it out: the cost is how many the last rounds had
 }
 
 // part is what a word of a round is there for.
@@ -225,7 +226,7 @@ func (b *builder) slowPairs() []Pair {
 		}
 		pair := slices.MaxFunc(f.pairs, func(x, y string) int { return cmp.Compare(b.Hands.excess(x, b.p), b.Hands.excess(y, b.p)) })
 		if b.Hands.excess(pair, b.p) >= b.p.SlowFrom*b.Hands.usual {
-			out = append(out, Pair{Pair: pair, Cost: b.Hands.pairs[pair].Mean()})
+			out = append(out, b.Hands.weak(pair, b.p))
 		}
 	}
 	return out

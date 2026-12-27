@@ -47,7 +47,7 @@ export const REPS = 5;
 
 /** Progress is how far Basics has come. The browser keeps it, so a look at another mode does not lose it. */
 export interface Progress {
-  /** the open step, 0 to STEPS-1 */
+  /** the open step, 0 to STEPS-1, or STEPS once the last one is behind and Learn is not opened yet */
   step: number;
   /** its lines typed through */
   reps: number;
@@ -59,7 +59,7 @@ export interface Progress {
 export function progressOf(kept: unknown): Progress {
   const has = new Map<string, unknown>(typeof kept === "object" && kept ? Object.entries(kept) : []);
   const upTo = (n: unknown, end: number) => (Number.isInteger(n) && Number(n) >= 0 && Number(n) < end ? Number(n) : 0);
-  const step = upTo(has.get("step"), STEPS);
+  const step = upTo(has.get("step"), STEPS + 1);
   const done = has.get("done");
   return {
     step,

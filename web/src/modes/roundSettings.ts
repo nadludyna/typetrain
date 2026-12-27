@@ -10,9 +10,9 @@ import type { Space } from "../typing/boardState.svelte";
 import { boardFull, type Caps } from "../typing/caps";
 import type { CapState } from "../ui/Cap.svelte";
 import { HUE } from "../ui/hue";
-import { changeText } from "./look";
+import { changeText, MEASURE } from "./look";
 import { limitOf, measured, roundLength, setLevel, setRound, setStep, toNext } from "./practice";
-import { LATELY, latest, msPerKey, type RoundResult } from "./result";
+import { type Change, LATELY, latest, msPerKey, type RoundResult } from "./result";
 import { type Length, lengthId } from "./source";
 
 /** the keys of each setting, as they lie on the board; the one between the light and the limits stays blank */
@@ -45,7 +45,7 @@ export const goalPage = () => {
 };
 
 /** lately is the speed of the last rounds, whole as the page shows it. */
-const lately = (s: PracticeStats) => Math.round(latest(s.history.rounds, LATELY, (r) => r.wpm));
+const lately = (s: PracticeStats) => MEASURE.speed.whole(latest(s.history.rounds, LATELY, (r) => r.wpm));
 
 /** higher is the step of the goal to go for once every key keeps the pace of this one: the first one above what the
  * typist does lately. */
@@ -206,6 +206,9 @@ function inUse(s: PracticeStats): { text: string; hue: string }[] {
   ];
 }
 
+/** the changes that are good news */
+const GOOD: Change["kind"][] = ["goal", "closer", "passed"];
+
 /** settingsBar is the space bar before a round: what the last round changed, else that the first rounds measure the speed,
  * else the settings in short. It opens them. */
 export function settingsBar(landed: RoundResult | null, pick: () => void): Space | null {
@@ -220,7 +223,7 @@ export function settingsBar(landed: RoundResult | null, pick: () => void): Space
         : change.kind === "closer"
           ? 1 - change.left / change.of
           : undefined;
-    const good = change.kind !== "struck" && change.kind !== "measuring" && change.kind !== "back";
+    const good = GOOD.includes(change.kind);
     return {
       ...bar,
       news: true,

@@ -176,8 +176,14 @@ function build(lang: Lang) {
       time: s("letter.time"),
       presses: (n: number) => s("letter.presses", {}, n),
       instead: (l: string) => s("letter.instead", { L: up(l) }),
-      slowPairs: s("letter.slowPairs"),
+      weakPairs: s("letter.weakPairs"),
+      mistakes: s("letter.mistakes"),
+      and: (a: string, b: string) => s("letter.and", { a, b }),
       opensAt: (n: string) => s("letter.opensAt", { N: up(n) }),
+      /** the letter that opens next, by the one it waits for */
+      opensOnce: (l: string) => s("letter.opensOnce", { L: up(l) }),
+      /** before the first round: none of the first letters is newer than the others */
+      noteFirst: (n: number, m: number) => s("letter.noteFirst", { n, m }, n),
       click: s("letter.click"),
       clickUndo: s("letter.clickUndo"),
       noteTip: (l: string, level: string, m: number, n: string) => s("letter.noteTip", { L: l, level, m, N: n }),
@@ -236,7 +242,11 @@ function build(lang: Lang) {
       goalUp: (from: number, to: number) => s("result.goalUp", { from, to }),
       goalSet: (n: number) => s("result.goalSet", { n }),
       levelDown: (n: number) => s("result.levelDown", { n: written(n) }),
-      struck: s("result.struck"),
+      /** want is a space where the letter typed was one too many after the word */
+      struck: (typed: string, want: string, word: string) =>
+        want === " " ? s("result.struckExtra", { typed, word }) : s("result.struck", { typed, want, word }),
+      inaccurate: (p: number, words: number) => s("result.inaccurate", { p, words: written(words) }),
+      over: (left: number, words: number) => s("result.over", { left, words: written(words) }, left),
       passed: s("result.passed"),
       measuring: (n: number, of: number) => s("result.measuring", { n, of }),
       closer: (left: number, words: number) => s("result.closer", { left, words: written(words) }, left),
