@@ -2,7 +2,7 @@
 // going round through the stats, what starting over forgets, a round that
 // waits for the server, and the theme kept across visits.
 
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { LearnStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
 import { demo, letters, open, progress, startOver } from "./page.ts";
@@ -162,4 +162,105 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
   await expect(page.locator("[data-board]")).toContainText("6 letters to start with. Bring each to 95% accuracy");
   await expect(page.locator(".board .cap.open")).toHaveCount(6);
   expect((await fills()).filter((f) => /^[a-z] (0\.0*[1-9]|[1-9])/.test(f))).toEqual([]);
+});
+
+// The browser's Back. `about:blank`, where the tab was before, stands for the page the typist came from.
+const statsOf = (page: Page, mode = "Reinforce") => page.getByRole("region", { name: `${mode} Stats` });
+const guideOf = (page: Page) => page.getByRole("region", { name: "What's what" });
+const closes = async (page: Page, opened: Locator) => {
+  await expect(opened).toBeVisible();
+  await page.goBack();
+  await expect(page).not.toHaveURL("about:blank");
+  await expect(opened).toHaveCount(0);
+};
+const leaves = async (page: Page) => {
+  await page.goBack();
+  await expect(page).toHaveURL("about:blank");
+};
+
+test("Back closes the stats and the guide and stays on the site, Forward opens them again, and the next Back leaves", async ({
+  page,
+}) => {
+  await open(page, "practice");
+  const text = await page.locator("[data-text]").textContent();
+  for (const [button, opened] of [
+    ["Stats", statsOf(page)],
+    ["What's what", guideOf(page)],
+  ] as const) {
+    await page.getByRole("button", { name: button, exact: true }).click();
+    await closes(page, opened);
+    await page.goForward();
+    await closes(page, opened);
+    expect(await page.locator("[data-text]").textContent(), "the round is as it was").toBe(text);
+  }
+  await leaves(page);
+});
+
+test("the stats and the guide closed in another way leave no step behind that Back would stop at", async ({ page }) => {
+  await open(page, "practice");
+  const stats = statsOf(page);
+  await page.keyboard.press("Backquote");
+  await expect(stats).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(stats).toHaveCount(0);
+  // one in the place of the other, and closed by opening a mode
+  await page.getByRole("button", { name: "What's what" }).click();
+  await expect(guideOf(page)).toBeVisible();
+  await page.getByRole("button", { name: "Stats", exact: true }).click();
+  await expect(stats).toBeVisible();
+  await page.keyboard.press("Alt+2");
+  await expect(stats).toHaveCount(0);
+  await expect(letters(page).first()).toBeVisible();
+  await leaves(page);
+});
+
+test("the stats' key hammered leaves one step for Back at most, whatever is open at the end", async ({ page }) => {
+  for (const times of [7, 8]) {
+    await open(page, "practice");
+    for (let i = 0; i < times; i++) await page.keyboard.press("Backquote");
+    await page.waitForTimeout(700); // the screen has caught up
+    await expect(statsOf(page)).toHaveCount(times % 2);
+    if (times % 2) await closes(page, statsOf(page));
+    await leaves(page);
+  }
+});
+
+test("the stats opened again before the step of closing them is taken back stay open, with one step for Back", async ({
+  page,
+}) => {
+  await open(page, "practice");
+  await page.keyboard.press("Backquote");
+  await expect(statsOf(page)).toBeVisible();
+  // the second key does not wait for the first
+  await Promise.all([page.keyboard.press("Escape"), page.keyboard.press("Backquote")]);
+  await page.waitForTimeout(700); // the screen has caught up
+  await closes(page, statsOf(page));
+  await leaves(page);
+});
+
+test("a page loaded again over the stats shows the round, and Back leaves it", async ({ page }) => {
+  await open(page, "practice");
+  await page.keyboard.press("Backquote");
+  await expect(statsOf(page)).toBeVisible();
+  await page.reload();
+  await expect(letters(page).first()).toBeVisible();
+  await expect(statsOf(page)).toHaveCount(0);
+  await leaves(page);
+});
+
+test("Forward opens no stats over Basics, which has none", async ({ page }) => {
+  await open(page, "practice");
+  await page.keyboard.press("Backquote");
+  await closes(page, statsOf(page));
+  await page.keyboard.press("Alt+1");
+  const line = page.locator("main p[aria-label]");
+  await expect(line).toBeVisible();
+  await page.goForward();
+  await page.waitForTimeout(700);
+  await expect(line).toBeVisible();
+  // the keys are still those of the lesson, not of stats that are not there
+  await page.keyboard.press("Alt+3");
+  await expect(letters(page).first()).toBeVisible();
+  await expect(statsOf(page)).toHaveCount(0);
+  await leaves(page);
 });
