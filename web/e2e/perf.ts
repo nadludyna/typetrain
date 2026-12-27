@@ -4,7 +4,7 @@
 // numbers: style recalc per key at full speed, key → caret start and the share
 // of slow frames with the CPU slowed down. Without --against it measures the
 // server on --port, and with --goal it fails when the slow frames are over that
-// many percent (the goal is 15, AGENTS.md; CI runs it so). With --against it
+// many percent (the goal is 15; CI runs it so). With --against it
 // builds that git ref and this code, runs each on --port in turn (which must
 // be free), alternating for --rounds rounds, and prints both side by side:
 // the slow frames move a lot between runs, so only numbers measured side by

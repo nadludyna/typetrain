@@ -7,13 +7,11 @@
   // The space bar counts letters or words. Esc, the key in the board's corner, or ~ closes them, and Tab goes to the
   // controls. Export, import and starting over are in the header (ui/Data.svelte).
   import type { Round } from "../core/api-types";
-  import { fingerColor } from "../core/keys";
   import { layer, Rank } from "../core/route.svelte";
   import { app, type Mode } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { todayIn } from "../core/today";
   import { pairsLabel, pairsSign } from "../modes/about";
-  import KeyLine from "../modes/KeyLine.svelte";
   import { landed } from "../modes/landed.svelte";
   import { changeText, MEASURE } from "../modes/look";
   import { MODES } from "../modes/modes";
@@ -22,7 +20,6 @@
   import { explain } from "../typing/caps";
   import Band from "../ui/Band.svelte";
   import Figure from "../ui/Figure.svelte";
-  import { unspoken } from "../ui/messages.svelte";
   import Plot from "../ui/Plot.svelte";
   import { tip as hint } from "../ui/tip";
   import { spaced, trendChart, typedShare, wordLine } from "./trend";
@@ -52,8 +49,7 @@
   const space = $derived(view.count());
   const marked = $derived(explain(caps, letter, { slips: work?.slips ?? [], pairs }));
   const close = () => (app.over = "");
-  const free = unspoken();
-  board(Layer.page, () => ({ ...marked, label: free() ? line : undefined, explained: true, space, event: landed() ?? undefined, corner: { key: "esc", name: T.stats.back, press: close } }));
+  board(Layer.page, () => ({ ...marked, explained: true, space, event: landed() ?? undefined, back: close }));
 
   // --- the last round ---
   const figure = (kind: MeasureKind) => {
@@ -124,8 +120,6 @@
   );
 </script>
 
-{#snippet line()}<KeyLine {mode} />{/snippet}
-
 <section class="relative h-full" aria-label="{T.nav[mode]} {T.nav.stats}">
   {#if none}<h2 class="headline absolute top-(--head-room) left-0 transition-opacity {letter ? 'opacity-0' : ''}">{T.stats.none}</h2>{/if}
   <!-- the last round word by word, in words a minute: beside the speed, also where the large number is the accuracy -->
@@ -187,11 +181,10 @@
           {#if newest}<span class="dot bg-accent-line {newest === ringed ? 'both' : ''}" style:left="{newest.x}px" style:top="{newest.y}px" data-newest></span>{/if}
         {/snippet}
         {#snippet over()}
-          <!-- a letter over the round it opened in, in its finger's colour; while one is pointed at, the others are grey -->
+          <!-- a letter over the round it opened in; while one is pointed at, the others are grey -->
           {#each above as o (o.char)}
             <span
-              class="pointer-events-none absolute top-0 -translate-x-1/2 -translate-y-1 font-mono text-[15px] leading-none font-semibold uppercase max-md:hidden {letter && letter.char !== o.char ? 'text-faint' : 'finger-text'}"
-              style:--finger={fingerColor(o.char)}
+              class="pointer-events-none absolute top-0 -translate-x-1/2 -translate-y-1 font-mono text-[15px] leading-none font-semibold uppercase max-md:hidden {letter && letter.char !== o.char ? 'text-faint' : 'text-ink'}"
               style:left="{o.x}px"
               data-opened={o.char}>{o.char}</span
             >

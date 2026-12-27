@@ -82,8 +82,8 @@
     width: 100%;
     height: var(--text-room);
     --drop: calc(var(--head-room) - 40px); /* the head row is nearer to what it names than to the header */
-    grid-template: var(--head-room) minmax(0, 1fr) / 252px minmax(0, 1fr);
-    column-gap: 52px;
+    grid-template: var(--head-room) minmax(0, 1fr) / 232px minmax(0, 1fr);
+    column-gap: 40px;
     color: var(--sub);
     font-size: 15px;
     font-weight: 500;
@@ -113,8 +113,9 @@
     margin-inline: -6px;
     padding-inline: 6px;
     flex-wrap: wrap;
-    column-gap: 14px;
+    column-gap: 12px;
     overflow: hidden;
+    font-size: 14px;
   }
   .facts > :global(*) {
     display: flex;

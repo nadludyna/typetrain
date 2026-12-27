@@ -167,9 +167,9 @@ for (const size of [
       await expect(page.getByRole("heading", { name: t("checkin.title") })).toBeVisible();
       await check(page, `${lang}: the first question`);
       await page.keyboard.press("1");
-      for (const step of [0, 1, 2, 3, 4] as const) {
-        await expect(page.getByRole("heading", { name: t(`basics.step.${step}`) })).toBeVisible();
-        await check(page, `${lang}: step ${step + 1} of Basics`);
+      for (const step of ["hands", "wave", "mirror", "ladder", "echo", "words"] as const) {
+        await expect(page.getByRole("heading", { name: t(`basics.name.${step}`), exact: true })).toBeVisible();
+        await check(page, `${lang}: ${step} in Basics`);
         await page.keyboard.press("ArrowRight");
       }
       await expect(page.getByRole("heading", { name: t("basics.doneTitle") })).toBeVisible();
@@ -194,8 +194,8 @@ test("the first question and the first lesson are whole where letters come out a
     });
     await check(page, `${lang}: the first question`);
     await page.keyboard.press("1");
-    await expect(page.getByRole("heading", { name: table["basics.step.0"] })).toBeVisible();
-    await check(page, `${lang}: step 1 of Basics`);
+    await expect(page.getByRole("heading", { name: table["basics.name.hands"], exact: true })).toBeVisible();
+    await check(page, `${lang}: the first step of Basics`);
     await page.evaluate(() => localStorage.clear());
   }
 });

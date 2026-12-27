@@ -11,7 +11,6 @@
   import { T } from "../core/texts.svelte";
   import { refreshAll, refreshStats } from "../modes/refresh";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
-  import { HUE } from "./hue";
   import { dismiss, toast } from "./messages.svelte";
   import { once } from "./once";
   import { tip } from "./tip";
@@ -152,10 +151,10 @@
 
 <!-- its panel hangs from the header's right end (ui/Header.svelte), so it is as wide as it needs in a narrow window too -->
 <div bind:this={root} data-progress>
-  <button bind:this={opener} type="button" class="hue grid h-[30px] place-items-center rounded-lg px-3.5 text-[15px] font-medium whitespace-nowrap lowercase max-[50rem]:size-9 max-[50rem]:px-0 {view ? 'chosen' : 'keyed'}" style:--c={HUE.stats} aria-label={T.data.progress} aria-expanded={view !== ""} aria-controls="progress" use:tip={view ? undefined : hint} onclick={once(() => (view ? close() : (view = "all")))}>
-    <span class="max-[50rem]:hidden" aria-hidden="true">{T.data.progress}</span>
+  <button bind:this={opener} type="button" class="tab flex max-[52rem]:w-9 max-[52rem]:px-0 max-sm:h-9 {view ? 'on' : ''}" aria-label={T.data.progress} aria-expanded={view !== ""} aria-controls="progress" use:tip={view ? undefined : hint} onclick={once(() => (view ? close() : (view = "all")))}>
+    <span class="max-[52rem]:hidden" aria-hidden="true">{T.data.progress}</span>
     <!-- where there is no room for the word: a file, and its two ways, out of the browser and back in -->
-    <svg class="hidden max-[50rem]:block" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+    <svg class="hidden max-[52rem]:block" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
       ><path d="M14 2.5H6A2 2 0 0 0 4 4.5v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5zM14 2.5V8.5h6M9.3 11.5v6m-2-2 2 2 2-2M14.7 17.5v-6m-2 2 2-2 2 2" />
     </svg
     >

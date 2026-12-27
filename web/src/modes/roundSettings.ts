@@ -9,10 +9,9 @@ import { T } from "../core/texts.svelte";
 import type { Space } from "../typing/boardState.svelte";
 import { boardFull, type Caps } from "../typing/caps";
 import type { CapState } from "../ui/Cap.svelte";
-import { HUE } from "../ui/hue";
 import { changeText, MEASURE } from "./look";
 import { limitOf, measured, roundLength, setLevel, setRound, setStep, toNext } from "./practice";
-import { type Change, LATELY, latest, msPerKey, type RoundResult } from "./result";
+import { type Change, LATELY, latest, msPerKey, type News, type RoundResult } from "./result";
 import { type Length, lengthId } from "./source";
 
 /** the keys of each setting, as they lie on the board; the one between the light and the limits stays blank */
@@ -102,7 +101,7 @@ function goals(s: PracticeStats, page: number, turn: (page: number) => void): Ca
   const row = s.goals.slice(from, to).map((wpm, i) =>
     value(`${wpm}`, from + i === s.step, {
       side,
-      ...(from + i === s.step ? { caption: T.goal.label } : { measure: T.live.wpm }), // the goal in use, and the speeds it could be
+      measure: T.live.wpm,
       ahead: from + i === next,
       pick: () => setStep(from + i),
       name: `${T.goal.speed}: ${wpm} ${T.live.wpm}`,
@@ -131,11 +130,11 @@ function lengths(s: PracticeStats): CapState[] {
   return all.map((length) => {
     const { kind, n } = length;
     const sprint = kind === "time";
-    const measure = sprint ? T.round.seconds(n) : T.round.unit(n);
+    const unit = sprint ? T.round.seconds(n) : T.round.unit(n);
     return value(`${n}`, lengthId(length) === now, {
-      measure,
+      measure: unit,
       pick: () => setRound(length),
-      name: `${T.round.label}: ${n} ${measure}`,
+      name: `${T.round.label}: ${n} ${unit}`,
       tip: sprint ? T.round.tip.sprint : T.round.tip.words(s.standing.passAccuracy),
     });
   });
@@ -162,7 +161,7 @@ function limits(): CapState[] {
     const limit = limitOf(h);
     const allowed = limit > 1 ? `≤${limit - 1}` : "0";
     return value(limit ? allowed : "∞", h === app.difficulty, {
-      caption: T.mistakes.label, // on every key: a number alone does not say what it is about
+      caption: T.mistakes.label,
       pick: () => {
         app.difficulty = h;
         keep("difficulty", h);
@@ -186,59 +185,61 @@ export function settingCaps(page: number, turn: (page: number) => void): Caps {
   ];
   return Object.fromEntries(
     rows.flatMap(([row, caps]) =>
-      [...ROWS[row]].map((k, i) => [k, { side: 1, hue: HUE[row], ...(caps[i] ?? { blank: true }) }]),
+      [...ROWS[row]].map((k, i) => {
+        const cap = caps[i];
+        if (!cap) return [k, { side: 1, blank: true }];
+        // what the values are is said once, on the first of them
+        const { caption, measure } = cap;
+        const before = caps[i - 1];
+        return [
+          k,
+          {
+            side: 1,
+            ...cap,
+            caption: caption === before?.caption ? undefined : caption,
+            measure: measure === before?.measure ? undefined : measure,
+          },
+        ];
+      }),
     ),
   );
 }
 
 /** inUse is the settings in use, each in a few words that are not split. */
-function inUse(s: PracticeStats): { text: string; hue: string }[] {
+function inUse(s: PracticeStats): string[] {
   const limit = limitOf(app.difficulty);
-  const said = (text: string, row: keyof typeof ROWS) => ({
-    text: text.replaceAll(" ", "\u00a0").replace("/", "/\u2060"),
-    hue: HUE[row],
-  });
   return [
-    said(`${T.goal.label} ${s.goal} ${T.live.wpm}`.toLowerCase(), "goals"),
-    said(T.level.top(T.words(s.wordLevels[app.level - 1] ?? 0)), "levels"),
-    said(lengthText(roundLength()), "lengths"),
-    ...(limit ? [said(T.mistakes.allowed(limit - 1), "limits")] : []),
-  ];
+    `${T.goal.label} ${s.goal} ${T.live.wpm}`.toLowerCase(),
+    T.level.top(T.words(s.wordLevels[app.level - 1] ?? 0)),
+    lengthText(roundLength()),
+    ...(limit ? [T.mistakes.allowed(limit - 1)] : []),
+  ].map((text) => text.replaceAll(" ", "\u00a0").replace("/", "/\u2060"));
+}
+
+/** settingsBar is the space bar before a round: the settings in use, in short. It opens them. */
+export function settingsBar(pick: () => void): Space | null {
+  const s = app.practice;
+  if (!s) return null;
+  // in a narrow window (SettingsKey) no line of it begins with a dot
+  const label = inUse(s).join("\u00a0· ");
+  return { label, sign: TUNE, tip: { text: T.settings.open, keys: "space" }, pick };
 }
 
 /** the changes that are good news */
 const GOOD: Change["kind"][] = ["goal", "closer", "passed"];
 
-/** settingsBar is the space bar before a round: what the last round changed, else that the first rounds measure the speed,
- * else the settings in short. It opens them. */
-export function settingsBar(landed: RoundResult | null, pick: () => void): Space | null {
+/** roundNews is what stands beside the numbers of the last round: what it changed, else how far the first rounds have come
+ * in measuring the speed, else that a higher goal is in reach. */
+export function roundNews(landed: RoundResult | null): News | null {
   const s = app.practice;
   if (!s) return null;
-  const bar = { sign: TUNE, tip: { text: T.settings.open, keys: "space" }, pick };
   const change = landed?.changes[0];
   if (change) {
-    const fill =
-      change.kind === "measuring"
-        ? change.n / change.of
-        : change.kind === "closer"
-          ? 1 - change.left / change.of
-          : undefined;
     const good = GOOD.includes(change.kind);
-    return {
-      ...bar,
-      news: true,
-      label: changeText(change),
-      fill,
-      cars: change.kind === "measuring" || change.kind === "closer" ? change.of : undefined,
-      tone: change.kind === "struck" ? "bad" : good ? "good" : undefined,
-    };
+    return { text: changeText(change), tone: change.kind === "struck" ? "bad" : good ? "good" : undefined };
   }
   const first = measured();
-  if (first) return { ...bar, label: T.result.measuring(first.n, first.of), fill: first.n / first.of, cars: first.of };
+  if (first) return { text: T.result.measuring(first.n, first.of) };
   const up = landed && higher();
-  if (up) return { ...bar, label: T.goal.full(s.goals[up] ?? 0) };
-  // the keys picked on the other side, small, as they lie there; in one line of words where there is no bar (SettingsKey),
-  // of which none begins with a dot
-  const chips = inUse(s);
-  return { ...bar, label: chips.map((c) => c.text).join("\u00a0· "), chips };
+  return up ? { text: T.goal.full(s.goals[up] ?? 0) } : null;
 }

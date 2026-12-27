@@ -1,11 +1,11 @@
 <script module lang="ts">
   // sizes in px: the tray holds KEYS keys with their gaps. A quarter of PITCH, by which the rows are set off, is a whole
   // number, so every key is as wide as the next one and all the gaps are alike
-  const KEYS = 11.5;
+  const KEYS = 12;
   export const PITCH = 80;
   const GAP = 8;
   const PAD = 14;
-  const ROW = 78;
+  const ROW = 74;
   const TALL = ROW - GAP;
   const FOOT = 54; // height of the space bar's row
   /** The size of the drawing. main.ts gives it to the styles too, as --board-w and --board-h. */
@@ -14,12 +14,11 @@
 </script>
 
 <script lang="ts">
-  // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with plates where a real
-  // keyboard has other keys: blank, or with the corner's key and, beside the space bar, the two hands. A hand
-  // (ui/Hand.svelte) says which finger types the key pointed at or to press now, and a click on it
-  // colours every key by its finger. caps says what each key shows (typing/caps.ts). The next key is lit, a pressed key
-  // moves down. `born` plays the animation of a letter that has just unlocked. The keys are one tab stop; the arrow keys
-  // move between them, and a focused key shows its tip. A screen that explains the keys itself gets the key pointed at,
+  // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with a blank plate for every
+  // other key of a real keyboard, so that all the rows end at the same edges. Esc takes the plate in the corner.
+  // caps says what each key shows (typing/caps.ts). Every open key has its finger's colour on its side, and the next one
+  // is whole in it. A pressed key moves down. `born` plays the animation of a letter that has just unlocked. The keys are
+  // one tab stop; the arrow keys move between them, and a focused key shows its tip. A screen that explains the keys itself gets the key pointed at,
   // focused or pressed in `aim` instead, and there are no tips; Enter then does what a click on it does.
   import { type Snippet, tick } from "svelte";
   import { fade } from "svelte/transition";
@@ -29,9 +28,6 @@
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Cap, { type CapState } from "../ui/Cap.svelte";
-  import Hand from "../ui/Hand.svelte";
-  import KeyButton from "../ui/KeyButton.svelte";
-  import { once } from "../ui/once";
   import { type Space, spaceName } from "./boardState.svelte";
   import type { Caps } from "./caps";
 
@@ -40,12 +36,6 @@
     caps,
     next = "",
     pulse = false,
-    map = false,
-    mapped = false,
-    turnMap,
-    finger = "",
-    points = false,
-    over = $bindable(""),
     space,
     born = "",
     playing = false,
@@ -61,18 +51,6 @@
     next?: string;
     /** pulses the bumps on F and J */
     pulse?: boolean;
-    /** colours every key by its finger */
-    map?: boolean;
-    /** the map was asked for: it comes a moment later (VIEW_MS), and it lies aside while a screen explains the keys */
-    mapped?: boolean;
-    /** a click on a hand; none where there is no map to show */
-    turnMap?: () => void;
-    /** the finger that the hands point out, by its code */
-    finger?: string;
-    /** the hands point one out: the others step back, also in the moment between two */
-    points?: boolean;
-    /** the key under the pointer or with the focus, until a key is pressed */
-    over?: string;
     space?: Space;
     /** a letter that has just unlocked */
     born?: string;
@@ -92,15 +70,16 @@
   } = $props();
 
   const KEEP = [10, 10, 10, 1]; // keys drawn in each row
-  const TAB = 0.75; // the width of the corner's key, which is Tab on a real keyboard, in keys: Q stands after it
-  // the space bar's place on a real keyboard, in keys: from C to the comma
-  const SPACE = { x: TAB + 2.25, w: 6.25 };
-  // the plates of each row: [start, width] in keys, and what has its place there
-  const WELLS: [number, number, ("corner" | "left" | "right")?][][] = [
-    [[0, TAB, "corner"], [TAB + 10, 0.75]],
-    [[0, 1], [TAB + 10.25, 0.5]],
-    [[0, 1.5]],
-    [[0, 1.5], [1.5, 1.5, "left"], [9.25, 1.25, "right"], [10.5, 1]],
+  const TAB = 1; // the width of the plate in the top left corner (Tab on a real keyboard), in keys: Q stands after it
+  // the space bar's place on a real keyboard, in keys, moved by a quarter of one: it is in the middle of the board
+  const SPACE = { x: 3, w: 6 };
+  const WIDE: Record<string, number> = { "/": 1.25 }; // it ends its row, so it is as wide as the room there
+  // the plates of each row: [start, width] in keys. Esc may take the place of the first
+  const WELLS: [number, number, "corner"?][][] = [
+    [[0, TAB, "corner"], [11, 1]],
+    [[0, 1.25], [11.25, 0.75]],
+    [[0, 1.75]],
+    [[0, 1.5], [1.5, 1.5], [9, 1.5], [10.5, 1.5]],
   ];
   const wells = WELLS.flatMap((row, r) => row.map(([x, w, of]) => ({ of, x: PAD + x * PITCH, y: PAD + r * ROW, w: w * PITCH - GAP, h: r === 3 ? FOOT : TALL })));
 
@@ -108,11 +87,11 @@
     layout.rows.flatMap((row, r) => {
       let x = TAB + (layout.offsets[r] ?? 0);
       return row.slice(0, KEEP[r]).map((k) => {
-        const [at, wide] = k.char === " " ? [SPACE.x, SPACE.w] : [x, 1];
+        const [at, wide] = k.char === " " ? [SPACE.x, SPACE.w] : [x, WIDE[k.char] ?? 1];
         x += 1;
         return {
           char: k.char,
-          finger: k.finger,
+          r,
           home: !!k.home,
           color: layout.fingers[k.finger]?.color ?? "",
           x: PAD + at * PITCH,
@@ -121,22 +100,14 @@
           h: k.char === " " ? FOOT : TALL,
           col: at,
           // the board turns over as a wave, from the space bar up and out
-          turns: (2 - r) * 50 + Math.abs(at + wide / 2 - SPACE.x - SPACE.w / 2) * 9,
+          turns: (2 - r) * 25 + Math.abs(at + wide / 2 - SPACE.x - SPACE.w / 2) * 8,
         };
       });
     }),
   );
-  // a sign's key is a blank plate, as the other keys that teach nothing here, until a screen has something to show on it:
-  // the ; of Basics, a setting, how often it was hit by mistake
-  const plate = (ch: string) => !caps[ch] && !/^[a-z ]$/.test(ch);
-  // the finger map: every key is whole in its colour and its name says the finger. A click still picks the letter, and the
-  // ring shows it
-  const inColour = (k: { char: string; finger: string }): CapState => {
-    const { pick, picked } = caps[k.char] ?? {};
-    return { fill: 1, whole: true, pick, picked, name: `${k.char.toUpperCase()}, ${T.fingers[k.finger] ?? ""}` };
-  };
-  // the map names the thumb on the space bar, but not over the count of a round or what the last one changed
-  const thumb = $derived(map && !space?.fill && !space?.news);
+  // no text has a sign in it, so its key is blank until a screen has something to show there: a setting, how often it was
+  // hit by mistake
+  const sign = (ch: string) => !/^[a-z ]$/.test(ch);
 
   let section: HTMLElement | undefined = $state();
   const capOf = (ch: string) => [...(section?.querySelectorAll<HTMLElement>("[data-key]") ?? [])].find((k) => k.dataset.key === ch);
@@ -163,7 +134,6 @@
 
   // before the page's own Enter: a key pressed on the keyboard is not focused, so its button does not get this one
   function enter(e: KeyboardEvent) {
-    over = ""; // who types looks at the key to press, not at the one a pointer was left on
     const pick = explained && e.key === "Enter" && !e.repeat && document.activeElement === document.body && caps[aimed]?.pick;
     if (!pick || inert()) return;
     e.preventDefault();
@@ -174,10 +144,7 @@
   const REST = 120; // ms on a key before it counts, so a pointer on its way over the board changes nothing
   let under = ""; // the key under the pointer
   let resting = 0;
-  // where the pointer was: the browser also sends moves when only the page under it has changed. The hands follow it on
-  // every screen, `aim` only from the moment a screen explains the keys
-  let was = "";
-  let at = "";
+  let at = ""; // where the pointer was: the browser also sends moves when only the page under it has changed
   function rest(key: string) {
     clearTimeout(resting);
     under = key;
@@ -187,21 +154,18 @@
     }, REST);
   }
   function hover(e: PointerEvent) {
-    if (!(e.target instanceof Element)) return;
+    if (!explained || !(e.target instanceof Element)) return;
     const here = `${e.clientX} ${e.clientY}`;
     const key = e.target.closest<HTMLElement>("[data-key]:not(.blank)")?.dataset.key;
     // between two keys the last one stays
     const between = key === undefined && !e.target.closest(".plate");
-    if (here !== was && !between) over = key ?? "";
-    was = here;
-    if (!explained || here === at) return;
+    if (here === at) return;
     at = here;
     if (between) return;
     const now = key ?? "";
     if (now !== under || (now !== aim && !resting)) rest(now);
   }
   function left(e: PointerEvent) {
-    over = was = "";
     if (explained && e.pointerType !== "touch") rest("");
   }
   $effect(() => () => clearTimeout(resting));
@@ -233,12 +197,10 @@
     // a class, not :has(:focus-visible), which would be checked again on every key press
     walked = e.target.matches(":focus-visible");
     if (e.target.dataset.key) stop = e.target.dataset.key;
-    if (walked) over = e.target.dataset.key ?? "";
     if (explained && walked) aim = e.target.dataset.key ?? "";
   }
   function blurred() {
     if (explained && walked) aim = "";
-    if (walked) over = "";
     walked = false;
   }
 
@@ -291,7 +253,7 @@
   {#each keys as k (k.char)}
     {@const blank = k.char === " "}
     {@const alive = k.char === born}
-    {@const state = alive ? { fill: 1 } : blank ? { ...space, fill: thumb ? undefined : space?.fill, sign: thumb ? undefined : space?.sign, chips: thumb ? undefined : space?.chips, label: undefined, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: spaceName(space) } : plate(k.char) ? { blank: true } : map ? inColour(k) : caps[k.char]}
+    {@const state = alive ? { fill: 1 } : blank ? { ...space, label: undefined, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: spaceName(space) } : caps[k.char] ?? (sign(k.char) ? { blank: true } : undefined)}
     {@const now = alive || (k.char === next && next !== "" && !born)}
     <div
       class="at sharp-layer"
@@ -308,7 +270,7 @@
     >
       <Cap
         key={k.char}
-        label={blank ? (thumb ? (T.fingers[k.finger] ?? "") : (space?.label ?? "")) : k.char}
+        label={blank ? (space?.label ?? "") : k.char}
         {state}
         color={blank ? undefined : k.color}
         turns={k.turns}
@@ -322,16 +284,6 @@
       {#if state?.pair}<span class="chip pair appear" class:next={state.pair.next} aria-hidden="true">{state.pair.text}</span>{/if}
       {#if state?.slips}<span class="chip slips appear" aria-hidden="true">{state.slips}×</span>{/if}
     </div>
-  {/each}
-  {#each wells as w (`${w.x} ${w.y}`)}
-    {#if w.of === "left" || w.of === "right"}
-      {@const sign = { right: w.of === "right", points, lit: finger, all: map }}
-      <div class="at plate" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">
-        <!-- two hands, one button: the left one is there for the mouse only -->
-        {#if turnMap}<KeyButton on={mapped} hint={T.keyboard.fingers} aria-label={T.keyboard.fingers} aria-hidden={w.of === "left" || undefined} tabindex={w.of === "left" ? -1 : 0} onclick={once(turnMap)}><Hand {...sign} /></KeyButton>
-        {:else}<span class="hands"><Hand {...sign} /></span>{/if}
-      </div>
-    {/if}
   {/each}
   {#if reach && reach.length}
     <!-- the fingertip, and the path from its home key to the new one -->
@@ -358,7 +310,7 @@
   .at {
     position: absolute;
   }
-  /* on the key's upper half, clear of its letter and number */
+  /* in the key's right corners, clear of its letter and number */
   .at > .chip {
     position: absolute;
     z-index: 2;
@@ -366,9 +318,15 @@
     right: 5px;
     pointer-events: none;
   }
-  .at > .slips {
+  /* a pair with its time takes the place of the key's own number */
+  .at > .pair {
+    top: auto;
     right: auto;
-    left: 5px;
+    bottom: 9px;
+    left: 7px;
+  }
+  .at:has(> .pair) :global(.num) {
+    visibility: hidden;
   }
   /* a key that steps back behind the one the screen is about: its line fades, its letter and number stay readable */
   .aside :global(.rail) {
@@ -376,13 +334,6 @@
   }
   .aside :global(.open) {
     color: var(--key-dim);
-  }
-  .hands {
-    display: grid;
-    width: 100%;
-    height: 100%;
-    place-items: center;
-    border-radius: var(--round);
   }
   /* the key explained above the board: an empty key would look the same as the dimmed ones */
   .aimed > :global(.cap:not(:focus-visible)) {
@@ -401,12 +352,16 @@
       color: GrayText;
     }
   }
-  /* a key shows its number while it is pointed at or focused */
+  /* the numbers are for reading between the rounds: while the user types only the letter in progress keeps its own, and a
+     key pointed at or focused */
+  .typing :global(.cap:not(.work) .num) {
+    opacity: 0;
+  }
   .at:hover :global(.num),
   .walked .at:focus-within :global(.num) {
     opacity: 1;
   }
-  /* the new key: it grows and comes back to the size of the others, or its ring would touch the keys beside it */
+  /* the new key: it grows and comes back to the size of the others, so it touches no key beside it */
   .alive {
     z-index: 2;
     animation: alive 900ms var(--ease) backwards;

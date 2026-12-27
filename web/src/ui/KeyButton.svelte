@@ -6,21 +6,19 @@
   import type { HTMLButtonAttributes } from "svelte/elements";
   import { type Tip, tip } from "./tip";
 
-  let { on, strong = false, small = false, hue, hint, children, ...rest }: HTMLButtonAttributes & {
+  let { on, strong = false, small = false, hint, children, ...rest }: HTMLButtonAttributes & {
     /** what it opens is on the screen; none for a button that opens nothing */
     on?: boolean;
     /** the way out of what is on the screen: its sign is in the ink, so it is found at once */
     strong?: boolean;
     /** a small key outside the board, its sign in one row */
     small?: boolean;
-    /** the colour of a small key's side; the accent by default */
-    hue?: string;
     hint?: Tip;
     children: Snippet;
   } = $props();
 </script>
 
-<button type="button" class="key" class:hue={small} style:--c={hue} class:on class:strong class:small aria-pressed={on} use:tip={hint} {...rest}><span class="face"><span class="grid place-items-center gap-1.5 {small ? 'grid-flow-col px-3.5' : ''}">{@render children()}</span></span></button>
+<button type="button" class="key" class:on class:strong class:small aria-pressed={on} use:tip={hint} {...rest}><span class="face"><span class="grid place-items-center gap-1.5 {small ? 'grid-flow-col px-3.5' : ''}">{@render children()}</span></span></button>
 
 <style>
   .key {
@@ -30,12 +28,9 @@
     height: 100%;
     border-radius: var(--round);
     color: var(--sub);
-    background: linear-gradient(transparent 50%, var(--key-side) 50%);
+    --low: calc(100% - var(--lip) - var(--round));
+    background: linear-gradient(transparent var(--low), var(--key-side) 0);
     scale: none;
-  }
-  /* outside the board it is a key of the page, with its side in a colour of its own */
-  .small {
-    background: linear-gradient(transparent 50%, var(--open-side) 50%);
   }
   .face {
     position: absolute;

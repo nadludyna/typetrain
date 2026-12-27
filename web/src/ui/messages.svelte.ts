@@ -30,21 +30,6 @@ export function toast(text: string) {
   since.set(id, performance.now());
 }
 
-const FADED_MS = 200;
-/** unspoken gives, in the component that asks, whether no message has the one free place over the board, where the board's
- * label is too: what the label says comes back when the last one has faded. */
-export function unspoken(): () => boolean {
-  let free = $state(true);
-  $effect(() => {
-    if (toasts.length) free = false;
-    else {
-      const timer = setTimeout(() => (free = true), FADED_MS);
-      return () => clearTimeout(timer);
-    }
-  });
-  return () => free && !toasts.length;
-}
-
 function drop(id: number) {
   since.delete(id);
   toasts.splice(

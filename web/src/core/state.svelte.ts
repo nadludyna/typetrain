@@ -11,7 +11,7 @@ export type Screen = "basics" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
 export const SCREENS: Screen[] = ["basics", "learn", "practice"];
 /** What stands in the screen's place: the stats of its mode, or how the site teaches. */
-export type Over = "" | "guide" | "stats";
+export type Over = "" | "stats";
 export type Kind = "" | "sprint";
 const KINDS: Kind[] = ["", "sprint"];
 /** How many words a usual round of Practice may have; each is one of the Lengths in internal/config. */
@@ -24,6 +24,8 @@ type Theme = "dark" | "light";
 class State {
   screen = $state<Screen>(keptOneOf("screen", SCREENS, "basics"));
   over = $state<Over>("");
+  /** setting: the settings of the mode's round are on the keys (modes/modes.ts, Settings) */
+  setting = $state(false);
 
   // what the server says, replaced whole and never changed in place: a change inside would not redraw the page
   layout = $state.raw<Layout | null>(null);
@@ -54,8 +56,7 @@ class State {
   words = $state<number>(keptOneOf("words", ROUNDS, 30));
   /** light: Practice lights the key to press; Learn always does */
   light = $state<boolean>(keptOneOf("light", [true, false], true));
-  /** keysAsked: the typist has said whether Practice needs the keyboard (modes/KeysQuestion.svelte) */
-  keysAsked = $state<boolean>(kept("keysAsked", false));
+
   checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
   offered = $state<boolean>(kept("offered", false)); // Learn has said once that the typist types already
   theme = $state<Theme>(kept("theme", "dark"));
@@ -105,13 +106,6 @@ class State {
   toggleKeyboard(mode: Mode) {
     this.keyboard[mode] = !this.keyboard[mode];
     keep("keyboard", this.keyboard);
-    if (mode === "practice") this.answerKeys();
-  }
-
-  /** answerKeys: the question about the keyboard does not come again. */
-  answerKeys() {
-    this.keysAsked = true;
-    keep("keysAsked", true);
   }
 
   /** pickLetter makes Learn's rounds lean on a letter; the same letter again gives the choice back to Learn.
@@ -127,16 +121,23 @@ class State {
     keep("learnPick", letter);
   }
 
-  /** toggle opens the guide or the stats, or closes them. Basics has no stats: their button may still be on the page for
-   * a moment after it was opened. */
-  toggle(what: "guide" | "stats") {
-    if (what === "stats" && this.screen === "basics") return;
-    this.over = this.over === what ? "" : what;
+  /** toggleStats opens the stats or closes them. Basics has none: their button may still be on the page for a moment
+   * after it was opened. */
+  toggleStats() {
+    if (this.screen === "basics") return;
+    this.over = this.over ? "" : "stats";
+  }
+
+  /** toggleSettings turns the keys over to the settings of a round, from the stats too, or back. */
+  toggleSettings() {
+    this.over = "";
+    this.setting = !this.setting;
   }
 
   go(screen: Screen) {
     this.screen = screen;
     this.over = "";
+    this.setting = false;
     keep("screen", screen);
   }
 

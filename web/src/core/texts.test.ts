@@ -34,7 +34,7 @@ describe("texts", () => {
     expect(shown(T.pause.kept)).toBe("Runda czeka_— pisz dalej.");
     useLang("ru");
     expect(shown(T.pause.kept)).toBe("Раунд ждёт_— печатай дальше.");
-    expect(shown(T.basics.step[0] ?? "")).toMatch(/^Указательные на_F_и_J: /);
+    expect(shown(T.basics.how.hands)).toMatch(/^Указательные пальцы на_бугорках F_и_J\. /);
     useLang("en");
   });
 

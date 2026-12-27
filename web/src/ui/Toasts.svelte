@@ -7,12 +7,7 @@
   import { ms } from "../core/motion";
   import { dropSeen, toasts } from "./messages.svelte";
 
-  let { top = false, over = 0 }: {
-    /** at the top, not in the gap over the board */
-    top?: boolean;
-    /** how high the label on the board's upper edge is, which they stand over */
-    over?: number;
-  } = $props();
+  let { top = false }: { /** at the top, not in the gap over the board */ top?: boolean } = $props();
 </script>
 
 <svelte:window onkeydowncapture={dropSeen} onpointerdowncapture={dropSeen} />
@@ -21,8 +16,7 @@
      gap no higher than a message has it close to the text, whose last line has room under its letters -->
 <div class="pointer-events-none z-30 h-0 {top ? 'absolute inset-x-0 top-0' : 'sticky top-14 bottom-2'}">
   <div
-    class="places absolute inset-x-0 {top ? 'top-2' : 'beside top-[calc(var(--kb-gap)/2+18px)] -translate-y-full snug:top-[calc(var(--kb-gap)-2px)] tiny:top-[calc(var(--kb-gap)+2px)]'}"
-    style:padding-bottom={over ? `${over + 6}px` : undefined}
+    class="places absolute inset-x-0 {top ? 'top-2' : 'top-[calc(var(--kb-gap)/2+18px)] -translate-y-full snug:top-[calc(var(--kb-gap)-2px)] tiny:top-[calc(var(--kb-gap)+2px)]'}"
   >
     <div class="col-start-2 flex items-center gap-2 {top ? 'flex-col' : 'flex-col-reverse'}" aria-live="polite" data-toasts>
       {#each toasts as t (t.id)}
@@ -34,12 +28,7 @@
 
 <style>
   .places {
-    --clear: 0px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(var(--clear), 1fr);
-  }
-  /* in the middle, or as far to the left of it as the handle on the board's edge needs: on a small board they would meet */
-  .beside {
-    --clear: calc(var(--past-corner) + var(--handle) + 8px);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
 </style>

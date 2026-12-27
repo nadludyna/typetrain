@@ -44,7 +44,8 @@ function words(lang: Lang) {
 
 function build(lang: Lang) {
   const s = words(lang);
-  const written = (n: number) => n.toLocaleString(lang, { useGrouping: "min2" });
+  const digits = new Intl.NumberFormat(lang, { useGrouping: "min2" });
+  const written = (n: number) => digits.format(n);
   // a finger's name by its code (lp … rp, th)
   const fingers: Record<string, string> = {
     lp: s("fingers.lp"),
@@ -65,6 +66,7 @@ function build(lang: Lang) {
       learn: s("nav.learn"),
       practice: s("nav.practice"),
       stats: s("nav.stats"),
+      settings: s("nav.settings"),
       toLight: s("nav.toLight"),
       toDark: s("nav.toDark"),
       language: s("nav.language"),
@@ -88,13 +90,6 @@ function build(lang: Lang) {
       ms: s("live.ms"),
     },
     /** what the line on a key's side is, and what its end is */
-    line: {
-      accuracy: s("line.accuracy"),
-      mastery: s("line.mastery"),
-      mastered: (m: number) => s("line.mastered", { m }),
-      speed: s("line.speed"),
-      goal: (n: number) => s("line.goal", { n }),
-    },
     settings: { open: s("settings.open"), done: s("settings.done") },
     round: {
       label: s("round.label"),
@@ -139,11 +134,6 @@ function build(lang: Lang) {
     keyboard: {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
-      fingers: s("keyboard.fingers"),
-      /** the first visit to Practice asks whether the keyboard is still needed */
-      ask: s("keyboard.ask"),
-      keep: s("keyboard.keep"),
-      drop: s("keyboard.drop"),
     },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
@@ -192,14 +182,6 @@ function build(lang: Lang) {
         n ? s("letter.noteNewTip", { L: l, m, N: n }) : s("letter.noteNew", { L: l, m }),
       /** with every letter open the mark is not of the accuracy alone */
       noteNewLast: (l: string, m: number) => s("letter.noteNewLast", { L: l, m }),
-    },
-    guide: {
-      open: s("guide.open"),
-      tip: s("guide.tip"),
-      basics: s("guide.basics"),
-      learn: (m: number) => s("guide.learn", { m }),
-      practice: s("guide.practice"),
-      work: (m: number) => s("guide.work", { m }),
     },
     checkin: {
       title: s("checkin.title"),
@@ -285,12 +267,27 @@ function build(lang: Lang) {
       importFail: s("data.importFail"),
     },
     basics: {
-      step: [0, 1, 2, 3, 4].map((i) => s(`basics.step.${i}` as Key)),
-      stop: [0, 1, 2, 3, 4].map((i) => s(`basics.stop.${i}` as Key)),
+      name: {
+        hands: s("basics.name.hands"),
+        wave: s("basics.name.wave"),
+        mirror: s("basics.name.mirror"),
+        ladder: s("basics.name.ladder"),
+        echo: s("basics.name.echo"),
+        words: s("basics.name.words"),
+      },
+      how: {
+        hands: s("basics.how.hands"),
+        wave: s("basics.how.wave"),
+        mirror: s("basics.how.mirror"),
+        ladder: s("basics.how.ladder"),
+        echo: s("basics.how.echo"),
+        words: s("basics.how.words"),
+      },
       doneTitle: s("basics.doneTitle"),
       doneText: (n: number) => s("basics.doneText", { n }, n),
       doneKeys: s("basics.doneKeys"),
-      lines: (n: number, of: number) => s("basics.lines", { n, of }),
+      rounds: (n: number, of: number) => s("basics.rounds", { n, of }),
+      passed: s("basics.passed"),
       start: s("basics.start"),
     },
     warn: { caps: s("warn.caps") },
