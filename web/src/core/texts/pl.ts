@@ -7,6 +7,7 @@ export const pl: Table = {
   "nav.learn": "Nauka",
   "nav.practice": "Utrwalanie",
   "nav.stats": "Statystyki",
+  "nav.settings": "Ustawienia",
   "nav.toLight": "Jasny motyw",
   "nav.toDark": "Ciemny motyw",
   "nav.language": "Język",
@@ -42,10 +43,7 @@ export const pl: Table = {
   "keyboard.keep": "Potrzebuję",
   "keyboard.drop": "Ukryj",
   "line.accuracy": "celność litery",
-  "line.mastery": "opanowanie litery",
   "line.mastered": "opanowana: {m}%",
-  "line.speed": "prędkość litery",
-  "line.goal": "cel: {n} sł./min",
   "letter.next": "Otworzy się jako następna",
   "letter.ahead": "następna",
   "letter.later":

@@ -15,7 +15,7 @@
 
 <script lang="ts">
   // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with plates where a real
-  // keyboard has other keys: blank, or with the corner's key and, beside the space bar, the two hands. A hand
+  // keyboard has other keys: blank, or with Esc in the corner and, beside the space bar, the two hands. A hand
   // (ui/Hand.svelte) says which finger types the key pointed at or to press now, and a click on it
   // colours every key by its finger. caps says what each key shows (typing/caps.ts). The next key is lit, a pressed key
   // moves down. `born` plays the animation of a letter that has just unlocked. The keys are one tab stop; the arrow keys
@@ -92,7 +92,7 @@
   } = $props();
 
   const KEEP = [10, 10, 10, 1]; // keys drawn in each row
-  const TAB = 0.75; // the width of the corner's key, which is Tab on a real keyboard, in keys: Q stands after it
+  const TAB = 0.75; // the width of the plate in the top left corner (Tab on a real keyboard), in keys: Q stands after it
   // the space bar's place on a real keyboard, in keys: from C to the comma
   const SPACE = { x: TAB + 2.25, w: 6.25 };
   // the plates of each row: [start, width] in keys, and what has its place there
@@ -121,7 +121,7 @@
           h: k.char === " " ? FOOT : TALL,
           col: at,
           // the board turns over as a wave, from the space bar up and out
-          turns: (2 - r) * 50 + Math.abs(at + wide / 2 - SPACE.x - SPACE.w / 2) * 9,
+          turns: (2 - r) * 25 + Math.abs(at + wide / 2 - SPACE.x - SPACE.w / 2) * 8,
         };
       });
     }),

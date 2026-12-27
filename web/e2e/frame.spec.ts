@@ -214,24 +214,23 @@ test("the page has its keys back at once when the stats and the guide close, how
   await clean(page);
 });
 
-test("the theme and the language hammered: every click counts, and the page changes twice a second at most", async ({
+test("the theme and the language hammered: every click counts, and the theme changes twice a second at most", async ({
   page,
 }) => {
   await open(page, "practice", { theme: "dark" });
-  const hammer = async (times: number, ...names: RegExp[]) => {
-    const boxes = await Promise.all(names.map((name) => page.getByRole("button", { name }).boundingBox()));
+  const hammer = async (times: number, name: RegExp) => {
+    const box = await page.getByRole("button", { name }).boundingBox();
     for (let i = 0; i < times; i++) {
-      const box = boxes[i % boxes.length];
       await page.mouse.click((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2);
       await page.waitForTimeout(40);
     }
     await page.waitForTimeout(1100); // the last change has come
   };
-  const changes = await watch(page, "document.documentElement.dataset.theme + document.documentElement.lang");
+  const changes = await watch(page, "document.documentElement.dataset.theme");
   // the clicks that fall into the picture the browser animates count too: an odd number is the other theme
   await hammer(15, /theme/i);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await hammer(8, /Polski/, /Русский/, /English/); // twice round the three, and two more
+  await hammer(8, /English/); // twice round the three, and two more
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   twiceASecond(await changes());
@@ -285,11 +284,11 @@ for (const [width, lang] of [
   }) => {
     await page.setViewportSize({ width, height: 768 });
     await open(page, "practice", { lang });
-    // in the page's own order, the ones that do not apply too, but for the data's, which is there with the stats only
+    // in the page's own order, the ones that do not apply too, but for the data's and the settings', which only some screens have
     const slots = () =>
       page.evaluate(() =>
         [...document.querySelectorAll(":is(header, footer) :is(a, button)")]
-          .filter((el) => !el.closest("[data-progress]"))
+          .filter((el) => !el.closest("[data-progress], [data-settings]"))
           .map((el) => el.getBoundingClientRect())
           .map((r) => `${Math.round(r.left)},${Math.round(r.top)}`)
           .join(" "),
@@ -318,16 +317,14 @@ test("the site's controls are in the footer and in sight, in every window and wi
   page,
 }) => {
   await open(page, "practice");
-  /** where: how many of the six (the theme, three languages, the source, the guide) are on the board, in the header and
-   * in the footer */
+  /** where: how many of the five (the guide, the source, the keyboard, the language, the theme) are on the board, in the
+   * header and in the footer */
   const where = () =>
     page.evaluate(() =>
       [".board", "header", "footer"].map(
         (place) =>
           [...document.querySelectorAll(`${place} :is(a, button)`)]
-            .filter((el) =>
-              /theme|English|Polski|Русский|GitHub|What's what/.test(el.ariaLabel ?? el.textContent ?? ""),
-            )
+            .filter((el) => /theme|Language|the keyboard|GitHub|What's what/.test(el.ariaLabel ?? el.textContent ?? ""))
             .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true })).length,
       ),
     );
@@ -342,7 +339,7 @@ test("the site's controls are in the footer and in sight, in every window and wi
       await expect(page.locator(".board")).toBeVisible({ visible: !hidden });
       await page.waitForTimeout(600);
       const at = `${width}×${height}${hidden ? ", the keyboard hidden" : ""}`;
-      expect(await where(), at).toEqual([0, 0, 6]);
+      expect(await where(), at).toEqual([0, 0, 5]);
       await expect(page.getByRole("contentinfo"), at).toBeInViewport({ ratio: 1 });
     }
     await page.keyboard.press("Alt+k");
@@ -394,17 +391,14 @@ test("the header and the footer have one place, with the keyboard shown or hidde
   }
 });
 
-/** roundAt: the room over the round, up to the header, the room under it, with its Tab key, down to the footer or to the
- * window's edge over it, and the place of its text. */
+/** roundAt: the room over the round, up to the header, the room under it, down to the footer or to the window's edge over
+ * it, and the place of its text. */
 const roundAt = (page: Page) =>
   page.evaluate(() => {
     const box = (query: string) => document.querySelector(query)?.getBoundingClientRect() ?? new DOMRect();
     const round = box("[data-text-block] > section");
-    const over = round.top - box("main").top; // the room the round has when the board is out of it
-    const edge = document.querySelector(".down > .handle"); // of the hidden board
-    const under =
-      Math.min((edge ?? document.querySelector("footer"))?.getBoundingClientRect().top ?? 0, innerHeight) -
-      round.bottom;
+    const over = round.top - box("header").bottom;
+    const under = Math.min(box("footer").top, innerHeight) - round.bottom;
     return { over, under, top: round.top, text: box("[data-text-window]").top };
   });
 
@@ -421,7 +415,7 @@ test("the keyboard's shortcut hammered: the round goes to its other place twice 
   await expect(page.locator("main .scrolls.low")).toHaveCount(0);
 });
 
-test("hiding the keyboard gives the page no more to scroll, and its handle stays in sight", async ({ page }) => {
+test("hiding the keyboard gives the page no more to scroll", async ({ page }) => {
   for (const [width, height] of [
     [1536, 664],
     [1920, 1080],
@@ -436,8 +430,6 @@ test("hiding the keyboard gives the page no more to scroll, and its handle stays
     expect(await high(), `${width} px, hiding`).toBe(before);
     await page.waitForTimeout(700);
     expect(await high(), `${width} px, hidden`).toBe(before);
-    const handle = await page.locator(".handle").boundingBox();
-    expect((handle?.y ?? height) + (handle?.height ?? 0), `${width} px, the handle`).toBeLessThanOrEqual(height);
   }
 });
 
@@ -459,7 +451,8 @@ test("with the keyboard hidden the round stands in the middle of the free room, 
     await page.keyboard.press("Alt+k");
     await page.waitForTimeout(700);
     const hidden = await roundAt(page);
-    expect(Math.abs(hidden.over - hidden.under), `${width} px`).toBeLessThanOrEqual(5);
+    // the keys are scaled to whole pixels, so the board can end a little above the end of its place
+    expect(Math.abs(hidden.over - hidden.under), `${width} px`).toBeLessThanOrEqual(15);
     // typing and the next round leave it there
     await type(page, 3);
     await page.keyboard.press("Tab");
@@ -543,29 +536,6 @@ test("a message stands above what the board says, however many lines it takes", 
     await page.keyboard.press("Alt+3");
     await page.waitForTimeout(700);
   }
-});
-
-test("with the keyboard hidden the Tab key stands under the text, also while typing", async ({ page }) => {
-  await open(page, "practice", { lang: "ru" }); // the longest settings
-  await page.keyboard.press("Alt+k");
-  await expect(page.locator(".board")).toBeHidden();
-  const tab = page.getByRole("button", { name: "Новый раунд" });
-  await expect(tab).toHaveCount(1);
-  for (const [width, height] of [
-    [1366, 768],
-    [683, 384],
-    [390, 844],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.waitForTimeout(300);
-    const [key, text] = [await tab.boundingBox(), await page.locator("[data-text-window]").boundingBox()];
-    expect(key?.y, `${width} px`).toBeGreaterThanOrEqual((text?.y ?? 0) + (text?.height ?? 0));
-  }
-  await type(page, 3);
-  const typed = page.locator("[data-text] > span[data-m='1']");
-  await expect(typed).toHaveCount(3);
-  await tab.click();
-  await expect(typed).toHaveCount(0);
 });
 
 test("with the keyboard hidden the keys under the text take a click up to their edges", async ({ page }) => {
@@ -1026,7 +996,7 @@ const below = (page: Page) =>
       [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
     return [...document.querySelectorAll("body *")]
       .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-      .filter((el) => (el.matches("a, button") || said(el)) && !el.closest("footer, .drawer.down")) // a hidden board is cut off there
+      .filter((el) => (el.matches("a, button") || said(el)) && !el.closest("footer"))
       .filter((el) => el.getBoundingClientRect().bottom > edge + 1)
       .map((el) => el.getAttribute("aria-label") ?? el.textContent);
   });
@@ -1078,7 +1048,7 @@ test("a message stands over the board and covers no letter, no key, no hand and 
       const lines = document.querySelector("[data-text-window]")?.getBoundingClientRect().bottom ?? 0;
       return [
         ...document.querySelectorAll(
-          "[data-text] > span[data-m], .label, .handle, .board :is(.cap, .plate), :is(header, footer) :is(a, button)",
+          "[data-text] > span[data-m], .label, .board :is(.cap, .plate), :is(header, footer) :is(a, button)",
         ),
       ]
         .filter((part) => part.checkVisibility({ visibilityProperty: true, opacityProperty: true }))

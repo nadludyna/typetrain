@@ -1,5 +1,6 @@
 <script lang="ts">
-  // The page: the header, one frame and the footer, all as wide as the board. The frame is a column with two places: in the
+  // The page: the header and the footer at the window's edges, and between them one frame, as wide as the board. The frame
+  // is a column with two places: in the
   // first the screens change, in the second the board stays (typing/boardState.svelte.ts). A message comes between the two
   // (ui/Toasts.svelte).
   import { onMount, tick, untrack } from "svelte";
@@ -89,10 +90,8 @@
     if (!frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
     if (low) scrollTo(0, 0);
     else if (app.focus) {
-      // only as far as the keys need, where they come to rest: the drawer may be on its way up (Board.svelte)
-      const board = frame.querySelector("[data-board]");
-      const up = board?.firstElementChild ? topOf(board.firstElementChild) - topOf(board) : 0;
-      const last = (board?.querySelector('[data-key=" "]')?.getBoundingClientRect().bottom ?? 0) - up;
+      // only as far as the keys need
+      const last = frame.querySelector('[data-board] [data-key=" "]')?.getBoundingClientRect().bottom ?? 0;
       if (last > innerHeight) scrollBy(0, last + 4 - innerHeight);
     }
     if (app.focus) frame.querySelector("[data-text]")?.parentElement?.scrollIntoView({ block: "nearest" });
@@ -200,7 +199,7 @@
   keys(shortcut);
   backCloses();
 
-  const EDGE = "tier w-full max-w-[calc(var(--board-w)*1px)] flex-none"; // the header and the footer
+  const EDGE = "tier w-full flex-none"; // the header and the footer
 
   // A screen asked for so soon after a change that it is not shown yet (VIEW_MS): the keys typed meanwhile are meant for
   // it, not for the text still on the page. They wait and are given to it when it comes, with the times they were typed at
@@ -253,7 +252,7 @@
   <!-- a tall window leaves room around the frame, above and under it alike -->
   <div class="flex w-full flex-1 flex-col items-center justify-center">
   <!-- size containment: nothing in the frame changes its height -->
-  <div bind:this={frame} data-frame class="tier relative flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-[calc(var(--board-w)*1px)] flex-1 flex-col [contain:size]" style:--fit={fit}>
+  <div bind:this={frame} data-frame class="tier relative flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-(--board-wide-most) flex-1 flex-col [contain:size]" style:--fit={fit}>
     <main class="flex min-h-(--text-room) flex-[0_9999_var(--room)] flex-col">
       <h1 class="sr-only">{view.asking ? NAME : T.nav[view.screen]}</h1>
       <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board. With the keyboard
@@ -273,6 +272,6 @@
   </div>
   </div>
   <!-- positioned, so that the board's shadow is under it -->
-  <div class="{EDGE} relative h-(--foot) {boardShown ? '' : 'invisible'}"><Footer guide={view.over === "guide"} /></div>
+  <div class="{EDGE} relative h-(--foot) {boardShown ? '' : 'invisible'}"><Footer screen={view.asking ? null : view.screen} over={view.over} /></div>
 </div>
 {/if}

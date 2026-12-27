@@ -31,17 +31,15 @@ export interface BoardState {
   space?: Space;
   /** False hides the board: the keyboard is off by the setting. */
   shown?: boolean;
-  /** Hides the board and brings it back; a screen that needs the board has none. */
-  pull?: () => void;
   /** A letter that has just unlocked: the other keys dim and a fingertip shows the reach from the home row. */
   born?: string;
   /** Pulses the bumps on F and J. */
   pulse?: boolean;
   /** The button that shows the finger map; on by default. */
   help?: boolean;
-  /** The key in the corner, left of Q; none where neither Tab nor Esc has something of the page's own to do. */
-  corner?: Corner;
-  /** On a phone the screen has the space bar's label and the corner's key around the text, so the small board leaves them out. */
+  /** The way back, on the key in the corner, left of Q: what Esc does. */
+  back?: () => void;
+  /** On a phone the screen has the space bar's label beside the text, so the small board leaves it out. */
   counted?: boolean;
   /** The screen shows what is known about the key pointed at (see pointed), so the keys have no tips. */
   explained?: boolean;
@@ -49,14 +47,6 @@ export interface BoardState {
   only?: string;
   /** One-time animations (filled keys, changes) play once per event object, not each time a screen is opened again. */
   event?: object;
-}
-
-/** Corner is the page's one key beside the letters: Tab begins a round, Esc goes back to it. */
-export interface Corner {
-  key: "tab" | "esc";
-  /** what it does, as its name and its tip */
-  name: string;
-  press: () => void;
 }
 
 export const Layer = { screen: 0, card: 1, page: 2 } as const;

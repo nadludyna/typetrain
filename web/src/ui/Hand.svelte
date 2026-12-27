@@ -25,9 +25,9 @@
   const side = $derived(right ? "r" : "l");
 </script>
 
-<svg viewBox="0 0 78 68" class="hand" class:right class:points class:all class:typing={app.calm} aria-hidden="true">
+<svg viewBox="0 0 88 68" class="hand" class:right class:points class:all class:typing={app.calm} aria-hidden="true">
   <g class="thumb" class:out={lit === "th"}
-    ><g transform="translate(68.5 32.5) rotate(45)"><rect width="12" height="34" rx="6" /><path class="window" d="M3 7a3 3 0 0 1 6 0v2.5a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5Z" /></g></g
+    ><g transform="translate(79.8 30.4) rotate(38)"><rect width="12" height="34" rx="6" /><path class="window" d="M3 7a3 3 0 0 1 6 0v2.5a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5Z" /></g></g
   >
   <path class="palm" d="M0 40h60v6A22 22 0 0 1 38 68H22A22 22 0 0 1 0 46Z" />
   {#each TRAINS as { finger, y }, i (finger)}
@@ -41,7 +41,7 @@
 <style>
   .hand {
     display: block;
-    height: 40px;
+    height: 44px;
     overflow: visible;
   }
   .right {
@@ -77,10 +77,10 @@
     fill: var(--windscreen);
   }
   .finger {
-    opacity: 0.65;
+    opacity: 0.8;
   }
   .points .finger {
-    opacity: 0.3;
+    opacity: 0.4;
   }
   .all .finger {
     opacity: 1;

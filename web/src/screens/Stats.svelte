@@ -13,7 +13,6 @@
   import { T } from "../core/texts.svelte";
   import { todayIn } from "../core/today";
   import { pairsLabel, pairsSign } from "../modes/about";
-  import KeyLine from "../modes/KeyLine.svelte";
   import { landed } from "../modes/landed.svelte";
   import { changeText, MEASURE } from "../modes/look";
   import { MODES } from "../modes/modes";
@@ -22,7 +21,6 @@
   import { explain } from "../typing/caps";
   import Band from "../ui/Band.svelte";
   import Figure from "../ui/Figure.svelte";
-  import { unspoken } from "../ui/messages.svelte";
   import Plot from "../ui/Plot.svelte";
   import { tip as hint } from "../ui/tip";
   import { spaced, trendChart, typedShare, wordLine } from "./trend";
@@ -52,8 +50,7 @@
   const space = $derived(view.count());
   const marked = $derived(explain(caps, letter, { slips: work?.slips ?? [], pairs }));
   const close = () => (app.over = "");
-  const free = unspoken();
-  board(Layer.page, () => ({ ...marked, label: free() ? line : undefined, explained: true, space, event: landed() ?? undefined, corner: { key: "esc", name: T.stats.back, press: close } }));
+  board(Layer.page, () => ({ ...marked, explained: true, space, event: landed() ?? undefined, back: close }));
 
   // --- the last round ---
   const figure = (kind: MeasureKind) => {
@@ -123,8 +120,6 @@
     () => app.over === "stats",
   );
 </script>
-
-{#snippet line()}<KeyLine {mode} />{/snippet}
 
 <section class="relative h-full" aria-label="{T.nav[mode]} {T.nav.stats}">
   {#if none}<h2 class="headline absolute top-(--head-room) left-0 transition-opacity {letter ? 'opacity-0' : ''}">{T.stats.none}</h2>{/if}

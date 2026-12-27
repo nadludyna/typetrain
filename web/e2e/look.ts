@@ -1,6 +1,6 @@
 // Look at every screen: node e2e/look.ts [--against main] [--out <dir>] [--port 3300] [--only learn], from web/.
 // Builds this code (and, with --against, that git ref beside it), serves each on --port, and photographs every state
-// below at three window sizes in both themes. Each photo is checked with the layout check (layout.ts) and what it finds
+// below at two window sizes in both themes. Each photo is checked with the layout check (layout.ts) and what it finds
 // is printed. --out (look/ at the top of the repository by default, which git ignores) gets one folder per side and an
 // index.html that puts each photo of the ref beside this code's, so looking at a change costs seconds. --only keeps the
 // states whose name contains it; several, set apart by commas; =name is that state alone. TT_CHROMIUM names a Chromium
@@ -20,11 +20,8 @@ const url = `http://localhost:${port}`;
 const SIZES = [
   { width: 1920, height: 1080 },
   { width: 1320, height: 660 },
-  { width: 390, height: 844 },
 ];
 const THEMES = ["dark", "light"];
-/** phone: it has a touch screen, and the page reads it so (the "phone" variant in app.css). */
-const phone = (size: { width: number }) => size.width < 768;
 
 /** typeSome types the first n letters of the text shown. */
 async function typeSome(page: Page, n: number) {
@@ -81,8 +78,6 @@ interface State {
   name: string;
   kept: Record<string, unknown>;
   demo?: boolean;
-  /** a phone as it comes, with no key pressed on it: photographed at the phone's size only */
-  noKeys?: boolean;
   act?: (page: Page) => Promise<void>;
 }
 const NO_KEYS = { learn: false, practice: false };
@@ -337,16 +332,15 @@ const STATES: State[] = [
     demo: true,
     act: loseServer,
   },
-  { name: "phone-no-keyboard", kept: { screen: "learn", checkedIn: true }, noKeys: true },
 ];
 
 /** asked: --only names the state, or there is no --only. */
 const asked = ({ name }: State) =>
   !args.only || args.only.split(",").some((o) => (o.startsWith("=") ? name === o.slice(1) : name.includes(o)));
 
-/** PHOTOS is each state asked for at every size in both themes; the phone as it comes only at the phone's size. */
+/** PHOTOS is each state asked for at every size in both themes. */
 const PHOTOS = STATES.filter(asked).flatMap((state) =>
-  SIZES.filter((size) => !state.noKeys || phone(size)).flatMap((size) =>
+  SIZES.flatMap((size) =>
     THEMES.map((theme) => ({ state, size, theme, file: `${state.name}-${theme}-${size.width}.png` })),
   ),
 );
@@ -359,12 +353,7 @@ async function shoot(dir: string): Promise<string[]> {
   try {
     for (const { state, size, theme, file } of PHOTOS) {
       // a new browser for each: a new guest, whose data is only what the state asks for
-      const context = await browser.newContext({
-        baseURL: url,
-        viewport: size,
-        isMobile: phone(size),
-        hasTouch: phone(size),
-      });
+      const context = await browser.newContext({ baseURL: url, viewport: size });
       const page = await context.newPage();
       await keep(page, { keysAsked: true, ...state.kept, theme });
       await page.goto("/");
@@ -372,8 +361,6 @@ async function shoot(dir: string): Promise<string[]> {
         await bring(page);
         await page.reload();
       }
-      // every other state is a phone with a keyboard connected: its first key brings the page
-      if (phone(size) && !state.noKeys) await page.keyboard.press("Shift");
       await page.waitForTimeout(900);
       await state.act?.(page);
       await page.waitForTimeout(500);

@@ -1,10 +1,9 @@
-// The page's own keys wear the fingers' colours too, each always the same one: a mode wherever it is named, the stats, and
-// the rows of settings, whose small keys on the space bar are found among them by it.
+// Colours of the page's own keys: a card's main button in the colour of the mode it opens, and the rows of settings, each
+// in the colour that its small key on the space bar has.
 export const HUE = {
   basics: "var(--blue)",
   learn: "var(--green)",
   practice: "var(--orange)",
-  stats: "var(--purple)",
   levels: "var(--blue)",
   goals: "var(--orange)",
   lengths: "var(--green)",

@@ -272,7 +272,7 @@ test("Basics: five lines a step, then the next opens by itself; arrows go back a
   await page.keyboard.press("ArrowRight");
   await step(STEP[1]);
   await page.getByRole("button", { name: STEP[4] }).click();
-  await expect(shown).toHaveAttribute("aria-label", "sad lad fed led all fall sale deal");
+  await expect(shown).toHaveAttribute("aria-label", "sad lad fed led all fall sale");
   // the click leaves no focus on the step: Space is typed into the line, and does not open the step again
   for (const key of ["s", "a", "d", "Space"]) await page.keyboard.press(key);
   await expect(shown.locator("span.text-ink")).toHaveCount(4);
@@ -1631,23 +1631,10 @@ test("Tab starts the round again", async ({ page }) => {
   await page.keyboard.press(before[0] ?? "a");
   await page.keyboard.press("Tab");
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(0);
-});
-
-test("the Tab key of the board starts a new round, by a click too, and says so in its tip", async ({ page }) => {
-  await toLearn(page);
-  const tab = page.locator(".board").getByRole("button", { name: "New round" });
-  await tab.hover();
-  await expect(page.getByRole("tooltip")).toHaveText("New round. Shift+Tab goes to the controls.");
-  await page.keyboard.press((await untyped(page))[0] ?? "a");
-  const typed = page.locator("[data-text] > span[data-m='1']");
-  await expect(typed).toHaveCount(1);
-  const text = (await page.locator("[data-text]").textContent()) ?? "";
-  await tab.click();
-  await expect(typed).toHaveCount(0);
-  await expect(page.locator("[data-text]")).not.toHaveText(text);
-  // the round takes letters at once: the click left the keys with it
-  await page.keyboard.press((await untyped(page))[0] ?? "a");
-  await expect(typed).toHaveCount(1);
+  // no button says it: a screen reader hears it with the text, and the guide shows the key
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAccessibleDescription(/^Tab: New round\./);
+  await page.getByRole("button", { name: "What's what" }).click();
+  await expect(page.getByRole("region", { name: "What's what" })).toContainText("tab");
 });
 
 test("the way in and out of the stats is on their button, with its key", async ({ page }) => {
@@ -2067,7 +2054,7 @@ test("a hover's transition uses the page's one easing", async ({ page }) => {
   expect(easing.split("),")[0]).toContain("cubic-bezier(0.22, 1, 0.36, 1");
 });
 
-test("alt+k shows and hides the keyboard, as the handle on its edge does", async ({ page }) => {
+test("alt+k shows and hides the whole keyboard, as the button in the footer does", async ({ page }) => {
   await toLearn(page);
   const region = page.getByRole("region", { name: "Keyboard" });
   const button = page.getByRole("button", { name: /the keyboard$/ });
@@ -2075,7 +2062,16 @@ test("alt+k shows and hides the keyboard, as the handle on its edge does", async
   await page.keyboard.press("Alt+k");
   await expect(region).toBeHidden();
   await expect(button).toHaveAccessibleName("Show the keyboard");
-  await expect(button).toBeInViewport({ ratio: 1 }); // the edge of the board is left in sight, with its handle
+  await expect(button).toBeInViewport({ ratio: 1 });
+  // nothing of the board is left on the page
+  await expect
+    .poll(() =>
+      page
+        .locator("[data-board] > *")
+        .first()
+        .evaluate((el) => getComputedStyle(el).opacity),
+    )
+    .toBe("0");
   await button.click();
   await expect(region).toBeVisible();
   await button.click();
@@ -2572,18 +2568,19 @@ test("alt+1 to alt+3 open the modes from anywhere, the typing screen too, with n
   await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-keyshortcuts", "Alt+2");
 });
 
-test("every language is in sight, one press away, and the choice stays", async ({ page }) => {
+test("the language is one button that goes on to the next one, and the choice stays", async ({ page }) => {
   await answered(page);
   await page.goto("/");
-  await expect(page.getByRole("group", { name: "Language" }).getByRole("button")).toHaveText(["en", "pl", "ru"]);
-  await expect(page.getByRole("button", { name: "en English" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "pl Polski" }).click();
+  await page.getByRole("button", { name: "Language: en, English" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "pl");
   // the page speaks Polish now, without being drawn again, and still after a reload
   await expect(page.getByRole("button", { name: "Podstawy", exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "pl Polski" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: "Wskazujące na F i J" })).toBeVisible();
+  await page.getByRole("button", { name: "Język: pl, Polski" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  await page.getByRole("button", { name: "Язык: ru, Русский" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
 test("keys go to the layer on top: the stats take Escape and the round's keys", async ({ page }) => {
@@ -2988,9 +2985,7 @@ test("the last round's line in the stats names the word nearest the pointer in t
   await expect(said).toHaveText("last round · speed");
 });
 
-test("every key of the page rises under the mouse, and every quiet control lights: its text to ink on the same fill", async ({
-  page,
-}) => {
+test("the controls of the header look alike under the mouse, and so do the ones of the footer", async ({ page }) => {
   await answered(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce", exact: true }).click();
@@ -3010,13 +3005,12 @@ test("every key of the page rises under the mouse, and every quiet control light
     expect(new Set(seen).size, seen.join(" | ")).toBe(1);
     return seen[0] ?? "";
   };
-  const key = await same([
+  await same([
     page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: "Learn", exact: true }),
+    page.getByRole("banner").getByRole("button", { name: "Settings", exact: true }),
     page.getByRole("banner").getByRole("button", { name: "Stats", exact: true }),
-    footer.getByRole("button", { name: "What's what" }),
   ]);
-  expect(key).toMatch(/ -1px$/);
-  const quiet = await same([footer.getByRole("link"), footer.getByRole("button", { name: "pl Polski" })]);
+  const quiet = await same([footer.getByRole("link"), ...(await footer.getByRole("button").all())]);
   expect(quiet).not.toContain("rgba(0, 0, 0, 0)");
 });
 
@@ -3097,9 +3091,7 @@ test("the first tip fades in as every later one does", async ({ page }) => {
   ).toBe(true);
 });
 
-test("a new theme fades in as one picture: nothing in it eases from the old colours; a language cross-fades on the page's easing", async ({
-  page,
-}) => {
+test("a new theme fades in as one picture: nothing in it eases from the old colours", async ({ page }) => {
   await answered(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Learn", exact: true }).click();
@@ -3123,30 +3115,11 @@ test("a new theme fades in as one picture: nothing in it eases from the old colo
   expect(await transitions()).toEqual([]);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator("html")).not.toHaveClass(/vt-/); // the theme has faded in
-  await page.getByRole("button", { name: "pl Polski" }).focus();
-  await page.keyboard.press("Enter");
-  const easing = await page.evaluate(async () => {
-    for (let i = 0; i < 10; i++) {
-      const a = document
-        .getAnimations()
-        .find(
-          (x) =>
-            (x.effect as KeyframeEffect).pseudoElement === "::view-transition-new(root)" &&
-            (x as CSSAnimation).animationName?.includes("fade"),
-        );
-      if (a) return (a.effect as KeyframeEffect).getKeyframes()[0]?.easing;
-      await new Promise((r) => requestAnimationFrame(r));
-    }
-    return "no cross-fade";
-  });
-  expect(easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
 });
 
 // the light of the whole screen changes with the theme: fast, that is a flash
 for (const reducedMotion of ["no-preference", "reduce"] as const)
-  test(`a new theme fades in slowly and evenly, and no click cuts it short (motion: ${reducedMotion})`, async ({
-    page,
-  }) => {
+  test(`a new theme fades in evenly, and no click cuts it short (motion: ${reducedMotion})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion });
     await keep(page, { checkedIn: true, screen: "practice", theme: "dark" });
     await page.goto("/");
@@ -3172,10 +3145,11 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
       };
     });
     await page.getByRole("button", { name: /theme$/ }).click();
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(80);
     await page.mouse.click((learn?.x ?? 0) + 10, (learn?.y ?? 0) + 10);
     const { lasts, easing, moves } = await fade;
-    expect(lasts).toBeGreaterThan(600);
+    expect(lasts).toBeGreaterThan(150);
+    expect(lasts).toBeLessThan(600);
     expect(easing).toBe("linear");
     expect(moves).toBe(false);
     // the click was meant for a button, and it gets there

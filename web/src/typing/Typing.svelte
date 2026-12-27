@@ -26,10 +26,9 @@
   import type { Card, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
   import { tip } from "../ui/tip";
-  import { board, type Corner, keysHidden, Layer, type Space, VIEW_MS } from "./boardState.svelte";
+  import { board, keysHidden, Layer, type Space, VIEW_MS } from "./boardState.svelte";
   import Caret from "./Caret.svelte";
   import type { Caps } from "./caps";
-  import CornerKey from "./CornerKey.svelte";
   import SettingsKey from "./SettingsKey.svelte";
 
   let {
@@ -75,7 +74,6 @@
   let pos = $state(0);
   let typed = $state(0);
   let started = $state(false);
-  let setting = $state(false); // the settings of the round are on the keys
   let pressed = Number.NEGATIVE_INFINITY; // when a letter or a space was last pressed, or Tab, or Backspace soon after
   let pause = $state<Pause>("");
   let back = $state(false); // the pause is a look at another screen, so nobody is asked whether they are still there
@@ -380,17 +378,23 @@
     await load();
   }
 
-  /** setUp opens the settings of the round, before its first key. */
+  /** setUp is the space bar before the first key of a round: it opens the settings. */
   function setUp() {
-    if (started || busy) return;
+    if (!started && !busy) app.setting = true;
+  }
+  const close = () => {
+    app.setting = false;
+  };
+  // Opened in the middle of a round, from the header, they stop its time: what is left as it was goes on, and a change of
+  // what the words are makes a new round
+  const setting = $derived(!!settings && app.setting);
+  $effect(() => {
+    if (!setting) return;
     holds = false;
     told = true;
-    setting = true;
-  }
-
-  const close = () => {
-    setting = false;
-  };
+    untrack(away);
+    back = true;
+  });
 
   keys(onKey);
   function onKey(e: KeyboardEvent) {
@@ -498,7 +502,7 @@
   }
   $effect(() => {
     if (!app.over) return;
-    setting = false;
+    app.setting = false;
     untrack(away);
     back = true;
   });
@@ -570,15 +574,11 @@
   const bar = $derived(started ? undefined : settings?.bar(told ? null : last, setUp));
   const keysNow = $derived(caps(last, false, started));
 
-  const corner = $derived<Corner>({ key: "tab", name: T.result.again, press: begin });
-
   board(Layer.screen, () => ({
     caps: keysNow,
     label,
     next: lights ? next : "",
     shown: kbShown,
-    pull: () => app.toggleKeyboard(source.mode),
-    corner,
     space: bar ?? (started ? null : note?.()) ?? count,
     counted: true,
     event: last ?? undefined,
@@ -622,7 +622,7 @@
 
 <div class="flex h-full flex-col" data-text-block>
 <section class="round @container relative flex w-full flex-none flex-col" aria-label={T.name.text} aria-describedby="controls" aria-busy={busy}>
-  <span id="controls" class="sr-only">{T.name.controls}</span>
+  <span id="controls" class="sr-only">Tab: {T.result.again}. {T.name.controls}</span>
   <!-- a screen reader says the numbers of a round once, when they come -->
   <span class="sr-only" aria-live="polite">{[...said.map((m) => `${MEASURE[m.kind].label()} ${m.value} ${MEASURE[m.kind].unit()}`), shown?.best ? T.stats.record : ""].filter(Boolean).join(", ")}</span>
   <!-- The head row, from its left: the speed and accuracy of the last round until the next one starts, the count of the
@@ -676,13 +676,12 @@
       </div>
     {/key}
   </div>
-  <!-- the page's keys, small, where the board is hidden or too small to read -->
-  <div class="appear h-(--small-keys) [animation-delay:90ms] gap-3 pt-6 {keysHidden() ? 'flex' : 'hidden upright:flex'}">
-    <div class="w-[82px] flex-none"><CornerKey {...corner} small /></div>
+  <!-- the space bar, small, where the board is hidden or too small to read -->
+  <div class="appear h-(--small-keys) [animation-delay:90ms] pt-6 {keysHidden() ? 'flex' : 'hidden upright:flex'}">
     {#if bar}<SettingsKey {bar} on={setting} {close} />{/if}
   </div>
 </section>
-{#if setting && settings}<settings.layer {close} />{/if}
+{#if settings && setting}<settings.layer {close} />{/if}
 </div>
 
 <style>

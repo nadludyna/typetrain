@@ -11,8 +11,8 @@
     way?: number;
     here?: boolean;
     done?: boolean;
-    /** a stop that is a key of its own: its colour */
-    hue?: string;
+    /** the name is a button in sight, with the look of the header's switches */
+    button?: boolean;
     /** none: a stop that opens nothing */
     pick?: () => void;
   }
@@ -35,12 +35,12 @@
       {#if i < stops.length - 1}<span class="way" aria-hidden="true"><i style:translate={s.way ? `${(s.way - 1) * 100}% 0` : "calc(-100% - 1px) 0"}></i></span>{/if}
       {#if s.pick}<button type="button" class="stop rounded-md" aria-label={s.name} aria-current={s.here ? "step" : undefined} use:tip={s.here ? undefined : s.tip} onclick={once(s.pick)}>{@render sign(s)}</button>
       {:else}<span class="stop" aria-current={s.here ? "step" : undefined}>{@render sign(s)}</span>{/if}
-      {#if s.text}<p class="note text-pretty max-md:leading-[25px]">{s.text}</p>{/if}
+      {#if s.text}<p class="note text-pretty text-[16px]! leading-[24px]!">{s.text}</p>{/if}
     </li>
   {/each}
 </ol>
 
-{#snippet sign(s: Stop)}<span class="dot" aria-hidden="true"></span><span class="label {s.hue ? `hue rounded-lg px-3 ${s.here ? 'chosen' : 'keyed'}` : ''}" style:--c={s.hue}>{s.label}</span>{/snippet}
+{#snippet sign(s: Stop)}<span class="dot" aria-hidden="true"></span><span class="label {s.button ? `tab flex ${s.here ? 'on' : 'bg-(--tabs)'}` : ''}">{s.label}</span>{/snippet}
 
 <style>
   ol {

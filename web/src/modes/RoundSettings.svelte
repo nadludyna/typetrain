@@ -18,7 +18,7 @@
 
   board(Layer.card, () => ({
     caps,
-    corner: { key: "esc", name: T.stats.back, press: close },
+    back: close,
     space: { label: T.settings.done, sign: DONE, pick: close },
     help: false,
   }));

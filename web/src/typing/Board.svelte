@@ -1,19 +1,15 @@
 <script lang="ts">
   // The board: a case with the keyboard. Mounted once in App.svelte; what the keys show comes from the screen that controls
   // them (typing/boardState.svelte.ts). The keys keep their DOM nodes for the life of the page, so a change of screen is a
-  // transition of what they show. The board is a drawer: the handle on its upper edge pushes it down out of the round's
-  // place, and what is left in sight, the edge of the same keys with the same handle, brings it back. In the corner stands
-  // Tab, which starts a new round, or Esc, which goes back to it, and beside the space bar the hands, which say the finger
-  // of a key and colour every key by its finger.
+  // transition of what they show. Hidden, it leaves the page whole (ui/Footer.svelte brings it back), and the round has its
+  // place. In the corner stands Esc where there is something to go back from, and beside the space bar the hands, which
+  // say the finger of a key and colour every key by its finger.
   import { fingerOf } from "../core/keys";
   import { app } from "../core/state.svelte";
-  import { T } from "../core/texts.svelte";
   import { fit } from "../ui/fit";
-  import { once } from "../ui/once";
-  import { tip } from "../ui/tip";
   import { type BoardState, boardOwner, hideKeys, labels, ownsBoard, point, settled, VIEW_MS } from "./boardState.svelte";
   import { type Caps, unchanged } from "./caps";
-  import CornerKey from "./CornerKey.svelte";
+  import BackKey from "./BackKey.svelte";
   import Keyboard, { PITCH } from "./Keyboard.svelte";
 
   let { ready, zoom = $bindable() }: {
@@ -48,7 +44,7 @@
   const born = $derived(now.born ?? "");
   const event = $derived(now.event);
   const help = $derived(now.help !== false);
-  const corner = $derived(now.corner);
+  const back = $derived(now.back);
   const pulse = $derived(now.pulse);
   const counted = $derived(now.counted);
   const only = $derived(now.only);
@@ -119,19 +115,8 @@
   const down = $derived(!shown());
   const off = $derived(gone || down);
   const label = $derived(off ? undefined : now.label);
-  const pulls = $derived(!!now.pull); // a round is on the page
-  const turn = $derived(down ? T.keyboard.show : T.keyboard.hide);
-  // what the drawer is pushed under is cut off, and only then: at rest the board has its shadow
-  const MOVES_MS = 260;
-  let moving = $state(false);
-  $effect.pre(() => {
-    void shown();
-    moving = true;
-    const timer = setTimeout(() => (moving = false), MOVES_MS);
-    return () => clearTimeout(timer);
-  });
   // A label grows up into the gap over the board. What to do has its room there in every window (--under, app.css); a
-  // question or a legend that would lie over the text is not shown: the handle does what the answers do
+  // question that would lie over the text is not shown: the footer's button does what the answers do
   const LEADING = 12; // what the text's last line has free under its letters
   let box = $state<HTMLElement>();
   let high = $state(0);
@@ -140,7 +125,7 @@
   const cramped = $derived.by(() => {
     if (!tall || !wide || !box || !label || typeof label === "string") return false;
     const gap = Number.parseFloat(getComputedStyle(box).marginTop);
-    return high > gap + (pulls ? spare() + LEADING : 0);
+    return high > gap + spare() + LEADING;
   });
   /** spare is what the place above the board has over the round's own height (--text-room, app.css). */
   function spare() {
@@ -172,25 +157,18 @@
   }}
 />
 
-{#snippet cornerKey()}{#if corner}<CornerKey {...corner} />{/if}{/snippet}
+{#snippet corner()}{#if back}<BackKey press={back} />{/if}{/snippet}
 
-<div bind:this={box} class="case relative mt-(--kb-gap) flex min-h-(--board-least) w-full flex-[0_1_var(--board)] flex-col items-center" class:cut={down || moving} class:under={down} class:rests={down && !moving} style:--beside={now.pull && "calc(var(--handle) + 8px)"} data-board>
-  <div class="drawer relative flex min-h-0 w-full flex-1 flex-col items-center" class:down class:opening>
+<div bind:this={box} class="case relative mt-(--kb-gap) flex min-h-(--board-least) w-full flex-[0_1_var(--board)] flex-col items-center" data-board>
+  <div class="whole relative flex min-h-0 w-full flex-1 flex-col items-center" class:down class:opening>
   <span class="shell" class:gone class:opening></span>
-  {#if now.pull && !gone}
-    <button type="button" class="handle" aria-label={turn} aria-keyshortcuts="Alt+K" use:tip={{ text: turn, keys: "alt k" }} onclick={once(now.pull)}
-      ><!-- a keyboard, and the way it goes: down out of sight, or back up -->
-      <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="1" y="1.2" width="22" height="13.6" rx="3" /><path d="M5.5 5.6h.01M9.8 5.6h.01M14.2 5.6h.01M18.5 5.6h.01M8 10.6h8" stroke-width="2" /></svg
-      ><svg class="goes" width="12" height="7" viewBox="0 0 12 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.2 6 5.6 10.5 1.2" /></svg
-    ></button>
-  {/if}
   {#if label}{#key label}<section class="label appear text-pretty" class:cramped bind:clientHeight={high} aria-labelledby="board-says">{#if typeof label === "string"}<h2 id="board-says">{label}</h2>{:else}{@render label()}{/if}</section>{/key}{/if}
   <div class="relative min-h-0 w-full flex-1">
     <!-- absolute: the keyboard must not size the place it is scaled to -->
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
-        <div use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:gone class:down class:opening inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} map={map()} {mapped} turnMap={hands ? () => (mapped = !mapped) : undefined} finger={pointed()} points={!!finger} bind:over {space} {born} {playing} {counted} {only} {explained} bind:aim aimed={aimed()} corner={corner && cornerKey} />
+        <div use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:gone class:opening inert={off} aria-hidden={off || undefined}>
+          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} map={map()} {mapped} turnMap={hands ? () => (mapped = !mapped) : undefined} finger={pointed()} points={!!finger} bind:over {space} {born} {playing} {counted} {only} {explained} bind:aim aimed={aimed()} corner={back && corner} />
         </div>
       {/if}
     </div>
@@ -204,74 +182,18 @@
     width: calc(var(--board-w) * 1px * var(--fit));
     max-width: 100%;
   }
-  .case {
-    --peek: calc(var(--edge) - 24px); /* what a drawer pushed down leaves in sight: the tray's edge and the tops of the first row's keys */
+  /* hidden, it fades out a little lower, as one picture, and takes no clicks: the round has its place now */
+  .whole {
+    transition:
+      opacity 160ms var(--ease),
+      translate 200ms var(--ease),
+      visibility 0s;
   }
-  .cut {
-    clip-path: inset(-80px -80px 0);
-  }
-  /* and the page is no longer for it */
-  :global([data-frame]):has(.cut) {
-    overflow-y: clip;
-  }
-  /* the round is in the board's place now, and only the handle takes clicks over it */
-  .under {
-    z-index: 2;
-    pointer-events: none;
-  }
-  /* in a window that scrolls the edge stays at the bottom of what is seen, or nothing would say where the keyboard is. A
-     lower one has room for the round only */
-  @media (min-height: 20em) {
-    .rests {
-      position: sticky;
-      bottom: 0;
-    }
-  }
-  .drawer {
-    transition: translate 240ms var(--ease);
-  }
-  .drawer.down {
-    translate: 0 calc(100% - var(--peek));
-  }
-  .handle {
-    position: absolute;
-    pointer-events: auto;
-    z-index: 2;
-    right: var(--past-corner);
-    bottom: calc(100% - 1px);
-    display: flex;
-    width: var(--handle);
-    height: 28px; /* as the label beside it, in one line */
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    border-radius: 12px 12px 0 0;
-    background: var(--tray);
-    color: var(--sub);
-  }
-  /* pushed down, the whole edge that is left is the handle */
-  .down > .handle::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    right: calc(-1 * var(--corner));
-    width: min(100cqw, var(--board-w) * 1px * var(--fit));
-    height: var(--peek);
-  }
-  .goes {
-    transition: translate 120ms var(--ease);
-  }
-  .handle:hover {
-    color: var(--ink);
-  }
-  .handle:hover .goes {
-    translate: 0 2px;
-  }
-  .down > .handle .goes {
-    scale: 1 -1;
-  }
-  .down > .handle:hover .goes {
-    translate: 0 -2px;
+  .whole.down {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 16px;
+    transition-delay: 0s, 0s, 160ms;
   }
   .shell {
     position: absolute;
@@ -287,8 +209,7 @@
     z-index: 1; /* the ring of a button on it is over the board */
     bottom: calc(100% - 1px);
     left: var(--past-corner);
-    /* beside the handle, never under it */
-    max-width: calc(min(100%, var(--board-w) * 1px * var(--fit)) - 2 * var(--corner) - var(--beside, 0px));
+    max-width: calc(min(100%, var(--board-w) * 1px * var(--fit)) - 2 * var(--corner));
     width: max-content;
     padding: 5px 16px 3px;
     border-radius: 12px 12px 0 0;
@@ -313,20 +234,6 @@
   .place.gone {
     opacity: 0;
     visibility: hidden;
-  }
-  /* once it is down only the first row is drawn, for its upper edge. Shown, the keys are there at once, so that one can
-     take the focus */
-  .place.down {
-    visibility: hidden;
-  }
-  .place.down:not(.opening) {
-    transition: visibility 0s 240ms;
-  }
-  .place.down :global(.top) {
-    visibility: visible;
-  }
-  .place.down :global(.corner svg) {
-    visibility: hidden; /* half a sign says nothing */
   }
   .opening {
     transition: none;

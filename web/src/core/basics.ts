@@ -2,13 +2,7 @@
 // order, so they are typed by looking at the text and not from memory.
 
 /** The first line of each step: find home, rest every finger, keep a rhythm, reach up, first words. */
-export const FIRST = [
-  "fj",
-  "asdf jkl;",
-  "fjf jfj dkd kdk sls lsl",
-  "ded kik frf juj",
-  "sad lad fed led all fall sale deal",
-];
+export const FIRST = ["fj", "asdf jkl;", "fjf jfj dkd kdk sls lsl", "ded kik frf juj", "sad lad fed led all fall sale"];
 
 export const STEPS = FIRST.length;
 
@@ -26,7 +20,7 @@ const WORDS = (
   "life safe seek deer ear are use red air fair dark fake rake keel"
 ).split(" ");
 
-const LINE_WORDS = 7; // words in a line of the last step
+const LINE_WORDS = 6; // words in a line of the last step
 
 /** WIDEST is the most letters a line of each step can have: the page sets the line's size by it, so every line of a
  * step is drawn at one size and fits the frame. */

@@ -44,7 +44,8 @@ function words(lang: Lang) {
 
 function build(lang: Lang) {
   const s = words(lang);
-  const written = (n: number) => n.toLocaleString(lang, { useGrouping: "min2" });
+  const digits = new Intl.NumberFormat(lang, { useGrouping: "min2" });
+  const written = (n: number) => digits.format(n);
   // a finger's name by its code (lp … rp, th)
   const fingers: Record<string, string> = {
     lp: s("fingers.lp"),
@@ -65,6 +66,7 @@ function build(lang: Lang) {
       learn: s("nav.learn"),
       practice: s("nav.practice"),
       stats: s("nav.stats"),
+      settings: s("nav.settings"),
       toLight: s("nav.toLight"),
       toDark: s("nav.toDark"),
       language: s("nav.language"),
@@ -90,10 +92,7 @@ function build(lang: Lang) {
     /** what the line on a key's side is, and what its end is */
     line: {
       accuracy: s("line.accuracy"),
-      mastery: s("line.mastery"),
       mastered: (m: number) => s("line.mastered", { m }),
-      speed: s("line.speed"),
-      goal: (n: number) => s("line.goal", { n }),
     },
     settings: { open: s("settings.open"), done: s("settings.done") },
     round: {

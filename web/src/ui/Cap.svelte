@@ -105,32 +105,39 @@
     children?: Snippet;
   } = $props();
 
-  // The side that is up. A key turns on its long axis: it shows the old side until it stands on its edge, where nobody can
-  // see it, and there it becomes the new one
-  const EDGE_MS = 70;
-  const DOWN_MS = 300;
-  const FLAT = "perspective(420px) rotateX(0deg)";
-  const edge = (deg: number) => `perspective(420px) rotateX(${deg}deg)`;
-  const side = $derived(given?.side ?? 0);
-  let up = $state(untrack(() => side));
-  let seen: CapState | undefined;
-  const s = $derived(side === up ? (seen = given) : seen);
+  // The side that is up. A key turns on its long axis. Both of its sides are drawn before it moves: the old one, a copy
+  // that lies over the key, goes up to its edge, and the new one comes down from there. So the whole board is laid out
+  // once, and nothing but the compositor works while it turns
+  const UP_MS = 130;
+  const DOWN_MS = 210;
+  const GONE_MS = 520; // the last key is down: all the copies go at once
+  const edge = (deg: number) => ({ transform: `perspective(420px) rotateX(${deg}deg)` });
+  const s = $derived(given);
+  const up = $derived(given?.side ?? 0);
   let cap = $state<HTMLElement>();
-  $effect(() => {
-    const to = side;
-    if (to === up) return;
-    if (reduced() || !cap) {
-      up = to;
-      return;
-    }
+  let lay = untrack(() => up);
+  $effect.pre(() => {
+    const way = Math.sign(up - lay);
+    lay = up;
     const key = cap;
-    const way = to > up ? 1 : -1;
-    const lifts = key.animate([{ transform: FLAT }, { transform: edge(90 * way) }], { duration: EDGE_MS, delay: untrack(() => turns), fill: "forwards" });
-    lifts.onfinish = () => {
-      up = to;
-      key.animate([{ transform: edge(-90 * way) }, { transform: FLAT }], { duration: DOWN_MS, easing: EASE });
+    if (!way || !key || reduced()) return;
+    const old = key.cloneNode(true);
+    if (!(old instanceof HTMLElement)) return;
+    for (const { name } of [...old.attributes]) if (name !== "class" && name !== "style") old.removeAttribute(name);
+    old.setAttribute("aria-hidden", "true");
+    old.classList.add("old");
+    const delay = untrack(() => turns);
+    key.after(old);
+    const goes = [
+      old.animate([edge(0), edge(90 * way)], { duration: UP_MS, delay, easing: "cubic-bezier(0.5, 0, 0.9, 0.7)", fill: "both" }),
+      key.animate([edge(-90 * way), edge(0)], { duration: DOWN_MS, delay: delay + UP_MS, easing: "cubic-bezier(0.1, 0.4, 0.3, 1)", fill: "backwards" }),
+    ];
+    const timer = setTimeout(() => old.remove(), GONE_MS);
+    return () => {
+      clearTimeout(timer);
+      old.remove();
+      for (const go of goes) go.cancel();
     };
-    return () => lifts.cancel();
   });
 
   const label = $derived(s?.label ?? (s?.sign && !across ? "" : letter));
@@ -180,7 +187,7 @@
   class:ahead={s?.ahead}
   class:filled={s?.filled}
   class:pick
-  class:now={now && side === up}
+  class:now
   class:across
   class:small
   data-key={key}
@@ -225,13 +232,21 @@
     width: 100%;
     height: 100%;
     border-radius: var(--round);
-    /* the side is drawn under the face only, so a pressed face shows the tray above it */
-    background: linear-gradient(transparent 50%, var(--side) 50%);
+    /* the side is drawn under the face only, so a pressed face shows the tray above it, and only as high as the face's
+       corners leave it in sight: higher, half a pixel of it would show beside the face */
+    --low: calc(100% - var(--lip) - var(--round));
+    background: linear-gradient(transparent var(--low), var(--side) 0);
     --side: var(--key-side);
     --px: calc(var(--dot) / var(--fit, 1)); /* a pixel of the screen, on a board scaled to its window */
     --down: round(2px, var(--px)); /* how far the key to press is pressed in, and its ring with it */
     color: var(--key-off);
     font-family: var(--font-ui);
+  }
+  /* the side that turns away, over the one that comes */
+  .cap:global(.old) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
   }
   .open {
     --side: transparent; /* its rail is there */
@@ -277,7 +292,7 @@
   /* the letter's own line: the key's side is its rail, and in the finger's colour is what of it is behind */
   .rail {
     position: absolute;
-    inset: 50% 0 0;
+    inset: calc(100% - var(--lip) - var(--round)) 0 0;
     display: none;
     border-radius: 0 0 var(--round) var(--round);
     background: var(--rail);
@@ -493,7 +508,7 @@
     z-index: 2;
     top: 9px;
     left: 11px;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1;
     letter-spacing: -0.02em;

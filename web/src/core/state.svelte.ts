@@ -24,6 +24,8 @@ type Theme = "dark" | "light";
 class State {
   screen = $state<Screen>(keptOneOf("screen", SCREENS, "basics"));
   over = $state<Over>("");
+  /** setting: the settings of the mode's round are on the keys (modes/modes.ts, Settings) */
+  setting = $state(false);
 
   // what the server says, replaced whole and never changed in place: a change inside would not redraw the page
   layout = $state.raw<Layout | null>(null);
@@ -134,9 +136,16 @@ class State {
     this.over = this.over === what ? "" : what;
   }
 
+  /** toggleSettings turns the keys over to the settings of a round, from the stats and the guide too, or back. */
+  toggleSettings() {
+    this.over = "";
+    this.setting = !this.setting;
+  }
+
   go(screen: Screen) {
     this.screen = screen;
     this.over = "";
+    this.setting = false;
     keep("screen", screen);
   }
 

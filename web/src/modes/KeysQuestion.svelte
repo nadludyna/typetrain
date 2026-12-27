@@ -5,7 +5,7 @@
 <script lang="ts">
   // The first visit to Practice asks once whether the keyboard on the screen is still needed: the mode is there to type
   // without it. The question is on the keyboard's own label and stops nothing: it stays while the user types, until one of
-  // its answers or the board's handle is pressed. Rounds typed past it are an answer too: the keyboard stays.
+  // its answers or the footer's keyboard button is pressed. Rounds typed past it are an answer too: the keyboard stays.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { once } from "../ui/once";

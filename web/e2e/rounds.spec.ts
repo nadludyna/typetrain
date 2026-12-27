@@ -4,7 +4,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { bar, demo, letters, namePairs, open, pick, says, set, startOver, still, untyped } from "./page.ts";
+import { bar, letters, namePairs, open, pick, says, set, startOver, still, untyped } from "./page.ts";
 
 const DELAY = 40; // ms between presses: under the server's 400 wpm
 
@@ -649,12 +649,14 @@ test("the first visit to Practice asks whether the keyboard is still needed, ove
   }
 });
 
-test("the board's label says what the line on a key is and where it ends, while typing too", async ({ page }) => {
+test("the guide's keyboard has a legend for the line on a key, and a round's keyboard has none", async ({ page }) => {
   const label = page.locator("section.label");
-  await open(page, "learn");
+  for (const screen of ["learn", "practice"] as const) {
+    await open(page, screen);
+    await expect(label).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "What's what" }).click();
   await expect(label).toHaveText(/^letter accuracy\s*mastered: 95%$/);
-  await type(page, 3);
-  await expect(label).toBeVisible();
   // the drawn keys are the board's: one line on its way, one run to the end
   const ways = await label
     .locator(".key")
@@ -662,29 +664,7 @@ test("the board's label says what the line on a key is and where it ends, while 
       all.map((el) => (el.querySelector("i")?.getBoundingClientRect().width ?? 0) / el.getBoundingClientRect().width),
     );
   expect(ways.map((w) => w > 0.99)).toEqual([false, true]);
-  await open(page, "practice");
-  await expect(label).toHaveText(/^letter speed\s*goal: 30 wpm$/);
-  // the lines are on the keys of the stats too
-  await page.keyboard.press("Backquote");
-  await expect(stats(page)).toBeVisible();
-  await page.waitForTimeout(600);
-  await expect(label).toHaveText(/^letter speed\s*goal: 30 wpm$/);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "What's what" }).click();
-  await expect(label).toHaveText(/^letter accuracy/); // the guide's example is of Learn
-  await page.keyboard.press("Escape");
-  await expect(label).toHaveText(/^letter speed/);
-  // with every letter open the line counts the speed in too, and the guide's example still does not
-  const all = JSON.parse(demo());
-  all.progress.unlocked = 26;
-  await open(page, "learn", {}, JSON.stringify(all));
-  await expect(label).toHaveText(/^letter mastery\s*mastered: 95%$/);
-  await page.getByRole("button", { name: "What's what" }).click();
-  await expect(label).toHaveText(/^letter accuracy/);
-  await page.keyboard.press("Escape");
-  // while the first rounds measure the speed there is no goal to name
-  await page.context().clearCookies();
-  await open(page, "practice", {}, "");
   await expect(label).toHaveCount(0);
 });
 

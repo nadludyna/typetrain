@@ -30,12 +30,13 @@
     height: 100%;
     border-radius: var(--round);
     color: var(--sub);
-    background: linear-gradient(transparent 50%, var(--key-side) 50%);
+    --low: calc(100% - var(--lip) - var(--round));
+    background: linear-gradient(transparent var(--low), var(--key-side) 0);
     scale: none;
   }
   /* outside the board it is a key of the page, with its side in a colour of its own */
   .small {
-    background: linear-gradient(transparent 50%, var(--open-side) 50%);
+    background: linear-gradient(transparent var(--low), var(--open-side) 0);
   }
   .face {
     position: absolute;
