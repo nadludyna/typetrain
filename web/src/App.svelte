@@ -17,7 +17,6 @@
   import { refreshStats } from "./modes/refresh";
   import Checkin from "./modes/Checkin.svelte";
   import ModeScreen from "./screens/ModeScreen.svelte";
-  import Guide from "./screens/Guide.svelte";
   import Stats from "./screens/Stats.svelte";
   import Basics from "./screens/Basics.svelte";
   import Board from "./typing/Board.svelte";
@@ -189,7 +188,7 @@
     } else if (mode && e.code === "Backquote") {
       // the key left of 1, whatever the system layout prints on it (` or ё)
       e.preventDefault();
-      if (!e.repeat) app.toggle("stats");
+      if (!e.repeat) app.toggleStats();
     } else if (e.key === "Escape" && wanted.over) {
       // what was asked for and is not on the screen yet (VIEW_MS) has no keys of its own to close it with
       e.preventDefault();
@@ -263,7 +262,7 @@
             {#if view.asking}<Checkin />{:else if view.screen === "basics"}<Basics />{:else}<ModeScreen mode={view.screen} />{/if}
           </div>
         {/key}
-        {#if view.over === "guide"}<div class="scrolls"><Guide /></div>{:else if view.over && viewMode}<div class="scrolls"><Stats mode={viewMode} /></div>{/if}
+        {#if view.over && viewMode}<div class="scrolls"><Stats mode={viewMode} /></div>{/if}
         {#if slow}<p class="headline pt-(--head-room) text-sub" role="status">{T.page.loading}</p>{/if}
       </div>
     </main>

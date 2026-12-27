@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The header, from one end of the window to the other. Left: the site's name, which opens Basics, and the modes, the open
-  // one a key on their tray. Right: the settings of a round, where the mode has them, and the stats of the open mode, while
+  // The header, from one end of the window to the other. Left: the site's name, which opens Basics, and the modes, each in
+  // its colour, the open one a key. Right: the settings of a round, where the mode has them, and the stats of the open mode, while
   // they are open with what can be done with their data. It shows the view App.svelte has on the screen, not what was
   // asked for last, so with a key hammered it changes with the page, twice a second at most.
   import { cardUp } from "../core/route.svelte";
@@ -8,6 +8,7 @@
   import { T } from "../core/texts.svelte";
   import { MODES } from "../modes/modes";
   import Data from "./Data.svelte";
+  import { HUE } from "./hue";
   import Name, { NAME } from "./Name.svelte";
   import { once } from "./once";
   import { type Tip, tip } from "./tip";
@@ -50,6 +51,7 @@
       <button
         type="button"
         class="{KEY} max-sm:flex-auto max-[22.4rem]:px-2 {on ? 'on' : ''}"
+        style:--c={HUE[id]}
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}
@@ -62,16 +64,16 @@
   </nav>
 
   <!-- the data's button comes on the inner side, so the one that was pressed stays under the pointer -->
-  <div class="tabs relative ml-auto {mode ? '' : 'invisible'}" data-mode-buttons>
+  <div class="tabs relative -mr-3.5 ml-auto {mode ? '' : 'invisible'}" data-mode-buttons>
     {#if stats}<Data />{/if}
-    {#if mode && MODES[mode].settings}<span class="contents" data-settings>{@render key(T.nav.settings, TUNE, setting, T.settings.open, () => app.toggleSettings(), cardUp() && !setting)}</span>{/if}
-    {@render key(T.nav.stats, BARS, stats, statsTip, () => app.toggle("stats"), false, "Backquote")}
+    {#if mode && MODES[mode].settings}<span class="contents" data-settings>{@render key(T.nav.settings, TUNE, HUE.settings, setting, T.settings.open, () => app.toggleSettings(), cardUp() && !setting)}</span>{/if}
+    {@render key(T.nav.stats, BARS, HUE.stats, stats, statsTip, () => app.toggleStats(), false, "Backquote")}
   </div>
 </header>
 
 <!-- its word, or in a window with no room for it its sign -->
-{#snippet key(name: string, sign: string, on: boolean, hint: Tip, press: () => void, off = false, shortcut?: string)}
-  <button type="button" class="{KEY} slim:w-9 slim:px-0 max-[25rem]:px-2 {on ? 'on' : ''}" aria-label={name} aria-keyshortcuts={shortcut} aria-pressed={on} disabled={off} use:tip={hint} onclick={once(press)}>
+{#snippet key(name: string, sign: string, hue: string, on: boolean, hint: Tip, press: () => void, off = false, shortcut?: string)}
+  <button type="button" class="{KEY} slim:w-9 slim:px-0 max-[25rem]:px-2 {on ? 'on' : ''}" style:--c={hue} aria-label={name} aria-keyshortcuts={shortcut} aria-pressed={on} disabled={off} use:tip={hint} onclick={once(press)}>
     <span class="slim:hidden" aria-hidden="true">{name}</span>
     <svg class="hidden slim:block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={sign} /></svg>
   </button>

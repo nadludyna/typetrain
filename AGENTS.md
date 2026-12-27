@@ -22,7 +22,13 @@
 - Report only output you have read.
 
 ## Interface
-How the site looks is the owner's decision. Show a screenshot of a visual change before it goes live, and do not add new rules about looks to this file.
+Judge the site by looking at it, not by its tests.
+
+1. Before writing code for a visual change, draw a mock-up on top of the running page, show the picture to the owner and agree on it.
+2. Look at your own picture first, whole and close up: overlaps, cut-off parts, uneven edges, empty holes, a drawing that does not look like what it is. Fix what you would not accept from someone else, and only then show it.
+3. After the code is written, compare the real page with the agreed picture the same way. Passing tests do not mean that it looks right.
+
+How the site looks is the owner's decision: do not add rules about looks to this file.
 
 The modes have the same names everywhere:
 
@@ -33,7 +39,7 @@ The modes have the same names everywhere:
 | `practice` | Reinforce | Utrwalanie | Отработка | the same letters in real words, for speed |
 
 - Design for a computer. Nobody types on a phone: do not spend work on phone layouts.
-- The header and the footer span the window: site name, modes, settings and stats at the top; guide, source, keyboard, language and theme at the bottom.
+- The header and the footer span the window: site name, modes, settings and stats at the top; source, keyboard, language and theme at the bottom.
 - One keyboard stays mounted under every screen (`typing/Board.svelte`). Keep free space on every side of it. Hidden, it leaves the page completely.
 - The settings of a round open from the header at any moment, on the keys of the keyboard (`modes/roundSettings.ts`).
 - The keyboard and the first line of text keep their position when the screen changes.

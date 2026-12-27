@@ -2,7 +2,7 @@
   // The first visit: one question picks where to start. "Not yet" opens Basics, "a little" opens Learn with its first
   // letters unlocked, "yes" opens Practice. It is asked, not measured: speed cannot tell touch typing from fast
   // hunting. The keys 1, 2 and 3 answer too.
-  import { OPEN } from "../core/basics";
+  import { HOME } from "../core/basics";
   import { keys } from "../core/route.svelte";
   import { post } from "../core/api";
   import type { Checkin } from "../core/api-types";
@@ -54,14 +54,13 @@
   let pointed = $state<Answer | "">("");
   const all = $derived((app.learn?.letters ?? []).map((l) => l.char));
   const shown = settled(() => sent || pointed, VIEW_MS); // the pointer may cross the answers fast
-  const caps = $derived(fullCaps(shown() === "no" ? (OPEN[0] ?? "") : shown() === "little" ? all.slice(0, SOME) : all));
+  const caps = $derived(fullCaps(shown() === "no" ? HOME.replace(" ", "") : shown() === "little" ? all.slice(0, SOME) : all));
   board(Layer.screen, () => ({ caps, help: false }));
 </script>
 
 <section class="flex flex-col pt-(--head-room) short:pt-2 tiny:pt-1 max-sm:pt-4 phone:pt-0">
   <h2 class="headline">{T.checkin.title}</h2>
-  <p class="note">{T.checkin.calm}
-    <button type="button" class="rounded-sm text-accent-text underline decoration-faint decoration-1 underline-offset-[5px] hover:decoration-current" onclick={() => (app.over = "guide")}>{T.guide.open}</button></p>
+  <p class="note">{T.checkin.calm}</p>
   <div class="answers mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title} onpointerleave={() => (pointed = "")}>
     {#each ANSWERS as a, i (a)}
       <button

@@ -90,10 +90,6 @@ function build(lang: Lang) {
       ms: s("live.ms"),
     },
     /** what the line on a key's side is, and what its end is */
-    line: {
-      accuracy: s("line.accuracy"),
-      mastered: (m: number) => s("line.mastered", { m }),
-    },
     settings: { open: s("settings.open"), done: s("settings.done") },
     round: {
       label: s("round.label"),
@@ -192,14 +188,6 @@ function build(lang: Lang) {
       /** with every letter open the mark is not of the accuracy alone */
       noteNewLast: (l: string, m: number) => s("letter.noteNewLast", { L: l, m }),
     },
-    guide: {
-      open: s("guide.open"),
-      tip: s("guide.tip"),
-      basics: s("guide.basics"),
-      learn: (m: number) => s("guide.learn", { m }),
-      practice: s("guide.practice"),
-      work: (m: number) => s("guide.work", { m }),
-    },
     checkin: {
       title: s("checkin.title"),
       no: s("checkin.no"),
@@ -284,12 +272,27 @@ function build(lang: Lang) {
       importFail: s("data.importFail"),
     },
     basics: {
-      step: [0, 1, 2, 3, 4].map((i) => s(`basics.step.${i}` as Key)),
-      stop: [0, 1, 2, 3, 4].map((i) => s(`basics.stop.${i}` as Key)),
+      name: {
+        hands: s("basics.name.hands"),
+        wave: s("basics.name.wave"),
+        mirror: s("basics.name.mirror"),
+        ladder: s("basics.name.ladder"),
+        echo: s("basics.name.echo"),
+        train: s("basics.name.train"),
+      },
+      how: {
+        hands: s("basics.how.hands"),
+        wave: s("basics.how.wave"),
+        mirror: s("basics.how.mirror"),
+        ladder: s("basics.how.ladder"),
+        echo: s("basics.how.echo"),
+        train: s("basics.how.train"),
+      },
       doneTitle: s("basics.doneTitle"),
       doneText: (n: number) => s("basics.doneText", { n }, n),
       doneKeys: s("basics.doneKeys"),
-      lines: (n: number, of: number) => s("basics.lines", { n, of }),
+      rounds: (n: number, of: number) => s("basics.rounds", { n, of }),
+      passed: s("basics.passed"),
       start: s("basics.start"),
     },
     warn: { caps: s("warn.caps") },

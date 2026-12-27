@@ -1,3 +1,16 @@
+<script module lang="ts">
+  // from the pinky to the index finger: where its train ends
+  export const TRAINS = [
+    { finger: "p", y: 20 },
+    { finger: "r", y: 8 },
+    { finger: "m", y: 0 },
+    { finger: "i", y: 12 },
+  ];
+  /** The palm with its thumb, in one piece, and the thumb alone, as a stroke 12.4 wide with round ends. */
+  export const PALM = "M0 40H60V44C60 48 63 49 66 46L72.5 38.6A6.2 6.2 0 0 1 82 46.6L70 60C64 66 56 68 46 68H22A22 22 0 0 1 0 46Z";
+  export const THUMB = "M66 54.6 77.2 42.6";
+</script>
+
 <script lang="ts">
   // The hands on the board: a palm with its thumb on the space bar's side, and four trains for its fingers, each in its
   // finger's colour. They say which finger types a key: that one's train stands out and has pulled ahead. The space bar
@@ -15,21 +28,12 @@
     all?: boolean;
   } = $props();
 
-  // from the pinky to the index finger: where its train ends
-  const TRAINS = [
-    { finger: "p", y: 20 },
-    { finger: "r", y: 8 },
-    { finger: "m", y: 0 },
-    { finger: "i", y: 12 },
-  ];
   const side = $derived(right ? "r" : "l");
 </script>
 
-<svg viewBox="0 0 88 68" class="hand" class:right class:points class:all class:typing={app.calm} aria-hidden="true">
-  <g class="thumb" class:out={lit === "th"}
-    ><g transform="translate(79.8 30.4) rotate(38)"><rect width="12" height="34" rx="6" /><path class="window" d="M3 7a3 3 0 0 1 6 0v2.5a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5Z" /></g></g
-  >
-  <path class="palm" d="M0 40h60v6A22 22 0 0 1 38 68H22A22 22 0 0 1 0 46Z" />
+<svg viewBox="0 0 84 68" class="hand" class:right class:points class:all class:typing={app.calm} aria-hidden="true">
+  <path class="palm" d={PALM} />
+  <path class="thumb" class:out={lit === "th"} d={THUMB} />
   {#each TRAINS as { finger, y }, i (finger)}
     <g class="finger" class:lit={lit === side + finger} class:long={finger === "m"} style:--c={app.layout?.fingers[side + finger]?.color}>
       <path class="cars" d="M{16 * i} {y + 6}a6 6 0 0 1 12 0V37H{16 * i}Z" />
@@ -58,13 +62,18 @@
   .typing :is(.finger, .thumb) {
     transition: none;
   }
-  .palm,
-  .thumb {
+  .palm {
     fill: var(--palm);
   }
+  .thumb {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 12.4;
+    stroke-linecap: round;
+    opacity: 0;
+  }
   .thumb.out {
-    fill: var(--ink);
-    translate: 4px -4px;
+    opacity: 1;
   }
   .cars {
     fill: var(--c);
@@ -86,7 +95,7 @@
     opacity: 1;
   }
   /* on its key in the accent the fingers' colours would melt into it */
-  .all :is(.cars, .palm, .thumb rect) {
+  .all :is(.cars, .palm) {
     stroke: var(--on-key);
     stroke-width: 2.5;
   }

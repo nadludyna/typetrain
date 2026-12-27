@@ -11,7 +11,7 @@ export type Screen = "basics" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
 export const SCREENS: Screen[] = ["basics", "learn", "practice"];
 /** What stands in the screen's place: the stats of its mode, or how the site teaches. */
-export type Over = "" | "guide" | "stats";
+export type Over = "" | "stats";
 export type Kind = "" | "sprint";
 const KINDS: Kind[] = ["", "sprint"];
 /** How many words a usual round of Practice may have; each is one of the Lengths in internal/config. */
@@ -129,14 +129,14 @@ class State {
     keep("learnPick", letter);
   }
 
-  /** toggle opens the guide or the stats, or closes them. Basics has no stats: their button may still be on the page for
-   * a moment after it was opened. */
-  toggle(what: "guide" | "stats") {
-    if (what === "stats" && this.screen === "basics") return;
-    this.over = this.over === what ? "" : what;
+  /** toggleStats opens the stats or closes them. Basics has none: their button may still be on the page for a moment
+   * after it was opened. */
+  toggleStats() {
+    if (this.screen === "basics") return;
+    this.over = this.over ? "" : "stats";
   }
 
-  /** toggleSettings turns the keys over to the settings of a round, from the stats and the guide too, or back. */
+  /** toggleSettings turns the keys over to the settings of a round, from the stats too, or back. */
   toggleSettings() {
     this.over = "";
     this.setting = !this.setting;

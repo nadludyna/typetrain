@@ -59,7 +59,6 @@
 
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing; core/motion.ts for script */
-  --tabs: color-mix(in srgb, var(--ink) 6%, var(--paper)); /* the tray of the header's switches */
   --hover: color-mix(in srgb, var(--key) 55%, transparent); /* under the pointer: less than the chosen one's key */
   /* The page, the same on every screen: the header and the footer at the window's edges, and between them the frame (a head
      row, the text, a gap, the board). The heights depend on the window only, never on the content, so nothing moves when
@@ -498,7 +497,7 @@
   }
 }
 
-/* A screen that speaks above the board (a card, the first question, the guide, a step of Basics) has the same rows: its
+/* A screen that speaks above the board (a card, the first question) has the same rows: its
    headline is centred on the text's first line, its note is under it. */
 @utility headline {
   font-size: 36px;
@@ -605,31 +604,53 @@
   }
 }
 
-/* The header's switches: words on one tray, the open one on a key of its own. No colours: those are the fingers'. */
+/* The switches of the header and the footer: words and signs in their colour (--c), and what is open is a key of the same
+   colour. Pointed at, a switch shows the key it will be; pressed, it goes down as one. */
 @utility tabs {
   display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 11px;
-  background: var(--tabs);
+  gap: 4px;
 }
 @utility tab {
-  height: 30px;
+  --word: var(--c);
+  height: 32px;
   align-items: center;
   justify-content: center;
   padding-inline: 14px;
-  border-radius: 8px;
-  color: var(--sub);
-  font-size: 15px;
+  border-radius: 9px;
+  color: var(--word);
+  font-size: 16px;
   font-weight: 500;
   white-space: nowrap;
   text-transform: lowercase;
+  transition:
+    translate 120ms var(--ease),
+    background-color 120ms var(--ease),
+    box-shadow 120ms var(--ease);
+  /* a colour bright on the dark page is no text on the light one */
+  :root[data-theme="light"] & {
+    --word: oklch(from var(--c) 0.5 c h);
+  }
+  &.quiet {
+    --c: var(--key-plain);
+    --word: var(--faint);
+    font-size: 15px;
+  }
+  &.quiet:hover {
+    --word: var(--ink);
+  }
   &:hover:not(:disabled) {
-    color: var(--ink);
+    background: var(--hover);
+  }
+  &:active:not(:disabled) {
+    scale: none;
+    translate: 0 2px;
   }
   &.on {
     background: var(--small-key);
-    color: var(--ink);
+    box-shadow: 0 3px 0 oklch(from var(--c) 0.65 calc(c * 0.85) h);
+  }
+  &.on:active:not(:disabled) {
+    box-shadow: 0 1px 0 oklch(from var(--c) 0.65 calc(c * 0.85) h);
   }
   @media (forced-colors: active) {
     &.on {
