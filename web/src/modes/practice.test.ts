@@ -122,6 +122,11 @@ describe("a round of Practice that its mistake limit ended", () => {
     expect((await end(1000, [], { difficulties: [] })).sent).toMatchObject({ struck: false }); // the same round without the limit
   });
 
+  it("names the mistake that ended it", async () => {
+    const { changes } = await end(1000, []);
+    expect(changes[0]).toEqual({ kind: "struck", typed: "x", want: "b", word: "ab" });
+  });
+
   it("has no speed when two keys at once ended it", async () => {
     const { round, sent } = await end(8, []);
     expect([VALUE.speed(round), VALUE.accuracy(round)]).toEqual([null, 50]);
@@ -156,6 +161,51 @@ describe("the first rounds of Practice", () => {
     expect(await roundAt(1, having(2))).toEqual([{ kind: "measuring", n: 2, of: 3 }]);
     expect(await roundAt(1, having(3))).toEqual([{ kind: "goal", to: 40 }]);
     expect(await roundAt(1, having(4))).toEqual([]);
+  });
+});
+
+describe("the rounds that count toward the next word level", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    app.kind = "";
+  });
+  afterEach(() => {
+    app.practice = null;
+    vi.unstubAllGlobals();
+  });
+
+  /** passing is what a round of "ab ab ab" changed, typed at about 27 wpm with this many mistakes, that took the passes
+   * from one number to another. */
+  async function passing(from: number, to: number, { goal = 10, missed = 0 } = {}) {
+    const at = (passes: number) => ({
+      ...stats(1, 0),
+      goal,
+      standing: { ...stats(1, 0).standing, passes, passesUp: 4 },
+    });
+    app.level = 1;
+    app.practice = at(from);
+    vi.stubGlobal("fetch", async (url: string) => {
+      const saved = { newGoal: 0, toLearn: false, consistency: null, pairs: [] };
+      return new Response(JSON.stringify(url.includes("/stats") ? at(to) : saved));
+    });
+    const r = new Round({ mark: () => {}, extras: () => {} });
+    r.append([["ab", "ab", "ab"]]);
+    [..."ab ab ab"].forEach((c, i) => void r.type(i < missed ? "x" : c, i * 500));
+    return (await practiceSource().finish(r, () => true)).result.changes;
+  }
+
+  it("say how many are left, why a fast one is not among them, and that the count is back at its start", async () => {
+    expect(await passing(1, 2)).toEqual([{ kind: "closer", left: 2, of: 4, words: 500 }]);
+    expect(await passing(1, 1, { missed: 1 })).toEqual([{ kind: "inaccurate", need: 96, words: 500 }]);
+    expect(await passing(1, 0, { missed: 1 })).toEqual([{ kind: "inaccurate", need: 96, words: 500 }]);
+    expect(await passing(2, 0, { goal: 60 })).toEqual([{ kind: "over", left: 4, words: 500 }]);
+    // under the goal's speed too, but it is the mistakes that took the rounds before it
+    expect(await passing(2, 0, { goal: 30, missed: 2 })).toEqual([{ kind: "inaccurate", need: 96, words: 500 }]);
+  });
+
+  it("say nothing of a slower round that left the count as it was", async () => {
+    expect(await passing(1, 1, { goal: 60 })).toEqual([]);
+    expect(await passing(0, 0, { goal: 60, missed: 2 })).toEqual([]);
   });
 });
 

@@ -319,7 +319,7 @@
         tabindex={!canFocus(k.char) ? null : k.char === tabStop ? 0 : -1}
       />
       <!-- the marks of the letter pointed at, which its own key's name tells: beside this key, not in its name -->
-      {#if state?.pair}<span class="chip pair appear" class:next={state.pair.next} aria-hidden="true">{state.slips ? state.pair.text.replace(/ \d+$/, "") : state.pair.text}</span>{/if}
+      {#if state?.pair}<span class="chip pair appear" class:next={state.pair.next} aria-hidden="true">{state.pair.text}</span>{/if}
       {#if state?.slips}<span class="chip slips appear" aria-hidden="true">{state.slips}×</span>{/if}
     </div>
   {/each}

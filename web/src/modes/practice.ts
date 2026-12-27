@@ -10,6 +10,7 @@ import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
+import { MEASURE } from "./look";
 import { refreshStats } from "./refresh";
 import type { Change } from "./result";
 import { type Length, lengthId, type Source } from "./source";
@@ -131,7 +132,8 @@ export function practiceSource(): Source {
     async finish(r, here) {
       const goal = app.practice?.goal;
       const passes = toNext()?.passes ?? 0;
-      const best = Math.round(app.practice?.history.best ?? 0);
+      const { whole } = MEASURE.speed;
+      const best = whole(app.practice?.history.best ?? 0);
       const struck = over(r);
       const sent = stream.result(r, lengthId(length()), { difficulty, struck });
       const res = await stream.send<PracticeResult>(sent);
@@ -146,7 +148,7 @@ export function practiceSource(): Source {
       const measuring = struck ? n < of : of > 0 && n <= of;
       // the last of them sets it: what those rounds were typed for is said before anything else
       const set = measuring && !struck && n === of;
-      if (struck) changes.push({ kind: "struck" });
+      if (struck && r.missed) changes.push({ kind: "struck", ...r.missed });
       if (set && s) changes.push({ kind: "goal", to: s.goal });
       // a new level makes a new text, which must not replace a round begun since
       const moved = struck || !here() ? 0 : followLevel(level, kind);
@@ -157,11 +159,19 @@ export function practiceSource(): Source {
       const next = toNext();
       if (!moved && next && next.passes > passes)
         changes.push({ kind: "closer", left: next.up - next.passes, of: next.up, words: next.words });
+      // a round as fast as the goal that does not count, or one that took the rounds before it out of the count, says
+      // why: the accuracy it takes, which nothing else on the screen names; with that reached it was too slow
+      const need = s?.standing.passAccuracy ?? 0;
+      const usual = !struck && !kind && !measuring && !moved && !res.newGoal && level === app.level;
+      const lost = passes > 0 && !next?.passes;
+      if (usual && next && (lost || sent.wpm >= (goal ?? 0)) && sent.accuracy < need)
+        changes.push({ kind: "inaccurate", need, words: next.words });
+      else if (usual && next && lost) changes.push({ kind: "over", left: next.up, words: next.words });
       if (!struck && difficulty) changes.push({ kind: "passed" });
       return {
         result: {
           round: { ...sent, consistency: res.consistency },
-          best: best > 0 && Math.round(s?.history.best ?? 0) > best,
+          best: best > 0 && whole(s?.history.best ?? 0) > best,
           changes,
           pairs: res.pairs,
         },

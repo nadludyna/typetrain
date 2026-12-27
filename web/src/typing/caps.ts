@@ -5,7 +5,16 @@
 import type { LearnStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
-import { type About, aboutName, learnLetter, paceMark, practiceLetter, type SlowPair, turnOf } from "../modes/about";
+import {
+  type About,
+  aboutName,
+  learnLetter,
+  paceMark,
+  pairText,
+  practiceLetter,
+  type SlowPair,
+  turnOf,
+} from "../modes/about";
 import { learnNote, learnTarget, liveLevel, pressed } from "../modes/learn";
 import { speedGoal } from "../modes/practice";
 import { type RoundResult, signed } from "../modes/result";
@@ -165,7 +174,9 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
         cap.tip = [
           closed ? T.letter.absent(l.char, words) : ms ? T.letter.pace(l.char, ms) : T.letter.untimed(l.char),
           ...(mark && !closed ? [T.letter.paceGoal(mark, speedGoal() ?? 0)] : []),
-          ...pairs.map((p) => `${p.pair}: ${Math.round(p.now)} ${T.live.ms}.`),
+          ...pairs.map(({ pair, now, misses }) =>
+            misses ? `${pair}: ${T.letter.missed(now)}.` : `${pair}: ${Math.round(now)} ${T.live.ms}.`,
+          ),
         ].join(" ");
         cap.name = cap.tip;
       }
@@ -176,8 +187,9 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
 
 type Marks = Record<string, Pick<CapState, "slips" | "pair">>;
 
-const chip = (p: SlowPair) => ({ text: `${p.pair} ${p.ms}`, next: p.next });
-/** two pairs on one key: their letters only, there is no room for two times */
+/** a key that also shows how often it was hit has room for the letters only */
+const chip = (p: SlowPair, short: boolean) => ({ text: short ? p.pair : pairText(p), next: p.next });
+/** two pairs on one key: their letters only, there is no room for two numbers */
 const both = (a: { text: string; next: boolean }, p: SlowPair) => ({
   text: `${a.text.split(" ")[0]} ${p.pair}`,
   next: a.next || p.next,
@@ -185,8 +197,8 @@ const both = (a: { text: string; next: boolean }, p: SlowPair) => ({
 
 /** pairMarks puts each pair on a key: on the other key of a pair of `of`, the letter pointed at; with no letter
  * pointed at on the second key, where the time is lost, or on the first if the second has a pair already. */
-function pairMarks(pairs: SlowPair[], of = ""): Marks {
-  const out: Marks = {};
+function pairMarks(pairs: SlowPair[], slips: About["slips"], of = ""): Marks {
+  const out: Marks = Object.fromEntries(slips.map((s) => [s.key, { slips: s.n }]));
   // a doubled letter has one key only, so it takes it first
   const order = [...pairs].sort((a, b) => Number(a.pair[0] !== a.pair[1]) - Number(b.pair[0] !== b.pair[1]));
   for (const p of order) {
@@ -194,7 +206,7 @@ function pairMarks(pairs: SlowPair[], of = ""): Marks {
     const free = [b, a].find((k) => !out[k]?.pair) ?? b;
     const key = of ? (a === of ? b : a) : free;
     const had = out[key]?.pair;
-    out[key] = { pair: had ? both(had, p) : chip(p) };
+    out[key] = { ...out[key], pair: had ? both(had, p) : chip(p, !!out[key]?.slips) };
   }
   return out;
 }
@@ -203,9 +215,8 @@ function pairMarks(pairs: SlowPair[], of = ""): Marks {
  * With no letter pointed at, the marks are those of the letter in progress in Learn and all pairs of the next round
  * in Practice. `only` is the keys these marks are about, for the board to dim the rest; "" with no marks to single out. */
 export function explain(caps: Caps, letter: About | null, rest: { slips: About["slips"]; pairs: SlowPair[] }) {
-  const slips = letter ? letter.slips : rest.slips;
-  const marks = pairMarks(letter ? letter.pairs : rest.pairs, letter?.char);
-  for (const s of slips) marks[s.key] = { ...marks[s.key], slips: s.n };
+  const { slips, pairs } = letter ?? rest;
+  const marks = pairMarks(pairs, slips, letter?.char);
   const out = { ...caps };
   for (const [key, mark] of Object.entries(marks)) out[key] = { fill: 0, closed: !caps[key], ...caps[key], ...mark };
   const work = letter?.ahead === 1 ? (learnTarget()?.letter.char ?? "") : "";

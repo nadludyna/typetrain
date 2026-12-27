@@ -55,6 +55,8 @@ export class Round {
   rightPresses = 0;
   rightChars = 0;
   mistakes = 0;
+  /** the last mistake: the letter typed, the one it stands for (a space, where it is one too many) and the word it is in */
+  missed: { typed: string; want: string; word: string } | null = null;
   perSecond: number[] = [];
 
   private extraLetters = new Map<number, string[]>();
@@ -225,6 +227,7 @@ export class Round {
     }
     if (wrong) {
       this.mistakes++;
+      this.missed = { typed, want: s.char, word: this.text.slice(this.wordStart(i), this.wordEnd(i)) };
       s.errors++;
       if (s.typed === undefined) s.typed = typed;
     }

@@ -10,11 +10,13 @@ import { learnTarget, levelText, liveLevel, pressed } from "./learn";
 import { speedGoal } from "./practice";
 import { msPerKey, type RoundResult } from "./result";
 
-/** Two letters the user types slowly one after the other. */
+/** Two letters the user types slowly, or wrong, one after the other. */
 export interface SlowPair {
   pair: string;
-  /** the time to the second letter over the last rounds, in ms; of a round just finished, over those before it */
-  ms: number;
+  /** how weak it was over the last rounds; of a round just finished, over those before it: the time to its second letter
+   * in ms, or how often that one was mistyped, where that makes it weak */
+  n: number;
+  unit: "ms" | "×";
   /** the same in the round just finished, when the pair was in it */
   now: number | null;
   /** the next round brings more words with this pair */
@@ -55,13 +57,36 @@ function slowPairs(mode: Mode, landed: RoundResult | null): SlowPair[] {
   return [...new Set([...next, ...typed].map((p) => p.pair))].map((pair) => {
     const move = typed.find((p) => p.pair === pair);
     const now = next.find((p) => p.pair === pair);
-    const ms = move?.was ?? now?.cost ?? 0;
-    return { pair, ms: Math.round(ms), now: move ? Math.round(move.now) : null, next: !!now };
+    const n = move?.was ?? now?.cost ?? 0;
+    const unit = (move ?? now)?.misses ? "×" : "ms";
+    return { pair, n: Math.round(n), unit, now: move ? Math.round(move.now) : null, next: !!now };
   });
 }
 
 /** nextPairs is the pairs that the next Practice round brings more of. */
 export const nextPairs = (landed: RoundResult | null) => slowPairs("practice", landed).filter((p) => p.next);
+
+/** pairText is a pair with one of its numbers, as short as on a key: its mistakes have their sign there, and the time has
+ * none. */
+export const pairText = (p: SlowPair, n = p.n) => `${p.pair} ${n}${p.unit === "×" ? "×" : ""}`;
+
+/** pairsText is these pairs with their numbers and units, in words. */
+const pairsText = (pairs: SlowPair[], n: (p: SlowPair) => number) =>
+  pairs.map((p) => pairText(p, n(p)) + (p.unit === "ms" ? ` ${T.live.ms}` : "")).join(", ");
+
+/** pairsLabel says what these pairs are, and what is counted in them. */
+export function pairsLabel(pairs: SlowPair[]): string {
+  const counts = (unit: SlowPair["unit"]) => pairs.some((p) => p.unit === unit);
+  return [T.letter.weakPairs, counts("ms") && T.live.ms, counts("×") && T.letter.mistakes].filter(Boolean).join(", ");
+}
+
+/** pairsSign is one of them, shown beside the label: with its number where all count the same, else by its letters, as the
+ * line has no room for more. */
+export function pairsSign(pairs: SlowPair[]): string {
+  const [first] = pairs;
+  if (!first) return "";
+  return pairs.every((p) => p.unit === first.unit) ? pairText(first) : first.pair;
+}
 
 const learnt = (char: string) => app.learn?.letters.find((l) => l.char === char);
 
@@ -86,14 +111,16 @@ export function turnOf(l: Letter): number {
 
 const goalAt = (at: string, says = T.goal.label.toLowerCase()) => ({ says, at });
 
-/** goalOf says where the letter's line goes in Learn: the letter it opens, or its goal. */
+/** goalOf says where the letter's line goes in Learn: the letter it opens, or its goal; of the letter that opens next, by
+ * which one it does. */
 function goalOf(l: Letter): About["goal"] {
   const s = app.learn;
   const t = learnTarget();
   if (!s || !t || l.char === app.learnPick || (!l.open && l !== t.next)) return null;
-  if (l === t.next || (l === t.letter && !t.holding))
-    return t.next && !t.holding ? goalAt(`${s.mastery}%`, T.letter.opensAt(t.next.char)) : null;
-  return goalAt(`${s.mastery}%`);
+  const at = `${s.mastery}%`;
+  if (l === t.next) return t.holding ? null : goalAt(at, T.letter.opensOnce(t.letter.char));
+  if (l === t.letter && !t.holding) return t.next ? goalAt(at, T.letter.opensAt(t.next.char)) : null;
+  return goalAt(at);
 }
 
 /** learnLetter is what is known about a letter in Learn, a locked one too; null for a key that is no letter. */
@@ -116,23 +143,24 @@ export function practiceLetter(char: string, landed: RoundResult | null = null):
   return { ...numbersOf(l, slowPairs("practice", landed)), main: "ms", goal, ahead: 0, pick: false };
 }
 
-/** pairsNow lists the letter's slow pairs in the round just finished, with their times; "" for none. */
+/** pairsNow lists the letter's slow pairs in the round just finished, with their numbers; "" for none. */
 export function pairsNow(a: About): string {
-  const now = a.pairs.flatMap((p) => (p.now === null ? [] : [`${p.pair} ${p.now}`]));
-  return now.length ? `${T.result.now}: ${now.join(", ")} ${T.live.ms}` : "";
+  const typed = a.pairs.filter((p) => p.now !== null);
+  return typed.length ? `${T.result.now}: ${pairsText(typed, (p) => p.now ?? 0)}` : "";
 }
 
 /** aboutName says all of it in words: the accessible name of the key. */
 export function aboutName(a: About): string {
+  const goal = a.goal ? `${a.goal.says} ${a.goal.at}` : "";
   const parts = [
     a.char.toUpperCase(),
-    a.ahead ? T.letter.opens(a.ahead) : "",
+    a.ahead ? goal || T.letter.opens(a.ahead) : "",
     a.level === null ? "" : levelText(a.level),
     a.ms === null ? "" : `${a.ms} ${T.live.ms} ${T.letter.perPress}`,
     `${a.presses} ${T.letter.presses(a.presses)}`,
-    a.goal ? `${a.goal.says} ${a.goal.at}` : "",
+    a.ahead ? "" : goal,
     a.slips.length ? `${T.letter.instead(a.char)}: ${a.slips.map((s) => `${s.key} ${s.n}×`).join(", ")}` : "",
-    a.pairs.length ? `${T.letter.slowPairs}: ${a.pairs.map((p) => `${p.pair} ${p.ms} ${T.live.ms}`).join(", ")}` : "",
+    a.pairs.length ? `${T.letter.weakPairs}: ${pairsText(a.pairs, (p) => p.n)}` : "",
     pairsNow(a),
   ];
   return `${parts.filter(Boolean).join(". ")}.`;

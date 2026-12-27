@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import qwerty from "../../../data/qwerty.json";
 import type { Key } from "./api-types";
-import { homeKey, letterOf } from "./keys";
+import { homeKey, lessonKey, letterOf } from "./keys";
 
 const rows: Key[][] = qwerty.rows;
 
@@ -49,5 +49,19 @@ describe("letterOf", () => {
     press("ф", "KeyA");
     press("q", "KeyQ"); // back on a Latin layout
     expect(press(",", "KeyM")).toBe(",");
+  });
+});
+
+describe("lessonKey", () => {
+  const press = (key: string, code: string) =>
+    lessonKey({ key, code, ctrlKey: false, altKey: false, getModifierState: () => false });
+  it("is a small letter, and the ; of the lines on the key beside L, whatever letter another layout has there", () => {
+    expect([press("f", "KeyF"), press("F", "KeyF"), press("ф", "KeyA"), press(" ", "Space")]).toEqual([..."ffa "]);
+    expect([press(";", "Semicolon"), press("ж", "Semicolon"), press("ö", "Semicolon")]).toEqual([...";;;"]);
+    expect(press("Dead", "Semicolon")).toBe(";"); // Greek has its accent there, which waits for a letter
+  });
+  it("is what the key types where the layout has the letters in other places", () => {
+    press("a", "KeyA"); // back on a Latin layout
+    expect([press("s", "Semicolon"), press(";", "KeyZ"), press("m", "Semicolon")]).toEqual([..."s;m"]); // Dvorak, AZERTY
   });
 });

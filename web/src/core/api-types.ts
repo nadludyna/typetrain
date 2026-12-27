@@ -95,6 +95,7 @@ export interface LearnStats {
   start: number;
   focus: string;
   mastery: number;
+  slip: number;
   fillFrom: number;
   accWindow: number;
   accPrior: number;
@@ -118,11 +119,13 @@ export interface Move {
   pair: string;
   was: number;
   now: number;
+  misses?: boolean;
 }
 
 export interface Pair {
   pair: string;
   cost: number;
+  misses?: boolean;
 }
 
 export interface PortionRequest {

@@ -19,9 +19,14 @@ describe("progressOf", () => {
   });
 
   it("starts from the beginning for what Basics cannot have", () => {
-    for (const bad of [null, "1", 3, [], {}, { step: STEPS, reps: 2 }, { step: -1, reps: 1, done: 1 }])
+    for (const bad of [null, "1", 3, [], {}, { step: STEPS + 1, reps: 2 }, { step: -1, reps: 1, done: 1 }])
       expect(progressOf(bad), JSON.stringify(bad)).toEqual(start);
     expect(progressOf({ step: 2, reps: REPS, done: [9, "1", 4] })).toEqual({ step: 2, reps: 0, done: [4] });
+  });
+
+  it("keeps the end, until Learn is opened from it", () => {
+    const end = { step: STEPS, reps: 0, done: [0, 1, 2, 3, 4] };
+    expect(progressOf(end)).toEqual(end);
   });
 });
 

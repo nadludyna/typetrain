@@ -11,6 +11,7 @@
   import KeysQuestion from "../modes/KeysQuestion.svelte";
   import NewLetter from "../modes/NewLetter.svelte";
   import NewWords from "../modes/NewWords.svelte";
+  import { speedGoal } from "../modes/practice";
   import Skilled from "../modes/Skilled.svelte";
   import type { Card } from "../modes/source";
   import ToLearn from "../modes/ToLearn.svelte";
@@ -32,6 +33,8 @@
 
   const free = unspoken();
   const asks = $derived(mode === "practice" && !app.keysAsked);
+  // while the first rounds measure for a goal, the lines on the keys lead nowhere yet: there is nothing to say of them
+  const leads = $derived(mode === "learn" || !!speedGoal());
 
   let card = $state<Card | { show: "finish" } | null>(null);
   let release = $state(() => {});
@@ -63,7 +66,7 @@
       settings={view.settings}
       note={view.note}
       brief={view.brief && brief}
-      label={!free() ? undefined : asks ? ask : line}
+      label={!free() ? undefined : asks ? ask : leads ? line : undefined}
     />
   </div>
   {#if card}

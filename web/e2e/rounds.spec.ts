@@ -260,6 +260,51 @@ test("Tab with no server leaves the round in progress to be typed on", async ({ 
   await expect(right(page)).toHaveCount(8);
 });
 
+test("stats that do not come after a saved round are said for long enough to read, over the next text", async ({
+  page,
+}) => {
+  await open(page, "practice", { words: 15 });
+  let saved = false;
+  await page.route("**/results", async (route) => {
+    await route.continue();
+    saved = true;
+  });
+  await page.route("**/practice/stats?*", (route) => (saved ? route.abort() : route.continue()));
+  await type(page, 1000);
+  await expect(result(page)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await page.waitForTimeout(1000); // the text came at once, and says nothing of the numbers, which are still the old ones
+  await expect(page.getByText(en.server)).toBeVisible();
+});
+
+test("a message about something else than the text stays while the next words come", async ({ page }) => {
+  await open(page, "practice", { words: 15 });
+  await page.route("**/api/**", (route) => route.abort());
+  await bar(page).click();
+  await page.getByRole("button", { name: "Speed goal: 40 wpm", exact: true }).click();
+  const message = page.getByText(en.server);
+  await expect(message).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
+  for (let n = 0; n < 35; n++) await type(page, 1); // the round has all its words: it asks for none
+  await expect(message).toBeVisible();
+});
+
+test("the server away for one portion of a round: the message about it goes once the next words are in", async ({
+  page,
+}) => {
+  test.slow(); // most of a round
+  await open(page, "learn");
+  const message = page.getByText(en.server);
+  let asked = 0;
+  await page.route("**/portion", (route) => (++asked === 1 ? route.abort() : route.continue()));
+  for (let n = 0; n < 200 && !(await message.count()); n++) await type(page, 1);
+  await expect(message).toBeVisible();
+  for (let n = 0; n < 200 && asked < 2; n++) await type(page, 1);
+  await expect(message).toHaveCount(0); // in the middle of the round, over whose text it would stand to its end
+  await expect(result(page)).toHaveCount(0);
+});
+
 test("a click on the board in the middle of a Learn round leaves the round", async ({ page }) => {
   await open(page, "learn");
   const key = page.locator('[data-key="e"]');
@@ -638,8 +683,28 @@ test("the board's label says what the line on a key is and where it ends, while 
   await expect(label).toHaveText(/^letter accuracy/);
   await page.keyboard.press("Escape");
   // while the first rounds measure the speed there is no goal to name
+  await page.context().clearCookies();
   await open(page, "practice", {}, "");
-  await expect(label).toHaveCount(1);
+  await expect(label).toHaveCount(0);
+});
+
+test("what the stats say of a letter pointed at has room in its line, weak pairs of both kinds too", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1536, height: 664 });
+  await namePairs(page, () => [
+    { pair: "te", cost: 14, misses: true },
+    { pair: "he", cost: 480 },
+  ]);
+  for (const lang of ["en", "pl", "ru"]) {
+    await open(page, "practice", { lang });
+    await page.keyboard.press("Backquote");
+    await page.locator('[data-key="e"]').hover();
+    const facts = page.locator(".facts:not(.under) > *");
+    await expect(facts).toHaveCount(3); // the goal, what is hit instead of it, the pairs
+    const tops = await facts.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
+    expect(new Set(tops).size, `${lang}: ${await facts.allTextContents()}`).toBe(1); // one with no room is a line lower, out of sight
+  }
 });
 
 test("two rounds typed past the question about the keyboard answer it: the keyboard stays", async ({ page }) => {

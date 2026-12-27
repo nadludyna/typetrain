@@ -52,7 +52,7 @@
     name?: string;
     /** how many times this key was hit instead of the letter in question */
     slips?: number;
-    /** the slow pair this key ends, with its time in ms; `next`: the next round brings more of it */
+    /** the weak pair this key ends, with its time in ms or its mistakes; `next`: the next round brings more of it */
     pair?: { text: string; next: boolean };
   }
 </script>

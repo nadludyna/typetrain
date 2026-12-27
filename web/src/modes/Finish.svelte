@@ -5,6 +5,7 @@
   import { board, Layer } from "../typing/boardState.svelte";
   import { fullCaps } from "../typing/caps";
   import Card from "./Card.svelte";
+  import { MEASURE } from "./look";
   import { latest } from "./result";
   import { HUE } from "../ui/hue";
 
@@ -13,7 +14,7 @@
   const letters = $derived(app.learn?.letters ?? []);
   const all = $derived(fullCaps(letters.map((l) => l.char)));
   const LAST = 10; // the rounds the speed is the mean of
-  const speed = $derived(Math.round(latest(app.learn?.history.rounds ?? [], LAST, (r) => r.wpm)));
+  const speed = $derived(MEASURE.speed.whole(latest(app.learn?.history.rounds ?? [], LAST, (r) => r.wpm)));
   board(Layer.card, () => ({ caps: all }));
 </script>
 

@@ -42,5 +42,12 @@ export function letterOf(e: Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "al
   return key === key.toLowerCase() ? latin.toLowerCase() : latin;
 }
 
+/** lessonKey is letterOf in small letters for the lines of Basics, which have the ; beside L too: a layout with a letter
+ * of its own there (Russian ж, German ö) or an accent (Greek) gives it as well. A Latin layout with another of the 26 there keeps it. */
+export function lessonKey(e: Parameters<typeof letterOf>[0]): string {
+  const k = letterOf(e).toLowerCase();
+  return e.code === "Semicolon" && !/^[a-z]$/.test(k) ? ";" : k;
+}
+
 // the layout's script as its last letter said: a sign on a letter key is a letter only on another script's layout
 let foreign = false;

@@ -2,6 +2,7 @@
 // hand that types on, another layout or a small window does to them.
 
 import { expect, type Page, test } from "@playwright/test";
+import type { Portions } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
 import { bar, demo, letters, pick, says, open as show } from "./page.ts";
 
@@ -309,6 +310,30 @@ test("with reduced motion the keys are the settings at once", async ({ page }) =
   expect(moving).toBe(0);
 });
 
+/** cutWords is the words on the keys, and on the small ones under the text, that have no room on them. */
+const cutWords = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll(
+      ":is(.board, [data-text-block]) :is(.legend, .caption, button .face span)",
+    )) {
+      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const words = range.getBoundingClientRect();
+      const face = el.closest(".face")?.getBoundingClientRect();
+      if (!face || !words.width) continue;
+      if (
+        words.left < face.left + 2 ||
+        words.right > face.right - 2 ||
+        words.top < face.top ||
+        words.bottom > face.bottom
+      )
+        out.push(`cut: ${el.textContent}`);
+    }
+    return out;
+  });
+
 const SIZES = [
   { width: 1366, height: 768 },
   { width: 1920, height: 1080 },
@@ -326,30 +351,9 @@ for (const [lang, shown] of [
   test(`the settings and the words of the space bar have room in every window (${lang})`, async ({ page }) => {
     test.slow(); // many windows, one after another
     await open(page, { lang, level: 4, difficulty: "expert" }); // the longest words
-    // a change that a round made, the longest of them
     const said = async (state: string) => {
       await page.waitForTimeout(750); // the keys have turned over, or the board has changed its size
-      const cut = await page.evaluate(() => {
-        const out: string[] = [];
-        for (const el of document.querySelectorAll(
-          ":is(.board, [data-text-block]) :is(.legend, .caption, button .face span)",
-        )) {
-          if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-          const range = document.createRange();
-          range.selectNodeContents(el);
-          const words = range.getBoundingClientRect();
-          const face = el.closest(".face")?.getBoundingClientRect();
-          if (!face || !words.width) continue;
-          if (
-            words.left < face.left + 2 ||
-            words.right > face.right - 2 ||
-            words.top < face.top ||
-            words.bottom > face.bottom
-          )
-            out.push(`cut: ${el.textContent}`);
-        }
-        return out;
-      });
+      const cut = await cutWords(page);
       expect([...cut, ...(await page.evaluate(layoutProblems))], state).toEqual([]);
     };
     for (const size of SIZES) {
@@ -369,6 +373,38 @@ for (const [lang, shown] of [
       await expect(page.getByRole("region", { name: shown })).toBeVisible();
     }
   });
+
+test("the mistake that ended a round is named on the space bar, also in the longest word there is", async ({
+  page,
+}) => {
+  const word = "counterintelligence";
+  await page.route("**/api/practice/portion", async (route) => {
+    const response = await route.fetch();
+    const body: Portions = await response.json();
+    await route.fulfill({ response, json: { ...body, words: [[word, ...(body.words[0] ?? [])]] } });
+  });
+  for (const [lang, inside, after] of [
+    ["en", `Mistake limit: x for c in ${word}`, `Mistake limit: extra x in ${word}`],
+    ["pl", `Limit błędów: x zamiast c w ${word}`, `Limit błędów: zbędne x w ${word}`],
+    ["ru", `Лимит ошибок: x вместо c в ${word}`, `Лимит ошибок: лишняя x в ${word}`],
+  ] as const) {
+    // on the space bar, and with the keyboard hidden on the small key under the text, in the narrowest window
+    for (const shown of [true, false]) {
+      await page.setViewportSize(shown ? { width: 1366, height: 820 } : { width: 320, height: 640 });
+      await open(page, { lang, difficulty: "master", keyboard: { learn: true, practice: shown } });
+      const words = shown ? says(page) : page.locator("[data-text-block] button[aria-keyshortcuts=Space]");
+      for (const [first, said] of [
+        ["", inside],
+        [word, after],
+      ] as const) {
+        await page.keyboard.type(`${first}x`, { delay: 15 });
+        await expect(words).toHaveText(said);
+        expect(await cutWords(page), `${said}, the keyboard ${shown ? "shown" : "hidden"}`).toEqual([]);
+        await page.waitForTimeout(800); // the hands are still: the next letter begins the next round
+      }
+    }
+  }
+});
 
 test("the settings' small key has room for its words in the narrowest window", async ({ page }) => {
   for (const lang of ["en", "pl", "ru"]) {
