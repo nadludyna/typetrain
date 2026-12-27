@@ -1145,11 +1145,25 @@ func TestConfusions_LastRoundsOfEveryMode(t *testing.T) {
 	if got := shown(); !strings.HasSuffix(got, " sd3") {
 		t.Fatalf("six others are more frequent, and the page shows them letter by letter: got %q, want sd3 too", got)
 	}
+	_, st := call(t, h, "GET", "/api/learn/stats", "")
+	if mode := st["history"].(map[string]any)["last"].(map[string]any)["mode"]; mode != "learn" {
+		t.Errorf("Learn's last round is one of %v", mode)
+	}
 	for range config.Default().ConfusionRounds {
 		call(t, h, "POST", "/api/practice/results", result(presses("saldfe", 30), `,"level":1`))
 	}
 	if got := shown(); got != "" {
 		t.Fatalf("slips of long ago are still shown: %s", got)
+	}
+
+	call(t, h, "POST", "/api/practice/results", result(slips("s", "d", 3), `,"level":1`))
+	call(t, h, "POST", "/api/learn/reset", "")
+	if got := shown(); got != "" {
+		t.Fatalf("Learn started over has 0 presses of s, and slips among them: %s", got)
+	}
+	call(t, h, "POST", "/api/practice/results", result(slips("s", "a", 3), `,"level":1`))
+	if got := shown(); got != "sa3" {
+		t.Fatalf("slips made since Learn was started over: got %q, want sa3", got)
 	}
 }
 

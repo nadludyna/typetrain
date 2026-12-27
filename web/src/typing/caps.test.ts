@@ -260,6 +260,26 @@ describe("explain", () => {
     expect(a().caps.c).toMatchObject({ slips: 4, pair: { text: "ac" } });
   });
 
+  it("has room on such a key for one pair, the one the line above names, and for a short change after a round", () => {
+    known([
+      ["ca", 400],
+      ["ac", 380],
+    ]);
+    const of = practiceLetter("a");
+    const shown = (n: number, gain: string) => {
+      const about = of && { ...of, slips: [{ key: "c", n }], pairs: nextPairs(null) };
+      return explain({ c: { fill: 1, gain } }, about, { slips: [], pairs: [] }).caps.c;
+    };
+    expect(pairsSign(nextPairs(null))).toBe("ca 400");
+    expect(shown(4, "+2%")).toMatchObject({ slips: 4, pair: { text: "ca" } });
+    known([]);
+    if (of) of.pairs = [];
+    const gain = (n: number, gain: string) =>
+      explain({ c: { fill: 1, gain } }, of && { ...of, slips: [{ key: "c", n }] }, { slips: [], pairs: [] }).caps.c
+        ?.gain;
+    expect([gain(4, "+2%"), gain(16, "-6%"), gain(4, "-12%")]).toEqual(["+2%", undefined, undefined]);
+  });
+
   it("names the mistakes of a round's pair on its keys as many as there were", () => {
     practice(60, [200, 210]);
     const tip = (now: number) => {

@@ -149,7 +149,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	// the keys typed instead of others are what the hands do now, in any mode, as a letter's accuracy and its presses are
+	// the keys typed instead of others are what the hands do now, in any mode
 	recent, err := m.t.Store.Rounds(user, "", c.ConfusionRounds)
 	if err != nil {
 		trainer.Fail(w, err)
@@ -167,7 +167,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		Focus:   gen.RoundFocus(p.Letters, open, params),
 		Mastery: float64(m.t.Mastery()), Slip: 100 * m.t.Cfg.Engine.AccSlip, FillFrom: m.t.Cfg.FillFrom, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
 		AccWindow: params.AccWindow, AccPrior: params.AccPrior,
-		Confusions: history.Confusions(recent, c.ConfusionMin), Tired: m.t.Tired(rounds),
+		Confusions: history.Confusions(recent, p.Letters, c.ConfusionMin), Tired: m.t.Tired(rounds),
 		Days: days(rounds), Finished: p.Finished, Restarts: p.Restarts,
 	})
 }
