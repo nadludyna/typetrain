@@ -70,6 +70,7 @@ export const ru: Table = {
   "letter.instead": "нажато вместо {L}",
   "letter.weakPairs": "слабые пары",
   "letter.mistakes": "ошибки",
+  "letter.missed": "{n} ошибка | {n} ошибки | {n} ошибок",
   "letter.and": "{a} и {b}",
   "letter.opensAt": "{N} откроется при",
   "letter.opensOnce": "откроется следующей, когда {L} дойдёт до",

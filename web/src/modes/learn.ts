@@ -22,18 +22,20 @@ export function learnFocus(
 
 /** learnTarget is the letter this round leans on, the letter that opens next, and whether an older letter holds that
  * back. An older letter comes into focus under the slip line, and the server keeps it there until it is back at the
- * mastery mark (engine.FocusLetter), not just over the slip line. With every letter open each round leans on the lowest
- * one. */
+ * mastery mark (engine.FocusLetter), not just over the slip line. In the first lesson the lowest letter has the focus:
+ * it may be the newest while another is under that line too, and no letter opens then (engine.NextUnlocked). With every
+ * letter open each round leans on the lowest one. */
 export function learnTarget(
-  s: Pick<LearnStats, "letters" | "unlocked" | "focus"> | null = app.learn,
+  s: Pick<LearnStats, "letters" | "unlocked" | "focus" | "slip"> | null = app.learn,
   pick = app.leans.learn.focus,
 ): { letter: Letter; next: Letter | undefined; holding: boolean } | null {
   const newest = s?.letters[s.unlocked - 1];
   if (!s || !newest) return null;
   const c = learnFocus(s, pick);
   const letter = s.letters.find((l) => l.char === c) ?? newest;
-  const holding = letter !== newest;
-  return { letter, next: s.letters[s.unlocked], holding };
+  const next = s.letters[s.unlocked];
+  const slipped = s.letters.slice(0, s.unlocked - 1).some((l) => l.level < s.slip);
+  return { letter, next, holding: letter !== newest || (!!next && slipped) };
 }
 
 /** pressed: the letter was typed before, or is in the round being typed. */
@@ -68,10 +70,10 @@ export const levelName = () => (isAccuracy() ? T.result.accuracy : T.letter.mast
 /** levelText is a level with its name, in the word order of the language. */
 export const levelText = (level: number) => (isAccuracy() ? T.letter.accuracy(level) : T.letter.mastered(level));
 
-/** learnNote says what a letter's level is for, in words. The newest letter opens the next at the mark (no other letter
- * is under the slip line then, or it would be in work); an older one, or one of the first lesson's, takes the rounds
- * until it reaches the mark; one picked by hand, the last, or any with every letter open says only its level. Before the
- * first round no letter is newer than another: it speaks of them all. */
+/** learnNote says what a letter's level is for, in words. The newest letter opens the next at the mark, where no other
+ * is under the slip line; else the letter in work takes the rounds until it reaches the mark. One picked by hand, the
+ * last, or any with every letter open says only its level. Before the first round no letter is newer than another: it
+ * speaks of them all. */
 export function learnNote(l: Letter, level: number): string {
   const s = app.learn;
   const t = learnTarget();

@@ -159,14 +159,14 @@ export function practiceSource(): Source {
       const next = toNext();
       if (!moved && next && next.passes > passes)
         changes.push({ kind: "closer", left: next.up - next.passes, of: next.up, words: next.words });
-      // a round that does not count says why, where its speed does not: one as fast as the goal, or one that took the
-      // rounds before it out of the count
+      // a round as fast as the goal that does not count, or one that took the rounds before it out of the count, says
+      // why: the accuracy it takes, which nothing else on the screen names; with that reached it was too slow
       const need = s?.standing.passAccuracy ?? 0;
       const usual = !struck && !kind && !measuring && !moved && !res.newGoal && level === app.level;
-      if (usual && next && sent.wpm >= (goal ?? 0) && sent.accuracy < need)
+      const lost = passes > 0 && !next?.passes;
+      if (usual && next && (lost || sent.wpm >= (goal ?? 0)) && sent.accuracy < need)
         changes.push({ kind: "inaccurate", need, words: next.words });
-      else if (usual && next && passes > 0 && !next.passes)
-        changes.push({ kind: "over", left: next.up, words: next.words });
+      else if (usual && next && lost) changes.push({ kind: "over", left: next.up, words: next.words });
       if (!struck && difficulty) changes.push({ kind: "passed" });
       return {
         result: {

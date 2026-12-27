@@ -912,6 +912,14 @@ test("on a non-Latin layout a key types the Latin letter on it, with no warning,
   await expect(page.getByRole("heading", { name: STEP[1] })).toBeVisible();
   for (const c of "asdf jkl;") await pressOnRussian(page, c);
   await expect(page.locator("[data-tick]")).toHaveClass(/opacity-100/);
+  await expect(page.locator("[data-tick]")).not.toHaveClass(/opacity-100/); // the next line is there
+  const second = (await page.locator("main p[aria-label]").getAttribute("aria-label")) ?? "";
+  expect(second).toContain(";");
+  const accent = () =>
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Dead", code: "Semicolon", bubbles: true }));
+  // and on a Greek layout an accent, which waits for the next letter
+  for (const c of second) await (c === ";" ? page.evaluate(accent) : pressOnRussian(page, c));
+  await expect(page.locator("[data-tick]")).toHaveClass(/opacity-100/);
   // a letter AltGr gives (ą on a Polish layout) is not the key's letter: it types nothing
   await page.evaluate(() =>
     window.dispatchEvent(
@@ -1022,7 +1030,7 @@ test("Learn has the caret of every mode, and the letter to type in its finger's 
     });
   const practice = await caret();
   await page.getByRole("button", { name: "Learn", exact: true }).click();
-  await expect(bar(page)).toHaveText(/ is new\. Bring it to /); // Learn's text is on the screen, not Practice's
+  await expect(bar(page)).toHaveText(/6 letters to start with/); // Learn's text is on the screen, not Practice's
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   const fingers: { color: string; light: string }[] = Object.values(
     (await (await page.request.get("/api/layout")).json()).fingers,
@@ -1777,6 +1785,24 @@ test("the text shows three lines and the caret one line tall", async ({ page }) 
   expect(caret).toBeLessThanOrEqual(line);
 });
 
+test("a click on the chart keeps the round pointed at, and the arrow keys go on from it", async ({ page }) => {
+  await demoLearn(page);
+  await page.keyboard.press("Backquote");
+  const chart = page.getByRole("region", { name: "Learn Stats" }).getByRole("slider", { name: /round by round/i });
+  const box = await chart.boundingBox();
+  if (!box) throw new Error("no chart");
+  await page.waitForTimeout(400); // the stats have come in
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const last = Number(await chart.getAttribute("aria-valuemax"));
+  await expect.poll(async () => Number(await chart.getAttribute("aria-valuenow"))).toBeLessThan(last);
+  const at = Number(await chart.getAttribute("aria-valuenow"));
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(chart).toHaveAttribute("aria-valuenow", `${at}`);
+  await page.keyboard.press("ArrowLeft");
+  await expect(chart).toHaveAttribute("aria-valuenow", `${at - 1}`);
+});
+
 test("a link clicked with the mouse keeps no focus: Tab still begins another round", async ({ page, context }) => {
   await context.route("https://github.com/**", (route) => route.fulfill({ body: "" }));
   await toPractice(page);
@@ -1897,7 +1923,7 @@ test("Practice: a word level is picked, and a mistake past the number allowed en
   await onPage();
   await miss();
   await expect(page.locator("[data-last-round]")).toBeVisible();
-  await expect(bar(page)).toHaveAccessibleName(/^Mistake limit: [xq] for \w in \w+ Round settings$/);
+  await expect(bar(page)).toHaveAccessibleName(/^Mistake limit: [xq] for \w in \w+\. Round settings$/);
   await expect
     .poll(async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.at(-1))
     .toMatchObject({ difficulty: "master", struck: true, level: 2 });
@@ -1918,7 +1944,7 @@ test("Practice: a sprint ends when its time is up, and its speed is over all of 
     await page.waitForTimeout(250);
   }
   await expect(page.locator("[data-last-round]")).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator("[data-last-round]")).toHaveText(`${Math.round((typed / 5) * 4)}wpm100%`);
+  await expect(page.locator("[data-last-round]")).toHaveText(`${Math.floor((typed / 5) * 4)}wpm100%`);
 });
 
 test("Practice: a round's length is one choice, words or a time, kept, and the round runs that long", async ({
@@ -2384,15 +2410,19 @@ test("the stats count over every round, not over the last ones on the chart", as
     finishedAt: new Date(at).toISOString(),
   });
   const now = Date.now();
-  const rounds = [round(90, now - 9 * 86_400_000), ...Array.from({ length: 60 }, (_, n) => round(40 + (n % 10), now))];
+  // the chart has the last thousand
+  const rounds = [
+    round(90, now - 9 * 86_400_000),
+    ...Array.from({ length: 1000 }, (_, n) => round(40 + (n % 10), now)),
+  ];
   await bring(page, { progress: {}, rounds });
   await page.reload();
   await page.getByRole("button", { name: "Reinforce", exact: true }).click();
   await page.keyboard.press("Backquote");
   const stats = page.getByRole("region", { name: "Reinforce Stats" });
-  await expect(stats).toContainText("61 rounds in all, 60 today");
+  await expect(stats).toContainText("1001 rounds in all, 1000 today");
   await expect(stats).toContainText("best 90");
-  // that round is not one of the fifty on the chart: no round there has the ring, and the name of it none either
+  // that round is not on the chart: no round there has the ring, and the name of it none either
   const ring = stats.locator("[data-ring]");
   await expect(ring).toHaveCount(0);
 
@@ -2401,7 +2431,7 @@ test("the stats count over every round, not over the last ones on the chart", as
   await bring(page, { progress: {}, rounds: tie });
   await page.reload();
   await page.keyboard.press("Backquote");
-  await expect(stats).toContainText("62 rounds in all, 61 today");
+  await expect(stats).toContainText("1002 rounds in all, 1001 today");
   await expect(ring).toHaveCount(2);
 });
 
@@ -3415,25 +3445,31 @@ test("Learn's board says in words what its letter in work is for, on its key and
   page,
 }) => {
   await toLearn(page);
-  const stats: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
-  // the newest letter opens the next at the mark; any other takes the rounds until it reaches it; one not typed yet is new
+  // before the first round no letter is newer than another: the space bar speaks of them all, a key of its own letter
+  await expect(bar(page)).toHaveAccessibleName("6 letters to start with. Bring each to 95% accuracy");
   const work = page.locator("[data-key].work");
   await expect(work).toHaveCount(1);
+  const about = async (said: string) => {
+    await page.mouse.move(1, 1);
+    await work.hover();
+    await expect(page.locator("#tip")).toHaveText(said);
+  };
+  await about("6 letters to start with. Bring each to 95% accuracy.");
+  // later the newest letter opens the next at the mark, and any other takes the rounds until it reaches it
+  await bring(page);
+  await page.reload();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await expect(bar(page)).toHaveAccessibleName(/accuracy/);
+  const stats: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
   const l = ((await work.getAttribute("data-key")) ?? "").toUpperCase();
   const next = stats.letters[stats.unlocked]?.char.toUpperCase() ?? "";
   const m = stats.mastery;
   await expect(bar(page)).toHaveAccessibleName(
-    new RegExp(
-      `^${l}( is new\\. Bring it to ${m}% accuracy|: \\d+% accuracy\\. (${next} opens at ${m}%|Rounds focus on it until ${m}%))$`,
-    ),
+    new RegExp(`^${l}: \\d+% accuracy\\. (${next} opens at ${m}%|Rounds focus on it until ${m}%)$`),
   );
   const said = (await bar(page).locator(".legend").textContent()) ?? "";
   await expect(bar(page)).toHaveAccessibleName(said.trim());
-  await work.hover();
-  // the tip of a new letter has room for what it opens too
-  await expect(page.locator("#tip")).toHaveText(
-    new RegExp(`^${said.trim().replace(".", "\\.")}( and ${next} opens)?\\.$`),
-  );
+  await about(`${said.trim()}.`);
   await page.keyboard.press((await untyped(page))[0] ?? "a");
   await expect(bar(page)).toHaveAccessibleName("0 / 30 words");
 });

@@ -1,3 +1,9 @@
+<script module lang="ts">
+  /** the message that the server is away is about a text that did not come, here or in the mode open before; not about
+   * stats or a setting, of which the next words say nothing */
+  let unanswered = false;
+</script>
+
 <script lang="ts">
   // The typing screen every mode shares: the text, the caret, the round's
   // progress and what the keys of the board show. Its words come from a
@@ -184,7 +190,7 @@
     const l = source.length();
     try {
       const { words, focus, pairs } = await source.start();
-      dismiss(T.server);
+      answered();
       if (id !== generation) return;
       app.leans[mode] = { focus, pairs };
       round = new Round(draw, l.kind === "words" ? l.n : 0);
@@ -192,7 +198,7 @@
       texts++;
       add(words);
     } catch {
-      toast(T.server);
+      noText();
       if (id === generation) {
         // the text shown is of a round that has ended: it goes, and the page says that the next one comes by itself
         if (!round.text) {
@@ -205,6 +211,17 @@
       if (id === generation) busy = false;
       app.firstText = true;
     }
+  }
+
+  function noText() {
+    unanswered = true;
+    toast(T.server);
+  }
+
+  /** answered: words have come, so the message that they do not is no longer true. */
+  function answered() {
+    if (unanswered) dismiss(T.server);
+    unanswered = false;
   }
 
   /** clear empties the screen of the last round's text and state. */
@@ -301,7 +318,7 @@
       try {
         if (mine !== round) return;
         const words = await source.next(k, mine);
-        dismiss(T.server); // it was away for a moment only
+        if (words.length) answered(); // with none the round has all its words, and the server was not asked
         if (mine !== round) return;
         missed = -1;
         if (words.length) {
@@ -310,7 +327,7 @@
           void fadeIn(from);
         }
       } catch {
-        toast(T.server);
+        noText();
         if (mine === round) missed = k;
       } finally {
         waits.shift();

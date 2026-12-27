@@ -260,6 +260,36 @@ test("Tab with no server leaves the round in progress to be typed on", async ({ 
   await expect(right(page)).toHaveCount(8);
 });
 
+test("stats that do not come after a saved round are said for long enough to read, over the next text", async ({
+  page,
+}) => {
+  await open(page, "practice", { words: 15 });
+  let saved = false;
+  await page.route("**/results", async (route) => {
+    await route.continue();
+    saved = true;
+  });
+  await page.route("**/practice/stats?*", (route) => (saved ? route.abort() : route.continue()));
+  await type(page, 1000);
+  await expect(result(page)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await page.waitForTimeout(1000); // the text came at once, and says nothing of the numbers, which are still the old ones
+  await expect(page.getByText(en.server)).toBeVisible();
+});
+
+test("a message about something else than the text stays while the next words come", async ({ page }) => {
+  await open(page, "practice", { words: 15 });
+  await page.route("**/api/**", (route) => route.abort());
+  await bar(page).click();
+  await page.getByRole("button", { name: "Speed goal: 40 wpm", exact: true }).click();
+  const message = page.getByText(en.server);
+  await expect(message).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
+  for (let n = 0; n < 35; n++) await type(page, 1); // the round has all its words: it asks for none
+  await expect(message).toBeVisible();
+});
+
 test("the server away for one portion of a round: the message about it goes once the next words are in", async ({
   page,
 }) => {
@@ -653,8 +683,9 @@ test("the board's label says what the line on a key is and where it ends, while 
   await expect(label).toHaveText(/^letter accuracy/);
   await page.keyboard.press("Escape");
   // while the first rounds measure the speed there is no goal to name
+  await page.context().clearCookies();
   await open(page, "practice", {}, "");
-  await expect(label).toHaveCount(1);
+  await expect(label).toHaveCount(0);
 });
 
 test("two rounds typed past the question about the keyboard answer it: the keyboard stays", async ({ page }) => {

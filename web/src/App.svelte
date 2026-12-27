@@ -224,7 +224,8 @@
   });
 </script>
 
-<!-- a click with the mouse does not keep the focus: the next Space or Enter belongs to the text, not to the button -->
+<!-- a click with the mouse does not keep the focus: the next Space or Enter belongs to the text, not to the button. A
+     chart keeps it: the arrow keys go on from the point clicked -->
 <svelte:window
   onkeydown={(e) => scrollKey(e, frame?.querySelector(".stack > .scrolls:not(.under)"))}
   onkeydowncapture={() => (keyAt = performance.now())}
@@ -233,7 +234,7 @@
   }}
   onfocusin={() => (app.focus = false)}
   onclick={(e) => {
-    if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>("a, button, [role=button], [tabindex='0'], [data-key]")?.blur();
+    if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>("a, button, [role=button], [tabindex='0']:not([role=slider]), [data-key]")?.blur();
   }}
 />
 

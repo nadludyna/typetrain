@@ -95,6 +95,7 @@ export interface LearnStats {
   start: number;
   focus: string;
   mastery: number;
+  slip: number;
   fillFrom: number;
   accWindow: number;
   accPrior: number;

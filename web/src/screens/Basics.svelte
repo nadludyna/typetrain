@@ -123,7 +123,7 @@
       if (picked > 0 && !e.repeat) go(picked - 1);
       return;
     }
-    if (e.key.length !== 1) return;
+    if (e.key.length !== 1 && !(e.key === "Dead" && lessonKey(e) === ";")) return;
     if (e.repeat) {
       e.preventDefault(); // a key held down types once, as on the typing screen
       return;

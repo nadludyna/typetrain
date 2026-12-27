@@ -6,9 +6,10 @@ import { learnFocus, learnNote, learnTarget, liveLevel } from "./learn";
 
 const letter = (char: string, open: boolean): Letter => ({ char, count: 0, level: 0, avgMs: 0, open });
 const learn = (unlocked: number, focus = "") => ({
-  letters: ["s", "a", "l", "d", "f"].map((c, i) => letter(c, i < unlocked)),
+  letters: ["s", "a", "l", "d", "f"].map((c, i) => ({ ...letter(c, i < unlocked), level: 95 })),
   unlocked,
   focus,
+  slip: 90,
 });
 
 describe("learnFocus", () => {
@@ -35,6 +36,15 @@ describe("learnTarget", () => {
   it("is an older letter that slipped and holds the next one back", () => {
     const t = learnTarget(learn(4), "a");
     expect([t?.letter.char, t?.next?.char, t?.holding]).toEqual(["a", "f", true]);
+  });
+
+  it("holds the next one back in the first lesson too, while any letter is under the slip line", () => {
+    const first = (others: number) => {
+      const s = learn(4, "d");
+      return learnTarget({ ...s, letters: s.letters.map((l) => ({ ...l, level: l.char === "d" ? 80 : others })) });
+    };
+    expect([first(89)?.letter.char, first(89)?.holding]).toEqual(["d", true]);
+    expect([first(90)?.letter.char, first(90)?.holding]).toEqual(["d", false]);
   });
 
   it("is the slipped letter the stats name before a round has started", () => {

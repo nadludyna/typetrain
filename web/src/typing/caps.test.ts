@@ -248,6 +248,26 @@ describe("explain", () => {
     expect(c && aboutName(c)).toContain("weak pairs: cd 6×. this round: cd 1×.");
   });
 
+  it("names a pair by its letters alone on a key that also shows how often it was hit instead", () => {
+    known([["ac", 400]]);
+    const of = practiceLetter("a");
+    const a = () =>
+      explain(practiceCaps(null, true), of && { ...of, pairs: nextPairs(null) }, { slips: [], pairs: [] });
+    expect(a().caps.c).toMatchObject({ slips: 4, pair: { text: "ac" } });
+    app.leans.practice.pairs = [{ pair: "ac", cost: 6, misses: true }];
+    expect(a().caps.c).toMatchObject({ slips: 4, pair: { text: "ac" } });
+  });
+
+  it("names the mistakes of a round's pair on its keys as many as there were", () => {
+    practice(60, [200, 210]);
+    const tip = (now: number) => {
+      const pairs = [{ pair: "ab", misses: true, was: 6, now }];
+      return practiceCaps({ round: { wpm: 0, accuracy: 0 }, changes: [], pairs }).b?.tip;
+    };
+    expect(tip(1)).toMatch(/ ab: 1 mistake\.$/);
+    expect(tip(5)).toMatch(/ ab: 5 mistakes\.$/);
+  });
+
   it("after a round names the pairs of the next one, and of the round's own what they took before it and in it", () => {
     known([
       ["ab", 400],

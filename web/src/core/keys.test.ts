@@ -58,6 +58,7 @@ describe("lessonKey", () => {
   it("is a small letter, and the ; of the lines on the key beside L, whatever letter another layout has there", () => {
     expect([press("f", "KeyF"), press("F", "KeyF"), press("ф", "KeyA"), press(" ", "Space")]).toEqual([..."ffa "]);
     expect([press(";", "Semicolon"), press("ж", "Semicolon"), press("ö", "Semicolon")]).toEqual([...";;;"]);
+    expect(press("Dead", "Semicolon")).toBe(";"); // Greek has its accent there, which waits for a letter
   });
   it("is what the key types where the layout has the letters in other places", () => {
     press("a", "KeyA"); // back on a Latin layout

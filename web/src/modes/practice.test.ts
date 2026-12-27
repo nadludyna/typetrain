@@ -199,6 +199,8 @@ describe("the rounds that count toward the next word level", () => {
     expect(await passing(1, 1, { missed: 1 })).toEqual([{ kind: "inaccurate", need: 96, words: 500 }]);
     expect(await passing(1, 0, { missed: 1 })).toEqual([{ kind: "inaccurate", need: 96, words: 500 }]);
     expect(await passing(2, 0, { goal: 60 })).toEqual([{ kind: "over", left: 4, words: 500 }]);
+    // under the goal's speed too, but it is the mistakes that took the rounds before it
+    expect(await passing(2, 0, { goal: 30, missed: 2 })).toEqual([{ kind: "inaccurate", need: 96, words: 500 }]);
   });
 
   it("say nothing of a slower round that left the count as it was", async () => {

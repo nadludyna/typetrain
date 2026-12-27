@@ -21,8 +21,8 @@ export type Change =
   | { kind: "passed" } // it ran its length under that limit
   | { kind: "measuring"; n: number; of: number } // Practice's first rounds, which set the goal where the typist is
   | { kind: "closer"; left: number; of: number; words: number } // it counts toward the next word level
-  | { kind: "inaccurate"; need: number; words: number } // it was fast enough for that, with too many mistakes
-  | { kind: "over"; left: number; words: number }; // it was slow or wrong enough for the count to begin again
+  | { kind: "inaccurate"; need: number; words: number } // its mistakes kept it from that
+  | { kind: "over"; left: number; words: number }; // it was so slow that the count begins again
 
 export interface RoundResult {
   /** as the server keeps them, so the stats show the same ones */
