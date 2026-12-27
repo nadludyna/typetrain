@@ -255,6 +255,7 @@
     transition: scale 140ms var(--ease);
   }
   .exercise {
+    position: relative;
     display: flex;
     min-height: 96px;
     flex: 1;
@@ -264,6 +265,19 @@
   }
   .side {
     flex: none;
+  }
+  /* beside the column where the window has the room, so the exercise is as wide as the keyboard */
+  @media (min-width: 75em) {
+    .side {
+      position: absolute;
+      top: 50%;
+      right: calc(100% + 44px);
+      translate: 0 -50%;
+    }
+    .picture + .side {
+      right: auto;
+      left: calc(100% + 44px);
+    }
   }
   /* the keyboard says the same: in a narrow window the exercise has the whole width */
   @media (max-width: 47.94em) {
