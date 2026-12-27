@@ -12,7 +12,7 @@
   import { app, type Mode } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { todayIn } from "../core/today";
-  import { pairsLabel, pairText } from "../modes/about";
+  import { pairsLabel, pairsSign } from "../modes/about";
   import KeyLine from "../modes/KeyLine.svelte";
   import { landed } from "../modes/landed.svelte";
   import { changeText, MEASURE } from "../modes/look";
@@ -177,7 +177,7 @@
       {/if}
       {#if above.length}<span class="lowercase max-md:hidden!"><b class="font-mono font-semibold text-ink uppercase">{above[0]?.char}</b>{T.letter.newTitle}</span>{/if}
       {#if work?.slips.length}<span><b class="chip slips">{work.slips.reduce((n, s) => n + s.n, 0)}×</b>{T.letter.instead(work.char)}</span>{/if}
-      {#if pairs[0]}<span><b class="chip next" aria-hidden="true">{pairText(pairs[0])}</b>{pairsLabel(pairs)}</span>{/if}
+      {#if pairs[0]}<span><b class="chip next" aria-hidden="true">{pairsSign(pairs)}</b>{pairsLabel(pairs)}</span>{/if}
     {/snippet}
     {#snippet chart()}
       <Plot name="{MEASURE[main].label()}, {T.stats.byRound}" points={trend.points} line={trend.line} behind={trend.rounds} ticks={rounds.length ? trend.ticks : []} stops={trend.stops} unit={percent} corner={percent ? "" : unit} mark={rounds.length ? trend.mark : null} {head} bind:size said={(n) => [`${whole(values[n] ?? 0)} ${unit}`, side(rounds[n])?.join(""), day(rounds[n]), openedIn(n)].filter(Boolean).join(", ")}>

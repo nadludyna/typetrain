@@ -688,6 +688,25 @@ test("the board's label says what the line on a key is and where it ends, while 
   await expect(label).toHaveCount(0);
 });
 
+test("what the stats say of a letter pointed at has room in its line, weak pairs of both kinds too", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1536, height: 664 });
+  await namePairs(page, () => [
+    { pair: "te", cost: 14, misses: true },
+    { pair: "he", cost: 480 },
+  ]);
+  for (const lang of ["en", "pl", "ru"]) {
+    await open(page, "practice", { lang });
+    await page.keyboard.press("Backquote");
+    await page.locator('[data-key="e"]').hover();
+    const facts = page.locator(".facts:not(.under) > *");
+    await expect(facts).toHaveCount(3); // the goal, what is hit instead of it, the pairs
+    const tops = await facts.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
+    expect(new Set(tops).size, `${lang}: ${await facts.allTextContents()}`).toBe(1); // one with no room is a line lower, out of sight
+  }
+});
+
 test("two rounds typed past the question about the keyboard answer it: the keyboard stays", async ({ page }) => {
   await open(page, "practice", { keysAsked: false, words: 15 });
   const question = page.getByRole("region", { name: /^Still need the keyboard/ });

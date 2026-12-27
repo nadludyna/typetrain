@@ -3580,7 +3580,7 @@ test("a letter's weak pairs are on their other key while it is pointed at, with 
   await expect.poll(chips).toEqual(["e: ee he", "h: th 480"]);
   await aimAt(page, "h");
   await expect.poll(chips).toEqual(["e: he 4×", "t: th 480"]);
-  await expect(page.locator(".facts:not(.under)").getByText("weak pairs, ms and mistakes")).toBeVisible();
+  await expect(page.locator(".facts:not(.under)").getByText("weak pairs, ms, mistakes")).toBeVisible();
   await aimAt(page, "e");
   await expect.poll(chips).toEqual(["e: ee 390", "h: he 4×"]);
 });

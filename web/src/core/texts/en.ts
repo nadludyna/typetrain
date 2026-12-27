@@ -70,7 +70,6 @@ export const en = {
   "letter.weakPairs": "weak pairs",
   "letter.mistakes": "mistakes",
   "letter.missed": "{n} mistake | {n} mistakes",
-  "letter.and": "{a} and {b}",
   "letter.opensAt": "{N} opens at",
   "letter.opensOnce": "opens next when {L} reaches",
   "letter.click": "click or Enter to practice",

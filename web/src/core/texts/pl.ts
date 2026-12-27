@@ -73,7 +73,6 @@ export const pl: Table = {
   "letter.weakPairs": "słabe pary",
   "letter.mistakes": "błędy",
   "letter.missed": "{n} błąd | {n} błędy | {n} błędów",
-  "letter.and": "{a} i {b}",
   "letter.opensAt": "{N} otworzy się przy",
   "letter.opensOnce": "otworzy się jako następna, gdy {L} dojdzie do",
   "letter.click": "klik lub Enter, aby ćwiczyć",

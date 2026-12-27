@@ -5,7 +5,7 @@
   import type { Snippet } from "svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { type About, pairsLabel, pairsNow, pairText } from "../modes/about";
+  import { type About, pairsLabel, pairsNow, pairsSign } from "../modes/about";
   import { levelName } from "../modes/learn";
   import Cap from "./Cap.svelte";
   import Figure from "./Figure.svelte";
@@ -55,7 +55,7 @@
         {#if letter.ahead && !letter.goal}<span class="lowercase">{T.letter.opens(letter.ahead)}</span>{/if}
         {#if letter.goal && !pairsNow(letter)}<span>{letter.goal.says} <b class="font-mono font-semibold text-ink">{letter.goal.at}</b></span>{/if}
         {#if letter.slips.length}<span><b class="chip slips">{letter.slips.reduce((n, s) => n + s.n, 0)}×</b>{T.letter.instead(letter.char)}</span>{/if}
-        {#if letter.pairs[0]}<span><b class="chip {letter.pairs[0].next ? 'next' : ''}" aria-hidden="true">{pairText(letter.pairs[0])}</b>{pairsLabel(letter.pairs)}</span>{/if}
+        {#if letter.pairs[0]}<span><b class="chip {letter.pairs[0].next ? 'next' : ''}" aria-hidden="true">{pairsSign(letter.pairs)}</b>{pairsLabel(letter.pairs)}</span>{/if}
         {#if pairsNow(letter)}<span>{pairsNow(letter)}</span>{/if}
         {#if letter.pick}<span class="text-ink md:ml-auto">{letter.char === app.learnPick ? T.letter.clickUndo : T.letter.click}</span>{/if}
       </div>

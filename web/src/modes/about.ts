@@ -76,9 +76,16 @@ const pairsText = (pairs: SlowPair[], n: (p: SlowPair) => number) =>
 
 /** pairsLabel says what these pairs are, and what is counted in them. */
 export function pairsLabel(pairs: SlowPair[]): string {
-  const [ms, misses] = [pairs.some((p) => p.unit === "ms"), pairs.some((p) => p.unit === "×")];
-  const units = ms && misses ? T.letter.and(T.live.ms, T.letter.mistakes) : ms ? T.live.ms : T.letter.mistakes;
-  return `${T.letter.weakPairs}, ${units}`;
+  const counts = (unit: SlowPair["unit"]) => pairs.some((p) => p.unit === unit);
+  return [T.letter.weakPairs, counts("ms") && T.live.ms, counts("×") && T.letter.mistakes].filter(Boolean).join(", ");
+}
+
+/** pairsSign is one of them, shown beside the label: with its number where all count the same, else by its letters, as the
+ * line has no room for more. */
+export function pairsSign(pairs: SlowPair[]): string {
+  const [first] = pairs;
+  if (!first) return "";
+  return pairs.every((p) => p.unit === first.unit) ? pairText(first) : first.pair;
 }
 
 const learnt = (char: string) => app.learn?.letters.find((l) => l.char === char);

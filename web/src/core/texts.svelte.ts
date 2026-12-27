@@ -179,7 +179,6 @@ function build(lang: Lang) {
       weakPairs: s("letter.weakPairs"),
       mistakes: s("letter.mistakes"),
       missed: (n: number) => s("letter.missed", { n }, n),
-      and: (a: string, b: string) => s("letter.and", { a, b }),
       opensAt: (n: string) => s("letter.opensAt", { N: up(n) }),
       /** the letter that opens next, by the one it waits for */
       opensOnce: (l: string) => s("letter.opensOnce", { L: up(l) }),

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { LearnStats, Letter, PracticeStats, Round } from "../core/api-types";
 import { app } from "../core/state.svelte";
-import { aboutName, learnLetter, nextPairs, pairsLabel, pairsNow, practiceLetter } from "../modes/about";
+import { aboutName, learnLetter, nextPairs, pairsLabel, pairsNow, pairsSign, practiceLetter } from "../modes/about";
 import type { RoundResult } from "../modes/result";
 import { boardFull, explain, learnCaps, openCaps, practiceCaps, unchanged } from "./caps";
 
@@ -236,9 +236,11 @@ describe("explain", () => {
     app.leans.practice.pairs.push({ pair: "cd", cost: 6, misses: true });
     const { caps } = explain(practiceCaps(null, true), null, { slips: [], pairs: nextPairs(null) });
     expect(chips(caps)).toEqual({ b: "ab 400", d: "cd 6×" });
-    expect(pairsLabel(nextPairs(null))).toBe("weak pairs, ms and mistakes");
+    expect(pairsLabel(nextPairs(null))).toBe("weak pairs, ms, mistakes");
     expect(pairsLabel(nextPairs(null).slice(0, 1))).toBe("weak pairs, ms");
     expect(pairsLabel(nextPairs(null).slice(1))).toBe("weak pairs, mistakes");
+    // the example beside that has its number only where all of them count the same
+    expect([nextPairs(null), nextPairs(null).slice(1), []].map(pairsSign)).toEqual(["ab", "cd 6×", ""]);
     const c = practiceLetter("c", {
       round: { wpm: 0, accuracy: 0 },
       changes: [],
