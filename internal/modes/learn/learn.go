@@ -124,7 +124,7 @@ type Stats struct {
 	AccWindow  int                 `json:"accWindow"`
 	AccPrior   float64             `json:"accPrior"`
 	History    trainer.History     `json:"history"`
-	Confusions []history.Confusion `json:"confusions"` // the keys typed instead of others
+	Confusions []history.Confusion `json:"confusions"` // the keys typed instead of others, in either mode
 	Tired      bool                `json:"tired"`
 	Days       int                 `json:"days"`     // how many days Learn has taken, from its first round to now
 	Finished   int                 `json:"finished"` // how many times every letter was opened
@@ -137,15 +137,20 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	// every round's head for the history, and the presses of the last rounds only: the keys typed
-	// instead of others are what the typist does now
+	// every round's head for the history, and the presses of the last ones only
 	c := m.t.Cfg
 	rounds, err := m.t.Store.Heads(user, storage.ModeLearn)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
 	}
-	recent, err := m.t.Store.Rounds(user, storage.ModeLearn, c.ConfusionRounds)
+	last, err := m.t.Store.Rounds(user, storage.ModeLearn, 1)
+	if err != nil {
+		trainer.Fail(w, err)
+		return
+	}
+	// the keys typed instead of others are what the hands do now, in any mode, as a letter's accuracy and its presses are
+	recent, err := m.t.Store.Rounds(user, "", c.ConfusionRounds)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -160,9 +165,9 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus:   gen.RoundFocus(p.Letters, open, params),
-		Mastery: float64(m.t.Mastery()), Slip: 100 * m.t.Cfg.Engine.AccSlip, FillFrom: m.t.Cfg.FillFrom, History: trainer.HistoryOf(rounds, recent, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
+		Mastery: float64(m.t.Mastery()), Slip: 100 * m.t.Cfg.Engine.AccSlip, FillFrom: m.t.Cfg.FillFrom, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
 		AccWindow: params.AccWindow, AccPrior: params.AccPrior,
-		Confusions: history.Confusions(recent, c.ConfusionMin, c.ConfusionShown), Tired: m.t.Tired(rounds),
+		Confusions: history.Confusions(recent, c.ConfusionMin), Tired: m.t.Tired(rounds),
 		Days: days(rounds), Finished: p.Finished, Restarts: p.Restarts,
 	})
 }

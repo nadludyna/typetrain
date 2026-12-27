@@ -32,9 +32,8 @@ type Config struct {
 	Lengths  []string // the round lengths a round may have; the words are those of ROUNDS in web/src/core/state.svelte.ts
 
 	ConsistencyMinSeconds int
-	ConfusionMin          int
-	ConfusionShown        int
-	ConfusionRounds       int  // the last Learn rounds the keys typed instead of others are counted over
+	ConfusionMin          int  // so many times one key typed instead of another is a habit, and shown
+	ConfusionRounds       int  // the last rounds, of any mode, that those are counted over
 	HistoryRounds         int  // the stats' chart shows as many of a mode's last rounds: sent after every round, so not without end
 	Guests                bool // a guest cookie per browser; off on GitHub Pages, where one guest is all
 	GuestDays             int  // how long a guest cookie lasts
@@ -164,7 +163,6 @@ func Default() Config {
 		NewWords:              8,
 		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
 		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},
-		ConfusionShown:        6,
 		ConfusionRounds:       20,
 		HistoryRounds:         1000,
 		GuestDays:             365,

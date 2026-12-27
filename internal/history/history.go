@@ -7,13 +7,15 @@ import (
 	"typetrain/internal/storage"
 )
 
+// Confusion is a key typed instead of another, and how often.
 type Confusion struct {
 	Want  string `json:"want"`
 	Typed string `json:"typed"`
 	N     int    `json:"n"`
 }
 
-func Confusions(rounds []storage.Round, least, limit int) []Confusion {
+// Confusions is every key typed instead of another at least so many times in these rounds, the most frequent first.
+func Confusions(rounds []storage.Round, least int) []Confusion {
 	type pair struct{ want, typed string }
 	count := map[pair]int{}
 	for _, s := range rounds {
@@ -38,5 +40,5 @@ func Confusions(rounds []storage.Round, least, limit int) []Confusion {
 		}
 		return out[i].Typed < out[j].Typed
 	})
-	return out[:min(len(out), limit)]
+	return out
 }

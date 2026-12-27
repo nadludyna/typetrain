@@ -23,7 +23,7 @@ func TestConfusions(t *testing.T) {
 			engine.Sample{Char: "e", Errors: 1, Typed: "w"},
 		)},
 	}
-	got := Confusions(s, 2, 5)
+	got := Confusions(s, 2)
 	want := []Confusion{{Want: "r", Typed: "t", N: 3}, {Want: "e", Typed: "w", N: 2}}
 	if len(got) != len(want) {
 		t.Fatalf("got %+v, want %+v", got, want)
@@ -33,10 +33,7 @@ func TestConfusions(t *testing.T) {
 			t.Errorf("%d: got %+v, want %+v", i, got[i], want[i])
 		}
 	}
-	if got := Confusions(s, 1, 1); len(got) != 1 || got[0].Want != "r" {
-		t.Errorf("limit 1: got %+v", got)
-	}
-	if got := Confusions(nil, 1, 5); len(got) != 0 {
+	if got := Confusions(nil, 1); len(got) != 0 {
 		t.Errorf("no rounds: got %+v", got)
 	}
 }

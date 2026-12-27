@@ -1114,21 +1114,42 @@ func TestStatsReadNoWholeHistory(t *testing.T) {
 	}
 }
 
-// The keys typed instead of others are counted over the last rounds: what
-// the typist slips on now, not what they stopped slipping on long ago.
-func TestLearnConfusionsRecent(t *testing.T) {
+// The keys typed instead of others are counted over the last rounds of every mode, as a letter's accuracy is: what the
+// typist slips on now, not what they stopped slipping on long ago.
+func TestConfusions_LastRoundsOfEveryMode(t *testing.T) {
 	h := newApp(t)
-	slip := `{"char":"s","errors":1,"ms":200,"typed":"d"}`
-	keys := "[" + strings.Repeat(slip+",", 3) + strings.TrimPrefix(presses("saldfe", 30), "[")
-	call(t, h, "POST", "/api/learn/results", result(keys, ""))
-	if _, st := call(t, h, "GET", "/api/learn/stats", ""); len(st["confusions"].([]any)) != 1 {
-		t.Fatalf("a slip three times is shown: %v", st["confusions"])
+	slips := func(char, typed string, n int) string {
+		slip := fmt.Sprintf(`{"char":%q,"errors":1,"ms":200,"typed":%q},`, char, typed)
+		return "[" + strings.Repeat(slip, n) + strings.TrimPrefix(presses("saldfe", 30), "[")
+	}
+	shown := func() string {
+		_, st := call(t, h, "GET", "/api/learn/stats", "")
+		var out []string
+		for _, c := range st["confusions"].([]any) {
+			c := c.(map[string]any)
+			out = append(out, fmt.Sprint(c["want"], c["typed"], c["n"]))
+		}
+		return strings.Join(out, " ")
+	}
+	call(t, h, "POST", "/api/learn/results", result(slips("s", "d", 2), ""))
+	if got := shown(); got != "" {
+		t.Fatalf("two slips are no habit: %s", got)
+	}
+	call(t, h, "POST", "/api/practice/results", result(slips("s", "d", 1), `,"level":1`))
+	if got := shown(); got != "sd3" {
+		t.Fatalf("a slip twice in Learn and once in Practice: got %q, want sd3", got)
+	}
+	for _, c := range "abcfhi" {
+		call(t, h, "POST", "/api/practice/results", result(slips(string(c), "e", 4), `,"level":1`))
+	}
+	if got := shown(); !strings.HasSuffix(got, " sd3") {
+		t.Fatalf("six others are more frequent, and the page shows them letter by letter: got %q, want sd3 too", got)
 	}
 	for range config.Default().ConfusionRounds {
-		call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), ""))
+		call(t, h, "POST", "/api/practice/results", result(presses("saldfe", 30), `,"level":1`))
 	}
-	if _, st := call(t, h, "GET", "/api/learn/stats", ""); len(st["confusions"].([]any)) != 0 {
-		t.Fatalf("a slip of long ago is still shown: %v", st["confusions"])
+	if got := shown(); got != "" {
+		t.Fatalf("slips of long ago are still shown: %s", got)
 	}
 }
 
