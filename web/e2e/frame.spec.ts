@@ -143,16 +143,14 @@ test("the panel of the data hammered comes and goes twice a second at most, and 
   twiceASecond(await changes());
 });
 
-test("the stats' key, the guide and the modes hammered together leave one whole screen", async ({ page }) => {
+test("the stats' key and the modes hammered together leave one whole screen", async ({ page }) => {
   await open(page, "practice");
   const changes = await watch(page, SCREEN);
-  const guide = page.getByRole("button", { name: "What's what" });
   for (let i = 0; i < 6; i++) {
     for (const key of ["Backquote", "Alt+2", "Backquote", "Tab", "Escape", "Alt+3"]) {
       await page.keyboard.press(key);
       await page.waitForTimeout(25);
     }
-    await guide.click();
   }
   await page.keyboard.press("Escape");
   await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
@@ -183,21 +181,7 @@ for (const [from, checkedIn, key] of [
     expect(await seen()).toEqual({ opacity: 1, tops: 1 });
   });
 
-test("the stats' key takes the place of a guide just asked for, as the stats' button does", async ({ page }) => {
-  await open(page, "learn");
-  await page.keyboard.press("Alt+3");
-  await page.getByRole("button", { name: "What's what" }).click();
-  await page.keyboard.press("Backquote");
-  const stats = page.getByRole("region", { name: "Reinforce Stats" });
-  await expect(stats).toBeVisible();
-  await page.waitForTimeout(700);
-  await page.keyboard.press("Escape");
-  await expect(stats).toHaveCount(0);
-  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
-  await clean(page);
-});
-
-test("the page has its keys back at once when the stats and the guide close, however soon", async ({ page }) => {
+test("the page has its keys back at once when the stats close, however soon", async ({ page }) => {
   await open(page, "practice");
   await page.keyboard.press("Backquote");
   await expect(page.getByRole("region", { name: "Reinforce Stats" })).toBeVisible();
@@ -207,8 +191,6 @@ test("the page has its keys back at once when the stats and the guide close, how
   await page.keyboard.press(first);
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
   await page.waitForTimeout(700);
-  await page.getByRole("button", { name: "What's what" }).click();
-  await page.keyboard.press("Escape");
   await page.keyboard.press("Alt+k");
   await expect(page.locator(".board")).toBeHidden();
   await clean(page);
@@ -317,14 +299,14 @@ test("the site's controls are in the footer and in sight, in every window and wi
   page,
 }) => {
   await open(page, "practice");
-  /** where: how many of the five (the guide, the source, the keyboard, the language, the theme) are on the board, in the
-   * header and in the footer */
+  /** where: how many of the four (the source, the keyboard, the language, the theme) are on the board, in the header and
+   * in the footer */
   const where = () =>
     page.evaluate(() =>
       [".board", "header", "footer"].map(
         (place) =>
           [...document.querySelectorAll(`${place} :is(a, button)`)]
-            .filter((el) => /theme|Language|the keyboard|GitHub|What's what/.test(el.ariaLabel ?? el.textContent ?? ""))
+            .filter((el) => /theme|Language|the keyboard|GitHub/.test(el.ariaLabel ?? el.textContent ?? ""))
             .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true })).length,
       ),
     );
@@ -339,31 +321,11 @@ test("the site's controls are in the footer and in sight, in every window and wi
       await expect(page.locator(".board")).toBeVisible({ visible: !hidden });
       await page.waitForTimeout(600);
       const at = `${width}×${height}${hidden ? ", the keyboard hidden" : ""}`;
-      expect(await where(), at).toEqual([0, 0, 5]);
+      expect(await where(), at).toEqual([0, 0, 4]);
       await expect(page.getByRole("contentinfo"), at).toBeInViewport({ ratio: 1 });
     }
     await page.keyboard.press("Alt+k");
   }
-});
-
-test("the focus stays on the guide's button when it opens and closes, with the keyboard hidden", async ({ page }) => {
-  await open(page, "practice");
-  await page.keyboard.press("Alt+k");
-  await expect(page.locator(".board")).toBeHidden();
-  await page.waitForTimeout(600);
-  // the guide brings the board back, and the button that opened it closes it
-  const guide = page.getByRole("region", { name: "What's what" });
-  const button = page.getByRole("contentinfo").getByRole("button", { name: "What's what" });
-  await button.focus();
-  await page.keyboard.press("Enter");
-  await expect(guide).toBeVisible();
-  await expect(page.locator(".board")).toBeVisible();
-  await expect(button).toBeFocused();
-  await page.waitForTimeout(600);
-  await page.keyboard.press("Enter");
-  await expect(guide).toHaveCount(0);
-  await expect(page.locator(".board")).toBeHidden();
-  await expect(button).toBeFocused();
 });
 
 test("the header and the footer have one place, with the keyboard shown or hidden", async ({ page }) => {
@@ -511,30 +473,6 @@ test("a message in a narrow window stays off the text under it, with the keyboar
       await expect.poll(room, `${lang}, ${width} px, keyboard ${keyboard}`).toBeGreaterThanOrEqual(0);
     }
     await page.setViewportSize({ width: 1366, height: 820 });
-  }
-});
-
-test("a message stands above what the board says, however many lines it takes", async ({ page }) => {
-  await open(page, "practice", { lang: "ru" });
-  await page.route("**/api/practice/portion", (route) => route.abort());
-  for (const [width, height] of [
-    [360, 640],
-    [768, 332],
-    [1536, 664],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.keyboard.press("Tab");
-    const message = page.locator("[data-toasts] .floating").first();
-    await expect(message).toBeVisible();
-    await page.keyboard.press("Alt+1");
-    const label = page.locator("section.label");
-    await expect(label).toBeVisible();
-    await page.waitForTimeout(700);
-    await expect(message).toBeVisible();
-    const [said, board] = [await message.boundingBox(), await label.boundingBox()];
-    expect((said?.y ?? 0) + (said?.height ?? 0), `${width} px`).toBeLessThanOrEqual(board?.y ?? 0);
-    await page.keyboard.press("Alt+3");
-    await page.waitForTimeout(700);
   }
 });
 
@@ -1018,12 +956,6 @@ test("nothing but the footer stands under the board: no hint, no button, no mess
     expect(await below(page), `the stats at ${width}`).toEqual([]);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(600);
-    await page.getByRole("button", { name: "What's what" }).click();
-    await expect(page.getByRole("heading", { name: "What's what" })).toBeVisible();
-    await page.waitForTimeout(600);
-    expect(await below(page), `the guide at ${width}`).toEqual([]);
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(600);
     await page.keyboard.press("Alt+k");
     await expect(page.locator(".board")).toBeHidden();
     await page.keyboard.press("Tab"); // the next text does not come, and a message says so
@@ -1035,7 +967,7 @@ test("nothing but the footer stands under the board: no hint, no button, no mess
   }
 });
 
-test("a message stands over the board and covers no letter, no key, no hand and none of the header and the footer", async ({
+test("a message stands over the board and covers no letter, no key and none of the header and the footer", async ({
   page,
 }) => {
   await open(page, "practice");
@@ -1048,7 +980,7 @@ test("a message stands over the board and covers no letter, no key, no hand and 
       const lines = document.querySelector("[data-text-window]")?.getBoundingClientRect().bottom ?? 0;
       return [
         ...document.querySelectorAll(
-          "[data-text] > span[data-m], .label, .board :is(.cap, .plate), :is(header, footer) :is(a, button)",
+          "[data-text] > span[data-m], .path .key, .board :is(.cap, .plate), :is(header, footer) :is(a, button)",
         ),
       ]
         .filter((part) => part.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
@@ -1091,8 +1023,8 @@ test("a message stands over the board and covers no letter, no key, no hand and 
   await page.waitForTimeout(600);
   await page.keyboard.press("Tab");
   await expect(message).toBeVisible();
-  await page.keyboard.press("Alt+1"); // in Basics it stands over the board's label, which says the step
-  await expect(page.locator("#board-says")).toBeVisible();
+  await page.keyboard.press("Alt+1"); // in Basics it stands over the keys of the exercise
+  await expect(page.locator(".path")).toBeVisible();
   await page.waitForTimeout(600);
   expect(await covered(), "Basics").toEqual([]);
   await page.keyboard.press("Alt+3");
@@ -1125,8 +1057,7 @@ test("a tip comes from the keyboard too, stays inside the window and goes with E
   const tip = page.getByRole("tooltip");
   for (const control of [
     page.getByRole("button", { name: /the keyboard$/ }),
-    page.getByRole("button", { name: /^tab/ }),
-    page.getByRole("button", { name: "Which finger types which key" }).last(),
+    page.getByRole("button", { name: "Stats", exact: true }),
   ]) {
     await control.focus();
     await expect(control).toHaveAccessibleDescription(/./); // its own tip, not the one before on its way out
@@ -1207,14 +1138,14 @@ async function type(page: Page, most = Number.POSITIVE_INFINITY) {
 
 test("the browser's font size makes the whole page bigger", async ({ page }) => {
   await open(page, "practice");
-  const height = () =>
-    page.getByRole("button", { name: "Reinforce", exact: true }).evaluate((el) => el.getBoundingClientRect().height);
-  const usual = await height();
+  const width = () =>
+    page.getByRole("button", { name: "Reinforce", exact: true }).evaluate((el) => el.getBoundingClientRect().width);
+  const usual = await width();
   const client = await page.context().newCDPSession(page);
   await client.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
   await page.reload();
   await ready(page);
-  expect(await height()).toBeCloseTo(usual * 1.5, 0);
+  expect(await width()).toBeCloseTo(usual * 1.5, 0);
   // the keys grow too, so the page may scroll, but a round's text and its keys fit the window together
   const text = await page.locator("[data-text-window]").boundingBox();
   const board = await page.locator(".board").boundingBox();

@@ -5,7 +5,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { LearnStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { demo, letters, open, progress, startOver } from "./page.ts";
+import { demo, exercise, letters, open, progress, startOver } from "./page.ts";
 
 test("a backup goes round: export, reset everything, import it back, and every round is there again", async ({
   page,
@@ -166,7 +166,6 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
 
 // The browser's Back. `about:blank`, where the tab was before, stands for the page the typist came from.
 const statsOf = (page: Page, mode = "Reinforce") => page.getByRole("region", { name: `${mode} Stats` });
-const guideOf = (page: Page) => page.getByRole("region", { name: "What's what" });
 const closes = async (page: Page, opened: Locator) => {
   await expect(opened).toBeVisible();
   await page.goBack();
@@ -178,34 +177,27 @@ const leaves = async (page: Page) => {
   await expect(page).toHaveURL("about:blank");
 };
 
-test("Back closes the stats and the guide and stays on the site, Forward opens them again, and the next Back leaves", async ({
+test("Back closes the stats and stays on the site, Forward opens them again, and the next Back leaves", async ({
   page,
 }) => {
   await open(page, "practice");
   const text = await page.locator("[data-text]").textContent();
-  for (const [button, opened] of [
-    ["Stats", statsOf(page)],
-    ["What's what", guideOf(page)],
-  ] as const) {
-    await page.getByRole("button", { name: button, exact: true }).click();
-    await closes(page, opened);
-    await page.goForward();
-    await closes(page, opened);
-    expect(await page.locator("[data-text]").textContent(), "the round is as it was").toBe(text);
-  }
+  await page.getByRole("button", { name: "Stats", exact: true }).click();
+  await closes(page, statsOf(page));
+  await page.goForward();
+  await closes(page, statsOf(page));
+  expect(await page.locator("[data-text]").textContent(), "the round is as it was").toBe(text);
   await leaves(page);
 });
 
-test("the stats and the guide closed in another way leave no step behind that Back would stop at", async ({ page }) => {
+test("the stats closed in another way leave no step behind that Back would stop at", async ({ page }) => {
   await open(page, "practice");
   const stats = statsOf(page);
   await page.keyboard.press("Backquote");
   await expect(stats).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(stats).toHaveCount(0);
-  // one in the place of the other, and closed by opening a mode
-  await page.getByRole("button", { name: "What's what" }).click();
-  await expect(guideOf(page)).toBeVisible();
+  // and closed by opening a mode
   await page.getByRole("button", { name: "Stats", exact: true }).click();
   await expect(stats).toBeVisible();
   await page.keyboard.press("Alt+2");
@@ -253,11 +245,10 @@ test("Forward opens no stats over Basics, which has none", async ({ page }) => {
   await page.keyboard.press("Backquote");
   await closes(page, statsOf(page));
   await page.keyboard.press("Alt+1");
-  const line = page.locator("main p[aria-label]");
-  await expect(line).toBeVisible();
+  await expect(exercise(page)).toBeVisible();
   await page.goForward();
   await page.waitForTimeout(700);
-  await expect(line).toBeVisible();
+  await expect(exercise(page)).toBeVisible();
   // the keys are still those of the lesson, not of stats that are not there
   await page.keyboard.press("Alt+3");
   await expect(letters(page).first()).toBeVisible();

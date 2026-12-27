@@ -88,17 +88,16 @@ const STATES: State[] = [
     name: "basics-line-typed",
     kept: { checkedIn: true },
     act: async (p) => {
-      for (const k of "fjf") await p.keyboard.press(k); // a line done, and one key of the next
+      for (const k of "fjx") await p.keyboard.press(k); // two keys of a round, and a wrong one
     },
   },
   {
     name: "basics-done",
     kept: { checkedIn: true },
     act: async (p) => {
-      for (let i = 0; i < 5; i++) await p.keyboard.press("ArrowRight");
+      for (let i = 0; i < 6; i++) await p.keyboard.press("ArrowRight");
     },
   },
-  { name: "guide", kept: {}, act: (p) => p.getByRole("main").getByRole("button", { name: "What's what" }).click() },
   { name: "learn", kept: { screen: "learn", checkedIn: true } },
   { name: "learn-typing", kept: { screen: "learn", checkedIn: true }, act: (p) => typeSome(p, 8) },
   {
@@ -169,8 +168,6 @@ const STATES: State[] = [
     },
   },
   { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },
-  // the first visit to Practice, with its question about the keyboard
-  { name: "practice-first", kept: { screen: "practice", checkedIn: true, keysAsked: false } },
   {
     // the round opens a word level: its card
     name: "practice-new-words",
@@ -184,7 +181,7 @@ const STATES: State[] = [
         await route.fulfill({ response, json: body });
       });
       await typeRound(p, "[role=status] h2");
-      await p.waitForTimeout(1500); // the train comes to the new level
+      await p.waitForTimeout(1500); // the line comes to the new level
     },
   },
   { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, demo: true, act: typeRound },
@@ -355,7 +352,7 @@ async function shoot(dir: string): Promise<string[]> {
       // a new browser for each: a new guest, whose data is only what the state asks for
       const context = await browser.newContext({ baseURL: url, viewport: size });
       const page = await context.newPage();
-      await keep(page, { keysAsked: true, ...state.kept, theme });
+      await keep(page, { ...state.kept, theme });
       await page.goto("/");
       if (state.demo) {
         await bring(page);

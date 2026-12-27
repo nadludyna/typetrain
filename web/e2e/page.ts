@@ -43,6 +43,23 @@ export async function open(
   await expect(screen === "basics" ? page.locator(".board") : letters(page).first()).toBeVisible();
 }
 
+/** exercise is the picture of a round of Basics: its keys, in the order to press them. */
+export const exercise = (page: Page) => page.getByRole("region", { name: "Line to type" }).getByRole("img");
+
+/** asked is the keys the round of Basics on the screen asks for. */
+export const asked = async (page: Page) =>
+  ((await exercise(page).getAttribute("aria-label")) ?? "")
+    .split(" ")
+    .map((key) => (key === "space" ? " " : key))
+    .join("");
+
+/** play types the round of Basics on the screen through, and gives its keys. */
+export async function play(page: Page) {
+  const keys = await asked(page);
+  await page.keyboard.type(keys, { delay: 30 });
+  return keys;
+}
+
 /** letters is the letters of the text, spaces too. */
 export const letters = (page: Page) => page.locator("[data-text] > span[data-m]");
 

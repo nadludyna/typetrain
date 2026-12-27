@@ -27,7 +27,7 @@ async function closed(page: Page) {
 
 test("Space turns the keys over to the settings, and a letter picks what is on its key", async ({ page }) => {
   await open(page);
-  await expect(says(page)).toHaveText("goal 30 wpm top 200 words 30 words");
+  await expect(says(page)).toHaveText("goal 30 wpm · top 200 words · 30 words");
   const before = await text(page);
   await page.keyboard.press("Space");
   await expect
@@ -40,13 +40,13 @@ test("Space turns the keys over to the settings, and a letter picks what is on i
     .toEqual(["top words: 1k", "Speed goal: 40 wpm", "Round: 15 seconds", "Mistakes: ≤2"]);
   await page.keyboard.press("Space");
   await closed(page);
-  await expect(says(page)).toHaveText("goal 40 wpm top 1k words 15 s ≤2 mistakes");
+  await expect(says(page)).toHaveText("goal 40 wpm · top 1k words · 15 s · ≤2 mistakes");
   await expect(typed(page)).toHaveCount(0);
   await expect.poll(() => text(page)).not.toBe(before); // the words of the level picked
   const kept = async () => (await page.request.get("/api/practice/stats").then((r) => r.json())).goal;
   await expect.poll(kept).toBe(40); // the server's own; the browser has the rest
   await page.reload();
-  await expect(says(page)).toHaveText("goal 40 wpm top 1k words 15 s ≤2 mistakes");
+  await expect(says(page)).toHaveText("goal 40 wpm · top 1k words · 15 s · ≤2 mistakes");
 });
 
 test("Space, Enter, Esc and the space bar turn the keys back, and Tab begins another round too", async ({ page }) => {
@@ -82,20 +82,18 @@ test("a space that a hand types out of habit opens nothing, and in a round it is
   await expect(page.locator(".cap.turned")).toHaveCount(0);
 });
 
-test("a setting on the space bar has the colour of its row on the keys, and no other row's", async ({ page }) => {
+test("the picked settings are the only keys whole in a colour, one for all of them", async ({ page }) => {
   await open(page);
-  const hues = (of: string) =>
-    page.locator(of).evaluateAll((all) => all.map((el) => getComputedStyle(el).getPropertyValue("--c")));
-  const bar = await hues(".cap.across .set");
-  expect(new Set(bar).size).toBe(3);
   await page.keyboard.press("Space");
   await expect(setting(page, "top words: 200")).toBeVisible();
-  const [goal, level, length] = await Promise.all(
-    ["Speed goal: 30 wpm", "top words: 200", "Round: 30 words"].map((name) =>
-      setting(page, name).evaluate((el) => getComputedStyle(el).getPropertyValue("--c")),
-    ),
-  );
-  expect([goal, level, length]).toEqual(bar);
+  await page.waitForTimeout(750); // the keys have turned over
+  const faces = (pressed: boolean) =>
+    page
+      .locator(`.board .turned[aria-pressed=${pressed}] > .face`)
+      .evaluateAll((all) => [...new Set(all.map((el) => getComputedStyle(el).backgroundColor))]);
+  const [picked, others] = [await faces(true), await faces(false)];
+  expect(picked).toHaveLength(1);
+  expect(others).not.toContain(picked[0]);
 });
 
 test("the mouse picks as the keys do, and leaves the space to the page", async ({ page }) => {
@@ -105,7 +103,7 @@ test("the mouse picks as the keys do, and leaves the space to the page", async (
   await expect(setting(page, "top words: 500")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Space"); // not a second press of the key clicked
   await closed(page);
-  await expect(says(page)).toHaveText("goal 30 wpm top 500 words 30 words");
+  await expect(says(page)).toHaveText("goal 30 wpm · top 500 words · 30 words");
 });
 
 test("the arrows walk over the settings, and Enter and Space on one pick it and leave the board open", async ({
@@ -217,25 +215,18 @@ test("with the keyboard hidden its key under the text opens the settings, and th
   await expect(page.locator("[data-count]")).toBeVisible();
 });
 
-test("the stats, the guide and another mode take the place of the settings, and do not bring them back", async ({
-  page,
-}) => {
+test("the stats and another mode take the place of the settings, and do not bring them back", async ({ page }) => {
   await open(page);
-  for (const [key, there] of [
-    ["Backquote", page.getByRole("region", { name: "Reinforce Stats" })],
-    ["guide", page.getByRole("region", { name: "What's what" })],
-  ] as const) {
-    await page.waitForTimeout(750);
-    await page.keyboard.press("Space");
-    await expect(setting(page, "top words: 200")).toBeVisible();
-    if (key === "guide") await page.getByRole("button", { name: "What's what" }).click();
-    else await page.keyboard.press(key);
-    await expect(there).toBeVisible();
-    await expect(page.locator(".cap.turned")).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(there).toHaveCount(0);
-    await closed(page);
-  }
+  const stats = page.getByRole("region", { name: "Reinforce Stats" });
+  await page.waitForTimeout(750);
+  await page.keyboard.press("Space");
+  await expect(setting(page, "top words: 200")).toBeVisible();
+  await page.keyboard.press("Backquote");
+  await expect(stats).toBeVisible();
+  await expect(page.locator(".cap.turned")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(stats).toHaveCount(0);
+  await closed(page);
   await page.waitForTimeout(750);
   await page.keyboard.press("Space");
   await expect(setting(page, "top words: 200")).toBeVisible();
@@ -291,7 +282,7 @@ test("the keys hammered between letters and settings change twice a second at mo
     });
     await page.waitForTimeout(40);
   }
-  await expect(says(page)).toHaveText(said === "done" ? "goal 30 wpm top 200 words 30 words" : "done"); // the last click did what its key said
+  await expect(says(page)).toHaveText(said === "done" ? "goal 30 wpm · top 200 words · 30 words" : "done"); // the last click did what its key said
   const turns = await page.evaluate(() => (window as unknown as { turns: number[] }).turns);
   const gaps = turns.slice(1).map((t, i) => Math.round(t - (turns[i] ?? 0)));
   expect(turns.length).toBeGreaterThan(1);
@@ -374,7 +365,7 @@ for (const [lang, shown] of [
     }
   });
 
-test("the mistake that ended a round is named on the space bar, also in the longest word there is", async ({
+test("the mistake that ended a round is named beside its numbers, also in the longest word there is", async ({
   page,
 }) => {
   const word = "counterintelligence";
@@ -388,18 +379,19 @@ test("the mistake that ended a round is named on the space bar, also in the long
     ["pl", `Limit błędów: x zamiast c w ${word}`, `Limit błędów: zbędne x w ${word}`],
     ["ru", `Лимит ошибок: x вместо c в ${word}`, `Лимит ошибок: лишняя x в ${word}`],
   ] as const) {
-    // on the space bar, and with the keyboard hidden on the small key under the text, in the narrowest window
+    // with the keyboard on the page and without it
     for (const shown of [true, false]) {
-      await page.setViewportSize(shown ? { width: 1366, height: 820 } : { width: 320, height: 640 });
+      await page.setViewportSize(shown ? { width: 1024, height: 768 } : { width: 1366, height: 660 });
       await open(page, { lang, difficulty: "master", keyboard: { learn: true, practice: shown } });
-      const words = shown ? says(page) : page.locator("[data-text-block] button[aria-keyshortcuts=Space]");
+      const words = page.locator("[data-news]");
       for (const [first, said] of [
         ["", inside],
         [word, after],
       ] as const) {
         await page.keyboard.type(`${first}x`, { delay: 15 });
         await expect(words).toHaveText(said);
-        expect(await cutWords(page), `${said}, the keyboard ${shown ? "shown" : "hidden"}`).toEqual([]);
+        const cut = await words.evaluate((el) => el.scrollWidth - el.clientWidth);
+        expect(cut, `${said}, the keyboard ${shown ? "shown" : "hidden"}`).toBeLessThanOrEqual(1);
         await page.waitForTimeout(800); // the hands are still: the next letter begins the next round
       }
     }
