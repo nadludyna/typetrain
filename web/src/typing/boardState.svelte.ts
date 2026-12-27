@@ -29,8 +29,6 @@ export interface BoardState {
   born?: string;
   /** Pulses the bumps on F and J. */
   pulse?: boolean;
-  /** Every key has its finger's colour on its side: the lesson is which finger types what. */
-  fingers?: boolean;
   /** The way back, on the key in the corner, left of Q: what Esc does. */
   back?: () => void;
   /** On a phone the screen has the space bar's label beside the text, so the small board leaves it out. */

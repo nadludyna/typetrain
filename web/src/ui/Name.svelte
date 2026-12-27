@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-  // The site's name, and nothing beside it: the key with the letter T is for the browser's tab only.
+  // The site's name, and nothing beside it: the t on a key is for the browser's tab only (public/favicon.svg).
   let { class: size }: { /** its height */ class: string } = $props();
 </script>
 

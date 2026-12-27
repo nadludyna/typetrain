@@ -62,17 +62,17 @@
   </nav>
 
   <!-- the data's button comes on the inner side, so the one that was pressed stays under the pointer -->
-  <div class="tabs relative -mr-3.5 ml-auto {mode ? '' : 'invisible'}" data-mode-buttons>
+  <div class="relative ml-auto flex gap-2 {mode ? '' : 'invisible'}" data-mode-buttons>
     {#if stats}<Data />{/if}
     {#if mode && MODES[mode].settings}<span class="contents" data-settings>{@render key(T.nav.settings, TUNE, setting, T.settings.open, () => app.toggleSettings(), cardUp() && !setting)}</span>{/if}
     {@render key(T.nav.stats, BARS, stats, statsTip, () => app.toggleStats(), false, "Backquote")}
   </div>
 </header>
 
-<!-- its word, or in a window with no room for it its sign -->
+<!-- its sign and its word, or in a window with no room for the word its sign -->
 {#snippet key(name: string, sign: string, on: boolean, hint: Tip, press: () => void, off = false, shortcut?: string)}
-  <button type="button" class="{KEY} slim:w-9 slim:px-0 max-[25rem]:px-2 {on ? 'on' : ''}" aria-label={name} aria-keyshortcuts={shortcut} aria-pressed={on} disabled={off} use:tip={hint} onclick={once(press)}>
+  <button type="button" class="{KEY} alone gap-2.5 slim:w-9 slim:px-0 max-[25rem]:px-2 {on ? 'on' : ''}" aria-label={name} aria-keyshortcuts={shortcut} aria-pressed={on} disabled={off} use:tip={hint} onclick={once(press)}>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={sign} /></svg>
     <span class="slim:hidden" aria-hidden="true">{name}</span>
-    <svg class="hidden slim:block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={sign} /></svg>
   </button>
 {/snippet}

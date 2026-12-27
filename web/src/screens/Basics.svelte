@@ -116,7 +116,6 @@
     caps: step ? fullCaps(OPEN[step]) : fullCaps(firstLetters, 0),
     next,
     space: step ? { fill: run, label: T.basics.rounds(said, list.length) } : undefined,
-    fingers: !!step,
     pulse: step === "hands" && round === 0 && at === 0,
   }));
 

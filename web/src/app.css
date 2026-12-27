@@ -91,23 +91,24 @@
   --surface: #232327;
   /* the board: the tray its keys stand on, and the keys of a real board that teach nothing here, the signs too, left as
      blank wells */
-  --tray: #141416;
-  --well: #1a1a1d;
+  --tray: #161619;
+  --well: #202025;
   --board-shadow: none;
+  --switch: #1e1e22; /* what the header's switches stand on, and the one that is on */
+  --switch-on: #3a3a42;
   --groove: #37373d; /* a line not run yet: the space bar's, and between the steps of Basics */
-  --palm: #34343a; /* of the hands in Basics */
+  --palm: #4a4a54; /* of the hands in Basics */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
   /* its cap, the light on its upper edge, the side it stands on, its legend while it is closed */
-  --key: #222226;
-  --key-edge: rgb(255 255 255 / 0.04);
-  --open-edge: rgb(255 255 255 / 0.08);
-  --key-side: #19191c;
-  --key-off: #8a8a93; /* 4.6:1 on the cap */
-  --key-on: #ededf0; /* and while it is open */
+  --key: #2a2a2f;
+  --key-edge: rgb(255 255 255 / 0.07);
+  --open-edge: rgb(255 255 255 / 0.14);
+  --key-side: #1b1b1f;
+  --key-off: #96969f; /* 4.8:1 on the cap */
+  --key-on: #ffffff; /* and while it is open */
   --key-num: #b4b4bc; /* the number under it */
-  --way: #6c6c76; /* the line under it, as far as the letter has come */
   --key-dim: #a4a4ad; /* and on an open key that steps back behind another one */
   --gain: #fafafa; /* what a round gave a key, on a dark chip in either theme */
   --key-plain: #a9a9b2; /* where no finger has a say: a setting, the space bar */
@@ -129,34 +130,27 @@
 }
 /* A key's own colours, worked out where its colour (--c) is known: its finger's, or the accent on a key of the page
    (.hue). A key is a quiet surface, a neutral grey. Under it, where a key has its side, runs the letter's line: a dark
-   rail, and brighter the part of it that is behind. Whole in its colour is only the key to press now, so the eye has one
-   place to go. Which finger types which key is the lesson of Basics: there every key has its colour on that line too
-   (.fingers, typing/Keyboard.svelte) */
+   rail, and in the finger's colour the part of it that is behind. Whole in its colour is only the key to press now */
 .hue {
   --c: var(--yellow);
 }
 .cap,
 .hue {
-  --open-face: #2e2e33;
-  --open-side: var(--way);
-  --rail: #1d1d21;
+  --open-face: #3a3a42;
+  --open-side: oklch(from var(--c) 0.66 calc(c * 0.9) h);
+  --rail: color-mix(in srgb, var(--open-side) 26%, #161619);
   --whole: oklch(from var(--c) calc(l * 0.94) calc(c * 0.97) h);
   --lit: oklch(from var(--c) calc(l + 0.03) c h);
   --lit-face: oklch(from var(--c) 0.72 calc(c * 0.9) h);
   --lit-side: oklch(from var(--c) 0.52 calc(c * 0.8) h);
 }
-.fingers .cap {
-  --open-side: oklch(from var(--c) 0.65 calc(c * 0.85) h);
-}
 :root[data-theme="light"] :is(.cap, .hue) {
   --open-face: #e6e6eb;
-  --rail: #d4d4db;
+  --open-side: oklch(from var(--c) 0.6 calc(c * 0.95) h);
+  --rail: color-mix(in srgb, var(--open-side) 18%, #ffffff);
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
   --lit-face: oklch(from var(--c) 0.8 calc(c * 0.95) h);
   --lit-side: oklch(from var(--c) 0.56 c h);
-}
-:root[data-theme="light"] .fingers .cap {
-  --open-side: oklch(from var(--c) 0.62 calc(c * 0.95) h);
 }
 /* a small key outside the board */
 .cap.small,
@@ -250,12 +244,13 @@
   --paper: #f3f3f5;
   --surface: #ffffff;
   --tray: #ffffff;
-  --well: #f7f7f9;
+  --well: #f1f1f4;
+  --switch: #e4e4ea;
+  --switch-on: #ffffff;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --groove: #cfcfd7;
   --palm: #c4c4ce;
   --key-num: #54545d;
-  --way: #7b7b86;
   --key: #ffffff;
   --key-edge: transparent;
   --open-edge: rgb(255 255 255 / 0.45);
@@ -300,7 +295,6 @@
     --muted: #c0c0c7;
     --key-off: #d2d2d8;
     --key-num: #e2e2e6;
-    --way: #b4b4bd;
     --key-dim: #e2e2e6;
     --ghost: #6a6a74;
     --groove: #6a6a74;
@@ -314,7 +308,6 @@
     --muted: #4a4a52;
     --key-off: #3f3f46;
     --key-num: #26262b;
-    --way: #55555e;
     --key-dim: #26262b;
     --ghost: #85858e;
     --groove: #85858e;
@@ -583,34 +576,53 @@
   }
 }
 
-/* The switches of the header and the footer: quiet words and signs, and what is open is in the ink on a plate. */
+/* The modes in the header: one of them is always on, so they share a plate, and the one that is on lies on it as a
+   brighter key. What opens over a mode has a plate of its own (`tab alone`). The footer's switches have none (`quiet`). */
 @utility tabs {
   display: flex;
-  gap: 4px;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--switch);
 }
 @utility tab {
-  height: 32px;
+  height: 36px;
   align-items: center;
   justify-content: center;
-  padding-inline: 14px;
+  padding-inline: 18px;
   border-radius: 9px;
-  color: var(--faint);
+  color: var(--sub);
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
-  text-transform: lowercase;
   transition:
     color 120ms var(--ease),
     background-color 120ms var(--ease);
+  &.alone {
+    height: 44px;
+    border-radius: 13px;
+    background: var(--switch);
+  }
   &.quiet {
+    height: 32px;
+    padding-inline: 14px;
+    color: var(--faint);
     font-size: 15px;
+    font-weight: 500;
+    text-transform: lowercase;
   }
   &:hover:not(:disabled) {
     color: var(--ink);
   }
   &.on {
-    background: var(--key);
+    background: var(--switch-on);
     color: var(--ink);
+  }
+  @variant tiny {
+    height: 32px;
+    &.alone {
+      height: 40px;
+    }
   }
   @media (forced-colors: active) {
     &.on {

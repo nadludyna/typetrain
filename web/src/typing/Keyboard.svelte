@@ -14,11 +14,11 @@
 </script>
 
 <script lang="ts">
-  // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with a quiet blank plate for
-  // every other key of a real keyboard, so that all the rows end at the same edges. Esc takes the plate in the corner.
-  // caps says what each key shows (typing/caps.ts). The next key is lit, in its finger's colour, and is the only one in
-  // colour; `fingers` gives every key its finger's (Basics). A pressed key moves down. `born` plays the animation of a letter that has just unlocked. The keys are one tab stop; the arrow keys
-  // move between them, and a focused key shows its tip. A screen that explains the keys itself gets the key pointed at,
+  // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with a blank plate for every
+  // other key of a real keyboard, so that all the rows end at the same edges. Esc takes the plate in the corner.
+  // caps says what each key shows (typing/caps.ts). Every open key has its finger's colour on its side, and the next one
+  // is whole in it. A pressed key moves down. `born` plays the animation of a letter that has just unlocked. The keys are
+  // one tab stop; the arrow keys move between them, and a focused key shows its tip. A screen that explains the keys itself gets the key pointed at,
   // focused or pressed in `aim` instead, and there are no tips; Enter then does what a click on it does.
   import { type Snippet, tick } from "svelte";
   import { fade } from "svelte/transition";
@@ -36,7 +36,6 @@
     caps,
     next = "",
     pulse = false,
-    fingers = false,
     space,
     born = "",
     playing = false,
@@ -52,8 +51,6 @@
     next?: string;
     /** pulses the bumps on F and J */
     pulse?: boolean;
-    /** every key has its finger's colour on its side */
-    fingers?: boolean;
     space?: Space;
     /** a letter that has just unlocked */
     born?: string;
@@ -76,16 +73,15 @@
   const TAB = 1; // the width of the plate in the top left corner (Tab on a real keyboard), in keys: Q stands after it
   // the space bar's place on a real keyboard, in keys, moved by a quarter of one: it is in the middle of the board
   const SPACE = { x: 3, w: 6 };
-  // the signs that end a row are as wide as the room there
-  const WIDE: Record<string, number> = { ";": 1.75, "/": 1.25 };
-  // the plates of each row: [start, width] in keys, and what may take their place: Esc, or the signs with something on them
-  const WELLS: [number, number, ("corner" | "signs")?][][] = [
+  const WIDE: Record<string, number> = { "/": 1.25 }; // it ends its row, so it is as wide as the room there
+  // the plates of each row: [start, width] in keys. Esc may take the place of the first
+  const WELLS: [number, number, "corner"?][][] = [
     [[0, TAB, "corner"], [11, 1]],
-    [[0, 1.25], [10.25, 1.75, "signs"]],
-    [[0, 1.75], [8.75, 3.25, "signs"]],
+    [[0, 1.25], [11.25, 0.75]],
+    [[0, 1.75]],
     [[0, 1.5], [1.5, 1.5], [9, 1.5], [10.5, 1.5]],
   ];
-  const wells = WELLS.flatMap((row, r) => row.map(([x, w, of]) => ({ of, r, x: PAD + x * PITCH, y: PAD + r * ROW, w: w * PITCH - GAP, h: r === 3 ? FOOT : TALL })));
+  const wells = WELLS.flatMap((row, r) => row.map(([x, w, of]) => ({ of, x: PAD + x * PITCH, y: PAD + r * ROW, w: w * PITCH - GAP, h: r === 3 ? FOOT : TALL })));
 
   const keys = $derived(
     layout.rows.flatMap((row, r) => {
@@ -109,10 +105,9 @@
       });
     }),
   );
-  // no text has a sign in it, so the signs of a row are one blank plate until a screen has something to show on one of
-  // them: a setting, how often it was hit by mistake
+  // no text has a sign in it, so its key is blank until a screen has something to show there: a setting, how often it was
+  // hit by mistake
   const sign = (ch: string) => !/^[a-z ]$/.test(ch);
-  const signed = $derived(new Set(keys.filter((k) => sign(k.char) && caps[k.char]).map((k) => k.r)));
 
   let section: HTMLElement | undefined = $state();
   const capOf = (ch: string) => [...(section?.querySelectorAll<HTMLElement>("[data-key]") ?? [])].find((k) => k.dataset.key === ch);
@@ -249,10 +244,10 @@
 <svelte:window onkeydown={press} onkeydowncapture={enter} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.page.keyboard} class="board" class:fingers class:playing class:counted class:walked class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
+<section bind:this={section} aria-label={T.page.keyboard} class="board" class:playing class:counted class:walked class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
-    {#if w.of !== "corner" || !corner}<span class="well" class:gone={w.of === "signs" && signed.has(w.r)} class:top={w.y === PAD} style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/if}
+    {#if w.of !== "corner" || !corner}<span class="well" class:top={w.y === PAD} style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/if}
     {#if w.of === "corner" && corner}<div class="at plate corner top" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{@render corner()}</div>{/if}
   {/each}
   {#each keys as k (k.char)}
@@ -264,7 +259,6 @@
       class="at sharp-layer"
       class:top={k.y === PAD}
       class:alive
-      class:off={sign(k.char) && !signed.has(k.r)}
       class:aside={!now && (only ? !only.includes(k.char) : born)}
       class:aimed={k.char === aimed}
       style:left="{k.x}px"
@@ -312,17 +306,9 @@
     position: absolute;
     border-radius: var(--round);
     background: var(--well);
-    transition: opacity 180ms var(--ease);
-  }
-  .well.gone {
-    opacity: 0;
   }
   .at {
     position: absolute;
-  }
-  /* the signs' one plate is there instead */
-  .off > :global(.blank) {
-    background: none;
   }
   /* in the key's right corners, clear of its letter and number */
   .at > .chip {
