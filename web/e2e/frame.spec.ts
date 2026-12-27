@@ -778,31 +778,33 @@ test("the board keeps its place when the stats open", async ({ page }) => {
   }
 });
 
-test("the logo is its sign and the name or, with no room for both, the sign, and neither is squeezed", async ({
+test("the site's name is in the header of every window, whole and beside nothing it touches, and its sign on no page", async ({
   page,
 }) => {
-  await open(page, "learn", { lang: "ru" }); // the longest names of the modes
-  const logo = page.getByRole("banner").getByRole("link");
-  const SIGN = [[30, 30]];
-  const WHOLE = [...SIGN, [155, 30]];
-  for (const [width, height, size] of [
-    [360, 700, SIGN],
-    [390, 844, WHOLE],
-    [640, 480, SIGN],
-    [640, 1000, SIGN], // the header at its narrowest with three columns
-    [683, 384, SIGN],
-    [800, 600, WHOLE],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.waitForTimeout(200);
-    const shown = await logo.locator("svg, img").evaluateAll((all) =>
-      all
-        .map((x) => x.getBoundingClientRect())
-        .filter((r) => r.width > 0)
-        .map((r) => [Math.round(r.width), Math.round(r.height)]),
-    );
-    expect(shown, `${width}×${height}`).toEqual(size);
+  for (const lang of ["en", "pl", "ru"]) {
+    await open(page, "learn", { lang });
+    await page.keyboard.press("Backquote"); // the header with all its buttons
+    await expect(page.locator("header [data-progress]")).toBeVisible();
+    for (const width of [320, 342, 360, 390, 430, 560, 640, 660, 683, 720, 768, 800, 1024, 1536]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.waitForTimeout(150);
+      const { name, near, wide } = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const name = box(document.querySelector("header a svg") ?? document.body);
+        const near = [...document.querySelectorAll("header button")]
+          .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+          .map(box)
+          .filter((r) => r.left < name.right + 8 && r.right > name.left && r.top < name.bottom && r.bottom > name.top);
+        return { name: { width: name.width, height: name.height }, near: near.length, wide: innerWidth };
+      });
+      const at = `${lang}, ${width} px`;
+      expect.soft(wide, at).toBe(width);
+      expect.soft(name.height, at).toBeGreaterThanOrEqual(23);
+      expect.soft(name.width / name.height, `${at}: not squeezed`).toBeCloseTo(451.8 / 87.2, 1);
+      expect.soft(near, `${at}: buttons on the name`).toBe(0);
+    }
   }
+  await expect(page.locator("img, image")).toHaveCount(0);
 });
 
 test("without the server the header and the footer are whole in every window: no keyboard has been measured yet", async ({
@@ -928,7 +930,7 @@ test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async 
       for (const [width, height] of [
         [320, 480],
         [342, 192], // a laptop at 400 % zoom
-        [353, 640], // the narrowest with the whole logo and the stats as a word
+        [353, 640], // a phone narrower than most
         [360, 640],
         [640, 480],
         [683, 384],
