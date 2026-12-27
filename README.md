@@ -1,62 +1,44 @@
-<p align="center"><img src="web/public/favicon.svg" width="112" alt="The logo: the letter t"></p>
+<img src="web/public/favicon.svg" width="64" alt="">
 
-<h1 align="center">typetrain</h1>
+# typetrain
 
-<p align="center">
-  <b>Touch typing that hunts your weak spots.</b><br><br>
-  <a href="https://nadludyna.github.io/typetrain/"><b>Start typing →</b></a>
-</p>
+Learn touch typing from zero, in the browser. Free, no account, nothing to install.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/GO_%C2%B7_SVELTE_%C2%B7_POSTGRESQL_%C2%B7_WEBASSEMBLY-101510?style=flat-square" alt="Go · Svelte · PostgreSQL · WebAssembly">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-101510?style=flat-square" alt="License: MIT"></a>
-</p>
+**[Open typetrain →](https://nadludyna.github.io/typetrain/)**
 
-Letters open one by one. The line under each key grows as you get better at that letter. The letter in progress shows its percent, and a dashed edge marks the letter that opens next. The two hands beside the space bar show which finger to use.
+<img src="data/screenshot.png" width="860" alt="Learn: three lines of words to type and, under them, a keyboard with the next key lit">
 
-<p align="center">
-  <img src="data/screenshot.png" width="860" alt="A round of typing: three lines of words above an on-screen keyboard. Each key has a line in its finger's colour that gets longer as the letter is learned">
-</p>
+## How it works
 
-In active development.
+1. **Basics**: six short exercises that show which finger types which key.
+2. **Learn**: the letters open one by one. You type words made of the letters you already have, and once you type the current letter accurately enough, the next one opens.
+3. **Reinforce**: real words, from the 200 most common to 25 000, with a speed goal that rises as you get faster. If you can already type, start here.
 
----
+Letters and letter pairs that you type slowly or get wrong come up more often. The stats show your speed and accuracy over time and for every key. Progress is kept in your browser; you can export it to a file.
 
-### // Run with Docker
+The words are English. The site itself is in English, Polish and Russian.
 
-Needs [Docker](https://docs.docker.com/get-started/get-docker/).
+## Run it yourself
+
+With [Docker](https://docs.docker.com/get-started/get-docker/):
 
 ```sh
 docker compose up --build
 ```
 
-Open http://localhost:3000. Progress is kept in PostgreSQL, in a Docker volume: it is there after a restart, and `docker compose down -v` deletes it.
-
----
-
-### // Run from source
-
-Needs [Go](https://go.dev/dl/) 1.27.5+ and [Node.js](https://nodejs.org) 24+.
+From source, with [Go](https://go.dev/dl/) 1.27.5+ and [Node.js](https://nodejs.org) 24+:
 
 ```sh
 cd web && npm ci && npm run build && cd ..
 go run ./cmd/typetrain
 ```
 
-Open http://localhost:3000. Progress stays in memory until the server stops; to keep it, set `DATABASE_URL=postgres://…` to a PostgreSQL database. The rules and checks for changing the code are in [AGENTS.md](AGENTS.md).
+Then open http://localhost:3000. Docker keeps your progress in PostgreSQL. From source it is lost when the server stops, unless `DATABASE_URL=postgres://…` points to a PostgreSQL database.
 
----
+## Credits
 
-### // How it was made
-
-Made for my engineering thesis at LUT, with Claude as the coding agent.
+Made for an engineering thesis at LUT, with Claude as the coding agent. [MIT](LICENSE).
 
 - Word frequencies: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave (OpenSubtitles 2018), CC BY-SA 4.0.
 - Word filters: [SCOWL](http://wordlist.aspell.net/) en_US and [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), CC BY 4.0.
-- Fonts: [Space Grotesk](https://github.com/floriankarsten/space-grotesk), [Geist Mono](https://github.com/vercel/geist-font), [Manrope](https://github.com/sharanda/manrope), SIL OFL 1.1.
-
----
-
-<p align="center">
-  <a href="https://github.com/nadludyna"><b>nadludyna</b></a> · <a href="LICENSE">MIT</a>
-</p>
+- Fonts: [Space Grotesk](https://github.com/floriankarsten/space-grotesk), [Geist Mono](https://github.com/vercel/geist-font), [Manrope](https://github.com/sharanda/manrope), SIL OFL 1.1. The name is set in [Onest](https://github.com/googlefonts/onest), SIL OFL 1.1.
