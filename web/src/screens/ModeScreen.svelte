@@ -7,7 +7,6 @@
   import Finish from "../modes/Finish.svelte";
   import { sourceOf } from "../modes/kept";
   import { MODES } from "../modes/modes";
-  import KeysQuestion from "../modes/KeysQuestion.svelte";
   import NewLetter from "../modes/NewLetter.svelte";
   import NewWords from "../modes/NewWords.svelte";
   import Skilled from "../modes/Skilled.svelte";
@@ -15,7 +14,6 @@
   import ToLearn from "../modes/ToLearn.svelte";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Typing from "../typing/Typing.svelte";
-  import { unspoken } from "../ui/messages.svelte";
   import { stack } from "../ui/stack";
 
   let props: { mode: Mode } = $props();
@@ -28,9 +26,6 @@
   const choices = settled(() => JSON.stringify(view.choices()), VIEW_MS);
   // the same choices give back the source of a round kept while another mode was open (modes/kept.ts)
   const source = $derived(sourceOf(mode, choices(), view.source));
-
-  const free = unspoken();
-  const asks = $derived(mode === "practice" && !app.keysAsked);
 
   let card = $state<Card | { show: "finish" } | null>(null);
   let release = $state(() => {});
@@ -48,7 +43,6 @@
 </script>
 
 {#snippet brief()}<view.brief />{/snippet}
-{#snippet ask()}<KeysQuestion />{/snippet}
 
 <div class="stack h-full" use:stack>
   <div class={card ? "under" : ""}>
@@ -60,8 +54,8 @@
       guide={view.guide()}
       settings={view.settings}
       note={view.note}
+      news={view.news}
       brief={view.brief && brief}
-      label={free() && asks ? ask : undefined}
     />
   </div>
   {#if card}

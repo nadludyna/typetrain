@@ -8,7 +8,6 @@
   import Card from "./Card.svelte";
   import { MEASURE } from "./look";
   import { latest } from "./result";
-  import { HUE } from "../ui/hue";
 
   let { done }: { done: () => void } = $props();
 
@@ -22,7 +21,7 @@
 <Card
   title={T.skilled.title}
   actions={[
-    { keys: ["Enter"], chip: "enter", label: T.finish.start, hue: HUE.practice, go: () => app.go("practice") },
+    { keys: ["Enter"], chip: "enter", label: T.finish.start, go: () => app.go("practice") },
     { keys: ["Escape"], chip: "esc", label: T.finish.stay, go: done },
   ]}
 >

@@ -2,12 +2,10 @@
   // The board: a case with the keyboard. Mounted once in App.svelte; what the keys show comes from the screen that controls
   // them (typing/boardState.svelte.ts). The keys keep their DOM nodes for the life of the page, so a change of screen is a
   // transition of what they show. Hidden, it leaves the page whole (ui/Footer.svelte brings it back), and the round has its
-  // place. In the corner stands Esc where there is something to go back from, and beside the space bar the hands, which
-  // say the finger of a key and colour every key by its finger.
-  import { fingerOf } from "../core/keys";
+  // place. In the corner stands Esc where there is something to go back from.
   import { app } from "../core/state.svelte";
   import { fit } from "../ui/fit";
-  import { type BoardState, boardOwner, hideKeys, labels, ownsBoard, point, settled, VIEW_MS } from "./boardState.svelte";
+  import { type BoardState, boardOwner, hideKeys, ownsBoard, point, settled, VIEW_MS } from "./boardState.svelte";
   import { type Caps, unchanged } from "./caps";
   import BackKey from "./BackKey.svelte";
   import Keyboard, { PITCH } from "./Keyboard.svelte";
@@ -43,9 +41,9 @@
   const space = $derived(now.space);
   const born = $derived(now.born ?? "");
   const event = $derived(now.event);
-  const help = $derived(now.help !== false);
   const back = $derived(now.back);
   const pulse = $derived(now.pulse);
+  const fingers = $derived(now.fingers);
   const counted = $derived(now.counted);
   const only = $derived(now.only);
   const shown = settled(() => now.shown !== false, VIEW_MS);
@@ -89,10 +87,6 @@
     return () => lit;
   }
   const lit = paced(() => next);
-  // the hands point out the finger of the key pointed at, or of the one to press, or of the letter that has just opened
-  let over = $state("");
-  const finger = $derived(fingerOf(over || next || born));
-  const pointed = paced(() => finger);
 
   const played = new WeakSet<object>();
   let playing = $state(false);
@@ -107,32 +101,9 @@
     };
   });
 
-  let mapped = $state(false);
-  // a screen that explains the keys marks them itself: the map is laid aside meanwhile
-  const hands = $derived(help && !now.explained);
-  const map = settled(() => mapped && hands, VIEW_MS);
   const gone = $derived(!ready || !app.layout); // no board yet
   const down = $derived(!shown());
   const off = $derived(gone || down);
-  const label = $derived(off ? undefined : now.label);
-  // A label grows up into the gap over the board. What to do has its room there in every window (--under, app.css); a
-  // question that would lie over the text is not shown: the footer's button does what the answers do
-  const LEADING = 12; // what the text's last line has free under its letters
-  let box = $state<HTMLElement>();
-  let high = $state(0);
-  let tall = $state(0); // the window: the gap is read again when it changes
-  let wide = $state(0);
-  const cramped = $derived.by(() => {
-    if (!tall || !wide || !box || !label || typeof label === "string") return false;
-    const gap = Number.parseFloat(getComputedStyle(box).marginTop);
-    return high > gap + spare() + LEADING;
-  });
-  /** spare is what the place above the board has over the round's own height (--text-room, app.css). */
-  function spare() {
-    const place = box?.parentElement?.querySelector("main");
-    return place ? place.offsetHeight - Number.parseFloat(getComputedStyle(place).minHeight) : 0;
-  }
-  $effect.pre(() => labels(label && !cramped ? high : 0));
 
   // The page opens whole: the keyboard comes with the rest of it, not after it, as it does when it is shown again
   const OPENED_MS = 200;
@@ -146,8 +117,6 @@
 
 <!-- not every browser says that the focus has left a button which is taken off the page: a key typed says it too -->
 <svelte:window
-  bind:innerHeight={tall}
-  bind:innerWidth={wide}
   onkeydowncapture={() => {
     if (document.activeElement === document.body) held = false;
   }}
@@ -159,16 +128,15 @@
 
 {#snippet corner()}{#if back}<BackKey press={back} />{/if}{/snippet}
 
-<div bind:this={box} class="case relative mt-(--kb-gap) flex min-h-(--board-least) w-full flex-[0_1_var(--board)] flex-col items-center" data-board>
+<div class="case relative mt-(--kb-gap) flex min-h-(--board-least) w-full flex-[0_1_var(--board)] flex-col items-center" data-board>
   <div class="whole relative flex min-h-0 w-full flex-1 flex-col items-center" class:down class:opening>
   <span class="shell" class:gone class:opening></span>
-  {#if label}{#key label}<section class="label appear text-pretty" class:cramped bind:clientHeight={high} aria-labelledby="board-says">{#if typeof label === "string"}<h2 id="board-says">{label}</h2>{:else}{@render label()}{/if}</section>{/key}{/if}
   <div class="relative min-h-0 w-full flex-1">
     <!-- absolute: the keyboard must not size the place it is scaled to -->
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:gone class:opening inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} map={map()} {mapped} turnMap={hands ? () => (mapped = !mapped) : undefined} finger={pointed()} points={!!finger} bind:over {space} {born} {playing} {counted} {only} {explained} bind:aim aimed={aimed()} corner={back && corner} />
+          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} {fingers} {space} {born} {playing} {counted} {only} {explained} bind:aim aimed={aimed()} corner={back && corner} />
         </div>
       {/if}
     </div>
@@ -202,28 +170,6 @@
     background: var(--tray);
     box-shadow: var(--board-shadow);
     transition: opacity 180ms var(--ease);
-  }
-  /* on the board's upper edge, like the label on a case: it grows upwards, so the board stays where it is */
-  .label {
-    position: absolute;
-    z-index: 1; /* the ring of a button on it is over the board */
-    bottom: calc(100% - 1px);
-    left: var(--past-corner);
-    max-width: calc(min(100%, var(--board-w) * 1px * var(--fit)) - 2 * var(--corner));
-    width: max-content;
-    padding: 5px 16px 3px;
-    border-radius: 12px 12px 0 0;
-    background: var(--tray);
-    color: var(--ink);
-    font: 500 16px/22px var(--font-ui);
-  }
-  .cramped {
-    visibility: hidden;
-  }
-  @media (max-width: 50em) {
-    .label {
-      font-size: 14px;
-    }
   }
   .shell.gone {
     opacity: 0;

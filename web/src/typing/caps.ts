@@ -73,8 +73,8 @@ export function unchanged(before: Caps, now: Caps): Caps {
 /** learnCaps shows the level of every open letter, the letter in progress and the one that opens next; the other locked
  * letters only say when their turn comes. The letter in progress changes while the user types; the others change at the
  * end of the round. `landed` is the round just finished: its changes show on the keys, and a key it brought to the
- * target lights. `explained`: every key shows its number, and the screen explains the key pointed at itself (explain,
- * below), so the keys have no tips. `started`: a round is being typed, and no letter can be picked: a pick starts a new
+ * target lights. `explained`: the screen explains the key pointed at itself (explain, below), so the keys have no
+ * tips. `started`: a round is being typed, and no letter can be picked: a pick starts a new
  * round, so a stray click would lose this one. */
 export function learnCaps(landed: RoundResult | null = null, explained = false, started = false): Caps {
   const s = app.learn;
@@ -107,7 +107,6 @@ export function learnCaps(landed: RoundResult | null = null, explained = false, 
     out[l.char] = {
       fill: typed ? learnWay(level) : 0,
       num: typed ? `${level}%` : undefined,
-      show: explained || work,
       gain,
       filled: !!d && level >= s.mastery && level - d < s.mastery,
       work,
@@ -128,12 +127,11 @@ export function learnCaps(landed: RoundResult | null = null, explained = false, 
   return out;
 }
 
-/** openCaps shows the open letters with their mastery only: a card between two rounds has no letter in progress and
+/** openCaps shows the lines of the open letters only: a card between two rounds has no letter in progress and
  * nothing to click on the board. */
 export function openCaps(): Caps {
   const out: Caps = {};
-  for (const [key, { fill, num, ahead, closed }] of Object.entries(learnCaps()))
-    if (!ahead && !closed) out[key] = { fill, num };
+  for (const [key, { fill, ahead, closed }] of Object.entries(learnCaps())) if (!ahead && !closed) out[key] = { fill };
   return out;
 }
 
@@ -165,7 +163,6 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
         fill: ms && mark ? wayAt((SLOWEST - ms / mark) / (SLOWEST - 1), PACE) : ms || l.count ? LEFT : 0,
         num: ms ? `${ms}` : undefined,
         unit: T.live.ms,
-        show: explained,
       };
       const known = explained ? practiceLetter(l.char, landed) : null;
       if (known) cap.name = aboutName(known);

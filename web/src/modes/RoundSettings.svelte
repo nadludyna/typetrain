@@ -20,7 +20,6 @@
     caps,
     back: close,
     space: { label: T.settings.done, sign: DONE, pick: close },
-    help: false,
   }));
 
   // By the place of the key, not by its letter: the letters are on the other side, and another layout has others there

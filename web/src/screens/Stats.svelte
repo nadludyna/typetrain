@@ -7,7 +7,6 @@
   // The space bar counts letters or words. Esc, the key in the board's corner, or ~ closes them, and Tab goes to the
   // controls. Export, import and starting over are in the header (ui/Data.svelte).
   import type { Round } from "../core/api-types";
-  import { fingerColor } from "../core/keys";
   import { layer, Rank } from "../core/route.svelte";
   import { app, type Mode } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
@@ -182,11 +181,10 @@
           {#if newest}<span class="dot bg-accent-line {newest === ringed ? 'both' : ''}" style:left="{newest.x}px" style:top="{newest.y}px" data-newest></span>{/if}
         {/snippet}
         {#snippet over()}
-          <!-- a letter over the round it opened in, in its finger's colour; while one is pointed at, the others are grey -->
+          <!-- a letter over the round it opened in; while one is pointed at, the others are grey -->
           {#each above as o (o.char)}
             <span
-              class="pointer-events-none absolute top-0 -translate-x-1/2 -translate-y-1 font-mono text-[15px] leading-none font-semibold uppercase max-md:hidden {letter && letter.char !== o.char ? 'text-faint' : 'finger-text'}"
-              style:--finger={fingerColor(o.char)}
+              class="pointer-events-none absolute top-0 -translate-x-1/2 -translate-y-1 font-mono text-[15px] leading-none font-semibold uppercase max-md:hidden {letter && letter.char !== o.char ? 'text-faint' : 'text-ink'}"
               style:left="{o.x}px"
               data-opened={o.char}>{o.char}</span
             >

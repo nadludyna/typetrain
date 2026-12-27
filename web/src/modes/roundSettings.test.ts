@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Letter, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import type { RoundResult } from "./result";
-import { goalPage, pagesOf, settingCaps, settingsBar } from "./roundSettings";
+import { goalPage, pagesOf, roundNews, settingCaps, settingsBar } from "./roundSettings";
 
 const GOALS = Array.from({ length: 18 }, (_, i) => 30 + i * 10);
 
@@ -86,8 +86,8 @@ describe("settingCaps", () => {
     expect(keysOf((c) => c.picked)).toBe("wfbn/");
   });
 
-  it("says on every key what it is about, and one number of mistakes on the key and in its tip", () => {
-    expect(keysOf((c) => !c.blank && !c.caption && !c.measure)).toBe("");
+  it("says once in a row what its values are, and one number of mistakes on the key and in its tip", () => {
+    expect(keysOf((c) => !!c.caption)).toBe("qa;zcn,");
     const tips = [..."./"].map((k) => settingCaps(0, () => {})[k]);
     expect(tips.map((c) => [c?.label, c?.tip])).toEqual([
       ["≤2", "2 mistakes are fine, the next one ends the round."],
@@ -174,40 +174,48 @@ describe("the goal to go for next", () => {
 });
 
 describe("settingsBar", () => {
-  const landed = (changes: RoundResult["changes"]) => ({ changes }) as RoundResult;
-  const said = (r: RoundResult | null = null) => {
-    const bar = settingsBar(r, () => {});
-    return bar && [bar.label.replace(/[\u00a0\u2060]/g, (c) => (c === "\u00a0" ? " " : "")), bar.fill, bar.tone];
-  };
+  const said = () => settingsBar(() => {})?.label.replace(/[\u00a0\u2060]/g, (c) => (c === "\u00a0" ? " " : ""));
 
   it("names the settings in use, and a mistake limit only where there is one", () => {
-    expect(said()).toEqual(["goal 30 wpm · top 500 words · 30 words", undefined, undefined]);
+    expect(said()).toBe("goal 30 wpm · top 500 words · 30 words");
     app.kind = "sprint";
     app.sprint = 30;
     app.difficulty = "expert";
-    expect(said()?.[0]).toBe("goal 30 wpm · top 500 words · 30 s · ≤2 mistakes");
+    expect(said()).toBe("goal 30 wpm · top 500 words · 30 s · ≤2 mistakes");
   });
 
+  it("is not there before the stats are", () => {
+    app.practice = null;
+    expect(settingsBar(() => {})).toBeNull();
+  });
+});
+
+describe("roundNews", () => {
+  const landed = (changes: RoundResult["changes"]) => ({ changes }) as RoundResult;
+  const said = (r: RoundResult | null = null) => {
+    const news = roundNews(r);
+    return news && [news.text, news.tone];
+  };
+
   it("says first what a round changed: good news in the accent, the limit in red", () => {
-    expect(said(landed([{ kind: "goal", from: 30, to: 40 }]))).toEqual(["goal 30 → 40", undefined, "good"]);
-    expect(said(landed([{ kind: "goal", to: 50 }]))).toEqual(["your goal: 50 wpm", undefined, "good"]);
+    expect(said(landed([{ kind: "goal", from: 30, to: 40 }]))).toEqual(["goal 30 → 40", "good"]);
+    expect(said(landed([{ kind: "goal", to: 50 }]))).toEqual(["your goal: 50 wpm", "good"]);
     expect(said(landed([{ kind: "struck", typed: "e", want: "n", word: "never" }]))).toEqual([
       "Mistake limit: e for n in never",
-      undefined,
       "bad",
     ]);
-    expect(said(landed([{ kind: "back", words: 200 }]))?.[2]).toBeUndefined();
-    expect(said(landed([{ kind: "inaccurate", need: 96, words: 1000 }]))?.[2]).toBeUndefined();
-    expect(said(landed([{ kind: "over", left: 4, words: 1000 }]))?.[2]).toBeUndefined();
-    expect(said(landed([{ kind: "closer", left: 1, of: 4, words: 1000 }]))?.slice(1)).toEqual([0.75, "good"]);
+    expect(said(landed([{ kind: "back", words: 200 }]))?.[1]).toBeUndefined();
+    expect(said(landed([{ kind: "inaccurate", need: 96, words: 1000 }]))?.[1]).toBeUndefined();
+    expect(said(landed([{ kind: "over", left: 4, words: 1000 }]))?.[1]).toBeUndefined();
+    expect(said(landed([{ kind: "closer", left: 1, of: 4, words: 1000 }]))?.[1]).toBe("good");
   });
 
   it("offers the next goal after a round that changed nothing, and counts the rounds that measure the speed", () => {
     expect(said(landed([]))?.[0]).toBe("Your letters reach the goal. Go for 50 wpm?");
     set({ pace: 25 });
-    expect(said(landed([]))?.[0]).toBe("goal 30 wpm · top 500 words · 30 words");
+    expect(said(landed([]))).toBeNull();
     set({ more: { history: { rounds: [], count: 0, best: 0, today: 0, since: 0 } } });
-    expect(said()).toEqual(["measuring your speed: 0 of 3 rounds", 0, undefined]);
+    expect(said()).toEqual(["measuring your speed: 0 of 3 rounds", undefined]);
   });
 
   it("is not there before the stats are", () => {

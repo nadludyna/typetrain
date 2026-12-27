@@ -75,9 +75,9 @@
   --room: var(--text-room); /* the place above the board, where there is height for it */
   --kb-gap: 44px; /* a message stands in it, over the board */
   /* The board is drawn smaller than its own size (--board-w and --board-h, set by main.ts), so that it has air on every
-     side: at 0.85 a key and its gap are a whole number of pixels. The frame is as wide as it, and --board-wide is its
+     side: at 0.875 a key and its gap are a whole number of pixels. The frame is as wide as it, and --board-wide is its
      height at the width there is */
-  --board-scale: 0.85;
+  --board-scale: 0.875;
   --board-wide-most: calc(var(--board-w) * var(--board-scale) * 1px);
   --board-wide: calc(100cqw * var(--board-h) / var(--board-w));
   --board: min(var(--board-h) * var(--board-scale) * 1px, var(--board-wide));
@@ -91,24 +91,23 @@
   --surface: #232327;
   /* the board: the tray its keys stand on, and the keys of a real board that teach nothing here, the signs too, left as
      blank wells */
-  --tray: #161619;
-  --well: #1c1c20;
+  --tray: #141416;
+  --well: #1a1a1d;
   --board-shadow: none;
-  --sleeper: #45454e; /* a railway line not travelled yet: the space bar's, and the one of Basics */
-  --sleeper-lit: #6a6a75; /* the same on the space bar while it is the key to press */
-  --windscreen: #141416; /* of the engine on it */
-  --small-key: #3a3a42; /* a key lying on the space bar */
-  --palm: #4a4a54; /* of the hands beside the space bar */
+  --groove: #37373d; /* a line not run yet: the space bar's, and between the steps of Basics */
+  --palm: #34343a; /* of the hands in Basics */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
   /* its cap, the light on its upper edge, the side it stands on, its legend while it is closed */
-  --key: #2a2a2f;
-  --key-edge: rgb(255 255 255 / 0.07);
-  --open-edge: rgb(255 255 255 / 0.14);
-  --key-side: #1b1b1f;
-  --key-off: #96969f; /* 4.8:1 on the cap */
-  --key-on: #ffffff; /* and while it is open */
+  --key: #222226;
+  --key-edge: rgb(255 255 255 / 0.04);
+  --open-edge: rgb(255 255 255 / 0.08);
+  --key-side: #19191c;
+  --key-off: #8a8a93; /* 4.6:1 on the cap */
+  --key-on: #ededf0; /* and while it is open */
+  --key-num: #b4b4bc; /* the number under it */
+  --way: #6c6c76; /* the line under it, as far as the letter has come */
   --key-dim: #a4a4ad; /* and on an open key that steps back behind another one */
   --gain: #fafafa; /* what a round gave a key, on a dark chip in either theme */
   --key-plain: #a9a9b2; /* where no finger has a say: a setting, the space bar */
@@ -121,51 +120,43 @@
   /* text not typed yet, 3:1 on the page: enough at this size, and the typed ink is over five times brighter, so how far
      the typist is shows at a glance */
   --muted: #606068;
-  /* the fingers' colours (data/qwerty.json), for the page's own keys: a mode, the stats, a row of settings (ui/hue.ts) */
-  --blue: #60a5fa;
-  --green: #4ade80;
-  --orange: #fb923c;
-  --purple: #c084fc;
-  --yellow: oklch(from var(--color-accent) calc(l / 0.94) c h); /* no finger's: whole in it, a key is in the accent */
-  --accent-text: var(--color-accent); /* the accent as small text, and the ring round the key to press */
-  --accent-line: var(--color-accent); /* and as a drawing or a large number: the caret, the train, a chart */
+  /* no finger's colour: whole in it, a key is in the accent */
+  --yellow: oklch(from var(--color-accent) calc(l / 0.94) c h);
+  --accent-text: var(--color-accent); /* the accent as small text */
+  --accent-line: var(--color-accent); /* and as a drawing or a large number: the caret, a line, a chart */
   --bad: #f8605e;
   --bad-soft: rgb(248 96 94 / 0.08);
 }
-/* A key's own colours, worked out where its colour (--c) is known: its finger's, or its own on a key of the page (.hue). A key is a quiet surface, a neutral grey: a
-   dark orange is a brown, and ten letters in it were the muddiest place on the page. Under it, where a key has its side,
-   runs the letter's line: a pale rail, and in the finger's colour the part of it that is travelled. Whole in its colour a
-   key is only while it says "now" (the key to press, a key that has just arrived), and all of them are while the finger
-   map is on. A key on the light page has the dark theme's colour too (ui/Cap.svelte): it is no text */
+/* A key's own colours, worked out where its colour (--c) is known: its finger's, or the accent on a key of the page
+   (.hue). A key is a quiet surface, a neutral grey. Under it, where a key has its side, runs the letter's line: a dark
+   rail, and brighter the part of it that is behind. Whole in its colour is only the key to press now, so the eye has one
+   place to go. Which finger types which key is the lesson of Basics: there every key has its colour on that line too
+   (.fingers, typing/Keyboard.svelte) */
 .hue {
   --c: var(--yellow);
 }
 .cap,
 .hue {
-  --open-face: #3a3a42;
-  --open-side: oklch(from var(--c) 0.65 calc(c * 0.85) h);
-  --rail: color-mix(in srgb, var(--open-side) 26%, #161619);
+  --open-face: #2e2e33;
+  --open-side: var(--way);
+  --rail: #1d1d21;
   --whole: oklch(from var(--c) calc(l * 0.94) calc(c * 0.97) h);
   --lit: oklch(from var(--c) calc(l + 0.03) c h);
-  --lit-face: oklch(from var(--c) 0.68 calc(c * 0.92) h);
-  --lit-side: oklch(from var(--c) 0.52 calc(c * 0.85) h);
+  --lit-face: oklch(from var(--c) 0.72 calc(c * 0.9) h);
+  --lit-side: oklch(from var(--c) 0.52 calc(c * 0.8) h);
 }
-/* on the finger map the key to press is brighter than the others of its colour: --lit-face is for the grey board */
-.cap.whole {
-  --lit-face: var(--lit);
+.fingers .cap {
+  --open-side: oklch(from var(--c) 0.65 calc(c * 0.85) h);
 }
 :root[data-theme="light"] :is(.cap, .hue) {
-  --open-face: #e3e3e9;
-  --open-side: oklch(from var(--c) 0.58 calc(c * 0.95) h);
-  --rail: color-mix(in srgb, var(--open-side) 18%, #ffffff);
+  --open-face: #e6e6eb;
+  --rail: #d4d4db;
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
-  --lit-face: oklch(from var(--c) 0.83 calc(c * 0.85) h);
-  --lit-side: oklch(from var(--c) 0.52 c h);
+  --lit-face: oklch(from var(--c) 0.8 calc(c * 0.95) h);
+  --lit-side: oklch(from var(--c) 0.56 c h);
 }
-/* on the finger map the face is in the colour, so the side under it is a deeper one */
-.cap.whole,
-:root[data-theme="light"] .cap.whole {
-  --open-side: oklch(from var(--c) 0.5 calc(c * 0.8) h);
+:root[data-theme="light"] .fingers .cap {
+  --open-side: oklch(from var(--c) 0.62 calc(c * 0.95) h);
 }
 /* a small key outside the board */
 .cap.small,
@@ -252,8 +243,7 @@
 }
 
 /* The light page: a white board on soft grey. A key is white on the page and grey on the board, so a closed one stays
-   quiet and the fingers' colours lead. Yellow is too pale there for text and lines: small text and the ring round a key are
-   in the ink, a drawing and a large number in a deeper shade of it, which has the 3:1 they need. The accent itself stays
+   quiet and the fingers' colours lead. Yellow is too pale there for text and lines: small text is in the ink, a drawing and a large number in a deeper shade of it, which has the 3:1 they need. The accent itself stays
    as a fill and on the dark chips */
 :root[data-theme="light"] {
   color-scheme: light;
@@ -262,11 +252,10 @@
   --tray: #ffffff;
   --well: #f7f7f9;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
-  --sleeper: #bcbcc6;
-  --sleeper-lit: #a2a2ad;
-  --windscreen: #ffffff;
-  --small-key: #ffffff;
+  --groove: #cfcfd7;
   --palm: #c4c4ce;
+  --key-num: #54545d;
+  --way: #7b7b86;
   --key: #ffffff;
   --key-edge: transparent;
   --open-edge: rgb(255 255 255 / 0.45);
@@ -310,9 +299,11 @@
     --faint: #c6c6cd;
     --muted: #c0c0c7;
     --key-off: #d2d2d8;
+    --key-num: #e2e2e6;
+    --way: #b4b4bd;
     --key-dim: #e2e2e6;
     --ghost: #6a6a74;
-    --sleeper: #c6c6cd;
+    --groove: #6a6a74;
     --palm: #92929c;
     --key-side: #4a4a52;
   }
@@ -322,9 +313,11 @@
     --faint: #3f3f46;
     --muted: #4a4a52;
     --key-off: #3f3f46;
+    --key-num: #26262b;
+    --way: #55555e;
     --key-dim: #26262b;
     --ghost: #85858e;
-    --sleeper: #3f3f46;
+    --groove: #85858e;
     --palm: #72727b;
     --accent-line: #664600;
   }
@@ -572,21 +565,7 @@
   }
 }
 
-/* A button of the page is a small key, as those of the board: with its side in its own colour (.hue). */
-@utility keyed {
-  background: var(--key);
-  color: var(--ink);
-  box-shadow: 0 3px 0 var(--open-side);
-  transition: translate 120ms var(--ease);
-  &:hover:not(:disabled) {
-    translate: 0 -1px;
-  }
-  &:active:not(:disabled) {
-    translate: 0 2px;
-  }
-}
-
-/* What is open or in use, and the one thing to press: the same key, whole in its colour. */
+/* The one thing to press: a key whole in the accent. */
 @utility chosen {
   background: var(--whole);
   color: var(--on-key);
@@ -604,53 +583,34 @@
   }
 }
 
-/* The switches of the header and the footer: words and signs in their colour (--c), and what is open is a key of the same
-   colour. Pointed at, a switch shows the key it will be; pressed, it goes down as one. */
+/* The switches of the header and the footer: quiet words and signs, and what is open is in the ink on a plate. */
 @utility tabs {
   display: flex;
   gap: 4px;
 }
 @utility tab {
-  --word: var(--c);
   height: 32px;
   align-items: center;
   justify-content: center;
   padding-inline: 14px;
   border-radius: 9px;
-  color: var(--word);
+  color: var(--faint);
   font-size: 16px;
   font-weight: 500;
   white-space: nowrap;
   text-transform: lowercase;
   transition:
-    translate 120ms var(--ease),
-    background-color 120ms var(--ease),
-    box-shadow 120ms var(--ease);
-  /* a colour bright on the dark page is no text on the light one */
-  :root[data-theme="light"] & {
-    --word: oklch(from var(--c) 0.5 c h);
-  }
+    color 120ms var(--ease),
+    background-color 120ms var(--ease);
   &.quiet {
-    --c: var(--key-plain);
-    --word: var(--faint);
     font-size: 15px;
   }
-  &.quiet:hover {
-    --word: var(--ink);
-  }
   &:hover:not(:disabled) {
-    background: var(--hover);
-  }
-  &:active:not(:disabled) {
-    scale: none;
-    translate: 0 2px;
+    color: var(--ink);
   }
   &.on {
-    background: var(--small-key);
-    box-shadow: 0 3px 0 oklch(from var(--c) 0.65 calc(c * 0.85) h);
-  }
-  &.on:active:not(:disabled) {
-    box-shadow: 0 1px 0 oklch(from var(--c) 0.65 calc(c * 0.85) h);
+    background: var(--key);
+    color: var(--ink);
   }
   @media (forced-colors: active) {
     &.on {

@@ -24,6 +24,12 @@ export type Change =
   | { kind: "inaccurate"; need: number; words: number } // its mistakes kept it from that
   | { kind: "over"; left: number; words: number }; // it was so slow that the count begins again
 
+/** What a round changed, in words. */
+export interface News {
+  text: string;
+  tone?: "good" | "bad";
+}
+
 export interface RoundResult {
   /** as the server keeps them, so the stats show the same ones */
   round: Numbers;

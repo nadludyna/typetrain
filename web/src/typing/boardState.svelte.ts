@@ -2,30 +2,24 @@
 // does not render it: it calls board() with a function that returns what the keys show. When several screens are open at
 // the same time (the stats over a round), the one with the highest layer controls the board; within a layer, the newest.
 
-import { type Snippet, untrack } from "svelte";
+import { untrack } from "svelte";
 import { T } from "../core/texts.svelte";
 import type { CapState } from "../ui/Cap.svelte";
 import type { Caps } from "./caps";
 
-/** Space is the space bar: what it counts, 0..1, with its label. `news`: the label says what the last round changed. */
-export type Space = Pick<CapState, "fill" | "cars" | "sign" | "chips" | "tone" | "tip" | "pick"> & {
+/** Space is the space bar: what it counts, 0..1, with its label. */
+export type Space = Pick<CapState, "fill" | "sign" | "tip" | "pick"> & {
   label: string;
-  news?: boolean;
 };
 
 /** spaceName is the space bar's accessible name: its label, and what a press of it does. */
 export function spaceName(s?: Space) {
   const does = typeof s?.tip === "string" ? s.tip : s?.tip?.text;
-  return [s?.chips?.map((c) => c.text).join(", ") || s?.label || T.name.space, does]
-    .filter(Boolean)
-    .join(". ")
-    .replace("?.", "?");
+  return [s?.label || T.name.space, does].filter(Boolean).join(". ").replace("?.", "?");
 }
 
 export interface BoardState {
   caps: Caps;
-  /** What stands on the label at the top of the board: what to do on the keys now, or a question about them. */
-  label?: string | Snippet;
   /** The key to press now. */
   next?: string;
   space?: Space;
@@ -35,8 +29,8 @@ export interface BoardState {
   born?: string;
   /** Pulses the bumps on F and J. */
   pulse?: boolean;
-  /** The button that shows the finger map; on by default. */
-  help?: boolean;
+  /** Every key has its finger's colour on its side: the lesson is which finger types what. */
+  fingers?: boolean;
   /** The way back, on the key in the corner, left of Q: what Esc does. */
   back?: () => void;
   /** On a phone the screen has the space bar's label beside the text, so the small board leaves it out. */
@@ -65,13 +59,6 @@ let hidden = $state(false);
 export const keysHidden = () => hidden;
 export const hideKeys = (now: boolean) => {
   hidden = now;
-};
-
-let label = $state(0);
-/** labelled is how high the label on the board's upper edge is (BoardState.label): a message stands over it. */
-export const labelled = () => label;
-export const labels = (now: number) => {
-  label = now;
 };
 
 interface Owner {

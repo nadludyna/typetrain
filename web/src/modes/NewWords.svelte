@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The rounds have opened a new word level: the train goes on to it along the line of all levels, and under the line are
+  // The rounds have opened a new word level: its stop is reached on the line of all levels, and under the line are
   // the first of the words it brings. A letter does not start the round here, as after a new letter: no one letter is new.
   import { reduced } from "../core/motion";
   import { app } from "../core/state.svelte";
@@ -8,11 +8,10 @@
   import { quietCaps } from "../typing/caps";
   import Route, { type Stop } from "../ui/Route.svelte";
   import Card from "./Card.svelte";
-  import { HUE } from "../ui/hue";
 
   let { level, done }: { level: number; done: () => void } = $props();
 
-  const REST_MS = 350; // the train stands at the old level for so long, or nobody would see it leave
+  const REST_MS = 350; // the old level is shown for so long, or nobody would see the step up
   const RIDE_MS = 1100;
 
   const sizes = $derived(app.practice?.wordLevels ?? []);
@@ -35,14 +34,14 @@
   );
 
   const caps = quietCaps();
-  board(Layer.card, () => ({ caps, help: false }));
+  board(Layer.card, () => ({ caps }));
 </script>
 
 <Card title={T.newWords.title(sizes[level - 1] ?? 0)} actions={[{ keys: ["Enter", "Escape"], chip: "enter", label: T.letter.start, go: done }]}>
   <div class="route" style:--ride="{RIDE_MS}ms"><Route {stops} label={T.level.label} /></div>
   {#if app.practice?.newWords.length}
     <p class="words" class:here
-      ><span class="sr-only">{T.newWords.some}:</span>{#each app.practice.newWords as word (word)}{" "}<span class="word" style:--c={HUE.levels}>{word}</span>{/each}</p
+      ><span class="sr-only">{T.newWords.some}:</span>{#each app.practice.newWords as word (word)}{" "}<span class="word">{word}</span>{/each}</p
     >
   {/if}
 </Card>
@@ -75,7 +74,7 @@
     height: 29px;
     padding: 0 11px;
     border-radius: 7px;
-    background: color-mix(in srgb, var(--c) 16%, transparent);
+    background: var(--key);
     color: var(--ink);
     font: 500 18px/27px var(--font-mono);
   }

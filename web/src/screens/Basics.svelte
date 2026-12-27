@@ -1,10 +1,10 @@
 <script lang="ts">
   // Basics: six exercises from the first touch of F and J to whole words, then Learn. Each has its own picture
   // (screens/basics/) and a few rounds, none like the one before; the last round opens the next exercise. The bars in the
-  // corner open any of them, and so do the left and right arrow keys. The space bar couples a car to its train for every
-  // round. Nothing here is saved to the stats; the browser keeps the open exercise and the finished ones.
+  // corner open any of them, and so do the left and right arrow keys. The space bar counts the rounds. A hand on either
+  // side shows the finger to press with. Nothing here is saved to the stats; the browser keeps the open exercise and the finished ones.
   import { OPEN, progressOf, rounds as fresh, STEPS } from "../core/basics";
-  import { letterOf } from "../core/keys";
+  import { fingerOf, letterOf } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { keep, kept } from "../core/stored";
   import { keys } from "../core/route.svelte";
@@ -12,16 +12,13 @@
   import { board, Layer, VIEW_MS } from "../typing/boardState.svelte";
   import Card from "../modes/Card.svelte";
   import { fullCaps } from "../typing/caps";
-  import { HUE } from "../ui/hue";
+  import Hand from "../ui/Hand.svelte";
   import { once } from "../ui/once";
   import { tip } from "../ui/tip";
-  import Hands from "./basics/Hands.svelte";
   import Path from "./basics/Path.svelte";
-  import Train from "./basics/Train.svelte";
 
   const END = STEPS.length;
   const CHEER_MS = 480; // the keys of a finished round hop before the next one comes
-  const LEAVE_MS = 560; // the last train is out of sight before the card
   const SHOW_MS = 640; // each key of a sequence to remember, and the moment before the first one
   const from = progressOf(kept("basics", null));
 
@@ -118,7 +115,8 @@
     // and none of their way is behind yet
     caps: step ? fullCaps(OPEN[step]) : fullCaps(firstLetters, 0),
     next,
-    space: step ? { fill: run, cars: list.length, label: T.basics.rounds(said, list.length) } : undefined,
+    space: step ? { fill: run, label: T.basics.rounds(said, list.length) } : undefined,
+    fingers: !!step,
     pulse: step === "hands" && round === 0 && at === 0,
   }));
 
@@ -155,11 +153,8 @@
     at++;
     if (at < line.length) return;
     ticked = true;
-    const last = round + 1 >= list.length;
-    if (last) done = new Set([...done, stage]);
-    // a train leaves while the next one comes in: there is nothing to wait for
-    if (step === "train" && !last) onward();
-    else pending = setTimeout(onward, step === "train" ? LEAVE_MS : CHEER_MS);
+    if (round + 1 >= list.length) done = new Set([...done, stage]);
+    pending = setTimeout(onward, CHEER_MS);
   }
   const press = (e: KeyboardEvent) => letterOf(e).toLowerCase();
 
@@ -196,17 +191,19 @@
         {/each}
       </ol>
     </div>
-    <div class="picture" role="img" aria-label={[...line].map((ch) => (ch === " " ? T.name.space : ch)).join(" ")}>
-      {#if step === "hands"}<Hands {line} {at} {ticked} {wrong} />
-      {:else if step === "train"}{#key shown}<Train {line} {at} {wrong} leaves={ticked} />{/key}
-      {:else}{#key shown}<Path {step} {line} {at} {ticked} {wrong} {showing} />{/key}{/if}
+    <div class="exercise">
+      <span class="side"><Hand lit={fingerOf(next)} /></span>
+      <div class="picture" role="img" aria-label={[...line].map((ch) => (ch === " " ? T.name.space : ch)).join(" ")}>
+        {#key shown}<Path {step} {line} {at} {ticked} {wrong} {showing} />{/key}
+      </div>
+      <span class="side"><Hand right lit={fingerOf(next)} /></span>
     </div>
   </section>
 {:else}
   <Card
     title={T.basics.doneTitle}
     actions={[
-      { keys: ["Enter", "Escape"], chip: "enter", label: T.basics.start, hue: HUE.learn, go: start },
+      { keys: ["Enter", "Escape"], chip: "enter", label: T.basics.start, go: start },
       { keys: ["ArrowLeft"], chip: "←", label: T.stats.back, go: () => go(END - 1) },
     ]}>{#if firstLetters.length}{T.basics.doneText(firstLetters.length)}<span class="block short:hidden">{T.basics.doneKeys}</span>{:else}{T.server}{/if}</Card
   >
@@ -258,13 +255,27 @@
     transform-origin: left;
     transition: scale 140ms var(--ease);
   }
-  .picture {
-    position: relative;
-    display: grid;
+  .exercise {
+    display: flex;
     min-height: 96px;
     flex: 1;
     margin-top: 10px;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    align-items: center;
+    gap: 44px;
+  }
+  .side {
+    flex: none;
+  }
+  /* the keyboard says the same: in a narrow window the exercise has the whole width */
+  @media (max-width: 47.94em) {
+    .side {
+      display: none;
+    }
+  }
+  .picture {
+    position: relative;
+    align-self: stretch;
+    flex: 1;
   }
   /* a low window: the name and what to do in one row, and the picture may reach over the gap above the board */
   @media (max-height: 39.99em) and (min-width: 48em) {
@@ -281,7 +292,7 @@
       margin-top: 0;
       font-size: 16px;
     }
-    .picture {
+    .exercise {
       margin-top: 6px;
     }
     :global(.scrolls:has(> .lesson)) {

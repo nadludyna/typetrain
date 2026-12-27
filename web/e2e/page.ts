@@ -38,7 +38,7 @@ export async function open(
 ) {
   await page.goto("/");
   if (data) await bring(page, data);
-  await set(page, { checkedIn: true, keysAsked: true, screen, ...kept });
+  await set(page, { checkedIn: true, screen, ...kept });
   await page.reload();
   await expect(screen === "basics" ? page.locator(".board") : letters(page).first()).toBeVisible();
 }

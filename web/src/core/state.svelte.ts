@@ -56,8 +56,7 @@ class State {
   words = $state<number>(keptOneOf("words", ROUNDS, 30));
   /** light: Practice lights the key to press; Learn always does */
   light = $state<boolean>(keptOneOf("light", [true, false], true));
-  /** keysAsked: the typist has said whether Practice needs the keyboard (modes/KeysQuestion.svelte) */
-  keysAsked = $state<boolean>(kept("keysAsked", false));
+
   checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
   offered = $state<boolean>(kept("offered", false)); // Learn has said once that the typist types already
   theme = $state<Theme>(kept("theme", "dark"));
@@ -107,13 +106,6 @@ class State {
   toggleKeyboard(mode: Mode) {
     this.keyboard[mode] = !this.keyboard[mode];
     keep("keyboard", this.keyboard);
-    if (mode === "practice") this.answerKeys();
-  }
-
-  /** answerKeys: the question about the keyboard does not come again. */
-  answerKeys() {
-    this.keysAsked = true;
-    keep("keysAsked", true);
   }
 
   /** pickLetter makes Learn's rounds lean on a letter; the same letter again gives the choice back to Learn.

@@ -9,9 +9,8 @@
 </script>
 
 <script lang="ts">
-  // A line with its stops, as a railway draws it: the word levels when a new one opens. The way already travelled is a
-  // whole line, the way to go only its sleepers. A stop behind is filled, the one the train is at has the train in it, the
-  // ones to come are empty.
+  // A line with its stops: the word levels, when a new one opens. A stop behind is filled, the present one has a dot in it,
+  // the ones to come are empty.
   let { stops, label }: { stops: Stop[]; label: string } = $props();
 </script>
 
@@ -46,20 +45,15 @@
     flex: none;
     align-items: flex-end;
   }
-  /* A whole number of sleepers, in the middle between two stops: from one under its left end to one under its right end.
-     A sleeper and the step to the next one are whole numbers of the screen's pixels, or some would be thicker */
   .way {
-    --tie: round(1.98px, var(--dot)); /* as on the space bar (Cap.svelte) */
-    --step: round(8px, var(--dot));
-    --free: calc(100% - 14px);
-    --run: calc(round(down, var(--free) - 8px - var(--tie), var(--step)) + var(--tie));
     position: absolute;
     top: 5px;
-    left: round(calc(14px + (var(--free) - var(--run)) / 2), var(--dot));
-    width: var(--run);
+    left: 20px;
+    width: calc(100% - 26px);
     height: 4px;
+    border-radius: 2px;
     overflow: hidden;
-    background: repeating-linear-gradient(90deg, var(--sleeper) 0 var(--tie), transparent 0 var(--step));
+    background: var(--groove);
   }
   .way i {
     position: absolute;
@@ -99,7 +93,7 @@
     border-color: var(--accent-line);
     background: radial-gradient(circle, var(--accent-line) 1.6px, var(--paper) 2.2px);
   }
-  /* in a narrow window only the stop the train is at has its name beside the line */
+  /* in a narrow window only the present stop has its name beside the line */
   @media (max-width: 47.94em) {
     li:not(.here) .label {
       display: none;

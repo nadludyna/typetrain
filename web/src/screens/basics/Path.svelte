@@ -1,9 +1,8 @@
 <script lang="ts">
-  // The keys of a round as the stops of a line, in the shape of the exercise: a roll, a mirror, a ladder, or a row of
-  // blanks to fill from memory. The way behind is a whole rail, the way ahead only its sleepers, as on the space bar. The
-  // ring is on the key to press and glides on to the next one.
+  // The keys of a round in the shape of the exercise: a roll, a mirror, a ladder, a row, or a row of blanks to fill from
+  // memory. The key to press is whole in its finger's colour; the ones behind step back.
   import { spots, type Step } from "../../core/basics";
-  import { fingerColor, fingerOf } from "../../core/keys";
+  import { fingerOf } from "../../core/keys";
   import { app } from "../../core/state.svelte";
 
   let { step, line, at, ticked, wrong, showing }: {
@@ -19,16 +18,15 @@
   const places = $derived(spots(step, line));
   const echo = $derived(step === "echo");
   // the two keys of a pair belong together, and one pair has no way to the next
-  const ways = $derived(places.slice(1).flatMap((to, i) => (step === "mirror" && i % 2 ? [] : [{ from: places[i] ?? to, to, end: i + 1 }])));
-  const ring = $derived(ticked || showing > -2 ? undefined : places[at]);
+  const ways = $derived(places.slice(1).flatMap((to, i) => (step === "mirror" && i % 2 ? [] : [{ from: places[i] ?? to, to }])));
   const paint = (ch: string) => (ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
 </script>
 
-<div class="path appear {step}" class:ticked aria-hidden="true">
-  {#if !echo}
+<div class="path hue appear {step}" class:ticked aria-hidden="true">
+  {#if !echo && step !== "words"}
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-      {#each ways as { from, to, end } (end)}
-        <line class:behind={at >= end} x1={from.x * 100} y1={from.y * 100} x2={to.x * 100} y2={to.y * 100} />
+      {#each ways as { from, to }, i (i)}
+        <line x1={from.x * 100} y1={from.y * 100} x2={to.x * 100} y2={to.y * 100} />
       {/each}
     </svg>
   {/if}
@@ -37,13 +35,12 @@
     {@const lit = echo ? i === showing : i === at && !ticked}
     {@const blank = echo && !past && !lit}
     <span class="place" style:--x={places[i]?.x} style:--y={places[i]?.y}>
-      <span class="key" class:past class:lit class:blank style:--c={paint(ch)} style:--text={fingerColor(ch)} style:--i={i}>
+      <span class="key" class:past class:lit class:blank style:--c={paint(ch)} style:--i={i}>
         {#if ch === " "}<svg class="space" viewBox="0 0 24 10"><path d="M2 2v5h20V2" /></svg>{:else}{blank ? "?" : ch.toUpperCase()}{/if}
       </span>
       {#if wrong && i === at}<b class="wrong">{wrong.toUpperCase()}</b>{/if}
     </span>
   {/each}
-  {#if ring}<span class="aim" class:bad={wrong} style:--x={ring.x} style:--y={ring.y}></span>{/if}
 </div>
 
 <style>
@@ -79,18 +76,11 @@
     overflow: visible;
   }
   line {
-    stroke: var(--sleeper);
-    stroke-width: 7;
-    stroke-dasharray: 2 6;
+    stroke: var(--groove);
+    stroke-width: 2;
     vector-effect: non-scaling-stroke;
   }
-  .behind {
-    stroke: var(--accent-line);
-    stroke-width: 3;
-    stroke-dasharray: none;
-  }
-  .place,
-  .aim {
+  .place {
     position: absolute;
     top: calc(var(--h) / -2);
     left: calc(var(--w) / -2);
@@ -104,15 +94,15 @@
     display: grid;
     place-items: center;
     border-radius: 11px;
-    background: var(--small-key);
-    box-shadow: 0 5px 0 oklch(from var(--c) 0.6 calc(c * 0.8) h);
+    background: var(--open-face);
+    box-shadow: 0 5px 0 var(--key-side);
     color: var(--ink);
     font: 600 20px var(--font-mono);
   }
   .key.past {
-    background: color-mix(in oklab, var(--c) 20%, var(--paper));
+    background: var(--well);
     box-shadow: none;
-    color: var(--text);
+    color: var(--faint);
     translate: 0 4px;
     animation: land 200ms var(--ease);
   }
@@ -133,20 +123,6 @@
     35% {
       translate: 0 8px;
     }
-  }
-  .aim {
-    z-index: 1;
-    transition: translate 150ms var(--ease);
-  }
-  .aim::after {
-    position: absolute;
-    inset: -4px -4px -9px;
-    border: 2px solid var(--accent-line);
-    border-radius: 15px;
-    content: "";
-  }
-  .aim.bad::after {
-    border-color: var(--bad);
   }
   .wrong {
     position: absolute;

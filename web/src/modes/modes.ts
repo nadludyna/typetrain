@@ -10,14 +10,14 @@ import InWork from "./InWork.svelte";
 import { learnBar, learnCount, learnSource, learnTarget } from "./learn";
 import { measured, ownedCount, practiceSource, speedGoal } from "./practice";
 import RoundSettings from "./RoundSettings.svelte";
-import type { MeasureKind, RoundResult } from "./result";
-import { settingsBar } from "./roundSettings";
+import type { MeasureKind, News, RoundResult } from "./result";
+import { roundNews, settingsBar } from "./roundSettings";
 import type { Source } from "./source";
 
 /** The settings of a round, which the space bar opens before the first key of one. */
 export interface Settings {
-  /** what the space bar says of them: what the last round changed, or what is in use; null while the stats are not here */
-  bar: (landed: RoundResult | null, open: () => void) => Space | null;
+  /** the space bar that opens them, with those in use; null while the stats are not here */
+  bar: (open: () => void) => Space | null;
   /** takes the board and the keys while it is on the page */
   layer: Component<{ close: () => void }>;
 }
@@ -40,6 +40,8 @@ interface ModeView {
   guide: () => boolean;
 
   settings?: Settings;
+  /** what the last round changed, beside its numbers */
+  news?: (landed: RoundResult | null) => News | null;
   /** what the space bar says before the first key of a round, in a mode without settings */
   note?: () => Space | null;
   /** the state of the mode in a few words, where the board is hidden or too small to read the keys */
@@ -83,6 +85,7 @@ export const MODES: Record<Mode, ModeView> = {
     pairs: nextPairs,
     guide: () => app.light && app.keyboard.practice, // with the keyboard hidden the letter gives no finger away
     settings: { bar: settingsBar, layer: RoundSettings },
+    news: roundNews,
     numbers: ["speed", "accuracy", "steadiness"],
     goal: speedGoal,
     measured,

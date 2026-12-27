@@ -70,7 +70,6 @@ describe("the rounds of Basics", () => {
 
   it("place every key inside the picture, no two on each other", () => {
     for (const { step, list } of all) {
-      if (step === "hands" || step === "train") continue;
       for (const round of list) {
         const places = spots(step, round);
         for (const { x, y } of places) expect(x >= 0 && x <= 1 && y >= 0 && y <= 1, `${step}: ${round}`).toBe(true);

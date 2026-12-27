@@ -2,10 +2,10 @@
 // two rounds of it are the same. The drawing is in screens/basics/, the play in screens/Basics.svelte.
 
 /** Step is one exercise: every finger finds its key; a roll over all fingers; the same finger of both hands in turn; one
- * finger up, down and back home; a sequence repeated from memory; words as trains. */
-export type Step = "hands" | "wave" | "mirror" | "ladder" | "echo" | "train";
+ * finger up, down and back home; a sequence repeated from memory; whole words. */
+export type Step = "hands" | "wave" | "mirror" | "ladder" | "echo" | "words";
 
-export const STEPS: readonly Step[] = ["hands", "wave", "mirror", "ladder", "echo", "train"];
+export const STEPS: readonly Step[] = ["hands", "wave", "mirror", "ladder", "echo", "words"];
 
 // The keys under the fingers from pinky to pinky, with the thumbs in the middle. The right pinky has P in every row: the
 // keys beside L and M are signs, and nothing here teaches them
@@ -22,7 +22,7 @@ export const OPEN: Record<Step, string> = {
   mirror: "asdfjklpqweruio",
   ladder: LETTERS,
   echo: LETTERS,
-  train: LETTERS,
+  words: LETTERS,
 };
 
 /** One finger up and down from home and straight back, two or three fingers a round; the last round is the index fingers'
@@ -33,7 +33,7 @@ const LADDERS = ["frfvfdedcd", "jujmjkiklolp", "swsxsaqaza", "fgftfbjhjyjn"];
 const FINGERS = ["qaz", "wsx", "edc", "rfvtgb", "yhnujm", "ik", "ol", "p"];
 const ECHOES = [3, 3, 4, 5]; // letters to remember in each round
 
-/** One word of each group: together they use every finger. The last train is the longest. */
+/** One word of each group: together they use every finger. The last word is the longest. */
 const WORDS = [
   ["park", "plan", "apple", "paper"],
   ["wolf", "slow", "solo", "snow"],
@@ -114,7 +114,7 @@ export function rounds(step: Step, rand: Rand = Math.random): string[] {
           .map((keys) => pick([...keys], rand))
           .join(""),
       );
-    case "train":
+    case "words":
       return WORDS.map((group) => `${pick(group, rand)} `);
   }
 }
@@ -127,7 +127,7 @@ export interface Spot {
 
 const ARCH = [0.82, 0.3, 0, 0.4, 1]; // how far down each finger's tip is, from the pinky to the thumb
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
-const APART = 0.12; // between two keys of a sequence to remember
+const APART = { echo: 0.12, words: 0.085 }; // between two keys of a sequence to remember, or of a word
 
 /** spots is where the keys of a round stand. A finger's place is the same in every round of a roll and of the mirror, so
  * the hand sees which way it goes. */
@@ -138,6 +138,7 @@ export function spots(step: Step, round: string): Spot[] {
     if (step === "wave") return { x: slot, y: ARCH[THUMBS - Math.abs(row.indexOf(ch) - THUMBS)] ?? 1 };
     if (step === "mirror") return { x: slot, y: Math.floor(i / 2) / (PAIRS.length - 1) };
     if (step === "ladder") return { x: i / (round.length - 1), y: ROWS.findIndex((keys) => keys.includes(ch)) / 2 };
-    return { x: 0.5 + (i - (round.length - 1) / 2) * APART, y: 0.5 };
+    if (step === "hands") return { x: i / (round.length - 1), y: 0.5 };
+    return { x: 0.5 + (i - (round.length - 1) / 2) * APART[step], y: 0.5 };
   });
 }

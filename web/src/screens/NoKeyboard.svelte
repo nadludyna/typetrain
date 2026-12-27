@@ -15,7 +15,7 @@
   <h1><Name class="h-[42px]" /></h1>
   <!-- absolute: the keyboard must not size the place it is scaled to -->
   <div class="relative aspect-[var(--board-w)/var(--board-h)] w-full" inert aria-hidden="true"><div class="absolute inset-0 flex justify-center">
-    {#if app.layout}<div use:fit={{ pitch: PITCH }} class="appear w-fit flex-none"><Keyboard layout={app.layout} caps={fullCaps(letters)} /></div>{/if}
+    {#if app.layout}<div use:fit={{ pitch: PITCH }} class="appear w-fit flex-none"><Keyboard layout={app.layout} caps={fullCaps(letters)} fingers /></div>{/if}
   </div></div>
   <div class="flex flex-col gap-3">
     <p class="text-lg leading-normal font-medium text-balance text-ink">{T.phone}</p>

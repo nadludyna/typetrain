@@ -20,7 +20,7 @@
   import Stats from "./screens/Stats.svelte";
   import Basics from "./screens/Basics.svelte";
   import Board from "./typing/Board.svelte";
-  import { keysHidden, labelled, settled, VIEW_MS } from "./typing/boardState.svelte";
+  import { keysHidden, settled, VIEW_MS } from "./typing/boardState.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
   import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";
@@ -266,7 +266,7 @@
         {#if slow}<p class="headline pt-(--head-room) text-sub" role="status">{T.page.loading}</p>{/if}
       </div>
     </main>
-    <Toasts top={low} over={labelled()} />
+    <Toasts top={low} />
     <Board ready={boardShown} bind:zoom={fit} />
   </div>
   </div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A letter has just unlocked. The board shows its key, the way to it from the home row and, on the hands, its finger
+  // A letter has just unlocked. The board shows its key, the way to it from the home row, in its finger's colour
   // (typing/Keyboard.svelte); the card names the letter and says how far the line goes now. The letter or Enter starts the
   // round. Space does not: it is the key most often pressed out of habit after a round's last word.
   import { fingerOf, homeKey } from "../core/keys";
@@ -16,7 +16,7 @@
   const letters = $derived(app.learn?.letters ?? []);
 
   const caps = openCaps();
-  board(Layer.card, () => ({ caps, born: letter, help: false }));
+  board(Layer.card, () => ({ caps, born: letter }));
 </script>
 
 <Card title="{T.letter.newTitle}:" {letter} actions={[{ keys: [letter, "Enter", "Escape"], chip: letter.toUpperCase(), label: T.letter.start, go: done }]}>

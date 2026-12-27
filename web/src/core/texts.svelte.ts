@@ -134,11 +134,6 @@ function build(lang: Lang) {
     keyboard: {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
-      fingers: s("keyboard.fingers"),
-      /** the first visit to Practice asks whether the keyboard is still needed */
-      ask: s("keyboard.ask"),
-      keep: s("keyboard.keep"),
-      drop: s("keyboard.drop"),
     },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
@@ -278,7 +273,7 @@ function build(lang: Lang) {
         mirror: s("basics.name.mirror"),
         ladder: s("basics.name.ladder"),
         echo: s("basics.name.echo"),
-        train: s("basics.name.train"),
+        words: s("basics.name.words"),
       },
       how: {
         hands: s("basics.how.hands"),
@@ -286,7 +281,7 @@ function build(lang: Lang) {
         mirror: s("basics.how.mirror"),
         ladder: s("basics.how.ladder"),
         echo: s("basics.how.echo"),
-        train: s("basics.how.train"),
+        words: s("basics.how.words"),
       },
       doneTitle: s("basics.doneTitle"),
       doneText: (n: number) => s("basics.doneText", { n }, n),
