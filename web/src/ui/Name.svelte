@@ -7,12 +7,11 @@
 </script>
 
 <script lang="ts">
-  // The site's name, and nothing beside it: its sign, the key with a letter, is for the browser's tab only.
+  // The site's name, and nothing beside it: the key with the letter T is for the browser's tab only.
   let { class: size }: { /** its height */ class: string } = $props();
 </script>
 
-<!-- 34px high, the drawing is at its own size: small letters of 17.6px over a line at 26.8px. In the header both edges are
-     then on whole pixels at a screen's scale of 125 %, and the letters stand level with the words on the keys -->
+<!-- the small letters stand on a line 26.8 below the top of a drawing 34 high -->
 <svg viewBox="0 -26.8 142.82 34" role="img" aria-label={NAME} class="w-auto flex-none {size}">
   <path d={WORD} class="fill-ink forced-colors:fill-[CanvasText]" />
 </svg>
