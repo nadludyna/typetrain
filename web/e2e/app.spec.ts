@@ -3554,6 +3554,34 @@ test("pointing at a key in the stats explains its letter above the board and on 
   expect(await places()).toEqual(before);
 });
 
+test("the keys hit instead of a letter in Reinforce are on the board too, in the stats of both modes", async ({
+  page,
+}) => {
+  await open(page, "practice", {}, "");
+  const word = [{ char: "i", typed: "o" }, { char: "n", typed: "m" }, { char: "k" }].map((k) => ({
+    ...k,
+    ms: 200,
+    errors: k.typed ? 1 : 0,
+  }));
+  const round = { level: 1, length: "words-30", wpm: 40, accuracy: 60, keys: Array(4).fill(word).flat() };
+  expect((await page.request.post("/api/practice/results", { data: round })).ok()).toBe(true);
+  await page.reload();
+  for (const mode of ["Reinforce", "Learn"]) {
+    await page.keyboard.press(mode === "Learn" ? "Alt+2" : "Alt+3");
+    await page.keyboard.press("Backquote");
+    await expect(page.getByRole("region", { name: `${mode} Stats` })).toBeVisible();
+    for (const [want, typed] of [
+      ["i", "o"],
+      ["n", "m"],
+    ] as const) {
+      await aimAt(page, want);
+      await expect(page.locator("[data-key] ~ .slips")).toHaveText(["4×"]);
+      await expect(page.locator(`[data-key="${typed}"] ~ .slips`)).toBeVisible();
+      await expect(page.locator(".facts:not(.under)")).toContainText(`4×pressed instead of ${want.toUpperCase()}`);
+    }
+  }
+});
+
 test("a letter's weak pairs are on their other key while it is pointed at, with their time or their mistakes", async ({
   page,
 }) => {

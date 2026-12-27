@@ -187,7 +187,7 @@ export function practiceCaps(landed: RoundResult | null = null, explained = fals
 
 type Marks = Record<string, Pick<CapState, "slips" | "pair">>;
 
-/** a key that also shows how often it was hit has room for the letters only */
+/** a key that also shows how often it was hit has room for the letters of one pair only */
 const chip = (p: SlowPair, short: boolean) => ({ text: short ? p.pair : pairText(p), next: p.next });
 /** two pairs on one key: their letters only, there is no room for two numbers */
 const both = (a: { text: string; next: boolean }, p: SlowPair) => ({
@@ -205,11 +205,16 @@ function pairMarks(pairs: SlowPair[], slips: About["slips"], of = ""): Marks {
     const [a = "", b = ""] = p.pair;
     const free = [b, a].find((k) => !out[k]?.pair) ?? b;
     const key = of ? (a === of ? b : a) : free;
-    const had = out[key]?.pair;
-    out[key] = { ...out[key], pair: had ? both(had, p) : chip(p, !!out[key]?.slips) };
+    const { pair: had, slips: hit } = out[key] ?? {};
+    // the first is the one the line above the board names
+    if (!had || !hit) out[key] = { ...out[key], pair: had ? both(had, p) : chip(p, !!hit) };
   }
   return out;
 }
+
+/** a key's change after a round stands beside how often it was hit while the two are short, as 4× and +2% */
+const BESIDE = 5;
+const fits = (gain: string | undefined, slips = 0) => !slips || `${slips}×${gain ?? ""}`.length <= BESIDE;
 
 /** explain adds the marks of one letter to the other keys: how often each was hit instead of it, and its slow pairs.
  * With no letter pointed at, the marks are those of the letter in progress in Learn and all pairs of the next round
@@ -218,7 +223,10 @@ export function explain(caps: Caps, letter: About | null, rest: { slips: About["
   const { slips, pairs } = letter ?? rest;
   const marks = pairMarks(pairs, slips, letter?.char);
   const out = { ...caps };
-  for (const [key, mark] of Object.entries(marks)) out[key] = { fill: 0, closed: !caps[key], ...caps[key], ...mark };
+  for (const [key, mark] of Object.entries(marks)) {
+    out[key] = { fill: 0, closed: !caps[key], ...caps[key], ...mark };
+    if (!fits(caps[key]?.gain, mark.slips)) out[key].gain = undefined;
+  }
   const work = letter?.ahead === 1 ? (learnTarget()?.letter.char ?? "") : "";
   const others = [work, ...Object.keys(marks)].join("");
   return { caps: out, only: letter && others ? letter.char + others : "" };
