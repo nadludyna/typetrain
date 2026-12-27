@@ -20,7 +20,7 @@ describe("changeText", () => {
   it("names the mistake that ended a round: its word is off the page by then", () => {
     const struck = { kind: "struck", typed: "e", word: "never" } as const;
     expect(changeText({ ...struck, want: "n" })).toBe("Mistake limit: e for n in never");
-    expect(changeText({ ...struck, want: " " })).toBe("Mistake limit: extra e after never");
+    expect(changeText({ ...struck, want: " " })).toBe("Mistake limit: extra e in never");
   });
 
   it("says why a round does not count toward the next word level", () => {

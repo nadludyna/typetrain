@@ -384,9 +384,9 @@ test("the mistake that ended a round is named on the space bar, also in the long
     await route.fulfill({ response, json: { ...body, words: [[word, ...(body.words[0] ?? [])]] } });
   });
   for (const [lang, inside, after] of [
-    ["en", `Mistake limit: x for c in ${word}`, `Mistake limit: extra x after ${word}`],
-    ["pl", `Limit błędów: x zamiast c w ${word}`, `Limit błędów: zbędne x po ${word}`],
-    ["ru", `Лимит ошибок: x вместо c в ${word}`, `Лимит ошибок: лишняя x после ${word}`],
+    ["en", `Mistake limit: x for c in ${word}`, `Mistake limit: extra x in ${word}`],
+    ["pl", `Limit błędów: x zamiast c w ${word}`, `Limit błędów: zbędne x w ${word}`],
+    ["ru", `Лимит ошибок: x вместо c в ${word}`, `Лимит ошибок: лишняя x в ${word}`],
   ] as const) {
     // on the space bar, and with the keyboard hidden on the small key under the text, in the narrowest window
     for (const shown of [true, false]) {

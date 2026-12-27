@@ -155,7 +155,7 @@ export const ru: Table = {
   "newWords.some": "Среди них",
   "result.levelDown": "снова топ-{n} слов",
   "result.struck": "Лимит ошибок: {typed} вместо {want} в {word}",
-  "result.struckExtra": "Лимит ошибок: лишняя {typed} после {word}",
+  "result.struckExtra": "Лимит ошибок: лишняя {typed} в {word}",
   "result.passed": "в пределах лимита ошибок",
   "result.closer":
     "ещё {left} такой раунд откроет топ-{words} слов | ещё {left} таких раунда откроют топ-{words} слов | ещё {left} таких раундов откроют топ-{words} слов",

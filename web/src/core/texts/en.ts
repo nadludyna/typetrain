@@ -154,7 +154,7 @@ export const en = {
   "newWords.some": "Among them",
   "result.levelDown": "back to the top {n} words",
   "result.struck": "Mistake limit: {typed} for {want} in {word}",
-  "result.struckExtra": "Mistake limit: extra {typed} after {word}",
+  "result.struckExtra": "Mistake limit: extra {typed} in {word}",
   "result.passed": "within the mistake limit",
   "result.closer":
     "{left} more like this opens the top {words} words | {left} more like this open the top {words} words",

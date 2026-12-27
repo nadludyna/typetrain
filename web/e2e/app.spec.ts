@@ -912,13 +912,14 @@ test("on a non-Latin layout a key types the Latin letter on it, with no warning,
   await expect(page.getByRole("heading", { name: STEP[1] })).toBeVisible();
   for (const c of "asdf jkl;") await pressOnRussian(page, c);
   await expect(page.locator("[data-tick]")).toHaveClass(/opacity-100/);
-  await expect(page.locator("[data-tick]")).not.toHaveClass(/opacity-100/); // the next line is there
-  const second = (await page.locator("main p[aria-label]").getAttribute("aria-label")) ?? "";
-  expect(second).toContain(";");
+  // the step's first line again: the ones after it are made at random, and may have no ;
+  await set(page, { basics: { step: 1, reps: 0, done: [] } });
+  await page.reload();
+  await expect(page.locator("main p[aria-label]")).toHaveAttribute("aria-label", "asdf jkl;");
   const accent = () =>
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Dead", code: "Semicolon", bubbles: true }));
   // and on a Greek layout an accent, which waits for the next letter
-  for (const c of second) await (c === ";" ? page.evaluate(accent) : pressOnRussian(page, c));
+  for (const c of "asdf jkl;") await (c === ";" ? page.evaluate(accent) : pressOnRussian(page, c));
   await expect(page.locator("[data-tick]")).toHaveClass(/opacity-100/);
   // a letter AltGr gives (ą on a Polish layout) is not the key's letter: it types nothing
   await page.evaluate(() =>

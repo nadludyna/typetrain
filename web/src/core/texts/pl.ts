@@ -157,7 +157,7 @@ export const pl: Table = {
   "newWords.some": "Wśród nich",
   "result.levelDown": "znów top {n} słów",
   "result.struck": "Limit błędów: {typed} zamiast {want} w {word}",
-  "result.struckExtra": "Limit błędów: zbędne {typed} po {word}",
+  "result.struckExtra": "Limit błędów: zbędne {typed} w {word}",
   "result.passed": "w limicie błędów",
   "result.closer":
     "jeszcze {left} taka runda otworzy top {words} słów | jeszcze {left} takie rundy otworzą top {words} słów | jeszcze {left} takich rund otworzy top {words} słów",
