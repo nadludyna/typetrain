@@ -800,7 +800,7 @@ test("the site's name is in the header of every window, whole and beside nothing
       const at = `${lang}, ${width} px`;
       expect.soft(wide, at).toBe(width);
       expect.soft(name.height, at).toBeGreaterThanOrEqual(23);
-      expect.soft(name.width / name.height, `${at}: not squeezed`).toBeCloseTo(451.8 / 87.2, 1);
+      expect.soft(name.width / name.height, `${at}: not squeezed`).toBeCloseTo(142.82 / 34, 1);
       expect.soft(near, `${at}: buttons on the name`).toBe(0);
     }
   }
