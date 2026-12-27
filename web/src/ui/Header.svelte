@@ -41,7 +41,7 @@
       app.go("basics");
     }}
   >
-    <Name class="h-[30px] min-[40em]:max-[43.95em]:h-6" />
+    <Name class="h-[34px] min-[40em]:max-[43.95em]:h-[29px]" />
   </a>
 
   <nav aria-label={T.page.modes} class="flex items-center gap-2 max-sm:order-last max-sm:col-span-full">
