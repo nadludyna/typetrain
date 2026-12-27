@@ -62,7 +62,7 @@
   </nav>
 
   <!-- the data's button comes on the inner side, so the one that was pressed stays under the pointer -->
-  <div class="relative -mr-3.5 ml-auto flex {mode ? '' : 'invisible'}" data-mode-buttons>
+  <div class="relative -mr-3.5 ml-auto flex max-sm:-mr-2 slim:-mr-2 {mode ? '' : 'invisible'}" data-mode-buttons>
     {#if stats}<Data />{/if}
     {#if mode && MODES[mode].settings}<span class="contents" data-settings>{@render key(T.nav.settings, TUNE, setting, T.settings.open, () => app.toggleSettings(), cardUp() && !setting)}</span>{/if}
     {@render key(T.nav.stats, BARS, stats, statsTip, () => app.toggleStats(), false, "Backquote")}

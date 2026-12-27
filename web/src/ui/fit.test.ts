@@ -12,7 +12,7 @@ it("scales the board to the room's narrower side, by whole pixels of a key", () 
 
 it("keeps the board between its largest and its smallest zoom", () => {
   expect(zoomFor(board, { width: 1900, height: 1000 }, PITCH)).toBe(1);
-  expect(zoomFor(board, { width: 940, height: 40 }, PITCH)).toBe(0.3);
+  expect(zoomFor(board, { width: 940, height: 40 }, PITCH)).toBe(0.275);
 });
 
 it("takes no zoom from the noise of a measured size", () => {

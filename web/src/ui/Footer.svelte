@@ -33,12 +33,12 @@
 </script>
 
 <footer class="flex h-full w-full items-center justify-between">
-  <div class="-ml-3.5 flex items-center">
+  <div class="-ml-3.5 flex items-center max-sm:-ml-2">
     <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" aria-label={T.page.github} class={KEY} use:tip={T.page.github}>
       <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={GITHUB} /></svg><span class="max-[24rem]:hidden" aria-hidden="true">github</span>
     </a>
   </div>
-  <div class="-mr-3.5 flex items-center">
+  <div class="-mr-3.5 flex items-center max-sm:-mr-2">
     <!-- a keyboard, and the way it goes: out of sight, or back -->
     <button type="button" class="{KEY} {mode ? '' : 'invisible'}" aria-label={turn} aria-keyshortcuts="Alt+K" use:tip={{ text: turn, keys: "alt k" }} onclick={once(() => mode && app.toggleKeyboard(mode))}>
       <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"

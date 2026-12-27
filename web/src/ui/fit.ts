@@ -8,7 +8,7 @@ interface Size {
 
 // the largest and the smallest zoom of the keyboard: smaller keys could not be read, so the page scrolls instead
 const MAX = 1;
-const MIN = 0.3;
+const MIN = 0.275;
 
 /** zoomFor is the zoom at which a drawing of this size fits the room, in steps of 1/steps. It is rounded down, so the
  * drawing is never a fraction too big; the 0.02 absorbs the noise of measured sizes, which could turn 1 into 0.999. */

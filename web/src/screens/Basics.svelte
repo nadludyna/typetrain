@@ -291,7 +291,7 @@
     flex: 1;
   }
   /* a low window: the name and what to do in one row, and the picture may reach over the gap above the board */
-  @media (max-height: 39.99em) and (min-width: 48em) {
+  @media (max-height: 39.99em) and (min-width: 40em) {
     .head {
       display: flex;
       align-items: baseline;

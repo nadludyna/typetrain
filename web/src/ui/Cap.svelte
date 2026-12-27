@@ -10,6 +10,8 @@
     /** what stands on that side in place of the letter, and small beside it what it is */
     label?: string;
     caption?: string;
+    /** the same place for a unit, which is read after the label: 30 wpm */
+    measure?: string;
     /** in place of the label a picture of the board with the key to press lit, or not */
     lamp?: boolean;
     /** a line icon, by its path: in place of the letter, or on the space bar before the label */
@@ -201,6 +203,7 @@
     {#if s?.lamp !== undefined}<svg class="lamp" class:lit={s.lamp} width="56" height="26" viewBox="0 0 56 26" aria-hidden="true"
         ><rect x="0" y="4" width="16" height="18" rx="4" /><rect class="press" x="20" y="4" width="16" height="18" rx="4" /><rect x="40" y="4" width="16" height="18" rx="4" /></svg
       >{/if}
+    {#if s?.measure}<span class="caption">{s.measure}</span>{/if}
     {#if s?.gain && !s.pair && !s.slips}<span class="chip gain">{s.gain}</span>{/if}
     {#if s?.num}<span class="num {key ? 'upright:hidden' : ''}">{s.num}{#if s.unit}<small>{s.unit}</small>{/if}</span>{/if}
     {#if bump && !up}<i class="bump" class:pulse aria-hidden="true"></i>{/if}
@@ -423,8 +426,8 @@
   }
   /* the one sign its type draws half as big as a digit */
   .turned .endless {
-    bottom: 8px;
-    font-size: 32px;
+    bottom: 7px;
+    font-size: 30px;
   }
   .turned .alone {
     inset: 0;
@@ -440,7 +443,7 @@
     z-index: 2;
     bottom: 12px;
     left: 12px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1;
     letter-spacing: -0.02em;
@@ -448,7 +451,7 @@
     text-transform: lowercase;
   }
   .turned .caption {
-    top: 10px;
+    top: 9px;
     bottom: auto;
   }
   /* three keys of a board, the middle one as the board shows the key to press: dark */

@@ -101,7 +101,7 @@ function goals(s: PracticeStats, page: number, turn: (page: number) => void): Ca
   const row = s.goals.slice(from, to).map((wpm, i) =>
     value(`${wpm}`, from + i === s.step, {
       side,
-      caption: T.live.wpm,
+      measure: T.live.wpm,
       ahead: from + i === next,
       pick: () => setStep(from + i),
       name: `${T.goal.speed}: ${wpm} ${T.live.wpm}`,
@@ -132,7 +132,7 @@ function lengths(s: PracticeStats): CapState[] {
     const sprint = kind === "time";
     const unit = sprint ? T.round.seconds(n) : T.round.unit(n);
     return value(`${n}`, lengthId(length) === now, {
-      caption: unit,
+      measure: unit,
       pick: () => setRound(length),
       name: `${T.round.label}: ${n} ${unit}`,
       tip: sprint ? T.round.tip.sprint : T.round.tip.words(s.standing.passAccuracy),
@@ -189,8 +189,17 @@ export function settingCaps(page: number, turn: (page: number) => void): Caps {
         const cap = caps[i];
         if (!cap) return [k, { side: 1, blank: true }];
         // what the values are is said once, on the first of them
-        const said = cap.caption === caps[i - 1]?.caption;
-        return [k, { side: 1, ...cap, caption: said ? undefined : cap.caption }];
+        const { caption, measure } = cap;
+        const before = caps[i - 1];
+        return [
+          k,
+          {
+            side: 1,
+            ...cap,
+            caption: caption === before?.caption ? undefined : caption,
+            measure: measure === before?.measure ? undefined : measure,
+          },
+        ];
       }),
     ),
   );
