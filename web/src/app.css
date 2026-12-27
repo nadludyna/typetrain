@@ -97,8 +97,7 @@
   --switch: #1e1e22; /* what the header's switches stand on, and the one that is on */
   --switch-on: #3a3a42;
   --groove: #37373d; /* a line not run yet: the space bar's, and between the steps of Basics */
-  --palm: #4a4a54; /* of the hands in Basics, and their nails */
-  --nail: #141416;
+  --palm: #4a4a54; /* of the hands in Basics */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
@@ -251,7 +250,6 @@
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --groove: #cfcfd7;
   --palm: #c4c4ce;
-  --nail: #ffffff;
   --key-num: #54545d;
   --key: #ffffff;
   --key-edge: transparent;

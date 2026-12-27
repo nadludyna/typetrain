@@ -33,7 +33,6 @@
   {#each FINGERS as { finger, y }, i (finger)}
     <g class="finger" class:lit={lit === side + finger} style:--c={app.layout?.fingers[side + finger]?.color}>
       <path class="skin" d="M{16 * i} {y + 6}a6 6 0 0 1 12 0V37H{16 * i}Z" />
-      <path class="nail" d="M{16 * i + 3} {y + 7}a3 3 0 0 1 6 0v2.5a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5Z" />
     </g>
   {/each}
 </svg>
@@ -70,9 +69,6 @@
   /* on the light page the shade of the keys' lines (app.css, --open-side): the finger's own is too pale there */
   :global(:root[data-theme="light"]) .skin {
     fill: oklch(from var(--c) 0.58 calc(c * 0.95) h);
-  }
-  .nail {
-    fill: var(--nail);
   }
   .finger {
     opacity: 0.8;
