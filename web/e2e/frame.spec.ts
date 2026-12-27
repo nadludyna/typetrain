@@ -1138,14 +1138,14 @@ async function type(page: Page, most = Number.POSITIVE_INFINITY) {
 
 test("the browser's font size makes the whole page bigger", async ({ page }) => {
   await open(page, "practice");
-  const width = () =>
-    page.getByRole("button", { name: "Reinforce", exact: true }).evaluate((el) => el.getBoundingClientRect().width);
-  const usual = await width();
+  // the site's name is a drawing: the width of a word depends on how the machine draws its letters at each size
+  const height = () => page.locator("header a svg").evaluate((el) => el.getBoundingClientRect().height);
+  const usual = await height();
   const client = await page.context().newCDPSession(page);
   await client.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
   await page.reload();
   await ready(page);
-  expect(await width()).toBeCloseTo(usual * 1.5, 0);
+  expect(await height()).toBeCloseTo(usual * 1.5, 0);
   // the keys grow too, so the page may scroll, but a round's text and its keys fit the window together
   const text = await page.locator("[data-text-window]").boundingBox();
   const board = await page.locator(".board").boundingBox();

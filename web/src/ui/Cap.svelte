@@ -453,6 +453,7 @@
   .turned .caption {
     top: 9px;
     bottom: auto;
+    font-size: 11px; /* "top words" has room to spare: another machine draws it a pixel or two wider */
   }
   /* three keys of a board, the middle one as the board shows the key to press: dark */
   .lamp {
