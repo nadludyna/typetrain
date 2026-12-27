@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The header. Left: the logo, which opens Basics. Middle: the modes, the open one drawn as a key. Right: the stats
+  // The header. Left: the site's name, which opens Basics. Middle: the modes, the open one drawn as a key. Right: the stats
   // of the open mode and, while they are open, what can be done with their data. They keep their slot where no mode is
   // open, so nothing moves from screen to screen. It shows the view App.svelte has on the screen, not what was asked for
   // last, so with a key hammered it changes with the page, twice a second at most.
@@ -7,7 +7,7 @@
   import { T } from "../core/texts.svelte";
   import Data from "./Data.svelte";
   import { HUE } from "./hue";
-  import Logo, { NAME } from "./Logo.svelte";
+  import Name, { NAME } from "./Name.svelte";
   import { once } from "./once";
   import { tip } from "./tip";
 
@@ -41,7 +41,7 @@
       app.go("basics");
     }}
   >
-    <Logo class="h-[30px]" short />
+    <Name class="h-[30px] min-[40em]:max-[43.95em]:h-6" />
   </a>
 
   <nav aria-label={T.page.modes} class="flex items-center gap-2 max-sm:order-last max-sm:col-span-full">

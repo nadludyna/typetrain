@@ -6,19 +6,11 @@
 </script>
 
 <script lang="ts">
-  // The logo: the sign of the browser's tab, a key with the first letter, and the name beside it.
-  let { class: size, short = false }: {
-    /** its height */
-    class: string;
-    /** the sign alone where the header has no room for the name */
-    short?: boolean;
-  } = $props();
+  // The site's name, and nothing beside it: its sign, the key with a letter, is for the browser's tab only.
+  let { class: size }: { /** its height */ class: string } = $props();
 </script>
 
-<span class="flex items-center gap-2.5 {size}">
-  <img src="{import.meta.env.BASE_URL}favicon.svg" alt="" class="h-full w-auto max-w-none flex-none" />
-  <!-- lower than the middle, so that its letters, without the tails, stand in the middle of the sign -->
-  <svg viewBox="0 -66.2 451.8 87.2" role="img" aria-label={NAME} class="h-full w-auto flex-none translate-y-[10%] {short ? 'slim:hidden' : ''}">
-    <path d={WORD} class="fill-ink forced-colors:fill-[CanvasText]" />
-  </svg>
-</span>
+<!-- lower than the middle, so that its letters, without the tails, stand in the middle of the row -->
+<svg viewBox="0 -66.2 451.8 87.2" role="img" aria-label={NAME} class="w-auto flex-none translate-y-[10%] {size}">
+  <path d={WORD} class="fill-ink forced-colors:fill-[CanvasText]" />
+</svg>

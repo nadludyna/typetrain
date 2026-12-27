@@ -6,13 +6,13 @@
   import { fullCaps } from "../typing/caps";
   import Keyboard, { PITCH } from "../typing/Keyboard.svelte";
   import { fit } from "../ui/fit";
-  import Logo from "../ui/Logo.svelte";
+  import Name from "../ui/Name.svelte";
 
   const letters = $derived((app.layout?.rows ?? []).flat().map((k) => k.char).filter((c) => /[a-z]/.test(c)));
 </script>
 
 <section class="tier flex w-full max-w-[420px] flex-col items-center gap-9 py-6 text-center short:gap-5 short:py-3">
-  <h1><Logo class="h-9" /></h1>
+  <h1><Name class="h-9" /></h1>
   <!-- absolute: the keyboard must not size the place it is scaled to -->
   <div class="relative aspect-[var(--board-w)/var(--board-h)] w-full" inert aria-hidden="true"><div class="absolute inset-0 flex justify-center">
     {#if app.layout}<div use:fit={{ pitch: PITCH }} class="appear w-fit flex-none"><Keyboard layout={app.layout} caps={fullCaps(letters)} /></div>{/if}

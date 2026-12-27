@@ -23,7 +23,7 @@
   import NoKeyboard from "./screens/NoKeyboard.svelte";
   import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";
-  import { NAME } from "./ui/Logo.svelte";
+  import { NAME } from "./ui/Name.svelte";
   import Toasts from "./ui/Toasts.svelte";
   import { dismiss, toast } from "./ui/messages.svelte";
   import { scrollKey } from "./ui/scroll";

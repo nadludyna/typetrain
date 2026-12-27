@@ -5,10 +5,10 @@
 @custom-variant phone (@media (pointer: coarse) and ((max-width: 767px) or (max-height: 500px)));
 /* a phone held upright: its board is too small to read the words on it. typing/Keyboard.svelte has the same query */
 @custom-variant upright (@media (pointer: coarse) and (max-width: 767px));
-/* the header has room for the logo's sign and for icons only: beside the modes, or in the narrowest window in the row
-   over them */
+/* beside the site's name the header has room for icons only: in one row with the modes, or in the narrowest window in the
+   row over them */
 @custom-variant slim {
-  @media (min-width: 40em) and (max-width: 47.94em), (max-width: 23.94em) {
+  @media (min-width: 40em) and (max-width: 43.94em), (max-width: 22.44em) {
     @slot;
   }
 }
