@@ -6,6 +6,7 @@
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { fingerOf } from "./core/keys";
+  import { backCloses } from "./core/back.svelte";
   import { noKeys } from "./core/phone.svelte";
   import { EASE, reduced } from "./core/motion";
   import { app, type Mode, type Over, SCREENS, type Screen } from "./core/state.svelte";
@@ -197,6 +198,7 @@
     }
   }
   keys(shortcut);
+  backCloses();
 
   const EDGE = "tier w-full max-w-[calc(var(--board-w)*1px)] flex-none"; // the header and the footer
 
