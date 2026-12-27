@@ -94,8 +94,6 @@
   --tray: #161619;
   --well: #202025;
   --board-shadow: none;
-  --switch: #1e1e22; /* what the header's switches stand on, and the one that is on */
-  --switch-on: #3a3a42;
   --groove: #37373d; /* a line not run yet: the space bar's, and between the steps of Basics */
   --palm: #4a4a54; /* of the hands in Basics */
   /* a key: how much of its side shows under its cap, and its corners */
@@ -245,8 +243,6 @@
   --surface: #ffffff;
   --tray: #ffffff;
   --well: #f1f1f4;
-  --switch: #e4e4ea;
-  --switch-on: #ffffff;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --groove: #cfcfd7;
   --palm: #c4c4ce;
@@ -576,53 +572,50 @@
   }
 }
 
-/* The modes in the header: one of them is always on, so they share a plate, and the one that is on lies on it as a
-   brighter key. What opens over a mode has a plate of its own (`tab alone`). The footer's switches have none (`quiet`). */
-@utility tabs {
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 13px;
-  background: var(--switch);
-}
+/* The switches of the header and the footer: plain words and signs. What is open is in the ink, and in the header with a
+   line in the accent under it. The footer's are smaller (`quiet`). */
 @utility tab {
-  height: 36px;
+  position: relative;
+  height: 44px;
   align-items: center;
   justify-content: center;
-  padding-inline: 18px;
+  padding-inline: 14px;
   border-radius: 9px;
-  color: var(--sub);
-  font-size: 16px;
+  color: var(--faint);
+  font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
-  transition:
-    color 120ms var(--ease),
-    background-color 120ms var(--ease);
-  &.alone {
-    height: 44px;
-    border-radius: 13px;
-    background: var(--switch);
+  transition: color 120ms var(--ease);
+  &::after {
+    position: absolute;
+    right: 14px;
+    bottom: 4px;
+    left: 14px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--accent-line);
+    opacity: 0;
+    transition: opacity 120ms var(--ease);
+    content: "";
+  }
+  &:hover:not(:disabled),
+  &.on {
+    color: var(--ink);
+  }
+  &.on::after {
+    opacity: 1;
   }
   &.quiet {
     height: 32px;
-    padding-inline: 14px;
-    color: var(--faint);
     font-size: 15px;
     font-weight: 500;
     text-transform: lowercase;
-  }
-  &:hover:not(:disabled) {
-    color: var(--ink);
-  }
-  &.on {
-    background: var(--switch-on);
-    color: var(--ink);
+    &::after {
+      content: none;
+    }
   }
   @variant tiny {
-    height: 32px;
-    &.alone {
-      height: 40px;
-    }
+    height: 40px;
   }
   @media (forced-colors: active) {
     &.on {
