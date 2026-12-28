@@ -100,9 +100,12 @@ for (const theme of ["dark", "light"]) {
       .locator(".cap.ahead > .edge rect")
       .evaluate((el) => [getComputedStyle(el).stroke, getComputedStyle(el).opacity]);
     expect(dashes[1]).toBe("1");
-    // a key's line touches its rail, the key over it and the tray under it. One key of each finger, as their colours differ,
-    // and not the key to press, which is all in its finger's colour
-    const lines = await page.locator(".board .cap.open:not(.now)").evaluateAll((all) =>
+    // the key to press is all in its finger's colour and has no line to read: with the focus on a button no key is lit
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.locator(".board .cap.now")).toHaveCount(0);
+    await still(page);
+    // a key's line touches its rail, the key over it and the tray under it. One key of each finger, as their colours differ
+    const lines = await page.locator(".board .cap.open").evaluateAll((all) =>
       all.flatMap((key): [string, [string, string]][] => {
         const finger = getComputedStyle(key).getPropertyValue("--c");
         const [line = "", rail = "", face = ""] = [".rail i", ".rail", ".face"].map(

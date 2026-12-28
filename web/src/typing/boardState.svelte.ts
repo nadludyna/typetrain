@@ -125,23 +125,25 @@ export function settled<T>(want: () => T, ms: number): () => T {
 
 const LIT_MS = 500;
 
-/** paced gives what is to be lit, the same thing twice a second at most: sooner, nothing is until its time comes. */
-export function paced(want: () => string): () => string {
+/** paced gives what is to be lit, the same thing twice a second at most: sooner, nothing is until its time comes. Lights
+ * that share `at`, the time each thing was last lit, count together. */
+export function paced(want: () => string, at = new Map<string, number>()): () => string {
   let lit = $state("");
-  const at = new Map<string, number>();
   $effect.pre(() => {
     const key = want();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const light = () => {
+      const now = performance.now();
+      const wait = (at.get(key) ?? Number.NEGATIVE_INFINITY) + LIT_MS - now;
+      if (key && wait > 0) {
+        lit = "";
+        timer = setTimeout(light, wait); // asked again then: another light may have had it meanwhile
+        return;
+      }
       lit = key;
-      at.set(key, performance.now());
+      at.set(key, now);
     };
-    const wait = (at.get(key) ?? Number.NEGATIVE_INFINITY) + LIT_MS - performance.now();
-    if (!key || wait <= 0) {
-      light();
-      return;
-    }
-    lit = "";
-    const timer = setTimeout(light, wait);
+    light();
     return () => clearTimeout(timer);
   });
   return () => lit;
