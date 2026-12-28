@@ -27,6 +27,9 @@ function show(node: HTMLElement, said: Tip) {
   }
   bubble.className = LOOK;
   const { text, keys } = typeof said === "string" ? { text: said, keys: "" } : said;
+  // a button's name is a tip only where the window has no room for it on the button
+  // biome-ignore lint/performance/useDomNodeTextContent: the text in sight, without what the window hides
+  if (!keys && text && node.innerText.trim().toLowerCase() === text.toLowerCase()) return;
   bubble.replaceChildren();
   if (text) bubble.append(text);
   if (keys) {

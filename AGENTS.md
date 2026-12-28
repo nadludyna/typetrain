@@ -6,5 +6,7 @@ A site that teaches touch typing from zero, on a computer: Basics (which finger 
 - Check before a PR: `go run ./tools/check -quick`. CI runs everything.
 - Work on a branch, open a PR, never push to `main`: a merge puts the site online, so the owner says yes first.
 - UI text exists in en, pl and ru (`web/src/core/texts/`): change all three together.
+- Everything on the screen has one role and one logical place. Show nothing twice: what the keyboard already shows is not repeated elsewhere. Don't add an element unless it is clear what the typist does with it; if in doubt, leave it out.
+- Talk to an adult. The look of a thing says what it is and what it does: no captions that explain the interface, say what will open and when, or tell the user what to press. If something needs such a caption, change the thing. Words are for names, numbers and what went wrong, short and with no jokes.
 - Nothing flashes quickly, however fast the user types: it can cause a seizure.
 - Do nothing for phones: no layout, no fixes, no tests. A phone shows only the message to open the site on a computer or connect a physical keyboard (`web/src/screens/NoKeyboard.svelte`).

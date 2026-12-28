@@ -2,7 +2,7 @@
 
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { type BrowserContext, expect, type Page } from "@playwright/test";
+import { type BrowserContext, expect, type Page, type Request } from "@playwright/test";
 import type { LearnResult, Pair, Portions } from "../src/core/api-types.ts";
 import type { Step } from "../src/core/basics.ts";
 import type { Game } from "../src/core/games.ts";
@@ -134,15 +134,38 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
     await route.fulfill({ response, json: { ...body, pairs: pairs() } });
   });
 
-/** progress opens the panel of the progress data (export and import), with the stats on the screen. */
-export async function progress(page: Page) {
-  await page.getByRole("button", { name: "Your data", exact: true }).click();
-  return page.getByRole("group", { name: "Your data" });
+/** lastRound is the line under Reinforce's text with the numbers of the last round, until the next one is begun. */
+export const lastRound = (page: Page) => page.locator("[data-pace=last]");
+
+/** typeLearn types on in Learn, whose text has no end, until a round is sent to the server. */
+export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
+  let sent = false;
+  const watch = (r: Request) => {
+    sent ||= r.url().endsWith("/api/learn/results");
+  };
+  page.on("request", watch);
+  for (let n = 0; n < 600 && !sent; n++) {
+    const next = (await untyped(page))[0];
+    if (next) await page.keyboard.press(n === wrongAt ? "x" : next === " " ? "Space" : next);
+    await page.waitForTimeout(delay);
+  }
+  page.off("request", watch);
+  expect(sent, "a round of Learn is over").toBe(true);
 }
+
+/** foot is a button of the footer. */
+export const foot = (page: Page, name: "Save progress" | "Load progress" | "Reset") =>
+  page.getByRole("contentinfo").getByRole("button", { name, exact: true });
+
+/** loadFile gives the page a file as "Load progress" does. */
+export const loadFile = (page: Page, content: string, name = "backup.json") =>
+  page
+    .locator("[data-progress] input[type=file]")
+    .setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(content) });
 
 /** openReset opens the reset in the footer: its ways and what each erases. */
 export async function openReset(page: Page) {
-  await page.getByRole("contentinfo").getByRole("button", { name: "Reset", exact: true }).click();
+  await foot(page, "Reset").click();
   return page.getByRole("dialog", { name: "Reset" });
 }
 

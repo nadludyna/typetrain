@@ -11,20 +11,21 @@
   /** The size of the drawing. main.ts gives it to the styles too, as --board-w and --board-h. */
   export const WIDTH = 2 * PAD + KEYS * PITCH - GAP;
   export const HEIGHT = 2 * PAD + 3 * ROW + FOOT;
+  /** The place of the key that hides the keyboard, at the right end of the bottom row: from the drawing's right edge and
+   * from its top. Board.svelte puts the key there, so that it can stay when the keyboard is gone. */
+  export const HIDE = { right: PAD, y: PAD + 3 * ROW, w: 1.5 * PITCH - GAP, h: FOOT };
 </script>
 
 <script lang="ts">
   // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with a blank plate for every
   // other key of a real keyboard, so that all the rows end at the same edges. Esc takes the plate in the corner.
   // caps says what each key shows (typing/caps.ts). Every open key has its finger's colour on its side, and the next one
-  // is whole in it. A pressed key moves down. `born` plays the animation of a letter that has just unlocked. The keys are
-  // one tab stop; the arrow keys move between them, and a focused key shows its tip. A screen that explains the keys itself gets the key pointed at,
-  // focused or pressed in `aim` instead, and there are no tips; Enter then does what a click on it does.
-  import { type Snippet, tick } from "svelte";
-  import { fade } from "svelte/transition";
+  // is whole in it. A pressed key moves down, and the key of a letter that has just opened comes up out of the board. The
+  // keys are one tab stop; the arrow keys move between them, and a focused key shows its tip.
+  import type { Snippet } from "svelte";
   import type { Layout } from "../core/api-types";
-  import { homeKey, letterOf } from "../core/keys";
-  import { EASE, ms, reduced } from "../core/motion";
+  import { letterOf } from "../core/keys";
+  import { EASE, reduced } from "../core/motion";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Cap, { type CapState } from "../ui/Cap.svelte";
@@ -38,12 +39,8 @@
     miss = "",
     pulse = false,
     space,
-    born = "",
     playing = false,
     only = "",
-    explained = false,
-    aim = $bindable(""),
-    aimed = "",
     corner,
   }: {
     layout: Layout;
@@ -54,17 +51,10 @@
     /** pulses the bumps on F and J */
     pulse?: boolean;
     space?: Space;
-    /** a letter that has just unlocked */
-    born?: string;
-    /** plays the one-time animations: keys that arrived, their changes */
+    /** plays the one-time animations: a letter that opened, and the one that opened it */
     playing?: boolean;
     /** the keys that stay bright while the rest are dimmed; "" for all */
     only?: string;
-    /** the screen explains the key in `aim`; whether there is anything to say about that key is not checked here */
-    explained?: boolean;
-    aim?: string;
-    /** the key explained now: `aim` after the limit on brightness changes, "" when nothing is known about it */
-    aimed?: string;
     /** the key left of Q */
     corner?: Snippet;
   } = $props();
@@ -98,22 +88,20 @@
           y: PAD + r * ROW,
           w: wide * PITCH - GAP,
           h: k.char === " " ? FOOT : TALL,
-          col: at,
         };
       });
     }),
   );
-  // no text has a sign in it, so its key is blank until a screen has something to show there: how often it was hit by
-  // mistake
+  // no text has a sign in it, so its key is blank
   const sign = (ch: string) => !/^[a-z ]$/.test(ch);
 
   let section: HTMLElement | undefined = $state();
   const capOf = (ch: string) => [...(section?.querySelectorAll<HTMLElement>("[data-key]") ?? [])].find((k) => k.dataset.key === ch);
   // the press animation runs on the compositor, so it costs no style recalculation
-  function dip(ch: string, delay = 0) {
+  function dip(ch: string) {
     capOf(ch)
       ?.querySelector(".face")
-      ?.animate([{ translate: "0 0" }, { translate: "0 5px", offset: 0.25 }, { translate: "0 0" }], { duration: 200, delay, easing: EASE });
+      ?.animate([{ translate: "0 0" }, { translate: "0 5px", offset: 0.25 }, { translate: "0 0" }], { duration: 200, easing: EASE });
   }
   // A key moves at most once a second, however fast it is pressed: its side and the tray behind it differ in brightness,
   // and an area must not flicker (photosensitive users)
@@ -123,55 +111,15 @@
   function press(e: KeyboardEvent) {
     if (inert() || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
     const ch = letterOf(e).toLowerCase();
-    // the shortest way to a key without a mouse; the same key again ends it
-    if (explained && ch.length === 1 && ch !== " ") aim = aim === ch ? "" : ch;
     if (reduced() || e.timeStamp - (dipped.get(ch) ?? Number.NEGATIVE_INFINITY) < DIP_MS) return;
     dipped.set(ch, e.timeStamp);
     dip(ch);
   }
 
-  // before the page's own Enter: a key pressed on the keyboard is not focused, so its button does not get this one
-  function enter(e: KeyboardEvent) {
-    const pick = explained && e.key === "Enter" && !e.repeat && document.activeElement === document.body && caps[aimed]?.pick;
-    if (!pick || inert()) return;
-    e.preventDefault();
-    pick();
-  }
-
-  // --- the key pointed at ---
-  const REST = 120; // ms on a key before it counts, so a pointer on its way over the board changes nothing
-  let under = ""; // the key under the pointer
-  let resting = 0;
-  let at = ""; // where the pointer was: the browser also sends moves when only the page under it has changed
-  function rest(key: string) {
-    clearTimeout(resting);
-    under = key;
-    resting = window.setTimeout(() => {
-      resting = 0;
-      aim = key;
-    }, REST);
-  }
-  function hover(e: PointerEvent) {
-    if (!explained || !(e.target instanceof Element)) return;
-    const here = `${e.clientX} ${e.clientY}`;
-    const key = e.target.closest<HTMLElement>("[data-key]:not(.blank)")?.dataset.key;
-    // between two keys the last one stays
-    const between = key === undefined && !e.target.closest(".plate");
-    if (here === at) return;
-    at = here;
-    if (between) return;
-    const now = key ?? "";
-    if (now !== under || (now !== aim && !resting)) rest(now);
-  }
-  function left(e: PointerEvent) {
-    if (explained && e.pointerType !== "touch") rest("");
-  }
-  $effect(() => () => clearTimeout(resting));
-
   // --- focus: one tab stop, moved by the arrow keys ---
   let stop = $state("");
   let walked = $state(false);
-  const canFocus = (ch: string) => (ch === " " ? !!(space?.tip || space?.pick) : !!(caps[ch]?.pick || (explained ? caps[ch]?.name : caps[ch]?.tip)));
+  const canFocus = (ch: string) => (ch === " " ? !!(space?.tip || space?.pick) : !!(caps[ch]?.pick || caps[ch]?.tip));
   const tabStop = $derived(
     canFocus(stop) ? stop : ((keys.find((k) => caps[k.char]?.work) ?? keys.find((k) => canFocus(k.char)))?.char ?? ""),
   );
@@ -195,75 +143,33 @@
     // a class, not :has(:focus-visible), which would be checked again on every key press
     walked = e.target.matches(":focus-visible");
     if (e.target.dataset.key) stop = e.target.dataset.key;
-    if (explained && walked) aim = e.target.dataset.key ?? "";
   }
   function blurred() {
-    if (explained && walked) aim = "";
     walked = false;
   }
-
-  // --- a letter unlocks ---
-  const middle = (ch: string) => {
-    const k = keys.find((c) => c.char === ch);
-    return k && { x: k.x + k.w / 2 + 12, y: k.y + 24, color: k.color };
-  };
-  const reach = $derived.by(() => {
-    if (!born) return null;
-    const [from, to] = [middle(homeKey(layout.rows, born)), middle(born)];
-    if (!to || !from) return null;
-    const [dx, dy] = [to.x - from.x, to.y - from.y];
-    return { from, dx, dy, color: to.color, length: Math.hypot(dx, dy), turn: Math.atan2(dy, dx) };
-  });
-  let hand: HTMLElement | undefined = $state();
-  let trail: HTMLElement | undefined = $state();
-  const COMES = 620; // ms until the key has grown and the fingertip starts
-  const TRIP = 1500; // ms to the key, a press, and back
-  $effect(() => {
-    const r = reach;
-    const key = born;
-    if (!r || !key || !hand || !trail || reduced()) return;
-    const there = `${r.dx}px ${r.dy}px`;
-    const opts = { duration: TRIP * 2, delay: COMES, easing: "linear", fill: "both" } as const;
-    // there, a press, back, a pause, and there again to stay
-    const at = [0, 0.14, 0.26, 0.42, 0.56, 0.72, 1];
-    const go = (home: string, away: string) =>
-      [home, away, away, home, home, away, away].map((translate, i) => ({ translate, offset: at[i], easing: EASE }));
-    const runs = [hand.animate(go("0 0", there), opts), trail.animate(go("-100% 0", "0 0"), opts)];
-    void tick().then(() => {
-      dip(key, COMES + TRIP * 2 * 0.1);
-      dip(key, COMES + TRIP * 2 * 0.68);
-    });
-    return () => {
-      for (const a of runs) a.cancel();
-    };
-  });
 </script>
 
-<svelte:window onkeydown={press} onkeydowncapture={enter} />
+<svelte:window onkeydown={press} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.page.keyboard} class="board" class:playing class:walked class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
+<section bind:this={section} aria-label={T.page.keyboard} class="board" class:playing class:walked class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred}>
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
-    {#if w.of !== "corner" || !corner}<span class="well" class:top={w.y === PAD} style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/if}
-    {#if w.of === "corner" && corner}<div class="at plate top" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{@render corner()}</div>{/if}
+    {#if w.of !== "corner" || !corner}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/if}
+    {#if w.of === "corner" && corner}<div class="at plate" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{@render corner()}</div>{/if}
   {/each}
   {#each keys as k (k.char)}
     {@const blank = k.char === " "}
-    {@const alive = k.char === born}
-    {@const state = alive ? { fill: 1 } : blank ? { ...space, label: undefined, tip: explained ? undefined : space?.tip, slips: caps[" "]?.slips, name: spaceName(space) } : caps[k.char] ?? (sign(k.char) ? { blank: true } : undefined)}
-    {@const now = alive || (k.char === next && next !== "" && !born)}
+    {@const state = blank ? { ...space, label: undefined, name: spaceName(space) } : caps[k.char] ?? (sign(k.char) ? { blank: true } : undefined)}
+    {@const now = k.char === next && next !== ""}
     <div
       class="at sharp-layer"
-      class:top={k.y === PAD}
-      class:alive
-      class:aside={!now && (only ? !only.includes(k.char) : born)}
-      class:aimed={k.char === aimed}
+      class:arrived={state?.arrived}
+      class:aside={!now && only && !only.includes(k.char)}
       style:left="{k.x}px"
       style:top="{k.y}px"
       style:width="{k.w}px"
       style:height="{k.h}px"
-      style:--col={k.col}
       style:--c={k.color}
     >
       <Cap
@@ -278,18 +184,8 @@
         across={blank}
         tabindex={!canFocus(k.char) ? null : k.char === tabStop ? 0 : -1}
       />
-      <!-- the marks of the letter pointed at, which its own key's name tells: beside this key, not in its name -->
-      {#if state?.pair}<span class="chip pair appear" class:next={state.pair.next} aria-hidden="true">{state.pair.text}</span>{/if}
-      {#if state?.slips}<span class="chip slips appear" aria-hidden="true">{state.slips}×</span>{/if}
     </div>
   {/each}
-  {#if reach && reach.length}
-    <!-- the fingertip, and the path from its home key to the new one -->
-    <span class="path" aria-hidden="true" out:fade={{ duration: ms(120) }} style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:width="{reach.length + 30}px" style:rotate="{reach.turn}rad"
-      ><i bind:this={trail} style:background={reach.color}></i></span
-    >
-    <span class="hand" bind:this={hand} aria-hidden="true" out:fade={{ duration: ms(120) }} style:left="{reach.from.x}px" style:top="{reach.from.y}px" style:translate="{reach.dx}px {reach.dy}px"></span>
-  {/if}
 </section>
 
 <style>
@@ -308,24 +204,6 @@
   .at {
     position: absolute;
   }
-  /* in the key's right corners, clear of its letter and number */
-  .at > .chip {
-    position: absolute;
-    z-index: 2;
-    top: 5px;
-    right: 5px;
-    pointer-events: none;
-  }
-  /* a pair with its time takes the place of the key's own number */
-  .at > .pair {
-    top: auto;
-    right: auto;
-    bottom: 9px;
-    left: 7px;
-  }
-  .at:has(> .pair) :global(.num) {
-    visibility: hidden;
-  }
   /* a key that steps back behind the one the screen is about: its line fades, its letter and number stay readable */
   .aside :global(.rail) {
     opacity: 0.35;
@@ -333,17 +211,9 @@
   .aside :global(.open) {
     color: var(--key-dim);
   }
-  /* the key explained above the board: an empty key would look the same as the dimmed ones */
-  .aimed > :global(.cap:not(:focus-visible)) {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-  }
   /* while the user types, the key that was to press is up at once, as the next one is down */
   .typing :global(.pick:not(:hover) > .face) {
     transition: none;
-  }
-  .aimed > :global(.pick:hover:not(:active) > .face) {
-    translate: 0 0; /* it does not rise into its outline */
   }
   @media (forced-colors: active) {
     .aside :global(.cap:not(.across) :is(.legend, .num)) {
@@ -359,42 +229,18 @@
   .walked .at:focus-within :global(.num) {
     opacity: 1;
   }
-  /* the new key: it grows and comes back to the size of the others, so it touches no key beside it */
-  .alive {
+  /* a letter that has just opened: its key comes up out of the board, once. It grows and comes back to the size of the
+     others, so it covers no key beside it for longer than a moment */
+  .playing .arrived {
     z-index: 2;
-    animation: alive 900ms var(--ease) backwards;
+    animation: arrived 900ms var(--ease) backwards;
   }
-  @keyframes alive {
+  @keyframes arrived {
     0% {
-      scale: 0.9;
+      scale: 0.86;
     }
-    45% {
-      scale: 1.42;
+    40% {
+      scale: 1.34;
     }
-  }
-  /* it clips the trail, which slides out of its start, so both ends are round at any length */
-  .path {
-    position: absolute;
-    z-index: 1;
-    height: 30px;
-    margin: -15px 0 0 -15px;
-    border-radius: 15px;
-    transform-origin: 15px 50%;
-    overflow: hidden;
-  }
-  .path i {
-    position: absolute;
-    inset: 0;
-    border-radius: 15px;
-    opacity: 0.55;
-  }
-  .hand {
-    position: absolute;
-    z-index: 4;
-    width: 24px;
-    height: 24px;
-    margin: -12px 0 0 -12px;
-    border-radius: 50%;
-    background: var(--tip);
   }
 </style>

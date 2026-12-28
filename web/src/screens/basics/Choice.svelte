@@ -10,7 +10,6 @@
   import { board, Layer, VIEW_MS } from "../../typing/boardState.svelte";
   import { fullCaps } from "../../typing/caps";
   import { once } from "../../ui/once";
-  import { tip } from "../../ui/tip";
   import Scene from "./Scene.svelte";
   import Sketch from "./Sketch.svelte";
 
@@ -41,7 +40,7 @@
   board(Layer.screen, () => ({ caps: fullCaps(letters, 0) })); // open keys, not how far each has come
 </script>
 
-<Scene title={T.games.title} how={begun ? T.games.playOn : n ? T.games.play : T.server} {corner}>
+<Scene title={T.games.title} how={n ? "" : T.server} {corner}>
   <div class="choice">
     {#each GAMES as game, i (game)}
       {@render tile(game, T.games.name[game], records[game] ? T.games.best(records[game]) : T.games.what[game], `${i + 1}`, () => open(game))}
@@ -49,13 +48,13 @@
     {#if begun}
       {@render tile("learn", T.toLearn.go, T.letter.openOf(n, app.learn?.letters.length ?? n), "enter", learn)}
     {:else}
-      {@render tile("learn", T.basics.start, n ? T.games.learn(n) : "", "enter", learn, n ? `${T.basics.doneText(n)} ${T.basics.doneKeys}` : undefined)}
+      {@render tile("learn", T.basics.start, T.what.learn, "enter", learn)}
     {/if}
   </div>
 </Scene>
 
-{#snippet tile(picture: Game | "learn", name: string, what: string, key: string, press: () => void, hint?: string)}
-  <button type="button" class="tile hue" class:learn={picture === "learn"} aria-keyshortcuts={key === "enter" ? "Enter" : key} use:tip={hint} onclick={once(press)}>
+{#snippet tile(picture: Game | "learn", name: string, what: string, key: string, press: () => void)}
+  <button type="button" class="tile hue" class:learn={picture === "learn"} aria-keyshortcuts={key === "enter" ? "Enter" : key} onclick={once(press)}>
     <span class="sketch"><Sketch {picture} /></span>
     <span class="name">{name}</span>
     <span class="what">{what}</span>
@@ -163,6 +162,11 @@
       max-height: 272px;
       grid-template-columns: 1fr 1fr;
       gap: 15px 10px;
+    }
+  }
+  @container (max-width: 320px) {
+    .tile {
+      padding-inline: 10px; /* the Russian words of the way on to Learn keep to its height */
     }
   }
   @container (max-width: 560px) and (max-height: 239px) {

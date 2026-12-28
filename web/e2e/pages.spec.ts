@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { keep, letters, openReset, untyped } from "./page.ts";
+import { foot, keep, lastRound, letters, openReset, untyped } from "./page.ts";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html",
@@ -47,17 +47,13 @@ test.afterAll(() => {
 
 /** typeRound types what is shown until the round's numbers are there. */
 async function typeRound(page: Page) {
-  const numbers = page.locator("[data-last-round]");
+  const numbers = lastRound(page);
   for (let tries = 0; tries < 40 && !(await numbers.count()); tries++) {
     await page.keyboard.type(await untyped(page), { delay: 40 });
     await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   }
   await expect(numbers).toBeVisible();
 }
-
-/** says waits for the stats, open on the page, to say this. */
-const says = (page: Page, text: string) =>
-  expect(page.getByRole("region", { name: "Reinforce Stats" }).getByText(text)).toBeVisible();
 
 test("on GitHub Pages a round stays after a reload, and another tab shows it and what is erased there", async ({
   page,
@@ -72,18 +68,16 @@ test("on GitHub Pages a round stays after a reload, and another tab shows it and
   await typeRound(page);
   await page.reload();
   await expect(letters(page).first()).toBeVisible();
-  await page.keyboard.press("Backquote");
-  await says(page, "1 round");
+  await expect(foot(page, "Save progress")).toBeEnabled(); // there is a round
 
   const other = await context.newPage();
   await other.goto(site);
   await expect(letters(other).first()).toBeVisible();
-  await other.keyboard.press("Backquote");
-  await says(other, "1 round");
+  await expect(foot(other, "Save progress")).toBeEnabled();
   await (await openReset(other)).getByRole("button", { name: "Reset all" }).click();
-  await says(other, "Finish a round");
+  await expect(foot(other, "Save progress")).toBeDisabled();
   // back to the first tab
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await says(page, "Finish a round");
+  await expect(foot(page, "Save progress")).toBeDisabled();
   expect(errors).toEqual([]);
 });

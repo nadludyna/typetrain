@@ -9,9 +9,9 @@ import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
-import { MEASURE } from "./look";
+import { whole } from "./look";
 import { refreshStats } from "./refresh";
-import type { Change } from "./result";
+import { type Change, msPerKey } from "./result";
 import { type Length, lengthId, type Source } from "./source";
 
 const SPRINT = 15; // a sprint's seconds until the server says which it offers
@@ -76,36 +76,26 @@ export async function setStep(step: number) {
   kept = undefined;
 }
 
-/** toNext is how far the rounds at the goal have come toward the next word level, and that said in words; null at the
- * top one. The standing counts the last run of rounds at one level: it is this level's only while that is the one
+/** toNext is how far the rounds at the goal have come toward the next word level; null at the top one. The standing counts the last run of rounds at one level: it is this level's only while that is the one
  * picked. */
-export function toNext(): { passes: number; up: number; words: number; said: string } | null {
+export function toNext(): { passes: number; up: number } | null {
   const s = app.practice;
-  const words = s?.wordLevels[app.level];
-  if (!s || !words) return null;
+  if (!s?.wordLevels[app.level]) return null;
   const passes = s.standing.level === app.level ? s.standing.passes : 0;
-  const up = s.standing.passesUp;
-  return { passes, up, words, said: T.toNext(Math.max(0, up - passes), s.standing.passAccuracy, words) };
+  return { passes, up: s.standing.passesUp };
 }
 
-/** measured is how many of the first rounds are typed, which measure where the typist is and then set the goal there;
- * null once they all are. */
-export function measured(): { n: number; of: number } | null {
+/** speedGoal is the goal to reach; none until the first rounds have measured where the typist is and set it there. */
+export function speedGoal(): number | undefined {
   const s = app.practice;
-  const n = s?.history.rounds.length ?? 0;
-  return s && n < s.calibrate ? { n, of: s.calibrate } : null;
+  return s && s.history.rounds.length >= s.calibrate ? s.goal : undefined;
 }
 
-/** speedGoal is the goal to reach; none while the first rounds measure for one. */
-export const speedGoal = () => (measured() ? undefined : app.practice?.goal);
-
-/** ownedCount is the space bar of Practice's stats: the words of the level that are owned, and in its tip the way to the
- * next level. */
-export function ownedCount() {
-  const own = app.practice?.owned[app.level - 1] ?? 0;
-  const of = app.practice?.wordLevels[app.level - 1];
-  if (!of) return undefined;
-  return { fill: own / of, label: T.stats.owned(own, of), tip: toNext()?.said ?? T.stats.topLevel };
+/** paceMark is the time per key at the speed goal, in ms; 0 while there is no goal. It depends on the goal only, so a
+ * faster round never empties a key. */
+export function paceMark(): number {
+  const goal = speedGoal();
+  return goal ? Math.round(msPerKey(goal)) : 0;
 }
 
 export function practiceSource(): Source {
@@ -123,8 +113,6 @@ export function practiceSource(): Source {
     next: (k, r) => (kind === "sprint" ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, words)),
     async finish(r, here) {
       const goal = app.practice?.goal;
-      const passes = toNext()?.passes ?? 0;
-      const { whole } = MEASURE.speed;
       const best = whole(app.practice?.history.best ?? 0);
       const sent = stream.result(r, lengthId(length()));
       const res = await stream.send<PracticeResult>(sent);
@@ -145,21 +133,9 @@ export function practiceSource(): Source {
       const words = s?.wordLevels[app.level - 1];
       if (moved < 0 && words) changes.push({ kind: "back", words });
       if (res.newGoal && !set) changes.push({ kind: "goal", from: goal, to: res.newGoal });
-      if (measuring && !set) changes.push({ kind: "measuring", n, of });
-      const next = toNext();
-      if (!moved && next && next.passes > passes)
-        changes.push({ kind: "closer", left: next.up - next.passes, of: next.up, words: next.words });
-      // a round as fast as the goal that does not count, or one that took the rounds before it out of the count, says
-      // why: the accuracy it takes, which nothing else on the screen names; with that reached it was too slow
-      const need = s?.standing.passAccuracy ?? 0;
-      const usual = !kind && !measuring && !moved && !res.newGoal && level === app.level;
-      const lost = passes > 0 && !next?.passes;
-      if (usual && next && (lost || sent.wpm >= (goal ?? 0)) && sent.accuracy < need)
-        changes.push({ kind: "inaccurate", need, words: next.words });
-      else if (usual && next && lost) changes.push({ kind: "over", left: next.up, words: next.words });
       return {
         result: {
-          round: { ...sent, consistency: res.consistency },
+          round: sent,
           best: best > 0 && whole(s?.history.best ?? 0) > best,
           changes,
           pairs: res.pairs,

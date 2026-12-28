@@ -1,11 +1,11 @@
 // Flows walked start to finish that the other checks do not take: a backup
-// going round through the stats, what a reset forgets, a round that
+// going round through the footer, what a reset forgets, a round that
 // waits for the server, and the theme kept across visits.
 
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import type { LearnStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { demo, exercise, letters, open, openReset, progress, untyped } from "./page.ts";
+import { foot, open, openReset, untyped } from "./page.ts";
 
 test("a backup goes round: export, reset everything, import it back, and every round is there again", async ({
   page,
@@ -13,20 +13,15 @@ test("a backup goes round: export, reset everything, import it back, and every r
   await open(page, "practice");
   const before = await page.request.get("/api/export").then((r) => r.json());
   expect(before.rounds.length).toBeGreaterThan(0);
-  await page.keyboard.press("Backquote");
-  const data = await progress(page);
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    data.getByRole("button", { name: "Save to a file" }).click(),
-  ]);
+  const [download] = await Promise.all([page.waitForEvent("download"), foot(page, "Save progress").click()]);
   const file = await download.path();
 
   const panel = await openReset(page);
   await panel.getByRole("button", { name: "Reset all" }).click();
   await expect(panel).toHaveCount(0);
   await expect.poll(async () => (await page.request.get("/api/export").then((r) => r.json())).rounds).toHaveLength(0);
-  // the stats say so before the backup goes back in
-  await expect(page.getByText("Finish a round and the numbers show up")).toBeVisible();
+  // the page knows it before the backup goes back in
+  await expect(foot(page, "Save progress")).toBeDisabled();
 
   await page.locator("[data-progress] input[type=file]").setInputFiles(file);
   await expect(page.getByText(`Loaded ${before.rounds.length} rounds.`)).toBeVisible();
@@ -103,20 +98,6 @@ test("Reset all forgets the letter picked in Learn, with one new text", async ({
   expect(texts).toBe(1);
 });
 
-test("Learn's stats open on a backup in which the same letter opens twice", async ({ page }) => {
-  const file = JSON.parse(demo());
-  // as if a backup from before a restart were joined to the one after it
-  file.rounds = [...file.rounds.slice(0, 6), ...file.rounds];
-  await open(page, "learn", {}, JSON.stringify(file));
-  await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
-  const opened = await page
-    .locator("[data-opened]")
-    .evaluateAll((all) => all.map((el) => el.getAttribute("data-opened")));
-  expect(opened.length).toBeGreaterThan(3);
-  expect(new Set(opened).size).toBe(opened.length);
-});
-
 test("the theme button turns the page light and back, and the choice stays after a reload", async ({ page }) => {
   await page.goto("/");
   const html = page.locator("html");
@@ -140,9 +121,8 @@ test("Reset Learn leaves Practice as it is: its keys, its numbers and the text i
   expect(had.words.length).toBeGreaterThan(50);
   expect(had.fills.filter((f) => /^[a-z] (0\.|1|[2-9])/.test(f)).length).toBeGreaterThan(20);
 
-  await page.keyboard.press("Backquote");
   const panel = await openReset(page);
-  await expect(panel.getByText("Your rounds in Reinforce stay")).toBeVisible();
+  await expect(panel.getByText(en["data.confirmLearn"])).toBeVisible();
   const read = page.waitForResponse((r) => r.url().includes("/api/practice/stats"));
   await panel.getByRole("button", { name: "Reset Learn" }).click();
   await read;
@@ -150,105 +130,11 @@ test("Reset Learn leaves Practice as it is: its keys, its numbers and the text i
   await expect
     .poll(async () => (await page.request.get("/api/learn/stats").then((r) => r.json())).history.count)
     .toBe(0);
-  await page.keyboard.press("Escape");
   await page.waitForTimeout(700); // a new text or an empty key would have come by now
   expect({ words: await words(), fills: await fills() }).toEqual(had);
 
   // Learn itself is at its start: six letters open, none of them typed
   await page.getByRole("button", { name: "Learn", exact: true }).click();
-  await expect(page.locator("[data-board]")).toContainText("6 letters to start with. Bring each to 95% accuracy");
   await expect(page.locator(".board .cap.open")).toHaveCount(6);
   expect((await fills()).filter((f) => /^[a-z] (0\.0*[1-9]|[1-9])/.test(f))).toEqual([]);
-});
-
-// The browser's Back. `about:blank`, where the tab was before, stands for the page the typist came from.
-const statsOf = (page: Page, mode = "Reinforce") => page.getByRole("region", { name: `${mode} Stats` });
-const closes = async (page: Page, opened: Locator) => {
-  await expect(opened).toBeVisible();
-  await page.goBack();
-  await expect(page).not.toHaveURL("about:blank");
-  await expect(opened).toHaveCount(0);
-};
-const leaves = async (page: Page) => {
-  await page.goBack();
-  await expect(page).toHaveURL("about:blank");
-};
-
-test("Back closes the stats and stays on the site, Forward opens them again, and the next Back leaves", async ({
-  page,
-}) => {
-  await open(page, "practice");
-  const text = await page.locator("[data-text]").textContent();
-  await page.getByRole("button", { name: "Stats", exact: true }).click();
-  await closes(page, statsOf(page));
-  await page.goForward();
-  await closes(page, statsOf(page));
-  expect(await page.locator("[data-text]").textContent(), "the round is as it was").toBe(text);
-  await leaves(page);
-});
-
-test("the stats closed in another way leave no step behind that Back would stop at", async ({ page }) => {
-  await open(page, "practice");
-  const stats = statsOf(page);
-  await page.keyboard.press("Backquote");
-  await expect(stats).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(stats).toHaveCount(0);
-  // and closed by opening a mode
-  await page.getByRole("button", { name: "Stats", exact: true }).click();
-  await expect(stats).toBeVisible();
-  await page.keyboard.press("Alt+2");
-  await expect(stats).toHaveCount(0);
-  await expect(letters(page).first()).toBeVisible();
-  await leaves(page);
-});
-
-test("the stats' key hammered leaves one step for Back at most, whatever is open at the end", async ({ page }) => {
-  for (const times of [7, 8]) {
-    await open(page, "practice");
-    for (let i = 0; i < times; i++) await page.keyboard.press("Backquote");
-    await page.waitForTimeout(700); // the screen has caught up
-    await expect(statsOf(page)).toHaveCount(times % 2);
-    if (times % 2) await closes(page, statsOf(page));
-    await leaves(page);
-  }
-});
-
-test("the stats opened again before the step of closing them is taken back stay open, with one step for Back", async ({
-  page,
-}) => {
-  await open(page, "practice");
-  await page.keyboard.press("Backquote");
-  await expect(statsOf(page)).toBeVisible();
-  // the second key does not wait for the first
-  await Promise.all([page.keyboard.press("Escape"), page.keyboard.press("Backquote")]);
-  await page.waitForTimeout(700); // the screen has caught up
-  await closes(page, statsOf(page));
-  await leaves(page);
-});
-
-test("a page loaded again over the stats shows the round, and Back leaves it", async ({ page }) => {
-  await open(page, "practice");
-  await page.keyboard.press("Backquote");
-  await expect(statsOf(page)).toBeVisible();
-  await page.reload();
-  await expect(letters(page).first()).toBeVisible();
-  await expect(statsOf(page)).toHaveCount(0);
-  await leaves(page);
-});
-
-test("Forward opens no stats over Basics, which has none", async ({ page }) => {
-  await open(page, "practice");
-  await page.keyboard.press("Backquote");
-  await closes(page, statsOf(page));
-  await page.keyboard.press("Alt+1");
-  await expect(exercise(page)).toBeVisible();
-  await page.goForward();
-  await page.waitForTimeout(700);
-  await expect(exercise(page)).toBeVisible();
-  // the keys are still those of the lesson, not of stats that are not there
-  await page.keyboard.press("Alt+3");
-  await expect(letters(page).first()).toBeVisible();
-  await expect(statsOf(page)).toHaveCount(0);
-  await leaves(page);
 });

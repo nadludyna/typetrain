@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PracticeStats, Result } from "../core/api-types";
 import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { measured, practiceSource, setStep, speedGoal } from "./practice";
-import { VALUE } from "./result";
+import { practiceSource, setStep, speedGoal } from "./practice";
 
 /** What the server says after a round: the place in the word levels that it has moved to. */
 const stats = (level: number, moved: number): PracticeStats => ({
@@ -112,7 +111,7 @@ describe("the end of a round of Practice", () => {
 
   it("has no speed when its keys came at once", async () => {
     const { round, sent } = await end(8);
-    expect([VALUE.speed(round), VALUE.accuracy(round)]).toEqual([null, 50]);
+    expect(round).toMatchObject({ wpm: 0, accuracy: 50 });
     expect(sent?.wpm).toBe(0); // the server refuses 1500 wpm, and the round with it
   });
 });
@@ -126,74 +125,29 @@ describe("the first rounds of Practice", () => {
     vi.unstubAllGlobals();
   });
 
-  it("are counted while they measure the speed; the last of them names the goal that they set", async () => {
+  it("name the goal that they set, once the last of them is typed", async () => {
     const having = (n: number) => {
       const rounds = Array(n).fill({ wpm: 50 });
       return { ...stats(1, 0), calibrate: 3, history: { rounds, count: n, best: 50, today: 0, since: 0 } };
     };
-    expect(await roundAt(1, having(2))).toEqual([{ kind: "measuring", n: 2, of: 3 }]);
+    expect(await roundAt(1, having(2))).toEqual([]);
     expect(await roundAt(1, having(3))).toEqual([{ kind: "goal", to: 40 }]);
     expect(await roundAt(1, having(4))).toEqual([]);
   });
 });
 
-describe("the rounds that count toward the next word level", () => {
-  beforeEach(() => {
-    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-    app.kind = "";
-  });
-  afterEach(() => {
-    app.practice = null;
-    vi.unstubAllGlobals();
-  });
-
-  /** passing is what a round of "ab ab ab" changed, typed at about 27 wpm with this many mistakes, that took the passes
-   * from one number to another. */
-  async function passing(from: number, to: number, { goal = 10, missed = 0 } = {}) {
-    const at = (passes: number) => ({
-      ...stats(1, 0),
-      goal,
-      standing: { ...stats(1, 0).standing, passes, passesUp: 4 },
-    });
-    app.level = 1;
-    app.practice = at(from);
-    vi.stubGlobal("fetch", async (url: string) => {
-      const saved = { newGoal: 0, toLearn: false, consistency: null, pairs: [] };
-      return new Response(JSON.stringify(url.includes("/stats") ? at(to) : saved));
-    });
-    const r = new Round({ mark: () => {}, extras: () => {} });
-    r.append([["ab", "ab", "ab"]]);
-    [..."ab ab ab"].forEach((c, i) => void r.type(i < missed ? "x" : c, i * 500));
-    return (await practiceSource().finish(r, () => true)).result.changes;
-  }
-
-  it("say how many are left, why a fast one is not among them, and that the count is back at its start", async () => {
-    expect(await passing(1, 2)).toEqual([{ kind: "closer", left: 2, of: 4, words: 500 }]);
-    expect(await passing(1, 1, { missed: 1 })).toEqual([{ kind: "inaccurate", need: 96, words: 500 }]);
-    expect(await passing(1, 0, { missed: 1 })).toEqual([{ kind: "inaccurate", need: 96, words: 500 }]);
-    expect(await passing(2, 0, { goal: 60 })).toEqual([{ kind: "over", left: 4, words: 500 }]);
-    // under the goal's speed too, but it is the mistakes that took the rounds before it
-    expect(await passing(2, 0, { goal: 30, missed: 2 })).toEqual([{ kind: "inaccurate", need: 96, words: 500 }]);
-  });
-
-  it("say nothing of a slower round that left the count as it was", async () => {
-    expect(await passing(1, 1, { goal: 60 })).toEqual([]);
-    expect(await passing(0, 0, { goal: 60, missed: 2 })).toEqual([]);
-  });
-});
-
 describe("the speed goal in the stats", () => {
-  it("is there once the first rounds have set it; until then they are counted", () => {
+  it("is there once the first rounds have set it", () => {
     const having = (n: number) => {
       const rounds = Array(n).fill({ wpm: 50 });
       app.practice = { ...stats(1, 0), calibrate: 3, history: { rounds, count: n, best: 50, today: 0, since: 0 } };
-      return [speedGoal(), measured()];
+      return speedGoal();
     };
-    expect(having(0)).toEqual([undefined, { n: 0, of: 3 }]);
-    expect(having(2)).toEqual([undefined, { n: 2, of: 3 }]);
-    expect(having(3)).toEqual([40, null]);
+    expect(having(0)).toBeUndefined();
+    expect(having(2)).toBeUndefined();
+    expect(having(3)).toBe(40);
     app.practice = null; // the stats have not come yet
-    expect([speedGoal(), measured()]).toEqual([undefined, null]);
+    expect(speedGoal()).toBeUndefined();
   });
 });
 

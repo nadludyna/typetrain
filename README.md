@@ -14,7 +14,7 @@ Learn touch typing from zero, in the browser. Free, no account, nothing to insta
 2. **Learn**: the letters open one by one. You type words made of the letters you already have, and once you type the current letter accurately enough, the next one opens.
 3. **Reinforce**: real words, from the 200 most common to 25 000, with a speed goal that rises as you get faster. If you can already type, start here.
 
-Letters and letter pairs that you type slowly or get wrong come up more often. The stats show your speed and accuracy over time and for every key. Progress is kept in your browser; you can export it to a file.
+Letters and letter pairs that you type slowly or get wrong come up more often. The keys show how well you know each letter, and in Reinforce your speed and accuracy change under the text as you type. Before a round your speed day by day is there. Progress is kept in your browser; you can save it to a file.
 
 The words are English. The site itself is in English, Polish and Russian.
 

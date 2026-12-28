@@ -1,13 +1,5 @@
 @import "tailwindcss";
 
-/* the header shows icons only, without words: under 56.5em in one row with the modes, or under 32em in the row above
-   them. The longest words, the Russian ones, need 889px and 496px there with the stats open, and a scrollbar takes up to
-   15px more */
-@custom-variant slim {
-  @media (min-width: 40em) and (max-width: 56.44em), (max-width: 31.94em) {
-    @slot;
-  }
-}
 /* Window heights, from tall to short. A shorter window gives up first the space around the frame (snug), then a line of
    text (short), then the rest of the space (tiny), and only then the size of the board. In em, so the browser's zoom
    and font size count */
@@ -56,20 +48,24 @@
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing; core/motion.ts for script */
   --hover: color-mix(in srgb, var(--key) 55%, transparent); /* under the pointer: less than the chosen one's key */
-  /* The page, the same on every screen: the header and the footer at the window's edges, and between them the frame (a head
-     row, the text, a gap, the board). The heights depend on the window only, never on the content, so nothing moves when
+  /* The page, the same on every screen: the header and the footer at the window's edges, and between them the frame (the text,
+     the line under it, a gap, the board). The heights depend on the window only, never on the content, so nothing moves when
      the screen changes */
   --font-scale: 1; /* the browser's font size over the usual 16px (public/theme.js): the page is drawn that much bigger */
   /* the text to type (the utility typed): its letters, of 2/3em each a whole number of pixels, and its lines */
   --text-size: 36px;
   --text-line: 57px;
   --lines: 3; /* lines of text shown */
-  --head-room: 60px; /* the row above the text (numbers, steps) and the space under it */
+  --line-room: 60px; /* the line under the text: the round's numbers */
   --small-keys: 58px; /* the page's keys under the text, where the board is hidden, and the space over them */
   --under: 0px; /* the room under the text that another screen needs in its place */
-  --text-room: calc(var(--head-room) + var(--lines) * var(--text-line) + var(--under));
+  --text-room: calc(var(--line-room) + var(--lines) * var(--text-line) + var(--under));
   --room: var(--text-room); /* the place above the board, where there is height for it */
   --kb-gap: 44px; /* a message stands in it, over the board */
+  /* the line is in the middle between the letters over it and the board: as much padding goes over it as the gap under it
+     is higher than the room that the last line of the text leaves under its letters */
+  --text-foot: calc((var(--text-line) - var(--text-size)) / 2 + var(--text-size) * 0.07);
+  --line-down: calc(var(--kb-gap) - var(--text-foot));
   /* The board is drawn smaller than its own size (--board-w and --board-h, set by main.ts), so that it has air on every
      side: at 0.875 a key and its gap are a whole number of pixels. The frame is as wide as it, and --board-wide is its
      height at the width there is */
@@ -104,10 +100,8 @@
   --key-on: #ffffff; /* and while it is open */
   --key-num: #b4b4bc; /* the number under it */
   --key-dim: #a4a4ad; /* and on an open key that steps back behind another one */
-  --gain: #fafafa; /* what a round gave a key, on a dark chip in either theme */
   --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
-  --on-key: #141416; /* on a key lit whole, and the chips on the keys */
-  --tip: #fafafa; /* the fingertip that shows a new letter's reach */
+  --on-key: #141416; /* on a key lit whole */
   --ink: #f1f1f3;
   --sub: #a2a2aa;
   --faint: #94949c;
@@ -116,6 +110,7 @@
   /* text not typed yet, 3:1 on the page: enough at this size, and the typed ink is over five times brighter, so how far
      the typist is shows at a glance */
   --muted: #606068;
+  --slow: #72727b; /* the bar of a word typed slower than the goal */
   /* no finger's colour: whole in it, a key is in the accent */
   --yellow: oklch(from var(--color-accent) calc(l / 0.94) c h);
   --accent-text: var(--color-accent); /* the accent as small text */
@@ -141,14 +136,13 @@
 }
 :root[data-theme="light"] :is(.cap, .hue) {
   --open-face: #e6e6eb;
-  --open-side: oklch(from var(--c) 0.6 calc(c * 0.95) h);
+  --open-side: oklch(from var(--c) 0.58 calc(c * 0.95) h); /* 3:1 on its rail and under the key, green too */
   --rail: color-mix(in srgb, var(--open-side) 18%, #ffffff);
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
   --lit-face: oklch(from var(--c) 0.8 calc(c * 0.95) h);
   --lit-side: oklch(from var(--c) 0.56 c h);
 }
 /* a small key outside the board */
-.cap.small,
 .key.small {
   --lip: 4px;
   --round: 9px;
@@ -170,7 +164,7 @@
     --kb-gap: 64px;
   }
   @variant snug {
-    --head-room: 48px;
+    --line-room: 48px;
     --text-line: 54px;
     --kb-gap: 36px;
     --bar: 64px;
@@ -180,7 +174,7 @@
     --lines: 2;
   }
   @variant tiny {
-    --head-room: 44px;
+    --line-room: 44px;
     --kb-gap: 22px;
     --bar: 48px;
     --foot: 40px;
@@ -250,13 +244,13 @@
   --key-on: #141417;
   --key-dim: #5f5f68;
   --key-plain: #b9b9bf;
-  --tip: #141417;
   --ink: #141417;
   --sub: #54545d;
   --faint: #64646d;
   --off: #6e6e77;
   --ghost: #d6d6dc;
   --muted: #8b8b93;
+  --slow: #a2a2ab;
   --accent-text: var(--ink);
   --accent-line: var(--ink);
   --bad: #c92a2a;
@@ -500,27 +494,6 @@
   }
 }
 
-/* A mark on a key, and the same mark in the legend above the board: what a round changed on it, or in the accent a slow
-   pair that the next round brings more of, or in red how often it was hit by mistake. Dark on both pages. */
-@utility chip {
-  padding: 2px 5px 3px;
-  border-radius: 7px;
-  background: var(--on-key);
-  color: var(--gain);
-  font: 600 14px/1 var(--font-mono);
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-  &.next {
-    color: var(--color-accent);
-  }
-  &.slips {
-    color: #ff9d99;
-  }
-  @media (forced-colors: active) {
-    outline: 1px solid;
-  }
-}
-
 /* A key named in a hint. */
 @utility kbd {
   display: inline-flex;
@@ -583,15 +556,20 @@
     font-size: 15px;
     font-weight: 500;
     text-transform: lowercase;
-    &:hover {
+    &:hover:not(:disabled) {
       color: var(--ink);
     }
   }
   &.danger {
     color: var(--bad);
-    &:hover {
+    &:hover:not(:disabled) {
       color: color-mix(in oklab, var(--bad), var(--ink) 40%);
     }
+  }
+  /* nothing to do it with yet */
+  &:disabled {
+    color: var(--faint);
+    opacity: 0.45;
   }
   @variant tiny {
     height: 32px; /* lower than the header, or the focus ring goes over the top edge of the window */
@@ -689,17 +667,16 @@
   }
 }
 
-/* The frame of the text and the board (App.svelte). The label on the board's upper edge begins past the round corner
-   (typing/Board.svelte) */
+/* The round corners of the board (typing/Board.svelte) */
 [data-frame] {
   --corner: calc(24px * max(var(--fit), 0.6));
-  --past-corner: max(0px, 50% - var(--board-w) * 0.5px * var(--fit) + var(--corner));
 }
 
 /* The round while the keyboard is hidden: it stands in the middle of the frame, which is the place above the board (100%),
    the gap and the hidden keys; in a window that scrolls only of as much of it as is seen under the header, but never of
    less than the round itself with the small key under it */
 @utility low {
+  --line-down: calc(24px - var(--text-foot)); /* the small key is this far under it (typing/Typing.svelte) */
   --whole-frame: calc(100% + var(--kb-gap) + var(--board-h) * 1px * var(--fit));
   --in-sight: calc(100vh / var(--zoom) - var(--bar));
   position: absolute;

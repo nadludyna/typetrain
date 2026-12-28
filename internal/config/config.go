@@ -34,7 +34,7 @@ type Config struct {
 	ConsistencyMinSeconds int
 	ConfusionMin          int  // so many times one key typed instead of another is a habit, and shown
 	ConfusionRounds       int  // the last rounds, of any mode, that those are counted over
-	HistoryRounds         int  // the stats' chart shows as many of a mode's last rounds: sent after every round, so not without end
+	HistoryRounds         int  // so many of a mode's last rounds are sent to the page after every round, not all of them
 	Guests                bool // a guest cookie per browser; off on GitHub Pages, where one guest is all
 	GuestDays             int  // how long a guest cookie lasts
 	Engine                engine.Params

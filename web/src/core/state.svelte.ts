@@ -10,8 +10,6 @@ export type Mode = "learn" | "practice";
 export type Screen = "basics" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
 export const SCREENS: Screen[] = ["basics", "learn", "practice"];
-/** What stands in the screen's place: the stats of its mode, or how the site teaches. */
-export type Over = "" | "stats";
 export type Kind = "" | "sprint";
 const KINDS: Kind[] = ["", "sprint"];
 /** How many words a usual round of Practice may have; each is one of the Lengths in internal/config. */
@@ -20,7 +18,6 @@ type Theme = "dark" | "light";
 
 class State {
   screen = $state<Screen>(keptOneOf("screen", SCREENS, "basics"));
-  over = $state<Over>("");
   /** setting: the settings of the mode's round are open, on the back of the board (modes/modes.ts, Settings) */
   setting = $state(false);
 
@@ -49,8 +46,6 @@ class State {
   sprint = $state<number>(kept("sprint", 0));
   /** words: how many words a usual round of Practice has */
   words = $state<number>(keptOneOf("words", ROUNDS, 30));
-  /** light: Practice lights the key to press; Learn always does */
-  light = $state<boolean>(keptOneOf("light", [true, false], true));
 
   checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
   offered = $state<boolean>(kept("offered", false)); // Learn has said once that the typist types already
@@ -73,10 +68,13 @@ class State {
   replaced = $state({ basics: 0, learn: 0, practice: 0 });
   /** focus: a round is being typed, until a pause, the end of the round or a mouse move */
   focus = $state(false);
-  /** calm: a round is typed and nothing is open over it. App.svelte sets it, twice a second at most */
+  /** calm: a round is typed. App.svelte sets it, twice a second at most */
   calm = $state(false);
-  /** liveLetters: this round's presses of each letter, [right, all] */
+  /** liveLetters: the presses of each letter that its saved level does not count yet, [right, all] */
   liveLetters = $state<Record<string, [number, number]>>({});
+  /** streak: the words of Learn typed one after another without a mistake, and the most there ever were; only the browser
+   * keeps them */
+  streak = $state({ now: 0, best: kept("streak", 0) });
 
   /** asking: the first visit's question, before any mode, sends the typist to their own stretch: it stands in the
    * screen's place while nothing is typed yet in Learn or Practice and it is not answered */
@@ -107,11 +105,23 @@ class State {
     keep("keyboard", this.keyboard);
   }
 
-  /** pickLetter makes Learn's rounds lean on a letter; the same letter again gives the choice back to Learn.
-   * Picked in the stats, the letter is practised at once: the stats close on its new round. */
+  /** pickLetter makes Learn's rounds lean on a letter; the same letter again gives the choice back to Learn. */
   pickLetter(letter: string) {
     this.setPick(this.learnPick === letter ? "" : letter);
-    this.over = "";
+  }
+
+  /** addStreak counts one more word typed without a mistake. */
+  addStreak() {
+    this.streak.now++;
+    if (this.streak.now <= this.streak.best) return;
+    this.streak.best = this.streak.now;
+    keep("streak", this.streak.best);
+  }
+
+  /** resetStreak forgets the most words too. */
+  resetStreak() {
+    this.streak = { now: 0, best: 0 };
+    keep("streak", 0);
   }
 
   /** setPick sets the letter picked, "" for none. */
@@ -120,28 +130,8 @@ class State {
     keep("learnPick", letter);
   }
 
-  /** toggleStats opens the stats or closes them. Basics has none: their button may still be on the page for a moment
-   * after it was opened. */
-  toggleStats() {
-    if (this.screen === "basics") return;
-    this.over = this.over ? "" : "stats";
-  }
-
-  /** toggleLight lights the key to press in Practice, or leaves it dark. */
-  toggleLight() {
-    this.light = !this.light;
-    keep("light", this.light);
-  }
-
-  /** toggleSettings turns the board over to the settings of a round, from the stats too, or back. */
-  toggleSettings() {
-    this.over = "";
-    this.setting = !this.setting;
-  }
-
   go(screen: Screen) {
     this.screen = screen;
-    this.over = "";
     this.setting = false;
     keep("screen", screen);
   }

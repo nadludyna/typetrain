@@ -94,16 +94,16 @@ for (const theme of ["dark", "light"]) {
     }
   });
 
-  test(`the marks of the board and the stats' chart stand out, ${theme}`, async ({ page }) => {
+  test(`the marks of the board and the bars under the text stand out, ${theme}`, async ({ page }) => {
     await open(page, "learn", { theme });
-    await page.keyboard.press("Backquote");
-    const behind = page.locator("[data-plot] path").first();
-    await expect(behind).toBeVisible();
-    const drawn = await behind.evaluate((el) => getComputedStyle(el).stroke);
     const dashes = await page
       .locator(".cap.ahead > .edge rect")
       .evaluate((el) => [getComputedStyle(el).stroke, getComputedStyle(el).opacity]);
     expect(dashes[1]).toBe("1");
+    // the key to press is all in its finger's colour and has no line to read: with the focus on a button no key is lit
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.locator(".board .cap.now")).toHaveCount(0);
+    await still(page);
     // a key's line touches its rail, the key over it and the tray under it. One key of each finger, as their colours differ
     const lines = await page.locator(".board .cap.open").evaluateAll((all) =>
       all.flatMap((key): [string, [string, string]][] => {
@@ -132,7 +132,8 @@ for (const theme of ["dark", "light"]) {
       "the line on the lit space bar": [bars.line, bars.lit],
       "the caret": ["var(--accent-line)", "var(--paper)"],
       "the text to type": ["var(--muted)", "var(--paper)"],
-      "the rounds behind the mean": [drawn, "var(--paper)"],
+      "the bar of a word": ["var(--accent-line)", "var(--paper)"],
+      "the bar of a word with a mistake": ["var(--bad)", "var(--paper)"],
     });
     for (const [name, ratio] of Object.entries(found)) expect.soft(ratio, name).toBeGreaterThanOrEqual(2.99);
   });
@@ -197,15 +198,6 @@ test("one key lights at most twice a second and moves at most once, however fast
   }
 });
 
-test("a key with no time yet says so, and the arrow keys stop at it", async ({ page }) => {
-  await open(page, "practice", { level: 2 }, "");
-  const key = page.locator('[data-key="q"]');
-  await expect(key).toHaveAccessibleName("Q: not timed yet.");
-  await page.locator('[data-key="w"]').focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect(key).toBeFocused();
-});
-
 test("every letter typed in Practice sets off on its key, one that only begins words too", async ({ page }) => {
   await open(page, "practice", { level: 1 }, "");
   // just and quite are the common words with j and q: a letter there is timed with the reading of the word in it
@@ -220,8 +212,7 @@ test("every letter typed in Practice sets off on its key, one that only begins w
   await expect.poll(async () => Number(await key("u").getAttribute("data-fill"))).toBeGreaterThan(0);
   for (const k of new Set(typed.replaceAll(" ", "")))
     expect(Number(await key(k).getAttribute("data-fill")), k).toBeGreaterThan(0.1);
-  // no word of the top 200 has a z: its key is not in play, and says so
-  await expect(key("z")).toHaveAccessibleName("Z: not in the 200 most common words.");
+  // no word of the top 200 has a z: its key is not in play
   await expect(key("z")).not.toHaveAttribute("data-fill");
 });
 
@@ -239,27 +230,20 @@ test("one thing is marked at a time: with the focus on a control no key is lit u
   await expect(lit).toHaveCount(1);
 });
 
-test("a mistake on the last round's line has a form of its own, and the marks stay in forced colours", async ({
-  page,
-}) => {
+test("a word with a mistake has a bar of its own form in forced colours", async ({ page }) => {
   await open(page, "practice");
-  const wrong = (await untyped(page))[1] === "x" ? "z" : "x";
-  for (let n = 0; !(await page.locator("[data-last-round]").count()); n++) {
-    const text = await untyped(page);
-    // the server turns down a faster round
-    await page.keyboard.type(n ? text : `${text[0]}${wrong}${text.slice(2)}`, { delay: 40 });
-    await page.waitForTimeout(100); // the next words, or the round's numbers, come
-  }
-  await page.keyboard.press("Backquote");
-  await expect(page.locator("[data-numbers] [data-miss]")).toHaveCount(1);
+  const [one = "", two = ""] = (await untyped(page)).split(" ");
+  await page.keyboard.type(`${one} ${two.slice(0, -1)}${two.endsWith("x") ? "z" : "x"} `, { delay: 60 });
+  await expect(page.locator("[data-word]")).toHaveCount(2);
   await page.emulateMedia({ forcedColors: "active" });
-  const [dot, paper] = await page
-    .locator("[data-newest]")
-    .evaluate((el) => [
-      getComputedStyle(el).backgroundColor,
-      getComputedStyle(document.documentElement).backgroundColor,
-    ]);
-  expect(dot).not.toBe(paper);
+  const [right, wrong] = await page.locator("[data-word] i").evaluateAll((all) =>
+    all.map((el) => {
+      const { backgroundColor, borderTopStyle } = getComputedStyle(el);
+      return { backgroundColor, borderTopStyle };
+    }),
+  );
+  expect(right?.backgroundColor).not.toBe(wrong?.backgroundColor);
+  expect(wrong?.borderTopStyle).toBe("solid");
 });
 
 // --- the size of the window and the page's zoom ---
@@ -345,9 +329,10 @@ test("at 200 % zoom what a screen says is in sight", async ({ page }) => {
   for (const _ of STEPS) await page.keyboard.press("ArrowRight");
   await expect(choice(page)).toBeVisible();
   await expect.poll(() => whole(".lesson .how, .choice button"), "the games and the way on").toBe(true);
-  await page.keyboard.press("Alt+2");
+  await page.keyboard.press("Alt+3");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
-  await expect.poll(() => whole("[data-numbers], [data-plot]"), "the numbers and the chart").toBe(true);
+  await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 });
+  await expect
+    .poll(() => whole("[data-text-window], [data-speed]"), "the text and the numbers of the round")
+    .toBe(true);
 });

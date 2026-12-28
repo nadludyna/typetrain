@@ -1,4 +1,4 @@
-// The panel that a button of the header or the footer opens beside itself: the data (ui/Data.svelte) and the reset
+// The panel that a button of the footer opens over itself: the question of an import (ui/Data.svelte) and the reset
 // (ui/Reset.svelte). Esc, a click or the focus elsewhere, a key typed outside the panel or another mode closes it. It
 // changes twice a second at most, so a button hammered does not make a large area flash.
 

@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import type { LearnResult, LearnStats, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import { AT_GAMES, bring, howTo, keep, openReset, opensLetter, progress, sheet, startGame, untyped } from "./page.ts";
+import { AT_GAMES, bring, howTo, keep, loadFile, openReset, opensLetter, sheet, startGame, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -28,9 +28,9 @@ async function typeSome(page: Page, n: number) {
   await page.keyboard.type((await untyped(page)).slice(0, n), { delay: 90 });
 }
 
-/** typeRound types the text shown to its end, as it grows, until the round's numbers stand above the next one's text (or
- * until: what else ends it, a card); the letters at `wrongAt` are typed wrong, so the stats have mistakes to show. */
-async function typeRound(page: Page, until = "[data-last-round]", wrongAt = [7, 40]) {
+/** typeRound types the text shown to its end, as it grows, until the round's numbers stand under the next one's text (or
+ * until: what else ends it, a card); the letters at `wrongAt` are typed wrong, so there are mistakes to show. */
+async function typeRound(page: Page, until = "[data-pace=last]", wrongAt = [7, 40]) {
   let n = 0;
   for (let tries = 0; tries < 40 && !(await page.locator(until).count()); tries++) {
     for (const ch of await untyped(page)) {
@@ -53,12 +53,6 @@ async function opensLastLetter(page: Page) {
     body.unlocked = body.letters.length;
     await route.fulfill({ response, json: body });
   });
-}
-
-/** openData opens the stats and the panel of the progress data. */
-async function openData(page: Page) {
-  await page.keyboard.press("Backquote");
-  await (await progress(page)).waitFor();
 }
 
 /** openSettings turns the board over to the settings of a round. */
@@ -151,23 +145,12 @@ const STATES: State[] = [
     },
   },
   {
-    // the round opens a letter: its card
-    name: "learn-new-letter",
-    kept: { screen: "learn", checkedIn: true },
-    act: async (p) => {
-      await opensLetter(p);
-      await typeRound(p, "[role=status]");
-    },
-  },
-  {
-    // the round opens the last letter: its card, then Learn's end
+    // the round opens the last letter: Learn's end
     name: "learn-finish",
     kept: { screen: "learn", checkedIn: true },
     act: async (p) => {
       await opensLastLetter(p);
       await typeRound(p, "[role=status]");
-      await p.waitForTimeout(600); // a key sooner than half a second was meant for the round, and the card ignores it
-      await p.keyboard.press("Enter");
       await p.getByRole("heading", { name: "All 26 letters are yours" }).waitFor();
     },
   },
@@ -226,16 +209,6 @@ const STATES: State[] = [
     act: typeRound,
   },
   {
-    // the round just typed on the left, and what it changed on the keys
-    name: "practice-stats-after-round",
-    kept: { screen: "practice", checkedIn: true },
-    demo: true,
-    act: async (p) => {
-      await typeRound(p);
-      await p.keyboard.press("Backquote");
-    },
-  },
-  {
     name: "practice-typing",
     kept: { screen: "practice", checkedIn: true },
     demo: true,
@@ -272,52 +245,8 @@ const STATES: State[] = [
   },
   // a typist some way in: the letter in work partly there, its line partly run
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
-  // what a Learn round did to the letters it typed
-  {
-    name: "learn-stats-after-round",
-    kept: { screen: "learn", checkedIn: true },
-    demo: true,
-    act: async (p) => {
-      await typeRound(p);
-      // a round that opens a letter shows its card first: it waits for a key, and takes none in its first half second
-      await p.waitForTimeout(1200);
-      const card = p.getByRole("status");
-      if (await card.isVisible()) {
-        await p.keyboard.press("Enter");
-        await card.waitFor({ state: "detached" });
-        await p.waitForTimeout(500); // the next round's text loads behind the card: keys wait for it
-      }
-      await p.keyboard.press("Backquote");
-    },
-  },
-  {
-    name: "learn-stats",
-    kept: { screen: "learn", checkedIn: true },
-    demo: true,
-    act: (p) => p.keyboard.press("Backquote"),
-  },
-  {
-    name: "practice-stats",
-    kept: { screen: "practice", checkedIn: true },
-    demo: true,
-    act: (p) => p.keyboard.press("Backquote"),
-  },
-  // a key pointed at: its letter's numbers above, and its marks on the keys it goes with
-  {
-    name: "learn-stats-letter",
-    kept: { screen: "learn", checkedIn: true },
-    demo: true,
-    act: async (p) => {
-      await p.keyboard.press("Backquote");
-      await p.waitForTimeout(600); // the board has changed to the stats
-      await p.locator('[data-key="e"]').hover();
-      await p.locator('[data-letter="e"]').waitFor();
-    },
-  },
-  // the stats before any round
-  { name: "stats-empty", kept: { screen: "learn", checkedIn: true }, act: (p) => p.keyboard.press("Backquote") },
-  // the progress data: what can be done with it, and the question of an import
-  { name: "data", kept: { screen: "learn", checkedIn: true }, demo: true, act: openData },
+  { name: "learn-no-keys", kept: { screen: "learn", checkedIn: true, keyboard: NO_KEYS }, demo: true },
+  // the questions of the footer: what to erase, and whether a file may replace the rounds there are
   {
     name: "reset",
     kept: { screen: "learn", checkedIn: true },
@@ -329,10 +258,7 @@ const STATES: State[] = [
     kept: { screen: "learn", checkedIn: true },
     demo: true,
     act: async (p) => {
-      await openData(p);
-      const buffer = await (await p.request.get(`${url}/api/export`)).body();
-      const backup = { name: "backup.json", mimeType: "application/json", buffer };
-      await p.locator("[data-progress] input").setInputFiles(backup);
+      await loadFile(p, await (await p.request.get(`${url}/api/export`)).text());
       await p.getByRole("alertdialog").waitFor();
     },
   },

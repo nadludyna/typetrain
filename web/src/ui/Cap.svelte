@@ -5,9 +5,8 @@
   export interface CapState {
     /** how much of its way to the target is behind the key, 0 to 1; none on a space bar that counts nothing */
     fill?: number;
-    /** what stands on the key in place of its letter, and small under it a word about it */
+    /** what stands on the key in place of its letter */
     label?: string;
-    caption?: string;
     /** on the space bar: a line icon, by its path, before the label */
     sign?: string;
     /** on the space bar: what a press of it opens, bold before the label */
@@ -18,10 +17,10 @@
     num?: string;
     /** the unit of num, where num does not say it, small after it */
     unit?: string;
-    /** what the last round changed */
-    gain?: string;
     /** the key reached its target in this round: it lights once */
     filled?: boolean;
+    /** its letter has just opened: it comes up out of the board once (typing/Keyboard.svelte) */
+    arrived?: boolean;
     /** in progress: its number and its line are in the accent */
     work?: boolean;
     /** unlocks next: a dashed edge, and in it as much of a line as is done of the way to it */
@@ -37,18 +36,15 @@
     tip?: Tip;
     /** the accessible name; the label by default */
     name?: string;
-    /** how many times this key was hit instead of the letter in question */
-    slips?: number;
-    /** the weak pair this key ends, with its time in ms or its mistakes; `next`: the next round brings more of it */
-    pair?: { text: string; next: boolean };
   }
 </script>
 
 <script lang="ts">
-  // One key: a letter or the space bar on the board, a letter in the stats, an answer of the first visit. Its progress
-  // runs from left to right: along the key's side under the face, and on the space bar under its label. It is always a div with a role, never a button that turns into a div: the board keeps its DOM nodes when a
-  // screen changes what the keys show, so the line runs on from the old state to the new one. It moves with transform;
-  // the light of the next key switches without a transition.
+  // One key: a letter or the space bar on the board, an answer of the first visit. Its progress runs from left to right:
+  // along the key's side under the face, and on the space bar under its label. It is always a div with a role, never a
+  // button that turns into a div: the board keeps its DOM nodes when a screen changes what the keys show, so the line runs
+  // on from the old state to the new one. It moves with transform; the light of the next key switches without a
+  // transition.
   import type { Snippet } from "svelte";
   import { once } from "./once";
   import { tip as hint } from "./tip";
@@ -64,7 +60,6 @@
     bump = false,
     pulse = false,
     across = false,
-    small = false,
     key,
     tabindex = 0,
     children,
@@ -81,8 +76,6 @@
     pulse?: boolean;
     /** the space bar */
     across?: boolean;
-    /** a small key outside the board, its label centred */
-    small?: boolean;
     /** the board's key: its character */
     key?: string;
     /** the tab order of a key; null: it takes no focus */
@@ -136,7 +129,6 @@
   class:miss
   class:across
   class:strong={s?.strong}
-  class:small
   data-key={key}
   data-lit={(open && key !== " ") || undefined}
   data-fill={open ? (s?.fill ?? 0).toFixed(2) : undefined}
@@ -159,8 +151,6 @@
             ><path d={s.sign} /></svg
           >{/if}{#if s?.title}<b class="title">{s.title}</b>{" "}{/if}<span class="says">{label}</span></span
       >{/if}
-    {#if s?.caption}<span class="caption">{s.caption}</span>{/if}
-    {#if s?.gain && !s.pair && !s.slips}<span class="chip gain">{s.gain}</span>{/if}
     {#if s?.num}<span class="num">{s.num}{#if s.unit}<small>{s.unit}</small>{/if}</span>{/if}
     {#if bump}<i class="bump" class:pulse aria-hidden="true"></i>{/if}
     {@render children?.()}
@@ -211,10 +201,9 @@
     background: var(--lit);
     opacity: 0;
   }
-  /* what a round changed goes over the board from left to right (--col). Half the light: whole, the letter
-     would vanish in it */
+  /* half the light: whole, the letter would vanish in it */
   :global(.playing) .filled > .face::before {
-    animation: flash 1100ms var(--ease) calc(420ms + var(--col) * 60ms) backwards;
+    animation: flash 1100ms var(--ease) backwards;
   }
   @keyframes flash {
     0% {
@@ -292,22 +281,6 @@
     font: 500 12px/1 var(--font-ui);
     letter-spacing: 0;
   }
-  /* in the other corner, clear of the letter and its number */
-  .gain {
-    position: absolute;
-    z-index: 2;
-    top: 5px;
-    right: 5px;
-  }
-  :global(.playing) .gain {
-    animation: gain 420ms var(--ease) calc(240ms + var(--col) * 60ms) backwards;
-  }
-  @keyframes gain {
-    from {
-      opacity: 0;
-      translate: 0 14px;
-    }
-  }
   .bump {
     position: absolute;
     z-index: 2;
@@ -375,18 +348,6 @@
   }
   .now .num {
     color: inherit;
-  }
-  .caption {
-    position: absolute;
-    z-index: 2;
-    bottom: 12px;
-    left: 12px;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    white-space: nowrap;
-    text-transform: lowercase;
   }
   /* nothing on it: a blank place, as those beside the letters */
   .blank {
@@ -509,20 +470,6 @@
     border-radius: inherit;
     background: var(--accent-line);
     transition: translate 260ms var(--ease);
-  }
-  /* a small key outside the board */
-  .small .legend {
-    top: calc(50% - 7px);
-    bottom: auto;
-    left: 0;
-    width: 100%;
-    text-align: center;
-    font: 600 14px/1 var(--font-mono);
-    text-transform: none;
-  }
-  .small > .edge {
-    --thick: 1.5px;
-    --from: 0.91;
   }
   /* forced colours remove every background, and with it the keys: here a key is an outline, its lines are in the colour of
      the text, and the key to press has the system's highlight */

@@ -1,6 +1,6 @@
 // The board (typing/Board.svelte) is mounted once, in App.svelte, and stays mounted for the life of the page. A screen
 // does not render it: it calls board() with a function that returns what the keys show. When several screens are open at
-// the same time (the stats over a round), the one with the highest layer controls the board; within a layer, the newest.
+// the same time (a card over a round), the one with the highest layer controls the board; within a layer, the newest.
 
 import { type Snippet, untrack } from "svelte";
 import { T } from "../core/texts.svelte";
@@ -33,29 +33,19 @@ export interface BoardState {
   space?: Space;
   /** False hides the board: the keyboard is off by the setting. */
   shown?: boolean;
-  /** A letter that has just unlocked: the other keys dim and a fingertip shows the reach from the home row. */
-  born?: string;
+  /** Hides the keyboard or shows it again: the key in the bottom right corner does it. Without it there is no such key. */
+  toggle?: () => void;
   /** Pulses the bumps on F and J. */
   pulse?: boolean;
   /** The way back, on the key in the corner, left of Q: what Esc does. */
   back?: () => void;
-  /** The screen shows what is known about the key pointed at (see pointed), so the keys have no tips. */
-  explained?: boolean;
-  /** The keys to keep bright while the rest are dimmed: the key pointed at and those its marks are on; "" for all. */
+  /** The keys to keep bright while the rest are dimmed; "" for all. */
   only?: string;
   /** One-time animations (filled keys, changes) play once per event object, not each time a screen is opened again. */
   event?: object;
 }
 
-export const Layer = { screen: 0, card: 1, page: 2 } as const;
-
-// the key pointed at, set by typing/Board.svelte
-let aimed = $state("");
-/** pointed is the key under the pointer, focused or pressed on a board that is `explained`; "" for none. */
-export const pointed = () => aimed;
-export const point = (key: string) => {
-  aimed = key;
-};
+export const Layer = { screen: 0, card: 1 } as const;
 
 // the keys are off the screen, set by typing/Board.svelte with the other changes of the board
 let hidden = $state(false);

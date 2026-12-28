@@ -1,8 +1,8 @@
 <script lang="ts">
-  // How to play a mini-game, before its first round: what to reach, three steps with a picture each, and the space bar
+  // How to play a mini-game, before its first round: three steps with a picture each, and the space bar
   // that starts it, whole in the accent. The board is already as the game begins with it.
   import { LETTERS } from "../../core/basics";
-  import { BLIND_MS, echoStage, type Game, LIVES, newBlind, rainStage } from "../../core/games";
+  import { echoStage, type Game, LIVES, newBlind, rainStage } from "../../core/games";
   import { fingerOf, typed } from "../../core/keys";
   import { keys } from "../../core/route.svelte";
   import { T } from "../../core/texts.svelte";
@@ -19,7 +19,6 @@
     rain: fullCaps(rainStage(0).letters),
     blind: unlabelled(fullCaps(LETTERS), newBlind().blank),
   };
-  const goal = $derived(game === "blind" ? T.games.goal.blind(BLIND_MS / 1000) : T.games.goal[game]);
 
   keys((e) => {
     const go = e.key === "Enter" || typed(e) === " ";
@@ -34,7 +33,7 @@
   }));
 </script>
 
-<Scene title={T.games.name[game]} how={goal} lit={fingerOf(" ")}>
+<Scene title={T.games.name[game]} how={T.games.what[game]} lit={fingerOf(" ")}>
   {#snippet corner()}<Score score={0} {best} lives={game === "blind" ? undefined : LIVES} />{/snippet}
   <ol class="steps">
     {#each T.games.steps[game] as text, i (i)}

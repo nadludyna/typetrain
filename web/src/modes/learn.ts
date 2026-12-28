@@ -1,4 +1,5 @@
-// Learn: accuracy. Letters open one at a time; a round is 30 words.
+// Learn: accuracy. Letters open one at a time, in the middle of the text: its rounds follow each other without a stop, and
+// one ends after 30 words, or as soon as the next letter is earned.
 
 import type { LearnResult, LearnStats, Letter } from "../core/api-types";
 import { app } from "../core/state.svelte";
@@ -8,6 +9,7 @@ import type { Space } from "../typing/boardState.svelte";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream, ROUND_WORDS } from "./letters";
 import { refreshStats } from "./refresh";
+import type { RoundResult } from "./result";
 import type { Source } from "./source";
 
 /** learnFocus is the letter the round leans on: the one the server gave the round, before a round the one its stats
@@ -20,22 +22,29 @@ export function learnFocus(
   return s.letters.slice(0, s.unlocked).some((l) => l.char === pick) ? pick : s.focus;
 }
 
-/** learnTarget is the letter this round leans on, the letter that opens next, and whether an older letter holds that
- * back. An older letter comes into focus under the slip line, and the server keeps it there until it is back at the
- * mastery mark (engine.FocusLetter), not just over the slip line. In the first lesson the lowest letter has the focus:
- * it may be the newest while another is under that line too, and no letter opens then (engine.NextUnlocked). With every
- * letter open each round leans on the lowest one. */
+/** learnTarget is the letter this round leans on: the newest, or an older one under the slip line, which the server keeps in
+ * focus until it is back at the mastery mark (engine.FocusLetter). With every letter open each round leans on the lowest
+ * one. */
 export function learnTarget(
-  s: Pick<LearnStats, "letters" | "unlocked" | "focus" | "slip"> | null = app.learn,
+  s: Pick<LearnStats, "letters" | "unlocked" | "focus"> | null = app.learn,
   pick = app.leans.learn.focus,
-): { letter: Letter; next: Letter | undefined; holding: boolean } | null {
-  const newest = s?.letters[s.unlocked - 1];
-  if (!s || !newest) return null;
+): Letter | null {
   const c = learnFocus(s, pick);
-  const letter = s.letters.find((l) => l.char === c) ?? newest;
-  const next = s.letters[s.unlocked];
-  const slipped = s.letters.slice(0, s.unlocked - 1).some((l) => l.level < s.slip);
-  return { letter, next, holding: letter !== newest || (!!next && slipped) };
+  return s?.letters.find((l) => l.char === c) ?? s?.letters[s.unlocked - 1] ?? null;
+}
+
+/** turnOf is how many letters open up to and with this one, 0 for one that is open. */
+export function turnOf(l: Letter): number {
+  const s = app.learn;
+  return !s || l.open ? 0 : s.letters.indexOf(l) - s.unlocked + 1;
+}
+
+/** slipsOf says which keys are hit instead of a letter, the most frequent first; "" for none. */
+export function slipsOf(char: string): string {
+  const keys = (app.learn?.confusions ?? [])
+    .filter((c) => c.want === char)
+    .map((c) => `${c.typed.toUpperCase()} ${c.n}×`);
+  return keys.length ? `${T.letter.instead(char)}: ${keys.join(", ")}.` : "";
 }
 
 /** pressed: the letter was typed before, or is in the round being typed. */
@@ -63,102 +72,57 @@ export function liveLevel(letter: Letter, s: Pick<LearnStats, "accWindow" | "acc
   return Math.floor(((typed + right * (fresh / all)) / (kept + fresh + s.accPrior)) * 100);
 }
 
-/** A letter's level is its accuracy while letters are still opening; with all of them open the server counts the speed
- * in as well (no accWindow), and the number is called mastery. */
-export const isAccuracy = () => app.learn?.accWindow !== 0;
-export const levelName = () => (isAccuracy() ? T.result.accuracy : T.letter.mastery);
-/** levelText is a level with its name, in the word order of the language. */
-export const levelText = (level: number) => (isAccuracy() ? T.letter.accuracy(level) : T.letter.mastered(level));
+/** A first streak has this many words to go for. */
+const FIRST_STREAK = 10;
 
-/** learnNote says what a letter's level is for, in words. The newest letter opens the next at the mark, where no other
- * is under the slip line; else the letter in work takes the rounds until it reaches the mark. One picked by hand, the
- * last, or any with every letter open says only its level. Before the first round no letter is newer than another: it
- * speaks of them all. */
-export function learnNote(l: Letter, level: number): string {
-  const s = app.learn;
-  const t = learnTarget();
-  const name = l.char.toUpperCase();
-  const only = `${name}: ${levelText(level)}.`;
-  if (!s || l !== t?.letter || l.char === app.learnPick) return only;
-  // no press of it yet: an invitation, not a zero
-  const next = t.holding ? "" : (t.next?.char.toUpperCase() ?? "");
-  const first = isAccuracy() && s.letters.every((x) => !x.count);
-  if (!pressed(l) && first) return T.letter.noteFirst(s.unlocked, s.mastery);
-  if (!pressed(l))
-    return isAccuracy() ? T.letter.noteNew(name, s.mastery, next) : T.letter.noteNewLast(name, s.mastery);
-  if (t.holding) return t.next && level < s.mastery ? T.letter.noteHold(name, levelText(level), s.mastery) : only;
-  return next ? T.letter.noteTip(name, levelText(level), s.mastery, next) : only;
+/** streakBar is the space bar while the user types: the words in a row without a mistake, on their way to the most there
+ * ever were. */
+export function streakBar(): Space {
+  const { now, best } = app.streak;
+  return { fill: Math.min(1, now / Math.max(best, FIRST_STREAK)), label: T.streak(now, best) };
 }
 
-/** learnBar is the space bar before a round: the letter the round is for. */
-export function learnBar(): Space | null {
-  const letter = learnTarget()?.letter;
-  return letter ? { fill: 0, label: learnNote(letter, liveLevel(letter)).replace(/\.$/, "") } : null;
+/** ripe says that the next letter would open if the round ended now: the newest one is at the mark, and no other is under
+ * the slip line (engine.NextUnlocked). */
+export function ripe(s: LearnStats | null = app.learn): boolean {
+  const newest = s?.letters[s.unlocked - 1];
+  if (!s || !newest || s.unlocked === s.letters.length || liveLevel(newest, s) < s.mastery) return false;
+  return s.letters.slice(0, s.unlocked).every((l) => liveLevel(l, s) >= s.slip);
 }
 
-/** openNote says how many letters are open, and where to go once all of them are. */
-export function openNote(): string {
-  const s = app.learn;
-  if (!s) return "";
-  if (s.unlocked >= s.letters.length) return `${T.stats.allOpen}. ${T.stats.toPractice}`;
-  return T.letter.openOf(s.unlocked, s.letters.length);
-}
-
-/** learnCount is the space bar of Learn's stats: the open letters, and in its tip how often Learn was finished and
- * started over. */
-export function learnCount() {
-  const s = app.learn;
-  if (!s) return undefined;
-  const all = s.letters.length;
-  const tip = [
-    s.unlocked === all ? openNote() : "",
-    s.finished ? T.stats.finished(s.finished) : "",
-    s.restarts ? T.stats.restarts(s.restarts) : "",
-  ];
-  return {
-    fill: s.unlocked / all,
-    cars: all,
-    label: T.letter.openOf(s.unlocked, all),
-    tip: tip.filter(Boolean).join(" · ") || undefined,
-  };
-}
+/** So many words a round has at least before a letter that is ready ends it: the page counts a letter's old mistakes only
+ * roughly, and where the server disagrees it is not asked again at every word. */
+const LEAST_WORDS = 6;
 
 export function learnSource(): Source {
   const stream = new LetterStream("learn", "", 0, app.learnPick);
   return {
     mode: "learn",
     length: () => ({ kind: "words", n: ROUND_WORDS }),
-    start: () => stream.start(),
-    next: (k, r) => stream.next(k, r, ROUND_WORDS),
+    flows: (r) => r.wordsTyped >= ROUND_WORDS || (r.wordsTyped >= LEAST_WORDS && ripe()),
+    start: (recent) => stream.start(recent),
+    next: (k, r) => stream.next(k, r, Number.MAX_SAFE_INTEGER),
     async finish(r) {
+      const by = learnTarget()?.char ?? "";
       const round = stream.result(r, `words-${ROUND_WORDS}`);
       const res = await stream.send<LearnResult>(round);
-      const before = app.learn?.letters ?? [];
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
       app.leans.learn.focus = app.learnPick; // the finished round's letter: the stats name the next one's
-      // the round's numbers over the next round's text, until its first key; a letter it opened is a card
-      const s = app.learn;
-      const result = {
+      const result: RoundResult = {
         round,
         changes: [],
         pairs: [],
-        // the letters whose mastery the round moved, with the change: a letter it left where it was says nothing new
-        letters: (s?.letters ?? []).flatMap((l) => {
-          const was = before.find((b) => b.char === l.char);
-          const d = was && l.count > was.count ? Math.floor(l.level) - Math.floor(was.level) : 0;
-          return d ? [{ char: l.char, d }] : [];
-        }),
+        opened: res.newLetter ? { letter: res.newLetter, by } : undefined,
       };
-      const finish = s?.letters.every((l) => l.open) ?? false;
-      // a typist who types already hears once that Learn starts from zero, and where their speed is trained: before a new
-      // letter, as their every round opens one
+      const finish = app.learn?.letters.every((l) => l.open) ?? false;
+      if (res.newLetter && finish) return { result, next: { show: "finish" } };
+      // a typist who types already hears once that Learn starts from zero, and where their speed is trained
       if (res.skilled && !app.offered && !finish) {
         app.offered = true;
         keep("offered", true);
         return { result, next: { show: "skilled" } };
       }
-      if (res.newLetter) return { result, next: { show: "letter", letter: res.newLetter, finish } };
       return { result, next: null };
     },
   };

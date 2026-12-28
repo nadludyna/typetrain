@@ -79,14 +79,6 @@ describe("settings", () => {
     expect(inUse("round")).toBe("15 seconds");
   });
 
-  it("says what a goal is for one key, and when the one in use goes up", () => {
-    const [first, second] = row("goal").choices;
-    expect(first?.tip).toBe(
-      "400 ms a press. The goal goes up to 40 wpm by itself, once your letters keep this pace and your last rounds reach 40.",
-    );
-    expect(second?.tip).toMatch(/^300 ms a press\. /);
-  });
-
   it("shows the way to the next level as far as it is gone", () => {
     expect(row("words").choices.map((c) => c.ahead)).toEqual([undefined, undefined, 0.25, undefined]);
   });
@@ -149,19 +141,15 @@ describe("roundNews", () => {
 
   it("says first what a round changed: good news in the accent", () => {
     expect(said(landed([{ kind: "goal", from: 30, to: 40 }]))).toEqual(["goal 30 → 40", true]);
-    expect(said(landed([{ kind: "goal", to: 50 }]))).toEqual(["your goal: 50 wpm", true]);
+    expect(said(landed([{ kind: "goal", to: 50 }]))).toEqual(["goal 50 wpm", true]);
     expect(said(landed([{ kind: "back", words: 200 }]))?.[1]).toBe(false);
-    expect(said(landed([{ kind: "inaccurate", need: 96, words: 1000 }]))?.[1]).toBe(false);
-    expect(said(landed([{ kind: "over", left: 4, words: 1000 }]))?.[1]).toBe(false);
-    expect(said(landed([{ kind: "closer", left: 1, of: 4, words: 1000 }]))?.[1]).toBe(true);
   });
 
-  it("offers the next goal after a round that changed nothing, and counts the rounds that measure the speed", () => {
-    expect(said(landed([]))?.[0]).toBe("Your letters reach the goal. Go for 50 wpm?");
-    set({ pace: 25 });
+  it("says that the typist gets tired, and nothing after a round that changed nothing", () => {
     expect(said(landed([]))).toBeNull();
-    set({ more: { history: { rounds: [], count: 0, best: 0, today: 0, since: 0 } } });
-    expect(said()).toEqual(["measuring your speed: 0 of 3 rounds", undefined]);
+    set({ more: { tired: true } });
+    expect(said(landed([]))?.[0]).toBe("You're slowing down. Take a break.");
+    expect(said()).toBeNull();
   });
 
   it("is not there before the stats are", () => {

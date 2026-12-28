@@ -14,7 +14,7 @@ import (
 
 // The demo file is one the server takes, with every mode in it.
 func TestDemoImports(t *testing.T) {
-	f, err := build(time.Now(), 1, false)
+	f, err := build(time.Now(), 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,31 +37,6 @@ func TestDemoImports(t *testing.T) {
 		json.Unmarshal(rec.Body.Bytes(), &st)
 		if rec.Code != http.StatusOK || st.History.Count == 0 {
 			t.Errorf("%s: %d, %d rounds", path, rec.Code, st.History.Count)
-		}
-	}
-}
-
-// -clean ends Practice on a round without a miss, and changes nothing before it.
-func TestDemoClean(t *testing.T) {
-	now := time.Now()
-	plain, err := build(now, 1, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	clean, err := build(now, 1, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	last := learnRounds + practiceRounds - 1
-	if r := clean.Rounds[last]; r.Mode != storage.ModePractice || r.Accuracy != 100 {
-		t.Errorf("the last Practice round: %s at %v%%, want practice at 100%%", r.Mode, r.Accuracy)
-	}
-	if plain.Rounds[last].Accuracy == 100 {
-		t.Error("the plain demo ends Practice on a clean round too")
-	}
-	for i := range last {
-		if plain.Rounds[i].Accuracy != clean.Rounds[i].Accuracy {
-			t.Errorf("round %d: %v%% plain, %v%% with -clean", i, plain.Rounds[i].Accuracy, clean.Rounds[i].Accuracy)
 		}
 	}
 }
