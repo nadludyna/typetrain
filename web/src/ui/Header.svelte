@@ -7,6 +7,7 @@
   import { app, type Over, SCREENS, type Screen } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { MODES } from "../modes/modes";
+  import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Data from "./Data.svelte";
   import Name, { NAME } from "./Name.svelte";
   import { once } from "./once";
@@ -23,7 +24,7 @@
   const mode = $derived(screen === "basics" ? null : screen);
   const stats = $derived(over === "stats");
   const statsTip = $derived(stats ? { text: T.stats.back, keys: "esc" } : { text: T.what.stats, keys: "~" });
-  const setting = $derived(app.setting);
+  const setting = settled(() => app.setting, VIEW_MS);
 
   const KEY = "tab flex max-sm:h-9";
 </script>
@@ -65,7 +66,7 @@
   <!-- the data's button comes on the inner side, so the one that was pressed stays under the pointer -->
   <div class="relative -mr-3.5 ml-auto flex gap-1 max-sm:-mr-2 max-[42.5rem]:gap-0 slim:-mr-2 {mode ? '' : 'invisible'}" data-mode-buttons>
     {#if stats}<Data />{/if}
-    {#if mode && MODES[mode].settings}<span class="contents" data-settings>{@render key(T.nav.settings, TUNE, setting, T.settings.open, () => app.toggleSettings(), cardUp() && !setting)}</span>{/if}
+    {#if mode && MODES[mode].settings}<span class="contents" data-settings>{@render key(T.nav.settings, TUNE, setting(), T.settings.open, () => app.toggleSettings(), cardUp() && !app.setting)}</span>{/if}
     {@render key(T.nav.stats, BARS, stats, statsTip, () => app.toggleStats(), false, "Backquote")}
   </div>
 </header>

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (a new letter, new
   // words, the end of Learn). What belongs to the mode is its entry in MODES (modes/modes.ts). A changed choice (level,
-  // kind, difficulty) makes a new source, which starts a new round.
+  // kind, length) makes a new source, which starts a new round.
   import { untrack } from "svelte";
   import { app, type Mode } from "../core/state.svelte";
   import Finish from "../modes/Finish.svelte";

@@ -54,6 +54,8 @@
   const only = $derived(now.only);
   const shown = settled(() => !!panel || now.shown !== false, VIEW_MS);
   $effect.pre(() => hideKeys(!shown()));
+  // a hidden keyboard stays hidden when a panel opens and closes: the panel comes and goes alone
+  const up = settled(() => now.shown !== false, VIEW_MS);
   // a control with the keyboard's focus has the page's one ring: then no key is lit, and typing takes the focus back
   let held = $state(false);
   // not every browser says that the focus has left a button taken off the page, such as the tile that opens a game
@@ -97,7 +99,7 @@
   });
 
   const gone = $derived(!ready || !app.layout); // no board yet
-  const down = $derived(!shown());
+  const down = $derived(!up());
 
   // The board turns on its long axis: one side goes up to its edge, and the other one comes down from there. Only the
   // compositor works while it turns: on its edge the keyboard is out of sight by itself, and it is made inert, which
@@ -105,8 +107,12 @@
   const UP_MS = 130;
   const DOWN_MS = 210;
   let turned = $state(false);
+  let place = $state<HTMLElement>();
   $effect(() => {
     if (!panel) return;
+    // a key that opened the panel gives its focus up at once, or it would take the panel's keys until it is inert
+    const { activeElement } = document;
+    if (activeElement instanceof HTMLElement && place?.contains(activeElement)) activeElement.blur();
     const timer = setTimeout(() => (turned = true), 2 * (UP_MS + DOWN_MS));
     return () => {
       clearTimeout(timer);
@@ -148,7 +154,7 @@
     <!-- absolute: the keyboard must not size the place it is scaled to -->
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
-        <div use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:gone class:opening inert={off} aria-hidden={off || undefined}>
+        <div bind:this={place} use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:gone class:opening inert={off} aria-hidden={off || undefined}>
           <Keyboard layout={app.layout} {caps} next={lit()} miss={missed()} {pulse} {space} {born} {playing} {only} {explained} bind:aim aimed={aimed()} corner={back && corner} />
         </div>
       {/if}

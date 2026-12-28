@@ -28,6 +28,7 @@
   let showing = $state(-1); // the key of the chain that is lit
   let at = $state(0);
   let wrong = $state("");
+  let along = false; // a key was pressed as it was shown: the player taps along with the chain
   const hit = new Brief<string>(); // the right key pressed last
 
   function begin(next: typeof phase) {
@@ -37,6 +38,7 @@
     showing = -1;
     at = 0;
     wrong = "";
+    along = false;
   }
 
   const clock = new Clock(
@@ -55,8 +57,13 @@
       }
     },
     (ch) => {
-      // whoever has seen the last key may begin while it is still lit; another key is not taken as a mistake yet
-      if (phase === "watch" && showing === chain.length - 1 && ch === chain[0]) begin("repeat");
+      // whoever has seen the last key may begin while it is still lit; another key is not taken as a mistake yet. Where the
+      // chain ends with its first key, that key from a player who taps along begins nothing
+      if (phase === "watch") {
+        const shown = ch === chain[showing];
+        if (showing === chain.length - 1 && ch === chain[0] && !(along && shown)) begin("repeat");
+        else if (shown) along = true;
+      }
       if (phase !== "repeat") return;
       const want = chain[at] ?? "";
       if (ch !== want) {
@@ -82,6 +89,7 @@
   const next = $derived(
     phase === "watch" ? (chain[showing] ?? "") : phase === "slip" ? (chain[at] ?? "") : (hit.now ?? ""),
   );
+  const how = $derived(phase === "slip" && !lives ? T.games.do.last : T.games.do[phase]);
   const rows = $derived(Math.ceil(chain.length / ROW));
   const caps = $derived(fullCaps(echoStage(chain.length).letters));
   board(Layer.screen, () => ({
@@ -90,13 +98,13 @@
     miss: wrong,
     space: {
       fill: (phase === "watch" ? Math.max(0, showing + 1) : at) / chain.length,
-      label: phase === "watch" ? T.games.watch : T.games.repeat,
+      label: phase === "repeat" ? T.games.repeat : T.games.watch, // no key is taken at the other moments
     },
     back: leave,
   }));
 </script>
 
-<Scene title={T.games.name.echo} how={T.games.do[phase]} others={[T.games.do.watch, T.games.do.repeat, T.games.do.right, T.games.do.slip]} paused={clock.away} lit={fingerOf(next)}>
+<Scene title={T.games.name.echo} {how} others={[T.games.do.watch, T.games.do.repeat, T.games.do.right, T.games.do.slip]} paused={clock.away} lit={fingerOf(next)}>
   {#snippet corner()}<Score score={repeated} {best} {lives} />{/snippet}
   <div class="chain" class:ticked={phase === "right"} role="img" aria-label={[...chain].join(" ")} style:--rows={rows} style:--row={Math.min(ROW, chain.length)}>
     {#each chain as ch, i (i)}

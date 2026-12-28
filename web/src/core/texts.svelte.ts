@@ -304,6 +304,7 @@ function build(lang: Lang) {
         repeat: s("games.do.repeat"),
         right: s("games.do.right"),
         slip: s("games.do.slip"),
+        last: s("games.do.last"),
         catch: s("games.do.catch"),
         find: s("games.do.find"),
         shown: s("games.do.shown"),

@@ -90,7 +90,7 @@
     if (low) scrollTo(0, 0);
     else if (app.focus) {
       // only as far as the keys need
-      const last = frame.querySelector('[data-board] [data-key=" "]')?.getBoundingClientRect().bottom ?? 0;
+      const last = frame.querySelector("[data-board]")?.getBoundingClientRect().bottom ?? 0; // its case: the keys may be turning
       if (last > innerHeight) scrollBy(0, last + 4 - innerHeight);
     }
     if (app.focus) frame.querySelector("[data-text]")?.parentElement?.scrollIntoView({ block: "nearest" });
@@ -228,7 +228,11 @@
      chart keeps it: the arrow keys go on from the point clicked -->
 <svelte:window
   onkeydown={(e) => scrollKey(e, frame?.querySelector(".stack > .scrolls:not(.under)"))}
-  onkeydowncapture={() => (keyAt = performance.now())}
+  onkeydowncapture={(e) => {
+    keyAt = performance.now();
+    // held on a button, Enter clicks it about 30 times a second, and what it switches would flash
+    if (e.repeat && e.key === "Enter" && e.target instanceof Element && e.target.closest("a, button")) e.preventDefault();
+  }}
   onmousemove={() => {
     if (app.focus && performance.now() - keyAt > REST_MS) app.focus = false;
   }}

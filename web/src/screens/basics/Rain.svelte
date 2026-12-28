@@ -24,6 +24,7 @@
 
   let rain = $state.raw(newRain());
   const wrong = new Brief<{ id: number; ch: string }>(); // the wrong key pressed last and the letter that was the lowest then
+  let red = $state(""); // its key on the board, until a letter falls onto it: a right key is never red
   let since = 0; // ms since the last life went
 
   const clock = new Clock(
@@ -31,13 +32,17 @@
       if (!places.size) return; // the server has not sent the keyboard yet
       wrong.tick(ms);
       if (rain.lives) rain = fall(rain, ms);
+      if (!wrong.now || rain.drops.some((d) => d.ch === red)) red = "";
       else if ((since += ms) >= OVER_MS) end(rain.caught, rain.missed);
     },
     (ch) => {
       if (!rain.lives) return;
       const done = press(rain, ch);
       rain = done.rain;
-      if (done.wrong !== undefined) wrong.set({ id: done.wrong, ch }, WRONG_MS);
+      if (done.wrong !== undefined) {
+        wrong.set({ id: done.wrong, ch }, WRONG_MS);
+        red = ch;
+      }
       scored(rain.caught);
     },
   );
@@ -72,6 +77,14 @@
     return out;
   });
 
+  // in the list itself, not under a condition in it: only so does a letter fade in and out
+  const drops = $derived(
+    rain.drops.flatMap((d) => {
+      const key = places.get(d.ch);
+      return key ? [{ d, key }] : [];
+    }),
+  );
+
   // the rain is another object in every frame; a number between it and the board spares the board that work
   const caught = $derived(rain.caught);
   const stage = $derived(rainStage(caught));
@@ -80,7 +93,7 @@
   board(Layer.screen, () => ({
     caps,
     next,
-    miss: wrong.now?.ch,
+    miss: red,
     space: { fill: stage.done, label: T.games.stages[stage.n] ?? "" },
     back: leave,
   }));
@@ -95,13 +108,10 @@
 <Scene title={T.games.name.rain} how={T.games.do.catch} paused={clock.away} lit={fingerOf(next)} free>
   {#snippet corner()}<Score score={rain.caught} {best} lives={rain.lives} />{/snippet}
   <div bind:this={field} class="field" role="img" aria-label={falling(rain).map((d) => d.ch).join(" ")}>
-    {#each rain.drops as d (d.id)}
-      {@const key = places.get(d.ch)}
-      {#if key}
-        <span class="drop" class:lain={d.lain !== undefined} in:fade={{ duration: lasts(200) }} out:gone style:width="{key.w}px" style:height="{key.h}px" style:translate="{key.x}px {key.y * d.y}px" style:--letter="{Math.min(20, key.h * 0.46)}px"
-          ><Key ch={d.ch} lit={d === lowest} sided={d.lain === undefined} wrong={d.id === wrong.now?.id ? wrong.now.ch : ""} /></span
-        >
-      {/if}
+    {#each drops as { d, key } (d.id)}
+      <span class="drop" class:lain={d.lain !== undefined} in:fade={{ duration: lasts(200) }} out:gone style:width="{key.w}px" style:height="{key.h}px" style:translate="{key.x}px {key.y * d.y}px" style:--letter="{Math.min(20, key.h * 0.46)}px"
+        ><Key ch={d.ch} lit={d === lowest} sided={d.lain === undefined} wrong={d.id === wrong.now?.id ? wrong.now.ch : ""} /></span
+      >
     {/each}
   </div>
 </Scene>

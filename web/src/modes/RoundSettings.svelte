@@ -19,13 +19,19 @@
   const rows = $derived<Setting[]>(all ? [all.words, all.goal, all.round] : []);
   let row = $state(0);
   let sheet = $state<HTMLElement>();
-  let said = $state(""); // for a screen reader: what opened, then what was set
+  let said = $state(""); // for a screen reader: what opened and the row chosen, then every change
+  const HEARD_MS = 100; // a live region is read when it changes, not for the words that it comes with
   $effect(() => {
-    said = T.settings.open;
+    if (!sheet) return;
+    const timer = setTimeout(() => (said = `${T.settings.open}. ${valueOf(row)}`), HEARD_MS);
+    return () => clearTimeout(timer);
   });
 
+  const valueOf = (n: number) => (rows[n] ? `${rows[n].title}: ${rows[n].choices[rows[n].at]?.name}` : "");
   function choose(to: number) {
+    const before = row;
     row = Math.min(rows.length - 1, Math.max(0, to));
+    if (row !== before) said = valueOf(row);
     void follow();
   }
   /** follow keeps the focus, for whoever goes over the controls with it, on the row chosen and on its value in use. */
@@ -54,6 +60,8 @@
     void follow();
   }
   function onKey(e: KeyboardEvent) {
+    // a round that waits under the settings loses no letter, and the board that they are on is not hidden
+    if (e.key === "Backspace" || (e.altKey && e.code === "KeyK")) return e.preventDefault();
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     // the next round is asked for: the settings are done, and the page gets the key
     if (e.key === "Tab") return close();
@@ -225,7 +233,7 @@
     gap: 5px;
   }
   .length {
-    width: 37px;
+    width: 34px;
     height: 36px;
     border-radius: 9px;
     background: var(--key);

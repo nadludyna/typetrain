@@ -105,7 +105,7 @@
   --key-num: #b4b4bc; /* the number under it */
   --key-dim: #a4a4ad; /* and on an open key that steps back behind another one */
   --gain: #fafafa; /* what a round gave a key, on a dark chip in either theme */
-  --key-plain: #a9a9b2; /* where no finger has a say: a setting, the space bar */
+  --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
   --on-key: #141416; /* on a key lit whole, and the chips on the keys */
   --tip: #fafafa; /* the fingertip that shows a new letter's reach */
   --ink: #f1f1f3;

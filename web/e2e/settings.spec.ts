@@ -1,7 +1,7 @@
 // The settings of Practice's round on the back of the board: how they open and close, what the arrow keys and the mouse
 // change, and what a hand that types on, a small window or another screen does to them.
 
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
@@ -62,6 +62,46 @@ test("no other key does anything while the settings are open: not a letter, not 
   await closed(page);
   await expect(typed(page)).toHaveCount(0);
   expect(await text(page)).toBe(before);
+});
+
+test("a round that waits under the settings loses no letter to them, and the board is not hidden meanwhile", async ({
+  page,
+}) => {
+  await open(page);
+  await page.keyboard.type((await untyped(page)).slice(0, 8), { delay: 40 });
+  await expect(typed(page)).toHaveCount(8);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(sheet(page)).toBeVisible();
+  await press(page, "Backspace", "Backspace", "Control+Backspace", "Alt+Backspace", "Alt+k");
+  await expect(typed(page)).toHaveCount(8);
+  await press(page, "Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(typed(page)).toHaveCount(8);
+  await expect(page.locator('[data-key="q"]')).toBeVisible();
+});
+
+test("opened from the space bar with the focus on it, the settings get the very next key", async ({ page }) => {
+  await open(page);
+  await page.waitForTimeout(700);
+  await press(page, "Shift+Tab");
+  await bar(page).focus();
+  await press(page, "Space");
+  await expect(sheet(page)).toBeVisible();
+  await press(page, "ArrowDown");
+  await expect(sheet(page).locator(".row.on h2")).toHaveText("Goal");
+  await press(page, "Enter");
+  await closed(page);
+});
+
+test("a screen reader hears what has opened, which setting is chosen and what it was set to", async ({ page }) => {
+  await open(page);
+  await press(page, "Space");
+  const heard = sheet(page).locator("[aria-live]");
+  await expect(heard).toHaveText("Round settings. Words: top 200 words");
+  await press(page, "ArrowDown");
+  await expect(heard).toHaveText("Goal: 30 wpm");
+  await press(page, "ArrowRight");
+  await expect(heard).toHaveText("Goal: 40 wpm");
 });
 
 test("Space, Enter, Esc and a click on the wide button turn the board back, and Tab begins another round too", async ({
@@ -211,6 +251,94 @@ test("with the keyboard hidden its key under the text opens the settings, and th
   await expect(page.locator("[data-count]")).toBeVisible();
 });
 
+test("a hidden keyboard is not seen for a moment when the settings open or close", async ({ page }) => {
+  await open(page, { keyboard: { learn: true, practice: false } });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => {
+    const w = window as unknown as { seen: string[] };
+    w.seen = [];
+    const frame = () => {
+      const { visibility, opacity } = getComputedStyle(document.querySelector(".whole") ?? document.body);
+      if (visibility !== "hidden" && opacity !== "0") w.seen.push(opacity);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  await press(page, "Space");
+  await expect(sheet(page)).toBeVisible();
+  await page.waitForTimeout(800);
+  await press(page, "Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+});
+
+test("Enter held on a button counts once, and hammered it changes no key and no word more than twice a second", async ({
+  page,
+}) => {
+  await open(page, { keyboard: { learn: true, practice: false } });
+  await page.waitForTimeout(700);
+  /** changes is when `look` got another look while Enter was held on a button, or tapped, in ms. */
+  const changes = async (button: Locator, look: Locator, tapped: boolean) => {
+    await page.waitForTimeout(600);
+    await press(page, "Shift+Tab");
+    await button.focus();
+    await look.evaluate((el) => {
+      const w = window as unknown as { at: number[]; watch?: MutationObserver };
+      w.watch?.disconnect();
+      w.at = [];
+      const now = () => `${el.classList.contains("on")} ${el.getAttribute("aria-label")}`;
+      let last = now();
+      w.watch = new MutationObserver(() => {
+        if (now() !== last) w.at.push(performance.now());
+        last = now();
+      });
+      w.watch.observe(el, { attributeFilter: ["class", "aria-label"] });
+    });
+    for (let i = 0; i < 31; i++) {
+      await page.keyboard.down("Enter");
+      if (tapped) await page.keyboard.up("Enter");
+      await page.waitForTimeout(30);
+    }
+    if (!tapped) await page.keyboard.up("Enter");
+    return page.evaluate(() => (window as unknown as { at: number[] }).at);
+  };
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  const small = page.locator("[data-text-block] button[aria-keyshortcuts=Space]");
+  expect(await changes(settings, small, false), "held").toHaveLength(1);
+  for (const look of [small, settings]) {
+    const at = await changes(settings, look, true);
+    expect(at.length, "tapped").toBeGreaterThan(1);
+    expect(Math.min(...at.slice(1).map((t, i) => t - (at[i] ?? 0))), "tapped").toBeGreaterThan(400);
+  }
+  await page.waitForTimeout(700);
+  if (await sheet(page).count()) await press(page, "Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  await press(page, "Alt+k");
+  await expect(page.locator(".board")).toBeVisible();
+  const light = page.getByRole("contentinfo").getByRole("button", { name: /light the key/i });
+  expect(await changes(light, light, false), "the key light").toHaveLength(1);
+});
+
+test("the first letter after the settings brings the keys into a low window, also while the board still turns", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 420 });
+  await open(page);
+  await page.waitForTimeout(700);
+  await press(page, "Space");
+  await expect(sheet(page)).toBeVisible();
+  await page.waitForTimeout(700);
+  const first = (await text(page))[0] ?? "a";
+  await press(page, "Escape");
+  await page.waitForTimeout(40);
+  await press(page, first);
+  await page.waitForTimeout(700);
+  await expect(typed(page)).toHaveCount(1);
+  const keys = await bar(page).boundingBox();
+  expect((keys?.y ?? 999) + (keys?.height ?? 0)).toBeLessThanOrEqual(420);
+});
+
 test("the stats and another mode take the place of the settings, and do not bring them back", async ({ page }) => {
   await open(page);
   const stats = page.getByRole("region", { name: "Reinforce Stats" });
@@ -272,14 +400,19 @@ test("the board hammered between the keys and the settings turns twice a second 
     };
     requestAnimationFrame(frame);
   });
-  for (let i = 0; i < 41; i++) {
-    await press(page, i % 2 ? "Escape" : "Space");
+  // the wide button in turn: "done" on the settings, else the space bar
+  for (let i = 0; i < 60; i++) {
+    await page.evaluate(() =>
+      document
+        .querySelector<HTMLElement>(document.querySelector(".sheet") ? ".sheet .done [role=button]" : '[data-key=" "]')
+        ?.click(),
+    );
     await page.waitForTimeout(40);
   }
   const turns = await page.evaluate(() => (window as unknown as { turns: number[] }).turns);
   const gaps = turns.slice(1).map((t, i) => Math.round(t - (turns[i] ?? 0)));
-  expect(turns.length).toBeGreaterThan(0);
-  expect(Math.min(...gaps, 1000), gaps.join(" ")).toBeGreaterThan(400);
+  expect(turns.length).toBeGreaterThan(2);
+  expect(Math.min(...gaps), gaps.join(" ")).toBeGreaterThan(400);
 });
 
 test("the keys are as large after the settings as before them, also where the board makes room for the settings", async ({
@@ -343,7 +476,14 @@ const cutWords = (page: Page) =>
       : ":is(.board, [data-text-block]) :is(.legend, button .face span)";
     for (const el of document.querySelectorAll(keys)) if (seen(el)) inside(el, el.closest(".face"));
     for (const row of settings?.querySelectorAll(".row") ?? [])
-      for (const el of row.querySelectorAll("h2, p, .unit, .length, .bars")) if (seen(el)) inside(el, row);
+      for (const el of row.querySelectorAll("h2, p, .length, .bars")) if (seen(el)) inside(el, row);
+    // the arrow button is right after the lengths
+    for (const el of settings?.querySelectorAll(".unit") ?? [])
+      if (
+        seen(el) &&
+        el.getBoundingClientRect().right > (el.closest(".lengths")?.getBoundingClientRect().right ?? 0) + 1
+      )
+        out.push(`under the arrow: ${el.textContent}`);
     for (const el of settings?.querySelectorAll(".hint") ?? []) inside(el, settings);
     return out;
   });
