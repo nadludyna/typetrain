@@ -9,7 +9,7 @@ import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
 import { layoutProblems } from "./layout.ts";
-import { bring, keep, letters, open, set, still, untyped } from "./page.ts";
+import { AT_GAMES, bring, choice, GAMES, keep, letters, open, STEPS, set, startGame, still, untyped } from "./page.ts";
 
 // a laptop, a small laptop, a desktop, a phone (which shows a round only once a key is pressed on it)
 const LAPTOP = { width: 1366, height: 768 };
@@ -167,17 +167,36 @@ for (const size of [
       await expect(page.getByRole("heading", { name: t("checkin.title") })).toBeVisible();
       await check(page, `${lang}: the first question`);
       await page.keyboard.press("1");
-      for (const step of ["hands", "wave", "mirror", "ladder", "echo", "words"] as const) {
+      for (const step of STEPS) {
         await expect(page.getByRole("heading", { name: t(`basics.name.${step}`), exact: true })).toBeVisible();
         await check(page, `${lang}: ${step} in Basics`);
         await page.keyboard.press("ArrowRight");
       }
-      await expect(page.getByRole("heading", { name: t("basics.doneTitle") })).toBeVisible();
-      await check(page, `${lang}: the end of Basics`);
+      await expect(choice(page, table)).toBeVisible();
+      await check(page, `${lang}: the choice of games`);
       await page.evaluate(() => localStorage.clear());
     }
   });
 }
+
+for (const [lang, table] of Object.entries(LANGS))
+  test(`the mini-games are whole in a large, a usual and a low window, ${lang}`, async ({ page }) => {
+    const games = { echo: 12, rain: 120, blind: 102 };
+    for (const [width, height] of [
+      [1920, 1080],
+      [1366, 768],
+      [640, 360],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await open(page, "basics", { lang, ...AT_GAMES, games }, "");
+      await check(page, `the choice at ${width}×${height}`);
+      for (const [, game] of GAMES) {
+        await startGame(page, game, table);
+        await check(page, `${game} at ${width}×${height}`);
+        await page.keyboard.press("Escape");
+      }
+    }
+  });
 
 // Another browser, or another version of this one, draws the same letters a little wider: a line that has only just room
 // here takes a second one there, and pushes what is under it out of the window.

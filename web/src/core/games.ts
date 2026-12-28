@@ -54,6 +54,7 @@ const FIRST_MS = 600; // until the first letter
 const EMPTY_MS = 300; // until the next one when none is falling: whoever is fast does not wait
 const LAIN_MS = 700; // a letter that nobody caught lies on its key for this long
 const PUSH = 0.07; // how much of its way every letter falls at once after a wrong key
+const PUSHED_TO = 0.98; // and no further: only time lands a letter
 
 export interface Drop {
   id: number;
@@ -78,9 +79,10 @@ export interface Rain {
 
 export const newRain = (): Rain => ({ drops: [], caught: 0, lives: LIVES, wait: FIRST_MS, made: 0 });
 
-/** fallMs is how long a letter falls, and gapMs how long until the next one, after so many caught. */
-export const fallMs = (caught: number): number => Math.max(1100, 7000 / (1 + caught / 28));
-export const gapMs = (caught: number): number => Math.max(400, 3000 / (1 + caught / 18));
+/** fallMs is how long a letter falls, and gapMs how long until the next one, after so many caught. In the end a letter
+ * lands before a person can read it and press its key, so every game ends. */
+export const fallMs = (caught: number): number => Math.max(300, 7000 / (1 + caught / 28));
+export const gapMs = (caught: number): number => Math.max(200, 3000 / (1 + caught / 18));
 
 /** rainLetters are the letters that may fall: the home row first, then the row above it, then all. */
 const rainLetters = (caught: number) => (caught < 6 ? HOME_ROW : caught < 14 ? HOME_ROW + TOP_ROW : LETTERS);
@@ -115,13 +117,18 @@ export function fall(rain: Rain, ms: number, rand: Rand = Math.random): Rain {
   return { drops, caught: rain.caught, lives, wait, made };
 }
 
-/** press catches the falling letter of a key, or, with none, lets every letter fall a little at once: hitting all the
- * keys at random must not pay. */
-export function press(rain: Rain, ch: string): { rain: Rain; hit: boolean } {
-  const hit = falling(rain).find((d) => d.ch === ch);
-  if (hit) return { rain: { ...rain, drops: rain.drops.filter((d) => d !== hit), caught: rain.caught + 1 }, hit: true };
-  const drops = rain.drops.map((d) => (d.lain === undefined ? { ...d, y: Math.min(0.98, d.y + PUSH) } : d));
-  return { rain: { ...rain, drops }, hit: false };
+/** press catches the falling letter of a key. A key with none is wrong: it lets every letter fall a little at once, as
+ * hitting all the keys at random must not pay, and is written on the lowest one, whose id is `wrong`. The key of a letter
+ * that has just landed comes too late, which has cost a life already. */
+export function press(rain: Rain, ch: string): { rain: Rain; wrong?: number } {
+  const [lowest] = falling(rain);
+  const hit = rain.drops.find((d) => d.ch === ch);
+  if (!lowest || hit?.lain !== undefined) return { rain };
+  if (hit) return { rain: { ...rain, drops: rain.drops.filter((d) => d !== hit), caught: rain.caught + 1 } };
+  const drops = rain.drops.map((d) =>
+    d.lain === undefined ? { ...d, y: Math.max(d.y, Math.min(PUSHED_TO, d.y + PUSH)) } : d,
+  );
+  return { rain: { ...rain, drops }, wrong: lowest.id };
 }
 
 // --- Blindfold: the board that loses its letters ---

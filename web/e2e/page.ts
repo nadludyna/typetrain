@@ -4,6 +4,9 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { type BrowserContext, expect, type Page } from "@playwright/test";
 import type { LearnResult, Pair, Portions } from "../src/core/api-types.ts";
+import type { Step } from "../src/core/basics.ts";
+import type { Game } from "../src/core/games.ts";
+import { en } from "../src/core/texts/en.ts";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 let rounds = "";
@@ -41,6 +44,35 @@ export async function open(
   await set(page, { checkedIn: true, screen, ...kept });
   await page.reload();
   await expect(screen === "basics" ? page.locator(".board") : letters(page).first()).toBeVisible();
+}
+
+/** STEPS are the exercises of Basics, in order. */
+export const STEPS: Step[] = ["hands", "wave", "ladder", "words"];
+
+/** GAMES are the mini-games after them, by the keys that open them. */
+export const GAMES: [string, Game][] = [
+  ["1", "echo"],
+  ["2", "rain"],
+  ["3", "blind"],
+];
+
+/** AT_GAMES is what the browser keeps of a Basics left at the choice of games. */
+export const AT_GAMES = { basics: { step: "games", round: 0, done: [] } };
+
+/** choice is the heading over the mini-games to choose from, in the language of the page. */
+export const choice = (page: Page, table: Record<"games.title", string> = en) =>
+  page.getByRole("heading", { name: table["games.title"], exact: true });
+
+/** startGame opens a mini-game from the choice of them, by its key. */
+export async function startGame(
+  page: Page,
+  game: Game,
+  table: Record<`games.name.${Game}` | "games.title", string> = en,
+) {
+  await expect(choice(page, table)).toBeVisible();
+  await page.waitForTimeout(550); // the choice takes no key in its first half second
+  await page.keyboard.press(GAMES.find(([, name]) => name === game)?.[0] ?? "");
+  await expect(page.getByRole("heading", { name: table[`games.name.${game}`], exact: true })).toBeVisible();
 }
 
 /** exercise is the picture of a round of Basics: its keys, in the order to press them. */

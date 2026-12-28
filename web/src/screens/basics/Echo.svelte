@@ -11,7 +11,7 @@
   import Scene from "./Scene.svelte";
   import Score from "./Score.svelte";
 
-  let { best, end, caps, leave }: Play = $props();
+  let { best, scored, end, caps, leave }: Play = $props();
 
   const CHEER_MS = 480; // the keys of a repeated chain hop before the next one comes
   const SLIP_MS = 1100; // the right key is shown before the game ends
@@ -45,6 +45,8 @@
       } else if (phase === "over" && since >= SLIP_MS) end(repeated);
     },
     (ch) => {
+      // whoever has seen the last key may begin while it is still lit; another key is not taken as a mistake yet
+      if (phase === "watch" && showing === chain.length - 1 && ch === chain[0]) begin("repeat");
       if (phase !== "repeat") return;
       if (ch !== chain[at]) {
         wrong = ch;
@@ -54,12 +56,13 @@
       at++;
       if (at < chain.length) return;
       repeated = chain.length;
+      scored(repeated);
       begin("through");
     },
   );
-  // whoever comes back in the middle of a chain sees it from its start
+  // whoever comes back in the middle of a chain, or of an answer, sees the chain from its start
   $effect(() => {
-    if (clock.away && phase === "watch") begin("watch");
+    if (clock.away && (phase === "watch" || phase === "repeat")) begin("watch");
   });
 
   const next = $derived(phase === "watch" ? (chain[showing] ?? "") : phase === "over" ? (chain[at] ?? "") : "");

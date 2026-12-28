@@ -2,8 +2,7 @@
 // changes its brightness.
 
 import { expect, type Page, test } from "@playwright/test";
-import { en } from "../src/core/texts/en.ts";
-import { asked, demo, open, still, untyped } from "./page.ts";
+import { asked, choice, demo, open, STEPS, still, untyped } from "./page.ts";
 
 /** contrast gives the contrast of colours written as CSS, each a colour and what is under it, from the top down. */
 const contrast = (page: Page, pairs: Record<string, [string, string]>) =>
@@ -342,9 +341,9 @@ test("at 200 % zoom what a screen says is in sight", async ({ page }) => {
   );
   expect(key?.y ?? 0).toBeGreaterThanOrEqual((how?.y ?? 0) + (how?.height ?? 0));
   expect((key?.y ?? 0) + (key?.height ?? 0)).toBeLessThanOrEqual(board?.y ?? 0);
-  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("heading", { name: en["basics.doneTitle"] })).toBeVisible();
-  await expect.poll(() => whole("[data-frame] .scrolls button"), "the card's buttons").toBe(true);
+  for (const _ of STEPS) await page.keyboard.press("ArrowRight");
+  await expect(choice(page)).toBeVisible();
+  await expect.poll(() => whole(".lesson .how, .choice button"), "the games and the way on").toBe(true);
   await page.keyboard.press("Alt+2");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.keyboard.press("Backquote");

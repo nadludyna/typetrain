@@ -291,6 +291,7 @@ function build(lang: Lang) {
       tab: s("games.tab"),
       title: s("games.title"),
       play: s("games.play"),
+      playOn: s("games.playOn"),
       learn: (n: number) => s("games.learn", { n }, n),
       name: { echo: s("games.name.echo"), rain: s("games.name.rain"), blind: s("games.name.blind") },
       what: { echo: s("games.what.echo"), rain: s("games.what.rain"), blind: s("games.what.blind") },

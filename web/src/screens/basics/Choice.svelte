@@ -17,9 +17,11 @@
   let { corner, open }: { corner: Snippet; open: (game: Game) => void } = $props();
 
   const records = recordsOf(kept("games", null));
-  // the letters Learn starts with, not all that are open: the user may come back to Basics late
-  const firstLetters = $derived((app.learn?.letters ?? []).slice(0, app.learn?.start ?? 0).map((l) => l.char));
-  const first = $derived(firstLetters.length);
+  // the letters open in Learn, none while the server does not answer. Whoever has more of them than Learn starts with
+  // goes on there
+  const letters = $derived(app.learn?.letters.slice(0, app.learn.unlocked).map((l) => l.char) ?? []);
+  const n = $derived(letters.length);
+  const begun = $derived(n > (app.learn?.start ?? 0));
   const learn = () => app.go("learn");
 
   // the last word of the steps may still be typed on: a key means something here only after a moment
@@ -27,8 +29,8 @@
   keys((e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
     // by its place: on a French or a Czech keyboard these keys give a digit only with Shift
-    const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
-    const game = n && GAMES[Number(n[1]) - 1];
+    const digit = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
+    const game = digit && GAMES[Number(digit[1]) - 1];
     if (!game && e.key !== "Enter") return;
     e.preventDefault();
     if (e.timeStamp < from) return;
@@ -36,15 +38,19 @@
     else learn();
   });
 
-  board(Layer.screen, () => ({ caps: fullCaps(firstLetters, 0) })); // none of their way is behind yet
+  board(Layer.screen, () => ({ caps: fullCaps(letters, 0) })); // open keys, not how far each has come
 </script>
 
-<Scene title={T.games.title} how={first ? T.games.play : T.server} {corner}>
+<Scene title={T.games.title} how={begun ? T.games.playOn : n ? T.games.play : T.server} {corner}>
   <div class="choice">
     {#each GAMES as game, i (game)}
       {@render tile(game, T.games.name[game], records[game] ? T.games.best(records[game]) : T.games.what[game], `${i + 1}`, () => open(game))}
     {/each}
-    {@render tile("learn", T.basics.start, first ? T.games.learn(first) : "", "enter", learn, `${T.basics.doneText(first)} ${T.basics.doneKeys}`)}
+    {#if begun}
+      {@render tile("learn", T.toLearn.go, T.letter.openOf(n, app.learn?.letters.length ?? n), "enter", learn)}
+    {:else}
+      {@render tile("learn", T.basics.start, n ? T.games.learn(n) : "", "enter", learn, n ? `${T.basics.doneText(n)} ${T.basics.doneKeys}` : undefined)}
+    {/if}
   </div>
 </Scene>
 
@@ -118,6 +124,10 @@
   .learn .what,
   .learn .number {
     color: var(--on-key);
+  }
+  /* a key here needs less height than a picture (Scene.svelte), and must not reach the board in a low window */
+  :global(.exercise:has(.choice)) {
+    min-height: 72px;
   }
   /* by the room there is for the keys: smaller words, then two rows, and no pictures where a key is too low for one */
   @container (max-width: 760px) {

@@ -56,6 +56,8 @@ describe("Memory", () => {
   });
 });
 
+const READ_MS = 350; // from a letter's first moment on the screen until a quick typist can press it
+
 /** play runs a game of Rain with a player who presses the lowest letter every `every` ms, until it ends or caught `most`. */
 function play(every: number, most: number, seed = 1) {
   const rand = seeded(seed);
@@ -66,10 +68,12 @@ function play(every: number, most: number, seed = 1) {
     rain = fall(rain, FRAME, rand);
     ms += FRAME;
     since += FRAME;
-    const letters = falling(rain).map((d) => d.ch);
+    const drops = falling(rain);
+    const letters = drops.map((d) => d.ch);
     expect(new Set(letters).size, letters.join("")).toBe(letters.length);
-    if (since < every || !letters[0]) continue;
-    rain = press(rain, letters[0]).rain;
+    const read = drops.find((d) => d.y * d.ms >= READ_MS);
+    if (since < every || !read) continue;
+    rain = press(rain, read.ch).rain;
     since = 0;
   }
   return { rain, ms };
@@ -93,6 +97,15 @@ describe("Rain", () => {
     }
   });
 
+  it("ends for a fast typist too, in a few minutes", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const { rain, ms } = play(120, Number.POSITIVE_INFINITY, seed);
+      expect(rain.lives).toBe(0);
+      expect(rain.caught).toBeGreaterThan(150);
+      expect(ms / 60_000).toBeLessThan(5);
+    }
+  });
+
   it("begins with the home row", () => {
     const rand = seeded(3);
     let rain = newRain();
@@ -109,8 +122,9 @@ describe("Rain", () => {
     const rand = seeded(4);
     let rain = newRain();
     while (!falling(rain).length) rain = fall(rain, FRAME, rand);
-    const { rain: pushed, hit } = press(rain, "1");
-    expect(hit).toBe(false);
+    const { rain: pushed, wrong } = press(rain, "1");
+    expect(wrong).toBe(falling(rain)[0]?.id);
+    expect(pushed.caught).toBe(0);
     expect(falling(pushed)[0]?.y).toBeGreaterThan(falling(rain)[0]?.y ?? 1);
     for (let n = 0; n < 40; n++) rain = press(rain, "1").rain;
     expect(rain.lives).toBe(LIVES);
@@ -118,13 +132,25 @@ describe("Rain", () => {
     expect(fall(rain, 500, rand).lives).toBe(LIVES - 1);
   });
 
-  it("leaves a letter on its key for a moment, and it cannot be caught there", () => {
+  it("takes no key as wrong before the first letter", () => {
+    expect(press(newRain(), "q")).toEqual({ rain: newRain() });
+  });
+
+  it("lands a letter under a wrong key pressed again and again: none holds it up", () => {
+    const rand = seeded(6);
+    let rain = newRain();
+    let ms = 0;
+    for (; rain.lives && ms < 60_000; ms += FRAME) rain = press(fall(rain, FRAME, rand), "1").rain;
+    expect(rain.lives).toBe(0);
+  });
+
+  it("leaves a letter on its key for a moment: its key comes too late there, but is not wrong", () => {
     const rand = seeded(5);
     let rain = newRain();
     while (rain.lives === LIVES) rain = fall(rain, FRAME, rand);
     const landed = rain.drops.find((d) => d.lain !== undefined);
     expect(landed?.y).toBe(1);
-    expect(press(rain, landed?.ch ?? "").hit).toBe(false);
+    expect(press(rain, landed?.ch ?? "")).toEqual({ rain });
     for (let ms = 0; ms < 800; ms += FRAME) rain = fall(rain, FRAME, rand);
     expect(rain.drops).not.toContainEqual(expect.objectContaining({ id: landed?.id }));
   });

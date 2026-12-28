@@ -6,6 +6,7 @@
   import { fall, falling, newRain, press } from "../../core/games";
   import { fingerOf } from "../../core/keys";
   import { ms as lasts } from "../../core/motion";
+  import { app } from "../../core/state.svelte";
   import { T } from "../../core/texts.svelte";
   import { board, Layer } from "../../typing/boardState.svelte";
   import { Clock } from "./clock.svelte";
@@ -14,35 +15,40 @@
   import Scene from "./Scene.svelte";
   import Score from "./Score.svelte";
 
-  let { best, end, caps, leave }: Play = $props();
+  let { best, scored, end, caps, leave }: Play = $props();
 
   const OVER_MS = 1100; // the last letter lies on its key before the game ends
 
   let rain = $state.raw(newRain());
-  let wrong = $state(""); // the wrong key pressed last, written on the lowest letter
+  let wrong = $state.raw({ id: -1, ch: "" }); // the wrong key pressed last, written on the letter that was the lowest then
   let since = 0; // ms since the last life went
 
   const clock = new Clock(
     (ms) => {
+      if (!places.size) return; // the server has not sent the keyboard yet
       if (rain.lives) rain = fall(rain, ms);
       else if ((since += ms) >= OVER_MS) end(rain.caught);
     },
     (ch) => {
-      if (!rain.lives || ch === " ") return;
+      if (!rain.lives) return;
       const done = press(rain, ch);
       rain = done.rain;
-      wrong = done.hit ? "" : ch;
+      wrong = { id: done.wrong ?? -1, ch };
+      scored(rain.caught);
     },
   );
   const lowest = $derived(rain.lives ? falling(rain)[0] : undefined);
 
   // the keys stand in another part of the page, scaled to the window, so their places are measured, once for each size
   let field = $state<HTMLElement>();
-  let size = $state.raw({}); // a new object for each size of the field
+  let size = $state.raw({}); // a new object for each size of the field and of the board
   $effect(() => {
-    if (!field) return;
+    if (!field || !app.layout) return;
     const seen = new ResizeObserver(() => (size = {}));
     seen.observe(field);
+    // the board is scaled a frame after the window has changed (ui/fit.ts), and its case with it
+    const shell = document.querySelector("[data-board] .shell");
+    if (shell) seen.observe(shell);
     return () => seen.disconnect();
   });
   const [SHARE, LEAST_W, LEAST_H] = [0.84, 34, 28]; // a letter is a little smaller than its key, but never too small to read
@@ -71,7 +77,7 @@
       {@const key = places.get(d.ch)}
       {#if key}
         <span class="drop" class:lain={d.lain !== undefined} in:fade={{ duration: lasts(200) }} out:fade={{ duration: lasts(140) }} style:width="{key.w}px" style:height="{key.h}px" style:translate="{key.x}px {key.y * d.y}px" style:--letter="{Math.min(20, key.h * 0.46)}px"
-          ><Key ch={d.ch} lit wrong={d === lowest ? wrong : ""} /></span
+          ><Key ch={d.ch} lit wrong={d.id === wrong.id ? wrong.ch : ""} /></span
         >
       {/if}
     {/each}

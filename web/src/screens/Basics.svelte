@@ -109,8 +109,9 @@
     const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (way && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
-      // none out of a game: Esc leaves it
-      const to = game ? undefined : WAY[WAY.indexOf(picked) + way];
+      // none out of a game, open or about to be: Esc leaves it
+      const from = game ? -1 : WAY.indexOf(picked);
+      const to = from < 0 ? undefined : WAY[from + way];
       if (!e.repeat && to) go(to);
       return;
     }

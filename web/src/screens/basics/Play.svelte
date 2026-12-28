@@ -5,6 +5,8 @@
   export interface Play {
     /** the record to beat, 0 for none */
     best: number;
+    /** keeps the score so far if it is a record: a game that is left early counts too */
+    scored: (score: number) => void;
     /** ends the game with its score */
     end: (score: number) => void;
     /** the board's keys, all of them open */
@@ -40,12 +42,16 @@
   let score = $state(-1); // of the game just over; under 0 while one is played
   let better = $state(false); // it is a new record
 
+  function scored(n: number) {
+    const all = records(); // read again: another tab may have played too
+    if (n > all[game]) keep("games", { ...all, [game]: n });
+  }
+
   function end(n: number) {
-    better = n > best;
-    if (better) {
-      best = n;
-      keep("games", { ...records(), [game]: n }); // read again: another tab may have a record of another game
-    }
+    scored(n);
+    const now = records()[game];
+    better = n > best && n >= now;
+    best = Math.max(best, n, now);
     score = n;
   }
 
@@ -59,7 +65,7 @@
 </script>
 
 {#if score < 0}
-  <Screen {best} {end} {caps} {leave} />
+  <Screen {best} {scored} {end} {caps} {leave} />
 {:else}
   <Card
     title={T.games.result[game](score)}

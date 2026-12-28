@@ -12,7 +12,7 @@
   import Scene from "./Scene.svelte";
   import Score from "./Score.svelte";
 
-  let { best, end, caps, leave }: Play = $props();
+  let { best, scored, end, caps, leave }: Play = $props();
 
   const ALL_S = BLIND_MS / 1000;
 
@@ -33,6 +33,7 @@
       begun = true;
       wrong = ch === blind.ask ? "" : ch;
       blind = find(blind, ch);
+      scored(blind.found);
     },
   );
 

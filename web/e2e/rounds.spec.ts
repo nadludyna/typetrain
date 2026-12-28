@@ -633,7 +633,7 @@ test("the line on the space bar never runs back: the settings after a round do n
 });
 
 test("the next step of Basics has its own line on the space bar: the last one does not run back", async ({ page }) => {
-  await open(page, "basics", { basics: { step: 0, round: 2, done: [] } });
+  await open(page, "basics", { basics: { step: "hands", round: 2, done: [] } });
   const runs = await lineRuns(page);
   await play(page); // the step's last round
   await expect(bar(page)).toHaveText("1 of 4");
