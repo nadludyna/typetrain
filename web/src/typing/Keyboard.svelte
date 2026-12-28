@@ -245,7 +245,7 @@
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
     {#if w.of !== "corner" || !corner}<span class="well" class:top={w.y === PAD} style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/if}
-    {#if w.of === "corner" && corner}<div class="at plate corner top" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{@render corner()}</div>{/if}
+    {#if w.of === "corner" && corner}<div class="at plate top" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{@render corner()}</div>{/if}
   {/each}
   {#each keys as k (k.char)}
     {@const blank = k.char === " "}

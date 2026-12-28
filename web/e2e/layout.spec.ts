@@ -11,13 +11,14 @@ import { ru } from "../src/core/texts/ru.ts";
 import { layoutProblems } from "./layout.ts";
 import { AT_GAMES, bring, choice, GAMES, keep, letters, open, STEPS, set, startGame, still, untyped } from "./page.ts";
 
-// a laptop, a small laptop, a desktop
+// a laptop, a small laptop, a desktop, and the least room
 const LAPTOP = { width: 1366, height: 768 };
 const SIZES = [
   LAPTOP,
   { width: 1280, height: 720 },
   { width: 1920, height: 1080 },
   { width: 683, height: 384 }, // a laptop at 200 % zoom
+  { width: 500, height: 900 }, // as narrow as Chrome's window gets
 ];
 const THEMES = ["dark", "light"];
 const LANGS = { en, pl, ru };
@@ -138,9 +139,11 @@ for (const size of SIZES) {
   });
 }
 
-// The page's longest words in its least room: as narrow as Chrome's window gets, and a low window, which is a zoomed one.
+// The page's longest words in little room: as narrow as Chrome's window gets, the same at 150 % zoom, and a low window,
+// which is a zoomed one.
 for (const size of [
   { width: 500, height: 900 },
+  { width: 333, height: 600 },
   { width: 640, height: 360 },
 ]) {
   test(`the first question and Basics are whole at ${size.width}×${size.height} in every language`, async ({

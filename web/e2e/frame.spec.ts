@@ -837,6 +837,7 @@ test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async 
       for (const [width, height] of [
         [320, 256], // 1280×1024 at 400 %
         [342, 192], // a laptop at 400 % zoom
+        [360, 225], // 1440×900 at 400 %
         [500, 900], // as narrow as Chrome's window gets
         [640, 480],
         [683, 384],
@@ -1076,7 +1077,7 @@ test("the panels of the data and the reset are inside every window, whatever the
   const panel = page.locator("#progress");
   const backup = { name: "backup.json", mimeType: "application/json", buffer: Buffer.from(demo()) };
   for (const [width, height] of [
-    [500, 900],
+    [333, 640], // a narrow window at 150 % zoom
     [683, 400],
     [1366, 768],
   ] as const) {

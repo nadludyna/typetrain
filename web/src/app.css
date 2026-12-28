@@ -222,6 +222,10 @@
   @media (max-width: 47.94em) and (min-height: 56em), (max-width: 39.94em) and (min-height: 40em) {
     --lines: 4;
   }
+  /* Chrome's narrowest window at 125 % zoom */
+  @media (max-width: 27em) and (min-height: 40em) {
+    --lines: 5;
+  }
 }
 
 /* The light page: a white board on soft grey. A key is white on the page and grey on the board, so a closed one stays

@@ -105,8 +105,24 @@
       display: none;
     }
   }
-  /* no room for a word beside another: the answers alone */
-  @media (max-width: 26em) and (max-height: 39.99em) {
+  /* no room for a word beside another, as in Chrome's narrowest window at 150 % zoom: under each other again, each in one
+     line, or, where three lines are too high, the answers alone */
+  @media (max-width: 26em) and (min-height: 34em) and (max-height: 39.99em) {
+    .answers {
+      grid-template-columns: 1fr;
+    }
+    .answer {
+      height: 44px;
+    }
+    .said {
+      flex-flow: row wrap;
+      align-content: center;
+      align-items: baseline;
+      justify-content: flex-start;
+      gap: 10px;
+    }
+  }
+  @media (max-width: 26em) and (max-height: 33.99em) {
     .answer {
       height: 64px;
     }

@@ -555,7 +555,7 @@ test("Basics: the finger, the key to press and its key on the board have one col
 
 test("the last round in the stats fits a narrow window, in Russian", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  await page.setViewportSize({ width: 500, height: 900 });
+  await page.setViewportSize({ width: 400, height: 720 }); // Chrome's narrowest window at 125 % zoom
   await namePairs(page, () => [{ pair: "th", cost: 420 }]); // one more fact than there is room for
   await keep(page, { lang: "ru", screen: "practice", checkedIn: true });
   await page.goto("/");
@@ -890,6 +890,7 @@ for (const [size, rounding] of [
 }
 
 for (const [width, height] of [
+  [400, 720], // Chrome's narrowest window at 125 % zoom
   [500, 900],
   [540, 960],
   [767, 1000],
