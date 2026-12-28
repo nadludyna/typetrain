@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import type { LearnResult, LearnStats, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import { bring, keep, openReset, opensLetter, progress, untyped } from "./page.ts";
+import { AT_GAMES, bring, keep, openReset, opensLetter, progress, startGame, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -91,11 +91,41 @@ const STATES: State[] = [
       for (const k of "fjx") await p.keyboard.press(k); // two keys of a round, and a wrong one
     },
   },
+  { name: "games", kept: { checkedIn: true, ...AT_GAMES, games: { echo: 7, blind: 31 } } },
   {
-    name: "basics-done",
-    kept: { checkedIn: true },
+    name: "game-memory", // the second key of the first chain is lit
+    kept: { checkedIn: true, ...AT_GAMES },
     act: async (p) => {
-      for (let i = 0; i < 6; i++) await p.keyboard.press("ArrowRight");
+      await startGame(p, "echo");
+      await p.locator(".chain .lit").waitFor();
+      await p.waitForTimeout(700);
+    },
+  },
+  {
+    name: "game-rain", // two letters on their way, and a wrong key
+    kept: { checkedIn: true, ...AT_GAMES, games: { rain: 40 } },
+    act: async (p) => {
+      await startGame(p, "rain");
+      await p.locator(".drop").nth(1).waitFor();
+      await p.keyboard.press("z");
+    },
+  },
+  {
+    name: "game-blindfold", // a wrong key: the board shows the right one
+    kept: { checkedIn: true, ...AT_GAMES, games: { blind: 31 } },
+    act: async (p) => {
+      await startGame(p, "blind");
+      const ask = await p.locator(".ask").getAttribute("aria-label");
+      await p.keyboard.press(ask === "q" ? "z" : "q");
+    },
+  },
+  {
+    name: "game-over",
+    kept: { checkedIn: true, ...AT_GAMES, games: { rain: 40 } },
+    act: async (p) => {
+      await startGame(p, "rain");
+      // every wrong key pushes the letters down
+      while (!(await p.locator("[role=status] h2").count())) await p.keyboard.press("z");
     },
   },
   { name: "learn", kept: { screen: "learn", checkedIn: true } },

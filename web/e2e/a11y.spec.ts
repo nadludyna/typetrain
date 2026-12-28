@@ -4,7 +4,7 @@
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { bring, keep, set } from "./page.ts";
+import { AT_GAMES, bring, GAMES, keep, open, set, startGame } from "./page.ts";
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -106,3 +106,14 @@ for (const size of SIZES) {
     });
   }
 }
+
+for (const theme of THEMES)
+  test(`accessibility of the mini-games, ${theme}`, async ({ page }) => {
+    await open(page, "basics", { theme, ...AT_GAMES, games: { echo: 5, rain: 40, blind: 31 } }, "");
+    await scan(page, "the choice of games");
+    for (const [, game] of GAMES) {
+      await startGame(page, game);
+      await scan(page, game);
+      await page.keyboard.press("Escape");
+    }
+  });
