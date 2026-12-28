@@ -331,6 +331,7 @@ test("a line beside the numbers says what the last round changed, in the accent,
     body.newGoal = 40;
     await route.fulfill({ response, json: body });
   });
+  await standsAt(page, { level: 2, moved: 0, passes: 2 }, { level: 2, passes: 1 });
   await open(page, "practice", { level: 2 });
   const said = page.locator("[data-news]");
   const settings = "goal 30 wpm · top 500 words · 30 words";
@@ -339,7 +340,7 @@ test("a line beside the numbers says what the last round changed, in the accent,
   await expect(result(page)).toBeVisible();
   await expect(said).toHaveText("goal 30 → 40");
   const color = (of: Locator) => of.evaluate((el) => getComputedStyle(el).color);
-  const plain = page.locator("[data-news] + span"); // the place of a message beside it
+  const plain = page.locator("[data-pace] .unit");
   for (const theme of ["dark", "light"]) {
     if (theme === "light") {
       await page.getByRole("button", { name: /theme$/ }).click();
@@ -354,7 +355,7 @@ test("a line beside the numbers says what the last round changed, in the accent,
   await page.keyboard.press("Space");
   await expect(says(page)).toHaveText(settings);
   await type(page, 1);
-  await expect(said).toHaveCount(0);
+  await expect(said).toBeEmpty();
   await expect(says(page)).toHaveText("0 / 30 words");
 });
 
@@ -461,6 +462,10 @@ test("a round that ends in the middle of its text has no key to press until the 
 
 test("a round of 15 words is 15 words long, and counts like one of 30", async ({ page }) => {
   await open(page, "practice");
+  const left = async () =>
+    (await page.request.get("/api/practice/stats?since=0").then((r): Promise<PracticeStats> => r.json())).standing
+      .passes;
+  const before = await left();
   const sent = page.waitForRequest("**/api/practice/results");
   await pick(page, "15 words");
   await expect(says(page)).toHaveText("goal 30 wpm · top 200 words · 15 words");
@@ -468,7 +473,7 @@ test("a round of 15 words is 15 words long, and counts like one of 30", async ({
   await expect(says(page)).toHaveText("0 / 15 words");
   await finish(page);
   expect((await sent).postDataJSON()).toMatchObject({ length: "words-15" });
-  await expect(page.locator("[data-news]")).toHaveText(/more like this open/); // it counts for the next words
+  await expect.poll(left).toBe(before - 1); // one round less to the next words
 });
 
 /** lineRuns notes how far the line on the space bar is, frame by frame, until the returned function is called. */

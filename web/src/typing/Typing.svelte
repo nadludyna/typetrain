@@ -492,7 +492,9 @@
 
   /** setUp is the space bar before the first key of a round: it opens the settings. */
   function setUp() {
-    if (!started && !busy) app.setting = true;
+    if (started || busy) return;
+    holds = false; // whoever has been there is done with the last round
+    app.setting = true;
   }
   const close = () => {
     app.setting = false;

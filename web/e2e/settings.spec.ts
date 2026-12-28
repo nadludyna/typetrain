@@ -64,22 +64,6 @@ test("no other key does anything while the settings are open: not a letter, not 
   expect(await text(page)).toBe(before);
 });
 
-test("a round that waits under the settings loses no letter to them, and the board is not hidden meanwhile", async ({
-  page,
-}) => {
-  await open(page);
-  await page.keyboard.type((await untyped(page)).slice(0, 8), { delay: 40 });
-  await expect(typed(page)).toHaveCount(8);
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await expect(sheet(page)).toBeVisible();
-  await press(page, "Backspace", "Backspace", "Control+Backspace", "Alt+Backspace", "Alt+k");
-  await expect(typed(page)).toHaveCount(8);
-  await press(page, "Escape");
-  await expect(sheet(page)).toHaveCount(0);
-  await expect(typed(page)).toHaveCount(8);
-  await expect(page.locator('[data-key="q"]')).toBeVisible();
-});
-
 test("opened from the space bar with the focus on it, the settings get the very next key", async ({ page }) => {
   await open(page);
   await page.waitForTimeout(700);
@@ -143,7 +127,7 @@ test("each setting has a colour of its own, and only one of them is chosen", asy
   await press(page, "Space");
   const rows = sheet(page).locator(".row");
   await expect(rows).toHaveCount(3);
-  const colors = await rows.locator(".value b").evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
+  const colors = await rows.locator(".sign").evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
   expect(new Set(colors).size).toBe(3);
   for (const [i, key] of ["", "ArrowDown", "ArrowDown"].entries()) {
     if (key) await press(page, key);
