@@ -31,8 +31,6 @@ export interface BoardState {
   pulse?: boolean;
   /** The way back, on the key in the corner, left of Q: what Esc does. */
   back?: () => void;
-  /** On a phone the screen has the space bar's label beside the text, so the small board leaves it out. */
-  counted?: boolean;
   /** The screen shows what is known about the key pointed at (see pointed), so the keys have no tips. */
   explained?: boolean;
   /** The keys to keep bright while the rest are dimmed: the key pointed at and those its marks are on; "" for all. */

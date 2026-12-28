@@ -10,8 +10,7 @@ import { toast } from "../ui/messages.svelte";
 import { app } from "./state.svelte";
 import { T } from "./texts.svelte";
 
-// the same window as the "phone" variant in app.css: a touch screen in a narrow window, or in a low one (a phone on its
-// side)
+// a touch screen in a narrow window, or in a low one (a phone on its side)
 const phone = new MediaQuery("(pointer: coarse) and ((max-width: 767px) or (max-height: 500px))");
 const touch = new MediaQuery("(pointer: coarse)");
 

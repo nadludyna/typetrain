@@ -55,7 +55,9 @@ export function layoutProblems(): string[] {
   for (const el of all) {
     const s = getComputedStyle(el);
     const r = el.getBoundingClientRect();
-    if (s.position !== "fixed" && (r.left < -0.5 || r.right > innerWidth + 0.5)) {
+    // the space after a line's last word hangs past the line's end and draws nothing; a wrong letter in its place counts
+    const hangs = el.matches("[data-text] > span") && !(el.textContent ?? "").trim();
+    if (s.position !== "fixed" && !hangs && (r.left < -0.5 || r.right > innerWidth + 0.5)) {
       out.push(`sticks out: ${name(el)} at ${Math.round(r.left)}..${Math.round(r.right)} of ${innerWidth}`);
     }
     // the text window shows its lines and hides the rest on purpose

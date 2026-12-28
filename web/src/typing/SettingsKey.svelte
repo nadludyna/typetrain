@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The space bar before a round (Typing.svelte), small, under the text where the board is hidden or too small to read. It
-  // says what the settings of the round are, opens them and closes them. In a narrow window its words take a second line.
+  // The space bar before a round (Typing.svelte), small, under the text where the board is hidden. It says what the
+  // settings of the round are, opens them and closes them. In a narrow window its words take a second line.
   import KeyButton from "../ui/KeyButton.svelte";
   import { once } from "../ui/once";
   import { type Space, spaceName } from "./boardState.svelte";

@@ -193,8 +193,7 @@
       <!-- the settings' line and the round's count are two values: the one does not glide into the other -->
       <span class="way" class:none={!label || s?.fill === undefined} aria-hidden="true">{#key `${!!s?.sign} ${trip}`}<i style:translate="{(behind - 1) * 100}% 0"></i>{/key}</span>
     {/if}
-    <!-- a phone's board is too small to read what a letter has beside it -->
-    {#if s?.caption}<span class="caption {up ? '' : 'upright:hidden'}">{s.caption}</span>{/if}
+    {#if s?.caption}<span class="caption">{s.caption}</span>{/if}
     {#if label || s?.sign}<span class="legend" class:alone={!label} class:endless={label === "∞"}
         >{#if s?.sign}<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
             ><path d={s.sign} /></svg
@@ -205,7 +204,7 @@
       >{/if}
     {#if s?.measure}<span class="caption">{s.measure}</span>{/if}
     {#if s?.gain && !s.pair && !s.slips}<span class="chip gain">{s.gain}</span>{/if}
-    {#if s?.num}<span class="num {key ? 'upright:hidden' : ''}">{s.num}{#if s.unit}<small>{s.unit}</small>{/if}</span>{/if}
+    {#if s?.num}<span class="num">{s.num}{#if s.unit}<small>{s.unit}</small>{/if}</span>{/if}
     {#if bump && !up}<i class="bump" class:pulse aria-hidden="true"></i>{/if}
     {@render children?.()}
   </span>

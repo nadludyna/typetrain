@@ -1,10 +1,5 @@
 @import "tailwindcss";
 
-/* a phone: a touch screen in a narrow window, or in a low one (a phone on its side). It has no keys to press, so the page
-   says so and names none */
-@custom-variant phone (@media (pointer: coarse) and ((max-width: 767px) or (max-height: 500px)));
-/* a phone held upright: its board is too small to read the words on it. typing/Keyboard.svelte has the same query */
-@custom-variant upright (@media (pointer: coarse) and (max-width: 767px));
 /* the header shows icons only, without words: under 56.5em in one row with the modes, or under 32em in the row above
    them. The longest words, the Russian ones, need 889px and 496px there with the stats open, and a scrollbar takes up to
    15px more */
@@ -70,8 +65,8 @@
   --text-line: 57px;
   --lines: 3; /* lines of text shown */
   --head-room: 60px; /* the row above the text (numbers, steps) and the space under it */
-  --small-keys: 58px; /* the page's keys under the text, where the board is hidden or too small to read, and the space over them */
-  --under: 0px; /* what the text's place has under the text: these keys on a phone, or room another screen needs */
+  --small-keys: 58px; /* the page's keys under the text, where the board is hidden, and the space over them */
+  --under: 0px; /* the room under the text that another screen needs in its place */
   --text-room: calc(var(--head-room) + var(--lines) * var(--text-line) + var(--under));
   --room: var(--text-room); /* the place above the board, where there is height for it */
   --kb-gap: 44px; /* a message stands in it, over the board */
@@ -228,11 +223,9 @@
   @media (max-width: 47.94em) and (min-height: 56em), (max-width: 39.94em) and (min-height: 40em) {
     --lines: 4;
   }
+  /* Chrome's narrowest window at 125 % zoom */
   @media (max-width: 27em) and (min-height: 40em) {
     --lines: 5;
-  }
-  @variant upright {
-    --under: var(--small-keys);
   }
 }
 
@@ -552,10 +545,6 @@
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
-  /* it has no keys to press */
-  @variant phone {
-    display: none;
-  }
 }
 
 /* The one thing to press: a key whole in the accent. */

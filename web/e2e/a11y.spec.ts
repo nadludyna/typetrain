@@ -1,6 +1,6 @@
 // An automated accessibility scan (axe, WCAG 2.1 A and AA) of every screen
-// and layer with a history in it, in both themes (contrast differs) and on a
-// laptop, a phone and a laptop's window at 200 % zoom.
+// and layer with a history in it, in both themes (contrast differs), on a
+// laptop, in a narrow window and in a laptop's window at 200 % zoom.
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
@@ -8,7 +8,7 @@ import { AT_GAMES, bring, GAMES, keep, open, set, startGame } from "./page.ts";
 
 const SIZES = [
   { width: 1366, height: 768 },
-  { width: 390, height: 844 },
+  { width: 500, height: 900 },
   { width: 683, height: 384 },
 ];
 const THEMES = ["dark", "light"];
