@@ -295,14 +295,37 @@ function build(lang: Lang) {
       learn: (n: number) => s("games.learn", { n }, n),
       name: { echo: s("games.name.echo"), rain: s("games.name.rain"), blind: s("games.name.blind") },
       what: { echo: s("games.what.echo"), rain: s("games.what.rain"), blind: s("games.what.blind") },
-      how: { echo: s("games.how.echo"), rain: s("games.how.rain"), blind: s("games.how.blind") },
+      /** what to reach in a game, and what ends it */
+      goal: {
+        echo: s("games.goal.echo"),
+        rain: s("games.goal.rain"),
+        blind: (n: number) => s("games.goal.blind", { n }),
+      },
+      /** how to play it, in three steps */
+      steps: {
+        echo: [s("games.step.echo.1"), s("games.step.echo.2"), s("games.step.echo.3")],
+        rain: [s("games.step.rain.1"), s("games.step.rain.2"), s("games.step.rain.3")],
+        blind: [s("games.step.blind.1"), s("games.step.blind.2"), s("games.step.blind.3")],
+      },
+      /** what to do at this moment of a game */
+      do: {
+        watch: s("games.do.watch"),
+        repeat: s("games.do.repeat"),
+        right: s("games.do.right"),
+        slip: s("games.do.slip"),
+        catch: s("games.do.catch"),
+        find: s("games.do.find"),
+        shown: s("games.do.shown"),
+      },
+      stages: [s("games.stage.1"), s("games.stage.2"), s("games.stage.3")],
+      go: s("games.go"),
       watch: s("games.watch"),
       repeat: s("games.repeat"),
-      first: (n: number) => s("games.first", { n }),
       left: (n: number) => s("games.left", { n }),
       paused: s("games.paused"),
       lives: (n: number) => s("games.lives", { n }, n),
       score: (n: number) => s("games.score", { n }),
+      points: s("games.points"),
       best: (n: number) => s("games.best", { n }),
       result: {
         echo: (n: number) => s("games.result.echo", { n }, n),
@@ -312,6 +335,7 @@ function build(lang: Lang) {
       newBest: s("games.newBest"),
       record: (n: number) => s("games.record", { n }),
       none: s("games.none"),
+      hard: (letters: string) => s("games.hard", { keys: [...up(letters)].join(", ") }),
       again: s("games.again"),
       back: s("games.back"),
     },

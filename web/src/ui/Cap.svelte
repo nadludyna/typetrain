@@ -36,6 +36,8 @@
     pick?: () => void;
     /** the click switched it on; none for a key that only opens something */
     picked?: boolean;
+    /** the space bar is the one thing to press on the screen: whole in the accent */
+    strong?: boolean;
     tip?: Tip;
     /** the accessible name; the label by default */
     name?: string;
@@ -64,6 +66,7 @@
     color = PLAIN,
     turns = 0,
     now = false,
+    miss = false,
     bump = false,
     pulse = false,
     across = false,
@@ -80,6 +83,8 @@
     turns?: number;
     /** the key to press now: whole in its colour and pressed in */
     now?: boolean;
+    /** the wrong key pressed last: whole in red and pressed in */
+    miss?: boolean;
     bump?: boolean;
     pulse?: boolean;
     /** the space bar */
@@ -173,14 +178,16 @@
   class:filled={s?.filled}
   class:pick
   class:now
+  class:miss
   class:across
+  class:strong={s?.strong}
   class:small
   data-key={key}
   data-lit={(open && key !== " ") || undefined}
   data-fill={open ? (s?.fill ?? 0).toFixed(2) : undefined}
   aria-label={s?.blank ? undefined : (s?.name ?? (key ? label || key : undefined))}
   aria-pressed={pick ? s?.picked : undefined}
-  style:--c={chosen ? "var(--yellow)" : up ? PLAIN : color}
+  style:--c={chosen || s?.strong ? "var(--yellow)" : up ? PLAIN : color}
   onclick={pick && clicked}
   onkeydown={act}
   use:hint={s?.tip}
@@ -404,6 +411,21 @@
   .now:not(.open) > .face {
     background: var(--lit);
   }
+  .miss {
+    --side: color-mix(in srgb, var(--bad) 60%, #141417);
+    color: var(--paper);
+  }
+  .miss > .rail {
+    background: var(--side);
+  }
+  .miss > .rail i {
+    opacity: 0;
+    transition: none;
+  }
+  .miss > .face {
+    background: var(--bad);
+    translate: 0 var(--down);
+  }
   .work .num {
     color: var(--accent-text);
   }
@@ -541,6 +563,16 @@
   .across {
     color: var(--ink);
   }
+  .strong {
+    --side: oklch(from var(--c) 0.5 calc(c * 0.8) h);
+    color: var(--on-key);
+  }
+  .strong > .face {
+    background: var(--whole);
+  }
+  .across.strong .legend {
+    font-weight: 600;
+  }
   .across .legend {
     top: 14px;
     bottom: auto;
@@ -619,10 +651,15 @@
     }
     .now > .face,
     .now:not(.open) > .face,
+    .strong > .face,
     .picked > .face {
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
+    }
+    .miss > .face {
+      outline-style: dashed;
+      outline-width: 3px;
     }
     .picked > .face {
       background: CanvasText;

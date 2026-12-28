@@ -35,6 +35,7 @@
     layout,
     caps,
     next = "",
+    miss = "",
     pulse = false,
     space,
     born = "",
@@ -48,6 +49,8 @@
     layout: Layout;
     caps: Caps;
     next?: string;
+    /** the wrong key pressed last */
+    miss?: string;
     /** pulses the bumps on F and J */
     pulse?: boolean;
     space?: Space;
@@ -272,6 +275,7 @@
         color={blank ? undefined : k.color}
         turns={k.turns}
         {now}
+        miss={k.char === miss && !now}
         bump={k.home}
         pulse={pulse && k.home}
         across={blank}

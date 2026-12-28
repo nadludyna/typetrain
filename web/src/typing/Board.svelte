@@ -68,6 +68,8 @@
   $effect.pre(() => point(aimed()));
 
   const lit = paced(() => next);
+  // at least VIEW_MS on each key, so the red neither flickers nor runs over the board when keys are hammered
+  const missed = settled(() => (shown() ? (now.miss ?? "") : ""), VIEW_MS);
 
   const played = new WeakSet<object>();
   let playing = $state(false);
@@ -117,7 +119,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:gone class:opening inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} {space} {born} {playing} {only} {explained} bind:aim aimed={aimed()} corner={back && corner} />
+          <Keyboard layout={app.layout} {caps} next={lit()} miss={missed()} {pulse} {space} {born} {playing} {only} {explained} bind:aim aimed={aimed()} corner={back && corner} />
         </div>
       {/if}
     </div>

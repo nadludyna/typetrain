@@ -232,3 +232,7 @@ export function explain(caps: Caps, letter: About | null, rest: { slips: About["
 /** fullCaps opens these keys, their lines at the end or as far as `fill`, and leaves the rest locked. */
 export const fullCaps = (keys: Iterable<string>, fill = 1): Caps =>
   Object.fromEntries([...keys].map((k) => [k, { fill }]));
+
+/** unlabelled takes the letters off these keys and leaves the keys open. */
+export const unlabelled = (caps: Caps, keys: string): Caps =>
+  Object.fromEntries(Object.entries(caps).map(([ch, cap]) => [ch, keys.includes(ch) ? { ...cap, label: "" } : cap]));

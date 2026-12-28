@@ -1,52 +1,65 @@
 <script lang="ts">
   // Blindfold: the page names a letter, and the player finds its key on a board that has lost some of its letters. Every
-  // letter found leaves the board too. After a wrong key the board shows the right one. The game lasts a minute, from the
-  // first key on.
-  import { BLIND_MS, find, newBlind } from "../../core/games";
+  // letter found leaves the board too. After a wrong key, or a few seconds without one, the board shows the right key. The
+  // game lasts a minute.
+  import { LETTERS } from "../../core/basics";
+  import { BLIND_MS, find, HINT_MS, newBlind, show } from "../../core/games";
   import { fingerOf } from "../../core/keys";
   import { T } from "../../core/texts.svelte";
   import { board, Layer } from "../../typing/boardState.svelte";
-  import { Clock } from "./clock.svelte";
+  import { fullCaps, unlabelled } from "../../typing/caps";
+  import { Brief, Clock } from "./clock.svelte";
   import Key from "./Key.svelte";
   import type { Play } from "./Play.svelte";
   import Scene from "./Scene.svelte";
   import Score from "./Score.svelte";
 
-  let { best, scored, end, caps, leave }: Play = $props();
+  let { best, scored, end, leave }: Play = $props();
 
   const ALL_S = BLIND_MS / 1000;
+  const HIT_MS = 300; // a right key is lit on the board for this long, with its letter
+  const ALL = fullCaps(LETTERS);
 
   let blind = $state.raw(newBlind());
   let wrong = $state("");
-  let gone = 0; // ms since the first key
-  let begun = $state(false);
+  let gone = 0; // ms since the start
+  let waited = 0; // ms since the letter was asked for
+  const hit = new Brief<string>(); // the right key pressed last
   let left = $state(ALL_S); // seconds
 
   const clock = new Clock(
     (ms) => {
-      if (!begun) return;
       gone += ms;
+      waited += ms;
+      hit.tick(ms);
+      if (waited >= HINT_MS && !blind.shown) blind = show(blind);
       left = Math.max(0, Math.ceil((BLIND_MS - gone) / 1000));
-      if (gone >= BLIND_MS) end(blind.found);
+      if (gone >= BLIND_MS) end(blind.found, blind.missed);
     },
     (ch) => {
-      begun = true;
-      wrong = ch === blind.ask ? "" : ch;
+      const right = ch === blind.ask;
+      wrong = right ? "" : ch;
+      if (right) {
+        hit.set(ch, HIT_MS);
+        waited = 0;
+      }
       blind = find(blind, ch);
       scored(blind.found);
     },
   );
 
-  const next = $derived(blind.shown ? blind.ask : "");
+  const next = $derived(blind.shown ? blind.ask : (hit.now ?? ""));
+  const blank = $derived(blind.blank.replace(next || " ", ""));
   board(Layer.screen, () => ({
-    caps: Object.fromEntries(Object.entries(caps).map(([ch, cap]) => [ch, blind.blank.includes(ch) ? { ...cap, label: "" } : cap])),
+    caps: unlabelled(ALL, blank),
     next,
-    space: { fill: 1 - left / ALL_S, label: begun ? T.games.left(left) : T.games.first(ALL_S) },
+    miss: wrong,
+    space: { fill: 1 - left / ALL_S, label: T.games.left(left) },
     back: leave,
   }));
 </script>
 
-<Scene title={T.games.name.blind} how={T.games.how.blind} paused={clock.away} lit={fingerOf(next)}>
+<Scene title={T.games.name.blind} how={blind.shown ? T.games.do.shown : T.games.do.find} others={[T.games.do.find, T.games.do.shown]} paused={clock.away} lit={fingerOf(next)}>
   {#snippet corner()}<Score score={blind.found} {best} />{/snippet}
   <div class="ask" role="img" aria-label={blind.ask}><Key ch={blind.ask} {wrong} /></div>
 </Scene>

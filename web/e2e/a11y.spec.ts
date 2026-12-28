@@ -4,7 +4,7 @@
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { AT_GAMES, bring, GAMES, keep, open, set, startGame } from "./page.ts";
+import { AT_GAMES, bring, GAMES, howTo, keep, open, set } from "./page.ts";
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -113,7 +113,10 @@ for (const theme of THEMES)
     await open(page, "basics", { theme, ...AT_GAMES, games: { echo: 5, rain: 40, blind: 31 } }, "");
     await scan(page, "the choice of games");
     for (const [, game] of GAMES) {
-      await startGame(page, game);
+      await howTo(page, game);
+      await scan(page, `how to play ${game}`);
+      await page.keyboard.press("Space");
+      await expect(page.locator(".chain, .field, .ask")).toBeVisible();
       await scan(page, game);
       await page.keyboard.press("Escape");
     }

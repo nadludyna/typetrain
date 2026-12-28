@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import type { LearnResult, LearnStats, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import { AT_GAMES, bring, keep, openReset, opensLetter, progress, startGame, untyped } from "./page.ts";
+import { AT_GAMES, bring, howTo, keep, openReset, opensLetter, progress, startGame, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -92,6 +92,7 @@ const STATES: State[] = [
     },
   },
   { name: "games", kept: { checkedIn: true, ...AT_GAMES, games: { echo: 7, blind: 31 } } },
+  { name: "game-how", kept: { checkedIn: true, ...AT_GAMES, games: { rain: 40 } }, act: (p) => howTo(p, "rain") },
   {
     name: "game-memory", // the second key of the first chain is lit
     kept: { checkedIn: true, ...AT_GAMES },

@@ -63,16 +63,20 @@ export const AT_GAMES = { basics: { step: "games", round: 0, done: [] } };
 export const choice = (page: Page, table: Record<"games.title", string> = en) =>
   page.getByRole("heading", { name: table["games.title"], exact: true });
 
-/** startGame opens a mini-game from the choice of them, by its key. */
-export async function startGame(
-  page: Page,
-  game: Game,
-  table: Record<`games.name.${Game}` | "games.title", string> = en,
-) {
+/** howTo opens the page that says how to play a mini-game, from the choice of them, by its key. */
+export async function howTo(page: Page, game: Game, table: Record<`games.name.${Game}` | "games.title", string> = en) {
   await expect(choice(page, table)).toBeVisible();
   await page.waitForTimeout(550); // the choice takes no key in its first half second
   await page.keyboard.press(GAMES.find(([, name]) => name === game)?.[0] ?? "");
   await expect(page.getByRole("heading", { name: table[`games.name.${game}`], exact: true })).toBeVisible();
+  await expect(page.locator(".steps li")).toHaveCount(3);
+}
+
+/** startGame opens a mini-game and begins it with the space bar. */
+export async function startGame(page: Page, game: Game, table?: Parameters<typeof howTo>[2]) {
+  await howTo(page, game, table);
+  await page.keyboard.press("Space");
+  await expect(page.locator(".chain, .field, .ask")).toBeVisible();
 }
 
 /** exercise is the picture of a round of Basics: its keys, in the order to press them. */

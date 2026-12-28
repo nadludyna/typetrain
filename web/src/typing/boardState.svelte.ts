@@ -8,7 +8,7 @@ import type { CapState } from "../ui/Cap.svelte";
 import type { Caps } from "./caps";
 
 /** Space is the space bar: what it counts, 0..1, with its label. */
-export type Space = Pick<CapState, "fill" | "sign" | "tip" | "pick"> & {
+export type Space = Pick<CapState, "fill" | "sign" | "tip" | "pick" | "strong"> & {
   label: string;
 };
 
@@ -22,6 +22,8 @@ export interface BoardState {
   caps: Caps;
   /** The key to press now. */
   next?: string;
+  /** The wrong key pressed last: red for half a second or longer. */
+  miss?: string;
   space?: Space;
   /** False hides the board: the keyboard is off by the setting. */
   shown?: boolean;

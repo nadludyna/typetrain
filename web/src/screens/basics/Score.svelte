@@ -3,16 +3,18 @@
   import { LIVES } from "../../core/games";
   import { T } from "../../core/texts.svelte";
 
+  const HEART = "M12 20.5C7 16.6 3 13 3 8.8A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 9 2.4c0 4.2-4 7.8-9 11.7z";
+
   let { score, best, lives }: { score: number; best: number; lives?: number } = $props();
 </script>
 
 <div class="score">
   {#if lives !== undefined}
     <span class="lives" role="img" aria-label={T.games.lives(lives)}>
-      {#each { length: LIVES } as _, i (i)}<i class:lost={i >= lives}></i>{/each}
+      {#each { length: LIVES } as _, i (i)}<svg class:lost={i >= lives} viewBox="0 0 24 24" aria-hidden="true"><path d={HEART} /></svg>{/each}
     </span>
   {/if}
-  <b class="now" role="img" aria-label={T.games.score(score)}>{score}</b>
+  <span class="points" role="img" aria-label={T.games.score(score)}><small>{T.games.points}</small><b class="now">{score}</b></span>
   {#if best}<span class="best">{T.games.best(best)}</span>{/if}
 </div>
 
@@ -25,8 +27,18 @@
     justify-items: end;
     column-gap: 16px;
   }
-  .now {
+  .points {
+    display: flex;
     grid-column: 2;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .points small {
+    color: var(--sub);
+    font-size: 17px;
+    font-weight: 500;
+  }
+  .now {
     min-width: 2ch;
     color: var(--accent-line);
     font: 600 32px/38px var(--font-mono);
@@ -45,16 +57,15 @@
     display: flex;
     gap: 5px;
   }
-  /* small keys: one goes out with each life */
-  .lives i {
-    width: 14px;
-    height: 13px;
-    border-radius: 4px;
-    background: var(--accent-line);
-    transition: background-color 260ms var(--ease);
+  /* one heart goes out with each life */
+  .lives svg {
+    width: 22px;
+    height: 22px;
+    fill: var(--bad);
+    transition: fill 260ms var(--ease);
   }
   .lives .lost {
-    background: var(--ghost);
+    fill: var(--ghost);
   }
   /* in one row where the name and what to do are in one, or what to do has its own */
   @media (max-height: 39.99em), (max-width: 39.94em) {
@@ -65,6 +76,9 @@
     .now {
       font-size: 26px;
       line-height: 32px;
+    }
+    .points small {
+      display: none;
     }
     .best {
       order: -1;
@@ -80,13 +94,13 @@
     }
   }
   @media (forced-colors: active) {
-    .lives i {
-      forced-color-adjust: none;
-      background: CanvasText;
+    .lives svg {
+      fill: CanvasText;
     }
     .lives .lost {
-      background: Canvas;
-      outline: 1px solid GrayText;
+      fill: Canvas;
+      stroke: GrayText;
+      stroke-width: 2;
     }
   }
 </style>
