@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
-/* beside the site's name the header has room for icons only: in one row with the modes, or in the narrowest windows in
-   the row over them */
+/* the header shows icons only, without words: under 56.5em in one row with the modes, or under 32em in the row above
+   them. The longest words, the Russian ones, need 889px and 496px there with the stats open, and a scrollbar takes up to
+   15px more */
 @custom-variant slim {
-  @media (min-width: 40em) and (max-width: 51.94em), (max-width: 27.94em) {
+  @media (min-width: 40em) and (max-width: 56.44em), (max-width: 31.94em) {
     @slot;
   }
 }

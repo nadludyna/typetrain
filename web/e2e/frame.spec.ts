@@ -255,9 +255,14 @@ for (const [width, lang] of [
   [500, "en"], // as narrow as Chrome's window gets
   // the longest names of the three languages
   [1000, "ru"],
+  [968, "ru"], // one row, the narrowest with all its words
+  [911, "ru"], // 1366 px at 150 %
+  [904, "ru"], // one row, the narrowest with the words of the settings and the stats
   [780, "ru"],
   [768, "ru"],
-  [500, "ru"],
+  [640, "ru"], // one row, at its narrowest
+  [512, "ru"], // two rows, the narrowest with the words of the buttons
+  [480, "ru"], // 1920 px at 400 %
   [342, "ru"], // 1366 px at 400 %
   [384, "pl"], // 1536 px at 400 %
 ] as const) {
