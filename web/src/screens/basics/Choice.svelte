@@ -164,6 +164,11 @@
       gap: 15px 10px;
     }
   }
+  @container (max-width: 320px) {
+    .tile {
+      padding-inline: 10px; /* the Russian words of the way on to Learn keep to its height */
+    }
+  }
   @container (max-width: 560px) and (max-height: 239px) {
     .sketch,
     .number {
