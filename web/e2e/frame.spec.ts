@@ -255,6 +255,9 @@ for (const [width, lang] of [
   [390, "en"],
   // the longest names of the three languages
   [1000, "ru"],
+  [968, "ru"], // one row, the narrowest with all its words
+  [911, "ru"], // 1366 px at 150 %
+  [904, "ru"], // one row, the narrowest with the words of the settings and the stats
   [780, "ru"],
   [768, "ru"],
   [640, "ru"], // one row, at its narrowest
