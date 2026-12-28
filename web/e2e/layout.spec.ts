@@ -11,17 +11,14 @@ import { ru } from "../src/core/texts/ru.ts";
 import { layoutProblems } from "./layout.ts";
 import { AT_GAMES, bring, choice, GAMES, keep, letters, open, STEPS, set, startGame, still, untyped } from "./page.ts";
 
-// a laptop, a small laptop, a desktop, a phone (which shows a round only once a key is pressed on it)
+// a laptop, a small laptop, a desktop
 const LAPTOP = { width: 1366, height: 768 };
 const SIZES = [
   LAPTOP,
   { width: 1280, height: 720 },
   { width: 1920, height: 1080 },
-  { width: 390, height: 844 },
   { width: 683, height: 384 }, // a laptop at 200 % zoom
 ];
-// a phone has a touch screen, and the page reads it so (the "phone" variant in app.css)
-const touch = (size: { width: number }) => size.width === 390;
 const THEMES = ["dark", "light"];
 const LANGS = { en, pl, ru };
 const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
@@ -78,27 +75,19 @@ async function check(page: Page, state: string) {
 
 for (const size of SIZES) {
   test.describe(`${size.width}×${size.height}`, () => {
-    test.use({ viewport: size, isMobile: touch(size), hasTouch: touch(size) });
+    test.use({ viewport: size });
     for (const theme of THEMES) {
       for (const [lang, table] of Object.entries(LANGS)) {
         const t = (k: Key) => table[k];
         test(`layout at ${size.width}×${size.height}, ${theme}, ${lang}`, async ({ page }) => {
           await keep(page, { theme, lang });
-          // a phone shows what the page needs until a key is pressed on it: a keyboard is connected, and the page comes
-          const keyboard = async () => {
-            if (!touch(size)) return;
-            await check(page, "a phone with no keyboard");
-            await page.keyboard.press("Shift");
-          };
           await page.goto("/");
-          await keyboard();
           await check(page, "the first visit's question");
 
           await bring(page);
           for (const screen of SCREENS) {
             await set(page, { checkedIn: true, screen });
             await page.reload();
-            await keyboard();
             await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
             await check(page, screen);
             if (screen !== "basics") {
@@ -139,7 +128,6 @@ for (const size of SIZES) {
           // the stats once more, after a round without a miss
           await bring(page, perfect);
           await page.reload();
-          await keyboard();
           await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
           await page.keyboard.press("Backquote");
           await expect(page.getByRole("region", { name: `${t("nav.practice")} ${t("nav.stats")}` })).toBeVisible();
@@ -150,11 +138,10 @@ for (const size of SIZES) {
   });
 }
 
-// The page's longest words in its least room: a narrow and a low window of a computer, which is a zoomed one.
+// The page's longest words in its least room: as narrow as Chrome's window gets, and a low window, which is a zoomed one.
 for (const size of [
-  { width: 390, height: 844 },
+  { width: 500, height: 900 },
   { width: 640, height: 360 },
-  { width: 320, height: 568 },
 ]) {
   test(`the first question and Basics are whole at ${size.width}×${size.height} in every language`, async ({
     page,
@@ -249,8 +236,8 @@ test("under the stats' chart the count and the dates stay apart, and only the fi
     for (const [width, height] of [
       [1320, 660],
       [640, 360],
-      [390, 844],
-      [320, 568],
+      [500, 900],
+      [480, 270],
     ] as const) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(300);

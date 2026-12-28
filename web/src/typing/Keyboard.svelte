@@ -39,7 +39,6 @@
     space,
     born = "",
     playing = false,
-    counted = false,
     only = "",
     explained = false,
     aim = $bindable(""),
@@ -56,8 +55,6 @@
     born?: string;
     /** plays the one-time animations: keys that arrived, their changes */
     playing?: boolean;
-    /** hides the space bar's label on a phone */
-    counted?: boolean;
     /** the keys that stay bright while the rest are dimmed; "" for all */
     only?: string;
     /** the screen explains the key in `aim`; whether there is anything to say about that key is not checked here */
@@ -244,7 +241,7 @@
 <svelte:window onkeydown={press} onkeydowncapture={enter} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.page.keyboard} class="board" class:playing class:counted class:walked class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
+<section bind:this={section} aria-label={T.page.keyboard} class="board" class:playing class:walked class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred} onpointermove={hover} onpointerleave={left}>
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
     {#if w.of !== "corner" || !corner}<span class="well" class:top={w.y === PAD} style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/if}
@@ -398,16 +395,5 @@
     margin: -12px 0 0 -12px;
     border-radius: 50%;
     background: var(--tip);
-  }
-  @media (pointer: coarse) and (max-width: 767px) {
-    /* too small to read on a phone's board */
-    .counted :global(.cap.across .legend),
-    .counted > .corner > :global(*) {
-      display: none;
-    }
-    .counted > .corner {
-      border-radius: var(--round);
-      background: var(--well);
-    }
   }
 </style>

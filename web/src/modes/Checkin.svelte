@@ -57,7 +57,7 @@
   board(Layer.screen, () => ({ caps }));
 </script>
 
-<section class="flex flex-col pt-(--head-room) short:pt-2 tiny:pt-1 max-sm:pt-4 phone:pt-0">
+<section class="flex flex-col pt-(--head-room) short:pt-2 tiny:pt-1 max-sm:pt-4">
   <h2 class="headline">{T.checkin.title}</h2>
   <p class="note">{T.checkin.calm}</p>
   <div class="answers mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title} onpointerleave={() => (pointed = "")}>
@@ -74,7 +74,7 @@
         <Cap label="" color="var(--yellow)" now={shown() === a}>
           <span class="said absolute inset-0 z-[2] flex flex-col justify-center pl-4 text-left max-lg:pl-3">
             <span class="own flex items-baseline justify-between pr-3.5 text-[20px] leading-7 font-semibold short:leading-6"
-              >{T.checkin[a]}<span class="number font-mono text-[14px] phone:hidden" aria-hidden="true">{i + 1}</span></span
+              >{T.checkin[a]}<span class="number font-mono text-[14px]" aria-hidden="true">{i + 1}</span></span
             >
             <span class="opens text-[15px] leading-snug font-medium max-lg:text-[14px]"><span class="mode">{T.nav[MODE[a]]}:{" "}</span>{T.checkin.to[a]}</span>
           </span>
@@ -105,24 +105,8 @@
       display: none;
     }
   }
-  /* no room for a word beside another: under each other again, each in one line, or, where three lines are too high, the
-     answers alone */
-  @media (max-width: 26em) and (min-height: 34em) and (max-height: 39.99em) {
-    .answers {
-      grid-template-columns: 1fr;
-    }
-    .answer {
-      height: 44px;
-    }
-    .said {
-      flex-flow: row wrap;
-      align-content: center;
-      align-items: baseline;
-      justify-content: flex-start;
-      gap: 10px;
-    }
-  }
-  @media (max-width: 26em) and (max-height: 33.99em) {
+  /* no room for a word beside another: the answers alone */
+  @media (max-width: 26em) and (max-height: 39.99em) {
     .answer {
       height: 64px;
     }

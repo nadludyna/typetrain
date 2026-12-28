@@ -553,9 +553,9 @@ test("Basics: the finger, the key to press and its key on the board have one col
   }
 });
 
-test("the last round in the stats fits a phone's width, in Russian", async ({ page }) => {
+test("the last round in the stats fits a narrow window, in Russian", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 500, height: 900 });
   await namePairs(page, () => [{ pair: "th", cost: 420 }]); // one more fact than there is room for
   await keep(page, { lang: "ru", screen: "practice", checkedIn: true });
   await page.goto("/");
@@ -890,8 +890,7 @@ for (const [size, rounding] of [
 }
 
 for (const [width, height] of [
-  [390, 844],
-  [430, 932],
+  [500, 900],
   [540, 960],
   [767, 1000],
 ] as const)
@@ -1309,8 +1308,7 @@ for (const size of [
   { width: 1320, height: 660 },
   { width: 768, height: 1024 },
   { width: 683, height: 384 }, // a laptop at 200 % zoom
-  { width: 390, height: 844 },
-  { width: 320, height: 640 },
+  { width: 500, height: 900 }, // as narrow as Chrome's window gets
 ]) {
   test(`the text and the board stand in the same places on every screen, ${size.width}×${size.height}`, async ({
     page,
@@ -1404,9 +1402,11 @@ test("typing on through a new letter's card closes nothing; the letter does, onc
   await expect(page.locator("[data-text] > span[data-m='1'], [data-text] > span[data-m='2']")).toHaveCount(0);
 });
 
-test("a new letter's card holds its words on a phone, in Polish: none spill out of their place", async ({ page }) => {
+test("a new letter's card holds its words in a narrow window, in Polish: none spill out of their place", async ({
+  page,
+}) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 500, height: 900 });
   await keep(page, { lang: "pl", screen: "learn", checkedIn: true });
   await opensLetter(page);
   await page.goto("/");
@@ -2419,8 +2419,7 @@ test("a slow connection: a round's end says it is saving until its result comes"
   await expect(saving).toBeHidden();
 });
 
-test("the stats open from the header on a phone, which has no ~ key", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("the stats open from the header too, in the modes that have them", async ({ page }) => {
   await answered(page);
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Stats", exact: true })).toBeHidden(); // Basics has no stats
@@ -2477,70 +2476,14 @@ test("keys go to the layer on top: the stats take Escape and the round's keys", 
   await expect(stats).toBeHidden();
 });
 
-test.describe("on a phone", () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-
-  test("the page says typing needs a keyboard and shows no key chips", async ({ page }) => {
-    await answered(page);
-    await page.goto("/");
-    await expect(page.getByText("typetrain needs real keys.", { exact: false })).toBeVisible();
-    await expect(page.locator(".kbd:visible")).toHaveCount(0);
-  });
-
-  test("with no keyboard there is no round to type, and nothing to press", async ({ page }) => {
-    await keep(page, { screen: "learn", checkedIn: true });
-    await page.goto("/");
-    await expect(page.getByText("typetrain needs real keys.", { exact: false })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "typetrain" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Text to type" })).toHaveCount(0);
-    await expect(page.getByRole("button")).toHaveCount(0);
-  });
-
-  test("a key pressed on a connected keyboard brings the round, and is not typed into it", async ({ page }) => {
-    await keep(page, { screen: "learn", checkedIn: true });
-    await page.goto("/");
-    await expect(page.getByText("typetrain needs real keys.", { exact: false })).toBeVisible();
-    await page.keyboard.press("x");
-    const text = page.getByRole("region", { name: "Text to type" });
-    await expect(text).toHaveAttribute("aria-busy", "false");
-    await expect(page.getByText("typetrain needs real keys.", { exact: false })).toHaveCount(0);
-    await expect(page.locator("[data-text] > span.text-ink, [data-text] > span.text-bad")).toHaveCount(0);
-  });
-
-  test("the count of a round stands in one place: over the text upright, on the space bar with the phone on its side", async ({
-    page,
-  }) => {
-    await keep(page, { screen: "learn", checkedIn: true });
-    await page.goto("/");
-    await page.keyboard.press("x"); // a keyboard is connected
-    await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-    const over = page.locator("[data-count]");
-    const onSpace = page.locator('[data-key=" "] .legend');
-    await expect(over).toHaveText("0 / 30 words");
-    await expect(over).toBeVisible();
-    await expect(onSpace).toBeHidden();
-    await page.keyboard.press((await untyped(page))[0] ?? "a"); // until then the space bar says what the round is for
-    await page.setViewportSize({ width: 844, height: 390 });
-    await expect(onSpace).toHaveText("0 / 30 words");
-    await expect(onSpace).toBeVisible();
-    await expect(over).toBeHidden();
-  });
-});
-
-test.describe("on a phone on its side, or a tablet", () => {
-  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+test.describe("on a tablet", () => {
+  test.use({ viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true });
   const NEEDS = "typetrain needs real keys.";
 
-  test("the phone's page stays, and the tablet, which has room for a round, says it when the text is tapped", async ({
-    page,
-  }) => {
+  test("there is room for a round, and the page says it needs a keyboard when the text is tapped", async ({ page }) => {
     await keep(page, { screen: "learn", checkedIn: true });
     await page.goto("/");
-    const text = page.getByRole("region", { name: "Text to type" });
-    await expect(page.getByText(NEEDS, { exact: false })).toBeVisible();
-    await expect(text).toHaveCount(0);
-    await page.setViewportSize({ width: 1180, height: 820 });
-    await expect(text).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
     await expect(page.getByText(NEEDS, { exact: false })).toHaveCount(0);
     await page.locator("[data-text]").tap();
     await expect(page.getByText(NEEDS, { exact: false })).toBeVisible();

@@ -584,7 +584,6 @@
     next: lights ? next : "",
     shown: kbShown,
     space: bar ?? (started ? null : note?.()) ?? count,
-    counted: true,
     event: last ?? undefined,
   }));
 
@@ -635,9 +634,9 @@
           {#if last.best}<span class="flex items-baseline gap-1.5 text-sm"><span class="size-3 self-center rounded-full border-[2.5px] border-accent-line"></span>{T.stats.record}</span>{/if}
         </span>
       {:else}
-        <!-- the count is on the space bar; it is here where the board is hidden, or too small to read, and as there only
-             once a round with settings has begun -->
-        <span class="tick h-8 flex-none items-center {kbShown ? 'hidden upright:flex' : 'flex'} {bar ? 'invisible' : ''} {aside}" data-count>{count.label}</span>
+        <!-- the count is on the space bar; it is here where the board is hidden, and as there only once a round with
+             settings has begun -->
+        <span class="tick h-8 flex-none items-center {kbShown ? 'hidden' : 'flex'} {bar ? 'invisible' : ''} {aside}" data-count>{count.label}</span>
       {/if}
       {#if brief}<span class="h-8 flex-none items-center {kbShown ? 'hidden tiny:flex' : 'flex'} {aside}">{@render brief()}</span>{/if}
     </div>
@@ -670,8 +669,8 @@
       </div>
     {/key}
   </div>
-  <!-- the space bar, small, where the board is hidden or too small to read -->
-  <div class="appear h-(--small-keys) [animation-delay:90ms] pt-6 {keysHidden() ? 'flex' : 'hidden upright:flex'}">
+  <!-- the space bar, small, where the board is hidden -->
+  <div class="appear h-(--small-keys) [animation-delay:90ms] pt-6 {keysHidden() ? 'flex' : 'hidden'}">
     {#if bar}<SettingsKey {bar} on={setting} {close} />{/if}
   </div>
 </section>

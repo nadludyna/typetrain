@@ -252,14 +252,14 @@ for (const [width, lang] of [
   [1366, "en"],
   [1000, "en"],
   [700, "en"],
-  [390, "en"],
+  [480, "en"], // 1920 px at 400 %
   // the longest names of the three languages
   [1000, "ru"],
   [780, "ru"],
   [768, "ru"],
-  [390, "ru"],
-  [375, "ru"],
-  [384, "pl"],
+  [480, "ru"],
+  [342, "ru"], // 1366 px at 400 %
+  [384, "pl"], // 1536 px at 400 %
 ] as const) {
   test(`the buttons of the header and the footer keep their slots on every screen, ${width} px, ${lang}`, async ({
     page,
@@ -312,7 +312,7 @@ test("the site's controls are in the footer and in sight, in every window and wi
     );
   for (const [width, height] of [
     [1366, 768],
-    [390, 844],
+    [500, 900],
     [1366, 440], // low, with small keys
   ] as const) {
     await page.setViewportSize({ width, height });
@@ -334,7 +334,7 @@ test("the header and the footer have one place, with the keyboard shown or hidde
     [1366, 768],
     [1366, 570],
     [900, 700],
-    [390, 844],
+    [500, 900],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(300);
@@ -404,7 +404,7 @@ test("with the keyboard hidden the round stands in the middle of the free room, 
     [1920, 1080],
     [900, 700],
     [911, 433], // too low for the page: the middle of what is in sight
-    [390, 844],
+    [500, 900],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(300);
@@ -462,7 +462,7 @@ test("a message in a narrow window stays off the text under it, with the keyboar
     await expect(message).toBeVisible();
     for (const [width, height] of [
       [320, 256], // 1280×1024 at 400 %
-      [360, 740],
+      [500, 900],
       [480, 270],
     ] as const) {
       await page.setViewportSize({ width, height });
@@ -521,7 +521,7 @@ test("a round left with the keyboard hidden fades where it stands", async ({ pag
   for (const [width, height] of [
     [1366, 768],
     [700, 800],
-    [390, 844],
+    [500, 900],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.keyboard.press("Alt+3");
@@ -668,8 +668,7 @@ test("the board keeps its place when the stats open", async ({ page }) => {
       [768, 1024],
       [680, 844],
       [640, 844],
-      [400, 844],
-      [360, 844],
+      [500, 900],
     ] as const) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(300);
@@ -693,7 +692,7 @@ test("the site's name is in the header of every window, whole and beside nothing
     await open(page, "learn", { lang });
     await page.keyboard.press("Backquote"); // the header with all its buttons
     await expect(page.locator("header [data-progress]")).toBeVisible();
-    for (const width of [320, 342, 360, 390, 430, 560, 640, 660, 683, 720, 768, 800, 1024, 1536]) {
+    for (const width of [320, 342, 384, 480, 560, 640, 660, 683, 720, 768, 800, 1024, 1536]) {
       await page.setViewportSize({ width, height: 700 });
       await page.waitForTimeout(150);
       const { name, near, wide } = await page.evaluate(() => {
@@ -723,7 +722,7 @@ test("without the server the header and the footer are whole in every window: no
   await page.goto("/");
   await expect(page.getByRole("banner").getByRole("button", { name: "Learn", exact: true })).toBeVisible();
   for (const [width, height] of [
-    [390, 844],
+    [500, 900],
     [640, 360],
     [800, 700],
     [1366, 768],
@@ -821,7 +820,7 @@ test.describe("on a tablet", () => {
         return Math.round((keys?.width ?? 0) - (shell?.width ?? 0));
       });
     expect(await past()).toBe(0);
-    await page.setViewportSize({ width: 375, height: 1292 }); // too narrow to type: another screen
+    await page.setViewportSize({ width: 375, height: 1292 }); // beside another app: too narrow to type, another screen
     await page.waitForTimeout(400);
     await page.setViewportSize({ width: 1024, height: 1292 });
     await expect(page.locator(".board")).toBeVisible();
@@ -836,10 +835,9 @@ test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async 
     for (const screen of ["practice", "learn"] as const) {
       await open(page, screen, { lang });
       for (const [width, height] of [
-        [320, 480],
+        [320, 256], // 1280×1024 at 400 %
         [342, 192], // a laptop at 400 % zoom
-        [353, 640], // a phone narrower than most
-        [360, 640],
+        [500, 900], // as narrow as Chrome's window gets
         [640, 480],
         [683, 384],
         [768, 1024],
@@ -1052,7 +1050,7 @@ test("a message is in sight wherever a window too low for the page is scrolled t
 });
 
 test("a tip comes from the keyboard too, stays inside the window and goes with Escape", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 500, height: 900 });
   await open(page, "practice");
   const tip = page.getByRole("tooltip");
   for (const control of [
@@ -1065,8 +1063,8 @@ test("a tip comes from the keyboard too, stays inside the window and goes with E
     const box = await tip.boundingBox();
     expect(box?.x).toBeGreaterThanOrEqual(0);
     expect(box?.y).toBeGreaterThanOrEqual(0);
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(500);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(900);
   }
   await page.keyboard.press("Escape");
   await expect(tip).toHaveCount(0);
@@ -1078,7 +1076,7 @@ test("the panels of the data and the reset are inside every window, whatever the
   const panel = page.locator("#progress");
   const backup = { name: "backup.json", mimeType: "application/json", buffer: Buffer.from(demo()) };
   for (const [width, height] of [
-    [320, 640],
+    [500, 900],
     [683, 400],
     [1366, 768],
   ] as const) {

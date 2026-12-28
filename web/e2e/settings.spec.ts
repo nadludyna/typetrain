@@ -401,8 +401,9 @@ test("the mistake that ended a round is named beside its numbers, also in the lo
 test("the settings' small key has room for its words in the narrowest window", async ({ page }) => {
   for (const lang of ["en", "pl", "ru"]) {
     await open(page, { lang, level: 6, difficulty: "expert", keyboard: { learn: true, practice: false } });
-    for (const width of [320, 340, 360, 390]) {
-      await page.setViewportSize({ width, height: 640 });
+    // a window of 1280, 1366, 1536 and 1920 px at 400 %
+    for (const width of [320, 342, 384, 480]) {
+      await page.setViewportSize({ width, height: 270 });
       await page.waitForTimeout(150);
       const over = await page
         .locator("[data-text-block] button[aria-keyshortcuts=Space] .face")

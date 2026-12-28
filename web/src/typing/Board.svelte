@@ -42,7 +42,6 @@
   const event = $derived(now.event);
   const back = $derived(now.back);
   const pulse = $derived(now.pulse);
-  const counted = $derived(now.counted);
   const only = $derived(now.only);
   const shown = settled(() => now.shown !== false, VIEW_MS);
   $effect.pre(() => hideKeys(!shown()));
@@ -118,7 +117,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:gone class:opening inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} {space} {born} {playing} {counted} {only} {explained} bind:aim aimed={aimed()} corner={back && corner} />
+          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} {space} {born} {playing} {only} {explained} bind:aim aimed={aimed()} corner={back && corner} />
         </div>
       {/if}
     </div>
