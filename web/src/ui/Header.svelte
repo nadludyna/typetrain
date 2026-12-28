@@ -44,12 +44,12 @@
     <Name class="h-[28px]" />
   </a>
 
-  <nav aria-label={T.page.modes} class="flex max-sm:order-last max-sm:col-span-full">
+  <nav aria-label={T.page.modes} class="modes flex max-sm:order-last max-sm:col-span-full">
     {#each SCREENS as id, i (id)}
       {@const on = screen === id}
       <button
         type="button"
-        class="{KEY} max-sm:flex-auto max-[22.4rem]:px-2 {on ? 'on' : ''}"
+        class="{KEY} max-sm:flex-auto max-[23rem]:px-1.5 {on ? 'on' : ''}"
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}
@@ -71,7 +71,7 @@
 
 <!-- its sign and its word, or in a window with no room for the word its sign -->
 {#snippet key(name: string, sign: string, on: boolean, hint: Tip, press: () => void, off = false, shortcut?: string)}
-  <button type="button" class="{KEY} over gap-2.5 slim:w-9 slim:px-0 max-[25rem]:px-2 {on ? 'on' : ''}" aria-label={name} aria-keyshortcuts={shortcut} aria-pressed={on} disabled={off} use:tip={hint} onclick={once(press)}>
+  <button type="button" class="{KEY} gap-2.5 slim:w-9 slim:px-0 max-[25rem]:px-2 {on ? 'on' : ''}" aria-label={name} aria-keyshortcuts={shortcut} aria-pressed={on} disabled={off} use:tip={hint} onclick={once(press)}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={sign} /></svg>
     <span class="slim:hidden" aria-hidden="true">{name}</span>
   </button>

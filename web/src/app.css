@@ -96,6 +96,8 @@
   --board-shadow: none;
   --groove: #37373d; /* a line not run yet: the space bar's, and between the steps of Basics */
   --palm: #3c3c44; /* the hands in Basics, close to an open key's face */
+  --tab-on: #3a3a42; /* the background of what is open in the header, and the track the modes stand on */
+  --tab-track: #1c1c20;
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
@@ -246,6 +248,8 @@
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --groove: #cfcfd7;
   --palm: #cfcfd8;
+  --tab-on: #ffffff;
+  --tab-track: #e4e4ea;
   --key-num: #54545d;
   --key: #ffffff;
   --key-edge: transparent;
@@ -571,8 +575,7 @@
   }
 }
 
-/* The switches of the header and the footer: plain words and signs, in the ink when open. The open mode is underlined in
-   the accent. The buttons that open something on top of the mode (`over`: stats, settings, data) get a background instead.
+/* The switches of the header and the footer: plain words and signs. What is open is in the ink on a background of its own.
    The footer's are smaller (`quiet`). */
 @utility tab {
   position: relative;
@@ -585,64 +588,63 @@
   font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
-  transition: color 120ms var(--ease);
-  &::after {
-    position: absolute;
-    right: 14px;
-    bottom: 4px;
-    left: 14px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--accent-line);
-    opacity: 0;
-    transition: opacity 120ms var(--ease);
-    content: "";
-  }
+  transition:
+    color 120ms var(--ease),
+    background-color 120ms var(--ease);
   &:hover:not(:disabled),
   &.on {
     color: var(--ink);
   }
-  &.on::after {
-    opacity: 1;
+  &.on {
+    background: var(--tab-on);
   }
-  &.over {
-    transition:
-      color 120ms var(--ease),
-      background-color 120ms var(--ease);
-    &::after {
-      content: none;
-    }
-    &.on {
-      background: var(--key);
-    }
-    @variant tiny {
-      height: 34px; /* a smaller background, or it touches the top edge of the window */
-      margin-block: 3px;
-    }
-    @media (prefers-contrast: more) {
-      &.on {
-        box-shadow: inset 0 0 0 2px var(--ink);
-      }
-    }
+  &:focus-visible {
+    z-index: 1; /* or the background of the next button covers a part of the focus ring */
   }
   &.quiet {
     height: 32px;
     font-size: 15px;
     font-weight: 500;
     text-transform: lowercase;
-    &::after {
-      content: none;
-    }
   }
   @variant tiny {
-    height: 40px;
+    height: 34px; /* lower than the header, or the background touches the top edge of the window */
+  }
+  @media (prefers-contrast: more) {
+    &.on {
+      box-shadow: inset 0 0 0 2px var(--ink);
+    }
   }
   @media (forced-colors: active) {
-    &.on,
-    &.over.on {
+    &.on {
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
+    }
+  }
+}
+
+/* The modes in the header: one switch, a track with the open mode raised on it. The track differs from the single buttons
+   beside it, so the open mode and the open stats do not look alike. It takes no room of its own: its padding is cancelled
+   by the margin, except on a phone, where the modes have the whole row */
+@utility modes {
+  margin-inline: -4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--tab-track);
+  @media (max-width: 39.94em) {
+    margin-inline: 0;
+  }
+  & > .tab {
+    height: 36px;
+  }
+  @media (prefers-contrast: more) {
+    box-shadow: inset 0 0 0 1px var(--ghost);
+  }
+  @variant tiny {
+    padding-block: 3px;
+    & > .tab {
+      height: 28px;
     }
   }
 }

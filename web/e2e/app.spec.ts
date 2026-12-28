@@ -1232,37 +1232,57 @@ test("Basics ends with the letters Learn starts with, however many are open by n
   await expect(page.getByRole("button", { name: "Reinforce", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
-test("the open mode has a line under it, and only it, by click and by key", async ({ page }) => {
+test("only the open mode is raised on the switch of the modes, by click and by key, also with the stats open", async ({
+  page,
+}) => {
   await answered(page);
   await page.goto("/");
   const nav = page.locator("header nav");
-  const marked = () =>
-    page.locator("header").evaluate((el) =>
-      [...el.querySelectorAll("button")]
-        .filter((b) => {
-          const { opacity, content } = getComputedStyle(b, "::after");
-          return opacity === "1" && content !== "none";
-        })
-        .map((b) => b.getAttribute("aria-label")),
-    );
+  const clear = "rgba(0, 0, 0, 0)";
+  /** raised are the modes with a background other than the track they stand on. */
+  const raised = () =>
+    nav.evaluate((el, clear) => {
+      const track = getComputedStyle(el).backgroundColor;
+      return [...el.querySelectorAll("button")]
+        .filter((b) => ![clear, track].includes(getComputedStyle(b).backgroundColor))
+        .map((b) => b.getAttribute("aria-label"));
+    }, clear);
+  await expect(nav).not.toHaveCSS("background-color", clear); // the track, which the open stats do not have
   await page.mouse.move(0, 400);
-  await expect.poll(marked).toEqual(["Basics"]);
+  await expect.poll(raised).toEqual(["Basics"]);
   for (const name of ["Learn", "Reinforce", "Basics"]) {
     await nav.getByRole("button", { name, exact: true }).click();
     await page.mouse.move(0, 400);
     await expect(nav.getByRole("button", { name, exact: true })).toHaveAttribute("aria-current", "page");
-    await expect.poll(marked).toEqual([name]);
+    await expect.poll(raised).toEqual([name]);
   }
   await page.keyboard.press("Alt+3");
-  await expect.poll(marked).toEqual(["Reinforce"]);
-  // the stats open on top of the mode: a background, no underline
+  await expect.poll(raised).toEqual(["Reinforce"]);
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  await page.keyboard.press("Backquote");
   const stats = page.getByRole("button", { name: "Stats", exact: true });
+  await expect(stats).toHaveCSS("background-color", clear);
+  await page.keyboard.press("Backquote");
   await expect(stats).toHaveAttribute("aria-pressed", "true");
   await still(page);
-  expect(await marked()).toEqual(["Reinforce"]);
-  await expect(stats).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  expect(await raised()).toEqual(["Reinforce"]);
+  await expect(stats).not.toHaveCSS("background-color", clear);
+});
+
+test("the modes stay inside their track on a narrow phone, in Russian", async ({ page }) => {
+  await keep(page, { checkedIn: true, lang: "ru", screen: "practice" });
+  await page.goto("/");
+  const nav = page.locator("header nav");
+  await expect(nav.locator("[aria-current]")).toHaveCount(1);
+  for (const width of [320, 323, 340, 358, 360, 363, 367, 368, 369, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    const room = await nav.evaluate((el) => {
+      const [track, first, last] = [el, el.firstElementChild, el.lastElementChild].map((e) =>
+        e?.getBoundingClientRect(),
+      );
+      return track && first && last ? [first.left - track.left, track.right - last.right] : [];
+    });
+    expect(Math.min(...room), `at ${width}px`).toBeGreaterThan(3.5); // the padding of the track is 4px
+  }
 });
 
 for (const size of [
