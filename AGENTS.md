@@ -7,3 +7,4 @@ A site that teaches touch typing from zero, on a computer: Basics (which finger 
 - Work on a branch, open a PR, never push to `main`: a merge puts the site online, so the owner says yes first.
 - UI text exists in en, pl and ru (`web/src/core/texts/`): change all three together.
 - Nothing flashes quickly, however fast the user types: it can cause a seizure.
+- Do nothing for phones: no layout, no fixes, no tests. A phone shows only the message to open the site on a computer or connect a physical keyboard (`web/src/screens/NoKeyboard.svelte`).
