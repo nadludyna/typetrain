@@ -447,3 +447,31 @@ test("right and wrong keys hammered in turn in Blindfold light the red mark, a f
   expect(most.map(([place]) => place)).toContain("mark");
   for (const [place, times] of most) expect(times, `${place} in a second`).toBeLessThanOrEqual(2);
 });
+
+test("a right key pressed again as a wrong one in Blindfold turns red half a second after it was lit, not sooner", async ({
+  page,
+}) => {
+  await toChoice(page);
+  await startGame(page, "blind");
+  await expect(bar(page)).not.toHaveText(en["games.go"]); // the board follows within half a second
+  const lit = await page.evaluate(async () => {
+    const ask = document.querySelector(".ask")?.getAttribute("aria-label") ?? "";
+    const key = document.querySelector(`.board .cap[data-key="${ask}"]`);
+    const at: [string, number][] = []; // each light of the key, and when it came
+    let before = "";
+    const from = performance.now();
+    for (let n = 0; performance.now() - from < 1500; n++) {
+      // right at first; then another letter is asked for, and the same key is wrong
+      if (n < 2)
+        dispatchEvent(new KeyboardEvent("keydown", { key: ask, code: `Key${ask.toUpperCase()}`, cancelable: true }));
+      await new Promise(requestAnimationFrame);
+      const now = ["now", "miss"].find((light) => key?.classList.contains(light)) ?? "";
+      if (now && now !== before) at.push([now, performance.now()]);
+      before = now;
+    }
+    return at;
+  });
+  expect(lit.map(([light]) => light)).toEqual(["now", "miss"]);
+  const [[, found = 0] = [], [, red = 0] = []] = lit;
+  expect(red - found).toBeGreaterThan(450); // less a few frames
+});

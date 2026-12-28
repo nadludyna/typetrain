@@ -66,12 +66,12 @@
   });
   const next = $derived(shown() && !held ? (now.next ?? "") : "");
 
-  // when each key was last lit, as the next one or in red: a key that is both in turn lights twice a second at most too
-  const at = new Map<string, number>();
-  const lit = paced(() => next, at);
-  // at least VIEW_MS on each key, so the red neither flickers nor runs over the board when keys are hammered
-  const missed = settled(() => (shown() ? (now.miss ?? "") : ""), VIEW_MS);
-  const red = paced(() => (missed() === lit() ? "" : missed()), at);
+  // when each key was last lit, as the key to press or as the wrong one: both lights share the limit of twice a second
+  const lights = new Map<string, number>();
+  const lit = paced(() => next, lights);
+  // at least VIEW_MS on each key, so the red neither flickers nor runs over the board when keys are hammered. The key to
+  // press is never also the wrong key: it would turn red the moment its own light goes out
+  const missed = paced(() => (shown() && now.miss !== next ? (now.miss ?? "") : ""), lights, VIEW_MS);
 
   const played = new WeakSet<object>();
   let playing = $state(false);
@@ -145,7 +145,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div bind:this={place} use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:gone class:opening inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} miss={red()} {pulse} {space} {playing} {only} corner={back && corner} />
+          <Keyboard layout={app.layout} {caps} next={lit()} miss={missed()} {pulse} {space} {playing} {only} corner={back && corner} />
         </div>
       {/if}
     </div>

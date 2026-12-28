@@ -125,25 +125,32 @@ export function settled<T>(want: () => T, ms: number): () => T {
 
 const LIT_MS = 500;
 
-/** paced gives what is to be lit, the same thing twice a second at most: sooner, nothing is until its time comes. Lights
- * that share `at`, the time each thing was last lit, count together. */
-export function paced(want: () => string, at = new Map<string, number>()): () => string {
+/** paced limits a light: the same thing is lit twice a second at most, and nothing is lit while it waits for its time.
+ * `at` is when each thing was last lit: two lights given the same map share one limit. `stay` is the shortest time in ms
+ * between two changes of this light, as in settled. */
+export function paced(want: () => string, at = new Map<string, number>(), stay = 0): () => string {
   let lit = $state("");
+  let since = Number.NEGATIVE_INFINITY; // the last change
   $effect.pre(() => {
     const key = want();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const light = () => {
+    const turn = () => {
+      const was = untrack(() => lit);
+      if (key === was) return;
       const now = performance.now();
-      const wait = (at.get(key) ?? Number.NEGATIVE_INFINITY) + LIT_MS - now;
-      if (key && wait > 0) {
-        lit = "";
-        timer = setTimeout(light, wait); // asked again then: another light may have had it meanwhile
-        return;
+      const due = key ? (at.get(key) ?? Number.NEGATIVE_INFINITY) + LIT_MS : now;
+      if (now >= since + stay) {
+        const to = now >= due ? key : "";
+        if (to !== was) {
+          lit = to;
+          since = now;
+          if (to) at.set(to, now);
+        }
+        if (to === key) return;
       }
-      lit = key;
-      at.set(key, now);
+      timer = setTimeout(turn, Math.max(since + stay, due) - now);
     };
-    light();
+    turn();
     return () => clearTimeout(timer);
   });
   return () => lit;
