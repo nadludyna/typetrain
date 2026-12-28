@@ -78,29 +78,18 @@ describe("the word level after a round of Practice", () => {
   });
 });
 
-describe("a round of Practice that its mistake limit ended", () => {
+describe("the end of a round of Practice", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
     app.kind = "";
-    app.difficulty = "master";
   });
   afterEach(() => {
-    app.difficulty = "";
     vi.unstubAllGlobals();
   });
 
-  /** end is the result of "ab" typed with its keys this many ms apart and the second one wrong, after these whole rounds. */
-  async function end(ms: number, before: number[], more: Partial<PracticeStats> = {}) {
-    const rounds = before.map((wpm) => ({
-      wpm,
-      accuracy: 100,
-      mode: "practice",
-      length: "",
-      chars: 0,
-      finishedAt: "",
-    }));
-    const history = { rounds, count: before.length + 1, best: 0, today: 0, since: 0 };
-    app.practice = { ...stats(1, 0), difficulties: [{ name: "master", mistakes: 1 }], history, ...more };
+  /** end is the result of "ab" typed with its keys this many ms apart and the second one wrong, and what was sent. */
+  async function end(ms: number) {
+    app.practice = stats(1, 0);
     const sent: Result[] = [];
     vi.stubGlobal("fetch", async (url: string, { body }: { body?: string }) => {
       if (url.includes("/stats")) return new Response(JSON.stringify(app.practice));
@@ -115,32 +104,16 @@ describe("a round of Practice that its mistake limit ended", () => {
     return { ...result, sent: sent[0] };
   }
 
-  it("is sent as such, with its speed", async () => {
-    const { round, sent } = await end(1000, [], { goal: 10 });
+  it("is sent with its speed, and without a mistake limit", async () => {
+    const { round, sent } = await end(1000);
     expect(round).toMatchObject({ wpm: 12, accuracy: 50 });
-    expect(sent).toMatchObject({ struck: true, difficulty: "master", wpm: 12 });
-    expect((await end(1000, [], { difficulties: [] })).sent).toMatchObject({ struck: false }); // the same round without the limit
+    expect(sent).toMatchObject({ struck: false, difficulty: "", length: "words-30", wpm: 12 });
   });
 
-  it("names the mistake that ended it", async () => {
-    const { changes } = await end(1000, []);
-    expect(changes[0]).toEqual({ kind: "struck", typed: "x", want: "b", word: "ab" });
-  });
-
-  it("has no speed when two keys at once ended it", async () => {
-    const { round, sent } = await end(8, []);
+  it("has no speed when its keys came at once", async () => {
+    const { round, sent } = await end(8);
     expect([VALUE.speed(round), VALUE.accuracy(round)]).toEqual([null, 50]);
     expect(sent?.wpm).toBe(0); // the server refuses 1500 wpm, and the round with it
-  });
-
-  it("is not one of the first rounds, which set the goal", async () => {
-    const measuring = async (before: number) => {
-      const { changes } = await end(1000, Array(before).fill(50), { calibrate: 3 });
-      return changes.find((c) => c.kind === "measuring");
-    };
-    expect(await measuring(0)).toEqual({ kind: "measuring", n: 0, of: 3 });
-    expect(await measuring(2)).toEqual({ kind: "measuring", n: 2, of: 3 });
-    expect(await measuring(3)).toBeUndefined();
   });
 });
 

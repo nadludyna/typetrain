@@ -17,8 +17,6 @@ export const VALUE: Record<MeasureKind, (r: Numbers) => number | null> = {
 export type Change =
   | { kind: "back"; words: number } // Practice's word level went down; the next one up is a card (NewWords.svelte)
   | { kind: "goal"; from?: number; to: number } // without `from`: the one the first rounds have measured
-  | { kind: "struck"; typed: string; want: string; word: string } // its difficulty's mistake limit ended it: the last mistake
-  | { kind: "passed" } // it ran its length under that limit
   | { kind: "measuring"; n: number; of: number } // Practice's first rounds, which set the goal where the typist is
   | { kind: "closer"; left: number; of: number; words: number } // it counts toward the next word level
   | { kind: "inaccurate"; need: number; words: number } // its mistakes kept it from that
@@ -27,7 +25,8 @@ export type Change =
 /** What a round changed, in words. */
 export interface News {
   text: string;
-  tone?: "good" | "bad";
+  /** good news, in the accent */
+  good?: boolean;
 }
 
 export interface RoundResult {

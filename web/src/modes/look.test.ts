@@ -17,12 +17,6 @@ describe("changeText", () => {
     expect(changeText({ kind: "goal", to: 50 })).toBe("your goal: 50 wpm");
   });
 
-  it("names the mistake that ended a round: its word is off the page by then", () => {
-    const struck = { kind: "struck", typed: "e", word: "never" } as const;
-    expect(changeText({ ...struck, want: "n" })).toBe("Mistake limit: e for n in never");
-    expect(changeText({ ...struck, want: " " })).toBe("Mistake limit: extra e in never");
-  });
-
   it("says why a round does not count toward the next word level", () => {
     expect(changeText({ kind: "inaccurate", need: 96, words: 500 })).toBe("the top 500 words need 96% accuracy");
     expect(changeText({ kind: "over", left: 3, words: 500 })).toBe("counting anew: 3 rounds to the top 500 words");

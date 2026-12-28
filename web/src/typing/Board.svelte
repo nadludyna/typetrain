@@ -1,8 +1,12 @@
 <script lang="ts">
   // The board: a case with the keyboard. Mounted once in App.svelte; what the keys show comes from the screen that controls
-  // them (typing/boardState.svelte.ts). The keys keep their DOM nodes for the life of the page, so a change of screen is a
-  // transition of what they show. Hidden, it leaves the page whole (ui/Footer.svelte brings it back), and the round has its
-  // place. In the corner stands Esc where there is something to go back from.
+  // them (typing/boardState.svelte.ts). A screen may also put a panel on the back of the board: then the board turns over,
+  // whole and once, and its keys stay as they were. The keys keep their DOM nodes for the life of the page, so a change
+  // of screen is a transition of what they show. Hidden, it leaves the page whole (ui/Footer.svelte brings it back), and
+  // the round has its place. In the corner stands Esc where there is something to go back from.
+  import type { Snippet } from "svelte";
+  import { quadIn, quintOut } from "svelte/easing";
+  import { reduced } from "../core/motion";
   import { app } from "../core/state.svelte";
   import { fit } from "../ui/fit";
   import { type BoardState, boardOwner, hideKeys, ownsBoard, paced, point, settled, VIEW_MS } from "./boardState.svelte";
@@ -22,13 +26,18 @@
   const EVENT_MS = 3000; // the one-time animations of an event end within this time
 
   const owner = settled(boardOwner, VIEW_MS);
-  // while the owner is unmounted and the next one is not there yet, the last state stays on the board
-  let last: BoardState = { caps: {} };
-  const now = $derived.by(() => {
+  // while the owner is unmounted and the next one is not there yet, the last state stays on the board. Under a panel the
+  // keys keep the state before it: nothing of them is drawn or laid out while the board turns
+  let last: { keys: BoardState; panel?: Snippet } = { keys: { caps: {} } };
+  const on = $derived.by(() => {
     const o = owner();
-    if (o && ownsBoard(o)) last = o.state();
+    if (!o || !ownsBoard(o)) return last;
+    const state = o.state();
+    last = "panel" in state ? { keys: last.keys, panel: state.panel } : { keys: state };
     return last;
   });
+  const now = $derived(on.keys);
+  const panel = $derived(on.panel);
   // one derived per field: a key press that changes `next` must not re-evaluate the caps
   const said = $derived(now.caps);
   let before: { owner?: object; caps: Caps } = { caps: {} };
@@ -43,7 +52,7 @@
   const back = $derived(now.back);
   const pulse = $derived(now.pulse);
   const only = $derived(now.only);
-  const shown = settled(() => now.shown !== false, VIEW_MS);
+  const shown = settled(() => !!panel || now.shown !== false, VIEW_MS);
   $effect.pre(() => hideKeys(!shown()));
   // a control with the keyboard's focus has the page's one ring: then no key is lit, and typing takes the focus back
   let held = $state(false);
@@ -57,7 +66,10 @@
   // the key pointed at, for a screen that explains it; another screen starts with none. The marks and the dimming
   // follow it, so it changes as rarely as the whole board. The keys report it from the moment such a screen opens: a
   // pointer that came to rest before the board has changed sends no second event
-  const explained = $derived(!!boardOwner()?.state().explained);
+  const explained = $derived.by(() => {
+    const state = boardOwner()?.state();
+    return !!state && "caps" in state && !!state.explained;
+  });
   let aim = $state("");
   $effect.pre(() => {
     void boardOwner();
@@ -86,7 +98,25 @@
 
   const gone = $derived(!ready || !app.layout); // no board yet
   const down = $derived(!shown());
-  const off = $derived(gone || down);
+
+  // The board turns on its long axis: one side goes up to its edge, and the other one comes down from there. Only the
+  // compositor works while it turns: on its edge the keyboard is out of sight by itself, and it is made inert, which
+  // restyles every key, once the panel lies still
+  const UP_MS = 130;
+  const DOWN_MS = 210;
+  let turned = $state(false);
+  $effect(() => {
+    if (!panel) return;
+    const timer = setTimeout(() => (turned = true), 2 * (UP_MS + DOWN_MS));
+    return () => {
+      clearTimeout(timer);
+      turned = false;
+    };
+  });
+  const off = $derived(gone || down || turned);
+  const edge = (deg: number) => `transform: perspective(1800px) rotateX(${deg}deg)`;
+  const comes = (_: Element) => (reduced() ? { duration: 0 } : { delay: UP_MS, duration: DOWN_MS, easing: quintOut, css: (_t: number, u: number) => edge(-90 * u) });
+  const goes = (_: Element) => (reduced() ? { duration: 0 } : { duration: UP_MS, easing: quadIn, css: (_t: number, u: number) => edge(-90 * u) });
 
   // The page opens whole: the keyboard comes with the rest of it, not after it, as it does when it is shown again
   const OPENED_MS = 200;
@@ -112,7 +142,7 @@
 {#snippet corner()}{#if back}<BackKey press={back} />{/if}{/snippet}
 
 <div class="case relative mt-(--kb-gap) flex min-h-(--board-least) w-full flex-[0_1_var(--board)] flex-col items-center" data-board>
-  <div class="whole relative flex min-h-0 w-full flex-1 flex-col items-center" class:down class:opening>
+  <div class="whole relative flex min-h-0 w-full flex-1 flex-col items-center" class:down class:over={panel} class:opening>
   <span class="shell" class:gone class:opening></span>
   <div class="relative min-h-0 w-full flex-1">
     <!-- absolute: the keyboard must not size the place it is scaled to -->
@@ -125,6 +155,7 @@
     </div>
   </div>
   </div>
+  {#if panel}<div class="back" in:comes out:goes>{@render panel()}</div>{/if}
 </div>
 
 <style>
@@ -138,13 +169,42 @@
     transition:
       opacity 160ms var(--ease),
       translate 200ms var(--ease),
+      transform 210ms var(--ease) 130ms,
       visibility 0s;
+  }
+  /* turned over, up to its edge: the panel is on its back */
+  .whole.over {
+    transform: perspective(1800px) rotateX(90deg);
+    transition: transform 130ms cubic-bezier(0.5, 0, 0.9, 0.7);
   }
   .whole.down {
     visibility: hidden;
     opacity: 0;
     translate: 0 16px;
-    transition-delay: 0s, 0s, 160ms;
+    transition-delay: 0s, 0s, 0s, 160ms;
+  }
+  /* as wide as the board, but never too narrow for its rows; where the board is low it goes up over the text's place */
+  .back {
+    position: absolute;
+    z-index: 6;
+    bottom: 0;
+    width: max(var(--board-w) * 1px * var(--fit), min(100%, 760px));
+    min-height: 100%;
+    display: grid;
+    border-radius: var(--corner);
+    background: var(--tray);
+    box-shadow: var(--board-shadow);
+  }
+  /* the narrowest windows, as a laptop at 400 % zoom: the board there is lower than the rows, so the page gets longer */
+  @media (max-width: 39.94em) {
+    :global(:root:has(.back)) {
+      --board-least: 370px;
+    }
+  }
+  @media (max-width: 26em) {
+    :global(:root:has(.back)) {
+      --board-least: 410px;
+    }
   }
   .shell {
     position: absolute;

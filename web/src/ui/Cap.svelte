@@ -5,18 +5,14 @@
   export interface CapState {
     /** how much of its way to the target is behind the key, 0 to 1; none on a space bar that counts nothing */
     fill?: number;
-    /** which side of the key this is: 0 its letter, 1 and on what else it can be. A key that gets another side turns over */
-    side?: number;
-    /** what stands on that side in place of the letter, and small beside it what it is */
+    /** what stands on the key in place of its letter, and small under it a word about it */
     label?: string;
     caption?: string;
-    /** the same place for a unit, which is read after the label: 30 wpm */
-    measure?: string;
-    /** in place of the label a picture of the board with the key to press lit, or not */
-    lamp?: boolean;
-    /** a line icon, by its path: in place of the letter, or on the space bar before the label */
+    /** on the space bar: a line icon, by its path, before the label */
     sign?: string;
-    /** this side has nothing on it */
+    /** on the space bar: what a press of it opens, bold before the label */
+    title?: string;
+    /** the key has nothing on it */
     blank?: boolean;
     /** the exact value */
     num?: string;
@@ -53,8 +49,7 @@
   // runs from left to right: along the key's side under the face, and on the space bar under its label. It is always a div with a role, never a button that turns into a div: the board keeps its DOM nodes when a
   // screen changes what the keys show, so the line runs on from the old state to the new one. It moves with transform;
   // the light of the next key switches without a transition.
-  import { type Snippet, untrack } from "svelte";
-  import { EASE, reduced } from "../core/motion";
+  import type { Snippet } from "svelte";
   import { once } from "./once";
   import { tip as hint } from "./tip";
 
@@ -62,9 +57,8 @@
 
   let {
     label: letter,
-    state: given,
+    state: s,
     color = PLAIN,
-    turns = 0,
     now = false,
     miss = false,
     bump = false,
@@ -79,8 +73,6 @@
     /** none: a locked key */
     state?: CapState;
     color?: string;
-    /** ms until the key turns to its other side, so that the board turns over as a wave */
-    turns?: number;
     /** the key to press now: whole in its colour and pressed in */
     now?: boolean;
     /** the wrong key pressed last: whole in red and pressed in */
@@ -98,44 +90,9 @@
     children?: Snippet;
   } = $props();
 
-  // The side that is up. A key turns on its long axis. Both of its sides are drawn before it moves: the old one, a copy
-  // that lies over the key, goes up to its edge, and the new one comes down from there. So the whole board is laid out
-  // once, and nothing but the compositor works while it turns
-  const UP_MS = 130;
-  const DOWN_MS = 210;
-  const GONE_MS = 520; // the last key is down: all the copies go at once
-  const edge = (deg: number) => ({ transform: `perspective(420px) rotateX(${deg}deg)` });
-  const s = $derived(given);
-  const up = $derived(given?.side ?? 0);
   let cap = $state<HTMLElement>();
-  let lay = untrack(() => up);
-  $effect.pre(() => {
-    const way = Math.sign(up - lay);
-    lay = up;
-    const key = cap;
-    if (!way || !key || reduced()) return;
-    const old = key.cloneNode(true);
-    if (!(old instanceof HTMLElement)) return;
-    for (const { name } of [...old.attributes]) if (name !== "class" && name !== "style") old.removeAttribute(name);
-    old.setAttribute("aria-hidden", "true");
-    old.classList.add("old");
-    const delay = untrack(() => turns);
-    key.after(old);
-    const goes = [
-      old.animate([edge(0), edge(90 * way)], { duration: UP_MS, delay, easing: "cubic-bezier(0.5, 0, 0.9, 0.7)", fill: "both" }),
-      key.animate([edge(-90 * way), edge(0)], { duration: DOWN_MS, delay: delay + UP_MS, easing: "cubic-bezier(0.1, 0.4, 0.3, 1)", fill: "backwards" }),
-    ];
-    const timer = setTimeout(() => old.remove(), GONE_MS);
-    return () => {
-      clearTimeout(timer);
-      old.remove();
-      for (const go of goes) go.cancel();
-    };
-  });
-
-  const label = $derived(s?.label ?? (s?.sign && !across ? "" : letter));
+  const label = $derived(s?.label ?? letter);
   const open = $derived(!!s && !s.ahead && !s.closed && !s.blank);
-  const chosen = $derived(up > 0 && s?.picked);
   const pick = $derived(s?.pick);
   const press = once(() => pick?.());
   /** clicked: the mouse leaves no focus on the key, or the next Space would be this key's and not the page's. */
@@ -169,8 +126,6 @@
   role={pick ? "button" : key && !s?.blank ? "img" : undefined}
   tabindex={pick || key ? tabindex : undefined}
   class="cap"
-  class:turned={up > 0}
-  class:picked={chosen}
   class:blank={s?.blank}
   class:open={open && !across}
   class:work={s?.work}
@@ -186,33 +141,28 @@
   data-lit={(open && key !== " ") || undefined}
   data-fill={open ? (s?.fill ?? 0).toFixed(2) : undefined}
   aria-label={s?.blank ? undefined : (s?.name ?? (key ? label || key : undefined))}
+  style:--c={s?.strong ? "var(--yellow)" : color}
   aria-pressed={pick ? s?.picked : undefined}
-  style:--c={chosen || s?.strong ? "var(--yellow)" : up ? PLAIN : color}
   onclick={pick && clicked}
   onkeydown={act}
   use:hint={s?.tip}
 >
-  <!-- the other side comes up as far as it is: the turn is the motion -->
-  {#if !across}{#key up}<span class="rail" class:bare={!s?.fill} aria-hidden="true"><i style:translate="-{left} 0"></i></span>{/key}{/if}
+  {#if !across}<span class="rail" class:bare={!s?.fill} aria-hidden="true"><i style:translate="-{left} 0"></i></span>{/if}
   {#if s?.ahead}<svg class="edge" aria-hidden="true"><rect pathLength="24" /></svg>{/if}
   <span class="face">
     {#if across}
       <!-- the settings' line and the round's count are two values: the one does not glide into the other -->
       <span class="way" class:none={!label || s?.fill === undefined} aria-hidden="true">{#key `${!!s?.sign} ${trip}`}<i style:translate="{(behind - 1) * 100}% 0"></i>{/key}</span>
     {/if}
-    {#if s?.caption}<span class="caption">{s.caption}</span>{/if}
-    {#if label || s?.sign}<span class="legend" class:alone={!label} class:endless={label === "∞"}
+    {#if label}<span class="legend"
         >{#if s?.sign}<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
             ><path d={s.sign} /></svg
-          >{/if}{label}</span
+          >{/if}{#if s?.title}<b class="title">{s.title}</b>{" "}{/if}<span class="says">{label}</span></span
       >{/if}
-    {#if s?.lamp !== undefined}<svg class="lamp" class:lit={s.lamp} width="56" height="26" viewBox="0 0 56 26" aria-hidden="true"
-        ><rect x="0" y="4" width="16" height="18" rx="4" /><rect class="press" x="20" y="4" width="16" height="18" rx="4" /><rect x="40" y="4" width="16" height="18" rx="4" /></svg
-      >{/if}
-    {#if s?.measure}<span class="caption">{s.measure}</span>{/if}
+    {#if s?.caption}<span class="caption">{s.caption}</span>{/if}
     {#if s?.gain && !s.pair && !s.slips}<span class="chip gain">{s.gain}</span>{/if}
     {#if s?.num}<span class="num">{s.num}{#if s.unit}<small>{s.unit}</small>{/if}</span>{/if}
-    {#if bump && !up}<i class="bump" class:pulse aria-hidden="true"></i>{/if}
+    {#if bump}<i class="bump" class:pulse aria-hidden="true"></i>{/if}
     {@render children?.()}
   </span>
 </div>
@@ -232,12 +182,6 @@
     --down: round(2px, var(--px)); /* how far the key to press is pressed in */
     color: var(--key-off);
     font-family: var(--font-ui);
-  }
-  /* the side that turns away, over the one that comes */
-  .cap:global(.old) {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
   }
   .open {
     --side: transparent; /* its rail is there */
@@ -432,33 +376,6 @@
   .now .num {
     color: inherit;
   }
-  /* the other side says a value, in the type of the numbers, and small above it what it counts. All of them can be chosen,
-     so all are in the ink */
-  .turned.pick {
-    color: var(--ink);
-  }
-  .turned .legend {
-    top: auto;
-    bottom: 14px;
-    font: 600 20px/1 var(--font-mono);
-    letter-spacing: -0.03em;
-    word-spacing: -0.3em;
-    text-transform: none;
-  }
-  /* the one sign its type draws half as big as a digit */
-  .turned .endless {
-    bottom: 7px;
-    font-size: 30px;
-  }
-  .turned .alone {
-    inset: 0;
-    display: grid;
-    place-items: center;
-  }
-  /* with a word over it the sign stands where the values do */
-  .caption + .alone {
-    inset: auto auto 13px 6px;
-  }
   .caption {
     position: absolute;
     z-index: 2;
@@ -471,42 +388,7 @@
     white-space: nowrap;
     text-transform: lowercase;
   }
-  /* smaller than the other captions: at 12px "top words" nearly fills its key, and a browser that fits the letters to
-     whole pixels draws it 1-2px wider */
-  .turned .caption {
-    top: 9px;
-    bottom: auto;
-    font-size: 11.5px;
-  }
-  /* three keys of a board, the middle one as the board shows the key to press: dark */
-  .lamp {
-    position: absolute;
-    bottom: 11px;
-    left: 12px;
-    fill: color-mix(in srgb, currentColor 32%, transparent);
-  }
-  .lamp.lit .press {
-    fill: currentColor;
-  }
-  /* the setting in use is whole in the accent, and pressed in */
-  .turned > .face {
-    transition: translate 120ms var(--ease);
-  }
-  .picked.cap {
-    --side: transparent;
-    color: var(--on-key);
-  }
-  .picked > .rail {
-    display: none;
-  }
-  .picked > .face {
-    background: var(--whole);
-  }
-  .picked > .face,
-  .picked.pick:hover > .face {
-    translate: 0 calc(var(--lip) - 2px);
-  }
-  /* nothing on this side: a blank place, as those beside the letters */
+  /* nothing on it: a blank place, as those beside the letters */
   .blank {
     background: var(--well);
   }
@@ -597,13 +479,29 @@
     opacity: 0;
   }
   .face:has(> .none) .legend {
-    top: 16px;
+    top: calc(50% - 8px);
   }
   .across svg {
     display: inline-block;
     margin: -3px 9px 0 0;
     vertical-align: middle;
-    opacity: 0.7;
+  }
+  /* it opens something: a button, as bright as an open key and with a side in the accent, that says first what it opens */
+  .across.pick:not(.strong) {
+    --side: oklch(from var(--yellow) 0.68 calc(c * 0.9) h);
+  }
+  .across.pick:not(.strong) > .face {
+    background: var(--open-face);
+  }
+  .across.pick svg {
+    color: var(--accent-text);
+  }
+  .title {
+    margin-right: 12px;
+    font-weight: 600;
+  }
+  .title + .says {
+    color: var(--key-num);
   }
   .way i {
     position: absolute;
@@ -651,8 +549,7 @@
     }
     .now > .face,
     .now:not(.open) > .face,
-    .strong > .face,
-    .picked > .face {
+    .strong > .face {
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
@@ -660,10 +557,6 @@
     .miss > .face {
       outline-style: dashed;
       outline-width: 3px;
-    }
-    .picked > .face {
-      background: CanvasText;
-      color: Canvas;
     }
   }
 </style>

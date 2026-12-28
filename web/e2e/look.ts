@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import type { LearnResult, LearnStats, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import { AT_GAMES, bring, howTo, keep, openReset, opensLetter, progress, startGame, untyped } from "./page.ts";
+import { AT_GAMES, bring, howTo, keep, openReset, opensLetter, progress, sheet, startGame, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -61,10 +61,11 @@ async function openData(page: Page) {
   await (await progress(page)).waitFor();
 }
 
-/** openSettings turns the keys over to the settings of a round. */
+/** openSettings turns the board over to the settings of a round. */
 async function openSettings(page: Page) {
   await page.keyboard.press("Space");
-  await page.locator(".cap.picked").first().waitFor();
+  await sheet(page).waitFor();
+  await page.waitForTimeout(500);
 }
 
 /** loseServer cuts the page off its server and asks it for a new round. */
@@ -235,35 +236,27 @@ const STATES: State[] = [
     },
   },
   {
-    // a round its mistake limit ended: why, and how far it got
-    name: "practice-stats-struck",
-    kept: { screen: "practice", checkedIn: true, difficulty: "master" },
-    demo: true,
-    act: async (p) => {
-      await typeRound(p, "[data-last-round]", [60, 61]); // one of them is a letter
-      await p.keyboard.press("Backquote");
-    },
-  },
-  {
     name: "practice-typing",
     kept: { screen: "practice", checkedIn: true },
     demo: true,
     act: (p) => typeSome(p, 12),
   },
-  // the settings of a round on the other side of the keys, with one of each kind changed
+  // the settings of a round on the back of the board
   {
     name: "practice-settings",
-    kept: { screen: "practice", checkedIn: true, level: 3, difficulty: "expert" },
+    kept: { screen: "practice", checkedIn: true, level: 3 },
     demo: true,
     act: openSettings,
   },
   {
-    name: "practice-settings-faster",
+    name: "practice-settings-sprint", // the last row chosen, and a goal further up
     kept: { screen: "practice", checkedIn: true, kind: "sprint" },
     demo: true,
     act: async (p) => {
       await openSettings(p);
-      await p.keyboard.press(";");
+      await p.keyboard.press("ArrowDown");
+      for (let i = 0; i < 6; i++) await p.keyboard.press("ArrowRight");
+      await p.keyboard.press("ArrowDown");
     },
   },
   {
@@ -271,11 +264,6 @@ const STATES: State[] = [
     kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS },
     demo: true,
     act: openSettings,
-  },
-  {
-    name: "practice-expert",
-    kept: { screen: "practice", checkedIn: true, difficulty: "expert" },
-    demo: true,
   },
   {
     name: "practice-sprint",

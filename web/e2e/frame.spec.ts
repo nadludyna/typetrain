@@ -1,7 +1,7 @@
 // The frame of the page (header, footer, messages) in every window, and what a hammered shortcut or button leaves on the
 // screen.
 
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { bar, demo, keep, letters, open as show, untyped } from "./page.ts";
 
 /** open opens a mode on the demo's rounds and waits until the next change may come at once. */
@@ -487,7 +487,7 @@ test("with the keyboard hidden the keys under the text take a click up to their 
   await page.keyboard.press("Alt+k");
   await page.waitForTimeout(700);
   const settings = page.locator("[data-text-block]").getByRole("button", { name: /Round settings$/ });
-  const words = page.getByRole("button", { name: "top words: 200" });
+  const words = page.getByRole("slider", { name: "Words" });
   for (const edge of ["top", "bottom"]) {
     const box = await settings.boundingBox();
     if (!box) throw new Error("no key under the text");
@@ -1118,16 +1118,12 @@ test("in forced colours the open mode and the picked settings are still marked",
     page.getByRole("button", { name, exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await fill("Reinforce")).not.toBe(await fill("Learn"));
   await page.keyboard.press("Space");
-  const board = page.getByRole("region", { name: "Keyboard" });
-  await expect(board.getByRole("button", { name: "Round: 30 words" })).toBeVisible();
-  await page.waitForTimeout(700); // the keys have turned over
-  const face = (name: string) =>
-    board
-      .getByRole("button", { name, exact: true })
-      .locator(".face")
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await face("Round: 30 words")).not.toBe(await face("Round: 15 seconds"));
-  expect(await face("Mistakes: No limit")).not.toBe(await face("Mistakes: ≤2"));
+  await expect(page.getByRole("radio", { name: "30 words" })).toBeVisible();
+  const color = (of: Locator) => of.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const length = (name: string) => color(page.getByRole("radio", { name, exact: true }));
+  expect(await length("30 words")).not.toBe(await length("15 seconds"));
+  const bars = page.getByRole("slider", { name: "Goal" }).locator(".bar");
+  expect(await color(bars.first())).not.toBe(await color(bars.last()));
   // the open button of the header is marked and its word can be read on the mark
   const settings = page.getByRole("button", { name: "Settings", exact: true });
   await expect(settings).toHaveAttribute("aria-pressed", "true");
@@ -1170,13 +1166,14 @@ test("a picked goal shows at once, however slow the server, and every press coun
     await new Promise((done) => setTimeout(done, 400));
     await route.continue();
   });
-  const goal = (wpm: number) => page.getByRole("button", { name: `Speed goal: ${wpm} wpm`, exact: true });
+  const goal = page.getByRole("slider", { name: "Goal" });
   await page.keyboard.press("Space");
-  await expect(goal(30)).toHaveAttribute("aria-pressed", "true");
-  for (const key of "sdfg") await page.keyboard.press(key);
-  expect(await goal(70).getAttribute("aria-pressed")).toBe("true");
+  await expect(goal).toHaveAttribute("aria-valuetext", "30 wpm");
+  await page.keyboard.press("ArrowDown");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+  expect(await goal.getAttribute("aria-valuetext")).toBe("70 wpm");
   await page.waitForTimeout(1600);
-  expect(await goal(70).getAttribute("aria-pressed")).toBe("true");
+  expect(await goal.getAttribute("aria-valuetext")).toBe("70 wpm");
   expect(sent.length).toBeLessThanOrEqual(2);
   // a goal the server does not take goes back
   await page.unroute("**/api/practice/step");
@@ -1188,10 +1185,10 @@ test("a picked goal shows at once, however slow the server, and every press coun
     await seen;
     await route.fulfill({ status: 500, json: { error: "internal error" } });
   });
-  await page.keyboard.press("h");
-  await expect(goal(80)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect(goal).toHaveAttribute("aria-valuetext", "80 wpm");
   refuse();
-  await expect(goal(70)).toHaveAttribute("aria-pressed", "true");
+  await expect(goal).toHaveAttribute("aria-valuetext", "70 wpm");
 });
 
 test("a server that was away is asked again: the page and the next text come by themselves", async ({ page }) => {

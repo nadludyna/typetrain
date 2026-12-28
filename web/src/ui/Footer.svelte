@@ -1,6 +1,6 @@
 <script lang="ts">
   // The footer, from one end of the window to the other and quiet. Left: the source and, in red, the reset. Right: what
-  // the page looks like: the keyboard on it or not, the language, the theme.
+  // the page looks like: in Practice the key to press lit or not, the keyboard on it or not, the language, the theme.
   import { cardUp } from "../core/route.svelte";
   import { app, type Over, type Screen } from "../core/state.svelte";
   import { LANGS, T } from "../core/texts.svelte";
@@ -15,6 +15,8 @@
   const MOON = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z";
   const SUN =
     "M12 3v2M12 19v2M5 5l1.4 1.4M17.6 17.6 19 19M3 12h2M19 12h2M5 19l1.4-1.4M17.6 6.4 19 5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z";
+  const BULB = "M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-4 11.6c.7.6 1 1.2 1 2V18h6v-1.9c0-.8.3-1.4 1-2a6.5 6.5 0 0 0-4-11.6z";
+  const OFF = "M3.5 3.5l17 17";
   const NAMES = { en: "English", pl: "Polski", ru: "Русский" };
   const KEY = "tab quiet flex gap-2";
 
@@ -29,6 +31,7 @@
   const mode = $derived(screen === "basics" || over || app.setting || cardUp() ? null : screen);
   const shown = $derived(!keysHidden());
   const turn = $derived(shown ? T.keyboard.hide : T.keyboard.show);
+  const light = $derived(app.light ? T.keyboard.dark : T.keyboard.light);
   const next = $derived(LANGS[(LANGS.indexOf(app.lang) + 1) % LANGS.length] ?? "en");
   const theme = $derived(app.theme === "dark" ? T.nav.toLight : T.nav.toDark);
 </script>
@@ -41,6 +44,10 @@
     <Reset />
   </div>
   <div class="-mr-3.5 flex items-center max-sm:-mr-2">
+    <!-- Learn always lights the key to press; hidden, the keyboard has none -->
+    <button type="button" class="{KEY} {mode === 'practice' && shown ? '' : 'invisible'}" aria-label={light} use:tip={light} onclick={once(() => app.toggleLight())}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={BULB} />{#if !app.light}<path d={OFF} />{/if}</svg>
+    </button>
     <!-- a keyboard, and the way it goes: out of sight, or back -->
     <button type="button" class="{KEY} {mode ? '' : 'invisible'}" aria-label={turn} aria-keyshortcuts="Alt+K" use:tip={{ text: turn, keys: "alt k" }} onclick={once(() => mode && app.toggleKeyboard(mode))}>
       <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"

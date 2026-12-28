@@ -79,7 +79,7 @@ export const MODES: Record<Mode, ModeView> = {
   },
   practice: {
     source: practiceSource,
-    choices: () => [app.kind, app.level, app.difficulty, app.sprint, app.words, app.replaced.practice],
+    choices: () => [app.kind, app.level, app.sprint, app.words, app.replaced.practice],
     caps: practiceCaps,
     about: practiceLetter,
     pairs: nextPairs,

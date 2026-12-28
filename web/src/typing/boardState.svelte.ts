@@ -2,21 +2,27 @@
 // does not render it: it calls board() with a function that returns what the keys show. When several screens are open at
 // the same time (the stats over a round), the one with the highest layer controls the board; within a layer, the newest.
 
-import { untrack } from "svelte";
+import { type Snippet, untrack } from "svelte";
 import { T } from "../core/texts.svelte";
 import type { CapState } from "../ui/Cap.svelte";
 import type { Caps } from "./caps";
 
 /** Space is the space bar: what it counts, 0..1, with its label. */
-export type Space = Pick<CapState, "fill" | "sign" | "tip" | "pick" | "strong"> & {
+export type Space = Pick<CapState, "fill" | "sign" | "title" | "tip" | "pick" | "strong"> & {
   label: string;
 };
 
 /** spaceName is the space bar's accessible name: its label, and what a press of it does. */
 export function spaceName(s?: Space) {
   const does = typeof s?.tip === "string" ? s.tip : s?.tip?.text;
-  return [s?.label || T.name.space, does].filter(Boolean).join(". ").replace("?.", "?");
+  return [[s?.title, s?.label || T.name.space].filter(Boolean).join(" "), does]
+    .filter(Boolean)
+    .join(". ")
+    .replace("?.", "?");
 }
+
+/** What a screen puts on the board: what the keys show, or a panel on the board's back. */
+export type OnBoard = BoardState | { panel: Snippet };
 
 export interface BoardState {
   caps: Caps;
@@ -61,7 +67,7 @@ export const hideKeys = (now: boolean) => {
 
 interface Owner {
   layer: number;
-  state: () => BoardState;
+  state: () => OnBoard;
 }
 
 // a plain list with a signal beside it: in the cleanup of an effect Svelte reads a signal as it was before the change,
@@ -74,7 +80,7 @@ const notify = () => {
 };
 
 /** board gives the calling component control of the board while it is mounted. */
-export function board(layer: number, state: () => BoardState) {
+export function board(layer: number, state: () => OnBoard) {
   const owner: Owner = { layer, state };
   $effect.pre(() => {
     owners.push(owner);

@@ -99,14 +99,12 @@
           w: wide * PITCH - GAP,
           h: k.char === " " ? FOOT : TALL,
           col: at,
-          // the board turns over as a wave, from the space bar up and out
-          turns: (2 - r) * 25 + Math.abs(at + wide / 2 - SPACE.x - SPACE.w / 2) * 8,
         };
       });
     }),
   );
-  // no text has a sign in it, so its key is blank until a screen has something to show there: a setting, how often it was
-  // hit by mistake
+  // no text has a sign in it, so its key is blank until a screen has something to show there: how often it was hit by
+  // mistake
   const sign = (ch: string) => !/^[a-z ]$/.test(ch);
 
   let section: HTMLElement | undefined = $state();
@@ -273,7 +271,6 @@
         label={blank ? (space?.label ?? "") : k.char}
         {state}
         color={blank ? undefined : k.color}
-        turns={k.turns}
         {now}
         miss={k.char === miss && !now}
         bump={k.home}

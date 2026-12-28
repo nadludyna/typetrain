@@ -39,11 +39,7 @@ export class LetterStream {
   }
 
   /** result is the round's end as the server takes it. */
-  result(
-    r: Round,
-    length: string,
-    more: Pick<Result, "difficulty" | "struck"> = { difficulty: "", struck: false },
-  ): Result {
+  result(r: Round, length: string): Result {
     return {
       id: this.id,
       keys: r.typedSamples(),
@@ -53,7 +49,9 @@ export class LetterStream {
       length,
       kind: this.kind,
       level: this.level,
-      ...more,
+      // the page has no mistake limits; the server keeps those of older rounds
+      difficulty: "",
+      struck: false,
     };
   }
 
