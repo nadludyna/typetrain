@@ -252,12 +252,12 @@ for (const [width, lang] of [
   [1366, "en"],
   [1000, "en"],
   [700, "en"],
-  [480, "en"], // 1920 px at 400 %
+  [500, "en"], // as narrow as Chrome's window gets
   // the longest names of the three languages
   [1000, "ru"],
   [780, "ru"],
   [768, "ru"],
-  [480, "ru"],
+  [500, "ru"],
   [342, "ru"], // 1366 px at 400 %
   [384, "pl"], // 1536 px at 400 %
 ] as const) {
