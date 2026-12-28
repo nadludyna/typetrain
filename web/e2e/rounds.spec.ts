@@ -170,7 +170,8 @@ test("a Learn round whose save is slow does not come over the next one, begun me
   await wordsEnd(page);
   await type(page, 1000);
   await expect(page.getByText(en["save.saving"])).toBeVisible();
-  await page.keyboard.press("Tab");
+  await (await openReset(page)).getByRole("button", { name: "Reset Learn" }).click();
+  await expect(page.locator("#reset")).toHaveCount(0);
   await expect(page.getByText(en["save.saving"])).toHaveCount(0);
   await expect(page.locator("section[aria-busy=false]")).toBeVisible();
   await type(page, 6);
@@ -225,7 +226,7 @@ test("the first key of a sprint starts its own time, though the text came before
   await type(page, 3);
   await page.waitForTimeout(400);
   const said = await page.evaluate(() => [...(window as unknown as { said: Set<string> }).said]);
-  expect(said.filter((s) => s !== "60 s" && s !== "59 s" && !s.endsWith(" 60 s"))).toEqual([]);
+  expect(said.filter((s) => !/(^|· )(60|59)\ss$/.test(s))).toEqual([]);
 });
 
 test("Tab with no server leaves the round in progress to be typed on", async ({ page }) => {

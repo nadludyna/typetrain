@@ -48,7 +48,7 @@ test("the first visit, every mode and the reset run under the policy", async ({ 
 
 test("characters typed by mistake come back from an imported file as text, not markup", async ({ page }) => {
   await page.goto("/");
-  // a Learn round where every "a" was typed as one of the characters markup is made of
+  // a Learn round where every "a" was typed as one of the characters markup is made of: its tip names them
   const hostile = ["<", ">", "&", '"', "'"];
   const keys = Array.from({ length: 40 }, (_, i) => [
     { char: "a", errors: 1, ms: 200, typed: hostile[i % hostile.length] },
@@ -64,13 +64,15 @@ test("characters typed by mistake come back from an imported file as text, not m
     finishedAt: new Date().toISOString(),
     keys,
   };
-  const ok = await page.request.post("/api/import", { data: { progress: { unlocked: 6 }, rounds: [round] } });
+  const a = { count: 40, errEma: 1, timeEma: 200, timedCount: 40, hits: "0".repeat(40) };
+  const progress = { unlocked: 6, letters: { a } };
+  const ok = await page.request.post("/api/import", { data: { progress, rounds: [round] } });
   expect(ok.status(), await ok.text()).toBe(200);
   await page.reload();
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.locator('[data-key="a"]')).toHaveRole("button");
   await page.locator('[data-key="a"]').hover();
-  await expect(page.locator("#tip")).toBeVisible();
+  await expect(page.locator("#tip")).toContainText("< 8×");
   // whatever the page shows of those characters is text: nothing in them became an element
   const injected = await page.evaluate(
     () => document.querySelectorAll("body script, body img, body iframe, body object, body embed").length,

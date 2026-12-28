@@ -2798,10 +2798,31 @@ test("from the text Shift+Tab goes to the controls, and it says so", async ({ pa
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
 });
 
-test("before a round the line under the text is empty; then a bar comes with every word, red with a mistake", async ({
+test("before a round the line under the text has the speed day by day, up to the newest day's in the number", async ({
   page,
 }) => {
   await open(page, "practice");
+  const line = page.locator("[data-pace]");
+  const days = line.locator(".day");
+  await expect(days).toHaveCount(21); // the demo has a round on each
+  await days.last().hover();
+  await expect(page.locator("#tip")).toHaveText(/^\w+ \d+ \d\d wpm$/);
+  const speed = (await page.locator("#tip").textContent())?.split(" ").at(-2) ?? "";
+  await expect(line.locator("[data-speed]")).toHaveText(speed);
+  await days.first().hover();
+  await expect(page.locator("#tip")).not.toHaveText(new RegExp(` ${speed} wpm$`));
+  // the round takes its place, and a new text brings it back
+  await page.keyboard.type((await untyped(page)).slice(0, 3), { delay: DELAY });
+  await expect(days).toHaveCount(0);
+  await page.keyboard.press("Tab");
+  await expect(days).toHaveCount(21);
+  await expect(line.locator("[data-speed]")).toHaveText(speed);
+});
+
+test("with no rounds the line under the text is empty; then a bar comes with every word, red with a mistake", async ({
+  page,
+}) => {
+  await open(page, "practice", {}, "");
   const line = page.locator("[data-pace]");
   await expect(line).toHaveText("");
   const words = line.locator("[data-word]");

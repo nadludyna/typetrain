@@ -1,7 +1,8 @@
 <script lang="ts">
   // The line under Reinforce's text: the speed and the accuracy of the round, and a bar for each word typed, as high as the
   // word was fast. A word with a mistake is red. After the round the line stays, with what the round changed beside it,
-  // until the next one is begun.
+  // until the next one is begun. With no round there, the numbers are the newest day's, and the bars give way to the speed
+  // day by day.
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
   import { ms } from "../core/motion";
@@ -9,6 +10,8 @@
   import { T } from "../core/texts.svelte";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import { tip } from "../ui/tip";
+  import Days from "./Days.svelte";
+  import { daysOf } from "./days";
   import { whole } from "./look";
   import { speedGoal } from "./practice";
   import { LATELY, latest, type LineProps } from "./result";
@@ -22,8 +25,10 @@
   const LEAST = 0.14; // the slowest word has a bar too
   const RUN_MS = 420;
 
+  const days = $derived(daysOf(app.practice?.history.rounds ?? []));
+  const rest = $derived(!live.typing && !live.numbers);
   // the numbers follow the words, and change twice a second at most
-  const numbers = settled(() => (live.typing && live.paces.length < FROM ? null : live.numbers), VIEW_MS);
+  const numbers = settled(() => (rest ? (days.at(-1) ?? null) : live.typing && live.paces.length < FROM ? null : live.numbers), VIEW_MS);
   const speed = new Tween(0);
   const accuracy = new Tween(100);
   let opened = false;
@@ -47,21 +52,25 @@
 </script>
 
 <div class="line" data-pace={live.typing ? "now" : live.numbers ? "last" : "rest"}>
-  <!-- before the first round there is nothing to show. A screen reader has the numbers when the round is over
-       (typing/Typing.svelte) -->
-  {#if live.typing || live.numbers}
-    <div class="stats appear" aria-hidden="true">
-      <div class="numbers" class:idle={!numbers()}>
+  <!-- until there are two days for a line, nothing shows before a round. A screen reader has the numbers when the round is
+       over (typing/Typing.svelte) -->
+  {#if !rest || days.length > 1}
+    <div class="stats appear" class:rest>
+      <div class="numbers" class:idle={!numbers()} aria-hidden="true">
         <span class="speed" data-speed>{whole(speed.current)}</span><span class="unit">{T.live.wpm}</span>
         <span class="accuracy" data-accuracy>{whole(accuracy.current)}%</span>
       </div>
-      <div class="bars" style:--n={live.slots}>
-        {#each live.paces as pace, i (i)}
-          <span class="slot" class:slip={!pace.clean} data-word={pace.word} use:tip={[pace.word, whole(pace.wpm), T.live.wpm].filter(Boolean).join(" ")}
-            ><i style:--high={heightOf(pace.wpm)}></i></span
-          >
-        {/each}
-      </div>
+      {#if rest}
+        <div class="past appear"><Days {days} /></div>
+      {:else}
+        <div class="bars" style:--n={live.slots} aria-hidden="true">
+          {#each live.paces as pace, i (i)}
+            <span class="slot" class:slip={!pace.clean} data-word={pace.word} use:tip={[pace.word, whole(pace.wpm), T.live.wpm].filter(Boolean).join(" ")}
+              ><i style:--high={heightOf(pace.wpm)}></i></span
+            >
+          {/each}
+        </div>
+      {/if}
     </div>
   {/if}
   {#if live.best && !news?.waits}<span class="best appear">{T.result.best}</span>{/if}
@@ -83,9 +92,14 @@
     flex: none;
     align-items: baseline;
   }
+  .rest {
+    flex: 1;
+    min-width: 0;
+  }
   /* wide enough for a speed of three digits, so the bars stay in place */
   .numbers {
     display: flex;
+    flex: none;
     min-width: 208px;
     align-items: baseline;
   }
@@ -120,8 +134,17 @@
   .bars {
     --pitch: min(10px, 300px / var(--n));
     display: flex;
+    flex: none;
     width: calc(var(--n) * var(--pitch));
     height: calc(var(--digits) * 0.74);
+  }
+  .past {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: calc(var(--digits) * 0.74);
+    align-items: center;
+    gap: 12px;
   }
   /* as wide as its share, so the pointer finds one of them everywhere along the bars */
   .slot {
@@ -170,6 +193,9 @@
     }
     .numbers {
       min-width: 0;
+    }
+    .past {
+      margin-left: 18px;
     }
   }
   @media (max-height: 39.99em) {
