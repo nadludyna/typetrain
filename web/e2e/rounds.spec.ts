@@ -576,12 +576,15 @@ test("a hand that corrects as the round ends leaves its numbers", async ({ page 
   await open(page, "practice");
   await type(page, 1000);
   await expect(result(page)).toBeVisible();
-  const numbers = (await result(page).textContent()) ?? "";
+  // read out at once, while on the screen they still run up
+  const said = page.locator("#controls + [aria-live]");
+  const [speed = "", accuracy = ""] = ((await said.textContent()) ?? "").match(/\d+/g) ?? [];
   for (const key of ["x", "j", "Backspace", "Backspace", "Backspace", "Backspace", "d", "g"]) {
     await page.keyboard.press(key);
     await page.waitForTimeout(190);
   }
-  await expect(result(page)).toHaveText(numbers);
+  await expect(result(page).locator("[data-speed]")).toHaveText(speed);
+  await expect(result(page).locator("[data-accuracy]")).toHaveText(`${accuracy}%`);
   await expect(right(page)).toHaveCount(0);
   await expect(wrong(page)).toHaveCount(0);
 });
