@@ -47,3 +47,23 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # GitHub adds a record to the repository's Deployments on every publication and keeps them all: only the last one, the
+  # site as it is now, stays.
+  clean:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      deployments: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LIST: repos/${{ github.repository }}/deployments
+    steps:
+      - name: Delete the records of the earlier publications
+        run: |
+          gh api --paginate "$LIST?environment=github-pages&per_page=100" --jq '.[].id' | sort -rn | tail -n +2 > old
+          while read -r id; do
+            gh api --silent -X POST "$LIST/$id/statuses" -f state=inactive # an active one cannot be deleted
+            gh api --silent -X DELETE "$LIST/$id"
+          done < old
+          echo "deleted $(wc -l < old)"
