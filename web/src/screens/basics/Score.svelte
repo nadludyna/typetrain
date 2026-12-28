@@ -72,6 +72,13 @@
       font-size: 16px;
     }
   }
+  /* a laptop at 200 % zoom: what to do needs the room, or its third line would push the game under the board. The record is
+     on the choice of games and at the end too */
+  @media (max-width: 47.94em) and (max-height: 39.99em) {
+    .best {
+      display: none;
+    }
+  }
   @media (forced-colors: active) {
     .lives i {
       forced-color-adjust: none;

@@ -46,7 +46,7 @@
   }));
 </script>
 
-<Scene title={T.games.name.blind} how={clock.away ? T.games.paused : T.games.how.blind} lit={fingerOf(next)}>
+<Scene title={T.games.name.blind} how={T.games.how.blind} paused={clock.away} lit={fingerOf(next)}>
   {#snippet corner()}<Score score={blind.found} {best} />{/snippet}
   <div class="ask" role="img" aria-label={blind.ask}><Key ch={blind.ask} {wrong} /></div>
 </Scene>

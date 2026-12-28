@@ -40,6 +40,7 @@
   svg {
     display: block;
     width: 110px;
+    max-width: 100%;
     height: 42px;
     overflow: hidden;
   }

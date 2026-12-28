@@ -2,12 +2,15 @@
   // The place of an exercise or a mini-game above the board: its name and what to do on the left, a corner on the right,
   // and under them the picture, with a hand on either side that shows the finger to press with.
   import type { Snippet } from "svelte";
+  import { T } from "../../core/texts.svelte";
   import { paced } from "../../typing/boardState.svelte";
   import Hand from "../../ui/Hand.svelte";
 
-  let { title, how, label = title, lit, free = false, corner, children }: {
+  let { title, how, paused, label = title, lit, free = false, corner, children }: {
     title: string;
     how: string;
+    /** the game waits, and says so in place of what to do; undefined: nothing here waits */
+    paused?: boolean;
     /** the accessible name of the whole place */
     label?: string;
     /** the finger to press with, by its code, "" for none; undefined: no hands */
@@ -26,7 +29,8 @@
     {#key title}
       <div class="head appear">
         <h2 class="title">{title}</h2>
-        <p class="how">{how}</p>
+        <!-- both texts keep their room, so a pause moves nothing under them -->
+        <p class="how"><span class:off={paused}>{how}</span>{#if paused !== undefined}<span class:off={!paused}>{T.games.paused}</span>{/if}</p>
       </div>
     {/key}
     {@render corner()}
@@ -56,11 +60,18 @@
     white-space: nowrap;
   }
   .how {
+    display: grid;
     margin-top: 4px;
     color: var(--sub);
     font-size: 17px;
     font-weight: 500;
     line-height: 24px;
+  }
+  .how > span {
+    grid-area: 1 / 1;
+  }
+  .how > .off {
+    visibility: hidden;
   }
   /* shifted down by --lower, into the gap above the board, to keep the keys away from the instruction above them */
   .exercise {

@@ -92,7 +92,7 @@
     translate: 0 -2px;
   }
   .sketch {
-    margin-bottom: auto;
+    margin: 0 18px auto 0; /* beside it stands the key's number */
   }
   .name {
     font-size: 20px;
@@ -146,6 +146,11 @@
     .tile {
       justify-content: center;
       padding-block: 4px;
+    }
+  }
+  @container (max-height: 90px) {
+    .learn .number {
+      display: none; /* it would stand on the name */
     }
   }
   @container (min-width: 560.01px) and (max-width: 760px) and (max-height: 117px) {
