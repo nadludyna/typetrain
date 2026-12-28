@@ -90,8 +90,11 @@
     if (low) scrollTo(0, 0);
     else if (app.focus) {
       // only as far as the keys need
-      const last = frame.querySelector("[data-board]")?.getBoundingClientRect().bottom ?? 0; // its case: the keys may be turning
+      const last = frame.querySelector('[data-board] [data-key=" "]')?.getBoundingClientRect().bottom ?? 0;
       if (last > innerHeight) scrollBy(0, last + 4 - innerHeight);
+      // a board that turns back from the settings is drawn lower than it is: again when it has turned
+      const turns = frame.querySelector("[data-board] > .whole")?.getAnimations() ?? [];
+      if (turns.length) void Promise.allSettled(turns.map((turn) => turn.finished)).then(bringRound);
     }
     if (app.focus) frame.querySelector("[data-text]")?.parentElement?.scrollIntoView({ block: "nearest" });
   }
