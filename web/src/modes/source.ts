@@ -29,15 +29,13 @@ interface RoundEnd {
 export interface Source {
   mode: Mode;
   length(): Length;
-  /** struck: the round has as many mistakes as Practice's difficulty allows, and ends here. */
-  struck?(r: Round): boolean;
   /** start is a new round: its first words, a few at a time, and what it leans on. */
   start(): Promise<Portions>;
   /** next is the words after portion k is typed; none when the round has all it needs. */
   next(k: number, r: Round): Promise<string[][]>;
   /** finish saves the round. `here`: it is still the one on the screen; the save may outlast a change of mode or text. */
   finish(r: Round, here: () => boolean): Promise<RoundEnd>;
-  /** holds: the round may end in the middle of typing (a sprint's time, a mistake), so its last keys must not put its
+  /** holds: the round may end in the middle of typing (a sprint's time), so its last keys must not put its
    * numbers away unread: the next round begins with the first letter after a short pause, or with the first three of its
    * text, not with any letter. */
   holds?: boolean;

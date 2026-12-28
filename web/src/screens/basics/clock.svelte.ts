@@ -9,6 +9,23 @@ import { app } from "../../core/state.svelte";
 
 const LEAP_MS = 100; // the most that one frame may add: a page that froze for a second takes no life
 
+/** Brief is a value that goes by itself after some of the game's time: a key that was just pressed. */
+export class Brief<V> {
+  now = $state.raw<V>();
+  #left = 0;
+
+  set(value: V, ms: number) {
+    this.now = value;
+    this.#left = ms;
+  }
+
+  /** tick is given the ms of every frame. */
+  tick(ms: number) {
+    this.#left -= ms;
+    if (this.#left <= 0) this.now = undefined;
+  }
+}
+
 export class Clock {
   /** the game is stopped: the player is away */
   away = $state(false);

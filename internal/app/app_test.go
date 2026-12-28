@@ -226,17 +226,19 @@ func TestPractice(t *testing.T) {
 	}
 }
 
-// A round of 15 words is a usual round: it is saved and moves the word level.
-func TestPracticeTakesAShortRound(t *testing.T) {
-	h := newApp(t)
-	short := strings.Replace(result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`), "words-30", "words-15", 1)
-	for i := range 3 {
-		if code, out := call(t, h, "POST", "/api/practice/results", short); code != 200 {
-			t.Fatalf("round %d: %d %v", i, code, out)
+// A round of 15 or 60 words is a usual round: it is saved and moves the word level.
+func TestPracticeTakesEveryLengthInWords(t *testing.T) {
+	for _, length := range []string{"words-15", "words-60"} {
+		h := newApp(t)
+		round := strings.Replace(result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`), "words-30", length, 1)
+		for i := range 3 {
+			if code, out := call(t, h, "POST", "/api/practice/results", round); code != 200 {
+				t.Fatalf("%s, round %d: %d %v", length, i, code, out)
+			}
 		}
-	}
-	if _, st := call(t, h, "GET", "/api/practice/stats", ""); get(st, "standing", "level") != 2.0 {
-		t.Fatalf("three short rounds over the goal move the level up: %v", st["standing"])
+		if _, st := call(t, h, "GET", "/api/practice/stats", ""); get(st, "standing", "level") != 2.0 {
+			t.Fatalf("three rounds of %s over the goal move the level up: %v", length, st["standing"])
+		}
 	}
 }
 

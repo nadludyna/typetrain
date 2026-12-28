@@ -28,14 +28,10 @@ export function changeText(c: Change): string {
       return T.result.levelDown(c.words);
     case "goal":
       return c.from ? T.result.goalUp(c.from, c.to) : T.result.goalSet(c.to);
-    case "struck":
-      return T.result.struck(c.typed, c.want, c.word);
     case "inaccurate":
       return T.result.inaccurate(c.need, c.words);
     case "over":
       return T.result.over(c.left, c.words);
-    case "passed":
-      return T.result.passed;
     case "measuring":
       return T.result.measuring(c.n, c.of);
     case "closer":

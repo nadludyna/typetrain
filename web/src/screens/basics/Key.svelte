@@ -1,15 +1,20 @@
 <script lang="ts">
   // One key of an exercise or a mini-game: it fills its parent. The key to press is whole in its finger's colour; one that
-  // is behind steps back; one to fill from memory is a blank. The wrong key pressed for it is written on its corner.
+  // is behind steps back; one to fill from memory is a blank. In a game a key that is not to be pressed now has its colour
+  // on its side, as on the board. The wrong key pressed for it is written on its corner.
   import { fingerOf } from "../../core/keys";
   import { app } from "../../core/state.svelte";
   import { paced } from "../../typing/boardState.svelte";
 
-  let { ch, past = false, lit = false, blank = false, wrong = "" }: {
+  let { ch, past = false, lit = false, blank = false, here = false, sided = false, wrong = "" }: {
     ch: string;
     past?: boolean;
     lit?: boolean;
     blank?: boolean;
+    /** the blank to fill now */
+    here?: boolean;
+    /** its finger's colour is on its side */
+    sided?: boolean;
     wrong?: string;
   } = $props();
 
@@ -17,7 +22,7 @@
   const color = $derived(ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
 </script>
 
-<span class="key hue" class:past class:lit class:blank style:--c={color}>
+<span class="key hue" class:past class:lit class:blank class:here class:sided style:--c={color}>
   {#if ch === " "}<svg class="space" viewBox="0 0 24 10"><path d="M2 2v5h20V2" /></svg>{:else}{blank ? "?" : ch.toUpperCase()}{/if}
 </span>
 {#if wrong && marked()}<b class="wrong">{wrong.toUpperCase()}</b>{/if}
@@ -41,6 +46,9 @@
     translate: 0 4px;
     animation: land 200ms var(--ease);
   }
+  .key.sided {
+    box-shadow: 0 5px 0 var(--open-side);
+  }
   /* the same colour as the lit key on the board and the lit finger (ui/Hand.svelte) */
   .key.lit {
     background: var(--lit-face);
@@ -63,6 +71,10 @@
     background: none;
     box-shadow: inset 0 0 0 2px var(--ghost);
     color: var(--faint);
+  }
+  .key.here {
+    box-shadow: inset 0 0 0 2px var(--ink);
+    color: var(--ink);
   }
   @keyframes land {
     from {
@@ -110,7 +122,7 @@
     .key {
       border: 1px solid GrayText;
     }
-    .key.past {
+    .key:is(.past, .here) {
       border-color: CanvasText;
     }
     .key.lit {

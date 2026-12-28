@@ -1,29 +1,35 @@
 <script lang="ts">
-  // Memory: the keys of a chain light one after another, and the player repeats them. Each chain is the one before with
-  // one key more. The first wrong key ends the game and shows the right one.
-  import { longer, showMs } from "../../core/games";
+  // Memory: the keys of a chain light one after another, on the board too, and the player repeats them. Each chain is the
+  // one before with one key more. A wrong key takes a life, shows the right one, and the chain is shown again.
+  import { echoStage, LIVES, longer, showMs } from "../../core/games";
   import { fingerOf } from "../../core/keys";
   import { T } from "../../core/texts.svelte";
   import { board, Layer } from "../../typing/boardState.svelte";
-  import { Clock } from "./clock.svelte";
+  import { fullCaps } from "../../typing/caps";
+  import { Brief, Clock } from "./clock.svelte";
   import Key from "./Key.svelte";
   import type { Play } from "./Play.svelte";
   import Scene from "./Scene.svelte";
   import Score from "./Score.svelte";
 
-  let { best, scored, end, caps, leave }: Play = $props();
+  let { best, scored, end, leave }: Play = $props();
 
-  const CHEER_MS = 480; // the keys of a repeated chain hop before the next one comes
-  const SLIP_MS = 1100; // the right key is shown before the game ends
+  const CHEER_MS = 900; // the keys of a repeated chain hop before the next one comes
+  const SLIP_MS = 1600; // the right key is shown before the chain is shown again
+  const HIT_MS = 300; // a right key is lit on the board for this long
   const ROW = 10; // keys in a row of a long chain
 
   let chain = $state(longer(""));
   let repeated = $state(0); // keys in the longest chain repeated
-  let phase = $state<"watch" | "repeat" | "through" | "over">("watch");
+  let lives = $state(LIVES);
+  let missed = ""; // the keys that were not remembered
+  let phase = $state<"watch" | "repeat" | "right" | "slip">("watch");
   let since = 0; // ms since the phase began
   let showing = $state(-1); // the key of the chain that is lit
   let at = $state(0);
   let wrong = $state("");
+  let along = false; // a key was pressed as it was shown: the player taps along with the chain
+  const hit = new Brief<string>(); // the right key pressed last
 
   function begin(next: typeof phase) {
     phase = next;
@@ -31,33 +37,48 @@
     if (next !== "watch") return;
     showing = -1;
     at = 0;
+    wrong = "";
+    along = false;
   }
 
   const clock = new Clock(
     (ms) => {
       since += ms;
+      hit.tick(ms);
       if (phase === "watch") {
         showing = Math.floor(since / showMs(chain.length)) - 1;
         if (showing >= chain.length) begin("repeat");
-      } else if (phase === "through" && since >= CHEER_MS) {
+      } else if (phase === "right" && since >= CHEER_MS) {
         chain = longer(chain);
         begin("watch");
-      } else if (phase === "over" && since >= SLIP_MS) end(repeated);
+      } else if (phase === "slip" && since >= SLIP_MS) {
+        if (lives) begin("watch");
+        else end(repeated, missed);
+      }
     },
     (ch) => {
-      // whoever has seen the last key may begin while it is still lit; another key is not taken as a mistake yet
-      if (phase === "watch" && showing === chain.length - 1 && ch === chain[0]) begin("repeat");
+      // whoever has seen the last key may begin while it is still lit; another key is not taken as a mistake yet. Where the
+      // chain ends with its first key, that key from a player who taps along begins nothing
+      if (phase === "watch") {
+        const shown = ch === chain[showing];
+        if (showing === chain.length - 1 && ch === chain[0] && !(along && shown)) begin("repeat");
+        else if (shown) along = true;
+      }
       if (phase !== "repeat") return;
-      if (ch !== chain[at]) {
+      const want = chain[at] ?? "";
+      if (ch !== want) {
         wrong = ch;
-        begin("over");
+        lives--;
+        if (!missed.includes(want)) missed += want;
+        begin("slip");
         return;
       }
+      hit.set(ch, HIT_MS);
       at++;
       if (at < chain.length) return;
       repeated = chain.length;
       scored(repeated);
-      begin("through");
+      begin("right");
     },
   );
   // whoever comes back in the middle of a chain, or of an answer, sees the chain from its start
@@ -65,26 +86,31 @@
     if (clock.away && (phase === "watch" || phase === "repeat")) begin("watch");
   });
 
-  const next = $derived(phase === "watch" ? (chain[showing] ?? "") : phase === "over" ? (chain[at] ?? "") : "");
+  const next = $derived(
+    phase === "watch" ? (chain[showing] ?? "") : phase === "slip" ? (chain[at] ?? "") : (hit.now ?? ""),
+  );
+  const how = $derived(phase === "slip" && !lives ? T.games.do.last : T.games.do[phase]);
   const rows = $derived(Math.ceil(chain.length / ROW));
+  const caps = $derived(fullCaps(echoStage(chain.length).letters));
   board(Layer.screen, () => ({
     caps,
     next,
+    miss: wrong,
     space: {
       fill: (phase === "watch" ? Math.max(0, showing + 1) : at) / chain.length,
-      label: phase === "watch" ? T.games.watch : T.games.repeat,
+      label: phase === "repeat" ? T.games.repeat : T.games.watch, // no key is taken at the other moments
     },
     back: leave,
   }));
 </script>
 
-<Scene title={T.games.name.echo} how={T.games.how.echo} paused={clock.away} lit={fingerOf(next)}>
-  {#snippet corner()}<Score score={repeated} {best} />{/snippet}
-  <div class="chain" class:ticked={phase === "through"} role="img" aria-label={[...chain].join(" ")} style:--rows={rows} style:--row={Math.min(ROW, chain.length)}>
+<Scene title={T.games.name.echo} {how} others={[T.games.do.watch, T.games.do.repeat, T.games.do.right, T.games.do.slip]} paused={clock.away} lit={fingerOf(next)}>
+  {#snippet corner()}<Score score={repeated} {best} {lives} />{/snippet}
+  <div class="chain" class:ticked={phase === "right"} role="img" aria-label={[...chain].join(" ")} style:--rows={rows} style:--row={Math.min(ROW, chain.length)}>
     {#each chain as ch, i (i)}
-      {@const past = phase !== "watch" && i < at}
-      {@const lit = phase === "watch" ? i === showing : phase === "over" && i === at}
-      <span class="place" style:--i={i}><Key {ch} {past} {lit} blank={!past && !lit} wrong={i === at ? wrong : ""} /></span>
+      {@const known = phase !== "watch" && i < at}
+      {@const lit = phase === "watch" ? i === showing : phase === "slip" && i === at}
+      <span class="place" style:--i={i}><Key {ch} sided={known} {lit} blank={!known && !lit} here={phase === "repeat" && i === at} wrong={i === at ? wrong : ""} /></span>
     {/each}
   </div>
 </Scene>

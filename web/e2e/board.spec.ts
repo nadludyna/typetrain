@@ -2,7 +2,7 @@
 // changes its brightness.
 
 import { expect, type Page, test } from "@playwright/test";
-import { asked, choice, demo, open, STEPS, still, untyped } from "./page.ts";
+import { asked, choice, demo, exercise, open, STEPS, still, untyped } from "./page.ts";
 
 /** contrast gives the contrast of colours written as CSS, each a colour and what is under it, from the top down. */
 const contrast = (page: Page, pairs: Record<string, [string, string]>) =>
@@ -183,7 +183,8 @@ test("one key lights at most twice a second and moves at most once, however fast
     }).observe(board, { subtree: true, attributeFilter: ["class"] });
   });
   const start = Date.now();
-  while (Date.now() - start < 3200) {
+  // at this speed all of Basics takes about as long, and the mini-games after it have no exercise to type
+  while (Date.now() - start < 3200 && (await exercise(page).count())) {
     for (const ch of await asked(page)) await page.keyboard.press(ch === " " ? "Space" : ch);
   }
   const times = await page.evaluate(() => (window as unknown as { times: Record<string, number[]> }).times);

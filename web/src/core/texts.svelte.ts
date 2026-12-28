@@ -89,51 +89,46 @@ function build(lang: Lang) {
       seconds: s("live.seconds"),
       ms: s("live.ms"),
     },
-    /** what the line on a key's side is, and what its end is */
-    settings: { open: s("settings.open"), done: s("settings.done") },
+    /** the settings of a round: what each is, and what it is about */
+    settings: {
+      open: s("settings.open"),
+      done: s("settings.done"),
+      words: s("settings.words"),
+      wordsAbout: s("settings.wordsAbout"),
+      goal: s("settings.goal"),
+      goalAbout: s("settings.goalAbout"),
+      round: s("settings.round"),
+      roundAbout: s("settings.roundAbout"),
+      choose: s("settings.choose"),
+      change: s("settings.change"),
+    },
     round: {
-      label: s("round.label"),
       words: (n: number) => s("round.words", { n }, n),
       unit: (n: number) => s("round.unit", {}, n),
       seconds: (n: number) => s("round.seconds", {}, n),
       tip: { words: (p: number) => s("round.tip.words", { p }), sprint: s("round.tip.sprint") },
     },
-    mistakes: {
-      label: s("mistakes.label"),
-      none: s("mistakes.none"),
-      allowed: (n: number) => (n ? s("mistakes.allowed", { n }, n) : s("mistakes.zero")),
-      tip: {
-        none: s("mistakes.tip.none"),
-        limit: (n: number) => (n ? s("mistakes.tip.limit", { n }, n) : s("mistakes.tip.zero")),
-      },
-    },
-    light: {
-      label: s("light.label"),
-      on: s("light.on"),
-      off: s("light.off"),
-      tip: s("light.tip"),
-      tipOff: s("light.tipOff"),
-    },
-    /** a number of words, short as it is on a key; a sentence has it written out */
+    /** a number of words, short as it is in the settings; a sentence has it written out */
     words: (n: number) => (n >= 1000 ? `${written(n / 1000)}k` : `${n}`),
     level: {
       label: s("level.label"),
-      top: (n: string) => s("level.top", { n }),
+      /** stands before the number: top 200 */
+      top: s("level.top"),
+      name: (n: string) => s("level.name", { n }),
       tip: (n: number) => s("level.tip", { n: written(n) }),
     },
     goal: {
       label: s("goal.label"),
-      speed: s("goal.speed"),
       tip: (ms: number) => s("goal.tip", { ms }),
       now: (ms: number, n: number) => s("goal.now", { ms, n }),
       full: (n: number) => s("goal.full", { n }),
-      up: s("goal.up"),
-      down: s("goal.down"),
     },
     toNext: (left: number, p: number, words: number) => s("toNext", { left, p, words: written(words) }, left),
     keyboard: {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
+      light: s("keyboard.light"),
+      dark: s("keyboard.dark"),
     },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
@@ -224,12 +219,8 @@ function build(lang: Lang) {
       goalUp: (from: number, to: number) => s("result.goalUp", { from, to }),
       goalSet: (n: number) => s("result.goalSet", { n }),
       levelDown: (n: number) => s("result.levelDown", { n: written(n) }),
-      /** want is a space where the letter typed was one too many after the word */
-      struck: (typed: string, want: string, word: string) =>
-        want === " " ? s("result.struckExtra", { typed, word }) : s("result.struck", { typed, want, word }),
       inaccurate: (p: number, words: number) => s("result.inaccurate", { p, words: written(words) }),
       over: (left: number, words: number) => s("result.over", { left, words: written(words) }, left),
-      passed: s("result.passed"),
       measuring: (n: number, of: number) => s("result.measuring", { n, of }),
       closer: (left: number, words: number) => s("result.closer", { left, words: written(words) }, left),
     },
@@ -295,14 +286,38 @@ function build(lang: Lang) {
       learn: (n: number) => s("games.learn", { n }, n),
       name: { echo: s("games.name.echo"), rain: s("games.name.rain"), blind: s("games.name.blind") },
       what: { echo: s("games.what.echo"), rain: s("games.what.rain"), blind: s("games.what.blind") },
-      how: { echo: s("games.how.echo"), rain: s("games.how.rain"), blind: s("games.how.blind") },
+      /** what to reach in a game, and what ends it */
+      goal: {
+        echo: s("games.goal.echo"),
+        rain: s("games.goal.rain"),
+        blind: (n: number) => s("games.goal.blind", { n }),
+      },
+      /** how to play it, in three steps */
+      steps: {
+        echo: [s("games.step.echo.1"), s("games.step.echo.2"), s("games.step.echo.3")],
+        rain: [s("games.step.rain.1"), s("games.step.rain.2"), s("games.step.rain.3")],
+        blind: [s("games.step.blind.1"), s("games.step.blind.2"), s("games.step.blind.3")],
+      },
+      /** what to do at this moment of a game */
+      do: {
+        watch: s("games.do.watch"),
+        repeat: s("games.do.repeat"),
+        right: s("games.do.right"),
+        slip: s("games.do.slip"),
+        last: s("games.do.last"),
+        catch: s("games.do.catch"),
+        find: s("games.do.find"),
+        shown: s("games.do.shown"),
+      },
+      stages: [s("games.stage.1"), s("games.stage.2"), s("games.stage.3")],
+      go: s("games.go"),
       watch: s("games.watch"),
       repeat: s("games.repeat"),
-      first: (n: number) => s("games.first", { n }),
       left: (n: number) => s("games.left", { n }),
       paused: s("games.paused"),
       lives: (n: number) => s("games.lives", { n }, n),
       score: (n: number) => s("games.score", { n }),
+      points: s("games.points"),
       best: (n: number) => s("games.best", { n }),
       result: {
         echo: (n: number) => s("games.result.echo", { n }, n),
@@ -312,6 +327,7 @@ function build(lang: Lang) {
       newBest: s("games.newBest"),
       record: (n: number) => s("games.record", { n }),
       none: s("games.none"),
+      hard: (letters: string) => s("games.hard", { keys: [...up(letters)].join(", ") }),
       again: s("games.again"),
       back: s("games.back"),
     },

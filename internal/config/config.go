@@ -40,7 +40,7 @@ type Config struct {
 	Engine                engine.Params
 	Laps                  engine.LapParams
 	Calibrate             int   // Practice's first rounds: after this many the speed goal starts where the typist is
-	WordLevels            []int // Practice's word levels: each takes the n most common words. At most ten, a key each
+	WordLevels            []int // Practice's word levels: each takes the n most common words
 	Levels                levels.Params
 	Owned                 profile.WordParams // the words a typist owns
 	Time                  profile.TimeParams // warm-up, tiredness
@@ -48,8 +48,8 @@ type Config struct {
 	FillFrom              int // from this accuracy, in %, to the mastery mark Learn's keys fill faster, so a round on this short way visibly moves them
 	Skilled               Skilled
 	ToLearn               ToLearn
-	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. At most two, a key each
-	SprintSeconds         []int        // how long a sprint may be, the first by default; each is a "time-n" of Lengths. At most three, a key each
+	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
+	SprintSeconds         []int        // how long a sprint may be, the first by default; each is a "time-n" of Lengths
 	NewWords              int          // how many of the words that a new word level brings the page names
 }
 
@@ -150,7 +150,7 @@ func Default() Config {
 		},
 
 		Alphabet: "abcdefghijklmnopqrstuvwxyz",
-		Lengths:  []string{"words-15", "words-30", "time-15", "time-30", "time-60"},
+		Lengths:  []string{"words-15", "words-30", "words-60", "time-15", "time-30", "time-60"},
 
 		ConsistencyMinSeconds: 5,
 		ConfusionMin:          3,

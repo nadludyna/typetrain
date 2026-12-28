@@ -4,7 +4,7 @@
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { AT_GAMES, bring, GAMES, keep, open, set, startGame } from "./page.ts";
+import { AT_GAMES, bring, GAMES, howTo, keep, open, set, sheet } from "./page.ts";
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -88,9 +88,9 @@ for (const size of SIZES) {
         await scan(page, screen);
         if (screen === "practice") {
           await page.keyboard.press("Space");
-          await expect(page.locator("[data-key='q']")).toHaveRole("button");
+          await expect(sheet(page)).toBeVisible();
+          await page.waitForTimeout(800); // the board has turned over, and its keys are out of reach
           await scan(page, "practice: the settings of a round");
-          expect(await page.evaluate(lowContrast), "the keys of the settings").toEqual([]);
           await page.keyboard.press("Escape");
           await page.waitForTimeout(700); // the board turns back before it can show the stats
         }
@@ -113,7 +113,10 @@ for (const theme of THEMES)
     await open(page, "basics", { theme, ...AT_GAMES, games: { echo: 5, rain: 40, blind: 31 } }, "");
     await scan(page, "the choice of games");
     for (const [, game] of GAMES) {
-      await startGame(page, game);
+      await howTo(page, game);
+      await scan(page, `how to play ${game}`);
+      await page.keyboard.press("Space");
+      await expect(page.locator(".chain, .field, .ask")).toBeVisible();
       await scan(page, game);
       await page.keyboard.press("Escape");
     }

@@ -4,7 +4,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { bar, letters, namePairs, open, openReset, pick, play, says, still, untyped } from "./page.ts";
+import { bar, demo, letters, namePairs, open, openReset, pick, picked, play, says, still, untyped } from "./page.ts";
 
 const DELAY = 40; // ms between presses: under the server's 400 wpm
 
@@ -77,12 +77,6 @@ const cutFacts = (page: Page) =>
         .filter((fact) => fact.getBoundingClientRect().top >= row.getBoundingClientRect().bottom)
         .map((fact) => fact.textContent),
     );
-
-/** strike ends a round of the hardest difficulty with a wrong letter. */
-async function strike(page: Page) {
-  await page.keyboard.press((await untyped(page)).startsWith("x") ? "z" : "x");
-  await expect(result(page)).toBeVisible();
-}
 
 test("Learn: a space typed out of habit after the last word leaves the round's numbers", async ({ page }) => {
   await open(page, "learn");
@@ -206,9 +200,11 @@ test("a Learn round whose save is slow does not come over the next one, begun me
 });
 
 test("a Practice round whose save is slow leaves the keys to the next one, begun meanwhile", async ({ page }) => {
-  await open(page, "practice", { difficulty: "master" });
+  await open(page, "practice");
+  await wordsEnd(page);
   const release = await holdSave(page);
-  await page.keyboard.press((await untyped(page)).startsWith("x") ? "z" : "x");
+  await page.keyboard.press("Tab"); // a round of the first words only
+  await type(page, 1000);
   await expect(page.getByText(en["save.saving"])).toBeVisible();
   await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
   await expect(page.locator("#reset")).toHaveCount(0);
@@ -279,7 +275,8 @@ test("a message about something else than the text stays while the next words co
   await open(page, "practice", { words: 15 });
   await page.route("**/api/**", (route) => route.abort());
   await bar(page).click();
-  await page.getByRole("button", { name: "Speed goal: 40 wpm", exact: true }).click();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight"); // the next goal
   const message = page.getByText(en.server);
   await expect(message).toBeVisible();
   await page.keyboard.press("Escape");
@@ -327,13 +324,14 @@ test("a sprint stops under the stats, as it does for another mode", async ({ pag
   await expect(right(page)).toHaveCount(6);
 });
 
-test("a round ended by its mistake limit is saved at once, and the stats say why it ended and how far it got", async ({
-  page,
-}) => {
-  await open(page, "practice", { difficulty: "master" });
-  await holdWords(page); // words on their way hold nothing up
-  await type(page, (await untyped(page)).split(" ").slice(0, 7).join(" ").length + 1);
-  await strike(page);
+test("the stats say of an older round that its mistake limit ended it, and how far it got", async ({ page }) => {
+  // such a round is from a file or from an older version of the site: the page ends none by its mistakes
+  const data = JSON.parse(demo());
+  const last = data.rounds.at(-1);
+  const keys: { char: string }[] = last.keys;
+  const end = keys.flatMap(({ char }, i) => (char === " " ? i : []))[6] ?? 0;
+  Object.assign(last, { difficulty: "master", struck: true, keys: keys.slice(0, end + 2) });
+  await open(page, "practice", {}, JSON.stringify(data));
   await page.keyboard.press("Backquote");
   const said = stats(page).getByText(en["stats.struck"], { exact: true }).locator("..");
   // as it is drawn: in one line, the space after the dot kept
@@ -438,7 +436,7 @@ test("a line beside the numbers says what the last round changed, in the accent,
   // the space bar is the way to the settings as before; sooner after the round's last key a space opens nothing
   await page.waitForTimeout(750);
   await page.keyboard.press("Space");
-  await expect(page.getByRole("button", { name: "top words: 500" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => picked(page)).toContain("top 500 words");
   await page.keyboard.press("Space");
   await expect(says(page)).toHaveText(settings);
   await type(page, 1);
@@ -487,10 +485,12 @@ for (const size of [
     await expect(card).toHaveCount(0);
     await page.waitForTimeout(750);
     await page.keyboard.press("Space");
-    await expect(page.getByRole("button", { name: "top words: 1k" })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => picked(page)).toContain("top 1k words");
   });
 
-test("Practice lights the key to press through the whole round, and the settings turn it off", async ({ page }) => {
+test("Practice lights the key to press through the whole round, and a button in the footer turns it off", async ({
+  page,
+}) => {
   await open(page, "practice");
   const lit = page.locator(".board .cap.now");
   const next = async () => {
@@ -502,30 +502,38 @@ test("Practice lights the key to press through the whole round, and the settings
     await page.keyboard.press(await next());
     await page.waitForTimeout(550); // one key lights twice a second at most
   }
-  await page.keyboard.press("Tab");
-  await page.waitForTimeout(750);
-  await page.keyboard.press("Space");
-  await page.getByRole("button", { name: "Key light: on" }).click();
-  await expect(page.getByRole("button", { name: "Key light: off" })).toHaveAttribute("aria-pressed", "false");
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".cap.turned")).toHaveCount(0);
+  const footer = page.getByRole("contentinfo");
+  await footer.getByRole("button", { name: en["keyboard.dark"], exact: true }).click(); // in the middle of the round
   await expect(lit).toHaveCount(0);
   await type(page, 3);
+  await expect(right(page)).toHaveCount(15);
   await expect(lit).toHaveCount(0);
   await page.reload(); // kept
   await expect(letters(page).first()).toBeVisible();
   await expect(lit).toHaveCount(0);
+  const on = footer.getByRole("button", { name: en["keyboard.light"], exact: true });
+  await on.click();
+  await expect(lit).toHaveCount(1);
+  // Learn always lights it, and a hidden keyboard has no key to light
+  const either = footer.getByRole("button", { name: /the key to press$/ });
+  await expect(either).toBeVisible();
+  await page.keyboard.press("Alt+k");
+  await expect(either).toBeHidden();
+  await page.keyboard.press("Alt+2");
+  await expect(lit).toHaveCount(1);
+  await expect(either).toBeHidden();
 });
 
 test("a round that ends in the middle of its text has no key to press until the next text is there", async ({
   page,
 }) => {
+  test.slow(); // a sprint of fifteen seconds
   let answer = () => {};
   const held = new Promise<void>((done) => {
     answer = done;
   });
   await open(page, "practice");
-  await pick(page, "Mistakes: 0");
+  await pick(page, "15 seconds");
   await page.route("**/api/practice/results", async (route) => {
     await held;
     await route.continue();
@@ -533,8 +541,9 @@ test("a round that ends in the middle of its text has no key to press until the 
   const lit = page.locator(".board .cap.now");
   await expect(lit).toHaveCount(1);
   await type(page, 3);
-  await page.keyboard.press((await untyped(page)).startsWith("q") ? "z" : "q"); // no mistake is allowed: the end
-  await expect(lit).toHaveCount(0);
+  await page.waitForTimeout(7000); // no longer still than that: the clock of whoever is away stops
+  await type(page, 1);
+  await expect(lit).toHaveCount(0, { timeout: 12_000 }); // the time is up
   answer();
   await expect(lit).toHaveCount(1);
   // a text asked for in the middle of a round leaves the key lit while it is on its way
@@ -562,7 +571,7 @@ test("a round that ends in the middle of its text has no key to press until the 
 test("a round of 15 words is 15 words long, and counts like one of 30", async ({ page }) => {
   await open(page, "practice");
   const sent = page.waitForRequest("**/api/practice/results");
-  await pick(page, "Round: 15 words");
+  await pick(page, "15 words");
   await expect(says(page)).toHaveText("goal 30 wpm · top 200 words · 15 words");
   await expect(count(page)).toHaveText("0 / 15 words");
   await finish(page);
@@ -685,9 +694,10 @@ test("whoever types the next text without a pause loses no letter of it", async 
 });
 
 test("a hand that corrects as the round ends leaves its numbers", async ({ page }) => {
-  await open(page, "practice", { difficulty: "master" });
-  await type(page, 40); // over a second: a shorter round has no speed, and any pause after it is a short one
-  await strike(page);
+  await wordsEnd(page);
+  await open(page, "practice");
+  await type(page, 1000);
+  await expect(result(page)).toBeVisible();
   const numbers = (await result(page).textContent()) ?? "";
   for (const key of ["x", "j", "Backspace", "Backspace", "Backspace", "Backspace", "d", "g"]) {
     await page.keyboard.press(key);
@@ -731,24 +741,6 @@ for (const lang of ["pl", "ru"])
     await expect(facts.filter({ hasText: "→ 115" })).toHaveCount(1);
     await expect.poll(() => cutFacts(page)).toEqual([]);
   });
-
-test("a round its mistake limit ends at once is saved with no speed, and the stats' numbers stay", async ({ page }) => {
-  await open(page, "practice", { difficulty: "master" });
-  const history = async () => (await page.request.get("/api/practice/stats").then((r) => r.json())).history;
-  const before = await history();
-  // a right key and a wrong one at once: as a speed, thousands of words a minute, and the server takes 400
-  const [first = "", second = ""] = await untyped(page);
-  await page.keyboard.type(first + (second === "x" ? "z" : "x"));
-  await expect(result(page)).toHaveText("50%");
-  await page.keyboard.press("Backquote");
-  await expect(stats(page)).toContainText(en["stats.struck"]);
-  await expect(stats(page).getByRole("img", { name: "speed: –" })).toBeVisible();
-  await expect(stats(page).locator("[data-numbers]")).toContainText(/50%\s*accuracy/);
-  // it is the last one and counted: the record and the rounds on the chart are the whole ones only
-  const after = await history();
-  expect(after.last.struck).toBe(true);
-  expect(after).toEqual({ ...before, last: after.last, count: before.count + 1 });
-});
 
 test("the stats name the ring of the best round, a speed of three digits too, in Russian", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });

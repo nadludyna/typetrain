@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type Blind,
+  echoStage,
   fall,
   falling,
   fallMs,
@@ -12,7 +13,9 @@ import {
   newRain,
   press,
   type Rain,
+  rainStage,
   recordsOf,
+  show,
   showMs,
 } from "./games";
 
@@ -51,6 +54,22 @@ describe("Memory", () => {
     }
   });
 
+  it("takes its keys from the home row first, then from the row above too, then from every letter", () => {
+    const letters = { short: new Set<string>(), middle: new Set<string>(), long: new Set<string>() };
+    for (let seed = 1; seed <= 60; seed++) {
+      const rand = seeded(seed);
+      let chain = longer("", rand);
+      while (chain.length < 15) chain = longer(chain, rand);
+      for (const ch of chain.slice(0, 5)) letters.short.add(ch);
+      for (const ch of chain.slice(5, 8)) letters.middle.add(ch);
+      for (const ch of chain.slice(8)) letters.long.add(ch);
+    }
+    const sorted = (set: Set<string>) => [...set].sort().join("");
+    expect(sorted(letters.short)).toBe([...echoStage(0).letters].sort().join(""));
+    expect(sorted(letters.middle)).toBe([...echoStage(6).letters].sort().join(""));
+    expect(sorted(letters.long)).toBe("abcdefghijklmnopqrstuvwxyz");
+  });
+
   it("lights two keys a second at most, however long the chain is", () => {
     for (let n = 3; n < 100; n++) expect(showMs(n)).toBeGreaterThanOrEqual(500);
   });
@@ -83,6 +102,8 @@ describe("Rain", () => {
   it("ends after three letters that nobody caught", () => {
     const { rain, ms } = play(Number.POSITIVE_INFINITY, 1);
     expect(rain).toMatchObject({ caught: 0, lives: 0 });
+    expect(rain.missed.length).toBeGreaterThan(0);
+    expect(new Set(rain.missed).size).toBe(rain.missed.length); // each letter once
     expect(ms / 1000).toBeGreaterThan(10); // time to look for a key first
   });
 
@@ -116,6 +137,18 @@ describe("Rain", () => {
       rain = press(rain, ch).rain;
     }
     expect(rain.caught).toBe(6);
+  });
+
+  it("has three stages, and its letters come from the one it is in", () => {
+    expect([0, 5, 6, 13, 14, 200].map((n) => rainStage(n).n)).toEqual([0, 0, 1, 1, 2, 2]);
+    expect([0, 3, 6, 10, 14, 200].map((n) => rainStage(n).done)).toEqual([0, 0.5, 0, 0.5, 1, 1]);
+    const rand = seeded(9);
+    let rain = newRain();
+    while (rain.caught < 14) {
+      rain = fall(rain, FRAME, rand);
+      for (const { ch } of falling(rain)) expect(rainStage(rain.caught).letters).toContain(ch);
+      rain = press(rain, falling(rain)[0]?.ch ?? "").rain;
+    }
   });
 
   it("does not pay for hitting keys at random: a wrong key brings every letter down a little, but lands none", () => {
@@ -195,5 +228,17 @@ describe("Blindfold", () => {
     expect(blind).toMatchObject({ found, shown: false });
     expect(blind.ask).not.toBe(ask);
     expect(blind.blank).not.toContain(ask);
+    expect(blind.missed).toBe(ask);
+  });
+
+  it("shows a letter that was looked for too long, and does not count it", () => {
+    const rand = seeded(9);
+    let blind = newBlind(rand);
+    while (!blind.blank.includes(blind.ask)) blind = right(blind, rand);
+    const { ask, found } = blind;
+    blind = show(blind);
+    expect(blind).toMatchObject({ ask, found, shown: true, missed: ask });
+    expect(blind.blank).not.toContain(ask);
+    expect(right(blind, rand)).toMatchObject({ found, shown: false, missed: ask });
   });
 });

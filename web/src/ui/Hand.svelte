@@ -1,21 +1,22 @@
 <script module lang="ts">
-  // The left hand in the units of the viewBox, from the pinky to the index finger: the position of the knuckle, the angle
-  // from upright, the length from the knuckle to the centre of the round tip, and the radius at the tip and at the knuckle
+  // The left hand in the units of the viewBox, from the pinky to the index finger: the middle of the finger's straight
+  // base, at the higher of the two gaps beside it; the angle from upright; the length from the base to the centre of the
+  // round tip; the radius at the tip and half the width at the base
   const FINGERS = [
-    { finger: "p", x: 17.8, y: 74.4, turn: -9.5, long: 40.4, tip: 6.9, knuckle: 7.6 },
-    { finger: "r", x: 35.8, y: 66.2, turn: -4, long: 50.2, tip: 7.4, knuckle: 8.2 },
-    { finger: "m", x: 55, y: 63.6, turn: 0, long: 55, tip: 7.6, knuckle: 8.4 },
-    { finger: "i", x: 74.6, y: 66, turn: 4.5, long: 49.2, tip: 7.4, knuckle: 8.3 },
+    { finger: "p", x: 16.8, y: 68.6, turn: -9.5, long: 34.6, tip: 6.9, base: 7.5 },
+    { finger: "r", x: 35.2, y: 58.2, turn: -4, long: 42.1, tip: 7.4, base: 8.1 },
+    { finger: "m", x: 55, y: 57.6, turn: 0, long: 49, tip: 7.6, base: 8.3 },
+    { finger: "i", x: 74.9, y: 61.7, turn: 4.5, long: 44.9, tip: 7.4, base: 8.2 },
   ];
-  // the wrist, the palm and the skin between the fingers; the outline meets the sides of the fingers and of the thumb
+  // the wrist, the palm and the skin between the fingers; it goes a little way under the base of each finger and of the
+  // thumb, so that no line shows between them
   const PALM =
-    "M26 146V140C26 125 15.4 113 11.3 81.7L10.3 75.7L24.2 67.4A1.7 1.7 0 0 0 27.6 66.8L43.3 57.6A1.7 1.7 0 0 0 46.7 57.6L63.4 60.7A1.7 1.7 0 0 0 66.7 61.1L83 64.7C82 80 83.4 87.6 87.6 87.6C91.6 87.6 95 78.6 99.4 70.2L100 100L94 107.6C84.6 115.5 78.5 126 78.5 140V146Z";
-  const THUMB =
-    "M77.5 102.8C86.2 92.8 93.3 81.9 99.4 70.2A8.1 8.1 0 0 1 114.2 76.9C108.6 91.4 99.8 104 87.3 113.3A7.2 7.2 0 0 1 77.5 102.8Z";
+    "M26 146V140C26 125 15.4 113 11.3 81.7L9.4 69.3L24.1 66.8L24.2 67.4A1.7 1.7 0 0 0 27.6 66.8L27.2 58.1L43.2 57L43.3 57.6A1.7 1.7 0 0 0 46.7 57.6V57H63.3L63.4 60.7A1.7 1.7 0 0 0 66.7 61.1L66.8 60.5L83.1 61.8L83 64.7C82 80 83.4 87.6 87.6 87.6C88.7 87.6 89.8 86.9 90.9 85.7L104.1 95.9C101.2 100.2 97.8 104.1 94 107.7C84.6 115.5 78.5 126 78.5 140V146Z";
+  const THUMB = "M89.4 87.1C93 81.7 96.3 76 99.4 70.2A8.1 8.1 0 0 1 114.2 76.9C111.4 84.2 107.8 90.9 103.3 97.1Z";
 
-  /** shape is a finger with its knuckle at 0,0: two round ends of different size and straight sides. */
-  const shape = (long: number, tip: number, knuckle: number) =>
-    `M${-knuckle} 0L${-tip} ${-long}a${tip} ${tip} 0 0 1 ${2 * tip} 0L${knuckle} 0a${knuckle} ${knuckle} 0 0 1 ${-2 * knuckle} 0Z`;
+  /** shape is a finger with the middle of its base at 0,0: straight sides and a round tip. */
+  const shape = (long: number, tip: number, base: number) =>
+    `M${-base} 0L${-tip} ${-long}a${tip} ${tip} 0 0 1 ${2 * tip} 0L${base} 0Z`;
 </script>
 
 <script lang="ts">
@@ -37,14 +38,14 @@
 <svg viewBox="0 0 120 146" class="hand" class:right aria-hidden="true">
   <path class="palm" d={PALM} />
   <path class="thumb" class:out={lit === "th"} d={THUMB} />
-  {#each FINGERS as { finger, x, y, turn, long, tip, knuckle } (finger)}
+  {#each FINGERS as { finger, x, y, turn, long, tip, base } (finger)}
     <g
       class="finger hue"
       class:lit={lit === side + finger}
       style:--c={app.layout?.fingers[side + finger]?.color}
       transform="translate({x} {y}) rotate({turn})"
     >
-      <path d={shape(long, tip, knuckle)} />
+      <path d={shape(long, tip, base)} />
     </g>
   {/each}
 </svg>
@@ -75,6 +76,7 @@
     fill: color-mix(in srgb, var(--lit-face) 45%, var(--palm));
     stroke: transparent;
     stroke-width: 2.2;
+    stroke-linejoin: round;
     transition:
       fill 120ms var(--ease),
       stroke 120ms var(--ease);

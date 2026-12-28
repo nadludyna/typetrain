@@ -28,13 +28,14 @@ export function fit(node: HTMLElement, { pitch, zoomed }: { pitch: number; zoome
   const update = () => {
     frame = 0;
     if (!drawing.offsetWidth) return; // not on the screen
-    // the room is measured as drawn on the screen, the drawing by its layout size, which is the same at every zoom. So
-    // the zoom of the page in a big window (app.css, tier) is taken out of the room
-    const room = parent.getBoundingClientRect();
-    const page = parent.currentCSSZoom || (parent.offsetWidth ? room.width / parent.offsetWidth : 1);
+    // both by their layout size: a board that is turning over is drawn lower than it is (typing/Board.svelte), and in a
+    // big window the page has a zoom of its own (app.css, tier)
+    const room = getComputedStyle(parent);
+    const page =
+      parent.currentCSSZoom || (parent.offsetWidth ? parent.getBoundingClientRect().width / parent.offsetWidth : 1);
     const fits = zoomFor(
       { width: drawing.offsetWidth, height: drawing.offsetHeight },
-      { width: room.width / page, height: room.height / page },
+      { width: Number.parseFloat(room.width), height: Number.parseFloat(room.height) },
       pitch * page * devicePixelRatio,
     );
     if (fits === zoom) return;

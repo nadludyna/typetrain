@@ -25,6 +25,7 @@ import {
   progress,
   STEPS,
   set,
+  sheet,
   still,
   untyped,
 } from "./page.ts";
@@ -1756,7 +1757,7 @@ test("in every frame there is one caret, lit, on the line of its letter and at m
   expect(await faults(), "as a new round comes").toMatch(/^\d+: $/);
 });
 
-test("Practice: a word level is picked, and a mistake past the number allowed ends the round", async ({ page }) => {
+test("Practice: a word level is picked, and no number of mistakes ends a round", async ({ page }) => {
   await answered(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce", exact: true }).click();
@@ -1780,24 +1781,14 @@ test("Practice: a word level is picked, and a mistake past the number allowed en
     await page.keyboard.press(c === "x" ? "q" : "x");
     await page.waitForTimeout(DELAY);
   };
-  await pick(page, "top words: 500", "Mistakes: ≤2");
+  await set(page, { difficulty: "master" }); // a limit of mistakes, as an older version of the site kept it
+  await page.reload();
+  await pick(page, "top 500 words");
   await onPage();
-  // under the limit the round goes on
-  await miss();
-  await miss();
+  for (let i = 0; i < 5; i++) await miss();
+  await page.waitForTimeout(500); // a round that has ended is on the page as such by now
+  await expect(page.locator("[data-text] > span[data-m='2']").first()).toBeVisible();
   await expect(page.locator("[data-last-round]")).toHaveCount(0);
-  // none allowed: the first mistake ends the round, a line beside its numbers says so, and it is saved as ended by its limit.
-  // The settings are there only until a round's first key: Tab starts the round again, and they are back
-  await page.keyboard.press("Tab");
-  await pick(page, "Mistakes: 0");
-  await onPage();
-  await miss();
-  await expect(page.locator("[data-last-round]")).toBeVisible();
-  await expect(page.locator("[data-news]")).toHaveText(/^Mistake limit: [xq] for \w in \w+$/);
-  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
-  await expect
-    .poll(async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.at(-1))
-    .toMatchObject({ difficulty: "master", struck: true, level: 2 });
 });
 
 test("Practice: a sprint ends when its time is up, and its speed is over all of that time", async ({ page }) => {
@@ -1805,7 +1796,7 @@ test("Practice: a sprint ends when its time is up, and its speed is over all of 
   await answered(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce", exact: true }).click();
-  await pick(page, "Round: 15 seconds");
+  await pick(page, "15 seconds");
   await expect.poll(() => counter(page)).toMatch(/^15\b/);
   // half of it is typed, then nothing: up to the last key alone it would be twice the speed
   let typed = 0;
@@ -1823,14 +1814,12 @@ test("Practice: a round's length is one choice, words or a time, kept, and the r
 }) => {
   await toPractice(page);
   await bar(page).click();
-  const lengths = page.getByRole("region", { name: "Keyboard" }).getByRole("button", { name: /^Round: / });
+  const lengths = sheet(page).getByRole("radiogroup", { name: "Round" }).getByRole("radio");
   const names = () => lengths.evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
-  await expect
-    .poll(names)
-    .toEqual(["15 words", "30 words", "15 seconds", "30 seconds", "60 seconds"].map((n) => `Round: ${n}`));
-  await expect(lengths.and(page.locator("[aria-pressed=true]"))).toHaveAccessibleName("Round: 30 words");
+  await expect.poll(names).toEqual(["15 words", "30 words", "60 words", "15 seconds", "30 seconds", "60 seconds"]);
+  await expect(lengths.and(page.locator("[aria-checked=true]"))).toHaveAccessibleName("30 words");
   await page.keyboard.press("Escape");
-  await pick(page, "Round: 30 seconds");
+  await pick(page, "30 seconds");
   await expect.poll(() => counter(page)).toBe("30 s");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   // the first letter starts the clock at the time picked
@@ -1846,7 +1835,7 @@ test("Practice: a sprint's seconds are written in the page's language", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Отработка", exact: true }).click();
   await bar(page).click();
-  await page.getByRole("button", { name: "Раунд: 15 секунд", exact: true }).click();
+  await page.getByRole("radio", { name: "15 секунд", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect.poll(() => counter(page)).toBe("15 с");
 });
@@ -1890,7 +1879,7 @@ test("a sprint's clock runs through a still moment: it is a race against the tim
   await answered(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce", exact: true }).click();
-  await pick(page, "Round: 15 seconds");
+  await pick(page, "15 seconds");
   await expect.poll(() => counter(page)).toMatch(/^15\b/);
   for (let i = 0; i < 3; i++) await page.keyboard.press((await untyped(page))[0] ?? "a");
   await page.waitForTimeout(3500);
@@ -1902,7 +1891,7 @@ test("a sprint left for another window goes on from where it stood, not ended by
   await answered(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce", exact: true }).click();
-  await pick(page, "Round: 15 seconds");
+  await pick(page, "15 seconds");
   await expect.poll(() => counter(page)).toMatch(/^15\b/);
   for (let i = 0; i < 3; i++) await page.keyboard.press((await untyped(page))[0] ?? "a");
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
@@ -2775,7 +2764,7 @@ test("the words of the space bar keep their size when the countdown starts", asy
   await answered(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Reinforce", exact: true }).click();
-  await pick(page, "Round: 15 seconds");
+  await pick(page, "15 seconds");
   const size = () =>
     bar(page)
       .locator(".legend")
@@ -3063,21 +3052,21 @@ test("the panels of the data and the reset go with Esc or a click elsewhere, the
   expect((await page.request.get("/api/export").then((r) => r.json())).rounds.length).toBe(before);
 });
 
-test("the reset is a red word in the footer of every mode once there are rounds, and says what it erased", async ({
+test("the reset is a red icon in the footer of every mode once there are rounds, and says what it erased", async ({
   page,
 }) => {
   await answered(page);
   await page.goto("/");
-  const word = page.getByRole("contentinfo").getByRole("button", { name: "Reset", exact: true });
+  const icon = page.getByRole("contentinfo").getByRole("button", { name: "Reset", exact: true });
   const rounds = async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.length;
   await expect(page.getByRole("button", { name: "Basics", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(word).toHaveCount(0); // nothing to erase
+  await expect(icon).toHaveCount(0); // nothing to erase
   await bring(page);
   await page.reload();
   for (const mode of ["Learn", "Reinforce", "Basics"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
-    await expect(word, mode).toBeVisible();
-    await expect(word, mode).toHaveCSS("color", "rgb(248, 96, 94)");
+    await expect(icon, mode).toBeVisible();
+    await expect(icon, mode).toHaveCSS("color", "rgb(248, 96, 94)");
   }
   // another mode puts the panel away; nothing is erased before a click on one of the two ways
   const before = await rounds();
@@ -3099,7 +3088,7 @@ test("the reset is a red word in the footer of every mode once there are rounds,
   await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
   await expect(page.getByText("Everything has been reset.")).toBeVisible();
   await expect(step).toHaveAccessibleName("Fingers");
-  await expect(word).toHaveCount(0);
+  await expect(icon).toHaveCount(0);
   expect(await rounds()).toBe(0);
 });
 
@@ -3131,7 +3120,7 @@ test("a sprint stands still while the reset asks", async ({ page }) => {
   await bring(page);
   await page.reload();
   await page.getByRole("button", { name: "Reinforce", exact: true }).click();
-  await pick(page, "Round: 15 seconds");
+  await pick(page, "15 seconds");
   await page.keyboard.type((await untyped(page)).slice(0, 4), { delay: 60 });
   const panel = await openReset(page);
   await expect(panel).toBeVisible();

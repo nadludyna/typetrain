@@ -9,7 +9,21 @@ import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
 import { layoutProblems } from "./layout.ts";
-import { AT_GAMES, bring, choice, GAMES, keep, letters, open, STEPS, set, startGame, still, untyped } from "./page.ts";
+import {
+  AT_GAMES,
+  bring,
+  choice,
+  GAMES,
+  howTo,
+  keep,
+  letters,
+  open,
+  STEPS,
+  set,
+  sheet,
+  still,
+  untyped,
+} from "./page.ts";
 
 // a laptop, a small laptop, a desktop, and the least room
 const LAPTOP = { width: 1366, height: 768 };
@@ -101,7 +115,7 @@ for (const size of SIZES) {
               if (screen === "practice") {
                 await page.waitForTimeout(750); // sooner after another key a space opens nothing
                 await page.keyboard.press("Space");
-                await expect(page.locator("[data-key='q']")).toHaveRole("button");
+                await expect(sheet(page, table)).toBeVisible();
                 await check(page, "practice: the settings of a round");
                 await page.keyboard.press("Escape");
               }
@@ -181,7 +195,10 @@ for (const [lang, table] of Object.entries(LANGS))
       await open(page, "basics", { lang, ...AT_GAMES, games }, "");
       await check(page, `the choice at ${width}×${height}`);
       for (const [, game] of GAMES) {
-        await startGame(page, game, table);
+        await howTo(page, game, table);
+        await check(page, `how to play ${game} at ${width}×${height}`);
+        await page.keyboard.press("Space");
+        await expect(page.locator(".chain, .field, .ask")).toBeVisible();
         await check(page, `${game} at ${width}×${height}`);
         const under = await page.evaluate(() => {
           const board = document.querySelector("[data-board] .shell")?.getBoundingClientRect().top ?? 0;

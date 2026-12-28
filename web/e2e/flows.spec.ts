@@ -5,7 +5,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { LearnStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { demo, exercise, letters, open, openReset, progress } from "./page.ts";
+import { demo, exercise, letters, open, openReset, progress, untyped } from "./page.ts";
 
 test("a backup goes round: export, reset everything, import it back, and every round is there again", async ({
   page,
@@ -40,10 +40,11 @@ const rounds = async (page: Page) =>
 /** loseRound ends a round of Practice whose save does not get through, and goes to Basics, which asks the server for
  * nothing. The server is back once the returned function is called. */
 async function loseRound(page: Page) {
-  await open(page, "practice", { difficulty: "master" });
+  // a round of the first words only: it ends where they do
+  await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
+  await open(page, "practice");
   await page.route("**/results", (route) => route.abort());
-  const first = await letters(page).first().textContent();
-  await page.keyboard.press(first === "x" ? "z" : "x"); // one mistake ends it
+  await page.keyboard.type(await untyped(page), { delay: 40 });
   await expect(page.getByText(en["save.failed"])).toBeVisible();
   await page.keyboard.press("Alt+1");
   await expect(page.getByRole("button", { name: "Basics", exact: true })).toHaveAttribute("aria-current", "page");

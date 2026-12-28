@@ -63,16 +63,20 @@ export const AT_GAMES = { basics: { step: "games", round: 0, done: [] } };
 export const choice = (page: Page, table: Record<"games.title", string> = en) =>
   page.getByRole("heading", { name: table["games.title"], exact: true });
 
-/** startGame opens a mini-game from the choice of them, by its key. */
-export async function startGame(
-  page: Page,
-  game: Game,
-  table: Record<`games.name.${Game}` | "games.title", string> = en,
-) {
+/** howTo opens the page that says how to play a mini-game, from the choice of them, by its key. */
+export async function howTo(page: Page, game: Game, table: Record<`games.name.${Game}` | "games.title", string> = en) {
   await expect(choice(page, table)).toBeVisible();
   await page.waitForTimeout(550); // the choice takes no key in its first half second
   await page.keyboard.press(GAMES.find(([, name]) => name === game)?.[0] ?? "");
   await expect(page.getByRole("heading", { name: table[`games.name.${game}`], exact: true })).toBeVisible();
+  await expect(page.locator(".steps li")).toHaveCount(3);
+}
+
+/** startGame opens a mini-game and begins it with the space bar. */
+export async function startGame(page: Page, game: Game, table?: Parameters<typeof howTo>[2]) {
+  await howTo(page, game, table);
+  await page.keyboard.press("Space");
+  await expect(page.locator(".chain, .field, .ask")).toBeVisible();
 }
 
 /** exercise is the picture of a round of Basics: its keys, in the order to press them. */
@@ -145,20 +149,38 @@ export async function openReset(page: Page) {
 /** bar is the space bar: it counts a round, and before the first key of one in Practice it opens the round's settings. */
 export const bar = (page: Page) => page.locator('[data-key=" "]');
 
-/** says is what the space bar says, without the name over it of what a press of it opens. */
-export const says = (page: Page) => bar(page).locator(".legend");
+/** says is what the space bar says, without the name before it of what a press of it opens. */
+export const says = (page: Page) => bar(page).locator(".says");
 
-/** pick turns the keys over to the settings of Practice's round, clicks these keys and turns them back. */
+/** sheet is the settings of a round in Practice, on the back of the board. */
+export const sheet = (page: Page, table: Record<"settings.open", string> = en) =>
+  page.getByRole("region", { name: table["settings.open"], exact: true });
+
+/** picked is the name of every setting in use, in the order of the rows. */
+export const picked = (page: Page) =>
+  sheet(page)
+    .locator("[data-control]")
+    .evaluateAll((all) => all.map((el) => el.getAttribute("aria-valuetext") ?? el.getAttribute("aria-label")));
+
+/** pick opens the settings, puts these values in use ("top 500 words", "40 wpm", "15 seconds") and closes them. A word
+ * level or a goal is higher than the one before it. */
 export async function pick(page: Page, ...names: string[]) {
   await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
   await bar(page).click();
-  await expect(bar(page)).toHaveAccessibleName("done"); // the board has begun to turn over
-  const board = page.getByRole("region", { name: "Keyboard" });
   for (const name of names) {
-    const key = board.getByRole("button", { name, exact: true });
-    await key.click();
-    await expect(key).toHaveAttribute("aria-pressed", "true");
+    const length = sheet(page).getByRole("radio", { name, exact: true });
+    if (/^\d+ (word|second)s$/.test(name)) {
+      await length.click();
+      await expect(length).toBeChecked();
+      continue;
+    }
+    await sheet(page)
+      .getByRole("heading", { name: name.endsWith("wpm") ? "Goal" : "Words" })
+      .click();
+    for (let i = 0; i < 20 && !(await picked(page)).includes(name); i++) await page.keyboard.press("ArrowRight");
+    expect(await picked(page)).toContain(name);
   }
   await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
   await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
 }

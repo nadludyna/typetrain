@@ -15,16 +15,13 @@ export type Over = "" | "stats";
 export type Kind = "" | "sprint";
 const KINDS: Kind[] = ["", "sprint"];
 /** How many words a usual round of Practice may have; each is one of the Lengths in internal/config. */
-export const ROUNDS = [15, 30];
-/** How hard Practice takes a mistake: "" never ends a round, the others end it at their mistake limit. */
-export type Hardness = "" | "expert" | "master";
-export const HARDNESS: Hardness[] = ["", "expert", "master"];
+export const ROUNDS = [15, 30, 60];
 type Theme = "dark" | "light";
 
 class State {
   screen = $state<Screen>(keptOneOf("screen", SCREENS, "basics"));
   over = $state<Over>("");
-  /** setting: the settings of the mode's round are on the keys (modes/modes.ts, Settings) */
+  /** setting: the settings of the mode's round are open, on the back of the board (modes/modes.ts, Settings) */
   setting = $state(false);
 
   // what the server says, replaced whole and never changed in place: a change inside would not redraw the page
@@ -47,8 +44,6 @@ class State {
   keyboard = $state<Record<Mode, boolean>>({ learn: true, practice: true, ...kept("keyboard", {}) });
   /** kind: Practice's kind of round; Learn has only the usual one */
   kind = $state<Kind>(keptOneOf("kind", KINDS, ""));
-  /** difficulty: Practice's, over any kind of round */
-  difficulty = $state<Hardness>(keptOneOf("difficulty", HARDNESS, ""));
   level = $state<number>(kept("level", 1)); // Practice's word level, 1..
   /** sprint: how many seconds a sprint is; 0 until picked: the first the server offers */
   sprint = $state<number>(kept("sprint", 0));
@@ -132,7 +127,13 @@ class State {
     this.over = this.over ? "" : "stats";
   }
 
-  /** toggleSettings turns the keys over to the settings of a round, from the stats too, or back. */
+  /** toggleLight lights the key to press in Practice, or leaves it dark. */
+  toggleLight() {
+    this.light = !this.light;
+    keep("light", this.light);
+  }
+
+  /** toggleSettings turns the board over to the settings of a round, from the stats too, or back. */
   toggleSettings() {
     this.over = "";
     this.setting = !this.setting;

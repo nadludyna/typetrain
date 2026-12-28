@@ -304,7 +304,7 @@
     // the text ran out before the round's end and no words are on their way: none will come (the server is
     // gone), so the round ends with what is typed and is saved, or waits in the browser, instead of being stuck
     const stuck = round.done && !asked.length;
-    if (out.roundDone || stuck || source.struck?.(round)) finish();
+    if (out.roundDone || stuck) finish();
   }
 
   function more(k: number) {
@@ -640,7 +640,7 @@
       {/if}
       {#if brief}<span class="h-8 flex-none items-center {kbShown ? 'hidden tiny:flex' : 'flex'} {aside}">{@render brief()}</span>{/if}
     </div>
-    {#if told && !saving && !late}<span class="tick min-w-0 truncate font-ui text-[15px] font-medium max-sm:hidden {told.tone === 'good' ? 'text-accent-text' : told.tone === 'bad' ? 'text-bad' : ''}" data-news>{told.text}</span>{/if}
+    {#if told && !saving && !late}<span class="tick min-w-0 truncate font-ui text-[15px] font-medium max-sm:hidden {told.good ? 'text-accent-text' : ''}" data-news>{told.text}</span>{/if}
     <span class="mt-1.5 min-w-0 font-ui text-sm font-medium" aria-live="polite">
       {#if saving}<span class="tick block">{T.save.saving}</span
         >{:else if late}<span class="tick block">{T.pause.words}</span

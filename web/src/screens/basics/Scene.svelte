@@ -6,9 +6,11 @@
   import { paced } from "../../typing/boardState.svelte";
   import Hand from "../../ui/Hand.svelte";
 
-  let { title, how, paused, label = title, lit, free = false, corner, children }: {
+  let { title, how, others = [], paused, label = title, lit, free = false, corner, children }: {
     title: string;
     how: string;
+    /** what a game says at its other moments: they keep their room, so nothing moves when the text changes */
+    others?: string[];
     /** the game waits, and says so in place of what to do; undefined: nothing here waits */
     paused?: boolean;
     /** the accessible name of the whole place */
@@ -21,6 +23,8 @@
     children: Snippet;
   } = $props();
 
+  const says = $derived(paused ? T.games.paused : how);
+  const texts = $derived([...new Set([how, ...others, ...(paused === undefined ? [] : [T.games.paused])])]);
   const finger = paced(() => lit ?? ""); // as the lit key on the board
 </script>
 
@@ -29,8 +33,7 @@
     {#key title}
       <div class="head appear">
         <h2 class="title">{title}</h2>
-        <!-- both texts keep their room, so a pause moves nothing under them -->
-        <p class="how"><span class:off={paused}>{how}</span>{#if paused !== undefined}<span class:off={!paused}>{T.games.paused}</span>{/if}</p>
+        <p class="how" class:live={paused !== undefined}>{#each texts as text (text)}<span class:off={text !== says}>{text}</span>{/each}</p>
       </div>
     {/key}
     {@render corner()}
@@ -66,6 +69,10 @@
     font-size: 17px;
     font-weight: 500;
     line-height: 24px;
+  }
+  /* what to do right now in a game: it changes, so it is read again and again */
+  .how.live {
+    color: var(--ink);
   }
   .how > span {
     grid-area: 1 / 1;
