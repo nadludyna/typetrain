@@ -123,6 +123,10 @@ interface Unsaved {
 
 const UNSAVED = "unsaved"; // kept in the browser, so a reload does not lose them
 const saving = new Set<string>(); // the ids of the rounds save is sending now
+const erased = new Set<string>(); // of them, the ones whose data was erased meanwhile (dropUnsaved)
+
+/** Erased: the round was not saved, as the data it belongs to was erased while it was sent. */
+export class Erased extends Error {}
 
 /** waiting is the rounds to send again, oldest first, without those save is still sending. */
 const waiting = () => kept<Unsaved[]>(UNSAVED, []).filter((u) => !saving.has(u.body.id));
@@ -150,22 +154,28 @@ export async function save<T>(path: string, body: Unsaved["body"]): Promise<T> {
         settle(body.id);
         return answer;
       } catch (err) {
+        if (erased.delete(body.id)) throw new Erased();
         if (!canRetry(err)) settle(body.id);
         else if (i >= TRIES) sendLater();
         if (!canRetry(err) || i >= TRIES) throw err;
         await new Promise((r) => setTimeout(r, 400 * i));
+        if (erased.delete(body.id)) throw new Erased();
       }
     }
   } finally {
     saving.delete(body.id);
+    erased.delete(body.id);
   }
 }
 
 /** dropUnsaved forgets the waiting rounds of the data that was erased: sent later, they would be back in it. */
-export function dropUnsaved(erased: "learn" | "all") {
+export function dropUnsaved(what: "learn" | "all") {
+  const gone = (u: Unsaved) => what === "all" || u.path.startsWith("/api/learn/");
+  const all = kept<Unsaved[]>(UNSAVED, []);
+  for (const u of all) if (gone(u) && saving.has(u.body.id)) erased.add(u.body.id);
   keep(
     UNSAVED,
-    kept<Unsaved[]>(UNSAVED, []).filter((u) => erased === "learn" && !u.path.startsWith("/api/learn/")),
+    all.filter((u) => !gone(u)),
   );
 }
 

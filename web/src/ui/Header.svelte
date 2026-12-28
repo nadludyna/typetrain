@@ -44,12 +44,12 @@
     <Name class="h-[28px]" />
   </a>
 
-  <nav aria-label={T.page.modes} class="modes flex max-sm:order-last max-sm:col-span-full">
+  <nav aria-label={T.page.modes} class="flex max-sm:order-last max-sm:col-span-full">
     {#each SCREENS as id, i (id)}
       {@const on = screen === id}
       <button
         type="button"
-        class="{KEY} max-sm:flex-auto max-[23rem]:px-1.5 {on ? 'on' : ''}"
+        class="{KEY} max-sm:flex-auto max-[22.4rem]:px-2 {on ? 'on' : ''}"
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}

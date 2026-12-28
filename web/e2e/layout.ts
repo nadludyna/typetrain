@@ -95,8 +95,8 @@ export function layoutProblems(): string[] {
     if (board && shown(board) && board.getBoundingClientRect().top < w.bottom)
       out.push("overlap: the board over the text");
   }
-  // the panel of the progress data stands over the page on purpose
-  const layer = (el: Element) => el.closest("#progress");
+  // the panels of the progress data and of the reset stand over the page on purpose
+  const layer = (el: Element) => el.closest("#progress, #reset");
   for (const [i, a] of controls.entries()) {
     for (const b of controls.slice(i + 1)) {
       if (a.contains(b) || b.contains(a) || layer(a) !== layer(b)) continue;

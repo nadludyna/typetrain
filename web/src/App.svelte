@@ -270,7 +270,7 @@
     <Board ready={boardShown} bind:zoom={fit} />
   </div>
   </div>
-  <!-- positioned, so that the board's shadow is under it -->
+  <!-- positioned, so that the board's shadow is under it and the panel of the reset hangs from it -->
   <div class="{EDGE} relative h-(--foot) {boardShown ? '' : 'invisible'}"><Footer screen={view.asking ? null : view.screen} over={view.over} /></div>
 </div>
 {/if}

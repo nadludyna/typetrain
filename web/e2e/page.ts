@@ -98,16 +98,16 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
     await route.fulfill({ response, json: { ...body, pairs: pairs() } });
   });
 
-/** progress opens the panel of the progress data (export, import, starting over), with the stats on the screen. */
+/** progress opens the panel of the progress data (export and import), with the stats on the screen. */
 export async function progress(page: Page) {
   await page.getByRole("button", { name: "Your data", exact: true }).click();
   return page.getByRole("group", { name: "Your data" });
 }
 
-/** startOver opens the question of starting over: what each of its ways erases. */
-export async function startOver(page: Page) {
-  await (await progress(page)).getByRole("button", { name: "Start over" }).click();
-  return page.getByRole("dialog", { name: "Start over" });
+/** openReset opens the reset in the footer: its ways and what each erases. */
+export async function openReset(page: Page) {
+  await page.getByRole("contentinfo").getByRole("button", { name: "Reset", exact: true }).click();
+  return page.getByRole("dialog", { name: "Reset" });
 }
 
 /** bar is the space bar: it counts a round, and before the first key of one in Practice it opens the round's settings. */

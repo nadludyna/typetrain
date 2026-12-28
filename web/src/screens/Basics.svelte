@@ -3,6 +3,7 @@
   // (screens/basics/) and a few rounds, none like the one before; the last round opens the next exercise. The bars in the
   // corner open any of them, and so do the left and right arrow keys. The space bar counts the rounds. A hand on either
   // side shows the finger to press with. Nothing here is saved to the stats; the browser keeps the open exercise and the finished ones.
+  import { untrack } from "svelte";
   import { OPEN, progressOf, rounds as fresh, STEPS } from "../core/basics";
   import { fingerOf, letterOf } from "../core/keys";
   import { app } from "../core/state.svelte";
@@ -109,6 +110,16 @@
     if (stage >= END) keep("basics", { step: 0, round: 0, done: [...done] });
   });
   if (STEPS[from.step] === "echo") demo();
+  // everything was reset: no step is done, and the first one is open
+  let begun = app.replaced.basics;
+  $effect(() => {
+    if (app.replaced.basics === begun) return;
+    begun = app.replaced.basics;
+    untrack(() => {
+      done = new Set();
+      go(0);
+    });
+  });
 
   board(Layer.screen, () => ({
     // the keys of the step, each with its finger's colour on its side; after the last one the letters Learn begins with,

@@ -4,7 +4,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { bar, letters, namePairs, open, pick, play, says, startOver, still, untyped } from "./page.ts";
+import { bar, letters, namePairs, open, openReset, pick, play, says, still, untyped } from "./page.ts";
 
 const DELAY = 40; // ms between presses: under the server's 400 wpm
 
@@ -210,10 +210,8 @@ test("a Practice round whose save is slow leaves the keys to the next one, begun
   const release = await holdSave(page);
   await page.keyboard.press((await untyped(page)).startsWith("x") ? "z" : "x");
   await expect(page.getByText(en["save.saving"])).toBeVisible();
-  await page.keyboard.press("Backquote");
-  await (await startOver(page)).getByRole("button", { name: "Reset all" }).click();
-  await expect(page.locator("#progress")).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
+  await expect(page.locator("#reset")).toHaveCount(0);
   await expect(page.locator("section[aria-busy=false]")).toBeVisible();
   await expect(wrong(page)).toHaveCount(0);
   await type(page, 6);

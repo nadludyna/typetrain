@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ANSWER_MS, ApiError, dropUnsaved, get, onServerBack, post, RETRY_MS, save, sendUnsaved } from "./api";
+import { ANSWER_MS, ApiError, dropUnsaved, Erased, get, onServerBack, post, RETRY_MS, save, sendUnsaved } from "./api";
 
 let items: Map<string, string>;
 
@@ -90,6 +90,19 @@ describe("dropUnsaved", () => {
     dropUnsaved("learn");
     expect(unsaved()).toEqual([waiting[1]]);
     dropUnsaved("all");
+    expect(unsaved()).toEqual([]);
+  });
+
+  it("stops a round that is tried again, and says that it was erased", async () => {
+    vi.useFakeTimers();
+    const send = vi.fn(answer(500, "{}"));
+    vi.stubGlobal("fetch", send);
+    const out = save("/api/learn/results", { id: "a" }).catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(100); // the first try has failed, and the second is to come
+    dropUnsaved("all");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await out).toBeInstanceOf(Erased);
+    expect(send).toHaveBeenCalledTimes(1);
     expect(unsaved()).toEqual([]);
   });
 });

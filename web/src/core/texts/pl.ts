@@ -170,14 +170,17 @@ export const pl: Table = {
   "data.progress": "Dane",
   "data.export": "Zapisz do pliku",
   "data.import": "Wczytaj z pliku",
-  "data.startOver": "Zacznij od nowa",
+  "data.resetButton": "Reset",
   "data.imported": "Wczytano {n} rundę. | Wczytano {n} rundy. | Wczytano {n} rund.",
   "data.importFail": "To nie jest plik typetrain — wybierz zapisany tutaj.",
   "data.restartLearn": "Zresetuj naukę",
   "data.reset": "Usuń wszystko",
   "data.confirmLearn":
     "Otwarte litery i wszystkie rundy nauki zostaną usunięte. Tego nie da się cofnąć. Rundy utrwalania pozostaną.",
-  "data.confirmReset": "Wszystkie rundy, statystyki i otwarte litery zostaną usunięte. Tego nie da się cofnąć.",
+  "data.confirmReset":
+    "Wszystkie rundy, statystyki, otwarte litery i postęp w podstawach zostaną usunięte. Tego nie da się cofnąć.",
+  "data.learnErased": "Nauka zresetowana.",
+  "data.allErased": "Wszystko usunięte.",
   "data.confirmImport":
     "Dane z pliku zastąpią twoją {n} rundę. Tego nie da się cofnąć. | Dane z pliku zastąpią twoje {n} rundy. Tego nie da się cofnąć. | Dane z pliku zastąpią twoich {n} rund. Tego nie da się cofnąć.",
   "data.replace": "Zastąp",
