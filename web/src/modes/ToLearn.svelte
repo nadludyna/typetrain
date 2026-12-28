@@ -6,7 +6,7 @@
   import { board, Layer } from "../typing/boardState.svelte";
   import { practiceCaps } from "../typing/caps";
   import Card from "./Card.svelte";
-  import { MEASURE } from "./look";
+  import { whole } from "./look";
 
   let { done }: { done: () => void } = $props();
 
@@ -28,5 +28,5 @@
     { keys: ["Escape"], chip: "esc", label: T.finish.stay, go: done },
   ]}
 >
-  {T.toLearn.why(MEASURE.speed.whole(middle((r) => r.wpm)), MEASURE.accuracy.whole(middle((r) => r.accuracy)))}
+  {T.toLearn.why(whole(middle((r) => r.wpm)), whole(middle((r) => r.accuracy)))}
 </Card>

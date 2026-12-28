@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Round } from "../core/api-types";
-import { latest, VALUE } from "./result";
+import { latest } from "./result";
 
 const round = (wpm: number): Round => ({
   mode: "practice",
@@ -17,13 +17,5 @@ describe("latest", () => {
     expect(latest(history, 3, (r) => r.wpm)).toBe(80);
     expect(latest(history, 6, (r) => r.wpm)).toBe(50);
     expect(latest([], 3, (r) => r.wpm)).toBe(0);
-  });
-});
-
-describe("VALUE", () => {
-  it("has no speed and no steadiness for a round too short to have one, but an accuracy", () => {
-    const short = { ...round(0), accuracy: 0 };
-    expect([VALUE.speed(short), VALUE.steadiness(short), VALUE.accuracy(short)]).toEqual([null, null, 0]);
-    expect(VALUE.steadiness({ ...short, consistency: 0 })).toBe(0);
   });
 });

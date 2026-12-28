@@ -1,4 +1,4 @@
-// One keydown listener for the whole page. A layer (a card, the stats) takes every key while it is open; with several
+// One keydown listener for the whole page. A layer (a card, a question) takes every key while it is open; with several
 // open, the one with the highest rank does, and of those the newest. Without a layer the handlers of the page get the
 // key, newest first, until one prevents its default. A component's handlers live as long as it is mounted. A key that a
 // focused element has handled itself (the arrows on the board's keys) is not routed.
@@ -8,9 +8,8 @@ import { untrack } from "svelte";
 /** A handler says it took the key by preventing its default. */
 type Handler = (e: KeyboardEvent) => void;
 
-/** How high a layer stands: a card under the stats, over both a screen on its way (App.svelte), and a question about
- * erasing over all. */
-export const Rank = { card: 0, stats: 1, coming: 2, question: 3 } as const;
+/** How high a layer stands: over a card a screen on its way (App.svelte), and a question about erasing over all. */
+export const Rank = { card: 0, coming: 1, question: 2 } as const;
 
 const layers: { handler: Handler; rank: number; open: () => boolean }[] = [];
 let cards = $state(0);

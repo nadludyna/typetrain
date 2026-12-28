@@ -49,7 +49,7 @@
   layer(Rank.card, onKey);
 </script>
 
-<div class="flex flex-col items-start pt-(--head-room) short:pt-2" role="status">
+<div class="flex flex-col items-start pt-(--line-room) short:pt-2" role="status">
   <h2 class="headline">{title}{#if letter}{" "}<span class="finger-text uppercase" style:--finger={fingerColor(letter)}>{letter}</span>{/if}</h2>
   <div class="note self-stretch text-pretty">{@render children()}</div>
   <div bind:this={row} class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[16px] leading-6 font-medium text-sub short:mt-1.5">

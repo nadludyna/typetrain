@@ -2,17 +2,19 @@
   // The board: a case with the keyboard. Mounted once in App.svelte; what the keys show comes from the screen that controls
   // them (typing/boardState.svelte.ts). A screen may also put a panel on the back of the board: then the board turns over,
   // whole and once, and its keys stay as they were. The keys keep their DOM nodes for the life of the page, so a change
-  // of screen is a transition of what they show. Hidden, it leaves the page whole (ui/Footer.svelte brings it back), and
-  // the round has its place. In the corner stands Esc where there is something to go back from.
+  // of screen is a transition of what they show. The key in the bottom right corner hides the keyboard and gives its place
+  // to the round; that key alone stays where it was, and brings the keyboard back. In the top left corner stands Esc where
+  // there is something to go back from.
   import type { Snippet } from "svelte";
   import { quadIn, quintOut } from "svelte/easing";
   import { reduced } from "../core/motion";
   import { app } from "../core/state.svelte";
   import { fit } from "../ui/fit";
-  import { type BoardState, boardOwner, hideKeys, ownsBoard, paced, point, settled, VIEW_MS } from "./boardState.svelte";
+  import { type BoardState, boardOwner, hideKeys, ownsBoard, paced, settled, VIEW_MS } from "./boardState.svelte";
   import { type Caps, unchanged } from "./caps";
   import BackKey from "./BackKey.svelte";
-  import Keyboard, { PITCH } from "./Keyboard.svelte";
+  import HideKey from "./HideKey.svelte";
+  import Keyboard, { HIDE, PITCH } from "./Keyboard.svelte";
 
   let { ready, zoom = $bindable() }: {
     /** the page has been shown */
@@ -47,7 +49,6 @@
     return before.caps;
   });
   const space = $derived(now.space);
-  const born = $derived(now.born ?? "");
   const event = $derived(now.event);
   const back = $derived(now.back);
   const pulse = $derived(now.pulse);
@@ -64,22 +65,6 @@
     if (document.activeElement === document.body) held = false;
   });
   const next = $derived(shown() && !held ? (now.next ?? "") : "");
-
-  // the key pointed at, for a screen that explains it; another screen starts with none. The marks and the dimming
-  // follow it, so it changes as rarely as the whole board. The keys report it from the moment such a screen opens: a
-  // pointer that came to rest before the board has changed sends no second event
-  const explained = $derived.by(() => {
-    const state = boardOwner()?.state();
-    return !!state && "caps" in state && !!state.explained;
-  });
-  let aim = $state("");
-  $effect.pre(() => {
-    void boardOwner();
-    aim = "";
-  });
-  const known = $derived(aim === " " ? !!space?.tip : !!caps[aim]?.name);
-  const aimed = settled(() => (now.explained && known ? aim : ""), VIEW_MS);
-  $effect.pre(() => point(aimed()));
 
   const lit = paced(() => next);
   // at least VIEW_MS on each key, so the red neither flickers nor runs over the board when keys are hammered
@@ -120,6 +105,8 @@
     };
   });
   const off = $derived(gone || down || turned);
+  // the key that hides the keyboard, on the screens where it can be hidden; a panel on the board's back has its place
+  const toggle = $derived(gone || panel ? undefined : now.toggle);
   const edge = (deg: number) => `transform: perspective(1800px) rotateX(${deg}deg)`;
   const comes = (_: Element) => (reduced() ? { duration: 0 } : { delay: UP_MS, duration: DOWN_MS, easing: quintOut, css: (_t: number, u: number) => edge(-90 * u) });
   const goes = (_: Element) => (reduced() ? { duration: 0 } : { duration: UP_MS, easing: quadIn, css: (_t: number, u: number) => edge(-90 * u) });
@@ -155,12 +142,18 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div bind:this={place} use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:gone class:opening inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} miss={missed()} {pulse} {space} {born} {playing} {only} {explained} bind:aim aimed={aimed()} corner={back && corner} />
+          <Keyboard layout={app.layout} {caps} next={lit()} miss={missed()} {pulse} {space} {playing} {only} corner={back && corner} />
         </div>
       {/if}
     </div>
   </div>
   </div>
+  {#if toggle}
+    <!-- beside the keyboard and not in it, or it would leave the page with it -->
+    <div class="hide" class:opening style:--x={HIDE.right} style:--y={HIDE.y} style:--w={HIDE.w} style:--h={HIDE.h}>
+      <div style:zoom={zoom} style:width="{HIDE.w}px" style:height="{HIDE.h}px"><HideKey shown={!down} press={toggle} /></div>
+    </div>
+  {/if}
   {#if panel}<div class="back" in:comes out:goes>{@render panel()}</div>{/if}
 </div>
 
@@ -188,6 +181,25 @@
     opacity: 0;
     translate: 0 16px;
     transition-delay: 0s, 0s, 0s, 160ms;
+  }
+  /* over its place on the keyboard, and over the round that takes the keyboard's place */
+  .hide {
+    --px: calc(var(--fit) * 1px);
+    position: absolute;
+    z-index: 2;
+    top: calc(var(--y) * var(--px));
+    right: calc(50% - (var(--board-w) / 2 - var(--x)) * var(--px));
+    width: calc(var(--w) * var(--px));
+    height: calc(var(--h) * var(--px));
+    animation: hide-key 180ms var(--ease) backwards;
+  }
+  .hide.opening {
+    animation: none;
+  }
+  @keyframes hide-key {
+    from {
+      opacity: 0;
+    }
   }
   /* as wide as the board, but never too narrow for its rows; where the board is low it goes up over the text's place */
   .back {

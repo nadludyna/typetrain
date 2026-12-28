@@ -233,3 +233,72 @@ describe("Round", () => {
     expect(r.seconds()).toEqual([3, 2]);
   });
 });
+
+describe("an endless text", () => {
+  it("goes on in the next round with the words not typed yet", () => {
+    const { r } = newRound();
+    r.append([["ab", "cd"], ["ef", "gh"], []]);
+    typeAll(r, "ab ");
+    expect(r.rest()).toEqual([["cd"], ["ef", "gh"]]);
+    typeAll(r, "cd ", 5000);
+    expect(r.rest()).toEqual([["ef", "gh"]]);
+  });
+
+  it("loses the words from a place on, and goes on with others", () => {
+    const { r } = newRound();
+    r.append([
+      ["ab", "cd"],
+      ["ef", "gh"],
+    ]);
+    typeAll(r, "ab ");
+    r.cut(r.wordEnd(6) + 1);
+    expect(r.text).toBe("ab cd ef ");
+    expect(r.soFar()).toEqual(["ab", "cd", "ef"]);
+    expect([r.marks.length, r.samples.length, r.wordsLoaded]).toEqual([9, 9, 3]);
+    r.append([["ij"]]);
+    expect(r.rest()).toEqual([["cd"], ["ef"], ["ij"]]);
+    // each portion is still over with its last word: more words are asked for then
+    expect([typeAll(r, "cd ", 5000), typeAll(r, "ef ", 6000)].map((t) => t.portionDone)).toEqual([0, 1]);
+  });
+});
+
+describe("the pace of a round", () => {
+  it("is the speed of each word typed so far, and whether it was clean", () => {
+    const { r } = newRound();
+    r.append([["ab", "cd", "ef"]]);
+    typeAll(r, "ab ", 0, 200); // the first press is not timed: two keys in 400 ms
+    typeAll(r, "xd ", 600, 100); // three in 400 ms: 200, 100, 100
+    r.type("e", 1000);
+    const [first, second, ...rest] = r.paces();
+    expect(first).toMatchObject({ word: "ab", clean: true });
+    expect(first?.wpm).toBeCloseTo(60);
+    expect(second).toMatchObject({ word: "cd", clean: false });
+    expect(second?.wpm).toBeCloseTo(90);
+    expect(rest).toEqual([]);
+  });
+
+  it("counts a word left in the middle as one with a mistake", () => {
+    const { r } = newRound();
+    r.append([["abc", "de"]]);
+    typeAll(r, "a ");
+    expect(r.paces()).toMatchObject([{ word: "abc", clean: false }]);
+  });
+
+  it("has the last word of a words round too, which no space follows", () => {
+    const { r } = newRound(2);
+    r.append([["ab", "cd"]]);
+    typeAll(r, "ab cd");
+    expect(r.paces()).toMatchObject([
+      { word: "ab", clean: true },
+      { word: "cd", clean: true },
+    ]);
+  });
+
+  it("is taken over stretches of time in a time round, a still one too", () => {
+    const { r } = newRound();
+    r.append([["abcdefghij", "abcdefghij"]]);
+    typeAll(r, "abcdefghij", 0, 200); // five a second for two seconds: 60 wpm
+    expect(r.pacesOver(1, 1).map((p) => p.wpm)).toEqual([60]);
+    expect(r.pacesOver(2, 8).map((p) => Math.round(p.wpm))).toEqual([60, 20, 0, 0]);
+  });
+});

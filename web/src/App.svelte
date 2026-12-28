@@ -7,17 +7,15 @@
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { fingerOf } from "./core/keys";
-  import { backCloses } from "./core/back.svelte";
   import { noKeys } from "./core/phone.svelte";
   import { EASE, reduced } from "./core/motion";
-  import { app, type Mode, type Over, SCREENS, type Screen } from "./core/state.svelte";
+  import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
   import { cardUp, deliver, keys, layer, modeKey, Rank } from "./core/route.svelte";
   import { T } from "./core/texts.svelte";
 
   import { refreshStats } from "./modes/refresh";
   import Checkin from "./modes/Checkin.svelte";
   import ModeScreen from "./screens/ModeScreen.svelte";
-  import Stats from "./screens/Stats.svelte";
   import Basics from "./screens/Basics.svelte";
   import Board from "./typing/Board.svelte";
   import { keysHidden, settled, VIEW_MS } from "./typing/boardState.svelte";
@@ -33,14 +31,13 @@
   const modeOf = (screen: Screen): Mode | null => (screen === "basics" ? null : screen);
   const mode = $derived(modeOf(app.screen));
 
-  // what stands above the board: a screen and what is open over it
+  // what stands above the board: a screen, or the first visit's question
   interface View {
     screen: Screen;
     asking: boolean;
-    over: Over;
   }
   const asking = $derived(app.asking);
-  const wanted = $derived<View>({ screen: app.screen, asking, over: app.over });
+  const wanted = $derived<View>({ screen: app.screen, asking });
   // it changes twice a second at most, as the board does: a shortcut pressed again and again must not make it flicker
   const settledView = settled(() => wanted, VIEW_MS);
   const view = $derived(settledView());
@@ -67,7 +64,7 @@
     if (ready) boardShown = true;
   });
 
-  const calm = settled(() => app.focus && !wanted.over, VIEW_MS);
+  const calm = settled(() => app.focus, VIEW_MS);
   $effect.pre(() => {
     app.calm = calm();
   });
@@ -118,9 +115,9 @@
       if (by) round.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: GO_MS, easing: EASE, delay: low ? KEYS_MS : 0, fill: "backwards" });
     });
   });
-  // and what opens over the round, a card or the stats, is brought back into it from its first line
+  // and a card, which opens over the round, is brought back into it from its first line
   $effect(() => {
-    if ((cardUp() || view.over) && frame && frame.getBoundingClientRect().top < 0) frame.scrollIntoView();
+    if (cardUp() && frame && frame.getBoundingClientRect().top < 0) frame.scrollIntoView();
   });
 
   // rounds that could not be saved are sent again when the page opens, when the browser is back online and when the
@@ -133,7 +130,7 @@
         toast(T.save.done);
         const open = app.learn?.unlocked ?? 0;
         await refreshStats();
-        // a letter that such a round has opened had no card
+        // a letter that such a round has opened did not come up on the board
         for (const { char } of app.learn?.letters.slice(open, app.learn.unlocked) ?? [])
           toast(`${T.letter.newTitle}: ${char.toUpperCase()}. ${T.letter.by(fingerOf(char))}.`);
       }
@@ -178,7 +175,7 @@
     return () => removeEventListener("online", resend);
   });
 
-  // the shortcuts of the page; a layer (the stats, a card) takes the keys instead while it is open. A held key counts
+  // the shortcuts of the page; a layer (a card, a question) takes the keys instead while it is open. A held key counts
   // once: repeating, it would switch the board on and off many times a second
   function shortcut(e: KeyboardEvent) {
     const to = SCREENS[modeKey(e) - 1];
@@ -188,24 +185,15 @@
     } else if (mode && e.altKey && e.code === "KeyK") {
       e.preventDefault();
       if (!e.repeat) app.toggleKeyboard(mode);
-    } else if (mode && e.code === "Backquote") {
-      // the key left of 1, whatever the system layout prints on it (` or ё)
-      e.preventDefault();
-      if (!e.repeat) app.toggleStats();
-    } else if (e.key === "Escape" && wanted.over) {
-      // what was asked for and is not on the screen yet (VIEW_MS) has no keys of its own to close it with
-      e.preventDefault();
-      app.over = "";
     }
   }
   keys(shortcut);
-  backCloses();
 
   const EDGE = "tier w-full flex-none"; // the header and the footer
 
   // A screen asked for so soon after a change that it is not shown yet (VIEW_MS): the keys typed meanwhile are meant for
   // it, not for the text still on the page. They wait and are given to it when it comes, with the times they were typed at
-  const coming = () => view.screen !== wanted.screen || (wanted.over !== "" && view !== wanted);
+  const coming = () => view.screen !== wanted.screen;
   let early: { e: KeyboardEvent; to: View }[] = [];
   layer(
     Rank.coming,
@@ -227,8 +215,7 @@
   });
 </script>
 
-<!-- a click with the mouse does not keep the focus: the next Space or Enter belongs to the text, not to the button. A
-     chart keeps it: the arrow keys go on from the point clicked -->
+<!-- a click with the mouse does not keep the focus: the next Space or Enter belongs to the text, not to the button -->
 <svelte:window
   onkeydown={(e) => scrollKey(e, frame?.querySelector(".stack > .scrolls:not(.under)"))}
   onkeydowncapture={(e) => {
@@ -241,7 +228,7 @@
   }}
   onfocusin={() => (app.focus = false)}
   onclick={(e) => {
-    if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>("a, button, [role=button], [tabindex='0']:not([role=slider]), [data-key]")?.blur();
+    if (e.detail > 0 && e.target instanceof Element) e.target.closest<HTMLElement>("a, button, [role=button], [tabindex='0'], [data-key]")?.blur();
   }}
 />
 
@@ -254,7 +241,7 @@
      shorter window has less space around the frame, then fewer lines of text, then a smaller board (ui/fit.ts), and
      only then does the page scroll. -->
 <div class="{boardShown ? 'appear' : ''} flex min-h-dvh flex-col items-center px-8 [container-type:inline-size] max-sm:px-4">
-  <div class="{EDGE} h-(--bar) {boardShown ? '' : 'invisible'}"><Header screen={view.asking ? null : view.screen} over={view.over} /></div>
+  <div class="{EDGE} h-(--bar) {boardShown ? '' : 'invisible'}"><Header screen={view.asking ? null : view.screen} /></div>
   <!-- a tall window leaves room around the frame, above and under it alike -->
   <div class="flex w-full flex-1 flex-col items-center justify-center">
   <!-- size containment: nothing in the frame changes its height -->
@@ -265,19 +252,18 @@
            hidden the round has the board's place too -->
       <div class="stack min-h-0 flex-1" use:stack>
         {#key view.asking ? "asking" : view.screen}
-          <div class="scrolls {!ready ? 'invisible' : view.over ? 'under' : ''} {low ? 'low' : ''}">
+          <div class="scrolls {ready ? '' : 'invisible'} {low ? 'low' : ''}">
             {#if view.asking}<Checkin />{:else if view.screen === "basics"}<Basics />{:else}<ModeScreen mode={view.screen} />{/if}
           </div>
         {/key}
-        {#if view.over && viewMode}<div class="scrolls"><Stats mode={viewMode} /></div>{/if}
-        {#if slow}<p class="headline pt-(--head-room) text-sub" role="status">{T.page.loading}</p>{/if}
+        {#if slow}<p class="headline pt-(--line-room) text-sub" role="status">{T.page.loading}</p>{/if}
       </div>
     </main>
     <Toasts top={low} />
     <Board ready={boardShown} bind:zoom={fit} />
   </div>
   </div>
-  <!-- positioned, so that the board's shadow is under it and the panel of the reset hangs from it -->
-  <div class="{EDGE} relative h-(--foot) {boardShown ? '' : 'invisible'}"><Footer screen={view.asking ? null : view.screen} over={view.over} /></div>
+  <!-- positioned, so that the board's shadow is under it and the panels of its buttons hang from it -->
+  <div class="{EDGE} relative h-(--foot) {boardShown ? '' : 'invisible'}"><Footer /></div>
 </div>
 {/if}

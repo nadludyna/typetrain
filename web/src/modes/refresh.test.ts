@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { practiceLetter } from "./about";
 import { learnSource } from "./learn";
 import { practiceSource } from "./practice";
 import { refreshAll, refreshStats } from "./refresh";
@@ -22,6 +21,8 @@ describe("the numbers of a letter after a round", () => {
     history: { rounds: [], count: saved, best: 0, today: 0, since: 0 },
     standing: { level: 1, passes: 0, fails: 0, moved: 0, passesUp: 2 },
   });
+  /** what each mode shows of the letter */
+  const both = () => [app.learn, app.practice].map((s) => s?.letters[0]);
   const round = () => new Round({ mark: () => {}, extras: () => {} });
   const practise = () => practiceSource().finish(round(), () => true);
 
@@ -41,18 +42,12 @@ describe("the numbers of a letter after a round", () => {
 
   it("are new after a round of Practice", async () => {
     await practise();
-    expect(practiceLetter("a")).toMatchObject({ level: 81, presses: 11, ms: 299 });
+    expect(both()).toMatchObject(Array(2).fill({ level: 81, count: 11, avgMs: 299 }));
   });
 
   it("are new after a round of Learn", async () => {
     await learnSource().finish(round(), () => true);
-    expect(practiceLetter("a")).toMatchObject({ level: 81, presses: 11, ms: 299 });
-  });
-
-  it("change in Learn's result by what that round did, not by Practice's before it", async () => {
-    for (let i = 0; i < 10; i++) await practise();
-    const end = await learnSource().finish(round(), () => true);
-    expect(end.result.letters).toEqual([{ char: "a", d: 1 }]);
+    expect(both()).toMatchObject(Array(2).fill({ level: 81, count: 11, avgMs: 299 }));
   });
 
   it("leave no slow pair or letter of a round whose data is gone", async () => {
@@ -63,6 +58,16 @@ describe("the numbers of a letter after a round", () => {
     app.leans.learn = lean();
     await refreshAll("all");
     expect(app.leans).toEqual({ learn: { focus: "", pairs: [] }, practice: { focus: "", pairs: [] } });
+  });
+
+  it("take the words in a row without a mistake with them, the record too", async () => {
+    app.addStreak();
+    app.addStreak();
+    expect(app.streak).toEqual({ now: 2, best: 2 });
+    await refreshAll(); // an import: the user's own record stays
+    expect(app.streak.best).toBe(2);
+    await refreshAll("learn");
+    expect(app.streak).toEqual({ now: 0, best: 0 });
   });
 
   it("name the letter of the next round as soon as a round is saved", async () => {

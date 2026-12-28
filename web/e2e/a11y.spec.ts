@@ -4,7 +4,7 @@
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { AT_GAMES, bring, GAMES, howTo, keep, open, set, sheet } from "./page.ts";
+import { AT_GAMES, bring, GAMES, howTo, keep, open, openReset, set, sheet, untyped } from "./page.ts";
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -49,7 +49,7 @@ function lowContrast(): string[] {
   };
   const out: string[] = [];
   for (const key of document.querySelectorAll<HTMLElement>(".board [data-key][data-lit]")) {
-    const [letter, value, caption] = [".legend", ".num", ".caption"].map((part) => key.querySelector(part));
+    const [letter, value] = [".legend", ".num"].map((part) => key.querySelector(part));
     const under = key.querySelector(".face");
     if (!letter || !under) continue;
     const bg = rgba(getComputedStyle(under).backgroundColor);
@@ -57,7 +57,7 @@ function lowContrast(): string[] {
       out.push(`${key.dataset.key}: its colour not read`);
       continue;
     }
-    for (const text of [letter, value, caption]) {
+    for (const text of [letter, value]) {
       if (!text) continue;
       const s = getComputedStyle(text);
       const over = (css: string, on: readonly number[]) => {
@@ -92,15 +92,14 @@ for (const size of SIZES) {
           await page.waitForTimeout(800); // the board has turned over, and its keys are out of reach
           await scan(page, "practice: the settings of a round");
           await page.keyboard.press("Escape");
-          await page.waitForTimeout(700); // the board turns back before it can show the stats
+          await page.waitForTimeout(700); // the board turns back
         }
         if (screen !== "basics") {
-          await page.keyboard.press("Backquote");
-          await scan(page, `${screen}: stats`);
           expect(await page.evaluate(lowContrast), `${screen}: the board`).toEqual([]);
-          await page.locator('[data-key="e"]').hover();
-          await expect(page.locator('[data-letter="e"]')).toBeVisible();
-          await scan(page, `${screen}: stats, a letter pointed at`);
+          await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 }); // the line under the text has numbers
+          await scan(page, `${screen}: typing`);
+          await openReset(page);
+          await scan(page, `${screen}: the reset`);
           await page.keyboard.press("Escape");
         }
       }

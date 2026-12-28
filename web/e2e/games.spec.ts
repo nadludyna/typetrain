@@ -18,9 +18,12 @@ const named = async (page: Page) => (await page.locator(".ask").getAttribute("ar
 /** other is a letter that is none of these. */
 const other = (...chars: string[]) => [..."qwz"].find((ch) => !chars.includes(ch)) ?? "p";
 
+/** asks is what a game says to do now. */
+const asks = (page: Page) => page.locator(".how span:not(.off)");
+
 /** repeats waits for the end of the chain and repeats it. */
 async function repeats(page: Page) {
-  await expect(bar(page)).toHaveText(en["games.repeat"]);
+  await expect(asks(page)).toHaveText(en["games.do.repeat"]);
   const chain = ((await page.locator(".chain").getAttribute("aria-label")) ?? "").replaceAll(" ", "");
   await page.keyboard.type(chain, { delay: 40 });
   return chain;
@@ -46,7 +49,7 @@ test("a game opens by its number or a click, with nothing locked, and Esc or its
   }
   await expect(choice(page)).toBeVisible();
   await page.getByRole("button", { name: en["games.name.rain"] }).click();
-  await expect(page.getByText(en["games.goal.rain"])).toBeVisible();
+  await expect(page.getByText(en["games.step.rain.2"])).toBeVisible();
   await bar(page).click();
   await expect(page.locator(".field")).toBeVisible();
   // the arrow keys, which open the exercises, do nothing in a game
@@ -98,23 +101,22 @@ test("Memory: a repeated chain comes back with one key more, a slip takes a life
   test.slow(); // the chains are shown key by key
   await toChoice(page);
   await startGame(page, "echo");
-  await expect(bar(page)).toHaveText(en["games.watch"]);
+  await expect(asks(page)).toHaveText(en["games.do.watch"]);
   await page.keyboard.press("q"); // while the chain is shown a key is no answer
   const first = await repeats(page);
   expect(first).toHaveLength(3);
   await expect(score(page)).toHaveText("3");
-  await expect(bar(page)).toHaveText(en["games.watch"]);
+  await expect(asks(page)).toHaveText(en["games.do.watch"]);
   const second = await repeats(page);
   expect(second).toHaveLength(4);
   expect(second.startsWith(first)).toBe(true);
   await expect(score(page)).toHaveText("4");
   const slip = other(first[0] ?? "");
   for (let left = 2; left >= 0; left--) {
-    await expect(bar(page)).toHaveText(en["games.watch"]);
-    await expect(bar(page)).toHaveText(en["games.repeat"], { timeout: 10_000 }); // the slip, then the whole chain
+    await expect(asks(page)).toHaveText(en["games.do.watch"]);
+    await expect(asks(page)).toHaveText(en["games.do.repeat"], { timeout: 10_000 }); // the slip, then the whole chain
     await page.keyboard.press(slip);
-    await expect(bar(page)).toHaveText(en["games.watch"]); // no key is taken until the chain has been shown again
-    await expect(page.getByText(en[left ? "games.do.slip" : "games.do.last"])).toBeVisible();
+    await expect(asks(page)).toHaveText(en[left ? "games.do.slip" : "games.do.last"]);
     // the right key is lit in the chain and on the board, and the wrong one is red
     await expect(page.locator(".chain .lit")).toContainText(first[0]?.toUpperCase() ?? "");
     await expect(page.locator(".chain .wrong")).toHaveText(slip.toUpperCase());
@@ -125,7 +127,7 @@ test("Memory: a repeated chain comes back with one key more, a slip takes a life
   await expect(result(page)).toHaveText("4 keys in a row");
   await expect(page.getByText(en["games.newBest"])).toBeVisible();
   // the keys to practise are named, and stay bright on the board
-  await expect(page.getByText(`To practise: ${first[0]?.toUpperCase()}.`)).toBeVisible();
+  await expect(page.getByText(`Weak spots: ${first[0]?.toUpperCase()}.`)).toBeVisible();
   expect(await records(page)).toMatchObject({ echo: 4 });
 });
 
@@ -135,7 +137,7 @@ test("Memory: an answer may begin while the last key is still lit, and Space is 
   const chain = ((await page.locator(".chain").getAttribute("aria-label")) ?? "").replaceAll(" ", "");
   await expect(page.locator(".chain .key").last()).toHaveClass(/\blit\b/);
   await page.keyboard.press("Space");
-  await expect(bar(page)).toHaveText(en["games.watch"]);
+  await expect(asks(page)).toHaveText(en["games.do.watch"]);
   await page.keyboard.type(chain, { delay: 40 });
   await expect(score(page)).toHaveText("3");
 });
@@ -153,8 +155,8 @@ test("Memory: tapping along with a chain that ends with its first key begins no 
     await expect(keys.nth(i)).toHaveClass(/\blit\b/);
     await page.keyboard.press(ch);
   }
-  await expect(bar(page)).toHaveText(en["games.watch"]);
-  await expect(bar(page)).toHaveText(en["games.repeat"]);
+  await expect(asks(page)).toHaveText(en["games.do.watch"]);
+  await expect(asks(page)).toHaveText(en["games.do.repeat"]);
   await page.keyboard.type("asa", { delay: 40 });
   await expect(score(page)).toHaveText("3");
   await expect(page.locator(".lives .lost")).toHaveCount(0);
@@ -227,7 +229,7 @@ test("Blindfold: a found letter leaves the board and counts, a wrong key shows t
   await expect(score(page)).toHaveText("1");
   await page.clock.runFor(61_000);
   await expect(result(page)).toHaveText("1 letter found");
-  await expect(page.getByText(/^A new record! To practise: /)).toContainText(slip.toUpperCase());
+  await expect(page.getByText(/^A new record\. Weak spots: /)).toContainText(slip.toUpperCase());
   expect(await records(page)).toMatchObject({ blind: 1 });
 });
 
@@ -236,11 +238,11 @@ test("Blindfold: a letter looked for too long is shown on the board, and does no
   await startGame(page, "blind");
   const ch = await named(page);
   const key = page.locator(`[data-key="${ch}"]`);
-  await expect(page.locator(".how span:not(.off)")).toHaveText(en["games.do.find"]);
+  await expect(asks(page)).toHaveText(en["games.do.find"]);
   await expect(key).not.toHaveClass(/\bnow\b/);
   await expect(key).toHaveClass(/\bnow\b/, { timeout: 6000 });
   await expect(key.locator(".legend")).toHaveText(ch);
-  await expect(page.locator(".how span:not(.off)")).toHaveText(en["games.do.shown"]);
+  await expect(asks(page)).toHaveText(en["games.do.shown"]);
   await page.keyboard.press(ch);
   await expect.poll(() => named(page)).not.toBe(ch);
   await expect(score(page)).toHaveText("0");
@@ -333,7 +335,7 @@ test("the result says whether the record is beaten, Enter starts the game again,
   await expect(page.locator(".score .best")).toHaveText("best 2");
   await drown(page);
   await expect(result(page)).toHaveText("0 letters caught");
-  await expect(page.getByText("Your record is 2.")).toBeVisible();
+  await expect(page.getByText("Record: 2.")).toBeVisible();
   await page.waitForTimeout(600); // the card takes no key in its first half second
   await page.keyboard.press("Enter");
   for (let n = 1; n <= 3; n++) {
@@ -382,15 +384,13 @@ test("a game stops while its window is not the active one, and the key that star
   await expect.poll(y).toBeGreaterThan(stopped ?? 0);
 });
 
-test("a pause moves no game, though it says less than what the game asks for", async ({ page }) => {
+test("a pause moves no game", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 600 });
   await open(page, "basics", { ...AT_GAMES, lang: "pl" }, "");
   for (const [, game] of GAMES) {
     await startGame(page, game, pl);
     const picture = page.locator(".picture");
     await still(page);
-    // what to do in Rain takes two lines here, and the word about the pause one
-    if (game === "rain") expect((await page.locator(".how").boundingBox())?.height).toBeGreaterThan(40);
     const place = await picture.boundingBox();
     await page.evaluate(() => dispatchEvent(new Event("blur")));
     await expect(page.getByText(pl["games.paused"])).toBeVisible();

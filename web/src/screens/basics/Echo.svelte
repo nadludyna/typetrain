@@ -96,10 +96,7 @@
     caps,
     next,
     miss: wrong,
-    space: {
-      fill: (phase === "watch" ? Math.max(0, showing + 1) : at) / chain.length,
-      label: phase === "repeat" ? T.games.repeat : T.games.watch, // no key is taken at the other moments
-    },
+    space: { fill: (phase === "watch" ? Math.max(0, showing + 1) : at) / chain.length, label: "" },
     back: leave,
   }));
 </script>

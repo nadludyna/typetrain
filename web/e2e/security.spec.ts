@@ -3,7 +3,7 @@
 // as text.
 
 import { expect, type Page, test } from "@playwright/test";
-import { bring, progress } from "./page.ts";
+import { bring, openReset, untyped } from "./page.ts";
 
 declare global {
   interface Window {
@@ -23,7 +23,7 @@ test.beforeEach(({ page }) =>
   }),
 );
 
-test("the first visit, every mode and its stats run under the policy", async ({ page }) => {
+test("the first visit, every mode and the reset run under the policy", async ({ page }) => {
   const res = await page.goto("/");
   expect(res?.headers()["content-security-policy"]).toContain("script-src 'self'");
   // the first visit asks where to start, before any mode
@@ -31,15 +31,15 @@ test("the first visit, every mode and its stats run under the policy", async ({ 
   await page.keyboard.press("2");
   await expect(page.getByRole("heading", { name: "Can you type without looking at the keys?" })).toHaveCount(0);
 
+  expect(await violations(page)).toEqual([]);
   await bring(page);
+  await page.reload(); // with rounds there is something to reset
   for (const mode of ["Learn", "Reinforce"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
-    await page.keyboard.press("Backquote");
-    await expect(page.getByRole("region", { name: `${mode} Stats` })).toBeVisible();
-    await expect(await progress(page)).toBeVisible();
+    await page.keyboard.type((await untyped(page)).slice(0, 20), { delay: 60 });
+    await expect(await openReset(page)).toBeVisible();
     await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("region", { name: `${mode} Stats` })).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   }
   await page.getByRole("button", { name: /theme$/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -68,9 +68,10 @@ test("characters typed by mistake come back from an imported file as text, not m
   expect(ok.status(), await ok.text()).toBe(200);
   await page.reload();
   await page.getByRole("button", { name: "Learn", exact: true }).click();
-  await page.keyboard.press("Backquote");
-  await expect(page.getByRole("region", { name: "Learn Stats" })).toBeVisible();
-  // whatever the stats show of those characters is text: nothing in them became an element
+  await expect(page.locator('[data-key="a"]')).toHaveRole("button");
+  await page.locator('[data-key="a"]').hover();
+  await expect(page.locator("#tip")).toBeVisible();
+  // whatever the page shows of those characters is text: nothing in them became an element
   const injected = await page.evaluate(
     () => document.querySelectorAll("body script, body img, body iframe, body object, body embed").length,
   );

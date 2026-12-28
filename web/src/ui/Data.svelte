@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The progress data: a button of the header beside the one of the stats, while they are open, and the panel it opens
-  // under it: export and import. An import over rounds you have asks first, in the same panel, with the focus on the
-  // cancel. Erasing the data is in the footer (ui/Reset.svelte).
+  // The export and the import of the progress: two buttons of the footer, which do it at once. Only an import over rounds
+  // you have asks first, in a panel over the buttons, with the focus on the cancel. The reset stands beside them
+  // (ui/Reset.svelte).
   import { canRetry, get, post } from "../core/api";
   import type { File, Imported } from "../core/api-types";
   import { app } from "../core/state.svelte";
@@ -15,15 +15,13 @@
   // a backup read and waiting for a yes: an import replaces every round you have
   let backup: unknown = null;
 
-  /** what the panel shows: all that can be done with the data, or the import's question */
-  const panel = new Panel<"all" | "import">(() => (backup = null));
+  const panel = new Panel<"import">(() => (backup = null));
   let picker = $state<HTMLInputElement>();
 
   // with no rounds there is nothing to export
   const rounds = $derived((app.learn?.history.count ?? 0) + (app.practice?.history.count ?? 0));
 
   async function exportFile() {
-    panel.close();
     let file: File;
     try {
       file = await get<File>("/api/export");
@@ -93,29 +91,18 @@
     void send(data);
   }
 
-  const hint = $derived([...(rounds ? [T.data.export] : []), T.data.import].join(", ").toLowerCase());
+  // onto a line and off it: down into a file, up out of one
+  const SAVE = "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14";
+  const LOAD = "M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19.5h14";
 </script>
 
-<!-- its panel hangs from the header's right end (ui/Header.svelte), so it is as wide as it needs in a narrow window too -->
-<div bind:this={panel.root} data-progress>
-  <button bind:this={panel.opener} type="button" class="tab flex max-[60.5rem]:w-9 max-[60.5rem]:px-0 max-sm:h-9 {panel.view ? 'on' : ''}" aria-label={T.data.progress} aria-expanded={panel.view !== ""} aria-controls="progress" use:tip={panel.view ? undefined : hint} onclick={once(() => panel.toggle("all"))}>
-    <span class="max-[60.5rem]:hidden" aria-hidden="true">{T.data.progress}</span>
-    <!-- under 60.5rem, where the Russian words of all three buttons do not fit beside the modes: a file, and its two ways,
-         out of the browser and back in -->
-    <svg class="hidden max-[60.5rem]:block" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-      ><path d="M14 2.5H6A2 2 0 0 0 4 4.5v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5zM14 2.5V8.5h6M9.3 11.5v6m-2-2 2 2 2-2M14.7 17.5v-6m-2 2 2-2 2 2" />
-    </svg
-    >
-  </button>
+<div bind:this={panel.root} class="contents" data-progress>
+  {@render key(T.data.export, SAVE, exportFile, !rounds)}
+  {@render key(T.data.import, LOAD, () => picker?.click(), false, (el) => { panel.opener = el; })}
   <input bind:this={picker} type="file" accept="application/json" class="hidden" onchange={importFile} />
-  <!-- closed, or about to show something else, and still on the screen for a moment, the panel takes no click -->
-  {#if panel.shown() === "all"}
-    <div id="progress" class="{PANEL} right-0 top-[calc(100%+10px)] w-[200px]" role="group" aria-label={T.data.progress} inert={panel.view !== "all"}>
-      {#if rounds}<button type="button" class={ROW} onclick={exportFile}>{T.data.export}</button>{/if}
-      <button type="button" class={ROW} onclick={() => picker?.click()}>{T.data.import}</button>
-    </div>
-  {:else if panel.shown() === "import"}
-    <div id="progress" class="{PANEL} right-0 top-[calc(100%+10px)] w-[340px]" role="alertdialog" aria-label={T.data.import} aria-describedby="import-asks" inert={panel.view !== "import"}>
+  <!-- closed and still on the screen for a moment, the panel takes no click -->
+  {#if panel.shown()}
+    <div class="{PANEL} bottom-[calc(50%+26px)] left-0 w-[340px]" role="alertdialog" aria-label={T.data.import} aria-describedby="import-asks" inert={!panel.view}>
       <p id="import-asks" class="px-3 py-1.5 text-pretty">{T.data.confirmImport(rounds)}</p>
       <div class="flex justify-end">
         <button bind:this={panel.no} type="button" class={ROW} onclick={() => panel.close()}>{T.data.cancel}</button>
@@ -124,3 +111,10 @@
     </div>
   {/if}
 </div>
+
+{#snippet key(name: string, sign: string, act: () => void, off = false, opens?: (el: HTMLButtonElement) => void)}
+  <button type="button" class="tab quiet flex gap-2" aria-label={name} disabled={off} use:tip={name} onclick={once(act)} {@attach opens}>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={sign} /></svg>
+    <span class="max-md:hidden" aria-hidden="true">{name}</span>
+  </button>
+{/snippet}

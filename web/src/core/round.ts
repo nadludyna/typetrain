@@ -29,6 +29,19 @@ export interface Typed {
   taken: boolean; // the key counted; a space at a word's start does not
 }
 
+/** How fast one word was typed, or one stretch of a time round. */
+export interface Pace {
+  /** "" for a stretch of time */
+  word: string;
+  /** 0 where nothing in it was timed */
+  wpm: number;
+  /** typed without a mistake */
+  clean: boolean;
+}
+
+/** A stretch of a time round is as fast as these seconds up to its end: one second alone has too few keys to say. */
+const PACE_SECONDS = 3;
+
 const MAX_EXTRA = 10;
 
 interface Portion {
@@ -56,7 +69,8 @@ export class Round {
   rightChars = 0;
   perSecond: number[] = [];
 
-  private extraLetters = new Map<number, string[]>();
+  /** the letters typed where a space belongs, by its position */
+  extraLetters = new Map<number, string[]>();
   private untimed = false;
   private pausedAt: number | null = null;
   private timeUpAt: number | null = null;
@@ -87,6 +101,24 @@ export class Round {
       }
       this.wordsLoaded += words.length;
     }
+  }
+
+  /** rest is the words after the last one typed, portion by portion: the next round of an endless text goes on with them. */
+  rest(): string[][] {
+    return this.portions.flatMap(({ start, end }) => {
+      const left = this.text.slice(Math.max(start, this.pos), end);
+      return left ? [left.split(" ")] : [];
+    });
+  }
+
+  /** cut takes the words from the position `at` on off the text; one of them begins there, and none is typed yet. */
+  cut(at: number) {
+    this.text = this.text.slice(0, at);
+    this.marks.length = this.slips.length = this.samples.length = at;
+    this.portions = this.portions
+      .filter((p) => p.start < at)
+      .map(({ start, end }) => ({ start, end: Math.min(end, at - 1) }));
+    this.wordsLoaded = this.soFar().length;
   }
 
   get done(): boolean {
@@ -308,6 +340,31 @@ export class Round {
   /** soFar is the words of the text so far, for the server to go on from. */
   soFar(): string[] {
     return this.text.trim().split(" ");
+  }
+
+  /** paces is how fast each word was typed so far, the one being typed left out. */
+  paces(): Pace[] {
+    const out: Pace[] = [];
+    for (let from = 0; out.length < this.wordsTyped; ) {
+      const end = this.wordEnd(from);
+      const typed = this.samples.slice(from, end + 1);
+      const timed = typed.filter((s) => s && s.ms > 0);
+      const ms = timed.reduce((sum, s) => sum + (s?.ms ?? 0), 0);
+      const clean = typed.every((s, i) => (s ? s.errors === 0 : from + i === end));
+      out.push({ word: this.text.slice(from, end), wpm: ms ? timed.length / 5 / (ms / 60000) : 0, clean });
+      from = end + 1;
+    }
+    return out;
+  }
+
+  /** pacesOver is how fast each stretch of a time round was, `each` seconds long, of those over at `gone` seconds. */
+  pacesOver(each: number, gone: number): Pace[] {
+    return Array.from({ length: Math.floor(gone / each) }, (_, i) => {
+      const end = (i + 1) * each;
+      const from = Math.max(0, end - PACE_SECONDS);
+      const presses = this.perSecond.slice(from, end).reduce((sum, n) => sum + (n ?? 0), 0);
+      return { word: "", wpm: presses / 5 / ((end - from) / 60), clean: true };
+    });
   }
 
   /** wpm is the round's speed; null under a second, where two keys pressed at once would be hundreds of words a minute. */

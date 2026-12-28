@@ -26,16 +26,15 @@
   }
 </script>
 
-<div bind:this={bars} class="bars" role="slider" tabindex="0" data-control aria-label={setting.title} aria-valuemin={1} aria-valuemax={choices.length} aria-valuenow={at + 1} aria-valuetext={now?.name} aria-describedby="{setting.id}-now" onpointerdown={down} onpointermove={drag}>
+<div bind:this={bars} class="bars" role="slider" tabindex="0" data-control aria-label={setting.title} aria-valuemin={1} aria-valuemax={choices.length} aria-valuenow={at + 1} aria-valuetext={now?.name} onpointerdown={down} onpointermove={drag}>
   {#each choices as choice, i (i)}
-    <span class="place" use:tip={`${choice.name}. ${choice.tip}`}
+    <span class="place" use:tip={choice.name}
       ><span class="bar" class:full={i <= at} class:now={i === at} class:ahead={choice.ahead !== undefined} style:height="{34 + (66 * (i + 1)) / choices.length}%"
         >{#if choice.ahead}<i style:height="{choice.ahead * 100}%"></i>{/if}</span
       ></span
     >
   {/each}
 </div>
-<span id="{setting.id}-now" hidden>{now?.tip}</span>
 
 <style>
   .bars {

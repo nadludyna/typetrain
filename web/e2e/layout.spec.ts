@@ -2,7 +2,6 @@
 // at every window size, in both themes and every language, must pass the
 // layout check (layout.ts).
 
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import type { Portions } from "../src/core/api-types.ts";
 import { en, type Key } from "../src/core/texts/en.ts";
@@ -37,11 +36,6 @@ const SIZES = [
 const THEMES = ["dark", "light"];
 const LANGS = { en, pl, ru };
 const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
-
-let perfect = ""; // Practice ends on a round without a miss: the stats and their chart reach 100 %
-test.beforeAll(() => {
-  perfect = execFileSync("go", ["-C", "..", "run", "./tools/demo", "-clean"], { encoding: "utf8" });
-});
 
 /** settled waits until every animation that ends has ended, and the keyboard has its size. */
 async function settled(page: Page) {
@@ -93,7 +87,6 @@ for (const size of SIZES) {
     test.use({ viewport: size });
     for (const theme of THEMES) {
       for (const [lang, table] of Object.entries(LANGS)) {
-        const t = (k: Key) => table[k];
         test(`layout at ${size.width}×${size.height}, ${theme}, ${lang}`, async ({ page }) => {
           await keep(page, { theme, lang });
           await page.goto("/");
@@ -107,7 +100,7 @@ for (const size of SIZES) {
             await check(page, screen);
             if (screen !== "basics") {
               // mid-round and in a pause, where the row under the text changes its words
-              await page.keyboard.type((await untyped(page)).slice(0, 6));
+              await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 });
               await check(page, `${screen}: typing`);
               await page.waitForTimeout(2600);
               await check(page, `${screen}: a pause`);
@@ -124,29 +117,16 @@ for (const size of SIZES) {
               await check(page, `${screen}: the keyboard hidden`);
               await page.keyboard.press("Alt+k");
               await expect(page.locator(".board")).toBeVisible();
-              await page.keyboard.press("Backquote");
-              const stats = page.getByRole("region", { name: `${t(`nav.${screen}`)} ${t("nav.stats")}` });
-              await expect(stats).toBeVisible();
-              await check(page, `${screen}: stats`);
               if (size.width >= 1280 && size.height >= 720) {
-                // on a laptop, a small one too, the stats are one screen: the page does not scroll
-                // read until the keyboard is scaled to its place
+                // on a laptop, a small one too, the page does not scroll. Read until the keyboard is scaled to its place
                 const hidden = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-                await expect
-                  .poll(hidden, { message: `${screen}: the page with the stats scrolls by` })
-                  .toBeLessThanOrEqual(1);
+                await expect.poll(hidden, { message: `${screen}: the page scrolls by` }).toBeLessThanOrEqual(1);
               }
-              await page.keyboard.press("Escape");
             }
           }
-
-          // the stats once more, after a round without a miss
-          await bring(page, perfect);
-          await page.reload();
-          await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
-          await page.keyboard.press("Backquote");
-          await expect(page.getByRole("region", { name: `${t("nav.practice")} ${t("nav.stats")}` })).toBeVisible();
-          await check(page, "practice: stats after a round without a miss");
+          await page.locator("[data-reset] button").click();
+          await expect(page.locator("#reset")).toBeVisible();
+          await check(page, "the reset");
         });
       }
     }
@@ -247,40 +227,6 @@ test("the first question is whole with a larger font in the browser", async ({ p
       await page.goto("/");
       await expect(page.getByRole("heading", { name: t("checkin.title") })).toBeVisible();
       await check(page, `${lang}: the first question at ${size.width}×${size.height}`);
-    }
-  }
-});
-
-test("under the stats' chart the count and the dates stay apart, and only the first date goes for want of room", async ({
-  page,
-}) => {
-  for (const lang of Object.keys(LANGS)) {
-    await open(page, "practice", { lang });
-    await page.keyboard.press("Backquote");
-    const row = page.locator("[data-plot]:not(.h-7) + div");
-    await expect(row).toBeVisible();
-    for (const [width, height] of [
-      [1320, 660],
-      [640, 360],
-      [500, 900],
-      [480, 270],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      await page.waitForTimeout(300);
-      const { parts, inside } = await row.evaluate((el) => {
-        const box = el.getBoundingClientRect();
-        const shown = [...el.children].filter((c) => c.getBoundingClientRect().top < box.bottom);
-        const at = shown.map((c) => c.getBoundingClientRect()).sort((a, b) => a.left - b.left);
-        return {
-          parts: shown.map((c) => c.textContent),
-          inside:
-            at.every((r) => r.left >= box.left - 1 && r.right <= box.right + 1) &&
-            at.every((r, i) => !i || r.left - (at[i - 1]?.right ?? 0) >= 8),
-        };
-      });
-      const where = `${lang}, ${width}×${height}: ${parts.join(" | ")}`;
-      expect(inside, where).toBe(true);
-      expect(parts.length, where).toBeGreaterThanOrEqual(2);
     }
   }
 });

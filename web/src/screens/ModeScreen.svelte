@@ -1,13 +1,12 @@
 <script lang="ts">
-  // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (a new letter, new
-  // words, the end of Learn). What belongs to the mode is its entry in MODES (modes/modes.ts). A changed choice (level,
+  // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (new words, the end of
+  // Learn). What belongs to the mode is its entry in MODES (modes/modes.ts). A changed choice (level,
   // kind, length) makes a new source, which starts a new round.
   import { untrack } from "svelte";
   import { app, type Mode } from "../core/state.svelte";
   import Finish from "../modes/Finish.svelte";
   import { sourceOf } from "../modes/kept";
   import { MODES } from "../modes/modes";
-  import NewLetter from "../modes/NewLetter.svelte";
   import NewWords from "../modes/NewWords.svelte";
   import Skilled from "../modes/Skilled.svelte";
   import type { Card } from "../modes/source";
@@ -27,7 +26,7 @@
   // the same choices give back the source of a round kept while another mode was open (modes/kept.ts)
   const source = $derived(sourceOf(mode, choices(), view.source));
 
-  let card = $state<Card | { show: "finish" } | null>(null);
+  let card = $state<Card | null>(null);
   let release = $state(() => {});
 
   /** after shows a card and resolves when it is closed. */
@@ -51,33 +50,13 @@
   });
 </script>
 
-{#snippet brief()}<view.brief />{/snippet}
-
 <div class="stack h-full" use:stack>
   <div class={card ? "under" : ""}>
-    <Typing
-      {source}
-      numbers={view.numbers}
-      caps={view.caps}
-      {after}
-      guide={view.guide()}
-      settings={view.settings}
-      note={view.note}
-      news={view.news}
-      brief={view.brief && brief}
-    />
+    <Typing {source} {view} {after} />
   </div>
   {#if card}
     <div>
-      {#if card.show === "letter"}
-        <NewLetter
-          letter={card.letter}
-          done={() => {
-            if (card?.show === "letter" && card.finish) card = { show: "finish" };
-            else release();
-          }}
-        />
-      {:else if card.show === "words"}<NewWords level={card.level} done={release} />
+      {#if card.show === "words"}<NewWords level={card.level} done={release} />
       {:else if card.show === "skilled"}<Skilled done={release} />
       {:else if card.show === "toLearn"}<ToLearn done={release} />
       {:else}<Finish done={release} />{/if}

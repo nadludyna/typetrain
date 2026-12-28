@@ -75,6 +75,6 @@
     actions={[
       { keys: ["Enter"], chip: "enter", label: T.games.again, go: () => (score = -1) },
       { keys: ["Escape"], chip: "esc", label: T.games.back, go: leave },
-    ]}>{better ? T.games.newBest : best ? T.games.record(best) : T.games.none}{#if hard}{" "}{T.games.hard(hard)}{/if}</Card
+    ]}>{better ? T.games.newBest : best ? T.games.record(best) : ""}{#if hard}{" "}{T.games.hard(hard)}{/if}</Card
   >
 {/if}

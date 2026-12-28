@@ -1,12 +1,11 @@
 // Command demo prints a made-up history of every mode as an import file, to
 // look at the screens with data in them: go run ./tools/demo > demo.json,
-// then "Load from a file" in the stats, behind the button with three dots. The
-// same seed gives the same file. -clean ends Practice on a round without a miss.
+// then "Load progress" at the bottom of the page. The same seed gives the same
+// file.
 package main
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"math"
 	"math/rand"
@@ -22,9 +21,7 @@ import (
 )
 
 func main() {
-	clean := flag.Bool("clean", false, "end Practice on a round without a miss")
-	flag.Parse()
-	f, err := build(time.Now(), 1, *clean)
+	f, err := build(time.Now(), 1)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "demo:", err)
 		os.Exit(1)
@@ -42,7 +39,7 @@ const (
 	roundWords     = 30
 )
 
-func build(now time.Time, seed int64, clean bool) (app.File, error) {
+func build(now time.Time, seed int64) (app.File, error) {
 	cfg := config.Default()
 	w, err := trainer.LoadWords(cfg, seed)
 	if err != nil {
@@ -66,9 +63,6 @@ func build(now time.Time, seed int64, clean bool) (app.File, error) {
 	for i := range practiceRounds {
 		acc := 0.95 + rng.Float64()*0.03
 		wpm := 38 + 16*float64(i)/practiceRounds + (rng.Float64()-0.5)*8
-		if clean && i == practiceRounds-1 {
-			acc = 1
-		}
 		r := round(rng, words[:500], acc, wpm, at(learnRounds+i, all), storage.ModePractice)
 		r.Unlocked, r.Level = lastLetters, practiceLevel
 		f.Rounds = append(f.Rounds, r)

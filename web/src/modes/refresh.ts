@@ -19,7 +19,8 @@ export async function refreshStats() {
 /** refreshAll reads the stats again and replaces the round of each mode whose data the user changed (an import, a
  * reset). `erased` is what is gone: with Learn's progress the letter picked in it goes too, in the same step as
  * `replaced`, so the text changes once; a reset of Learn alone leaves Practice's round, and one of all begins Basics
- * again, which only the browser keeps, with the records of its games. What a replaced round leant on goes with it: the next one names its own. */
+ * again, which only the browser keeps, with the records of its games. What a replaced round leant on goes with it: the
+ * next one names its own. */
 export async function refreshAll(erased?: "learn" | "all") {
   try {
     await refreshStats();
@@ -29,7 +30,10 @@ export async function refreshAll(erased?: "learn" | "all") {
     app.replaced.practice++;
     app.leans.practice = { focus: "", pairs: [] };
   } finally {
-    if (erased) app.setPick("");
+    if (erased) {
+      app.setPick("");
+      app.resetStreak();
+    }
     if (erased === "all") {
       keep("basics", null);
       keep("games", null);

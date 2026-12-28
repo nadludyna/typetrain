@@ -57,9 +57,8 @@
   board(Layer.screen, () => ({ caps }));
 </script>
 
-<section class="flex flex-col pt-(--head-room) short:pt-2 tiny:pt-1 max-sm:pt-4">
+<section class="flex flex-col pt-(--line-room) short:pt-2 tiny:pt-1 max-sm:pt-4">
   <h2 class="headline">{T.checkin.title}</h2>
-  <p class="note">{T.checkin.calm}</p>
   <div class="answers mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title} onpointerleave={() => (pointed = "")}>
     {#each ANSWERS as a, i (a)}
       <button
@@ -76,7 +75,7 @@
             <span class="own flex items-baseline justify-between pr-3.5 text-[20px] leading-7 font-semibold short:leading-6"
               >{T.checkin[a]}<span class="number font-mono text-[14px]" aria-hidden="true">{i + 1}</span></span
             >
-            <span class="opens text-[15px] leading-snug font-medium max-lg:text-[14px]"><span class="mode">{T.nav[MODE[a]]}:{" "}</span>{T.checkin.to[a]}</span>
+            <span class="opens text-[15px] leading-snug font-medium max-lg:text-[14px]"><span class="mode">{T.nav[MODE[a]]}:{" "}</span>{T.what[MODE[a]]}</span>
           </span>
         </Cap>
       </button>
@@ -135,9 +134,8 @@
       display: none;
     }
   }
-  /* 400 % zoom: only the question and its answers have room; how the site works is in the footer too */
+  /* 400 % zoom: only the question and its answers have room */
   @media (max-width: 39.94em) and (max-height: 26.24em) {
-    .note,
     .opens {
       display: none;
     }

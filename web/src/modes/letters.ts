@@ -8,10 +8,8 @@ import type { Kind } from "../core/state.svelte";
 
 export const ROUND_WORDS = 30; // RoundWords in internal/engine/round.go, and one of the Lengths in internal/config
 
-// One stream gives every round of a source: each round starts with a new id.
+// One stream gives every round of a source; each is saved under an id of its own.
 export class LetterStream {
-  private id = "";
-
   constructor(
     private path: "learn" | "practice",
     private kind: Kind,
@@ -25,11 +23,8 @@ export class LetterStream {
     return post<Portions>(`/api/${this.path}/portion`, body);
   }
 
-  async start() {
-    const first = await this.ask({ start: true, recent: [], retry: [] });
-    // only once its words are here: without them the round before goes on, and is saved under its own id
-    this.id = roundId();
-    return first;
+  start(recent: string[] = []) {
+    return this.ask({ start: true, recent, retry: [] });
   }
 
   /** next is the words after portion k; none once the round has its `words`. */
@@ -41,7 +36,7 @@ export class LetterStream {
   /** result is the round's end as the server takes it. */
   result(r: Round, length: string): Result {
     return {
-      id: this.id,
+      id: roundId(),
       keys: r.typedSamples(),
       wpm: Math.round((r.wpm() ?? 0) * 10) / 10,
       accuracy: Math.round(r.accuracy() * 10) / 10,

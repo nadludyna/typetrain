@@ -100,10 +100,7 @@
         <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events (up and down choose a row) -->
         <div class="row hue {setting.id}" class:on={i === row} onclick={() => (row = i)} onfocusin={() => (row = i)}>
           <SettingSign {setting} />
-          <div class="name">
-            <h2>{setting.title}</h2>
-            <p>{setting.about}</p>
-          </div>
+          <h2>{setting.title}</h2>
           {@render arrow(setting, -1)}
           {#if setting.id === "round" && all}
             <div class="lengths" role="radiogroup" aria-label={setting.title}>
@@ -113,7 +110,7 @@
                     {@const choice = setting.choices[n]}
                     {@const on = n === setting.at}
                     {#if length.kind === kind && choice}
-                      <button type="button" role="radio" class="length" class:on aria-checked={on} aria-label={choice.name} data-control={on || undefined} tabindex={on ? 0 : -1} onclick={() => pick(setting, n)} use:tip={choice.tip}>{choice.label}</button>
+                      <button type="button" role="radio" class="length" class:on aria-checked={on} aria-label={choice.name} data-control={on || undefined} tabindex={on ? 0 : -1} onclick={() => pick(setting, n)}>{choice.label}</button>
                     {/if}
                   {/each}
                   <span class="unit" aria-hidden="true">{unitOf({ kind, n: 60 })}</span>
@@ -124,17 +121,16 @@
             <Steps {setting} pick={(to) => pick(setting, to)} />
           {/if}
           {@render arrow(setting, 1)}
-          <p class="value" aria-hidden="true">
-            {#if setting.before}<small>{setting.before}</small>{/if}<b>{now?.label}</b>{#if setting.unit}<small>{setting.unit}</small>{/if}
-          </p>
+          <!-- the length in use is lit in its row already -->
+          {#if setting.id !== "round"}
+            <p class="value" aria-hidden="true">
+              {#if setting.before}<small>{setting.before}</small>{/if}<b>{now?.label}</b>{#if setting.unit}<small>{setting.unit}</small>{/if}
+            </p>
+          {/if}
         </div>
       {/each}
     </div>
-    <div class="foot">
-      <p class="hint"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd>{T.settings.choose}</p>
-      <div class="done"><Cap label={T.settings.done} state={{ sign: DONE, pick: close }} across><kbd class="kbd esc" aria-hidden="true">esc</kbd></Cap></div>
-      <p class="hint"><kbd class="kbd">←</kbd><kbd class="kbd">→</kbd>{T.settings.change}</p>
-    </div>
+    <div class="done"><Cap label={T.settings.done} state={{ sign: DONE, pick: close }} across><kbd class="kbd esc" aria-hidden="true">esc</kbd></Cap></div>
   </section>
 {/snippet}
 
@@ -166,7 +162,7 @@
   .row {
     --say: var(--lit-face); /* the colour as a number or a line */
     display: grid;
-    grid-template-columns: auto 182px auto minmax(0, 1fr) auto 116px;
+    grid-template-columns: auto 118px auto minmax(0, 1fr) auto 116px;
     align-items: center;
     gap: 0 10px;
     min-height: 52px;
@@ -180,20 +176,12 @@
     background: var(--well);
     box-shadow: inset 0 0 0 2px var(--open-side);
   }
-  .name {
+  h2 {
     min-width: 0;
     padding-left: 4px;
-  }
-  h2 {
     font-size: 18px;
     font-weight: 600;
     line-height: 22px;
-  }
-  .name p {
-    color: var(--sub);
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 18px;
   }
   .arrow {
     display: grid;
@@ -271,28 +259,10 @@
     font-size: 14px;
     font-weight: 500;
   }
-  .foot {
-    display: grid;
-    grid-template-columns: 1fr minmax(0, 48%) 1fr;
-    align-items: center;
-    gap: 12px;
-  }
-  .hint {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    color: var(--sub);
-    font-size: 15px;
-    font-weight: 500;
-  }
-  .hint:last-child {
-    justify-content: flex-end;
-  }
-  .hint kbd:nth-of-type(2) {
-    margin-right: 5px;
-  }
   .done {
+    width: 48%;
     height: 46px;
+    align-self: center;
   }
   .esc {
     position: absolute;
@@ -327,10 +297,6 @@
     h2 {
       line-height: 19px;
     }
-    .name p {
-      font-size: 13px;
-      line-height: 15px;
-    }
     .length {
       height: 32px;
     }
@@ -344,14 +310,11 @@
       top: 6px;
     }
   }
-  /* a smaller board: the lengths and their units take the place of the value beside them */
+  /* a smaller board: the lengths take the room of the value the other rows have */
   @container (max-width: 820px) {
     .round {
-      grid-template-columns: auto 182px auto minmax(0, 1fr) auto;
+      grid-template-columns: auto 118px auto minmax(0, 1fr) auto;
       padding-right: 8px;
-    }
-    .round .value {
-      display: none;
     }
   }
   /* a narrow window, as a laptop at 200 % zoom */
@@ -362,9 +325,6 @@
     }
     .round {
       grid-template-columns: auto 72px auto minmax(0, 1fr) auto;
-    }
-    .name p {
-      display: none;
     }
   }
   @container (max-width: 600px) {
@@ -387,9 +347,6 @@
     .arrow {
       display: none;
     }
-    .round .value {
-      display: flex;
-    }
     .row > :global([data-control]),
     .lengths {
       grid-row: 2;
@@ -399,13 +356,8 @@
       flex-wrap: wrap;
       gap: 6px 12px;
     }
-    .foot {
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
     .done {
-      order: 1;
-      grid-column: 1 / -1;
+      width: 100%;
     }
   }
 </style>

@@ -4,19 +4,17 @@ import { T, useLang } from "./texts.svelte";
 describe("texts", () => {
   it("picks the form for a number by the language's rules", () => {
     useLang("en");
-    expect([1, 2, 5].map(T.stats.all)).toEqual(["1 round in all", "2 rounds in all", "5 rounds in all"]);
+    const word = (n: number) => T.streak(n, 0).split(" ")[1];
+    expect([1, 2, 5].map(word)).toEqual(["word", "words", "words"]);
     useLang("pl");
-    expect([1, 2, 5, 22].map((n) => T.stats.all(n).split(" ")[2])).toEqual(["runda", "rundy", "rund", "rundy"]);
+    expect([1, 2, 5, 22].map(word)).toEqual(["słowo", "słowa", "słów", "słowa"]);
     useLang("ru");
-    expect([1, 3, 5, 21].map((n) => T.stats.all(n).split(" ")[2])).toEqual(["раунд", "раунда", "раундов", "раунд"]);
-    expect([1, 2, 5].map(T.stats.restarts)).toEqual(["сброшено 1 раз", "сброшено 2 раза", "сброшено 5 раз"]);
+    expect([1, 3, 5, 21].map(word)).toEqual(["слово", "слова", "слов", "слово"]);
     useLang("en");
-    expect([1, 3].map(T.stats.finished)).toEqual(["finished once", "finished 3 times"]);
   });
 
   it("fills the gaps, with letters in capitals", () => {
     useLang("en");
-    expect(T.letter.reach("up", "d")).toBe("Reach up from D.");
     expect(T.letter.by("lm")).toBe("Left middle finger");
     // a screen reader has the finger of a new letter by this line alone, so it says what "right middle" is
     useLang("pl");
@@ -26,26 +24,23 @@ describe("texts", () => {
     useLang("en");
   });
 
-  it("keeps a dash off the start of a line, and a short word off its end", () => {
+  it("keeps a short word off the end of a line", () => {
     const shown = (s: string) => s.replaceAll("\u00a0", "_");
     useLang("en");
-    expect(shown(T.server)).toBe("The server is daydreaming_— try again in a moment.");
+    expect(shown(T.toLearn.why(20, 80))).toBe("20 wpm, 80% accuracy");
     useLang("pl");
-    expect(shown(T.pause.kept)).toBe("Runda czeka_— pisz dalej.");
+    expect(shown(T.basics.how.hands)).toBe("Wskazujące na_wypustkach F_i_J");
     useLang("ru");
-    expect(shown(T.pause.kept)).toBe("Раунд ждёт_— печатай дальше.");
-    expect(shown(T.basics.how.hands)).toMatch(/^Указательные пальцы на_бугорках F_и_J\. /);
+    expect(shown(T.basics.how.hands)).toBe("Указательные на_бугорках F_и_J");
     useLang("en");
   });
 
   it("puts every count in its own form, the rounds of Learn's finish too", () => {
     useLang("en");
     expect(T.finish.took(1, 1, 38)).toBe("1 day · 1 round · 38 wpm");
-    expect([1, 3].map(T.letter.presses)).toEqual(["press", "presses"]);
     useLang("ru");
     expect(T.finish.took(21, 21, 38)).toBe("21 день · 21 раунд · 38 сл/мин");
     expect(T.finish.took(3, 22, 38)).toBe("3 дня · 22 раунда · 38 сл/мин");
-    expect([1, 3, 5].map(T.letter.presses)).toEqual(["нажатие", "нажатия", "нажатий"]);
     useLang("pl");
     expect(T.finish.took(5, 22, 38)).toBe("5 dni · 22 rundy · 38 sł./min");
     useLang("en");
