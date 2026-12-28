@@ -1072,7 +1072,7 @@ test("a tip comes from the keyboard too, stays inside the window and goes with E
   await expect(tip).toHaveCount(0);
 });
 
-test("the panel of the data is inside every window, whatever it shows", async ({ page }) => {
+test("the panels of the data and the reset are inside every window, whatever they show", async ({ page }) => {
   await open(page, "practice", { lang: "ru" });
   await page.keyboard.press("Backquote");
   const panel = page.locator("#progress");
@@ -1083,8 +1083,7 @@ test("the panel of the data is inside every window, whatever it shows", async ({
     [1366, 768],
   ] as const) {
     await page.setViewportSize({ width, height });
-    const inside = async (role: string) => {
-      const shown = page.locator(`#progress[role=${role}]`);
+    const inside = async (role: string, shown = page.locator(`#progress[role=${role}]`)) => {
       await expect(shown).toBeVisible();
       await page.waitForTimeout(600); // it has come in, and may change again
       const box = await shown.boundingBox();
@@ -1095,10 +1094,12 @@ test("the panel of the data is inside every window, whatever it shows", async ({
     };
     await page.locator("[data-progress] button").first().click();
     await inside("group");
-    await panel.getByRole("button").last().click(); // starting over
-    await inside("dialog");
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
+    await page.locator("[data-reset] button").first().click();
+    await inside("dialog", page.locator("#reset"));
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#reset")).toHaveCount(0);
     await page.locator("[data-progress] input").setInputFiles(backup);
     await inside("alertdialog");
     await page.keyboard.press("Escape");
@@ -1123,6 +1124,11 @@ test("in forced colours the open mode and the picked settings are still marked",
       .evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await face("Round: 30 words")).not.toBe(await face("Round: 15 seconds"));
   expect(await face("Mistakes: No limit")).not.toBe(await face("Mistakes: ≤2"));
+  // the open button of the header is marked and its word can be read on the mark
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  await expect(settings).toHaveAttribute("aria-pressed", "true");
+  expect(await fill("Settings")).toBe(await fill("Reinforce"));
+  expect(await fill("Settings")).not.toBe(await settings.evaluate((el) => getComputedStyle(el).color));
 });
 
 /** type types the next letters of the text, as many as asked or to the end of the round. */

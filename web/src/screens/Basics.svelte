@@ -3,6 +3,7 @@
   // (screens/basics/) and a few rounds, none like the one before; the last round opens the next exercise. The bars in the
   // corner open any of them, and so do the left and right arrow keys. The space bar counts the rounds. A hand on either
   // side shows the finger to press with. Nothing here is saved to the stats; the browser keeps the open exercise and the finished ones.
+  import { untrack } from "svelte";
   import { OPEN, progressOf, rounds as fresh, STEPS } from "../core/basics";
   import { fingerOf, letterOf } from "../core/keys";
   import { app } from "../core/state.svelte";
@@ -109,6 +110,16 @@
     if (stage >= END) keep("basics", { step: 0, round: 0, done: [...done] });
   });
   if (STEPS[from.step] === "echo") demo();
+  // everything was reset: no step is done, and the first one is open
+  let begun = app.replaced.basics;
+  $effect(() => {
+    if (app.replaced.basics === begun) return;
+    begun = app.replaced.basics;
+    untrack(() => {
+      done = new Set();
+      go(0);
+    });
+  });
 
   board(Layer.screen, () => ({
     // the keys of the step, each with its finger's colour on its side; after the last one the letters Learn begins with,
@@ -254,12 +265,15 @@
     transform-origin: left;
     transition: scale 140ms var(--ease);
   }
+  /* shifted down by --lower, into the gap above the board, to keep the keys away from the instruction above them */
   .exercise {
+    --lower: calc(var(--kb-gap) / 4);
     position: relative;
     display: flex;
     min-height: 96px;
     flex: 1;
-    margin-top: 10px;
+    margin-top: calc(10px + var(--lower));
+    margin-bottom: calc(-1 * var(--lower));
     align-items: center;
     gap: 44px;
   }
@@ -267,7 +281,7 @@
     flex: none;
   }
   /* beside the column where the window has the room, so the exercise is as wide as the keyboard */
-  @media (min-width: 75em) {
+  @media (min-width: 77em) {
     .side {
       position: absolute;
       top: 50%;
@@ -279,10 +293,14 @@
       left: calc(100% + 44px);
     }
   }
-  /* the keyboard says the same: in a narrow window the exercise has the whole width */
+  /* the keyboard says the same: in a narrow window the exercise has the whole width. No shift down there: the container
+     scrolls and would cut it off */
   @media (max-width: 47.94em) {
     .side {
       display: none;
+    }
+    .exercise {
+      --lower: 0px;
     }
   }
   .picture {
@@ -306,7 +324,7 @@
       font-size: 16px;
     }
     .exercise {
-      margin-top: 6px;
+      margin-top: calc(6px + var(--lower));
     }
     :global(.scrolls:has(> .lesson)) {
       overflow: visible;
@@ -315,6 +333,9 @@
   @media (forced-colors: active) {
     .step::before {
       background: GrayText;
+    }
+    .step.here::before {
+      background: CanvasText;
     }
     .step i {
       forced-color-adjust: none;

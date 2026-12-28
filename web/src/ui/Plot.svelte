@@ -121,7 +121,7 @@
   {#if corner && ticks.length}<span class="absolute top-[calc(100%+10px)] right-full pr-3 font-mono text-[13px] leading-4 text-faint stacked:hidden" aria-hidden="true">{corner}</span>{/if}
   {@render over?.()}
   {#if at && picked !== null}
-    <span class="dot bg-ink" style:left="{at.x}px" style:top="{at.y}px"></span>
+    <span class="dot at bg-ink" style:left="{at.x}px" style:top="{at.y}px"></span>
     {#if tip}<span
       class="pointer-events-none absolute z-10 flex items-center gap-3 rounded-lg bg-(--key) px-3 font-mono text-sm font-semibold whitespace-nowrap text-ink {edge(at.x / size.width)}"
       style:left="{at.x}px"
@@ -142,6 +142,13 @@
     border-radius: 50%;
     translate: -50% -50%;
     pointer-events: none;
+  }
+  /* the light theme draws the last round's dot in the ink too, so the picked one is yellow there */
+  @media (forced-colors: none) {
+    :global(:root[data-theme="light"]) .at {
+      border: 2.5px solid var(--ink);
+      background: var(--color-accent);
+    }
   }
   .lines {
     --behind: color-mix(in srgb, var(--faint) 80%, var(--paper));

@@ -13,7 +13,7 @@
   import { breakLines, columns } from "../core/lines";
   import { EASE, reduced } from "../core/motion";
   import { type Pause, pauseAfter, QUIET_AFTER_MS } from "../core/pause";
-  import { canRetry, RETRY_MS } from "../core/api";
+  import { canRetry, Erased, RETRY_MS } from "../core/api";
   import { type Draw, Mark, Round } from "../core/round";
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
@@ -367,8 +367,9 @@
       // what the round opened (a new letter, the finish) is an event: it is shown at once, not behind a key
       if (a.next) await after(a.next);
     } catch (err) {
-      // a round the server turned down is gone; one it could not take now waits in the browser (core/api.ts save)
-      toast(canRetry(err) ? T.save.failed : T.save.refused);
+      // a round the server turned down is gone; one it could not take now waits in the browser (core/api.ts save). One
+      // that a reset erased meanwhile is not missed
+      if (!(err instanceof Erased)) toast(canRetry(err) ? T.save.failed : T.save.refused);
     }
     if (id !== generation) return;
     busy = false;
@@ -500,6 +501,11 @@
   $effect(() => {
     if (!app.over) return;
     app.setting = false;
+    untrack(away);
+    back = true;
+  });
+  $effect(() => {
+    if (!app.resetting) return;
     untrack(away);
     back = true;
   });

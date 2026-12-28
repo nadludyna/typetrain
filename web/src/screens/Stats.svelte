@@ -5,7 +5,7 @@
   // The board shows every key's number and, for the letter in progress in Learn or the slow pairs in Practice, which keys
   // go with it; right after a round also what the round changed. Pointing at a key shows what is known about its letter.
   // The space bar counts letters or words. Esc, the key in the board's corner, or ~ closes them, and Tab goes to the
-  // controls. Export, import and starting over are in the header (ui/Data.svelte).
+  // controls. Export and import are in the header (ui/Data.svelte).
   import type { Round } from "../core/api-types";
   import { layer, Rank } from "../core/route.svelte";
   import { app, type Mode } from "../core/state.svelte";
@@ -125,7 +125,8 @@
   <!-- the last round word by word, in words a minute: beside the speed, also where the large number is the accuracy -->
   {#snippet byWord()}
     {#if words}
-      <div class="{main === 'speed' ? 'mt-auto' : 'mt-3'} short:hidden">
+      <!-- the right margin keeps the line away from the scale of the chart beside it -->
+      <div class="{main === 'speed' ? 'mt-auto' : 'mt-3'} mr-6 stacked:mr-0 short:hidden">
         <Plot name={T.result.byWord} points={words.points} line={words.line} behind={words.left} small bind:size={strip} bind:picked={aim} said={(n) => {
           const w = words.points[n]?.word;
           return w ? `${w.word}: ${w.wpm} ${T.live.wpm}, ${w.accuracy} %` : "";

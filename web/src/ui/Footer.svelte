@@ -1,11 +1,12 @@
 <script lang="ts">
-  // The footer, from one end of the window to the other and quiet: on the left its
-  // source, on the right what the page looks like: the keyboard on it or not, the language, the theme.
+  // The footer, from one end of the window to the other and quiet. Left: the source and, in red, the reset. Right: what
+  // the page looks like: the keyboard on it or not, the language, the theme.
   import { cardUp } from "../core/route.svelte";
   import { app, type Over, type Screen } from "../core/state.svelte";
   import { LANGS, T } from "../core/texts.svelte";
   import { keysHidden } from "../typing/boardState.svelte";
   import { once } from "./once";
+  import Reset from "./Reset.svelte";
   import { nextTheme } from "./swap";
   import { tip } from "./tip";
 
@@ -37,6 +38,7 @@
     <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" aria-label={T.page.github} class={KEY} use:tip={T.page.github}>
       <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={GITHUB} /></svg><span class="max-[24rem]:hidden" aria-hidden="true">github</span>
     </a>
+    <Reset />
   </div>
   <div class="-mr-3.5 flex items-center max-sm:-mr-2">
     <!-- a keyboard, and the way it goes: out of sight, or back -->

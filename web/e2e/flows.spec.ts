@@ -1,11 +1,11 @@
 // Flows walked start to finish that the other checks do not take: a backup
-// going round through the stats, what starting over forgets, a round that
+// going round through the stats, what a reset forgets, a round that
 // waits for the server, and the theme kept across visits.
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { LearnStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { demo, exercise, letters, open, progress, startOver } from "./page.ts";
+import { demo, exercise, letters, open, openReset, progress } from "./page.ts";
 
 test("a backup goes round: export, reset everything, import it back, and every round is there again", async ({
   page,
@@ -21,7 +21,7 @@ test("a backup goes round: export, reset everything, import it back, and every r
   ]);
   const file = await download.path();
 
-  const panel = await startOver(page);
+  const panel = await openReset(page);
   await panel.getByRole("button", { name: "Reset all" }).click();
   await expect(panel).toHaveCount(0);
   await expect.poll(async () => (await page.request.get("/api/export").then((r) => r.json())).rounds).toHaveLength(0);
@@ -78,9 +78,7 @@ test("a letter opened by a round that was sent later is said, as it had no card"
 
 test("Reset all erases a round that waits for the server too", async ({ page }) => {
   const back = await loseRound(page);
-  await page.keyboard.press("Alt+3");
-  await page.keyboard.press("Backquote");
-  const panel = await startOver(page);
+  const panel = await openReset(page);
   await back();
   await panel.getByRole("button", { name: "Reset all" }).click();
   await expect.poll(() => rounds(page)).toBe(0);
@@ -97,9 +95,7 @@ test("Reset all forgets the letter picked in Learn, with one new text", async ({
   page.on("request", (r) => {
     if (r.url().endsWith("/portion") && r.postDataJSON().start) texts++;
   });
-  await page.keyboard.press("Backquote");
-  await (await startOver(page)).getByRole("button", { name: "Reset all" }).click();
-  await page.keyboard.press("Escape");
+  await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
   await expect(key).toHaveAttribute("aria-pressed", "false");
   expect(await page.evaluate(() => localStorage.getItem("tt.learnPick"))).toBe('""');
   await page.waitForTimeout(800);
@@ -132,7 +128,7 @@ test("the theme button turns the page light and back, and the choice stays after
   await expect(html).not.toHaveAttribute("data-theme", "light");
 });
 
-test("Restart Learn leaves Practice as it is: its keys, its numbers and the text in front of you", async ({ page }) => {
+test("Reset Learn leaves Practice as it is: its keys, its numbers and the text in front of you", async ({ page }) => {
   await open(page, "practice");
   const words = () => page.locator("[data-text] > span").allTextContents();
   const fills = () =>
@@ -144,10 +140,10 @@ test("Restart Learn leaves Practice as it is: its keys, its numbers and the text
   expect(had.fills.filter((f) => /^[a-z] (0\.|1|[2-9])/.test(f)).length).toBeGreaterThan(20);
 
   await page.keyboard.press("Backquote");
-  const panel = await startOver(page);
+  const panel = await openReset(page);
   await expect(panel.getByText("Your rounds in Reinforce stay")).toBeVisible();
   const read = page.waitForResponse((r) => r.url().includes("/api/practice/stats"));
-  await panel.getByRole("button", { name: "Restart Learn" }).click();
+  await panel.getByRole("button", { name: "Reset Learn" }).click();
   await read;
   await expect(panel).toHaveCount(0);
   await expect

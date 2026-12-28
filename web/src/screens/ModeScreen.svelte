@@ -40,6 +40,15 @@
       };
     });
   }
+
+  // a card is about data that is gone once the mode's data was replaced (a reset, an import). Before the page is drawn:
+  // the card would be drawn once more, with nothing to show
+  let made = app.replaced[mode];
+  $effect.pre(() => {
+    if (app.replaced[mode] === made) return;
+    made = app.replaced[mode];
+    untrack(() => card && release());
+  });
 </script>
 
 {#snippet brief()}<view.brief />{/snippet}

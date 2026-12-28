@@ -1,6 +1,7 @@
 import { get } from "../core/api";
 import type { LearnStats, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
+import { keep } from "../core/stored";
 import { statsOf } from "../core/today";
 
 /** refreshStats reads the stats of both modes again, as a round of either trains the letters of both. The round on the
@@ -16,9 +17,9 @@ export async function refreshStats() {
 }
 
 /** refreshAll reads the stats again and replaces the round of each mode whose data the user changed (an import, a
- * restart, a reset). `erased` is what is gone: with Learn's progress the letter picked in it goes too, in the same step
- * as `replaced`, so the text changes once; a restart of Learn alone leaves Practice's round. What a replaced round
- * leant on goes with it: the next one names its own. */
+ * reset). `erased` is what is gone: with Learn's progress the letter picked in it goes too, in the same step as
+ * `replaced`, so the text changes once; a reset of Learn alone leaves Practice's round, and one of all begins Basics
+ * again, which only the browser keeps. What a replaced round leant on goes with it: the next one names its own. */
 export async function refreshAll(erased?: "learn" | "all") {
   try {
     await refreshStats();
@@ -29,5 +30,9 @@ export async function refreshAll(erased?: "learn" | "all") {
     app.leans.practice = { focus: "", pairs: [] };
   } finally {
     if (erased) app.setPick("");
+    if (erased === "all") {
+      keep("basics", null);
+      app.replaced.basics++;
+    }
   }
 }

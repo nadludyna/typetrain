@@ -95,7 +95,7 @@
   --well: #202025;
   --board-shadow: none;
   --groove: #37373d; /* a line not run yet: the space bar's, and between the steps of Basics */
-  --palm: #4a4a54; /* of the hands in Basics */
+  --palm: #3c3c44; /* the hands in Basics, close to an open key's face */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
@@ -115,6 +115,7 @@
   --ink: #f1f1f3;
   --sub: #a2a2aa;
   --faint: #94949c;
+  --off: #7a7a82; /* a word of the header that is not open: 4.5:1 on the page */
   --ghost: #3a3a41;
   /* text not typed yet, 3:1 on the page: enough at this size, and the typed ink is over five times brighter, so how far
      the typist is shows at a glance */
@@ -235,8 +236,8 @@
 }
 
 /* The light page: a white board on soft grey. A key is white on the page and grey on the board, so a closed one stays
-   quiet and the fingers' colours lead. Yellow is too pale there for text and lines: small text is in the ink, a drawing and a large number in a deeper shade of it, which has the 3:1 they need. The accent itself stays
-   as a fill and on the dark chips */
+   quiet and the fingers' colours lead. Text, lines and large numbers use the ink: yellow is too pale for them, and a
+   darker yellow looks like the index fingers' orange. The accent itself stays as a fill and on the dark chips */
 :root[data-theme="light"] {
   color-scheme: light;
   --paper: #f3f3f5;
@@ -245,7 +246,7 @@
   --well: #f1f1f4;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --groove: #cfcfd7;
-  --palm: #c4c4ce;
+  --palm: #cfcfd8;
   --key-num: #54545d;
   --key: #ffffff;
   --key-edge: transparent;
@@ -259,10 +260,11 @@
   --ink: #141417;
   --sub: #54545d;
   --faint: #64646d;
+  --off: #6e6e77;
   --ghost: #d6d6dc;
   --muted: #8b8b93;
   --accent-text: var(--ink);
-  --accent-line: #a67200;
+  --accent-line: var(--ink);
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
 }
@@ -288,19 +290,21 @@
     --ink: #ffffff;
     --sub: #d2d2d8;
     --faint: #c6c6cd;
+    --off: #9c9ca4; /* 7:1, and still far from the ink */
     --muted: #c0c0c7;
     --key-off: #d2d2d8;
     --key-num: #e2e2e6;
     --key-dim: #e2e2e6;
     --ghost: #6a6a74;
     --groove: #6a6a74;
-    --palm: #92929c;
+    --palm: #56565f;
     --key-side: #4a4a52;
   }
   :root[data-theme="light"] {
     --ink: #000000;
     --sub: #33333a;
     --faint: #3f3f46;
+    --off: #515158;
     --muted: #4a4a52;
     --key-off: #3f3f46;
     --key-num: #26262b;
@@ -308,7 +312,6 @@
     --ghost: #85858e;
     --groove: #85858e;
     --palm: #72727b;
-    --accent-line: #664600;
   }
   :root[data-theme="light"],
   :root[data-theme="light"] :is(.case, .board, .floating) {
@@ -572,53 +575,49 @@
   }
 }
 
-/* The switches of the header and the footer: plain words and signs. What is open is in the ink, and in the header with a
-   line in the accent under it. The footer's are smaller (`quiet`). */
+/* The switches of the header and the footer: plain words and signs, with nothing under or around them. What is open is in
+   the ink, the rest as dim as a text may be (--off), and under the mouse in between, so it does not look open. The
+   footer's are smaller (`quiet`); the one that erases is red (`danger`). */
 @utility tab {
-  position: relative;
   height: 44px;
   align-items: center;
   justify-content: center;
   padding-inline: 14px;
   border-radius: 9px;
-  color: var(--faint);
+  color: var(--off);
   font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
   transition: color 120ms var(--ease);
-  &::after {
-    position: absolute;
-    right: 14px;
-    bottom: 4px;
-    left: 14px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--accent-line);
-    opacity: 0;
-    transition: opacity 120ms var(--ease);
-    content: "";
+  &:hover:not(:disabled) {
+    color: color-mix(in oklab, var(--ink), var(--off));
   }
-  &:hover:not(:disabled),
-  &.on {
+  &.on,
+  &.on:hover:not(:disabled) {
     color: var(--ink);
-  }
-  &.on::after {
-    opacity: 1;
   }
   &.quiet {
     height: 32px;
+    color: var(--faint);
     font-size: 15px;
     font-weight: 500;
     text-transform: lowercase;
-    &::after {
-      content: none;
+    &:hover {
+      color: var(--ink);
+    }
+  }
+  &.danger {
+    color: var(--bad);
+    &:hover {
+      color: color-mix(in oklab, var(--bad), var(--ink) 40%);
     }
   }
   @variant tiny {
-    height: 40px;
+    height: 32px; /* lower than the header, or the focus ring goes over the top edge of the window */
   }
   @media (forced-colors: active) {
-    &.on {
+    &.on,
+    &.on:hover:not(:disabled) {
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;

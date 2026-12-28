@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { keep, letters, startOver, untyped } from "./page.ts";
+import { keep, letters, openReset, untyped } from "./page.ts";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html",
@@ -80,7 +80,7 @@ test("on GitHub Pages a round stays after a reload, and another tab shows it and
   await expect(letters(other).first()).toBeVisible();
   await other.keyboard.press("Backquote");
   await says(other, "1 round");
-  await (await startOver(other)).getByRole("button", { name: "Reset all" }).click();
+  await (await openReset(other)).getByRole("button", { name: "Reset all" }).click();
   await says(other, "Finish a round");
   // back to the first tab
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));

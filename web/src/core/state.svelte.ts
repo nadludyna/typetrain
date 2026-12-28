@@ -70,8 +70,12 @@ class State {
   /** firstText: a mode's first round has come (or failed to): until then its screen stays out of sight, so it comes
    * in whole and not as an empty frame while the answer is on its way (the program loading, on GitHub Pages) */
   firstText = $state(false);
-  /** replaced: counts the times each mode's data was replaced (import, restart, reset), so its round is made again from it */
-  replaced = $state({ learn: 0, practice: 0 });
+  /** resetting: the reset's question is open or being carried out (ui/Reset.svelte), so the round on the screen stops */
+  resetting = $state(false);
+
+  /** replaced: counts the times each mode's data was replaced (import, reset), so its round is made again from it, and
+   * Basics begins again */
+  replaced = $state({ basics: 0, learn: 0, practice: 0 });
   /** focus: a round is being typed, until a pause, the end of the round or a mouse move */
   focus = $state(false);
   /** calm: a round is typed and nothing is open over it. App.svelte sets it, twice a second at most */

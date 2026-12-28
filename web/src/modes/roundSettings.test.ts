@@ -86,8 +86,8 @@ describe("settingCaps", () => {
     expect(keysOf((c) => c.picked)).toBe("wfbn/");
   });
 
-  it("says once in a row what its values are, and one number of mistakes on the key and in its tip", () => {
-    expect(keysOf((c) => !!(c.caption || c.measure))).toBe("qa;zcn,");
+  it("captions the first key of a group and every length, and gives one number of mistakes on the key and in its tip", () => {
+    expect(keysOf((c) => !!(c.caption || c.measure))).toBe("qa;zxcvbn,");
     const tips = [..."./"].map((k) => settingCaps(0, () => {})[k]);
     expect(tips.map((c) => [c?.label, c?.tip])).toEqual([
       ["≤2", "2 mistakes are fine, the next one ends the round."],

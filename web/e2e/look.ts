@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import type { LearnResult, LearnStats, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import { bring, keep, opensLetter, progress, untyped } from "./page.ts";
+import { bring, keep, openReset, opensLetter, progress, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -297,17 +297,13 @@ const STATES: State[] = [
   },
   // the stats before any round
   { name: "stats-empty", kept: { screen: "learn", checkedIn: true }, act: (p) => p.keyboard.press("Backquote") },
-  // the progress data: what can be done with it, and its two questions
+  // the progress data: what can be done with it, and the question of an import
   { name: "data", kept: { screen: "learn", checkedIn: true }, demo: true, act: openData },
   {
-    name: "data-start-over",
+    name: "reset",
     kept: { screen: "learn", checkedIn: true },
     demo: true,
-    act: async (p) => {
-      await openData(p);
-      await p.getByRole("button", { name: "Start over" }).click();
-      await p.getByRole("dialog").waitFor();
-    },
+    act: async (p) => (await openReset(p)).waitFor(),
   },
   {
     name: "data-import",
