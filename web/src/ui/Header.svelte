@@ -28,8 +28,9 @@
   const KEY = "tab flex max-sm:h-9";
 </script>
 
-<!-- a window under 640 px gives the modes a row of their own -->
-<header class="flex h-full w-full items-center gap-x-9 max-lg:gap-x-6 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2 max-sm:gap-x-3 max-sm:pt-1.5">
+<!-- a window under 640 px gives the modes a row of their own. From there to 680 px the gaps are smaller: the Russian names
+     of the modes and the three icons shown with the stats open need the room -->
+<header class="flex h-full w-full items-center gap-x-9 max-lg:gap-x-6 max-[42.5rem]:gap-x-2 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2 max-sm:gap-x-3 max-sm:pt-1.5">
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typetrain/. A click opens Basics
        without a reload -->
   <a
@@ -62,7 +63,7 @@
   </nav>
 
   <!-- the data's button comes on the inner side, so the one that was pressed stays under the pointer -->
-  <div class="relative -mr-3.5 ml-auto flex gap-1 max-sm:-mr-2 max-sm:gap-0 slim:-mr-2 {mode ? '' : 'invisible'}" data-mode-buttons>
+  <div class="relative -mr-3.5 ml-auto flex gap-1 max-sm:-mr-2 max-[42.5rem]:gap-0 slim:-mr-2 {mode ? '' : 'invisible'}" data-mode-buttons>
     {#if stats}<Data />{/if}
     {#if mode && MODES[mode].settings}<span class="contents" data-settings>{@render key(T.nav.settings, TUNE, setting, T.settings.open, () => app.toggleSettings(), cardUp() && !setting)}</span>{/if}
     {@render key(T.nav.stats, BARS, stats, statsTip, () => app.toggleStats(), false, "Backquote")}

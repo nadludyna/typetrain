@@ -257,6 +257,9 @@ for (const [width, lang] of [
   [1000, "ru"],
   [780, "ru"],
   [768, "ru"],
+  [640, "ru"], // one row, at its narrowest
+  [512, "ru"], // two rows, the narrowest with the words of the buttons
+  [480, "ru"], // 1920 px at 400 %
   [390, "ru"],
   [375, "ru"],
   [384, "pl"],

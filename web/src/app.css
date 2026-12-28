@@ -5,10 +5,10 @@
 @custom-variant phone (@media (pointer: coarse) and ((max-width: 767px) or (max-height: 500px)));
 /* a phone held upright: its board is too small to read the words on it. typing/Keyboard.svelte has the same query */
 @custom-variant upright (@media (pointer: coarse) and (max-width: 767px));
-/* beside the site's name the header has room for icons only: in one row with the modes, or on a phone in the row
-   over them */
+/* the header shows icons only, without words: in one row with the modes, or under 32em in the row above them. The longest
+   words, the Russian ones, need 496px there with the stats open, and a scrollbar takes up to 15px more */
 @custom-variant slim {
-  @media (min-width: 40em) and (max-width: 51.94em), (max-width: 27.94em) {
+  @media (min-width: 40em) and (max-width: 51.94em), (max-width: 31.94em) {
     @slot;
   }
 }
