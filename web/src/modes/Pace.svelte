@@ -81,10 +81,11 @@
 <style>
   .line {
     --digits: 34px;
+    --down: var(--line-down);
     display: flex;
     height: var(--line-room); /* fixed, so nothing under it ever moves */
     align-items: center;
-    padding-top: var(--line-down);
+    padding-top: var(--down);
     gap: 24px;
   }
   .stats {
@@ -142,8 +143,7 @@
     display: flex;
     flex: 1;
     min-width: 0;
-    height: calc(var(--digits) * 0.74);
-    align-items: center;
+    align-items: baseline;
     gap: 12px;
   }
   /* as wide as its share, so the pointer finds one of them everywhere along the bars */
@@ -201,6 +201,12 @@
   @media (max-height: 39.99em) {
     .line {
       --digits: 28px;
+    }
+  }
+  /* where the screen scrolls in its place (app.css, scrolls) what stands below this room would be cut off */
+  @media (max-width: 47.94em), (max-height: 39.99em) {
+    .line {
+      --down: min(var(--line-down), var(--line-room) - var(--digits));
     }
   }
   @media (forced-colors: active) {

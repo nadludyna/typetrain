@@ -44,7 +44,7 @@
     display: flex;
     flex: 0 1 calc(var(--n) * 22px);
     min-width: 0;
-    height: 100%;
+    height: calc(var(--digits) * 0.74); /* as high as the numbers beside it, and on their line */
   }
   svg {
     position: absolute;
@@ -70,8 +70,8 @@
   .day {
     position: relative;
     flex: 1;
-    margin-block: -8px;
-    border-block: 8px solid transparent;
+    margin-block: -4px;
+    border-block: 4px solid transparent;
   }
   .day i {
     position: absolute;
