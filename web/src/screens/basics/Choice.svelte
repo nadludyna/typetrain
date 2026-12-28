@@ -175,4 +175,22 @@
       display: none;
     }
   }
+  @media (forced-colors: active) {
+    .tile {
+      outline: 1px solid CanvasText;
+    }
+    .tile:focus-visible {
+      outline-width: 3px;
+    }
+    .learn {
+      --sketch: HighlightText;
+      forced-color-adjust: none;
+      background: Highlight;
+      box-shadow: none;
+      color: HighlightText;
+    }
+    .learn :is(.what, .number) {
+      color: HighlightText;
+    }
+  }
 </style>

@@ -80,9 +80,10 @@ export interface Rain {
 export const newRain = (): Rain => ({ drops: [], caught: 0, lives: LIVES, wait: FIRST_MS, made: 0 });
 
 /** fallMs is how long a letter falls, and gapMs how long until the next one, after so many caught. In the end a letter
- * lands before a person can read it and press its key, so every game ends. */
+ * lands before a person can read it and press its key, so every game ends. No more than three come in a second: more
+ * would flicker. */
 export const fallMs = (caught: number): number => Math.max(300, 7000 / (1 + caught / 28));
-export const gapMs = (caught: number): number => Math.max(200, 3000 / (1 + caught / 18));
+export const gapMs = (caught: number): number => Math.max(334, 3000 / (1 + caught / 18));
 
 /** rainLetters are the letters that may fall: the home row first, then the row above it, then all. */
 const rainLetters = (caught: number) => (caught < 6 ? HOME_ROW : caught < 14 ? HOME_ROW + TOP_ROW : LETTERS);

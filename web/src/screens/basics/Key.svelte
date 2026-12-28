@@ -3,6 +3,7 @@
   // is behind steps back; one to fill from memory is a blank. The wrong key pressed for it is written on its corner.
   import { fingerOf } from "../../core/keys";
   import { app } from "../../core/state.svelte";
+  import { paced } from "../../typing/boardState.svelte";
 
   let { ch, past = false, lit = false, blank = false, wrong = "" }: {
     ch: string;
@@ -12,13 +13,14 @@
     wrong?: string;
   } = $props();
 
+  const marked = paced(() => (wrong ? "wrong" : "")); // red on one spot, however fast right and wrong keys alternate
   const color = $derived(ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
 </script>
 
 <span class="key hue" class:past class:lit class:blank style:--c={color}>
   {#if ch === " "}<svg class="space" viewBox="0 0 24 10"><path d="M2 2v5h20V2" /></svg>{:else}{blank ? "?" : ch.toUpperCase()}{/if}
 </span>
-{#if wrong}<b class="wrong">{wrong.toUpperCase()}</b>{/if}
+{#if wrong && marked()}<b class="wrong">{wrong.toUpperCase()}</b>{/if}
 
 <style>
   .key {

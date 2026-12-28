@@ -10,8 +10,9 @@ const toChoice = (page: Page, games: Record<string, number> = {}) => open(page, 
 const score = (page: Page) => page.locator(".score .now");
 const records = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("tt.games") ?? "null"));
 const result = (page: Page) => page.getByRole("status").getByRole("heading");
-const falling = async (page: Page) =>
-  ((await page.locator(".field").getAttribute("aria-label")) ?? "").split(" ")[0] ?? "";
+/** falling is the lowest letter that falls, "" for none; it waits for nothing, as the game may end at any moment. */
+const falling = (page: Page) =>
+  page.evaluate(() => document.querySelector(".field")?.getAttribute("aria-label")?.split(" ")[0] ?? "");
 const named = async (page: Page) => (await page.locator(".ask").getAttribute("aria-label")) ?? "";
 /** other is a letter that is none of these. */
 const other = (...chars: string[]) => [..."qwz"].find((ch) => !chars.includes(ch)) ?? "p";
@@ -267,4 +268,38 @@ test("the reset of everything erases the records too", async ({ page }) => {
   await page.getByRole("button", { name: en["games.tab"], exact: true }).click();
   await expect(page.getByRole("button", { name: "Rain" })).toContainText(en["games.what.rain"]);
   expect(await records(page)).toBeNull();
+});
+
+test("right and wrong keys hammered in turn in Blindfold light the red mark and a finger twice a second at most", async ({
+  page,
+}) => {
+  await toChoice(page);
+  await startGame(page, "blind");
+  const most = await page.evaluate(async () => {
+    const lit = new Map<string, number[]>(); // when each place was lit
+    let before = new Set<string>();
+    const look = () => {
+      const now = new Set(
+        [...document.querySelectorAll(".hand .finger")].flatMap((el, i) => (el.matches(".lit") ? [`${i}`] : [])),
+      );
+      if (document.querySelector(".ask .wrong")) now.add("mark");
+      for (const place of now) if (!before.has(place)) lit.set(place, [...(lit.get(place) ?? []), performance.now()]);
+      before = now;
+    };
+    const press = (key: string) =>
+      dispatchEvent(new KeyboardEvent("keydown", { key, code: `Key${key.toUpperCase()}`, cancelable: true }));
+    const from = performance.now();
+    for (let n = 0; performance.now() - from < 4000; n++) {
+      const ask = document.querySelector(".ask")?.getAttribute("aria-label") ?? "";
+      press(n % 2 ? ask : ask === "q" ? "w" : "q");
+      await new Promise(requestAnimationFrame);
+      look();
+    }
+    return [...lit].map(([place, at]) => [
+      place,
+      Math.max(...at.map((t) => at.filter((u) => u >= t && u < t + 950).length)),
+    ]);
+  });
+  expect(most.map(([place]) => place)).toContain("mark");
+  for (const [place, times] of most) expect(times, `${place} in a second`).toBeLessThanOrEqual(2);
 });

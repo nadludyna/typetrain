@@ -5,7 +5,7 @@
   // place. In the corner stands Esc where there is something to go back from.
   import { app } from "../core/state.svelte";
   import { fit } from "../ui/fit";
-  import { type BoardState, boardOwner, hideKeys, ownsBoard, point, settled, VIEW_MS } from "./boardState.svelte";
+  import { type BoardState, boardOwner, hideKeys, ownsBoard, paced, point, settled, VIEW_MS } from "./boardState.svelte";
   import { type Caps, unchanged } from "./caps";
   import BackKey from "./BackKey.svelte";
   import Keyboard, { PITCH } from "./Keyboard.svelte";
@@ -18,8 +18,7 @@
   } = $props();
 
   // Limits on brightness changes (photosensitive users): the whole board changes at most every VIEW_MS and one key
-  // lights at most twice a second, however fast the user types or switches screens.
-  const KEY_MS = 500;
+  // lights at most twice a second (paced), however fast the user types or switches screens.
   const EVENT_MS = 3000; // the one-time animations of an event end within this time
 
   const owner = settled(boardOwner, VIEW_MS);
@@ -49,6 +48,11 @@
   $effect.pre(() => hideKeys(!shown()));
   // a control with the keyboard's focus has the page's one ring: then no key is lit, and typing takes the focus back
   let held = $state(false);
+  // not every browser says that the focus has left a button taken off the page, such as the tile that opens a game
+  $effect(() => {
+    void boardOwner();
+    if (document.activeElement === document.body) held = false;
+  });
   const next = $derived(shown() && !held ? (now.next ?? "") : "");
 
   // the key pointed at, for a screen that explains it; another screen starts with none. The marks and the dimming
@@ -64,27 +68,6 @@
   const aimed = settled(() => (now.explained && known ? aim : ""), VIEW_MS);
   $effect.pre(() => point(aimed()));
 
-  /** paced gives what is to be lit, the same thing twice a second at most: sooner, nothing is until its time comes. */
-  function paced(want: () => string): () => string {
-    let lit = $state("");
-    const at = new Map<string, number>();
-    $effect.pre(() => {
-      const key = want();
-      const light = () => {
-        lit = key;
-        at.set(key, performance.now());
-      };
-      const wait = (at.get(key) ?? Number.NEGATIVE_INFINITY) + KEY_MS - performance.now();
-      if (!key || wait <= 0) {
-        light();
-        return;
-      }
-      lit = "";
-      const timer = setTimeout(light, wait);
-      return () => clearTimeout(timer);
-    });
-    return () => lit;
-  }
   const lit = paced(() => next);
 
   const played = new WeakSet<object>();
@@ -114,7 +97,7 @@
   });
 </script>
 
-<!-- not every browser says that the focus has left a button which is taken off the page: a key typed says it too -->
+<!-- a key typed says too that the focus has left a button which is taken off the page -->
 <svelte:window
   onkeydowncapture={() => {
     if (document.activeElement === document.body) held = false;

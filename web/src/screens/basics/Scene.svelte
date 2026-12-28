@@ -2,6 +2,7 @@
   // The place of an exercise or a mini-game above the board: its name and what to do on the left, a corner on the right,
   // and under them the picture, with a hand on either side that shows the finger to press with.
   import type { Snippet } from "svelte";
+  import { paced } from "../../typing/boardState.svelte";
   import Hand from "../../ui/Hand.svelte";
 
   let { title, how, label = title, lit, free = false, corner, children }: {
@@ -16,6 +17,8 @@
     corner: Snippet;
     children: Snippet;
   } = $props();
+
+  const finger = paced(() => lit ?? ""); // as the lit key on the board
 </script>
 
 <section class="lesson flex h-full flex-col" class:free aria-label={label}>
@@ -29,9 +32,9 @@
     {@render corner()}
   </div>
   <div class="exercise">
-    {#if lit !== undefined}<span class="side"><Hand {lit} /></span>{/if}
+    {#if lit !== undefined}<span class="side"><Hand lit={finger()} /></span>{/if}
     <div class="picture">{@render children()}</div>
-    {#if lit !== undefined}<span class="side"><Hand right {lit} /></span>{/if}
+    {#if lit !== undefined}<span class="side"><Hand right lit={finger()} /></span>{/if}
   </div>
 </section>
 

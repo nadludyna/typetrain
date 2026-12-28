@@ -126,3 +126,27 @@ export function settled<T>(want: () => T, ms: number): () => T {
   });
   return () => value;
 }
+
+const LIT_MS = 500;
+
+/** paced gives what is to be lit, the same thing twice a second at most: sooner, nothing is until its time comes. */
+export function paced(want: () => string): () => string {
+  let lit = $state("");
+  const at = new Map<string, number>();
+  $effect.pre(() => {
+    const key = want();
+    const light = () => {
+      lit = key;
+      at.set(key, performance.now());
+    };
+    const wait = (at.get(key) ?? Number.NEGATIVE_INFINITY) + LIT_MS - performance.now();
+    if (!key || wait <= 0) {
+      light();
+      return;
+    }
+    lit = "";
+    const timer = setTimeout(light, wait);
+    return () => clearTimeout(timer);
+  });
+  return () => lit;
+}
