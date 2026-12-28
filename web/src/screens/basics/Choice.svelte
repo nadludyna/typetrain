@@ -92,7 +92,7 @@
     translate: 0 -2px;
   }
   .sketch {
-    margin-bottom: auto;
+    margin: 0 18px auto 0; /* beside it stands the key's number */
   }
   .name {
     font-size: 20px;
@@ -140,7 +140,8 @@
     }
   }
   @container (max-height: 117px) {
-    .sketch {
+    .sketch,
+    .learn .number {
       display: none;
     }
     .tile {

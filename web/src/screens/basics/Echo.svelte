@@ -78,7 +78,7 @@
   }));
 </script>
 
-<Scene title={T.games.name.echo} how={clock.away ? T.games.paused : T.games.how.echo} lit={fingerOf(next)}>
+<Scene title={T.games.name.echo} how={T.games.how.echo} paused={clock.away} lit={fingerOf(next)}>
   {#snippet corner()}<Score score={repeated} {best} />{/snippet}
   <div class="chain" class:ticked={phase === "through"} role="img" aria-label={[...chain].join(" ")} style:--rows={rows} style:--row={Math.min(ROW, chain.length)}>
     {#each chain as ch, i (i)}
@@ -113,6 +113,10 @@
   @media (max-height: 39.99em) {
     .chain {
       --gap: 8px;
+    }
+    /* clear of the instruction, which is just above the first row */
+    .chain :global(.wrong) {
+      top: -6px;
     }
   }
 </style>

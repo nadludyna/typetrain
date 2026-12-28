@@ -39,16 +39,17 @@
   );
   const lowest = $derived(rain.lives ? falling(rain)[0] : undefined);
 
-  // the keys stand in another part of the page, scaled to the window, so their places are measured, once for each size
+  // the keys stand in another part of the page, scaled to the window, so their places are measured, once for each size of
+  // what decides where they and the field are
   let field = $state<HTMLElement>();
-  let size = $state.raw({}); // a new object for each size of the field and of the board
+  let size = $state.raw({}); // a new object for each of these sizes
   $effect(() => {
     if (!field || !app.layout) return;
     const seen = new ResizeObserver(() => (size = {}));
-    seen.observe(field);
-    // the board is scaled a frame after the window has changed (ui/fit.ts), and its case with it
-    const shell = document.querySelector("[data-board] .shell");
-    if (shell) seen.observe(shell);
+    // the text over the field, which moves the field down by a line where a longer score leaves it less room; and the
+    // board's case: the board is scaled a frame after the window has changed (ui/fit.ts)
+    for (const el of [field, field.closest(".lesson")?.querySelector(".top"), document.querySelector("[data-board] .shell")])
+      if (el) seen.observe(el);
     return () => seen.disconnect();
   });
   const [SHARE, LEAST_W, LEAST_H] = [0.84, 34, 28]; // a letter is a little smaller than its key, but never too small to read
@@ -70,7 +71,7 @@
   board(Layer.screen, () => ({ caps, back: leave }));
 </script>
 
-<Scene title={T.games.name.rain} how={clock.away ? T.games.paused : T.games.how.rain} lit={fingerOf(lowest?.ch ?? "")} free>
+<Scene title={T.games.name.rain} how={T.games.how.rain} paused={clock.away} lit={fingerOf(lowest?.ch ?? "")} free>
   {#snippet corner()}<Score score={rain.caught} {best} lives={rain.lives} />{/snippet}
   <div bind:this={field} class="field" role="img" aria-label={falling(rain).map((d) => d.ch).join(" ")}>
     {#each rain.drops as d (d.id)}
