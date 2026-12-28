@@ -13,32 +13,35 @@ const FINGERS = ["qaz", "wsx", "edc", "rfvtgb", "yhnujm", "ik", "ol", "p"];
 const fingersOf = (text: string) => new Set([...text].flatMap((ch) => FINGERS.filter((f) => f.includes(ch))));
 
 describe("progressOf", () => {
-  const start = { step: 0, round: 0, done: [] };
+  const start = { step: "hands", round: 0, done: [] };
 
   it("reads back what was kept", () => {
-    const kept = { step: 1, round: 3, done: [0, 2] };
-    expect(progressOf(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
+    for (const kept of [
+      { step: "wave", round: 3, done: ["hands", "ladder"] },
+      { step: "games", round: 0, done: [...STEPS] },
+    ])
+      expect(progressOf(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
   });
 
-  it("starts from the beginning for what Basics cannot have, and for the steps of an older page", () => {
+  it("starts from the beginning for what Basics cannot have, and for the numbered steps of an older page", () => {
     for (const bad of [
       null,
       "1",
       3,
       [],
       {},
-      { step: 9, round: 2 },
-      { step: -1, round: 1 },
-      { step: 2, round: 40 },
-      { step: 4, reps: 2, done: [0, 1] },
+      { step: 2, round: 1, done: [0, 1] },
+      { step: "mirror", round: 1, done: ["hands"] },
+      { step: "wave", round: -1 },
+      { step: "wave", round: 40 },
+      { step: "wave", round: "1" },
     ])
       expect(progressOf(bad), JSON.stringify(bad)).toEqual(start);
-    expect(progressOf({ step: 2, round: 0, done: [9, "1", 4] })).toEqual({ step: 2, round: 0, done: [4] });
-  });
-
-  it("keeps the end, until Learn is opened from it", () => {
-    const end = { step: STEPS.length, round: 0, done: [0, 1, 2, 3, 4, 5] };
-    expect(progressOf(end)).toEqual(end);
+    expect(progressOf({ step: "ladder", round: 0, done: [1, "echo", "words"] })).toEqual({
+      step: "ladder",
+      round: 0,
+      done: ["words"],
+    });
   });
 });
 
@@ -53,19 +56,12 @@ describe("the rounds of Basics", () => {
         for (const ch of round.trim()) expect(`${OPEN[step]} `, `${step}: ${round}`).toContain(ch);
   });
 
-  it("use every finger in every step but the one from memory", () => {
-    for (const { step, list } of all)
-      if (step !== "echo") expect(fingersOf(list.join("")).size, `${step}: ${list}`).toBe(8);
+  it("use every finger in every step", () => {
+    for (const { step, list } of all) expect(fingersOf(list.join("")).size, `${step}: ${list}`).toBe(8);
   });
 
   it("are never the same twice in a step", () => {
-    for (const { step, list } of all)
-      if (step !== "echo") expect(new Set(list).size, `${step}: ${list}`).toBe(list.length);
-  });
-
-  it("ask no finger twice in a sequence to remember", () => {
-    for (const { step, list } of all)
-      if (step === "echo") for (const round of list) expect(fingersOf(round).size, round).toBe(round.length);
+    for (const { step, list } of all) expect(new Set(list).size, `${step}: ${list}`).toBe(list.length);
   });
 
   it("place every key inside the picture, no two on each other", () => {
