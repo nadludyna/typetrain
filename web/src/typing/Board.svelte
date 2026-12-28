@@ -81,9 +81,12 @@
   const aimed = settled(() => (now.explained && known ? aim : ""), VIEW_MS);
   $effect.pre(() => point(aimed()));
 
-  const lit = paced(() => next);
-  // at least VIEW_MS on each key, so the red neither flickers nor runs over the board when keys are hammered
-  const missed = settled(() => (shown() ? (now.miss ?? "") : ""), VIEW_MS);
+  // when each key was last lit, as the key to press or as the wrong one: both lights share the limit of twice a second
+  const lights = new Map<string, number>();
+  const lit = paced(() => next, lights);
+  // at least VIEW_MS on each key, so the red neither flickers nor runs over the board when keys are hammered. The key to
+  // press is never also the wrong key: it would turn red the moment its own light goes out
+  const missed = paced(() => (shown() && now.miss !== next ? (now.miss ?? "") : ""), lights, VIEW_MS);
 
   const played = new WeakSet<object>();
   let playing = $state(false);
