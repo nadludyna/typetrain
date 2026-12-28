@@ -193,6 +193,12 @@ for (const [lang, table] of Object.entries(LANGS))
       for (const [, game] of GAMES) {
         await startGame(page, game, table);
         await check(page, `${game} at ${width}×${height}`);
+        const under = await page.evaluate(() => {
+          const board = document.querySelector("[data-board] .shell")?.getBoundingClientRect().top ?? 0;
+          const keys = [...document.querySelectorAll(".chain .key, .ask .key")];
+          return keys.filter((key) => key.getBoundingClientRect().bottom > board).length;
+        });
+        expect(under, `keys of ${game} under the board at ${width}×${height}`).toBe(0);
         await page.keyboard.press("Escape");
       }
     }

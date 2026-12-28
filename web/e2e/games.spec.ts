@@ -2,7 +2,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
-import { AT_GAMES, asked, bar, bring, choice, GAMES, open, openReset, set, startGame } from "./page.ts";
+import { AT_GAMES, asked, bar, bring, choice, GAMES, open, openReset, set, startGame, still } from "./page.ts";
 
 /** toChoice opens Basics at the choice of games, with these records. */
 const toChoice = (page: Page, games: Record<string, number> = {}) => open(page, "basics", { ...AT_GAMES, games }, "");
@@ -168,7 +168,9 @@ test("Blindfold: a found letter leaves the board and counts, a wrong key shows t
   expect(await records(page)).toMatchObject({ blind: 1 });
 });
 
-test("Rain: the letters fall onto their keys after the window has changed its size too", async ({ page }) => {
+test("Rain: the letters fall onto their keys after the window, or the text over them, has changed its size", async ({
+  page,
+}) => {
   await toChoice(page);
   await startGame(page, "rain");
   await expect.poll(() => falling(page)).not.toBe("");
@@ -183,6 +185,27 @@ test("Rain: the letters fall onto their keys after the window has changed its si
       return Math.abs(x(document.querySelector(".drop")) - x(document.querySelector(`[data-key="${key}"]`)));
     }, ch);
   await expect.poll(places).toBeLessThan(1);
+  // one more line of text, as a score of three digits makes in a narrow window: the field moves down, its size stays
+  const add = (css: string) =>
+    page.evaluate((css) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    }, css);
+  await add(".lesson .exercise { flex: none }");
+  await page.waitForTimeout(100);
+  await add(".lesson .how { padding-bottom: 24px }");
+  await page.locator(".drop.lain .key").first().waitFor({ timeout: 12_000 });
+  const off = await page.evaluate(() => {
+    const drop = document.querySelector(".drop.lain .key");
+    const key = document.querySelector(`[data-key="${drop?.textContent?.trim().toLowerCase()}"]`);
+    const y = (el?: Element | null) => {
+      const { top = 0, bottom = 0 } = el?.getBoundingClientRect() ?? {};
+      return (top + bottom) / 2;
+    };
+    return Math.abs(y(drop) - y(key));
+  });
+  expect(off, "a landed letter off its key").toBeLessThan(1);
 });
 
 test("Rain: a wrong key is written on the lowest letter of that moment, not on one that comes later", async ({
@@ -247,6 +270,7 @@ test("a game stops while its window is not the active one, and the key that star
   await expect.poll(() => falling(page)).not.toBe("");
   await page.evaluate(() => dispatchEvent(new Event("blur")));
   await expect(page.getByText(en["games.paused"])).toBeVisible();
+  await expect(page.getByText(en["games.how.rain"])).toBeHidden();
   const y = async () => (await page.locator(".drop").first().boundingBox())?.y;
   const stopped = await y();
   await page.waitForTimeout(500);
@@ -255,6 +279,21 @@ test("a game stops while its window is not the active one, and the key that star
   await expect(page.getByText(en["games.how.rain"])).toBeVisible();
   await expect(score(page)).toHaveText("0");
   await expect.poll(y).toBeGreaterThan(stopped ?? 0);
+});
+
+test("a pause moves no game, though it says less than what the game asks for", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 }); // what to do takes two lines
+  await toChoice(page);
+  for (const [, game] of GAMES) {
+    await startGame(page, game);
+    const picture = page.locator(".picture");
+    await still(page);
+    const place = await picture.boundingBox();
+    await page.evaluate(() => dispatchEvent(new Event("blur")));
+    await expect(page.getByText(en["games.paused"])).toBeVisible();
+    expect(await picture.boundingBox(), game).toEqual(place);
+    await page.keyboard.press("Escape");
+  }
 });
 
 test("the reset of everything erases the records too", async ({ page }) => {

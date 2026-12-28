@@ -140,13 +140,17 @@
     }
   }
   @container (max-height: 117px) {
-    .sketch,
-    .learn .number {
+    .sketch {
       display: none;
     }
     .tile {
       justify-content: center;
       padding-block: 4px;
+    }
+  }
+  @container (max-height: 90px) {
+    .learn .number {
+      display: none; /* it would stand on the name */
     }
   }
   @container (min-width: 560.01px) and (max-width: 760px) and (max-height: 117px) {
