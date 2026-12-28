@@ -98,10 +98,11 @@
 
 <!-- its panel hangs from the header's right end (ui/Header.svelte), so it is as wide as it needs in a narrow window too -->
 <div bind:this={panel.root} data-progress>
-  <button bind:this={panel.opener} type="button" class="tab flex max-[52rem]:w-9 max-[52rem]:px-0 max-sm:h-9 {panel.view ? 'on' : ''}" aria-label={T.data.progress} aria-expanded={panel.view !== ""} aria-controls="progress" use:tip={panel.view ? undefined : hint} onclick={once(() => panel.toggle("all"))}>
-    <span class="max-[52rem]:hidden" aria-hidden="true">{T.data.progress}</span>
-    <!-- where there is no room for the word: a file, and its two ways, out of the browser and back in -->
-    <svg class="hidden max-[52rem]:block" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+  <button bind:this={panel.opener} type="button" class="tab flex max-[60.5rem]:w-9 max-[60.5rem]:px-0 max-sm:h-9 {panel.view ? 'on' : ''}" aria-label={T.data.progress} aria-expanded={panel.view !== ""} aria-controls="progress" use:tip={panel.view ? undefined : hint} onclick={once(() => panel.toggle("all"))}>
+    <span class="max-[60.5rem]:hidden" aria-hidden="true">{T.data.progress}</span>
+    <!-- under 60.5rem, where the Russian words of all three buttons do not fit beside the modes: a file, and its two ways,
+         out of the browser and back in -->
+    <svg class="hidden max-[60.5rem]:block" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
       ><path d="M14 2.5H6A2 2 0 0 0 4 4.5v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5zM14 2.5V8.5h6M9.3 11.5v6m-2-2 2 2 2-2M14.7 17.5v-6m-2 2 2-2 2 2" />
     </svg
     >
