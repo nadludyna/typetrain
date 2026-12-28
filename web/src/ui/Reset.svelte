@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The reset: a red word in the footer, on every screen once there are rounds, and the panel it opens over itself. The
+  // The reset: a red icon in the footer, on every screen once there are rounds, and the panel it opens over itself. The
   // panel says what each way erases, so a click on one is the yes; the focus is on the cancel.
   import { dropUnsaved, post } from "../core/api";
   import { app } from "../core/state.svelte";
@@ -10,6 +10,7 @@
   import { Panel, PANEL, ROW } from "./panel.svelte";
   import { tip } from "./tip";
 
+  const ICON = "M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8M3 3v5h5"; // an arrow that goes back round
   const panel = new Panel<"ways">();
 
   const learnRounds = $derived(app.learn?.history.count ?? 0);
@@ -42,7 +43,7 @@
 <!-- the panel hangs from the footer's left end (App.svelte), so it is as wide as it needs in a narrow window too -->
 <div bind:this={panel.root} class={rounds ? "" : "invisible"} data-reset>
   <button bind:this={panel.opener} type="button" class="tab quiet danger flex" aria-label={T.data.resetButton} aria-expanded={panel.view !== ""} aria-controls="reset" use:tip={panel.view ? undefined : hint} onclick={once(() => panel.toggle("ways"))}>
-    <span aria-hidden="true">{T.data.resetButton}</span>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={ICON} /></svg>
   </button>
   {#if panel.shown()}
     <div id="reset" class="{PANEL} bottom-[calc(50%+26px)] left-0 w-[400px] gap-1.5" role="dialog" aria-label={T.data.resetButton} inert={!panel.view}>

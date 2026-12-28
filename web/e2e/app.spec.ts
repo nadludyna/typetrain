@@ -3063,21 +3063,21 @@ test("the panels of the data and the reset go with Esc or a click elsewhere, the
   expect((await page.request.get("/api/export").then((r) => r.json())).rounds.length).toBe(before);
 });
 
-test("the reset is a red word in the footer of every mode once there are rounds, and says what it erased", async ({
+test("the reset is a red icon in the footer of every mode once there are rounds, and says what it erased", async ({
   page,
 }) => {
   await answered(page);
   await page.goto("/");
-  const word = page.getByRole("contentinfo").getByRole("button", { name: "Reset", exact: true });
+  const icon = page.getByRole("contentinfo").getByRole("button", { name: "Reset", exact: true });
   const rounds = async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.length;
   await expect(page.getByRole("button", { name: "Basics", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(word).toHaveCount(0); // nothing to erase
+  await expect(icon).toHaveCount(0); // nothing to erase
   await bring(page);
   await page.reload();
   for (const mode of ["Learn", "Reinforce", "Basics"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
-    await expect(word, mode).toBeVisible();
-    await expect(word, mode).toHaveCSS("color", "rgb(248, 96, 94)");
+    await expect(icon, mode).toBeVisible();
+    await expect(icon, mode).toHaveCSS("color", "rgb(248, 96, 94)");
   }
   // another mode puts the panel away; nothing is erased before a click on one of the two ways
   const before = await rounds();
@@ -3099,7 +3099,7 @@ test("the reset is a red word in the footer of every mode once there are rounds,
   await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
   await expect(page.getByText("Everything has been reset.")).toBeVisible();
   await expect(step).toHaveAccessibleName("Fingers");
-  await expect(word).toHaveCount(0);
+  await expect(icon).toHaveCount(0);
   expect(await rounds()).toBe(0);
 });
 
