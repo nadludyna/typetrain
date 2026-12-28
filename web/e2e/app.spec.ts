@@ -546,7 +546,7 @@ test("Basics: the finger, the key to press and its key on the board have one col
     await still(page);
     const key = await drawn(".path .key.lit", "background-color");
     expect(await drawn(".board .now > .face", "background-color"), `${theme}: on the board`).toEqual(key);
-    expect(await drawn(".hand .finger.lit stop", "stop-color"), `${theme}: the finger`).toEqual(key);
+    expect(await drawn(".hand .finger.lit path", "fill"), `${theme}: the finger`).toEqual(key);
     const [paper, past] = [await drawn("html", "background-color"), await drawn(".path .key.past", "background-color")];
     const apart = Math.max(...paper.map((c, i) => Math.abs(c - (past[i] ?? 0))));
     expect(apart, `${theme}: a pressed key on the page`).toBeGreaterThanOrEqual(12);

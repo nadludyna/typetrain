@@ -20,8 +20,8 @@
 
 <script lang="ts">
   // A hand beside the exercise of Basics, seen from above, as the user sees their own. It shows the finger to press with:
-  // that finger is filled with the colour of the lit key, the others only have a muted tip. Only colours change, nothing
-  // moves. The space bar has no colour, so for it the thumbs of both hands are filled with the ink.
+  // that finger has the colour of the lit key, the others are whole in a muted shade of their own. Only colours change,
+  // nothing moves. The space bar has no colour, so for it the thumbs of both hands are filled with the ink.
   import { app } from "../core/state.svelte";
 
   let { right = false, lit = "" }: {
@@ -31,7 +31,6 @@
     lit?: string;
   } = $props();
 
-  const id = $props.id();
   const side = $derived(right ? "r" : "l");
 </script>
 
@@ -45,12 +44,7 @@
       style:--c={app.layout?.fingers[side + finger]?.color}
       transform="translate({x} {y}) rotate({turn})"
     >
-      <!-- the tip's colour, down to the first joint; the edge is an arc -->
-      <radialGradient id="{id}-{finger}" gradientUnits="userSpaceOnUse" cx="0" cy={1.7 * tip - 14 - long} r="14">
-        <stop class="tip" offset=".94" />
-        <stop offset="1" />
-      </radialGradient>
-      <path d={shape(long, tip, knuckle)} fill="url(#{id}-{finger})" />
+      <path d={shape(long, tip, knuckle)} />
     </g>
   {/each}
 </svg>
@@ -75,22 +69,18 @@
   .thumb.out {
     fill: var(--ink);
   }
-  stop {
-    stop-color: var(--palm);
-    transition: stop-color 120ms var(--ease);
-  }
-  .tip {
-    stop-color: color-mix(in srgb, var(--lit-face) 56%, var(--palm));
-  }
-  .lit stop {
-    stop-color: var(--lit-face);
-  }
   /* light theme: the lit colour is about as light as the hand, so the finger has an edge, as the lit key has a dark side.
      The stroke is always there: a finger may not change its size */
   .finger path {
+    fill: color-mix(in srgb, var(--lit-face) 45%, var(--palm));
     stroke: transparent;
     stroke-width: 2.2;
-    transition: stroke 120ms var(--ease);
+    transition:
+      fill 120ms var(--ease),
+      stroke 120ms var(--ease);
+  }
+  .lit path {
+    fill: var(--lit-face);
   }
   @media (forced-colors: none) {
     :global(:root[data-theme="light"]) .lit path {
@@ -108,11 +98,11 @@
       --palm: color-mix(in srgb, GrayText 50%, Canvas);
       forced-color-adjust: none;
     }
-    .tip {
-      stop-color: GrayText;
+    .finger path {
+      fill: var(--palm); /* the fingers have no colours here: only the one to press with stands out */
     }
-    .lit stop {
-      stop-color: Highlight;
+    .lit path {
+      fill: Highlight;
     }
     .thumb.out {
       fill: Highlight;
