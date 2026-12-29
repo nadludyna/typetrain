@@ -11,7 +11,7 @@
 <div class="score">
   {#if lives !== undefined}
     <span class="lives" role="img" aria-label={T.games.lives(lives)}>
-      {#each { length: LIVES } as _, i (i)}<svg class:lost={i >= lives} viewBox="0 0 24 24" aria-hidden="true"><path d={HEART} /></svg>{/each}
+      {#each { length: LIVES } as _, i (i)}<svg class={{ lost: i >= lives }} viewBox="0 0 24 24" aria-hidden="true"><path d={HEART} /></svg>{/each}
     </span>
   {/if}
   <span class="points" role="img" aria-label={T.games.score(score)}><small>{T.games.points}</small><b class="now">{score}</b></span>

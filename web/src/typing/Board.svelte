@@ -108,13 +108,13 @@
 {#snippet corner()}{#if back}<BackKey press={back} />{/if}{/snippet}
 
 <div class="case relative mt-(--kb-gap) flex min-h-(--board-least) w-full flex-[0_1_var(--board)] flex-col items-center" data-board>
-  <div class="whole relative flex min-h-0 w-full flex-1 flex-col items-center" class:down class:opening>
-  <span class="shell" class:gone class:opening></span>
+  <div class={["whole relative flex min-h-0 w-full flex-1 flex-col items-center", { down, opening }]}>
+  <span class={["shell", { gone, opening }]}></span>
   <div class="relative min-h-0 w-full flex-1">
     <!-- absolute: the keyboard must not size the place it is scaled to -->
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
-        <div use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:gone class:opening inert={off} aria-hidden={off || undefined}>
+        <div {@attach fit({ pitch: PITCH, zoomed: (z) => (zoom = z) })} class={["place w-fit flex-none", { gone, opening }]} inert={off} aria-hidden={off || undefined}>
           <Keyboard layout={app.layout} {caps} next={lit()} miss={missed()} {pulse} {space} {playing} {only} {plain} corner={back && corner} />
         </div>
       {/if}
@@ -123,7 +123,7 @@
   </div>
   {#if toggle}
     <!-- beside the keyboard and not in it, or it would leave the page with it -->
-    <div class="hide" class:opening style:--x={HIDE.right} style:--y={HIDE.y} style:--w={HIDE.w} style:--h={HIDE.h}>
+    <div class={["hide", { opening }]} style:--x={HIDE.right} style:--y={HIDE.y} style:--w={HIDE.w} style:--h={HIDE.h}>
       <div style:zoom={zoom} style:width="{HIDE.w}px" style:height="{HIDE.h}px"><HideKey shown={!down} press={toggle} /></div>
     </div>
   {/if}

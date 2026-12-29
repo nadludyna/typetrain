@@ -46,5 +46,5 @@ export function stack(node: HTMLElement) {
       old.remove();
   });
   watcher.observe(node, { childList: true });
-  return { destroy: () => watcher.disconnect() };
+  return () => watcher.disconnect();
 }

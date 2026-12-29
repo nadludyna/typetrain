@@ -15,7 +15,7 @@
   } = $props();
 </script>
 
-<button type="button" class="key" class:on class:strong aria-pressed={on} use:tip={hint} {...rest}><span class="face"><span class="grid place-items-center gap-1.5">{@render children()}</span></span></button>
+<button type="button" class={["key", { on, strong }]} aria-pressed={on} {@attach tip(() => hint)} {...rest}><span class="face"><span class="grid place-items-center gap-1.5">{@render children()}</span></span></button>
 
 <style>
   .key {

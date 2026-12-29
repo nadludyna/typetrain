@@ -32,15 +32,15 @@
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the letters inside take the focus; the handler only moves it) -->
   <ol bind:this={list} aria-label={T.letter.openOf(open, letters.length)} onkeydown={walk}>
     {#each letters as l (l.char)}
-      {@const level = l.open && l.count ? `${Math.floor(l.level)}%` : ""}
-      <li class:open={l.open} class:fresh={l.char === fresh}>
+      {const level = $derived(l.open && l.count ? `${Math.floor(l.level)}%` : "")}
+      <li class={{ open: l.open, fresh: l.char === fresh }}>
         {#if l.open}
-          <button type="button" aria-label={[l.char.toUpperCase(), level].filter(Boolean).join(" ")} aria-pressed={l.char === app.learnPick} disabled={app.calm} tabindex={l.char === tabStop ? 0 : -1} use:tip={level || undefined} onfocus={() => (stop = l.char)} onclick={() => app.pickLetter(l.char)}>{l.char}</button>
+          <button type="button" aria-label={[l.char.toUpperCase(), level].filter(Boolean).join(" ")} aria-pressed={l.char === app.learnPick} disabled={app.calm} tabindex={l.char === tabStop ? 0 : -1} {@attach tip(() => level || undefined)} onfocus={() => (stop = l.char)} onclick={() => app.pickLetter(l.char)}>{l.char}</button>
         {:else}<span class="closed">{l.char}</span>{/if}
       </li>
     {/each}
   </ol>
-  <div class="runs" class:away={app.calm} role="radiogroup" aria-label={T.settings.round} aria-disabled={app.calm}>
+  <div class={["runs", { away: app.calm }]} role="radiogroup" aria-label={T.settings.round} aria-disabled={app.calm}>
     {#each RUNS as n (n)}
       <Option group="run" value={`${n}`} label={`${n}`} name={T.round.words(n)} on={n === app.run} pick={() => app.setRun(n)} />
     {/each}

@@ -46,7 +46,7 @@
 
 <svg viewBox="0 0 110 42" aria-hidden="true">
   {#each KEYS[picture] as { x, y, finger, empty, bad }, i (i)}
-    <rect class="hue" class:lit={finger} class:empty class:bad {x} {y} width={SIDE} height={SIDE} rx="5" style:--c={finger && app.layout?.fingers[finger]?.color} />
+    <rect class={["hue", { lit: finger, empty, bad }]} {x} {y} width={SIDE} height={SIDE} rx="5" style:--c={finger && app.layout?.fingers[finger]?.color} />
   {/each}
 </svg>
 

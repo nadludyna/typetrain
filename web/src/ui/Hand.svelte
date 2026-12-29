@@ -35,13 +35,12 @@
   const side = $derived(right ? "r" : "l");
 </script>
 
-<svg viewBox="0 0 120 146" class="hand" class:right aria-hidden="true">
+<svg viewBox="0 0 120 146" class={["hand", { right }]} aria-hidden="true">
   <path class="palm" d={PALM} />
-  <path class="thumb" class:out={lit === "th"} d={THUMB} />
+  <path class={["thumb", { out: lit === "th" }]} d={THUMB} />
   {#each FINGERS as { finger, x, y, turn, long, tip, base } (finger)}
     <g
-      class="finger hue"
-      class:lit={lit === side + finger}
+      class={["finger hue", { lit: lit === side + finger }]}
       style:--c={app.layout?.fingers[side + finger]?.color}
       transform="translate({x} {y}) rotate({turn})"
     >

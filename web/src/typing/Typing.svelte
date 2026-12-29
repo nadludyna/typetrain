@@ -605,7 +605,7 @@
     <span bind:this={cell} class="invisible absolute" aria-hidden="true">0</span>
     {#key texts}
       <!-- one line tall, so a new line moves it by a percent of itself; the caret is in it and moves with its line -->
-      <div bind:this={slide} class="slide relative h-[1lh]" class:glides={shownLines > 1} style:--scroll={scroll}>
+      <div bind:this={slide} class={["slide relative h-[1lh]", { glides: shownLines > 1 }]} style:--scroll={scroll}>
         <!-- before the letters in the page, so under their ink. None without a text (the server did not answer): there is
              nothing to type -->
         {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}

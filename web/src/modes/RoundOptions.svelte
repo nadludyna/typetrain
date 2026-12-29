@@ -47,7 +47,7 @@
   }
 </script>
 
-<div class="options" class:away={app.calm}>
+<div class={["options", { away: app.calm }]}>
   <div class="group" role="radiogroup" aria-label={T.settings.words} aria-disabled={app.calm}>
     <span class="unit" aria-hidden="true">{T.level.top}</span>
     {#each levels as o (o.id)}<Option group="level" value={o.id} label={o.label} name={o.name} on={o.on} pick={o.pick} />{/each}

@@ -3,6 +3,8 @@
 // off the window. It shows after a short rest of the pointer, or at once with keyboard focus, and hides on a key, a click
 // or when the pointer leaves.
 
+import { type Attachment, fromAction } from "svelte/attachments";
+
 const REST = 350; // ms the pointer rests on a thing before its tip comes
 const GAP = 8; // px between the thing and its tip, and between the tip and the window's edge
 const LOOK =
@@ -69,8 +71,7 @@ function hide(node?: HTMLElement) {
   bubble.style.visibility = "hidden"; // out of a screen reader's page too
 }
 
-/** tip shows a tip about the element it is on; none, no tip. */
-export function tip(node: HTMLElement, text: Tip | undefined) {
+function attachTip(node: HTMLElement, text: Tip | undefined) {
   let now = text;
   // on a move of the pointer, not when a screen changes under a resting one
   const soon = () => {
@@ -103,4 +104,9 @@ export function tip(node: HTMLElement, text: Tip | undefined) {
       node.removeEventListener("blur", gone);
     },
   };
+}
+
+/** tip shows a tip about the element it is on; none, no tip. */
+export function tip(text: () => Tip | undefined): Attachment<HTMLElement> {
+  return fromAction(attachTip, text);
 }

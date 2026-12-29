@@ -22,7 +22,7 @@
   const color = $derived(ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
 </script>
 
-<span class="key hue" class:past class:lit class:blank class:here class:sided style:--c={color}>
+<span class={["key hue", { past, lit, blank, here, sided }]} style:--c={color}>
   {#if ch === " "}<svg class="space" viewBox="0 0 24 10"><path d="M2 2v5h20V2" /></svg>{:else}{blank ? "?" : ch.toUpperCase()}{/if}
 </span>
 {#if wrong && marked()}<b class="wrong">{wrong.toUpperCase()}</b>{/if}

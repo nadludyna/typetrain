@@ -109,7 +109,7 @@
   {#snippet corner()}<Score score={rain.caught} {best} lives={rain.lives} />{/snippet}
   <div bind:this={field} class="field" role="img" aria-label={falling(rain).map((d) => d.ch).join(" ")}>
     {#each drops as { d, key } (d.id)}
-      <span class="drop" class:lain={d.lain !== undefined} in:fade={{ duration: lasts(200) }} out:gone style:width="{key.w}px" style:height="{key.h}px" style:translate="{key.x}px {key.y * d.y}px" style:--letter="{Math.min(20, key.h * 0.46)}px"
+      <span class={["drop", { lain: d.lain !== undefined }]} in:fade={{ duration: lasts(200) }} out:gone style:width="{key.w}px" style:height="{key.h}px" style:translate="{key.x}px {key.y * d.y}px" style:--letter="{Math.min(20, key.h * 0.46)}px"
         ><Key ch={d.ch} lit={d === lowest} sided={d.lain === undefined} wrong={d.id === wrong.now?.id ? wrong.now.ch : ""} /></span
       >
     {/each}

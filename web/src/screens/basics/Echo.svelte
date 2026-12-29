@@ -103,10 +103,10 @@
 
 <Scene title={T.games.name.echo} {how} others={[T.games.do.watch, T.games.do.repeat, T.games.do.right, T.games.do.slip]} paused={clock.away} lit={fingerOf(next)}>
   {#snippet corner()}<Score score={repeated} {best} {lives} />{/snippet}
-  <div class="chain" class:ticked={phase === "right"} role="img" aria-label={[...chain].join(" ")} style:--rows={rows} style:--row={Math.min(ROW, chain.length)}>
+  <div class={["chain", { ticked: phase === "right" }]} role="img" aria-label={[...chain].join(" ")} style:--rows={rows} style:--row={Math.min(ROW, chain.length)}>
     {#each chain as ch, i (i)}
-      {@const known = phase !== "watch" && i < at}
-      {@const lit = phase === "watch" ? i === showing : phase === "slip" && i === at}
+      {const known = $derived(phase !== "watch" && i < at)}
+      {const lit = $derived(phase === "watch" ? i === showing : phase === "slip" && i === at)}
       <span class="place" style:--i={i}><Key {ch} sided={known} {lit} blank={!known && !lit} here={phase === "repeat" && i === at} wrong={i === at ? wrong : ""} /></span>
     {/each}
   </div>
