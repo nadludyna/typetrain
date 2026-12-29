@@ -89,11 +89,13 @@
     panel.close();
     void send(data);
   }
+  const SAVE = "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14";
+  const LOAD = "M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19.5h14";
 </script>
 
 <div bind:this={panel.root} class="contents" data-progress>
-  {@render key(T.data.export, T.data.save, exportFile, !rounds)}
-  {@render key(T.data.import, T.data.load, () => picker?.click(), false, (el) => { panel.opener = el; })}
+  {@render key(T.data.export, T.data.save, SAVE, exportFile, !rounds)}
+  {@render key(T.data.import, T.data.load, LOAD, () => picker?.click(), false, (el) => { panel.opener = el; })}
   <input bind:this={picker} type="file" accept="application/json" class="hidden" onchange={importFile} />
   <!-- closed and still on the screen for a moment, the panel takes no click -->
   {#if panel.shown()}
@@ -107,6 +109,9 @@
   {/if}
 </div>
 
-{#snippet key(name: string, word: string, act: () => void, off = false, opens?: (el: HTMLButtonElement) => void)}
-  <button type="button" class="tab quiet" aria-label={name} disabled={off} onclick={once(act)} {@attach opens}>{word}</button>
+{#snippet key(name: string, word: string, icon: string, act: () => void, off = false, opens?: (el: HTMLButtonElement) => void)}
+  <button type="button" class="tab quiet flex gap-1.5 px-2.5" aria-label={name} disabled={off} onclick={once(act)} {@attach opens}>
+    <svg class="opacity-85 max-sm:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon} /></svg>
+    <span>{word}</span>
+  </button>
 {/snippet}

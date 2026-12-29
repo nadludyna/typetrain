@@ -80,8 +80,10 @@
     flex-direction: column;
     padding: 12px 14px 9px;
     border-radius: var(--round);
-    background: var(--open-face);
-    box-shadow: 0 5px 0 var(--key-side);
+    background: var(--key);
+    box-shadow:
+      inset 0 1px 0 var(--key-edge),
+      0 5px 0 var(--key-side);
     text-align: left;
     transition:
       translate 120ms var(--ease),

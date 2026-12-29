@@ -12,8 +12,9 @@
 
 <footer class="flex h-full w-full items-center justify-between max-[24rem]:[&_.tab]:px-0.75">
   <!-- the questions of both open over their buttons, from the footer's left end (App.svelte) -->
-  <div class="flex items-center max-sm:-ml-2 max-[24rem]:-ml-0.75" role="group" aria-label={T.data.progress}>
-    <span class="mr-2 text-[15px] font-medium text-(--off) lowercase max-sm:hidden" aria-hidden="true">{T.data.progress}</span>
+  <div class="flex items-center max-sm:-ml-2.5 max-[24rem]:-ml-0.75" role="group" aria-label={T.data.progress}>
+    <span class="text-[13px] font-medium tracking-[0.01em] text-(--off) lowercase max-sm:hidden" aria-hidden="true">{T.data.progress}</span>
+    <span class="mr-1.5 ml-3 h-3 w-px flex-none bg-(--ghost) max-sm:hidden" aria-hidden="true"></span>
     <Data />
     <Reset />
   </div>

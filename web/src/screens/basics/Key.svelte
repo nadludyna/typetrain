@@ -34,8 +34,10 @@
     display: grid;
     place-items: center;
     border-radius: 11px;
-    background: var(--open-face);
-    box-shadow: 0 5px 0 var(--key-side);
+    background: var(--key);
+    box-shadow:
+      inset 0 1px 0 var(--key-edge),
+      0 5px 0 var(--key-side);
     color: var(--ink);
     font: 600 var(--letter, 20px) var(--font-mono);
   }
@@ -62,10 +64,7 @@
     --lit-face: var(--key-plain);
     --lit-side: color-mix(in srgb, var(--key-plain) 65%, #141417);
   }
-  /* light theme: a waiting key is white and a pressed one grey, because --well is almost the page's own colour there */
-  :global(:root[data-theme="light"]) .key:not(.lit, .blank, .sided) {
-    background: var(--key);
-  }
+  /* light theme: a pressed key is grey, because --well is almost the page's own colour there */
   :global(:root[data-theme="light"]) .key.past {
     background: var(--open-face);
   }

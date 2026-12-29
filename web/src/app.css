@@ -88,7 +88,7 @@
   --well: #202025;
   --board-shadow: none;
   --groove: #37373d; /* a line not run yet: the space bar's, and between the steps of Basics */
-  --palm: #3c3c44; /* the hands in Basics, close to an open key's face */
+  --palm: #2a2a2f; /* the hands in Basics, the same grey as a key on the board */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
