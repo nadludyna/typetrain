@@ -541,7 +541,7 @@ test("the bar of a letter in Learn never runs back in a round with no mistake, n
 });
 
 test("the bars of Learn move twice a second at most, however fast the keys are", async ({ page }) => {
-  await open(page, "learn");
+  await open(page, "learn", {}, ""); // six letters at 0 %, so every press moves one
   await page.evaluate(() => {
     const times: Record<string, number[]> = {};
     Object.assign(window, { times });
