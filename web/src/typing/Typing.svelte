@@ -6,8 +6,7 @@
 
 <script lang="ts">
   // The typing screen every mode shares: the text, the caret, the line under them and what the keys of the board show. Its
-  // words come from a Source (modes/); the rules of a press are in core/round.ts. In a mode whose text flows on (Source.
-  // flows) one round goes over into the next in the middle of a line, and is saved while the user types on.
+  // words come from a Source (modes/); the rules of a press are in core/round.ts.
   import { tick, untrack } from "svelte";
   import { letterOf } from "../core/keys";
   import { breakLines, columns } from "../core/lines";
@@ -26,25 +25,20 @@
   import { dismiss, toast } from "../ui/messages.svelte";
   import { board, Layer, VIEW_MS } from "./boardState.svelte";
   import Caret from "./Caret.svelte";
-  import SettingsKey from "./SettingsKey.svelte";
 
   let { source, view, after }: {
     source: Source;
-    /** what belongs to the mode: its line under the text, its keys, its space bar */
+    /** what belongs to the mode: its line under the text and its keys */
     view: ModeView;
     /** shows a card and resolves when it is closed */
     after: (c: Card) => Promise<void>;
   } = $props();
-  const settings = $derived(view.settings);
   const Line = $derived(view.line);
 
   const SAVING_MS = 400; // a save, or the next words, that take longer say so: on a fast connection nothing flickers
-  const HABIT_MS = 700; // a key this soon after another one goes on typing: a space opens no settings, a letter no round
+  const HABIT_MS = 700; // a key this soon after another one goes on typing: a letter begins no round
   const MEANT = 3; // so many letters of the next text, typed without that pause, are no habit: they begin it
   const WORDS_MS = 150; // new words at the end of the text fade in
-  const OPENED_MS = 3000; // the one-time animations of a letter that has opened end within this time
-  const READ_AHEAD = 14; // so many letters after the caret are read already: new words do not take their place
-  const KEEP_LINES = 8; // of an endless text, the lines typed long ago are taken off the page
 
   let chars = $state<string[]>([]);
   let marks = $state<Mark[]>([]);
@@ -53,13 +47,13 @@
 
   let pos = $state(0);
   let typed = $state(0);
+  let presses = $state(0); // of the round, for what is counted from them (Live.samples)
   let started = $state(false);
   let pressed = Number.NEGATIVE_INFINITY; // when a letter or a space was last pressed, or Tab, or Backspace soon after
   let pause = $state<Pause>("");
   let woke = 0; // when a key that typed nothing last ended a pause
   // the round just finished, until the next one is begun: its numbers stay under that one's text
   let shown = $state.raw<RoundResult | null>(null);
-  let opening = $state.raw<RoundResult | null>(null); // the round that has just opened a letter, for OPENED_MS
   let paces = $state.raw<Pace[]>([]); // how fast each word was, of the round typed or, until it is begun, of the last one
   let numbers = $state.raw<Live["numbers"]>(null); // of the round being typed, up to its last whole word
   let holds = false; // letters still typed on from that round begin no other one
@@ -80,7 +74,6 @@
   let cell = $state<HTMLElement>(); // one character of the text, to measure
   let spans: HTMLSpanElement[] = $state([]);
   let texts = $state(0); // the texts shown so far: a new one is a new element, so nothing glides over from the old one
-  let same = $state(false); // it is the old text without its first lines, so it does not fade in
 
   // The text is set in lines of `cols` characters (core/lines.ts). --lines of them are shown (app.css): three, fewer in
   // a short window. With three, the line being typed is the middle one from the second line on; with fewer, the first
@@ -92,7 +85,10 @@
   let whole = $state(false); // the round's last word is on the screen: no line comes after the last one
   const scroll = $derived.by(() => {
     const to = row - (shownLines >= 3 ? 1 : 0);
-    return Math.max(0, whole ? Math.min(to, starts.length - shownLines) : to);
+    if (!whole) return Math.max(0, to);
+    // a text of fewer lines stands in the middle of its place
+    const spare = shownLines - starts.length;
+    return spare > 0 ? -spare / 2 : Math.max(0, Math.min(to, -spare));
   });
 
   const length = $derived(source.length());
@@ -100,31 +96,27 @@
   const left = $derived(length.kind === "time" ? Math.max(0, length.n - gone) : 0);
   const next = $derived(chars[pos] ?? "");
 
-  // An endless text holds the words of the rounds before too: `base` is where the present one begins in it, so all that
-  // is on the screen is counted from there, and a Round counts from 0
-  let base = 0;
   // what the round marks is drawn here
-  const drawFrom = (from: number): Draw => ({
+  const draw: Draw = {
     mark: (i, m, slip) => {
-      marks[from + i] = m;
-      slips[from + i] = slip;
+      marks[i] = m;
+      slips[i] = slip;
     },
     extras: (at, letters) => {
-      extras[from + at] = letters;
+      extras[at] = letters;
     },
-  });
+  };
   // the round being typed. One without words takes no keys: it is here before the first text and after a round's end
-  let round = new Round(drawFrom(0));
-  let mine: Record<string, [number, number]> = {}; // its presses of each letter: a part of app.liveLetters
+  let round = new Round(draw);
 
   function add(portions: string[][]) {
     const before = chars.length;
     round.append(portions);
     // the server sends whole portions: what is after the round's last letter is not shown
     const end = round.endAt < 0 ? round.text.length : round.endAt;
-    chars.push(...round.text.slice(before - base, end));
-    marks.push(...round.marks.slice(before - base, end));
-    slips.push(...round.slips.slice(before - base, end));
+    chars.push(...round.text.slice(before, end));
+    marks.push(...round.marks.slice(before, end));
+    slips.push(...round.slips.slice(before, end));
     setLines(before);
     whole = round.endAt >= 0;
     late = false;
@@ -170,16 +162,13 @@
     clearTimeout(waiting);
     begun = performance.now();
     busy = true;
-    const { mode } = source;
     const l = source.length();
     try {
-      const { words, focus, pairs } = await source.start();
+      const { words } = await source.start();
       answered();
       if (id !== generation) return;
-      app.leans[mode] = { focus, pairs };
       clear();
-      round = new Round(drawFrom(0), l.kind === "words" && !source.flows ? l.n : 0);
-      same = false;
+      round = new Round(draw, l.kind === "words" ? l.n : 0);
       texts++;
       add(words);
     } catch {
@@ -216,9 +205,7 @@
     slips = [];
     extras = {};
     starts = [];
-    pos = typed = gone = base = 0;
-    app.liveLetters = {};
-    mine = {};
+    pos = typed = presses = gone = 0;
     if (!shown) {
       paces = [];
       numbers = null;
@@ -286,35 +273,22 @@
       }
       return;
     }
-    if (!started && !source.flows) putAway(); // no other key than one that begins the next round does
+    if (!started) putAway(); // no other key than one that begins the next round does
     started = round.startTime !== null;
     pause = "";
     if (!app.focus) {
       app.focus = true;
       box?.scrollIntoView({ block: "nearest" }); // zoomed in far, the text may be below the window's edge
     }
-    pos = base + round.pos;
+    pos = round.pos;
+    presses++;
     const word = round.wordsTyped > typed;
     typed = round.wordsTyped;
-    const ok = marks[at] === Mark.Right;
-    if (want !== " " && want !== "")
-      for (const of of [app.liveLetters, mine]) {
-        const [right = 0, all = 0] = of[want] ?? [];
-        of[want] = [right + (ok ? 1 : 0), all + 1]; // only what reads this letter redraws
-      }
-    if (!ok) app.streak.now = 0;
     if (word) {
       if (length.kind === "words") paces = round.paces();
       const wpm = round.wpm();
       if (wpm !== null) numbers = { wpm, accuracy: round.accuracy() };
-      if (source.flows?.(round)) {
-        if (paces.at(-1)?.clean) app.addStreak();
-        flowOn();
-        return;
-      }
-      if (source.flows && paces.at(-1)?.clean) app.addStreak();
     }
-    trim();
     if (out.portionDone >= 0) more(missed >= 0 ? missed : out.portionDone);
     // the text ran out before the round's end and no words are on their way: none will come (the server is
     // gone), so the round ends with what is typed and is saved, or waits in the browser, instead of being stuck
@@ -358,100 +332,11 @@
     void fadeIn(from);
   }
 
-  let saves: Promise<void> = Promise.resolve(); // the rounds on their way to the server, one after another
-
-  /** flowOn begins the next round right after the word just typed, with the words that stand there already; the one before
-   * is saved meanwhile. */
-  function flowOn() {
-    const { round: done, mine: letters } = { round, mine };
-    base += done.pos;
-    round = new Round(drawFrom(base));
-    round.append(done.rest());
-    mine = {};
-    typed = 0;
-    paces = [];
-    queue = Promise.resolve();
-    asked = [];
-    missed = -1;
-    const next = round;
-    const id = generation;
-    // before the save: what is typed on while it is under way is timed from here
-    saves = saves.then(() => keepRound(done, letters, next, id));
-  }
-
-  /** keepRound saves a round that another one has followed, and brings the words that this one leads to into the text. */
-  async function keepRound(done: Round, letters: typeof mine, next: Round, id: number) {
-    const here = () => id === generation;
-    let opened = false;
-    try {
-      const a = await source.finish(done, here).finally(() => {
-        // the saved levels hold these presses now
-        if (here()) for (const [l, [right, all]] of Object.entries(letters)) app.liveLetters[l] = less(app.liveLetters[l], right, all);
-      });
-      if (!here()) return;
-      if (a.result.opened) {
-        opened = true;
-        opening = a.result;
-        const mark = a.result;
-        setTimeout(() => (opening = opening === mark ? null : opening), OPENED_MS);
-      }
-      if (a.next) {
-        away();
-        await after(a.next);
-      }
-    } catch (err) {
-      if (!(err instanceof Erased)) toast(canRetry(err) ? T.save.failed : T.save.refused);
-    }
-    if (!here() || round !== next) return;
-    fetch(-1, async (r) => {
-      const { words, focus, pairs } = await source.start(r.soFar());
-      answered();
-      if (r !== round) return;
-      app.leans[source.mode] = { focus, pairs };
-      // a new letter comes right after the words that are read already; else the text only gets as long as it was
-      if (opened) cutAhead();
-      const ahead = r.portions.filter((p) => p.end >= r.pos).length;
-      append(opened ? words : words.slice(0, Math.max(0, words.length - ahead)));
-    });
-  }
-  const less = ([a, b]: [number, number] = [0, 0], right: number, all: number): [number, number] => [Math.max(0, a - right), Math.max(0, b - all)];
-
-  /** cutAhead takes the words off the text that the typist does not look at yet. */
-  function cutAhead() {
-    const at = round.wordEnd(round.pos + READ_AHEAD) + 1;
-    if (at >= round.text.length) return;
-    round.cut(at);
-    const end = base + at;
-    chars.length = marks.length = slips.length = end;
-    starts = starts.filter((s) => s < end);
-  }
-
-  /** trim takes the first lines of a long text off the page, so it does not grow without an end. Not while a line glides. */
-  function trim() {
-    if (!source.flows || row < KEEP_LINES || pos - (starts[row] ?? pos) < 3) return;
-    // the line before this one is still in sight, and the round may be gone back into from its first letter
-    const first = Math.min(row - 1, starts.findLastIndex((s) => s <= base));
-    const from = starts[first];
-    if (!from) return;
-    chars = chars.slice(from);
-    marks = marks.slice(from);
-    slips = slips.slice(from);
-    extras = Object.fromEntries(Object.entries(extras).flatMap(([at, letters]) => (Number(at) < from ? [] : [[Number(at) - from, letters]])));
-    starts = starts.slice(first).map((s) => s - from);
-    base -= from;
-    pos -= from;
-    round.draw = drawFrom(base);
-    same = true;
-    texts++;
-  }
-
   async function finish() {
     if (busy) return;
-    if (round.startTime === null) return load(); // the words of an endless text ran out right between two rounds
     app.focus = false;
     busy = ended = true;
     late = skipped = false;
-    app.leans[source.mode].pairs = []; // the next round names its own
     const id = generation;
     const done = round;
     showClock(performance.now());
@@ -469,37 +354,25 @@
         if (!passed()) saving = false;
       });
       if (passed()) return;
-      // the saved levels hold the round's presses now: counted on again, a card that holds the next round back would
-      // show every letter the round typed higher than it is. In a text begun since they are another round's
-      if (id === generation) app.liveLetters = {};
-      if (!skipped && !source.flows) {
+      if (!skipped && a.result) {
         shown = a.result;
         holds = !!source.holds;
         held = [];
       }
       // what the round opened (new words, the finish) is an event: it is shown at once, not behind a key
-      if (a.next) await after(a.next);
+      if (a.next) void after(a.next);
     } catch (err) {
       // a round the server turned down is gone; one it could not take now waits in the browser (core/api.ts save). One
       // that a reset erased meanwhile is not missed
       if (!(err instanceof Erased)) toast(canRetry(err) ? T.save.failed : T.save.refused);
     }
     if (id !== generation) return;
+    // the next text comes under the card: it is there when the card goes
     busy = false;
-    round = new Round(drawFrom(0));
+    round = new Round(draw);
+    started = false; // with the round: the line under the text counts the new one, which has no press yet
     await load();
   }
-
-  /** setUp is the space bar before the first key of a round: it opens the settings. */
-  function setUp() {
-    if (started || busy) return;
-    holds = false; // whoever has been there is done with the last round
-    app.setting = true;
-  }
-  const close = () => {
-    app.setting = false;
-  };
-  const setting = $derived(!!settings && app.setting);
 
   keys(onKey);
   function onKey(e: KeyboardEvent) {
@@ -522,7 +395,7 @@
       // with Ctrl, or Option on a Mac, the whole word back
       round.backspace(e.ctrlKey || e.altKey, e.timeStamp || performance.now());
       pause = "";
-      pos = base + round.pos;
+      pos = round.pos;
       if (round.wordsTyped < typed) paces = round.paces();
       typed = round.wordsTyped;
       return;
@@ -532,10 +405,6 @@
     pressed = e.timeStamp;
     if (e.repeat) return;
     const waits = holds && typesOn;
-    if (e.key === " " && settings && !started && !waits) {
-      if (!typesOn) setUp();
-      return;
-    }
     if (e.getModifierState?.("CapsLock")) {
       toast(T.warn.caps);
       return;
@@ -574,11 +443,7 @@
   $effect(() => {
     const timer = setInterval(() => {
       const now = performance.now();
-      if (round.startTime === null || round.lastKey === null || busy) {
-        // a rest right between two rounds of an endless text: nothing runs, and the next key begins the next one
-        if (source.flows && started && !busy && now - pressed > QUIET_AFTER_MS) started = app.focus = false;
-        return;
-      }
+      if (round.startTime === null || round.lastKey === null || busy) return;
       late = round.done && now - round.lastKey >= SAVING_MS;
       // a sprint's clock runs through a still moment: it is a race against the time; leaving the page still stops it
       const p = pause === "away" ? pause : length.kind === "time" ? "" : pauseAfter(now - Math.max(round.lastKey, woke));
@@ -623,8 +488,7 @@
     untrack(() => {
       shown = null;
       holds = late = false;
-      round = new Round(drawFrom(0)); // the round of the old source is let go
-      opening = null;
+      round = new Round(draw); // the round of the old source is let go
       if (!restore()) load();
     });
   });
@@ -635,7 +499,7 @@
     generation++;
     clear();
     round = k.round;
-    round.draw = drawFrom(0);
+    round.draw = draw;
     ({ cols, starts, missed } = k);
     add([]); // the letters and the marks the round holds
     extras = Object.fromEntries(round.extraLetters);
@@ -643,8 +507,6 @@
     typed = round.wordsTyped;
     paces = round.paces();
     numbers = typed ? { wpm: round.wpm() ?? 0, accuracy: round.accuracy() } : null;
-    app.liveLetters = { ...k.letters };
-    mine = { ...k.letters };
     started = true;
     pause = "away"; // the next letter or space goes on
     if (round.lastKey !== null) showClock(round.lastKey);
@@ -662,12 +524,11 @@
     stash({
       source,
       round,
-      cols: source.flows ? 0 : cols, // its first line may begin with words of the round before: the lines are set anew
-      starts: source.flows ? [] : starts,
+      cols,
+      starts,
       missed: asked.find((k) => k >= 0) ?? missed,
-      letters: mine,
     });
-    round = new Round(drawFrom(0));
+    round = new Round(draw);
   });
 
   const kbShown = $derived(app.keyboard[source.mode]);
@@ -675,25 +536,16 @@
   const MANY = 30;
   const slots = $derived(length.kind === "time" ? Math.min(length.n, MANY) : length.n);
 
-  // what the last round changed stays on the keys until the first key of the next one
-  const last = $derived(opening ?? (started ? null : shown));
-  // the space bar counts the round, the words typed or the seconds of a sprint, or what the mode has it count. Before the
-  // round's first key it is the way to the settings of the round, where a mode has them, or blank
-  const count = $derived(
-    length.kind === "time"
-      ? { fill: started && length.n ? 1 - left / length.n : 0, label: `${started ? left : length.n} ${T.live.seconds}` }
-      : { fill: typed / length.n, label: `${typed} / ${T.round.words(length.n)}` },
-  );
-  const bar = $derived(started ? undefined : settings?.bar(setUp));
-  const keysNow = $derived(view.caps(last, started));
+  // the slow pairs of the last round stay in the tips of their keys until the first key of the next one
+  const last = $derived(started ? null : shown);
+  const keysNow = $derived(view.caps(last));
 
   board(Layer.screen, () => ({
     caps: keysNow,
+    plain: view.plain,
     next: kbShown && !ended ? next : "", // a hidden keyboard gives no finger away, on the letter in the text either
     shown: kbShown,
     toggle: () => app.toggleKeyboard(source.mode),
-    space: bar ?? (view.bar ? (started ? view.bar() : { fill: 0, label: "" }) : count),
-    event: last ?? undefined,
   }));
 
   // the line under the text: the numbers of the round, and what it waits for or what the last one changed
@@ -702,7 +554,13 @@
     paces,
     slots,
     typing: started,
+    // the words typed, or the seconds of a sprint that are left
+    count: length.kind === "time" ? `${left} ${T.live.seconds}` : `${typed} / ${length.n}`,
     best: !started && !!shown?.best,
+    samples: () => {
+      void presses;
+      return round.typedSamples();
+    },
   });
   const waits = $derived(saving ? T.save.saving : late ? T.pause.words : pause === "away" ? (app[source.mode]?.tired ? T.tired : T.pause.away) : "");
   const news = $derived<News | null>(waits ? { text: waits, waits: true } : started ? null : (view.news?.(shown) ?? null));
@@ -734,8 +592,7 @@
   };
 </script>
 
-<div class="flex h-full flex-col" data-text-block>
-<section class="round @container relative flex w-full flex-none flex-col" aria-label={T.name.text} aria-describedby="controls" aria-busy={busy}>
+<section class="round @container relative flex w-full flex-none flex-col" aria-label={T.name.text} aria-describedby="controls" aria-busy={busy} data-text-block>
   <span id="controls" class="sr-only">Tab: {T.result.again}. {T.name.controls}</span>
   <span class="sr-only" aria-live="polite">{said}</span>
   <!-- a little wider than the text, so the caret is whole before its first letter -->
@@ -752,7 +609,7 @@
         <!-- before the letters in the page, so under their ink. None without a text (the server did not answer): there is
              nothing to type -->
         {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
-        <div class="relative whitespace-pre {texts > 1 && !same ? 'appear' : ''}" data-text>
+        <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
           {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span class="extra {firsts.has(i + 1) || i === chars.length - 1 ? 'last' : ''}">{extras[i].join("")}</span
               >{/if}<span bind:this={spans[i]} class={LETTER[marks[i] ?? Mark.Untyped]} data-m={marks[i]}>{slips[i] || ch}</span
             >{/each}
@@ -760,16 +617,8 @@
       </div>
     {/key}
   </div>
-  <Line {live} {news} opened={opening?.opened?.letter} count={kbShown || !started ? "" : (view.bar?.() ?? count).label} />
-  <!-- the space bar, small, where the board is hidden: once the round has gone to its place for that (app.css, low) -->
-  {#if settings}
-    <div class="appear hidden h-(--small-keys) [animation-delay:90ms] pt-6 [.low_&]:flex">
-      {#if bar}<SettingsKey {bar} on={setting} {close} />{/if}
-    </div>
-  {/if}
+  <Line {live} {news} />
 </section>
-{#if settings && setting}<settings.layer {close} />{/if}
-</div>
 
 <style>
   .slide {

@@ -3,7 +3,7 @@
 // screen. Everything it needs is inside the function: it runs in the browser.
 
 /** layoutProblems: text cut by its box, boxes sticking out of the window,
- * controls overlapping, text drawn over text, empty holes around the text, a
+ * controls overlapping, text drawn over text, empty holes around the text, the row over the text running into it, a
  * button's label off its centre, and text in a font other than the two of the
  * theme, or a letter the theme's font cannot draw. */
 export function layoutProblems(): string[] {
@@ -96,6 +96,9 @@ export function layoutProblems(): string[] {
     const board = document.querySelector(".board");
     if (board && shown(board) && board.getBoundingClientRect().top < w.bottom)
       out.push("overlap: the board over the text");
+    // and the row over the text has its own above it
+    for (const part of all.filter((el) => el.closest(".way, .options") && !el.contains(pane)))
+      if (part.getBoundingClientRect().bottom > w.top + 1) out.push(`overlap: ${name(part)} over the text`);
   }
   // the panels of the progress data and of the reset stand over the page on purpose
   const layer = (el: Element) => el.closest("#progress, #reset");

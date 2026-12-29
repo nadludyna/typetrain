@@ -4,7 +4,20 @@
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { AT_GAMES, bring, GAMES, howTo, keep, open, openReset, set, sheet, untyped } from "./page.ts";
+import {
+  AT_GAMES,
+  bring,
+  GAMES,
+  howTo,
+  keep,
+  open,
+  openReset,
+  opensLetter,
+  options,
+  set,
+  typeLearn,
+  untyped,
+} from "./page.ts";
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -27,8 +40,8 @@ async function scan(page: Page, state: string) {
 }
 
 /**
- * lowContrast lists the board's keys whose letter or number reads under 4.5:1 on what is drawn under it: the key, and
- * over it the number's own chip. axe skips text over a positioned layer. Runs in the page.
+ * lowContrast lists the board's keys whose letter reads under 4.5:1 on the key drawn under it. axe skips text over a
+ * positioned layer. Runs in the page.
  */
 function lowContrast(): string[] {
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -49,7 +62,7 @@ function lowContrast(): string[] {
   };
   const out: string[] = [];
   for (const key of document.querySelectorAll<HTMLElement>(".board [data-key][data-lit]")) {
-    const [letter, value] = [".legend", ".num"].map((part) => key.querySelector(part));
+    const letter = key.querySelector(".legend");
     const under = key.querySelector(".face");
     if (!letter || !under) continue;
     const bg = rgba(getComputedStyle(under).backgroundColor);
@@ -57,19 +70,13 @@ function lowContrast(): string[] {
       out.push(`${key.dataset.key}: its colour not read`);
       continue;
     }
-    for (const text of [letter, value]) {
-      if (!text) continue;
-      const s = getComputedStyle(text);
-      const over = (css: string, on: readonly number[]) => {
-        const [r, g, b, a] = rgba(css);
-        const k = a * Number(s.opacity);
-        return [r, g, b].map((v, i) => v * k + (on[i] ?? 0) * (1 - k));
-      };
-      const paper = over(s.backgroundColor, bg);
-      const [hi, lo] = [lum(over(s.color, paper)), lum(paper)].sort((x, y) => y - x);
-      const ratio = ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
-      if (ratio < 4.5) out.push(`${key.dataset.key} ${text.className}: ${ratio.toFixed(1)}:1`);
-    }
+    const s = getComputedStyle(letter);
+    const [r, g, b, a] = rgba(s.color);
+    const k = a * Number(s.opacity);
+    const ink = [r, g, b].map((v, i) => v * k + (bg[i] ?? 0) * (1 - k));
+    const [hi, lo] = [lum(ink), lum(bg)].sort((x, y) => y - x);
+    const ratio = ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+    if (ratio < 4.5) out.push(`${key.dataset.key}: ${ratio.toFixed(1)}:1`);
   }
   return out;
 }
@@ -86,14 +93,8 @@ for (const size of SIZES) {
         await set(page, { checkedIn: true, screen });
         await page.reload();
         await scan(page, screen);
-        if (screen === "practice") {
-          await page.keyboard.press("Space");
-          await expect(sheet(page)).toBeVisible();
-          await page.waitForTimeout(800); // the board has turned over, and its keys are out of reach
-          await scan(page, "practice: the settings of a round");
-          await page.keyboard.press("Escape");
-          await page.waitForTimeout(700); // the board turns back
-        }
+        // the options are part of the screen, with the goal once there is one
+        if (screen === "practice") await expect(options(page).locator("[data-goal]")).toBeVisible();
         if (screen !== "basics") {
           expect(await page.evaluate(lowContrast), `${screen}: the board`).toEqual([]);
           await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 }); // the line under the text has numbers
@@ -106,6 +107,20 @@ for (const size of SIZES) {
     });
   }
 }
+
+for (const theme of THEMES)
+  test(`accessibility of Learn after a round, ${theme}`, async ({ page }) => {
+    test.slow(); // two rounds
+    await open(page, "learn", { theme }, "");
+    await typeLearn(page);
+    await expect(page.locator("[data-marks] [data-accuracy]")).toHaveText("accuracy 100%");
+    await page.waitForTimeout(1000); // the bars have grown
+    await scan(page, "a round done");
+    await opensLetter(page);
+    await typeLearn(page);
+    await expect(page.getByRole("heading", { name: "New letter k" })).toBeVisible();
+    await scan(page, "a new letter");
+  });
 
 for (const theme of THEMES)
   test(`accessibility of the mini-games, ${theme}`, async ({ page }) => {

@@ -30,6 +30,7 @@ func Default() Params {
 		ControlMs:      900,
 
 		PracticeRounds:  300,
+		LearnRounds:     60,
 		ControlRounds:   30,
 		VarietyRounds:   40,
 		EverydayLetters: []int{1000, 2000, 4000, 8000},
@@ -63,6 +64,7 @@ type Params struct {
 	ControlMs      float64 // their time per press at the start, in Practice
 
 	PracticeRounds int // Practice rounds each typist types
+	LearnRounds    int // Learn rounds of the control group: as many for each, however soon the typist is through
 	ControlRounds  int // Practice rounds of the control group: later every letter is at the floor
 
 	VarietyRounds   int   // the first rounds of a typist, whose words are counted

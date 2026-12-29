@@ -9,9 +9,21 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
-import type { LearnResult, LearnStats, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
+import type { LearnResult, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import { AT_GAMES, bring, howTo, keep, loadFile, openReset, opensLetter, sheet, startGame, untyped } from "./page.ts";
+import {
+  AT_GAMES,
+  bring,
+  finishes,
+  howTo,
+  keep,
+  loadFile,
+  openReset,
+  opensLetter,
+  pick,
+  startGame,
+  untyped,
+} from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -41,25 +53,6 @@ async function typeRound(page: Page, until = "[data-pace=last]", wrongAt = [7, 4
     }
     await page.waitForTimeout(150);
   }
-}
-
-/** opensLastLetter makes the end of the next round open the last letter. */
-async function opensLastLetter(page: Page) {
-  await opensLetter(page);
-  await page.route("**/api/learn/stats?*", async (route) => {
-    const response = await route.fetch();
-    const body: LearnStats = await response.json();
-    for (const l of body.letters) l.open = true;
-    body.unlocked = body.letters.length;
-    await route.fulfill({ response, json: body });
-  });
-}
-
-/** openSettings turns the board over to the settings of a round. */
-async function openSettings(page: Page) {
-  await page.keyboard.press("Space");
-  await sheet(page).waitFor();
-  await page.waitForTimeout(500);
 }
 
 /** loseServer cuts the page off its server and asks it for a new round. */
@@ -145,11 +138,30 @@ const STATES: State[] = [
     },
   },
   {
-    // the round opens the last letter: Learn's end
+    name: "learn-round-done", // its accuracy, and the next text
+    kept: { screen: "learn", checkedIn: true },
+    demo: true,
+    act: async (p) => {
+      await typeRound(p, "[data-marks] [data-accuracy]");
+      await p.waitForTimeout(600); // the bars have grown
+    },
+  },
+  {
+    name: "learn-new-letter", // the round opened a letter: its card, and its key on the board
+    kept: { screen: "learn", checkedIn: true },
+    act: async (p) => {
+      await opensLetter(p);
+      await typeRound(p, "[role=status] h2");
+      await p.waitForTimeout(1000);
+    },
+  },
+  { name: "learn-picked", kept: { screen: "learn", checkedIn: true, learnPick: "e" }, demo: true }, // a letter picked by hand
+  {
+    // the round masters the last letter: Learn's end
     name: "learn-finish",
     kept: { screen: "learn", checkedIn: true },
     act: async (p) => {
-      await opensLastLetter(p);
+      await finishes(p);
       await typeRound(p, "[role=status]");
       await p.getByRole("heading", { name: "All 26 letters are yours" }).waitFor();
     },
@@ -214,29 +226,12 @@ const STATES: State[] = [
     demo: true,
     act: (p) => typeSome(p, 12),
   },
-  // the settings of a round on the back of the board
+  { name: "practice-first", kept: { screen: "practice", checkedIn: true } }, // no goal is measured yet
   {
-    name: "practice-settings",
+    name: "practice-options", // other ones than the usual, and a goal further up
     kept: { screen: "practice", checkedIn: true, level: 3 },
     demo: true,
-    act: openSettings,
-  },
-  {
-    name: "practice-settings-sprint", // the last row chosen, and a goal further up
-    kept: { screen: "practice", checkedIn: true, kind: "sprint" },
-    demo: true,
-    act: async (p) => {
-      await openSettings(p);
-      await p.keyboard.press("ArrowDown");
-      for (let i = 0; i < 6; i++) await p.keyboard.press("ArrowRight");
-      await p.keyboard.press("ArrowDown");
-    },
-  },
-  {
-    name: "practice-settings-no-keys",
-    kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS },
-    demo: true,
-    act: openSettings,
+    act: (p) => pick(p, "60 seconds", "goal 60"),
   },
   {
     name: "practice-sprint",

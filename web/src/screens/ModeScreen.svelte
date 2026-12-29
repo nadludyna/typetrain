@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (new words, the end of
-  // Learn). What belongs to the mode is its entry in MODES (modes/modes.ts). A changed choice (level,
+  // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (a new letter,
+  // new words). What belongs to the mode is its entry in MODES (modes/modes.ts). A changed choice (level,
   // kind, length) makes a new source, which starts a new round.
   import { untrack } from "svelte";
   import { app, type Mode } from "../core/state.svelte";
@@ -8,6 +8,7 @@
   import { sourceOf } from "../modes/kept";
   import { MODES } from "../modes/modes";
   import NewWords from "../modes/NewWords.svelte";
+  import Opened from "../modes/Opened.svelte";
   import Skilled from "../modes/Skilled.svelte";
   import type { Card } from "../modes/source";
   import ToLearn from "../modes/ToLearn.svelte";
@@ -40,6 +41,11 @@
     });
   }
 
+  function closeLetter() {
+    if (card?.show === "opened" && card.skilled) card = { show: "skilled" };
+    else release();
+  }
+
   // a card is about data that is gone once the mode's data was replaced (a reset, an import). Before the page is drawn:
   // the card would be drawn once more, with nothing to show
   let made = app.replaced[mode];
@@ -50,16 +56,28 @@
   });
 </script>
 
-<div class="stack h-full" use:stack>
-  <div class={card ? "under" : ""}>
-    <Typing {source} {view} {after} />
-  </div>
-  {#if card}
-    <div>
-      {#if card.show === "words"}<NewWords level={card.level} done={release} />
-      {:else if card.show === "skilled"}<Skilled done={release} />
-      {:else if card.show === "toLearn"}<ToLearn done={release} />
-      {:else}<Finish done={release} />{/if}
+<!-- the row over the text stays while a card stands in the text's place -->
+<div class="mode flex h-full flex-col">
+  <div class="flex h-(--top-row) flex-none flex-col justify-start"><view.top fresh={card?.show === "opened" ? card.letter : ""} /></div>
+  <div class="place stack min-h-0 flex-1" use:stack>
+    <div class={card ? "under" : ""}>
+      <Typing {source} {view} {after} />
     </div>
-  {/if}
+    {#if card}
+      <div>
+        {#if card.show === "opened"}<Opened letter={card.letter} done={closeLetter} />
+        {:else if card.show === "words"}<NewWords level={card.level} done={release} />
+        {:else if card.show === "skilled"}<Skilled done={release} />
+        {:else if card.show === "toLearn"}<ToLearn done={release} />
+        {:else}<Finish done={release} />{/if}
+      </div>
+    {/if}
+  </div>
 </div>
+
+<style>
+  /* a card's first line stands where the text's does: the row over both is the space */
+  .mode {
+    --card-top: 0px;
+  }
+</style>

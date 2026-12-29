@@ -1,119 +1,113 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { LearnStats, Letter } from "../core/api-types";
+import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { learnFocus, learnTarget, liveLevel, ripe, streakBar } from "./learn";
+import { accuracyAfter, inWork, learnSource } from "./learn";
 
-const letter = (char: string, open: boolean): Letter => ({ char, count: 0, level: 0, avgMs: 0, open });
-const learn = (unlocked: number, focus = "") => ({
-  letters: ["s", "a", "l", "d", "f"].map((c, i) => ({ ...letter(c, i < unlocked), level: 95 })),
-  unlocked,
-  focus,
-  slip: 90,
+const letter = (char: string, level: number, more: Partial<Letter> = {}): Letter => ({
+  char,
+  count: level,
+  level,
+  avgMs: 0,
+  open: true,
+  done: level === 100,
+  ...more,
 });
+const press = (char: string, errors = 0) => ({ char, errors, ms: 100 });
 
-describe("learnFocus", () => {
-  it("is the letter the server picked for the round when it is open", () => {
-    expect(learnFocus(learn(4), "a")).toBe("a");
-  });
+describe("accuracyAfter", () => {
+  const stats = { letters: [letter("s", 0), letter("a", 95), letter("l", 5)], gain: 5, loss: 10 };
 
-  it("is the letter the stats name before a round has started", () => {
-    expect(learnFocus(learn(4, "a"), "")).toBe("a");
-    expect(learnFocus(learn(4, "a"), "l")).toBe("l");
-  });
-
-  it("is nothing without Learn's stats", () => {
-    expect(learnFocus(null, "a")).toBe("");
-  });
-});
-
-describe("learnTarget", () => {
-  it("is the letter the round leans on: the newest, or an older one that slipped", () => {
-    expect(learnTarget(learn(4), "d")?.char).toBe("d");
-    expect(learnTarget(learn(4), "a")?.char).toBe("a");
-  });
-
-  it("is the one the stats name before a round has started", () => {
-    expect(learnTarget(learn(4, "a"), "")?.char).toBe("a");
-  });
-
-  it("is nothing without Learn's stats", () => {
-    expect(learnTarget(null, "a")).toBeNull();
+  it("adds for a right press and takes for a miss, between 0 and 100, as the server does", () => {
+    expect(accuracyAfter(stats, [])).toEqual({ s: 0, a: 95, l: 5 });
+    expect(
+      accuracyAfter(stats, [press("s"), press("s", 2), press("s"), press("a"), press("a"), press("l", 1)]),
+    ).toEqual({ s: 5, a: 100, l: 0 });
+    expect(accuracyAfter(stats, [press("a"), press("a", 1), press(" ")])).toEqual({ s: 0, a: 90, l: 5 });
   });
 });
 
-describe("liveLevel", () => {
-  const rules = { accWindow: 100, accPrior: 1 };
-  const typed = (count: number, level: number): Letter => ({
-    char: "s",
-    count,
-    level,
-    avgMs: 0,
-    open: true,
+describe("inWork", () => {
+  const names = (letters: Letter[], focus: string, pick = "", most = 6) =>
+    inWork({ letters, focus }, pick, most)
+      .map((l) => l.char)
+      .join("");
+
+  it("is the open letters not mastered, in the order they opened", () => {
+    expect(names([letter("s", 90), letter("a", 100), letter("l", 0), letter("d", 0, { open: false })], "l")).toBe("sl");
   });
 
-  it("is the saved level, rounded down, before the letter is pressed in the round", () => {
-    app.liveLetters = {};
-    expect(liveLevel(typed(40, 94.9), rules)).toBe(94);
+  it("has the letter the rounds lean on, picked by hand or by Learn, also a mastered one", () => {
+    const letters = [letter("s", 100), letter("a", 100), letter("l", 40)];
+    expect(names(letters, "l", "a")).toBe("al");
+    expect(names(letters, "s")).toBe("sl");
+    expect(names(letters, "l", "z")).toBe("l");
   });
 
-  it("starts a letter never typed from its first presses, as the server will count them, not from a 0", () => {
-    app.liveLetters = { s: [15, 15] };
-    expect(liveLevel(typed(0, 0), rules)).toBe(93); // 15 right of 15, one miss added: 15/16
-  });
-
-  it("counts the round's presses on after the saved ones", () => {
-    app.liveLetters = { s: [10, 10] };
-    expect(liveLevel(typed(50, 90), rules)).toBe(91); // 0.9 of 51, then 10 of 10: 55.9 of 61
-  });
-
-  it("lets the round's presses push the oldest saved ones out of the window", () => {
-    app.liveLetters = { s: [100, 100] };
-    expect(liveLevel(typed(100, 50), rules)).toBe(99); // the window is the round's alone: 100 of 101
+  it("is so many at the most, that letter among them", () => {
+    expect(
+      names(
+        [..."saldfeti"].map((c) => letter(c, 0)),
+        "i",
+        "",
+        6,
+      ),
+    ).toBe("saldfi");
   });
 });
 
-describe("ripe", () => {
-  /** state is four open letters of five at 95 %, the ones in `levels` at another level. */
-  const state = (levels: Record<string, number> = {}, unlocked = 4) =>
-    ({
-      ...learn(unlocked),
-      letters: learn(unlocked).letters.map((l) => ({ ...l, count: 100, level: levels[l.char] ?? l.level })),
-      mastery: 95,
-      accWindow: 100,
-      accPrior: 1,
-    }) as unknown as LearnStats;
+describe("the end of a round", () => {
+  const stats = (open: boolean) => ({
+    letters: [letter("s", 80), letter("a", 0, { open }), letter("l", 0, { open: false })],
+    history: { rounds: [], count: 1 },
+    unlocked: open ? 2 : 1,
+    focus: "s",
+    gain: 5,
+    loss: 10,
+  });
+  const end = async (answer: { newLetter?: string; finished?: boolean; skilled?: boolean }) => {
+    app.learn = stats(false) as unknown as LearnStats;
+    if (!answer.skilled) app.offered = true;
+    const sent: { length?: string }[] = [];
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (!url.endsWith("/results")) return new Response(JSON.stringify(stats(!!answer.newLetter)));
+      sent.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ newLetter: "", finished: false, skilled: false, ...answer }));
+    });
+    const r = new Round({ mark: () => {}, extras: () => {} });
+    const { next, result } = await learnSource().finish(r, () => true);
+    vi.unstubAllGlobals();
+    app.learn = null;
+    return { next, result, length: sent[0]?.length };
+  };
 
-  it("is a newest letter at the mark while no other is under the slip line", () => {
-    app.liveLetters = {};
-    expect(ripe(state())).toBe(true);
-    expect(ripe(state({ d: 94.9 }))).toBe(false);
-    expect(ripe(state({ a: 89 }))).toBe(false);
-    expect(ripe(state({ a: 90 }))).toBe(true);
-    // a locked letter has no say
-    expect(ripe(state({ f: 0 }))).toBe(true);
+  it("has the round's numbers and no card, and is saved with the length picked", async () => {
+    expect(await end({})).toMatchObject({ next: null, result: { round: { accuracy: 100 } }, length: "words-15" });
+    app.run = 30;
+    expect(await end({})).toMatchObject({ length: "words-30" });
+    app.run = 15;
   });
 
-  it("counts the presses of the round being typed", () => {
-    app.liveLetters = { d: [60, 60] };
-    expect(ripe(state({ d: 90 }))).toBe(true);
-    app.liveLetters = { a: [20, 40] };
-    expect(ripe(state())).toBe(false);
-    app.liveLetters = {};
+  it("is a card when the round opened a letter or mastered the last one", async () => {
+    expect((await end({ newLetter: "a" })).next).toEqual({ show: "opened", letter: "a", skilled: false });
+    expect((await end({ finished: true })).next).toEqual({ show: "finish" });
   });
 
-  it("is never true with every letter open, or without Learn's stats", () => {
-    expect(ripe(state({}, 5))).toBe(false);
-    expect(ripe(null)).toBe(false);
+  it("advises a typist who types well once to go on to Reinforce, after the new letter if there is one", async () => {
+    app.offered = false;
+    expect((await end({ newLetter: "a", skilled: true })).next).toEqual({ show: "opened", letter: "a", skilled: true });
+    expect(app.offered).toBe(true);
+    expect((await end({ skilled: true })).next).toBeNull();
+    app.offered = false;
+    expect((await end({ skilled: true })).next).toEqual({ show: "skilled" });
   });
-});
 
-describe("streakBar", () => {
-  it("goes to the tenth word first, then to the most there ever were", () => {
-    app.streak = { now: 4, best: 4 };
-    expect(streakBar()).toEqual({ fill: 0.4, label: "4 words in a row" });
-    app.streak = { now: 5, best: 20 };
-    expect(streakBar()).toEqual({ fill: 0.25, label: "5 words in a row · best 20" });
-    app.streak = { now: 0, best: 0 };
-    expect(streakBar().fill).toBe(0);
+  it("gives the choice back to Learn when a letter opens: the next round is about the new one", async () => {
+    app.learnPick = "s";
+    await end({});
+    expect(app.learnPick).toBe("s");
+    await end({ newLetter: "a" });
+    expect(app.learnPick).toBe("");
   });
 });

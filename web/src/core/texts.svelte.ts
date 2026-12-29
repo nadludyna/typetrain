@@ -89,9 +89,6 @@ function build(lang: Lang) {
       ms: s("live.ms"),
     },
     settings: {
-      open: s("settings.open"),
-      title: s("settings.title"),
-      done: s("settings.done"),
       words: s("settings.words"),
       goal: s("settings.goal"),
       round: s("settings.round"),
@@ -104,12 +101,10 @@ function build(lang: Lang) {
     /** a number of words, short as it is in the settings; a sentence has it written out */
     words: (n: number) => (n >= 1000 ? `${written(n / 1000)}k` : `${n}`),
     level: {
-      label: s("level.label"),
       /** stands before the number: top 200 */
       top: s("level.top"),
       name: (n: string) => s("level.name", { n }),
     },
-    goal: { label: s("goal.label") },
     keyboard: {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
@@ -163,10 +158,10 @@ function build(lang: Lang) {
       goalSet: (n: number) => s("result.goalSet", { n }),
       levelDown: (n: number) => s("result.levelDown", { n: written(n) }),
     },
-    /** the words typed in a row without a mistake; the most there ever were only while there are fewer */
-    streak: (n: number, best: number) =>
-      s("streak", { n }, n) + (best > n ? ` · ${s("streak.best", { n: best })}` : ""),
     data: {
+      progress: s("data.progress"),
+      save: s("data.save"),
+      load: s("data.load"),
       export: s("data.export"),
       import: s("data.import"),
       resetButton: s("data.resetButton"),
@@ -195,7 +190,6 @@ function build(lang: Lang) {
         ladder: s("basics.how.ladder"),
         words: s("basics.how.words"),
       },
-      rounds: (n: number, of: number) => s("basics.rounds", { n, of }),
       passed: s("basics.passed"),
       start: s("basics.start"),
     },

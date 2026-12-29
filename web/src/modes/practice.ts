@@ -3,15 +3,15 @@
 
 import { get, post } from "../core/api";
 import type { PracticeResult, PracticeStats, Step } from "../core/api-types";
-import { app } from "../core/state.svelte";
+import { app, ROUNDS } from "../core/state.svelte";
 import { keep } from "../core/stored";
 import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
-import { whole } from "./look";
+import { changeText, whole } from "./look";
 import { refreshStats } from "./refresh";
-import { type Change, msPerKey } from "./result";
+import type { Change, News, RoundResult } from "./result";
 import { type Length, lengthId, type Source } from "./source";
 
 const SPRINT = 15; // a sprint's seconds until the server says which it offers
@@ -76,26 +76,24 @@ export async function setStep(step: number) {
   kept = undefined;
 }
 
-/** toNext is how far the rounds at the goal have come toward the next word level; null at the top one. The standing counts the last run of rounds at one level: it is this level's only while that is the one
- * picked. */
-export function toNext(): { passes: number; up: number } | null {
-  const s = app.practice;
-  if (!s?.wordLevels[app.level]) return null;
-  const passes = s.standing.level === app.level ? s.standing.passes : 0;
-  return { passes, up: s.standing.passesUp };
-}
-
 /** speedGoal is the goal to reach; none until the first rounds have measured where the typist is and set it there. */
 export function speedGoal(): number | undefined {
   const s = app.practice;
   return s && s.history.rounds.length >= s.calibrate ? s.goal : undefined;
 }
 
-/** paceMark is the time per key at the speed goal, in ms; 0 while there is no goal. It depends on the goal only, so a
- * faster round never empties a key. */
-export function paceMark(): number {
-  const goal = speedGoal();
-  return goal ? Math.round(msPerKey(goal)) : 0;
+/** lengths is every length a round can have: in words, then in seconds. */
+export const lengths = (s: PracticeStats): Length[] => [
+  ...ROUNDS.map((n): Length => ({ kind: "words", n })),
+  ...s.sprints.map((n): Length => ({ kind: "time", n })),
+];
+
+/** roundNews is what stands beside the numbers of the last round: what it changed, else that the typist is getting
+ * tired. */
+export function roundNews(landed: RoundResult | null): News | null {
+  const change = landed?.changes[0];
+  if (change) return { text: changeText(change), good: change.kind === "goal" };
+  return landed && app.practice?.tired ? { text: T.tired } : null;
 }
 
 export function practiceSource(): Source {

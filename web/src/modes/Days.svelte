@@ -42,7 +42,8 @@
   .days {
     position: relative;
     display: flex;
-    flex: 0 1 calc(var(--n) * 22px);
+    max-width: calc(var(--n) * 60px);
+    flex: 1;
     min-width: 0;
     height: calc(var(--digits) * 0.74); /* as high as the numbers beside it, and on their line */
   }

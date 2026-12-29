@@ -13,7 +13,6 @@ export interface Kept {
   cols: number;
   starts: number[];
   missed: number; // the portion whose next words were on their way or did not come, -1 for none
-  letters: Record<string, [number, number]>;
 }
 
 const rounds = new Map<string, Kept>();

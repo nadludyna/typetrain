@@ -48,6 +48,7 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 type Result struct {
 	Unlocked  int    `json:"unlocked"`
 	NewLetter string `json:"newLetter"` // the letter the round opened, "" for none
+	Finished  bool   `json:"finished"`  // the round mastered the last of the letters
 	Skilled   bool   `json:"skilled"`   // the typist types already: Learn has nothing to teach them (config.Skilled)
 }
 
@@ -91,7 +92,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	trainer.JSON(w, Result{Unlocked: done.Progress.Unlocked, NewLetter: done.NewLetter, Skilled: skilled})
+	trainer.JSON(w, Result{Unlocked: done.Progress.Unlocked, NewLetter: done.NewLetter, Finished: done.Finished, Skilled: skilled})
 }
 
 // skilled is whether the typist's last Learn rounds, the one just saved
@@ -112,22 +113,17 @@ func (m mode) skilled(user string) (bool, error) {
 
 // Stats is Learn's stats and what the keys show of it.
 type Stats struct {
-	Letters  []trainer.Letter `json:"letters"` // in the order they open
-	Unlocked int              `json:"unlocked"`
-	Start    int              `json:"start"`    // how many letters Learn begins with
-	Focus    string           `json:"focus"`    // the letter the next round leans on
-	Mastery  float64          `json:"mastery"`  // the accuracy a letter is mastered at, in %
-	Slip     float64          `json:"slip"`     // the accuracy, in %, under which an open letter lets no other open
-	FillFrom int              `json:"fillFrom"` // the accuracy, in %, from which a key fills faster toward the mark
-	// how a letter's accuracy is counted, so the page can count it on as a round is typed: the last AccWindow presses,
-	// with AccPrior misses added; a window of 0 when a letter's level is not its accuracy (every letter open)
-	AccWindow  int                 `json:"accWindow"`
-	AccPrior   float64             `json:"accPrior"`
+	Letters    []trainer.Letter    `json:"letters"` // in the order they open
+	Unlocked   int                 `json:"unlocked"`
+	Start      int                 `json:"start"` // how many letters Learn begins with
+	Focus      string              `json:"focus"` // the letter the next round leans on
+	Gain       int                 `json:"gain"`  // what a right press adds to a letter's accuracy, in %
+	Loss       int                 `json:"loss"`  // what a miss takes from it
 	History    trainer.History     `json:"history"`
 	Confusions []history.Confusion `json:"confusions"` // the keys typed instead of others, in either mode
 	Tired      bool                `json:"tired"`
 	Days       int                 `json:"days"`     // how many days Learn has taken, from its first round to now
-	Finished   int                 `json:"finished"` // how many times every letter was opened
+	Finished   int                 `json:"finished"` // how many times every letter was mastered
 	Restarts   int                 `json:"restarts"` // how many times Learn was started over
 }
 
@@ -157,16 +153,15 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	gen := m.t.Words.Gen
 	open := gen.Clamp(p.Unlocked)
-	params := m.t.ParamsOf(p).ForStage(open, len(gen.Order()))
-	letters := m.t.Letters(p, open)
+	params := m.t.ParamsOf(p)
+	letters := m.t.Letters(p, open, params)
 	for i, l := range letters {
 		letters[i].Count = p.Letters[l.Char].Learnt()
 	}
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
-		Focus:   gen.RoundFocus(p.Letters, open, params),
-		Mastery: float64(m.t.Mastery()), Slip: 100 * m.t.Cfg.Engine.AccSlip, FillFrom: m.t.Cfg.FillFrom, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
-		AccWindow: params.AccWindow, AccPrior: params.AccPrior,
+		Focus: gen.RoundFocus(p.Letters, open, params),
+		Gain:  params.AccGain, Loss: params.AccLoss, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
 		Confusions: history.Confusions(recent, p.Letters, c.ConfusionMin), Tired: m.t.Tired(rounds),
 		Days: days(rounds), Finished: p.Finished, Restarts: p.Restarts,
 	})

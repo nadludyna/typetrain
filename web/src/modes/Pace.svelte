@@ -2,7 +2,7 @@
   // The line under Reinforce's text: the speed and the accuracy of the round, and a bar for each word typed, as high as the
   // word was fast. A word with a mistake is red. After the round the line stays, with what the round changed beside it,
   // until the next one is begun. With no round there, the numbers are the newest day's, and the bars give way to the speed
-  // day by day.
+  // day by day. Before the first round of all it is there too, with nothing in it yet: a low place for every word.
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
   import { ms } from "../core/motion";
@@ -16,7 +16,7 @@
   import { speedGoal } from "./practice";
   import { LATELY, latest, type LineProps } from "./result";
 
-  let { live, news, count }: LineProps = $props();
+  let { live, news }: LineProps = $props();
 
   const FROM = 3; // words from which on a round's speed says something
   const OVER = 1.25; // the top of the bars, in goals
@@ -27,6 +27,7 @@
 
   const days = $derived(daysOf(app.practice?.history.rounds ?? []));
   const rest = $derived(!live.typing && !live.numbers);
+  const charted = $derived(rest && days.length > 1); // one day is no line
   // the numbers follow the words, and change twice a second at most
   const numbers = settled(() => (rest ? (days.at(-1) ?? null) : live.typing && live.paces.length < FROM ? null : live.numbers), VIEW_MS);
   const speed = new Tween(0);
@@ -52,29 +53,27 @@
 </script>
 
 <div class="line" data-pace={live.typing ? "now" : live.numbers ? "last" : "rest"}>
-  <!-- until there are two days for a line, nothing shows before a round. A screen reader has the numbers when the round is
-       over (typing/Typing.svelte) -->
-  {#if !rest || days.length > 1}
-    <div class="stats appear" class:rest>
-      <div class="numbers" class:idle={!numbers()} aria-hidden="true">
-        <span class="speed" data-speed>{whole(speed.current)}</span><span class="unit">{T.live.wpm}</span>
-        <span class="accuracy" data-accuracy>{whole(accuracy.current)}%</span>
-      </div>
-      {#if rest}
-        <div class="past appear"><Days {days} /></div>
-      {:else}
-        <div class="bars" style:--n={live.slots} aria-hidden="true">
-          {#each live.paces as pace, i (i)}
-            <span class="slot" class:slip={!pace.clean} data-word={pace.word} use:tip={[pace.word, whole(pace.wpm), T.live.wpm].filter(Boolean).join(" ")}
-              ><i style:--high={heightOf(pace.wpm)}></i></span
-            >
-          {/each}
-        </div>
-      {/if}
+  <!-- a screen reader has the numbers when the round is over (typing/Typing.svelte) -->
+  <div class="stats" class:rest={charted}>
+    <div class="numbers" class:idle={!numbers()} aria-hidden="true">
+      <span class="speed" data-speed>{whole(speed.current)}</span><span class="unit">{T.live.wpm}</span>
+      <span class="accuracy" data-accuracy>{whole(accuracy.current)}%</span>
     </div>
-  {/if}
+    {#if charted}
+      <div class="past appear"><Days {days} /></div>
+    {:else}
+      <div class="bars" style:--n={live.slots} aria-hidden="true">
+        {#each live.paces as pace, i (i)}
+          <span class="slot" class:slip={!pace.clean} data-word={pace.word} use:tip={[pace.word, whole(pace.wpm), T.live.wpm].filter(Boolean).join(" ")}
+            ><i style:--high={heightOf(pace.wpm)}></i></span
+          >
+        {/each}
+        {#each { length: live.slots - live.paces.length } as _, i (i)}<span class="slot empty"></span>{/each}
+      </div>
+    {/if}
+  </div>
   {#if live.best && !news?.waits}<span class="best appear">{T.result.best}</span>{/if}
-  {#if count && !news}<span class="news" data-count>{count}</span>{/if}
+  {#if (live.typing || !charted && !live.numbers) && !news}<span class="count" data-count>{live.count}</span>{/if}
   <p class="news" class:good={news?.good} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>
 </div>
 
@@ -112,7 +111,6 @@
     color: var(--off);
   }
   .speed {
-    min-width: 2ch;
     color: var(--accent-line);
     font: 500 var(--digits) / 1 var(--font-mono);
     letter-spacing: -0.04em;
@@ -170,6 +168,15 @@
   .slip i {
     background: var(--bad);
   }
+  /* the place of a word still to come */
+  .empty::after {
+    content: "";
+    position: absolute;
+    inset: auto var(--air) 0;
+    height: 3px;
+    border-radius: 1px;
+    background: var(--ghost);
+  }
   .best {
     color: var(--accent-text);
     font-size: 15px;
@@ -182,6 +189,16 @@
     font-weight: 500;
     line-height: 20px;
     text-wrap: balance;
+  }
+  .news:empty {
+    margin-left: -24px;
+  }
+  .count {
+    margin-left: auto;
+    color: var(--sub);
+    font-size: 16px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
   .good {
     color: var(--accent-text);
@@ -217,6 +234,10 @@
     .slip i {
       background: none;
       border: 1px solid CanvasText;
+    }
+    .empty::after {
+      forced-color-adjust: none;
+      background: GrayText;
     }
   }
 </style>

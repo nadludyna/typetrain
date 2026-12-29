@@ -1,7 +1,7 @@
 <script lang="ts">
   // One key of an exercise or a mini-game: it fills its parent. The key to press is whole in its finger's colour; one that
-  // is behind steps back; one to fill from memory is a blank. In a game a key that is not to be pressed now has its colour
-  // on its side, as on the board. The wrong key pressed for it is written on its corner.
+  // is behind steps back; one to fill from memory is a blank. In a game a key that is not to be pressed now is tinted
+  // in it, as on the board. The wrong key pressed for it is written on its corner.
   import { fingerOf } from "../../core/keys";
   import { app } from "../../core/state.svelte";
   import { paced } from "../../typing/boardState.svelte";
@@ -13,7 +13,7 @@
     blank?: boolean;
     /** the blank to fill now */
     here?: boolean;
-    /** its finger's colour is on its side */
+    /** it is tinted in its finger's colour */
     sided?: boolean;
     wrong?: string;
   } = $props();
@@ -47,7 +47,9 @@
     animation: land 200ms var(--ease);
   }
   .key.sided {
-    box-shadow: 0 5px 0 var(--open-side);
+    background: var(--tint-face);
+    box-shadow: 0 5px 0 var(--tint-side);
+    color: var(--tint);
   }
   /* the same colour as the lit key on the board and the lit finger (ui/Hand.svelte) */
   .key.lit {
@@ -61,7 +63,7 @@
     --lit-side: color-mix(in srgb, var(--key-plain) 65%, #141417);
   }
   /* light theme: a waiting key is white and a pressed one grey, because --well is almost the page's own colour there */
-  :global(:root[data-theme="light"]) .key:not(.lit, .blank) {
+  :global(:root[data-theme="light"]) .key:not(.lit, .blank, .sided) {
     background: var(--key);
   }
   :global(:root[data-theme="light"]) .key.past {

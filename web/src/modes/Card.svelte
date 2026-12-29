@@ -49,12 +49,28 @@
   layer(Rank.card, onKey);
 </script>
 
-<div class="flex flex-col items-start pt-(--line-room) short:pt-2" role="status">
+<div class="card flex flex-col items-start pt-(--card-top) short:pt-0" role="status">
   <h2 class="headline">{title}{#if letter}{" "}<span class="finger-text uppercase" style:--finger={fingerColor(letter)}>{letter}</span>{/if}</h2>
-  <div class="note self-stretch text-pretty">{@render children()}</div>
-  <div bind:this={row} class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[16px] leading-6 font-medium text-sub short:mt-1.5">
+  <div class="note min-h-[54px] self-stretch text-pretty short:min-h-[36px]">{@render children()}</div>
+  <div bind:this={row} class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1 text-[16px] leading-6 font-medium text-sub short:mt-1.5">
     {#each actions as a, i (a.chip)}
       <button type="button" class="flex items-center gap-2 rounded-lg py-1.5 {i ? 'ctl -mx-2 px-2' : 'hue chosen pr-3.5 pl-2'}" onclick={a.go}><kbd class="kbd">{a.chip}</kbd>{a.label}</button>
     {/each}
   </div>
 </div>
+
+<style>
+  /* a laptop at 200 % zoom has no room for three rows: the actions stand beside the headline */
+  @media (min-width: 40em) and (max-height: 26.24em) {
+    .card {
+      flex-flow: row wrap;
+      align-items: center;
+      justify-content: space-between;
+      column-gap: 24px;
+    }
+    .note {
+      flex-basis: 100%;
+      order: 1;
+    }
+  }
+</style>

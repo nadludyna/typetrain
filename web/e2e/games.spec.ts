@@ -3,7 +3,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
-import { AT_GAMES, asked, bar, bring, choice, GAMES, howTo, open, openReset, set, startGame, still } from "./page.ts";
+import { AT_GAMES, asked, bring, choice, GAMES, howTo, open, openReset, set, startGame, still } from "./page.ts";
 
 /** toChoice opens Basics at the choice of games, with these records. */
 const toChoice = (page: Page, games: Record<string, number> = {}) => open(page, "basics", { ...AT_GAMES, games }, "");
@@ -17,6 +17,9 @@ const falling = (page: Page) =>
 const named = async (page: Page) => (await page.locator(".ask").getAttribute("aria-label")) ?? "";
 /** other is a letter that is none of these. */
 const other = (...chars: string[]) => [..."qwz"].find((ch) => !chars.includes(ch)) ?? "p";
+
+/** bar is the space bar: it begins a game, and counts what is left of it. */
+const bar = (page: Page) => page.locator('[data-key=" "]');
 
 /** asks is what a game says to do now. */
 const asks = (page: Page) => page.locator(".how span:not(.off)");

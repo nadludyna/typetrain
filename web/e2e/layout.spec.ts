@@ -2,7 +2,7 @@
 // at every window size, in both themes and every language, must pass the
 // layout check (layout.ts).
 
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { Portions } from "../src/core/api-types.ts";
 import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
@@ -17,10 +17,12 @@ import {
   keep,
   letters,
   open,
+  opensLetter,
+  options,
   STEPS,
   set,
-  sheet,
   still,
+  typeLearn,
   untyped,
 } from "./page.ts";
 
@@ -86,7 +88,7 @@ for (const size of SIZES) {
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
     for (const theme of THEMES) {
-      for (const [lang, table] of Object.entries(LANGS)) {
+      for (const lang of Object.keys(LANGS)) {
         test(`layout at ${size.width}×${size.height}, ${theme}, ${lang}`, async ({ page }) => {
           await keep(page, { theme, lang });
           await page.goto("/");
@@ -105,13 +107,8 @@ for (const size of SIZES) {
               await page.waitForTimeout(2600);
               await check(page, `${screen}: a pause`);
               await page.keyboard.press("Tab"); // the round starts again, as it was
-              if (screen === "practice") {
-                await page.waitForTimeout(750); // sooner after another key a space opens nothing
-                await page.keyboard.press("Space");
-                await expect(sheet(page, table)).toBeVisible();
-                await check(page, "practice: the settings of a round");
-                await page.keyboard.press("Escape");
-              }
+              // the options are part of the screen, with the goal once there is one
+              if (screen === "practice") await expect(options(page).locator("[data-goal]")).toBeVisible();
               await page.keyboard.press("Alt+k");
               await expect(page.locator(".board")).toBeHidden();
               await check(page, `${screen}: the keyboard hidden`);
@@ -130,6 +127,27 @@ for (const size of SIZES) {
         });
       }
     }
+
+    test(`the end of a round of Learn and a new letter are whole at ${size.width}×${size.height} in every language`, async ({
+      page,
+    }) => {
+      test.slow(); // two rounds
+      await open(page, "learn");
+      await opensLetter(page, ""); // the demo's newest letter may get to 100 % and bring a card at once
+      /** through every language, by the header's button */
+      const inAll = async (state: string, where: Locator, says: Key) => {
+        for (const table of [pl, ru, en]) {
+          await page.getByRole("button", { name: /: (en|pl|ru), / }).click();
+          await expect(where).toContainText(table[says]);
+          await check(page, `${state}, ${table["nav.learn"]}`);
+        }
+      };
+      await typeLearn(page);
+      await inAll("a round done", page.locator("[data-marks] [data-accuracy]"), "result.accuracy");
+      await opensLetter(page);
+      await typeLearn(page);
+      await inAll("a new letter", page.getByRole("status").getByRole("heading"), "letter.newTitle");
+    });
   });
 }
 

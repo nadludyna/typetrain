@@ -16,7 +16,6 @@ const kept = (s: Source): Kept => ({
   cols: 37,
   starts: [0],
   missed: -1,
-  letters: {},
 });
 
 describe("kept rounds", () => {

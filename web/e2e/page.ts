@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { type BrowserContext, expect, type Page, type Request } from "@playwright/test";
-import type { LearnResult, Pair, Portions } from "../src/core/api-types.ts";
+import type { LearnResult, LearnStats, Pair, Portions } from "../src/core/api-types.ts";
 import type { Step } from "../src/core/basics.ts";
 import type { Game } from "../src/core/games.ts";
 import { en } from "../src/core/texts/en.ts";
@@ -125,6 +125,22 @@ export const opensLetter = (page: Page, letter = "k") =>
     await route.fulfill({ response, json: body });
   });
 
+/** finishes makes the end of the next round the end of Learn: every letter open, the last one mastered. */
+export async function finishes(page: Page) {
+  await page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    await route.fulfill({ response, json: { ...body, finished: true } });
+  });
+  await page.route("**/api/learn/stats?*", async (route) => {
+    const response = await route.fetch();
+    const body: LearnStats = await response.json();
+    for (const l of body.letters) l.open = l.done = true;
+    body.unlocked = body.letters.length;
+    await route.fulfill({ response, json: body });
+  });
+}
+
 /** namePairs makes each new round of Practice bring more of these slow pairs, as the server says it. */
 export const namePairs = (page: Page, pairs: () => Pair[]) =>
   page.route("**/api/practice/portion", async (route) => {
@@ -137,7 +153,7 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
 /** lastRound is the line under Reinforce's text with the numbers of the last round, until the next one is begun. */
 export const lastRound = (page: Page) => page.locator("[data-pace=last]");
 
-/** typeLearn types on in Learn, whose text has no end, until a round is sent to the server. */
+/** typeLearn types a round of Learn to its end: until it is sent to the server. */
 export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
   let sent = false;
   const watch = (r: Request) => {
@@ -169,41 +185,35 @@ export async function openReset(page: Page) {
   return page.getByRole("dialog", { name: "Reset" });
 }
 
-/** bar is the space bar: it counts a round, and before the first key of one in Practice it opens the round's settings. */
-export const bar = (page: Page) => page.locator('[data-key=" "]');
+/** count is how far the round being typed is, under its text: "3 / 30", "12 s". Learn has it before the first key too. */
+export const count = (page: Page) => page.locator("[data-count]");
 
-/** says is what the space bar says, without the name before it of what a press of it opens. */
-export const says = (page: Page) => bar(page).locator(".says");
+/** options is the row over Reinforce's text with what its rounds are made of. */
+export const options = (page: Page) => page.locator(".options");
 
-/** sheet is the settings of a round in Practice, on the back of the board. */
-export const sheet = (page: Page, table: Record<"settings.open", string> = en) =>
-  page.getByRole("region", { name: table["settings.open"], exact: true });
+/** picked is the options in use: "top 200 words", "30 words", and the goal once there is one. */
+export async function picked(page: Page) {
+  const names = await options(page)
+    .getByRole("radio", { checked: true })
+    .evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
+  const goal = options(page).locator("[data-goal]");
+  return (await goal.count()) ? [...names, `goal ${await goal.textContent()}`] : names;
+}
 
-/** picked is the name of every setting in use, in the order of the rows. */
-export const picked = (page: Page) =>
-  sheet(page)
-    .locator("[data-control]")
-    .evaluateAll((all) => all.map((el) => el.getAttribute("aria-valuetext") ?? el.getAttribute("aria-label")));
-
-/** pick opens the settings, puts these values in use ("top 500 words", "40 wpm", "15 seconds") and closes them. A word
- * level or a goal is higher than the one before it. */
+/** pick puts these options in use: "top 500 words", "15 seconds", "goal 40". */
 export async function pick(page: Page, ...names: string[]) {
-  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
-  await bar(page).click();
   for (const name of names) {
-    const length = sheet(page).getByRole("radio", { name, exact: true });
-    if (/^\d+ (word|second)s$/.test(name)) {
-      await length.click();
-      await expect(length).toBeChecked();
+    const goal = /^goal (\d+)$/.exec(name)?.[1];
+    if (!goal) {
+      await options(page).getByRole("radio", { name, exact: true }).click();
+      await expect(options(page).getByRole("radio", { name, exact: true })).toBeChecked();
       continue;
     }
-    await sheet(page)
-      .getByRole("heading", { name: name.endsWith("wpm") ? "Goal" : "Words" })
-      .click();
-    for (let i = 0; i < 20 && !(await picked(page)).includes(name); i++) await page.keyboard.press("ArrowRight");
-    expect(await picked(page)).toContain(name);
+    const now = async () => Number(await options(page).locator("[data-goal]").textContent());
+    for (let i = 0; i < 20 && (await now()) !== Number(goal); i++)
+      await options(page)
+        .getByRole("button", { name: (await now()) < Number(goal) ? "+" : "−", exact: true })
+        .click();
+    expect(await now()).toBe(Number(goal));
   }
-  await page.keyboard.press("Escape");
-  await expect(sheet(page)).toHaveCount(0);
-  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
 }

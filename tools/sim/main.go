@@ -125,21 +125,19 @@ func learn(cfg config.Config, p sim.Params) ([]table, error) {
 
 	b.Reset()
 	fmt.Fprintf(&b, "Each of %d beginners has %d pairs of letters next to each other in the order, both at %.0f %% mistakes. "+
-		"Mean share of mistakes when every letter is open, or after %d rounds (stuck).\n\n", p.Runs, p.ControlLetters, 100*p.ControlErr, p.MaxRounds)
-	fmt.Fprintf(&b, "| words | rounds | seen | hidden | the other letters |\n|---|--:|--:|--:|--:|\n")
+		"Mean share of mistakes after %d rounds.\n\n", p.Runs, p.ControlLetters, 100*p.ControlErr, p.LearnRounds)
+	fmt.Fprintf(&b, "| words | seen | hidden | the other letters |\n|---|--:|--:|--:|\n")
 	for _, from := range sources {
 		res, err := each(p.Runs, func(seed int64) (sim.Control, error) { return sim.RunControl(cfg, p, seed, from) })
 		if err != nil {
 			return nil, err
 		}
-		var rounds []int
 		var seen, hidden, others float64
 		for _, r := range res {
-			rounds = append(rounds, r.Rounds)
 			seen, hidden, others = seen+r.Seen, hidden+r.Hidden, others+r.Others
 		}
 		n := float64(len(res)) / 100
-		fmt.Fprintf(&b, "| %s | %s | %.1f %% | %.1f %% | %.1f %% |\n", from, median(rounds, p.MaxRounds), seen/n, hidden/n, others/n)
+		fmt.Fprintf(&b, "| %s | %.1f %% | %.1f %% | %.1f %% |\n", from, seen/n, hidden/n, others/n)
 	}
 	return []table{open, {learnControl, b.String()}}, nil
 }

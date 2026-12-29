@@ -4,7 +4,7 @@
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/boardState.svelte";
-  import { practiceCaps } from "../typing/caps";
+  import { practiceCaps, quiet } from "../typing/caps";
   import Card from "./Card.svelte";
   import { whole } from "./look";
 
@@ -18,7 +18,7 @@
     const m = vs.length >> 1;
     return vs.length % 2 ? (vs[m] ?? 0) : ((vs[m - 1] ?? 0) + (vs[m] ?? 0)) / 2;
   };
-  board(Layer.card, () => ({ caps: practiceCaps() }));
+  board(Layer.card, () => ({ plain: true, caps: quiet(practiceCaps()) }));
 </script>
 
 <Card

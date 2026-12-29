@@ -1,24 +1,21 @@
 <script lang="ts">
-  // A button of the page that is a key of the board: it stands in the board's corner, left of Q, or small under the text
-  // where the board is hidden. It has the look of a closed key; while what it opens is on the screen it is pressed in, in
+  // A button of the page that is a key of the board: it stands in the board's corner, left of Q. It has the look of a closed key; while what it opens is on the screen it is pressed in, in
   // the accent.
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
   import { type Tip, tip } from "./tip";
 
-  let { on, strong = false, small = false, hint, children, ...rest }: HTMLButtonAttributes & {
+  let { on, strong = false, hint, children, ...rest }: HTMLButtonAttributes & {
     /** what it opens is on the screen; none for a button that opens nothing */
     on?: boolean;
     /** the way out of what is on the screen: its sign is in the ink, so it is found at once */
     strong?: boolean;
-    /** a small key outside the board, its sign in one row */
-    small?: boolean;
     hint?: Tip;
     children: Snippet;
   } = $props();
 </script>
 
-<button type="button" class="key" class:on class:strong class:small aria-pressed={on} use:tip={hint} {...rest}><span class="face"><span class="grid place-items-center gap-1.5 {small ? 'grid-flow-col px-3.5' : ''}">{@render children()}</span></span></button>
+<button type="button" class="key" class:on class:strong aria-pressed={on} use:tip={hint} {...rest}><span class="face"><span class="grid place-items-center gap-1.5">{@render children()}</span></span></button>
 
 <style>
   .key {

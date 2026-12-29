@@ -1,256 +1,381 @@
-// The settings of Practice's round on the back of the board: how they open and close, what the arrow keys and the mouse
-// change, and what a hand that types on, a small window or another screen does to them.
+// The row over Reinforce's text with what its rounds are made of: what the mouse and the keyboard change in it, how it
+// steps back while a round is typed, and what a small window or another language does to it.
 
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
 import { layoutProblems } from "./layout.ts";
-import { bar, demo, lastRound, letters, pick, picked, says, sheet, open as show, untyped } from "./page.ts";
+import { count, demo, lastRound, letters, options, pick, picked, open as show, still, untyped } from "./page.ts";
 
-/** open opens Practice on the demo's rounds. */
-const open = (page: Page, kept: Record<string, unknown> = {}) => show(page, "practice", kept);
+/** open opens Reinforce on the demo's rounds. */
+const open = (page: Page, kept: Record<string, unknown> = {}, data?: string) => show(page, "practice", kept, data);
 
 const typed = (page: Page) => page.locator("[data-text] > span:not([data-m='0'])");
 const text = async (page: Page) => (await letters(page).allTextContents()).join("");
-const slider = (page: Page, name: "Words" | "Goal") => sheet(page).getByRole("slider", { name, exact: true });
-const length = (page: Page, name: string) => sheet(page).getByRole("radio", { name, exact: true });
+const ready = (page: Page) => expect(page.locator("section[aria-busy=false]")).toBeVisible();
+const radio = (page: Page, name: string) => options(page).getByRole("radio", { name, exact: true });
+const goal = (page: Page) => options(page).locator("[data-goal]");
+const step = (page: Page, name: "−" | "+") => options(page).getByRole("button", { name, exact: true });
 const press = async (page: Page, ...keys: string[]) => {
   for (const key of keys) await page.keyboard.press(key);
 };
 
-/** closed: the keys are back, and the space bar says the settings in short. */
-async function closed(page: Page) {
-  await expect(sheet(page)).toHaveCount(0);
-  await expect(page.locator('[data-key="q"] .legend')).toHaveText("q");
-  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
+/** goesTo moves the focus from the text back over the controls to this one, as Shift+Tab does. */
+async function goesTo(page: Page, name: string) {
+  const at = () => page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
+  for (let i = 0; i < 20 && (await at()) !== name; i++) await press(page, "Shift+Tab");
+  expect(await at()).toBe(name);
 }
 
-test("Space turns the board over to the settings, and the arrow keys choose one and change it", async ({ page }) => {
-  await open(page);
-  await expect(bar(page)).toContainText("Settings");
-  await expect(says(page)).toHaveText("goal 30 wpm · top 200 words · 30 words");
-  const before = await text(page);
-  await press(page, "Space");
-  await expect.poll(() => picked(page)).toEqual(["top 200 words", "30 wpm", "30 words"]);
-  await press(page, "ArrowUp", "ArrowLeft"); // there is no row above the first, and nothing under its first value
-  await expect.poll(() => picked(page)).toEqual(["top 200 words", "30 wpm", "30 words"]);
-  await press(page, "ArrowRight", "ArrowRight", "ArrowDown", "ArrowRight", "ArrowDown", "ArrowRight");
-  await expect.poll(() => picked(page)).toEqual(["top 1k words", "40 wpm", "60 words"]);
-  await press(page, "ArrowRight", "ArrowDown", "ArrowUp", "ArrowRight");
-  await expect.poll(() => picked(page)).toEqual(["top 1k words", "50 wpm", "15 seconds"]);
-  await press(page, "Space");
-  await closed(page);
-  await expect(says(page)).toHaveText("goal 50 wpm · top 1k words · 15 s");
-  await expect(typed(page)).toHaveCount(0);
-  await expect.poll(() => text(page)).not.toBe(before); // the words of the level picked
-  const kept = async () => (await page.request.get("/api/practice/stats").then((r) => r.json())).goal;
-  await expect.poll(kept).toBe(50); // the server's own; the browser has the rest
-  await page.reload();
-  await expect(says(page)).toHaveText("goal 50 wpm · top 1k words · 15 s");
-});
+/** firstRounds is the demo's first n rounds of Reinforce. */
+function firstRounds(n: number) {
+  const data = JSON.parse(demo());
+  data.rounds = data.rounds.filter((r: { mode: string }) => r.mode === "practice").slice(0, n);
+  expect(data.rounds).toHaveLength(n);
+  return JSON.stringify(data);
+}
 
-test("no other key does anything while the settings are open: not a letter, not a number", async ({ page }) => {
-  await open(page);
-  const before = await text(page);
-  await press(page, "Space");
-  await expect(sheet(page)).toBeVisible();
-  for (const key of [..."qwertasdfgzxcvbnm,./;[]1234567890", "Backspace", "Shift", "CapsLock"]) await press(page, key);
-  expect(await picked(page)).toEqual(["top 200 words", "30 wpm", "30 words"]);
-  await expect(sheet(page)).toBeVisible();
-  await press(page, "Escape");
-  await closed(page);
-  await expect(typed(page)).toHaveCount(0);
-  expect(await text(page)).toBe(before);
-});
+/** places is where the parts of the screen are: the values of the row, the text, the line under it and the keys. */
+const places = (page: Page) =>
+  page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        ".option, .options .unit, .options button, [data-text-window], [data-pace], [data-key]",
+      ),
+    ].map((el) => {
+      const { left, top, right, bottom } = el.getBoundingClientRect();
+      return [left, top, right, bottom];
+    }),
+  );
 
-test("opened from the space bar with the focus on it, the settings get the very next key", async ({ page }) => {
-  await open(page);
-  await page.waitForTimeout(700);
-  await press(page, "Shift+Tab");
-  await bar(page).focus();
-  await press(page, "Space");
-  await expect(sheet(page)).toBeVisible();
-  await press(page, "ArrowDown");
-  await expect(sheet(page).locator(".row.on h2")).toHaveText("Goal");
-  await press(page, "Enter");
-  await closed(page);
-});
+/** stays checks that all of them are where they were, to half a pixel. */
+async function stays(page: Page, before: number[][], when?: string) {
+  const now = await places(page);
+  expect(now, when).toHaveLength(before.length);
+  const moved = now.filter((box, i) => box.some((v, side) => Math.abs(v - (before[i]?.[side] ?? 0)) > 0.5));
+  expect(moved, when).toEqual([]);
+}
 
-test("a screen reader hears what has opened, which setting is chosen and what it was set to", async ({ page }) => {
-  await open(page);
-  await press(page, "Space");
-  const heard = sheet(page).locator("[aria-live]");
-  await expect(heard).toHaveText("Round settings. Words: top 200 words");
-  await press(page, "ArrowDown");
-  await expect(heard).toHaveText("Goal: 30 wpm");
-  await press(page, "ArrowRight");
-  await expect(heard).toHaveText("Goal: 40 wpm");
-});
-
-test("Space, Enter, Esc and a click on the wide button turn the board back, and Tab begins another round too", async ({
+test("every value is in sight with the ones in use marked, and a click puts another one in use, for good", async ({
   page,
 }) => {
   await open(page);
+  const levels = options(page).getByRole("radiogroup", { name: "Words" }).getByRole("radio");
+  const lengths = options(page).getByRole("radiogroup", { name: "Round" }).getByRole("radio");
+  await expect(levels).toHaveCount(10);
+  await expect(lengths).toHaveCount(6);
+  expect(await picked(page)).toEqual(["top 200 words", "30 words", "goal 30"]);
+  /** marked is the values that look like no other one. */
+  const marked = () =>
+    options(page)
+      .locator(".option")
+      .evaluateAll((all) =>
+        all.filter((el) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)").map((el) => el.textContent),
+      );
+  expect(await marked()).toEqual(["200", "30"]);
   const before = await text(page);
-  for (const key of ["Space", "Enter", "Escape", "click", "Tab"]) {
-    await page.waitForTimeout(750); // a space sooner after another key opens nothing
-    await press(page, "Space");
-    await expect(sheet(page)).toBeVisible();
-    if (key === "click") await sheet(page).getByRole("button", { name: "done", exact: true }).click();
-    else {
-      expect(await text(page), key).toBe(before);
-      await press(page, key);
-    }
-    await closed(page);
-    await expect(typed(page), key).toHaveCount(0);
-  }
-  await expect.poll(() => text(page)).not.toBe(before);
+  await pick(page, "top 1k words", "15 seconds", "goal 50");
+  const now = ["top 1k words", "15 seconds", "goal 50"];
+  expect(await picked(page)).toEqual(now);
+  expect(await marked()).toEqual(["1k", "15"]);
+  await expect.poll(() => text(page)).not.toBe(before); // the words of the level picked
+  await expect(typed(page)).toHaveCount(0);
+  const kept = async () => (await page.request.get("/api/practice/stats").then((r) => r.json())).goal;
+  await expect.poll(kept).toBe(50); // the server's own; the browser has the rest
+  await page.reload();
+  await expect.poll(() => picked(page)).toEqual(now);
 });
 
-test("a space that a hand types out of habit opens nothing, and in a round it is a letter", async ({ page }) => {
+test("a screen reader has a name for every value and group, and hears the goal it was set to", async ({ page }) => {
   await open(page);
-  await press(page, "Tab", "Space");
+  await expect(options(page)).toMatchAriaSnapshot(`
+    - radiogroup "Words":
+      - radio "top 200 words" [checked]
+      - radio "top 500 words"
+    - radiogroup "Round":
+      - radio "15 words"
+      - radio "30 words" [checked]
+      - radio "60 words"
+      - radio "15 seconds"
+      - radio "30 seconds"
+      - radio "60 seconds"
+    - group "Goal":
+      - button "−" [disabled]
+      - text: "30"
+      - button "+"
+  `);
+  // one that a round changes is said with the round's numbers, not here too
+  await expect(goal(page)).toHaveAttribute("aria-live", "off");
+  await options(page).getByRole("button", { name: "+" }).focus();
+  await expect(goal(page)).toHaveAttribute("aria-live", "polite");
+});
+
+test("Shift+Tab goes to the row, Tab goes on in it, and the arrow keys change a value and keep the focus", async ({
+  page,
+}) => {
+  await open(page);
+  await pick(page, "goal 40"); // both buttons can be pressed
+  const before = await text(page);
+  await goesTo(page, "top 200 words");
+  // the ring is on the value, as on any other control
+  await expect(options(page).locator(".option:has(:focus-visible)")).toHaveCSS("outline-style", "solid");
+  await press(page, "ArrowRight", "ArrowRight");
+  await expect(radio(page, "top 1k words")).toBeFocused();
+  await press(page, "Tab");
+  await expect(radio(page, "30 words")).toBeFocused();
+  await press(page, "ArrowRight", "ArrowRight");
+  await expect(radio(page, "15 seconds")).toBeFocused();
+  await press(page, "ArrowLeft");
+  await expect(radio(page, "60 words")).toBeFocused();
+  await press(page, "Tab");
+  await expect(step(page, "−")).toBeFocused();
+  await press(page, "Tab", "Enter", "Space");
+  await expect(step(page, "+")).toBeFocused();
+  expect(await picked(page)).toEqual(["top 1k words", "60 words", "goal 60"]);
+  // a letter goes to the text, with no way back to take
+  await expect.poll(() => text(page)).not.toBe(before);
+  await page.waitForTimeout(700); // the text of the last pick is there
+  await ready(page);
+  await press(page, (await text(page))[0] ?? "");
+  await expect(typed(page)).toHaveCount(1);
+  await expect(page.locator("body")).toBeFocused();
+  await press(page, "Space"); // not a second press of the button
+  await expect(goal(page)).toHaveText("60");
+});
+
+test("a click leaves no focus on the row: the next letter is typed, and a space is not a second click", async ({
+  page,
+}) => {
+  await open(page);
+  for (const [i, control] of [radio(page, "top 500 words"), radio(page, "60 words"), step(page, "+")].entries()) {
+    await control.click();
+    await expect(page.locator("body")).toBeFocused();
+    await page.waitForTimeout(700); // the text that was picked is there
+    await ready(page);
+    await press(page, "Space");
+    await expect(typed(page)).toHaveCount(0);
+    const at = ["top 500 words", i ? "60 words" : "30 words", i === 2 ? "goal 40" : "goal 30"];
+    expect(await picked(page)).toEqual(at);
+    await press(page, (await text(page))[0] ?? "");
+    await expect(typed(page)).toHaveCount(1);
+    await press(page, "ArrowRight", "ArrowDown"); // they belong to no value now
+    expect(await picked(page)).toEqual(at);
+    await press(page, "Tab"); // another round
+    await expect(typed(page)).toHaveCount(0);
+    await page.mouse.move(1, 1);
+  }
+});
+
+test("the space bar opens nothing: before a round it does nothing, and in a round it is a letter", async ({ page }) => {
+  await open(page);
+  const space = page.locator('[data-key=" "]');
+  await expect(space).toHaveRole("img");
+  const before = await text(page);
+  const at = await places(page);
+  await press(page, "Space");
+  await space.click();
   await page.waitForTimeout(600);
-  await closed(page);
-  const word = (await text(page)).split(" ")[0] ?? "";
+  expect(await text(page)).toBe(before);
+  await stays(page, at);
+  await expect(typed(page)).toHaveCount(0);
+  await expect(page.locator("body")).toBeFocused();
+  const word = before.split(" ")[0] ?? "";
   await page.keyboard.type(word, { delay: 40 });
   await page.waitForTimeout(900); // however long after the letter before it
   await press(page, "Space");
   await expect(typed(page)).toHaveCount(word.length + 1);
-  await expect(says(page)).toHaveText("1 / 30 words");
-  await expect(sheet(page)).toHaveCount(0);
+  await expect(count(page)).toHaveText("1 / 30");
 });
 
-test("each setting has a colour of its own, and only one of them is chosen", async ({ page }) => {
-  await open(page);
-  await press(page, "Space");
-  const rows = sheet(page).locator(".row");
-  await expect(rows).toHaveCount(3);
-  const colors = await rows.locator(".sign").evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
-  expect(new Set(colors).size).toBe(3);
-  for (const [i, key] of ["", "ArrowDown", "ArrowDown"].entries()) {
-    if (key) await press(page, key);
-    await expect(rows.nth(i)).toHaveClass(/\bon\b/);
-    await expect(sheet(page).locator(".row.on")).toHaveCount(1);
+test("the goal is there only when the first rounds have measured it, and nothing else on the page moves for it", async ({
+  page,
+}) => {
+  await open(page, {}, "");
+  await expect(radio(page, "30 words")).toBeChecked();
+  await expect(options(page).getByRole("group", { name: "Goal" })).toHaveCount(0);
+  await open(page, { words: 15 }, firstRounds(2));
+  await expect(options(page).getByRole("group", { name: "Goal" })).toHaveCount(0);
+  const parts = () =>
+    page
+      .locator("[data-text-window], [data-pace], [data-board]")
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
+  const before = await parts();
+  // the third round is the last one that measures
+  while (!(await lastRound(page).isVisible())) {
+    await page.keyboard.type(await untyped(page), { delay: 40 });
+    await page.waitForTimeout(100);
   }
+  await expect(options(page).getByRole("group", { name: "Goal" })).toBeVisible();
+  const { goal: set } = await page.request.get("/api/practice/stats").then((r) => r.json());
+  await expect(goal(page)).toHaveText(`${set}`);
+  expect(await parts()).toEqual(before);
 });
 
-test("the mouse changes a setting by its bars, its arrows and its lengths, and leaves the space to the page", async ({
+test("the goal goes from the lowest to the highest and no further, and clicked fast the server ends with the one shown", async ({
   page,
 }) => {
   await open(page);
-  await bar(page).click();
-  await expect(sheet(page)).toBeVisible();
-  await page.waitForTimeout(500); // the board has turned over
-  const words = slider(page, "Words").locator(".place");
-  await words.nth(3).click();
-  await expect(slider(page, "Words")).toHaveAttribute("aria-valuetext", "top 2k words");
-  // a drag over the bars of the goal, past their end
-  const goals = slider(page, "Goal").locator(".place");
-  const [from, to] = [await goals.nth(1).boundingBox(), await goals.last().boundingBox()];
-  if (!from || !to) throw new Error("no bars");
-  await page.mouse.move(from.x + 3, from.y + from.height / 2);
-  await page.mouse.down();
-  await expect(slider(page, "Goal")).toHaveAttribute("aria-valuetext", "40 wpm");
-  await page.mouse.move(to.x + 60, to.y + 40, { steps: 5 });
-  await page.mouse.up();
-  await expect(slider(page, "Goal")).toHaveAttribute("aria-valuetext", "200 wpm");
-  await expect(sheet(page).locator(".row.on h2")).toHaveText("Goal"); // the arrow keys go on from there
-  await press(page, "ArrowLeft");
-  await expect(slider(page, "Goal")).toHaveAttribute("aria-valuetext", "190 wpm");
-  await length(page, "60 seconds").click();
-  await expect(length(page, "60 seconds")).toBeChecked();
-  await sheet(page).locator(".row").nth(2).locator(".arrow").first().click();
-  await expect(length(page, "30 seconds")).toBeChecked();
-  await press(page, "Space"); // not a second press of what was clicked
-  await closed(page);
-  await expect(says(page)).toHaveText("goal 190 wpm · top 2k words · 30 s");
-});
-
-test("with the focus on a setting the arrow keys take it along, and Enter and Space close the settings", async ({
-  page,
-}) => {
-  await open(page);
-  for (const key of ["Enter", "Space"]) {
-    await page.waitForTimeout(750);
-    await press(page, "Space");
-    await expect(sheet(page)).toBeVisible();
-    await press(page, "Shift+Tab");
-    await slider(page, "Goal").focus();
-    await expect(sheet(page).locator(".row.on h2")).toHaveText("Goal");
-    await press(page, "ArrowDown");
-    const now = sheet(page).locator("[role=radio][aria-checked=true]");
-    await expect(now).toBeFocused();
-    await press(page, key === "Enter" ? "ArrowRight" : "ArrowLeft");
-    await expect(now).toBeFocused();
-    await expect(now).toHaveAccessibleName(key === "Enter" ? "60 words" : "30 words");
-    await press(page, key);
-    await closed(page);
+  const stats = () => page.request.get("/api/practice/stats").then((r) => r.json());
+  const { goals } = await stats();
+  await expect(goal(page)).toHaveText(`${goals[0]}`);
+  await expect(step(page, "−")).toBeDisabled();
+  await expect(step(page, "+")).toBeEnabled();
+  for (const [i, to] of goals.slice(1).entries()) {
+    await step(page, "+").click();
+    await expect(goal(page)).toHaveText(`${to}`);
+    if (!i) await expect(step(page, "−")).toBeEnabled();
   }
+  await expect(step(page, "+")).toBeDisabled();
+  await expect.poll(async () => (await stats()).goal).toBe(goals.at(-1));
+  await step(page, "−").click();
+  await expect(goal(page)).toHaveText(`${goals.at(-2)}`);
+  await expect(step(page, "+")).toBeEnabled();
+  await expect.poll(async () => (await stats()).goal).toBe(goals.at(-2));
 });
 
-test("the next goal is marked once every key keeps the pace, and the next level too", async ({ page }) => {
-  const data = JSON.parse(demo());
-  for (const round of data.rounds) round.wpm = 52;
-  await show(page, "practice", {}, JSON.stringify(data));
-  await press(page, "Space");
-  await page.waitForTimeout(500); // the board has turned over
-  // the first goal over the speed of the last rounds, however many of the goals below it are passed over
-  const next = slider(page, "Goal").locator(".place:has(.ahead)");
-  await expect(next).toHaveCount(1);
-  await next.hover();
-  await expect(page.getByRole("tooltip")).toHaveText("60 wpm");
-  await slider(page, "Words").locator(".place:has(.ahead)").hover();
-  await expect(page.getByRole("tooltip")).toHaveText("top 500 words");
+test("Enter held on a step of the goal counts once", async ({ page }) => {
+  await open(page);
+  await goesTo(page, "+");
+  for (let i = 0; i < 10; i++) await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(goal(page)).toHaveText("40");
+  await page.waitForTimeout(300);
+  await expect(goal(page)).toHaveText("40");
 });
 
-test("with the keyboard hidden its key under the text opens the settings, and the board comes and goes", async ({
+test("at the end of the goals the focus stays on the row: the next Tab goes on from there", async ({ page }) => {
+  await open(page);
+  await pick(page, "goal 40");
+  await goesTo(page, "−");
+  await press(page, "Enter");
+  await expect(goal(page)).toHaveText("30");
+  await page.waitForTimeout(300);
+  await expect(step(page, "−")).toBeFocused();
+  await press(page, "Tab");
+  await expect(step(page, "+")).toBeFocused();
+});
+
+test("the row steps back while a round is typed and comes back with the mouse and at the round's end, and nothing moves", async ({
   page,
 }) => {
-  await open(page, { keyboard: { learn: true, practice: false } });
-  const key = page.locator("[data-text-block]").getByRole("button", { name: /Round settings$/ });
-  await expect(page.locator(".board")).toBeHidden();
-  await expect(key).toContainText("goal 30 wpm · top 200 words · 30 words");
-  await key.click();
-  await length(page, "60 seconds").click();
-  await press(page, "Escape");
-  await expect(sheet(page)).toHaveCount(0);
-  await expect(page.locator(".board")).toBeHidden();
-  await expect(key).toContainText("goal 30 wpm · top 200 words · 60 s");
-  await page.waitForTimeout(750);
-  await press(page, "Space");
-  await expect(length(page, "60 seconds")).toBeChecked();
-  await press(page, "Space");
-  await expect(sheet(page)).toHaveCount(0);
-  await expect(page.locator(".board")).toBeHidden();
-  // in a round the count takes its place
-  await press(page, (await text(page))[0] ?? "a");
-  await expect(key).toHaveCount(0);
-  await expect(page.locator("[data-count]")).toHaveText(/^\d\d s$/);
-  await expect(page.locator("[data-count]")).toBeVisible();
+  await open(page, { words: 15 });
+  await still(page);
+  const row = options(page);
+  await expect(row).toHaveCSS("opacity", "1");
+  const before = await places(page);
+  await page.keyboard.type((await untyped(page)).slice(0, 6), { delay: 40 });
+  await expect(row).toHaveCSS("opacity", "0.3");
+  await stays(page, before);
+  await page.waitForTimeout(600); // the hand has left the keys
+  await page.mouse.move(300, 300);
+  await expect(row).toHaveCSS("opacity", "1");
+  await page.keyboard.type((await untyped(page)).slice(0, 6), { delay: 40 });
+  await expect(row).toHaveCSS("opacity", "0.3");
+  while (!(await lastRound(page).isVisible())) {
+    await page.keyboard.type(await untyped(page), { delay: 40 });
+    await page.waitForTimeout(100);
+  }
+  await expect(row).toHaveCSS("opacity", "1");
+  await stays(page, before);
 });
 
-test("a hidden keyboard is not seen for a moment when the settings open or close", async ({ page }) => {
-  await open(page, { keyboard: { learn: true, practice: false } });
-  await page.waitForTimeout(700);
+test("typed and left in turn, the row steps back and comes back twice a second at most", async ({ page }) => {
+  await open(page);
   await page.evaluate(() => {
-    const w = window as unknown as { seen: string[] };
-    w.seen = [];
-    const frame = () => {
-      const { visibility, opacity } = getComputedStyle(document.querySelector(".whole") ?? document.body);
-      if (visibility !== "hidden" && opacity !== "0") w.seen.push(opacity);
+    const w = window as unknown as { turns: number[] };
+    w.turns = [];
+    const row = document.querySelector(".options");
+    let last = row?.className;
+    new MutationObserver(() => {
+      if (row?.className !== last) w.turns.push(performance.now());
+      last = row?.className;
+    }).observe(row ?? document.body, { attributeFilter: ["class"] });
+  });
+  for (let i = 0; i < 40; i++) {
+    await press(page, "x", "Shift+Tab"); // whatever the text says: a space would press the control
+    await page.waitForTimeout(40);
+  }
+  const turns = await page.evaluate(() => (window as unknown as { turns: number[] }).turns);
+  const gaps = turns.slice(1).map((t, i) => Math.round(t - (turns[i] ?? 0)));
+  expect(turns.length).toBeGreaterThan(1);
+  expect(Math.min(...gaps, 1000), gaps.join(" ")).toBeGreaterThan(400);
+});
+
+test("with reduced motion the row steps back at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await press(page, (await text(page))[0] ?? "");
+  await expect(options(page)).toHaveClass(/\baway\b/);
+  await expect(options(page)).toHaveCSS("opacity", "0.3", { timeout: 50 });
+  const moving = await page.evaluate(
+    () => document.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().duration) > 0).length,
+  );
+  expect(moving).toBe(0);
+});
+
+test("a value picked in the middle of a round begins a new one", async ({ page }) => {
+  await open(page);
+  await page.keyboard.type((await untyped(page)).slice(0, 5), { delay: 40 });
+  await page.waitForTimeout(600);
+  await page.mouse.move(300, 300);
+  await expect(options(page)).toHaveCSS("opacity", "1");
+  await radio(page, "15 words").click();
+  await expect(typed(page)).toHaveCount(0);
+  await ready(page);
+  await press(page, (await text(page))[0] ?? "");
+  await expect(count(page)).toHaveText("0 / 15");
+});
+
+test("values picked one right after another change the text twice a second at most, and the last one counts", async ({
+  page,
+}) => {
+  await open(page);
+  await page.waitForTimeout(700);
+  const levels: number[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/portion") && r.postDataJSON().start) levels.push(r.postDataJSON().level);
+  });
+  await page.evaluate(() => {
+    const w = window as unknown as { turns: number[] };
+    w.turns = [];
+    let last = document.querySelector("[data-text]");
+    const frame = (t: number) => {
+      const now = document.querySelector("[data-text]");
+      if (now !== last) w.turns.push(t);
+      last = now;
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   });
-  await press(page, "Space");
-  await expect(sheet(page)).toBeVisible();
+  for (let i = 0; i < 50; i++) {
+    await page.evaluate((n) => document.querySelectorAll<HTMLElement>(".option input")[n]?.click(), i % 5);
+    await page.waitForTimeout(40);
+  }
+  expect(await picked(page)).toContain("top 3k words");
   await page.waitForTimeout(800);
-  await press(page, "Escape");
-  await expect(sheet(page)).toHaveCount(0);
+  await ready(page);
+  expect(levels.at(-1)).toBe(5);
+  const turns = await page.evaluate(() => (window as unknown as { turns: number[] }).turns);
+  const gaps = turns.slice(1).map((t, i) => Math.round(t - (turns[i] ?? 0)));
+  expect(turns.length).toBeGreaterThan(2);
+  expect(Math.min(...gaps), gaps.join(" ")).toBeGreaterThan(400);
+});
+
+test("with the keyboard hidden the row works as before, and the board comes and goes", async ({ page }) => {
+  await open(page, { keyboard: { learn: true, practice: false } });
+  await expect(page.locator(".board")).toBeHidden();
+  await pick(page, "60 seconds", "goal 40");
+  expect(await picked(page)).toEqual(["top 200 words", "60 seconds", "goal 40"]);
+  await expect(page.locator(".board")).toBeHidden();
   await page.waitForTimeout(700);
-  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+  await ready(page);
+  await press(page, (await text(page))[0] ?? "a");
+  await expect(count(page)).toHaveText(/^\d\d s$/);
+  await expect(count(page)).toBeVisible();
+  await press(page, "Alt+k");
+  await expect(page.locator(".board")).toBeVisible();
+  expect(await picked(page)).toEqual(["top 200 words", "60 seconds", "goal 40"]);
 });
 
 test("Enter held on a button counts once, and hammered it changes no key and no word more than twice a second", async ({
@@ -290,94 +415,33 @@ test("Enter held on a button counts once, and hammered it changes no key and no 
   expect(Math.min(...at.slice(1).map((t, i) => t - (at[i] ?? 0))), "tapped").toBeGreaterThan(400);
 });
 
-test("the first letter after the settings brings the keys into a low window, also while the board still turns", async ({
-  page,
-}) => {
+test("the first letter after a pick brings the keys into a low window", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 420 });
   await open(page);
+  await pick(page, "top 500 words", "60 words");
   await page.waitForTimeout(700);
-  await press(page, "Space");
-  await expect(sheet(page)).toBeVisible();
-  await page.waitForTimeout(700);
-  const first = (await text(page))[0] ?? "a";
-  await press(page, "Escape");
-  await page.waitForTimeout(40);
-  await press(page, first);
+  await ready(page);
+  await press(page, (await text(page))[0] ?? "a");
   await page.waitForTimeout(700);
   await expect(typed(page)).toHaveCount(1);
-  const keys = await bar(page).boundingBox();
+  const keys = await page.locator('[data-key=" "]').boundingBox();
   expect((keys?.y ?? 999) + (keys?.height ?? 0)).toBeLessThanOrEqual(420);
 });
 
-test("another mode takes the place of the settings, and does not bring them back", async ({ page }) => {
+test("the row is Reinforce's: another mode takes it away, and back there the same values are in use", async ({
+  page,
+}) => {
   await open(page);
-  await page.waitForTimeout(750);
-  await press(page, "Space");
-  await expect(sheet(page)).toBeVisible();
+  await pick(page, "top 500 words", "15 words", "goal 40");
   await press(page, "Alt+2");
-  await expect(says(page)).toHaveCount(0); // Learn's space bar is blank before a round
-  await expect(sheet(page)).toHaveCount(0);
+  await expect(options(page)).toHaveCount(0);
+  await page.waitForTimeout(600);
   await press(page, "Alt+3");
-  await closed(page);
+  await expect(options(page)).toBeVisible();
+  expect(await picked(page)).toEqual(["top 500 words", "15 words", "goal 40"]);
 });
 
-test("a click on the space bar opens the settings, also with a second one before the board has turned", async ({
-  page,
-}) => {
-  await open(page);
-  await page.waitForTimeout(700);
-  await bar(page).evaluate((key: HTMLElement) => {
-    key.click();
-    key.click();
-  });
-  await page.waitForTimeout(700);
-  await expect(sheet(page)).toBeVisible();
-});
-
-test("a double click on the space bar counts as one", async ({ page }) => {
-  await open(page);
-  await page.waitForTimeout(700);
-  await bar(page).dblclick();
-  await page.waitForTimeout(700); // the board would have turned back by now
-  await expect(sheet(page)).toBeVisible();
-  await sheet(page).getByRole("button", { name: "done", exact: true }).dblclick();
-  await page.waitForTimeout(700);
-  await closed(page);
-});
-
-test("the board hammered between the keys and the settings turns twice a second at most", async ({ page }) => {
-  await open(page);
-  await page.waitForTimeout(700);
-  await page.evaluate(() => {
-    const w = window as unknown as { turns: number[] };
-    w.turns = [];
-    let last = false;
-    const frame = (t: number) => {
-      const now = !!document.querySelector(".whole.over");
-      if (now !== last) w.turns.push(t);
-      last = now;
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  });
-  // the wide button in turn: "done" on the settings, else the space bar
-  for (let i = 0; i < 60; i++) {
-    await page.evaluate(() =>
-      document
-        .querySelector<HTMLElement>(document.querySelector(".sheet") ? ".sheet .done [role=button]" : '[data-key=" "]')
-        ?.click(),
-    );
-    await page.waitForTimeout(40);
-  }
-  const turns = await page.evaluate(() => (window as unknown as { turns: number[] }).turns);
-  const gaps = turns.slice(1).map((t, i) => Math.round(t - (turns[i] ?? 0)));
-  expect(turns.length).toBeGreaterThan(2);
-  expect(Math.min(...gaps), gaps.join(" ")).toBeGreaterThan(400);
-});
-
-test("the keys are as large after the settings as before them, also where the board makes room for the settings", async ({
-  page,
-}) => {
+test("whatever is picked, nothing on the page moves", async ({ page }) => {
   await open(page);
   for (const [width, height] of [
     [1366, 768],
@@ -386,64 +450,41 @@ test("the keys are as large after the settings as before them, also where the bo
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(700);
-    const key = () => page.locator('[data-key="q"]').boundingBox();
-    const before = await key();
-    await press(page, "Space");
-    await expect(sheet(page)).toBeVisible();
-    await page.waitForTimeout(800);
-    await press(page, "Escape");
-    await closed(page);
+    const before = await places(page);
+    await pick(page, "top 25k words", "60 seconds", "goal 110");
     await page.waitForTimeout(700);
-    expect(await key(), `${width}×${height}`).toEqual(before);
+    await stays(page, before, `${width}×${height}`);
+    await pick(page, "top 200 words", "30 words", "goal 30");
+    await page.waitForTimeout(700);
+    await stays(page, before, `${width}×${height}`);
   }
 });
 
-test("with reduced motion the settings are there at once", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await open(page);
-  await page.waitForTimeout(700);
-  await press(page, "Space");
-  await expect(sheet(page)).toBeVisible();
-  const moving = await page.evaluate(
-    () => document.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().duration) > 0).length,
-  );
-  expect(moving).toBe(0);
-});
-
-/** cutWords is the words on the keys, on the small ones under the text and in the settings, that have no room there. */
-const cutWords = (page: Page) =>
+/** rowProblems is what of the row has no room: it stands between the header and the text, inside the window, and its words
+ * do not run into each other. */
+const rowProblems = (page: Page) =>
   page.evaluate(() => {
+    const row = document.querySelector(".options");
+    const box = (s: string) => document.querySelector(s)?.getBoundingClientRect() ?? new DOMRect();
+    if (!row) return ["no row"];
     const out: string[] = [];
-    const inside = (el: Element, place: Element | null) => {
+    const words = [...row.querySelectorAll(".option > span, .unit, button, [data-goal]")].map((el) => {
       const range = document.createRange();
       range.selectNodeContents(el);
-      const words = range.getBoundingClientRect();
-      const room = place?.getBoundingClientRect();
-      if (!room || !words.width) return;
-      if (
-        words.left < room.left + 2 ||
-        words.right > room.right - 2 ||
-        words.top < room.top - 1 ||
-        words.bottom > room.bottom + 1
-      )
-        out.push(`cut: ${el.textContent}`);
-    };
-    const seen = (el: Element) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-    const settings = document.querySelector(".sheet");
-    // under the settings the board is on its edge
-    const keys = settings
-      ? ".sheet button .face span"
-      : ":is(.board, [data-text-block]) :is(.legend, button .face span)";
-    for (const el of document.querySelectorAll(keys)) if (seen(el)) inside(el, el.closest(".face"));
-    for (const row of settings?.querySelectorAll(".row") ?? [])
-      for (const el of row.querySelectorAll("h2, .value, .length, .bars")) if (seen(el)) inside(el, row);
-    // the arrow button is right after the lengths
-    for (const el of settings?.querySelectorAll(".unit") ?? [])
-      if (
-        seen(el) &&
-        el.getBoundingClientRect().right > (el.closest(".lengths")?.getBoundingClientRect().right ?? 0) + 1
-      )
-        out.push(`under the arrow: ${el.textContent}`);
+      return { name: el.textContent, r: range.getBoundingClientRect() };
+    });
+    const [top, text] = [box("header").bottom, box("[data-text-window]").top];
+    for (const [i, { name, r }] of words.entries()) {
+      if (r.left < 0 || r.right > innerWidth) out.push(`out of the window: ${name}`);
+      if (r.top < top - 1) out.push(`under the header by ${Math.round(top - r.top)} px: ${name}`);
+      if (r.bottom > text + 1) out.push(`over the text by ${Math.round(r.bottom - text)} px: ${name}`);
+      for (const b of words.slice(i + 1))
+        if (
+          Math.min(r.right, b.r.right) - Math.max(r.left, b.r.left) > 0 &&
+          Math.min(r.bottom, b.r.bottom) - Math.max(r.top, b.r.top) > 1
+        )
+          out.push(`run into each other: ${name} and ${b.name}`);
+    }
     return out;
   });
 
@@ -453,52 +494,54 @@ const SIZES = [
   { width: 1366, height: 480 },
   { width: 1024, height: 768 },
   { width: 960, height: 540 },
+  { width: 840, height: 700 }, // the narrowest with the row in one line
   { width: 820, height: 600 },
   { width: 683, height: 384 },
 ];
 for (const [lang, table] of Object.entries({ en, pl, ru }))
-  test(`the settings and the words of the space bar have room in every window (${lang})`, async ({ page }) => {
+  test(`the row has room in every window, before a round and in it (${lang})`, async ({ page }) => {
     test.slow(); // many windows, one after another
     await open(page, { lang, level: 10, words: 60 }); // the longest words
     const said = async (state: string) => {
-      await page.waitForTimeout(750); // the board has turned over, or has changed its size
-      const cut = await cutWords(page);
-      expect([...cut, ...(await page.evaluate(layoutProblems))], state).toEqual([]);
+      await page.waitForTimeout(750); // the board has changed its size
+      const row = await rowProblems(page);
+      expect.soft([...row, ...(await page.evaluate(layoutProblems))], state).toEqual([]);
     };
     const keyboard = page.getByRole("region", { name: table["page.keyboard"] });
     for (const size of SIZES) {
       await page.setViewportSize(size);
       const at = `${size.width}×${size.height}`;
       await said(`${at}, before a round`);
-      await press(page, "Space");
-      await expect(sheet(page, table)).toBeVisible();
-      await said(`${at}, the settings`);
-      await press(page, "Escape");
-      await expect(sheet(page, table)).toHaveCount(0);
       await press(page, "Alt+k");
       await expect(keyboard).toBeHidden();
       await said(`${at}, the keyboard hidden`);
       await press(page, "Alt+k");
       await expect(keyboard).toBeVisible();
+      await press(page, (await text(page))[0] ?? "");
+      await expect(typed(page)).toHaveCount(1);
+      await said(`${at}, in a round`);
+      await press(page, "Tab");
+      await expect(typed(page)).toHaveCount(0);
+      await page.evaluate(() => scrollTo(0, 0));
     }
   });
 
-test("the settings' small key has room for its words in the narrowest window", async ({ page }) => {
-  for (const lang of ["en", "pl", "ru"]) {
-    await open(page, { lang, level: 10, words: 60, keyboard: { learn: true, practice: false } });
-    // a window of 1280, 1366, 1536 and 1920 px at 400 %
-    for (const width of [320, 342, 384, 480]) {
-      await page.setViewportSize({ width, height: 270 });
+for (const lang of ["en", "pl", "ru"])
+  test(`the row has room in the narrowest windows (${lang})`, async ({ page }) => {
+    await open(page, { lang, level: 10, words: 60 });
+    // a window of 1280, 1366, 1536 and 1920 px at 400 %, and a tall one
+    for (const [width, height] of [
+      [320, 270],
+      [342, 270],
+      [384, 270],
+      [480, 270],
+      [333, 600],
+    ] as const) {
+      await page.setViewportSize({ width, height });
       await page.waitForTimeout(150);
-      const over = await page
-        .locator("[data-text-block] button[aria-keyshortcuts=Space] .face")
-        .evaluate(
-          (el) => (el.firstElementChild?.getBoundingClientRect().height ?? 0) - el.getBoundingClientRect().height,
-        );
-      expect.soft(over, `${lang}, ${width} px`).toBeLessThanOrEqual(0);
+      expect.soft(await rowProblems(page), `${width}×${height}`).toEqual([]);
     }
-  }
-});
+  });
 
 test("a picked setting holds for the round that follows it", async ({ page }) => {
   await open(page);
@@ -513,7 +556,7 @@ test("a picked setting holds for the round that follows it", async ({ page }) =>
   await expect(page.locator("section[aria-busy=false]")).toBeVisible();
   await page.waitForTimeout(500);
   await page.keyboard.type((await untyped(page)).slice(0, 5), { delay: 40 });
-  await expect(says(page)).toHaveText(/^[01] \/ 60 words$/);
+  await expect(count(page)).toHaveText(/^[01] \/ 60$/);
   await page.keyboard.type(await untyped(page), { delay: 40 });
   await expect(lastRound(page)).toBeVisible();
   expect(sent).toHaveLength(1);

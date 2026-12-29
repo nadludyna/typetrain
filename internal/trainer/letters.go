@@ -15,6 +15,7 @@ import (
 type Learned struct {
 	Progress  storage.Progress
 	NewLetter string  // the letter the round opened, "" for none
+	Finished  bool    // the round mastered the last of Learn's letters
 	NewGoal   float64 // the speed goal of the step the round reached, 0 for none
 	Lap       int     // the step the round was typed at
 }
@@ -27,16 +28,13 @@ func (t *Trainer) Params(lap int) engine.Params {
 // ParamsOf is the model's numbers for a typist: those of their speed goal step.
 func (t *Trainer) ParamsOf(p storage.Progress) engine.Params { return t.Params(p.Lap) }
 
-// Mastery is the accuracy in % a letter is mastered at, one for every typist.
-func (t *Trainer) Mastery() int { return int(math.Round(100 * t.Cfg.Engine.AccMaster)) }
-
 func (t *Trainer) LastLap() int { return t.Cfg.Engine.LastLap(t.Cfg.Laps) }
 
 // Learn applies a round's presses to the typist's letters; wpm is the
 // round's speed, 0 for a round that is no measure of it (Whole), and level
 // the word level of a Practice round, 0 for a round of Learn. A Practice
 // round trains every letter as a Learn round would, but only a Learn round
-// opens the next letter. The speed goal steps up when the letters, in Practice
+// opens the next letter or ends Learn. The speed goal steps up when the letters, in Practice
 // those its words time (Timed), open in Learn or not, are mastered at it and
 // the rounds reach the next goal (reachesNext). The caller holds Write.
 func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level int) (Learned, error) {
@@ -55,22 +53,35 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level
 	params := t.ParamsOf(p)
 	practice := level > 0
 	before := p.Unlocked
-	p.Letters = engine.Apply(p.Letters, samples, params.ForStage(before, all))
-	if !practice {
-		p.Unlocked = gen.NextUnlocked(p.Letters, before, params.ForStage(before, all))
+	finished := gen.Finished(p.Letters, before, params)
+	was := p.Letters
+	p.Letters = engine.Apply(p.Letters, samples, params)
+	switch {
+	case finished: // for good: a miss takes no letter back
+		for c, s := range p.Letters {
+			s.Slipped = false
+			p.Letters[c] = s
+		}
+	case !practice:
+		p.Unlocked = gen.NextUnlocked(p.Letters, before, params)
+	case gen.Finished(p.Letters, before, params): // the end of Learn is Learn's to say: one more right press there
+		for c, s := range p.Letters {
+			s.Slipped = s.Slipped || !engine.Mastered(was[c], params)
+			p.Letters[c] = s
+		}
 	}
 	if p.Unlocked > before {
 		out.NewLetter = gen.Order()[p.Unlocked-1]
-		if p.Unlocked == all {
-			p.Finished++
-		}
+	}
+	if out.Finished = !finished && gen.Finished(p.Letters, p.Unlocked, params); out.Finished {
+		p.Finished++
 	}
 	// Learn's goal waits for every letter to be open; Practice has them all
 	needed, met := gen.Order(), p.Unlocked >= all
 	if practice {
 		needed, met = t.Timed(level), true
 	}
-	if p.Lap < t.LastLap() && met && engine.LapDone(p.Letters, needed, params.ForStage(all, all)) {
+	if p.Lap < t.LastLap() && met && engine.LapDone(p.Letters, needed, params.Practice()) {
 		reach, err := t.reachesNext(user, p.Lap, wpm, practice)
 		if err != nil {
 			return Learned{}, err
@@ -113,30 +124,21 @@ func (t *Trainer) reachesNext(user string, lap int, wpm float64, practice bool) 
 type Letter struct {
 	Char  string  `json:"char"`
 	Count int     `json:"count"`
-	Level float64 `json:"level"` // 0..100: Learn's accuracy, or with every letter open the mix of accuracy and speed
+	Level float64 `json:"level"` // 0..100: in Learn its accuracy, in Practice the mix of accuracy and speed
 	AvgMs float64 `json:"avgMs"` // the time of a press (engine.Paces), 0 for a letter never timed
 	Open  bool    `json:"open"`
+	Done  bool    `json:"done"` // mastered
 }
 
-// Letters is every letter in the order they open.
-func (t *Trainer) Letters(p storage.Progress, open int) []Letter {
+// Letters is every letter in the order they open, by the numbers of params: Learn's or Practice's.
+func (t *Trainer) Letters(p storage.Progress, open int, params engine.Params) []Letter {
 	gen := t.Words.Gen
-	params := t.ParamsOf(p).ForStage(open, len(gen.Order()))
 	paces := engine.Paces(p.Letters)
 	out := make([]Letter, 0, len(gen.Order()))
 	for i, c := range gen.Order() {
 		st := p.Letters[c]
 		out = append(out, Letter{Char: c, Count: st.Count, AvgMs: math.Round(paces[c]),
-			Level: shownLevel(engine.Level(st, params), params), Open: i < open})
+			Level: math.Round(10*engine.Level(st, params)) / 10, Open: i < open, Done: engine.Mastered(st, params)})
 	}
 	return out
-}
-
-// shownLevel rounds the level to a tenth; an accuracy rounds down, so a
-// letter short of mastered never shows the mastered number.
-func shownLevel(level float64, p engine.Params) float64 {
-	if p.AccWindow > 0 {
-		return math.Floor(level*10) / 10
-	}
-	return math.Round(level*10) / 10
 }

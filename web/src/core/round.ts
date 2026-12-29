@@ -103,24 +103,6 @@ export class Round {
     }
   }
 
-  /** rest is the words after the last one typed, portion by portion: the next round of an endless text goes on with them. */
-  rest(): string[][] {
-    return this.portions.flatMap(({ start, end }) => {
-      const left = this.text.slice(Math.max(start, this.pos), end);
-      return left ? [left.split(" ")] : [];
-    });
-  }
-
-  /** cut takes the words from the position `at` on off the text; one of them begins there, and none is typed yet. */
-  cut(at: number) {
-    this.text = this.text.slice(0, at);
-    this.marks.length = this.slips.length = this.samples.length = at;
-    this.portions = this.portions
-      .filter((p) => p.start < at)
-      .map(({ start, end }) => ({ start, end: Math.min(end, at - 1) }));
-    this.wordsLoaded = this.soFar().length;
-  }
-
   get done(): boolean {
     return this.pos >= this.text.length;
   }

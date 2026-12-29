@@ -129,22 +129,42 @@ func TestLearnCheckin(t *testing.T) {
 	}
 }
 
-func TestLearnMark(t *testing.T) {
+// A letter's accuracy starts at 0 %, a right press adds 5 and a miss takes 10; the next letter opens when every open one
+// has been at 100 %.
+func TestLearnAccuracy(t *testing.T) {
 	h := newApp(t)
-	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
-		t.Fatalf("the mark: %v", out["mastery"])
+	first := func() (level, done any) {
+		_, st := call(t, h, "GET", "/api/learn/stats", "")
+		if st["gain"] != 5.0 || st["loss"] != 10.0 {
+			t.Fatalf("what a press changes: +%v, -%v", st["gain"], st["loss"])
+		}
+		l := st["letters"].([]any)[0].(map[string]any)
+		return l["level"], l["done"]
 	}
-	// a key fills faster from 80 % up to the mark
-	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["fillFrom"] != 80.0 || out["slip"] != 90.0 {
-		t.Fatalf("where a key fills faster from, and the slip line: %v, %v", out["fillFrom"], out["slip"])
+	round := func(keys string) any {
+		_, out := call(t, h, "POST", "/api/learn/results", result(keys, ""))
+		return out["newLetter"]
 	}
-	// a mistake in ten presses of each letter: not mastered at 95
-	keys := presses("asdfjk", 60)
-	wrong := strings.Replace(keys, `"errors":0`, `"errors":1`, 36)
-	call(t, h, "POST", "/api/learn/results", result(wrong, ""))
-	_, out := call(t, h, "GET", "/api/learn/stats", "")
-	if level := get(out, "letters").([]any)[0].(map[string]any)["level"].(float64); level >= 95 {
-		t.Fatalf("mastered with nine presses in ten right: %v", level)
+	if level, done := first(); level != 0.0 || done != false {
+		t.Fatalf("before the first press: %v, %v", level, done)
+	}
+	if opened := round(presses("saldfe", 19)); opened != "" {
+		t.Fatalf("19 right presses of each letter opened %v", opened)
+	}
+	if level, done := first(); level != 95.0 || done != false {
+		t.Fatalf("after 19 right presses: %v, %v", level, done)
+	}
+	if opened := round(strings.Replace(presses("s", 1), `"errors":0`, `"errors":1`, 1)); opened != "" {
+		t.Fatalf("a miss opened %v", opened)
+	}
+	if level, _ := first(); level != 85.0 {
+		t.Fatalf("after a miss: %v", level)
+	}
+	if opened := round(presses("aldfe", 1)); opened != "" {
+		t.Fatalf("%v opened, and s is not at 100 yet", opened)
+	}
+	if opened := round(presses("s", 3)); opened != "t" {
+		t.Fatalf("every open letter has been at 100, and %q opened", opened)
 	}
 }
 
@@ -889,7 +909,7 @@ func TestLearnCountsFinishesAndRestarts(t *testing.T) {
 		_, st := call(t, h, "GET", "/api/learn/stats", "")
 		return st
 	}
-	// clean rounds of every open letter until all of them are open
+	// clean rounds of every open letter until all of them are open. That is not the end: the last one is at 0 %
 	for range 100 {
 		st := stats()
 		if st["unlocked"] == 26.0 {
@@ -903,10 +923,26 @@ func TestLearnCountsFinishesAndRestarts(t *testing.T) {
 		}
 		call(t, h, "POST", "/api/learn/results", result(presses(open.String(), 30), ""))
 	}
-	if st := stats(); st["unlocked"] != 26.0 || st["finished"] != 1.0 || st["restarts"] != 0.0 {
-		t.Fatalf("opening the last letter finishes Learn once: %v %v %v", st["unlocked"], st["finished"], st["restarts"])
+	st := stats()
+	if st["unlocked"] != 26.0 || st["finished"] != 0.0 || st["restarts"] != 0.0 {
+		t.Fatalf("the last letter is open and new, so Learn is not finished: %v %v %v", st["unlocked"], st["finished"], st["restarts"])
 	}
-	call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), ""))
+	last := st["letters"].([]any)[25].(map[string]any)["char"].(string)
+	// Reinforce trains it too, but the end is Learn's to say: it waits for a right press there
+	call(t, h, "POST", "/api/practice/results", result(presses(last, 30), `,"level":1`))
+	if st := stats(); st["finished"] != 0.0 || st["letters"].([]any)[25].(map[string]any)["level"] != 100.0 {
+		t.Fatalf("a round of Reinforce does not finish Learn: %v, %v", st["finished"], st["letters"].([]any)[25])
+	}
+	if _, out := call(t, h, "POST", "/api/learn/results", result(presses(last, 1), "")); out["finished"] != true {
+		t.Fatalf("mastering the last letter finishes Learn: %v", out)
+	}
+	misses := strings.ReplaceAll(presses("s", 9), `"errors":0`, `"errors":1`)
+	if _, out := call(t, h, "POST", "/api/learn/results", result(misses, "")); out["finished"] != false {
+		t.Fatalf("Learn finishes once: %v", out)
+	}
+	if done := stats()["letters"].([]any)[0].(map[string]any)["done"]; done != true {
+		t.Fatal("once Learn is finished a miss takes no letter back")
+	}
 	call(t, h, "POST", "/api/learn/reset", "")
 	if st := stats(); st["unlocked"] != 6.0 || st["finished"] != 1.0 || st["restarts"] != 1.0 {
 		t.Fatalf("a round after the finish counts nothing; starting over keeps the finish and counts itself: %v %v %v", st["unlocked"], st["finished"], st["restarts"])

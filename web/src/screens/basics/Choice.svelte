@@ -37,7 +37,7 @@
     else learn();
   });
 
-  board(Layer.screen, () => ({ caps: fullCaps(letters, 0) })); // open keys, not how far each has come
+  board(Layer.screen, () => ({ caps: fullCaps(letters) }));
 </script>
 
 <Scene title={T.games.title} how={n ? "" : T.server} {corner}>
@@ -68,7 +68,7 @@
     inset: 0;
     display: grid;
     max-height: 136px;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr) calc(25% + 12px);
     grid-auto-rows: 1fr;
     gap: 12px;
     padding-bottom: 5px;
@@ -115,6 +115,7 @@
   }
   /* the way on: whole in the accent, as every button that is the next thing to do */
   .learn {
+    margin-left: 24px; /* it is no game */
     background: var(--whole);
     box-shadow: 0 5px 0 oklch(from var(--c) 0.5 calc(c * 0.8) h);
     --sketch: var(--on-key);
@@ -162,6 +163,9 @@
       max-height: 272px;
       grid-template-columns: 1fr 1fr;
       gap: 15px 10px;
+    }
+    .learn {
+      margin-left: 0;
     }
   }
   @container (max-width: 320px) {

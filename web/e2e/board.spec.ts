@@ -1,8 +1,8 @@
-// The board as it is seen: its colours and marks in both themes, its size when the page is zoomed, and how often a key
+// The board as it is seen: its colours in both themes, its size when the page is zoomed, and how often a key
 // changes its brightness.
 
 import { expect, type Page, test } from "@playwright/test";
-import { asked, choice, demo, exercise, open, STEPS, still, untyped } from "./page.ts";
+import { choice, demo, exercise, letters, open, STEPS, still, untyped } from "./page.ts";
 
 /** contrast gives the contrast of colours written as CSS, each a colour and what is under it, from the top down. */
 const contrast = (page: Page, pairs: Record<string, [string, string]>) =>
@@ -26,8 +26,8 @@ const contrast = (page: Page, pairs: Record<string, [string, string]>) =>
     );
   }, pairs);
 
-/** unreadable lists the keys whose letter, or the space bar's count, is under `least`:1 on what is drawn under it, as
- * they are now: the tray and over it the key, dimmed or not. */
+/** unreadable lists the keys whose letter is under `least`:1 on what is drawn under it, as they are now: the tray and over
+ * it the key, dimmed or not. */
 function unreadable(least: number): string[] {
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   if (!ctx) return ["no canvas"];
@@ -65,11 +65,9 @@ function unreadable(least: number): string[] {
 }
 
 for (const theme of ["dark", "light"]) {
-  test(`while typing every key is readable, the count too, and the lit key alone is whole in a colour, ${theme}`, async ({
-    page,
-  }) => {
+  test(`while typing every key is readable, and the lit key alone is whole in a colour, ${theme}`, async ({ page }) => {
     for (const screen of ["learn", "practice"] as const) {
-      await open(page, screen, { theme }, screen === "learn" ? "" : demo()); // no key has left, then all have
+      await open(page, screen, { theme }, screen === "learn" ? "" : demo()); // a few keys open, then all
       const lit = page.locator(".cap.now");
       await expect(lit).toHaveCount(1);
       // the key to press is as bright as no other: hue is not its only sign
@@ -94,54 +92,73 @@ for (const theme of ["dark", "light"]) {
     }
   });
 
-  test(`the marks of the board and the bars under the text stand out, ${theme}`, async ({ page }) => {
+  test(`the letters of the tinted keys, the marks over the text and the bars under it stand out, ${theme}`, async ({
+    page,
+  }) => {
     await open(page, "learn", { theme });
-    const dashes = await page
-      .locator(".cap.ahead > .edge rect")
-      .evaluate((el) => [getComputedStyle(el).stroke, getComputedStyle(el).opacity]);
-    expect(dashes[1]).toBe("1");
-    // the key to press is all in its finger's colour and has no line to read: with the focus on a button no key is lit
+    // the key to press is whole in its finger's colour: with the focus on a button no key is lit
     await page.keyboard.press("Shift+Tab");
     await expect(page.locator(".board .cap.now")).toHaveCount(0);
     await still(page);
-    // a key's line touches its rail, the key over it and the tray under it. One key of each finger, as their colours differ
-    const lines = await page.locator(".board .cap.open").evaluateAll((all) =>
-      all.flatMap((key): [string, [string, string]][] => {
-        const finger = getComputedStyle(key).getPropertyValue("--c");
-        const [line = "", rail = "", face = ""] = [".rail i", ".rail", ".face"].map(
-          (s) => getComputedStyle(key.querySelector(s) ?? key).backgroundColor,
-        );
-        return [
-          [`the line of ${finger} on its rail`, [line, rail]],
-          [`the line of ${finger} under its key`, [line, face]],
-          [`the line of ${finger} on the tray`, [line, "var(--tray)"]],
-        ];
+    // the letter of a key says its finger too: it reads on the tinted face. One key of each finger, as their colours differ
+    const tints = await page.locator(".board .cap.open").evaluateAll((all) =>
+      all.map((key): [string, [string, string]] => {
+        const css = getComputedStyle(key);
+        const face = getComputedStyle(key.querySelector(".face") ?? key).backgroundColor;
+        return [`the letter of ${css.getPropertyValue("--c")} on its key`, [css.getPropertyValue("--tint"), face]];
       }),
     );
-    expect(new Set(lines.map(([name]) => name)).size).toBe(4 * 3);
-    // the space bar's face, at rest and as the key to press
-    const bars = await page.locator(".board .cap.across").evaluate((el) => {
+    expect(new Set(tints.map(([name]) => name)).size, "a colour for each finger").toBe(4);
+    expect(new Set(tints.map(([, [, face]]) => face)).size, "a face for each finger").toBe(4);
+    // the space bar's line, which counts in the games
+    const bar = await page.locator(".board .cap.across").evaluate((el) => {
       const line = getComputedStyle(el.querySelector(".way i") ?? el).backgroundColor;
-      const [face = "", lit = ""] = ["--key", "--lit"].map((of) => getComputedStyle(el).getPropertyValue(of));
-      return { line, face, lit };
+      return { line, face: getComputedStyle(el).getPropertyValue("--key") };
     });
+    // the bar of a letter in work on the rest of its way
+    const run = (of: string) =>
+      page
+        .locator(of)
+        .first()
+        .evaluate((el): [string, string] => [
+          getComputedStyle(el).backgroundColor,
+          getComputedStyle(el.parentElement ?? el).backgroundColor,
+        ]);
     const found = await contrast(page, {
-      ...Object.fromEntries(lines),
-      "the edge of the key that opens next": [dashes[0] ?? "", "var(--tray)"],
-      "the line on the space bar": [bars.line, bars.face],
-      "the line on the lit space bar": [bars.line, bars.lit],
-      "the caret": ["var(--accent-line)", "var(--paper)"],
+      ...Object.fromEntries(tints),
+      "the line on the space bar": [bar.line, bar.face],
+      "the mark of a letter in work": ["var(--progress)", "var(--paper)"],
+      "the bar of a letter in work": await run("[data-marks] .bar i"),
       "the text to type": ["var(--muted)", "var(--paper)"],
+      "the caret": ["var(--accent-line)", "var(--paper)"],
       "the bar of a word": ["var(--accent-line)", "var(--paper)"],
       "the bar of a word with a mistake": ["var(--bad)", "var(--paper)"],
     });
-    for (const [name, ratio] of Object.entries(found)) expect.soft(ratio, name).toBeGreaterThanOrEqual(2.99);
+    for (const [name, ratio] of Object.entries(found))
+      expect.soft(ratio, name).toBeGreaterThanOrEqual(name.startsWith("the letter of") ? 4.5 : 2.99);
+    // in the narrowest windows, as a laptop at 400 % zoom, the letters are small: they need more to be read
+    await page.setViewportSize({ width: 320, height: 256 });
+    const size = await letters(page)
+      .first()
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(size).toBeLessThan(24);
+    const small = await contrast(page, { text: ["var(--muted)", "var(--paper)"] });
+    expect(small.text, "the text to type, small").toBeGreaterThanOrEqual(4.5);
   });
 
   test(`more contrast asked for in the system gives stronger quiet texts and edges, ${theme}`, async ({ page }) => {
     await open(page, "learn", { theme });
-    const read = () =>
+    const tint = () =>
+      page
+        .locator(".board .cap.open:not(.now)")
+        .first()
+        .evaluate((el): [string, string] => {
+          const css = getComputedStyle(el);
+          return [css.getPropertyValue("--tint"), css.getPropertyValue("--tint-face")];
+        });
+    const read = async () =>
       contrast(page, {
+        open: await tint(),
         sub: ["var(--sub)", "var(--paper)"],
         faint: ["var(--faint)", "var(--paper)"],
         muted: ["var(--muted)", "var(--paper)"],
@@ -185,9 +202,9 @@ test("one key lights at most twice a second and moves at most once, however fast
   });
   const start = Date.now();
   // at this speed all of Basics takes about as long, and the mini-games after it have no exercise to type
-  while (Date.now() - start < 3200 && (await exercise(page).count())) {
-    for (const ch of await asked(page)) await page.keyboard.press(ch === " " ? "Space" : ch);
-  }
+  const line = () => exercise(page).evaluateAll((all) => all[0]?.getAttribute("aria-label") ?? "");
+  for (let keys = await line(); keys && Date.now() - start < 3200; keys = await line())
+    for (const key of keys.split(" ")) await page.keyboard.press(key === "space" ? "Space" : key);
   const times = await page.evaluate(() => (window as unknown as { times: Record<string, number[]> }).times);
   for (const what of ["lit", "moved"]) {
     const gaps = Object.entries(times)
@@ -198,7 +215,7 @@ test("one key lights at most twice a second and moves at most once, however fast
   }
 });
 
-test("every letter typed in Practice sets off on its key, one that only begins words too", async ({ page }) => {
+test("every letter typed in Practice has its time on its key, one that only begins words too", async ({ page }) => {
   await open(page, "practice", { level: 1 }, "");
   // just and quite are the common words with j and q: a letter there is timed with the reading of the word in it
   const words = "just quite just the other five just";
@@ -209,11 +226,47 @@ test("every letter typed in Practice sets off on its key, one that only begins w
   expect((await page.request.post("/api/practice/results", { data })).ok()).toBe(true);
   await page.reload();
   const key = (k: string) => page.locator(`.board [data-key="${k}"]`);
-  await expect.poll(async () => Number(await key("u").getAttribute("data-fill"))).toBeGreaterThan(0);
-  for (const k of new Set(typed.replaceAll(" ", "")))
-    expect(Number(await key(k).getAttribute("data-fill")), k).toBeGreaterThan(0.1);
+  for (const k of new Set(typed.replaceAll(" ", ""))) {
+    await expect(key(k), k).toHaveAccessibleName(new RegExp(`^${k.toUpperCase()}\\. [1-9]\\d* ms\\.`));
+    await expect(key(k), k).toHaveClass(/\bopen\b/);
+  }
   // no word of the top 200 has a z: its key is not in play
-  await expect(key("z")).not.toHaveAttribute("data-fill");
+  await expect(key("z")).toHaveAccessibleName("Z");
+  await expect(key("z")).not.toHaveClass(/\bopen\b/);
+});
+
+test("a key of the board says its facts in its tip, and shows none of them itself", async ({ page }) => {
+  for (const [screen, says] of [
+    ["practice", /^\d+ ms\./],
+    ["learn", /^Instead of [A-Z]: [A-Z] \d+×/],
+  ] as const) {
+    await open(page, screen);
+    const known = page
+      .locator(".board .cap.open")
+      .and(page.getByRole("img", { name: screen === "learn" ? "×" : "ms" }));
+    await expect(known.first()).toBeVisible();
+    await known.first().hover();
+    await expect(page.getByRole("tooltip")).toHaveText(says);
+    // on the keys stand their letters and nothing else
+    const written = await page.locator(".board [data-key]").allInnerTexts();
+    expect(written.filter((text) => !/^[a-z]?$/i.test(text.trim()))).toEqual([]);
+  }
+});
+
+test("Space opens nothing before a round, by the key or by a click", async ({ page }) => {
+  const space = page.locator('[data-key=" "]');
+  for (const screen of ["learn", "practice"] as const) {
+    await open(page, screen);
+    await expect(space).toHaveAccessibleName("space");
+    const [place, text] = [await page.locator(".board").boundingBox(), await untyped(page)];
+    await page.waitForTimeout(750); // no key was pressed for a while
+    await page.keyboard.press("Space");
+    await space.click();
+    await page.waitForTimeout(600);
+    expect(await page.locator(".board").boundingBox(), screen).toEqual(place);
+    expect(await untyped(page), screen).toBe(text);
+    await expect(page.getByRole("region")).toHaveCount(2); // the text and the keyboard
+  }
 });
 
 test("one thing is marked at a time: with the focus on a control no key is lit until the next letter", async ({
@@ -293,14 +346,6 @@ test("the browser's zoom makes the letters on the keys bigger", async ({ page })
   const full = await letter(1);
   for (const zoom of [1.25, 1.5, 1.75, 2, 3, 4])
     await expect.poll(async () => (await letter(zoom)) / full, { message: `at ${zoom * 100} %` }).toBeGreaterThan(1.2);
-  // and the numbers are on them
-  await browser.send("Emulation.setDeviceMetricsOverride", {
-    width: 683,
-    height: 384,
-    deviceScaleFactor: 2,
-    mobile: false,
-  });
-  await expect(page.locator(".cap.work .num")).toBeVisible();
 });
 
 test("at 200 % zoom what a screen says is in sight", async ({ page }) => {

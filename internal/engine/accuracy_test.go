@@ -7,7 +7,7 @@ import (
 
 func accParams() Params {
 	p := testParams
-	p.AccWindow, p.AccPrior, p.AccMaster, p.AccSlip = 100, 3, 0.90, 0.85
+	p.AccWindow, p.AccGain, p.AccLoss, p.AccSlip = 100, 5, 10, 80
 	return p
 }
 
@@ -21,39 +21,53 @@ func presses(s KeyStat, p Params, ok, miss int) KeyStat {
 	return s
 }
 
-func TestAccuracy_NoDataIsZero(t *testing.T) {
-	if a := Accuracy(KeyStat{}, accParams()); a != 0 {
-		t.Fatalf("accuracy of an unseen letter = %v, want 0", a)
-	}
+func TestAccuracy_ARightPressAddsAndAMissTakes(t *testing.T) {
 	p := accParams()
-	p.AccPrior = 0
-	if a := Accuracy(KeyStat{}, p); a != 0 {
-		t.Fatalf("no prior, no data: %v, want 0", a)
-	}
-}
-
-func TestAccuracy_PressesToMastery(t *testing.T) {
-	p := accParams()
-	for _, c := range []struct{ errors, presses int }{{0, 27}, {1, 37}, {2, 47}, {5, 77}} {
-		s := presses(KeyStat{}, p, c.presses-c.errors, c.errors)
-		if !Mastered(s, p) {
-			t.Errorf("%d errors in %d presses: %.4f, want mastered", c.errors, c.presses, Accuracy(s, p))
-		}
-		s = presses(KeyStat{}, p, c.presses-c.errors-1, c.errors)
-		if Mastered(s, p) {
-			t.Errorf("%d errors in %d presses: mastered one press early", c.errors, c.presses-1)
+	s := KeyStat{}
+	for _, c := range []struct{ ok, miss, want int }{{0, 0, 0}, {0, 2, 0}, {1, 0, 5}, {18, 0, 95}, {0, 1, 85}, {30, 0, 100}, {0, 1, 90}, {0, 11, 0}} {
+		if s = presses(s, p, c.ok, c.miss); Accuracy(s, p) != c.want {
+			t.Errorf("then %d misses and %d right: %d %%, want %d", c.miss, c.ok, Accuracy(s, p), c.want)
 		}
 	}
 }
 
-func TestAccuracy_WindowKeepsTheLastPresses(t *testing.T) {
+func TestAccuracy_KeepsTheLastPresses(t *testing.T) {
 	p := accParams()
-	s := presses(KeyStat{}, p, 150, 50)
-	if len(s.Hits) != 100 || strings.Contains(s.Hits, "0") {
-		t.Fatalf("window = %d presses with misses %v, want the last 100 clean", len(s.Hits), strings.Contains(s.Hits, "0"))
+	if s := presses(KeyStat{}, p, 150, 50); len(s.Hits) != 100 || strings.Contains(s.Hits, "0") {
+		t.Fatalf("%d presses kept with misses %v, want the last 100", len(s.Hits), strings.Contains(s.Hits, "0"))
 	}
-	if a := Accuracy(s, p); !near(a, 100.0/103) {
-		t.Fatalf("best accuracy = %v, want 100/103", a)
+}
+
+// A press that is no longer kept still counts: the number is the one the page shows live, press by press.
+func TestAccuracy_IsTheSameOncePressesAreDropped(t *testing.T) {
+	p := accParams()
+	s, want := presses(KeyStat{}, p, 10, 0), 50
+	for i := range 300 {
+		if i%3 == 2 {
+			s, want = presses(s, p, 0, 1), want-10
+		} else {
+			s, want = presses(s, p, 1, 0), want+5
+		}
+		if got := Accuracy(s, p); got != want || len(s.Hits) > p.AccWindow {
+			t.Fatalf("after %d presses: %d %% with %d kept, want %d %%", 11+i, got, len(s.Hits), want)
+		}
+	}
+	if s = StartOver(map[string]KeyStat{"a": s})["a"]; Accuracy(s, p) != 0 {
+		t.Errorf("%d %% after starting over, want 0", Accuracy(s, p))
+	}
+}
+
+// Until 2026-12 a letter with 9 right presses was saved without Slipped, though its mark was at 19.
+func TestMastered_ALetterSavedBeforeItsMark(t *testing.T) {
+	p := accParams()
+	for n, want := range map[int]bool{9: false, 16: false, 18: false, 19: true, 40: true} {
+		if s := (KeyStat{Count: n, Hits: strings.Repeat("1", n)}); Mastered(s, p) != want {
+			t.Errorf("%d right presses saved: mastered %v, want %v", n, !want, want)
+		}
+	}
+	s := KeyStat{Count: 16, Hits: strings.Repeat("1", 16)}
+	if s = presses(s, p, 1, 0); Mastered(s, p) {
+		t.Errorf("mastered at %d %%", Accuracy(s, p))
 	}
 }
 
@@ -64,33 +78,30 @@ func TestAccuracy_RulesOffKeepTheOldModel(t *testing.T) {
 	}
 }
 
-func TestApply_SlipNeedsBothThresholds(t *testing.T) {
+// A letter is mastered at 100 %, though a miss came after it in the same round, until it falls under AccSlip; then it has to
+// come back to 100 %.
+func TestMastered_FromAHundredToTheSlip(t *testing.T) {
 	p := accParams()
-	clean := func(n int) []Sample {
-		out := make([]Sample, n)
-		for i := range out {
-			out[i] = Sample{Char: "a"}
+	s := KeyStat{}
+	for _, c := range []struct {
+		ok, miss int
+		want     bool
+	}{{0, 0, false}, {19, 0, false}, {1, 0, true}, {0, 2, true}, {0, 1, false}, {5, 0, false}, {1, 0, true}} {
+		if s = presses(s, p, c.ok, c.miss); Mastered(s, p) != c.want {
+			t.Errorf("at %d %%: mastered %v, want %v", Accuracy(s, p), !c.want, c.want)
 		}
-		return out
 	}
-	st := map[string]KeyStat{"a": presses(KeyStat{}, p, 88, 12)} // 88/103 ≈ 85.4 %
-	st = Apply(st, nil, p)
-	st = Apply(st, clean(0), p)
-	if st["a"].Slipped {
-		t.Fatal("slipped over 85 %")
+}
+
+// A letter typed only after every letter was open has no presses kept, by the rules until 2026-12: it stays mastered.
+func TestMastered_ALetterWithoutKeptPresses(t *testing.T) {
+	p := accParams()
+	s := KeyStat{Count: 40}
+	if !Mastered(s, p) || Accuracy(s, p) != 100 {
+		t.Fatalf("mastered %v at %d %%", Mastered(s, p), Accuracy(s, p))
 	}
-	st = map[string]KeyStat{"a": presses(KeyStat{}, p, 85, 14)}
-	st = Apply(st, clean(1), p) // 86/103 ≈ 83.5 %
-	if !st["a"].Slipped {
-		t.Fatalf("not slipped at %.3f", Accuracy(st["a"], p))
-	}
-	st = Apply(st, clean(4), p) // each clean press pushes a miss out: 90/103 ≈ 87.4 %
-	if a := Accuracy(st["a"], p); a < p.AccSlip || a >= p.AccMaster || !st["a"].Slipped {
-		t.Fatalf("at %.3f slipped = %v, want slipped between the thresholds", a, st["a"].Slipped)
-	}
-	st = Apply(st, clean(3), p) // 93/103 ≈ 90.3 %
-	if st["a"].Slipped {
-		t.Fatalf("still slipped at %.3f", Accuracy(st["a"], p))
+	if s = presses(s, p, 0, 1); !Mastered(s, p) || Accuracy(s, p) != 90 {
+		t.Fatalf("after a miss: mastered %v at %d %%, want true at 90", Mastered(s, p), Accuracy(s, p))
 	}
 }
 
@@ -119,19 +130,15 @@ func TestNextUnlocked_AccuracyRules(t *testing.T) {
 	if got := g.NextUnlocked(st, n, p); got != n+1 {
 		t.Fatalf("all mastered: %d, want %d", got, n+1)
 	}
-	old := open[0]
-	st[old] = presses(KeyStat{}, p, 88, 12) // 88/103 ≈ 85.4 %: under 90, over 85
-	if got := g.NextUnlocked(st, n, p); got != n+1 {
-		t.Fatalf("old letter between the thresholds held the next letter back")
-	}
-	st[old] = presses(KeyStat{}, p, 80, 20)
-	if got := g.NextUnlocked(st, n, p); got != n {
-		t.Fatalf("old letter under 85 %% did not hold the next letter back")
-	}
-	st[old] = mastered(p)
-	st[open[n-1]] = presses(KeyStat{}, p, 20, 0)
-	if got := g.NextUnlocked(st, n, p); got != n {
-		t.Fatalf("newest letter under 90 %% opened the next one")
+	for _, c := range []string{open[0], open[n-1]} {
+		st[c] = presses(KeyStat{}, p, 19, 0)
+		if got := g.NextUnlocked(st, n, p); got != n {
+			t.Fatalf("%s at 95 %% did not hold the next letter back", c)
+		}
+		st[c] = presses(mastered(p), p, 0, 1)
+		if got := g.NextUnlocked(st, n, p); got != n+1 {
+			t.Fatalf("one miss in %s, which is mastered, held the next letter back", c)
+		}
 	}
 }
 
@@ -153,8 +160,8 @@ func TestFocusLetter(t *testing.T) {
 	if f := g.FocusLetter(st, n, p); f != newest {
 		t.Fatalf("focus %q, want the newest %q", f, newest)
 	}
-	st[first[0]] = presses(KeyStat{}, p, 80, 20)
-	st[first[1]] = presses(KeyStat{}, p, 70, 30)
+	st[first[0]] = presses(mastered(p), p, 0, 3)
+	st[first[1]] = presses(mastered(p), p, 0, 4)
 	if f := g.FocusLetter(st, n, p); f != first[1] {
 		t.Fatalf("focus %q, want the lowest slipped %q", f, first[1])
 	}
@@ -164,20 +171,20 @@ func TestFocusLetter(t *testing.T) {
 // leaves its mix of accuracy and speed, which is Practice's, as it was.
 func TestStartOver(t *testing.T) {
 	p := accParams()
-	off := p.ForStage(1, 1)
+	off := p.Practice()
 	was := map[string]KeyStat{"a": presses(KeyStat{}, p, 60, 40), "b": {Count: 50, ErrEMA: 0.1}}
 	now := StartOver(was)
 	for c := range was {
-		if a := Accuracy(now[c], p); a != 0 || now[c].Slipped {
-			t.Errorf("%s: accuracy %v, slipped %v after starting over, want 0 and false", c, a, now[c].Slipped)
+		if a := Accuracy(now[c], p); a != 0 || Mastered(now[c], p) {
+			t.Errorf("%s: accuracy %v, mastered %v after starting over, want 0 and false", c, a, Mastered(now[c], p))
 		}
 		if got, want := Level(now[c], off), Level(was[c], off); got != want {
 			t.Errorf("%s: Practice's level %v, want %v as before", c, got, want)
 		}
 	}
 	s := presses(now["a"], p, 10, 0)
-	if a := Accuracy(s, p); !near(a, 10.0/13) || s.Learnt() != 10 {
-		t.Errorf("accuracy %v of %d presses, want 10/13: only the presses since count", a, s.Learnt())
+	if a := Accuracy(s, p); a != 50 || s.Learnt() != 10 {
+		t.Errorf("accuracy %v of %d presses, want 50: only the presses since count", a, s.Learnt())
 	}
 	if len(was["a"].Hits) != 100 {
 		t.Error("the statistics given are changed")
