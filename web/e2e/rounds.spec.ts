@@ -586,12 +586,18 @@ test("Reinforce's line stands under the text before a round as in it, and nothin
 });
 
 test("the keys have their fingers' colours in Learn, and none in Reinforce but the next key's", async ({ page }) => {
-  const faces = () =>
-    page
-      .locator(".board .cap.open:not(.now) .face")
-      .evaluateAll((all) => new Set(all.map((el) => getComputedStyle(el).backgroundColor)).size);
+  /** the colours of the keys but the next one, which is lit: the fingers they are for, and those drawn */
+  const colours = () =>
+    page.locator(".board .cap.open:not(.now)").evaluateAll((all) => {
+      const fingers = new Set(all.map((el) => getComputedStyle(el).getPropertyValue("--c")));
+      const drawn = new Set(all.map((el) => getComputedStyle(el.querySelector(".face") ?? el).backgroundColor));
+      return { fingers: fingers.size, drawn: drawn.size };
+    });
+  const faces = async () => (await colours()).drawn;
   await open(page, "learn");
-  await expect.poll(faces).toBe(4);
+  const { fingers } = await colours();
+  expect(fingers).toBeGreaterThanOrEqual(3); // the little finger has one key open, and it may be the lit one
+  await expect.poll(faces).toBe(fingers);
   await page.keyboard.press("Alt+3");
   await expect(page.locator("[data-marks]")).toHaveCount(0); // Learn has left
   await expect.poll(faces).toBe(1);
