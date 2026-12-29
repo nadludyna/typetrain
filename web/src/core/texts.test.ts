@@ -4,7 +4,7 @@ import { T, useLang } from "./texts.svelte";
 describe("texts", () => {
   it("picks the form for a number by the language's rules", () => {
     useLang("en");
-    const word = (n: number) => T.streak(n, 0).split(" ")[1];
+    const word = (n: number) => T.round.unit(n);
     expect([1, 2, 5].map(word)).toEqual(["word", "words", "words"]);
     useLang("pl");
     expect([1, 2, 5, 22].map(word)).toEqual(["słowo", "słowa", "słów", "słowa"]);

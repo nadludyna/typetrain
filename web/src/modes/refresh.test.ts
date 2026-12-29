@@ -3,7 +3,7 @@ import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
 import { learnSource } from "./learn";
 import { practiceSource } from "./practice";
-import { refreshAll, refreshStats } from "./refresh";
+import { refreshStats } from "./refresh";
 
 // A round of either mode trains the same letters, so it changes what both modes' stats say of them.
 describe("the numbers of a letter after a round", () => {
@@ -48,31 +48,5 @@ describe("the numbers of a letter after a round", () => {
   it("are new after a round of Learn", async () => {
     await learnSource().finish(round(), () => true);
     expect(both()).toMatchObject(Array(2).fill({ level: 81, count: 11, avgMs: 299 }));
-  });
-
-  it("leave no slow pair or letter of a round whose data is gone", async () => {
-    const lean = () => ({ focus: "a", pairs: [{ pair: "th", cost: 420 }] });
-    app.leans = { learn: lean(), practice: lean() };
-    await refreshAll("learn");
-    expect(app.leans).toEqual({ learn: { focus: "", pairs: [] }, practice: lean() });
-    app.leans.learn = lean();
-    await refreshAll("all");
-    expect(app.leans).toEqual({ learn: { focus: "", pairs: [] }, practice: { focus: "", pairs: [] } });
-  });
-
-  it("take the words in a row without a mistake with them, the record too", async () => {
-    app.addStreak();
-    app.addStreak();
-    expect(app.streak).toEqual({ now: 2, best: 2 });
-    await refreshAll(); // an import: the user's own record stays
-    expect(app.streak.best).toBe(2);
-    await refreshAll("learn");
-    expect(app.streak).toEqual({ now: 0, best: 0 });
-  });
-
-  it("name the letter of the next round as soon as a round is saved", async () => {
-    app.leans.learn = { focus: "a", pairs: [] };
-    await learnSource().finish(round(), () => true);
-    expect(app.leans.learn.focus).toBe("");
   });
 });

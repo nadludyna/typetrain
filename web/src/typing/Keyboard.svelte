@@ -51,7 +51,7 @@
     /** pulses the bumps on F and J */
     pulse?: boolean;
     space?: Space;
-    /** plays the one-time animations: a letter that opened, and the one that opened it */
+    /** plays the one-time animation of a letter that has just opened */
     playing?: boolean;
     /** the keys that stay bright while the rest are dimmed; "" for all */
     only?: string;
@@ -118,10 +118,9 @@
 
   // --- focus: one tab stop, moved by the arrow keys ---
   let stop = $state("");
-  let walked = $state(false);
   const canFocus = (ch: string) => (ch === " " ? !!(space?.tip || space?.pick) : !!(caps[ch]?.pick || caps[ch]?.tip));
   const tabStop = $derived(
-    canFocus(stop) ? stop : ((keys.find((k) => caps[k.char]?.work) ?? keys.find((k) => canFocus(k.char)))?.char ?? ""),
+    canFocus(stop) ? stop : (keys.find((k) => canFocus(k.char))?.char ?? ""),
   );
   const STEPS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   function walk(e: KeyboardEvent) {
@@ -140,19 +139,14 @@
   }
   function focused(e: FocusEvent) {
     if (!(e.target instanceof HTMLElement)) return;
-    // a class, not :has(:focus-visible), which would be checked again on every key press
-    walked = e.target.matches(":focus-visible");
     if (e.target.dataset.key) stop = e.target.dataset.key;
-  }
-  function blurred() {
-    walked = false;
   }
 </script>
 
 <svelte:window onkeydown={press} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.page.keyboard} class="board" class:playing class:walked class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused} onfocusout={blurred}>
+<section bind:this={section} aria-label={T.page.keyboard} class="board" class:playing class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused}>
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
     {#if w.of !== "corner" || !corner}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/if}
@@ -204,11 +198,9 @@
   .at {
     position: absolute;
   }
-  /* a key that steps back behind the one the screen is about: its line fades, its letter and number stay readable */
-  .aside :global(.rail) {
-    opacity: 0.35;
-  }
+  /* a key that steps back behind the one the screen is about: its side goes grey, its letter stays readable */
   .aside :global(.open) {
+    --side: var(--key-side);
     color: var(--key-dim);
   }
   /* while the user types, the key that was to press is up at once, as the next one is down */
@@ -216,18 +208,9 @@
     transition: none;
   }
   @media (forced-colors: active) {
-    .aside :global(.cap:not(.across) :is(.legend, .num)) {
+    .aside :global(.cap:not(.across) .legend) {
       color: GrayText;
     }
-  }
-  /* the numbers are for reading between the rounds: while the user types only the letter in progress keeps its own, and a
-     key pointed at or focused */
-  .typing :global(.cap:not(.work) .num) {
-    opacity: 0;
-  }
-  .at:hover :global(.num),
-  .walked .at:focus-within :global(.num) {
-    opacity: 1;
   }
   /* a letter that has just opened: its key comes up out of the board, once. It grows and comes back to the size of the
      others, so it covers no key beside it for longer than a moment */

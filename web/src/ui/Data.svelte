@@ -10,7 +10,6 @@
   import { dismiss, toast } from "./messages.svelte";
   import { once } from "./once";
   import { Panel, PANEL, ROW } from "./panel.svelte";
-  import { tip } from "./tip";
 
   // a backup read and waiting for a yes: an import replaces every round you have
   let backup: unknown = null;
@@ -90,15 +89,11 @@
     panel.close();
     void send(data);
   }
-
-  // onto a line and off it: down into a file, up out of one
-  const SAVE = "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14";
-  const LOAD = "M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19.5h14";
 </script>
 
 <div bind:this={panel.root} class="contents" data-progress>
-  {@render key(T.data.export, SAVE, exportFile, !rounds)}
-  {@render key(T.data.import, LOAD, () => picker?.click(), false, (el) => { panel.opener = el; })}
+  {@render key(T.data.export, T.data.save, exportFile, !rounds)}
+  {@render key(T.data.import, T.data.load, () => picker?.click(), false, (el) => { panel.opener = el; })}
   <input bind:this={picker} type="file" accept="application/json" class="hidden" onchange={importFile} />
   <!-- closed and still on the screen for a moment, the panel takes no click -->
   {#if panel.shown()}
@@ -112,9 +107,6 @@
   {/if}
 </div>
 
-{#snippet key(name: string, sign: string, act: () => void, off = false, opens?: (el: HTMLButtonElement) => void)}
-  <button type="button" class="tab quiet flex gap-2" aria-label={name} disabled={off} use:tip={name} onclick={once(act)} {@attach opens}>
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={sign} /></svg>
-    <span class="max-md:hidden" aria-hidden="true">{name}</span>
-  </button>
+{#snippet key(name: string, word: string, act: () => void, off = false, opens?: (el: HTMLButtonElement) => void)}
+  <button type="button" class="tab quiet" aria-label={name} disabled={off} onclick={once(act)} {@attach opens}>{word}</button>
 {/snippet}

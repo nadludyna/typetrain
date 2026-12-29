@@ -6,8 +6,6 @@ import type { PortionRequest, Portions, Result } from "../core/api-types";
 import type { Round } from "../core/round";
 import type { Kind } from "../core/state.svelte";
 
-export const ROUND_WORDS = 30; // RoundWords in internal/engine/round.go, and one of the Lengths in internal/config
-
 // One stream gives every round of a source; each is saved under an id of its own.
 export class LetterStream {
   constructor(
@@ -23,8 +21,8 @@ export class LetterStream {
     return post<Portions>(`/api/${this.path}/portion`, body);
   }
 
-  start(recent: string[] = []) {
-    return this.ask({ start: true, recent, retry: [] });
+  start() {
+    return this.ask({ start: true, recent: [], retry: [] });
   }
 
   /** next is the words after portion k; none once the round has its `words`. */

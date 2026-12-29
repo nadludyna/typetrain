@@ -110,10 +110,12 @@
   }
   /* the keyboard says the same: in a narrow window the exercise has the whole width. No shift down there: the container
      scrolls and would cut it off */
-  @media (max-width: 47.94em) {
+  @media (max-width: 53.94em) {
     .side {
       display: none;
     }
+  }
+  @media (max-width: 47.94em) {
     .exercise {
       --lower: 0px;
     }

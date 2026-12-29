@@ -97,8 +97,6 @@ export interface LearnStats {
   mastery: number;
   slip: number;
   fillFrom: number;
-  accWindow: number;
-  accPrior: number;
   history: History;
   confusions: Confusion[];
   tired: boolean;

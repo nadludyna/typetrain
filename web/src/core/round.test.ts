@@ -234,34 +234,6 @@ describe("Round", () => {
   });
 });
 
-describe("an endless text", () => {
-  it("goes on in the next round with the words not typed yet", () => {
-    const { r } = newRound();
-    r.append([["ab", "cd"], ["ef", "gh"], []]);
-    typeAll(r, "ab ");
-    expect(r.rest()).toEqual([["cd"], ["ef", "gh"]]);
-    typeAll(r, "cd ", 5000);
-    expect(r.rest()).toEqual([["ef", "gh"]]);
-  });
-
-  it("loses the words from a place on, and goes on with others", () => {
-    const { r } = newRound();
-    r.append([
-      ["ab", "cd"],
-      ["ef", "gh"],
-    ]);
-    typeAll(r, "ab ");
-    r.cut(r.wordEnd(6) + 1);
-    expect(r.text).toBe("ab cd ef ");
-    expect(r.soFar()).toEqual(["ab", "cd", "ef"]);
-    expect([r.marks.length, r.samples.length, r.wordsLoaded]).toEqual([9, 9, 3]);
-    r.append([["ij"]]);
-    expect(r.rest()).toEqual([["cd"], ["ef"], ["ij"]]);
-    // each portion is still over with its last word: more words are asked for then
-    expect([typeAll(r, "cd ", 5000), typeAll(r, "ef ", 6000)].map((t) => t.portionDone)).toEqual([0, 1]);
-  });
-});
-
 describe("the pace of a round", () => {
   it("is the speed of each word typed so far, and whether it was clean", () => {
     const { r } = newRound();

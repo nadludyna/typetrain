@@ -6,15 +6,15 @@ Learn touch typing from zero, in the browser. Free, no account, nothing to insta
 
 **[Open typetrain →](https://nadludyna.github.io/typetrain/)**
 
-<img src="data/screenshot.png" width="860" alt="Learn: three lines of words to type and, under them, a keyboard with the next key lit">
+<img src="data/screenshot.png" width="860" alt="Learn: the 26 letters with the ones already open, a lesson of words to type and, under them, a keyboard with the next key lit">
 
 ## How it works
 
 1. **Basics**: four short exercises that show which finger types which key, then three mini-games to play as long as you like: repeat a growing chain of keys, catch falling letters, find keys on a board that loses its letters.
-2. **Learn**: the letters open one by one. You type words made of the letters you already have, and once you type the current letter accurately enough, the next one opens.
+2. **Learn**: the letters open one by one. You type short lessons of 15 words made of the letters you already have, and once you type the current letter accurately enough, the next one opens. All 26 stand over the text, so you see how far you are.
 3. **Reinforce**: real words, from the 200 most common to 25 000, with a speed goal that rises as you get faster. If you can already type, start here.
 
-Letters and letter pairs that you type slowly or get wrong come up more often. The keys show how well you know each letter, and in Reinforce your speed and accuracy change under the text as you type. Before a round your speed day by day is there. Progress is kept in your browser; you can save it to a file.
+Letters and letter pairs that you type slowly or get wrong come up more often. In Reinforce your speed and accuracy change under the text as you type. Before a round your speed day by day is there. Progress is kept in your browser; you can save it to a file.
 
 The words are English. The site itself is in English, Polish and Russian.
 

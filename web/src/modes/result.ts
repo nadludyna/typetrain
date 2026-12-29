@@ -1,5 +1,4 @@
-// What a finished round did. Its numbers stay under the text until the next round is begun; what it changed is on the keys
-// and in the settings of a round.
+// What a finished round did. Its numbers stay under the text until the next round is begun.
 
 import type { Move, Round } from "../core/api-types";
 import type { Pace } from "../core/round";
@@ -18,6 +17,9 @@ export interface Live {
   slots: number;
   /** false for the last round */
   typing: boolean;
+  /** how far the round is, 0 to 1, and the same in numbers: words typed of all, or the seconds left */
+  done: number;
+  count: string;
   /** the last round was faster than every one before it */
   best: boolean;
 }
@@ -27,10 +29,6 @@ export interface LineProps {
   live: Live;
   /** what the last round changed, or what the round waits for */
   news: News | null;
-  /** the letter that has just opened */
-  opened?: string;
-  /** how far the round is, where the space bar with its count is hidden */
-  count: string;
 }
 
 /** What a round changed, in words. */
@@ -49,8 +47,6 @@ export interface RoundResult {
   /** the one that matters most first */
   changes: Change[];
   pairs: Move[]; // the slow pairs a Practice round brought more of, with what each cost before it and in it
-  /** the letter of Learn that the round opened, and the one that reached its mark for that */
-  opened?: { letter: string; by: string };
 }
 
 /** msPerKey is how long a key takes at a speed, on average: five keys a word, 60 000 ms a minute. */

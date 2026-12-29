@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PracticeStats, Result } from "../core/api-types";
 import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { practiceSource, setStep, speedGoal } from "./practice";
+import { lengths, practiceSource, roundNews, setStep, speedGoal } from "./practice";
+import type { RoundResult } from "./result";
 
 /** What the server says after a round: the place in the word levels that it has moved to. */
 const stats = (level: number, moved: number): PracticeStats => ({
@@ -35,7 +36,7 @@ async function endAt(from: number, now: PracticeStats, whileSaving = () => {}, h
 }
 
 /** roundAt is what such a round changed. */
-const roundAt = async (...round: Parameters<typeof endAt>) => (await endAt(...round)).result.changes;
+const roundAt = async (...round: Parameters<typeof endAt>) => (await endAt(...round)).result?.changes;
 
 describe("the word level after a round of Practice", () => {
   beforeEach(() => {
@@ -47,7 +48,7 @@ describe("the word level after a round of Practice", () => {
     vi.unstubAllGlobals();
   });
 
-  it("goes up with a card or down with a word on the space bar, as the server says", async () => {
+  it("goes up with a card or down with a word on the line under the text, as the server says", async () => {
     expect(await endAt(1, stats(2, 1))).toMatchObject({ result: { changes: [] }, next: { show: "words", level: 2 } });
     expect(app.level).toBe(2);
     expect(await endAt(2, stats(1, -1))).toMatchObject({
@@ -219,5 +220,36 @@ describe("a speed goal picked by hand", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(sent).toBe(3);
     expect(app.practice?.step).toBe(7);
+  });
+});
+
+describe("roundNews", () => {
+  const landed = (changes: RoundResult["changes"] = []): RoundResult => ({
+    round: { wpm: 40, accuracy: 96 },
+    changes,
+    pairs: [],
+  });
+  afterEach(() => {
+    app.practice = null;
+  });
+
+  it("is what the round changed first, else that the typist is getting tired", () => {
+    app.practice = { ...stats(1, 0), tired: true };
+    expect(roundNews(landed([{ kind: "goal", from: 40, to: 50 }]))).toEqual({ text: "goal 40 → 50", good: true });
+    expect(roundNews(landed([{ kind: "back", words: 200 }]))?.good).toBe(false);
+    expect(roundNews(landed())?.text).toMatch(/Take a break/);
+    expect(roundNews(null)).toBeNull();
+  });
+});
+
+describe("lengths", () => {
+  it("is every length in words, then the seconds the server offers", () => {
+    expect(lengths(stats(1, 0)).map(({ kind, n }) => `${kind} ${n}`)).toEqual([
+      "words 15",
+      "words 30",
+      "words 60",
+      "time 15",
+      "time 30",
+    ]);
   });
 });

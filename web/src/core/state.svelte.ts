@@ -2,7 +2,7 @@
 // the layout and each mode's stats. One object, so any part can read it and
 // Svelte redraws exactly what reads a changed field.
 
-import type { Layout, LearnStats, Portions, PracticeStats } from "./api-types";
+import type { Layout, LearnStats, PracticeStats } from "./api-types";
 import { keep, kept, keptOneOf } from "./stored";
 import { type Lang, storedLang, useLang } from "./texts.svelte";
 
@@ -18,26 +18,19 @@ type Theme = "dark" | "light";
 
 class State {
   screen = $state<Screen>(keptOneOf("screen", SCREENS, "basics"));
-  /** setting: the settings of the mode's round are open, on the back of the board (modes/modes.ts, Settings) */
-  setting = $state(false);
 
   // what the server says, replaced whole and never changed in place: a change inside would not redraw the page
   layout = $state.raw<Layout | null>(null);
   learn = $state.raw<LearnStats | null>(null);
   practice = $state.raw<PracticeStats | null>(null);
 
-  /** leans: what the words of each mode's round lean on, as the server picked it: Learn's letter and the slow pairs */
-  leans = $state<Record<Mode, Pick<Portions, "focus" | "pairs">>>({
-    learn: { focus: "", pairs: [] },
-    practice: { focus: "", pairs: [] },
-  });
-  /** learnPick: the open letter the typist picked on the board to practice, "" while Learn chooses */
+  /** learnPick: the open letter the typist picked on the way of letters to practise, "" while Learn chooses */
   learnPick = $state<string>(kept("learnPick", ""));
 
   /** hasKeys: a key was pressed in this visit, so there is a keyboard to type on (core/phone.svelte.ts) */
   hasKeys = $state(false);
 
-  /** keyboard: shown in each mode: the board is where each mode keeps its progress */
+  /** keyboard: shown in each mode */
   keyboard = $state<Record<Mode, boolean>>({ learn: true, practice: true, ...kept("keyboard", {}) });
   /** kind: Practice's kind of round; Learn has only the usual one */
   kind = $state<Kind>(keptOneOf("kind", KINDS, ""));
@@ -70,12 +63,6 @@ class State {
   focus = $state(false);
   /** calm: a round is typed. App.svelte sets it, twice a second at most */
   calm = $state(false);
-  /** liveLetters: the presses of each letter that its saved level does not count yet, [right, all] */
-  liveLetters = $state<Record<string, [number, number]>>({});
-  /** streak: the words of Learn typed one after another without a mistake, and the most there ever were; only the browser
-   * keeps them */
-  streak = $state({ now: 0, best: kept("streak", 0) });
-
   /** asking: the first visit's question, before any mode, sends the typist to their own stretch: it stands in the
    * screen's place while nothing is typed yet in Learn or Practice and it is not answered */
   get asking() {
@@ -110,20 +97,6 @@ class State {
     this.setPick(this.learnPick === letter ? "" : letter);
   }
 
-  /** addStreak counts one more word typed without a mistake. */
-  addStreak() {
-    this.streak.now++;
-    if (this.streak.now <= this.streak.best) return;
-    this.streak.best = this.streak.now;
-    keep("streak", this.streak.best);
-  }
-
-  /** resetStreak forgets the most words too. */
-  resetStreak() {
-    this.streak = { now: 0, best: 0 };
-    keep("streak", 0);
-  }
-
   /** setPick sets the letter picked, "" for none. */
   setPick(letter: string) {
     this.learnPick = letter;
@@ -132,7 +105,6 @@ class State {
 
   go(screen: Screen) {
     this.screen = screen;
-    this.setting = false;
     keep("screen", screen);
   }
 

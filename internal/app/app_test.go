@@ -134,9 +134,9 @@ func TestLearnMark(t *testing.T) {
 	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["mastery"] != 95.0 {
 		t.Fatalf("the mark: %v", out["mastery"])
 	}
-	// a key fills faster from 80 % up to the mark
+	// the way to the next letter gets longer faster from 80 % up to the mark
 	if _, out := call(t, h, "GET", "/api/learn/stats", ""); out["fillFrom"] != 80.0 || out["slip"] != 90.0 {
-		t.Fatalf("where a key fills faster from, and the slip line: %v, %v", out["fillFrom"], out["slip"])
+		t.Fatalf("where the way gets longer faster from, and the slip line: %v, %v", out["fillFrom"], out["slip"])
 	}
 	// a mistake in ten presses of each letter: not mastered at 95
 	keys := presses("asdfjk", 60)

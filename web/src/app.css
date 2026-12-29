@@ -49,17 +49,18 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing; core/motion.ts for script */
   --hover: color-mix(in srgb, var(--key) 55%, transparent); /* under the pointer: less than the chosen one's key */
   /* The page, the same on every screen: the header and the footer at the window's edges, and between them the frame (the text,
-     the line under it, a gap, the board). The heights depend on the window only, never on the content, so nothing moves when
+     the row over it, the line under it, a gap, the board). The heights depend on the window only, never on the content, so nothing moves when
      the screen changes */
   --font-scale: 1; /* the browser's font size over the usual 16px (public/theme.js): the page is drawn that much bigger */
   /* the text to type (the utility typed): its letters, of 2/3em each a whole number of pixels, and its lines */
   --text-size: 36px;
   --text-line: 57px;
   --lines: 3; /* lines of text shown */
+  --top-row: 62px; /* the row over the text: the way of letters, or what the rounds are made of */
   --line-room: 60px; /* the line under the text: the round's numbers */
-  --small-keys: 58px; /* the page's keys under the text, where the board is hidden, and the space over them */
-  --under: 0px; /* the room under the text that another screen needs in its place */
-  --text-room: calc(var(--line-room) + var(--lines) * var(--text-line) + var(--under));
+  --card-top: var(--line-room); /* the space over a card */
+  --toggle-room: 58px; /* the key that brings a hidden board back, and the space over it */
+  --text-room: calc(var(--top-row) + var(--line-room) + var(--lines) * var(--text-line));
   --room: var(--text-room); /* the place above the board, where there is height for it */
   --kb-gap: 44px; /* a message stands in it, over the board */
   /* the line is in the middle between the letters over it and the board: as much padding goes over it as the gap under it
@@ -97,8 +98,8 @@
   --open-edge: rgb(255 255 255 / 0.14);
   --key-side: #1b1b1f;
   --key-off: #96969f; /* 4.8:1 on the cap */
-  --key-on: #ffffff; /* and while it is open */
-  --key-num: #b4b4bc; /* the number under it */
+  --key-on: #dcdce1; /* and while it is open */
+  --key-num: #b4b4bc; /* small words on a tile of the games */
   --key-dim: #a4a4ad; /* and on an open key that steps back behind another one */
   --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
   --on-key: #141416; /* on a key lit whole */
@@ -107,20 +108,19 @@
   --faint: #94949c;
   --off: #7a7a82; /* a word of the header that is not open: 4.5:1 on the page */
   --ghost: #3a3a41;
-  /* text not typed yet, 3:1 on the page: enough at this size, and the typed ink is over five times brighter, so how far
-     the typist is shows at a glance */
-  --muted: #606068;
-  --slow: #72727b; /* the bar of a word typed slower than the goal */
+  /* text not typed yet: it is what the typist reads, so 5.5:1 on the page; the typed ink is three times brighter still */
+  --muted: #85858e;
   /* no finger's colour: whole in it, a key is in the accent */
   --yellow: oklch(from var(--color-accent) calc(l / 0.94) c h);
   --accent-text: var(--color-accent); /* the accent as small text */
   --accent-line: var(--color-accent); /* and as a drawing or a large number: the caret, a line, a chart */
+  --progress: var(--color-accent); /* how far a lesson and its letter have come */
   --bad: #f8605e;
   --bad-soft: rgb(248 96 94 / 0.08);
 }
 /* A key's own colours, worked out where its colour (--c) is known: its finger's, or the accent on a key of the page
-   (.hue). A key is a quiet surface, a neutral grey. Under it, where a key has its side, runs the letter's line: a dark
-   rail, and in the finger's colour the part of it that is behind. Whole in its colour is only the key to press now */
+   (.hue). A key is a quiet surface, a neutral grey, on a side in the finger's colour. Whole in its colour is only the key
+   to press now */
 .hue {
   --c: var(--yellow);
 }
@@ -128,7 +128,6 @@
 .hue {
   --open-face: #3a3a42;
   --open-side: oklch(from var(--c) 0.66 calc(c * 0.9) h);
-  --rail: color-mix(in srgb, var(--open-side) 26%, #161619);
   --whole: oklch(from var(--c) calc(l * 0.94) calc(c * 0.97) h);
   --lit: oklch(from var(--c) calc(l + 0.03) c h);
   --lit-face: oklch(from var(--c) 0.72 calc(c * 0.9) h);
@@ -136,16 +135,10 @@
 }
 :root[data-theme="light"] :is(.cap, .hue) {
   --open-face: #e6e6eb;
-  --open-side: oklch(from var(--c) 0.58 calc(c * 0.95) h); /* 3:1 on its rail and under the key, green too */
-  --rail: color-mix(in srgb, var(--open-side) 18%, #ffffff);
+  --open-side: oklch(from var(--c) 0.58 calc(c * 0.95) h); /* 3:1 under the key, green too */
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
   --lit-face: oklch(from var(--c) 0.8 calc(c * 0.95) h);
   --lit-side: oklch(from var(--c) 0.56 c h);
-}
-/* a small key outside the board */
-.key.small {
-  --lip: 4px;
-  --round: 9px;
 }
 /* The space bar as the key to press is only one step off its neighbours: whole and bright, something this large would
    flash after every word. Neutral greys, as the formulas above would give a grey a tint */
@@ -164,39 +157,49 @@
     --kb-gap: 64px;
   }
   @variant snug {
-    --line-room: 48px;
+    --top-row: 58px;
+    --line-room: 50px;
     --text-line: 54px;
-    --kb-gap: 36px;
+    --kb-gap: 40px;
     --bar: 64px;
     --foot: 52px;
   }
-  @variant short {
+  /* a line of text less, and the rest keeps its air */
+  @media (max-height: 44.99em) {
     --lines: 2;
   }
+  @variant short {
+    --top-row: 52px;
+    --line-room: 47px;
+    --kb-gap: 32px;
+    --foot: 44px;
+  }
   @variant tiny {
-    --line-room: 44px;
-    --kb-gap: 22px;
+    --top-row: 44px;
+    --line-room: 41px;
+    --kb-gap: 24px;
     --bar: 48px;
     --foot: 40px;
   }
-  @media (max-height: 26.24em) {
+  @media (max-height: 32.99em) {
     --lines: 1;
   }
-  /* A window this narrow on a computer is a zoomed one: the board keeps the size that makes its letters bigger with the
-     zoom, and the page scrolls. It still leaves room for a line of text above it */
-  @media (max-width: 59.94em) {
+  @media (max-height: 26.24em) {
+    --top-row: 34px;
+    --line-room: 34px;
+    --kb-gap: 18px;
+  }
+  /* A window this narrow on a computer is zoomed in even more: the board keeps the size that makes its letters bigger with
+     the zoom, and the page scrolls. It still leaves room for a line of text above it */
+  @media (max-width: 39.94em) {
     --board-least: min(var(--board-wide), 60vh / var(--font-scale));
   }
-  /* a laptop at 200 % zoom: the text and every key under it are in the window together, so a round's first key scrolls
-     nothing */
-  @media (min-width: 40em) and (max-width: 59.94em) and (max-height: 26.24em) {
-    --bar: 40px;
-    --board-least: min(var(--board-wide), 50vh / var(--font-scale));
+  /* a laptop at up to 200 % zoom: the board gives way, so the whole page is in the window and nothing scrolls */
+  @media (min-width: 40em) and (max-width: 59.94em) {
+    --board-least: min(var(--board-wide), 32vh / var(--font-scale));
   }
-  /* narrow and low: the first question and Basics do not fit in the place of the numbers and the line or two of text. In
-     any window as low as the last of these the board is so small that what Basics asks for takes two lines over it */
-  @media (max-width: 59.94em) and (max-height: 26.24em), (max-width: 39.94em) and (max-height: 39.99em), (max-height: 24.99em) {
-    --under: 36px;
+  @media (min-width: 40em) and (max-height: 26.24em) {
+    --bar: 40px;
   }
   /* Under 768 px the screens stack their parts, so there is more room for them above the board, which is small there.
      Under 640 px the text is smaller */
@@ -206,12 +209,12 @@
   @media (max-width: 39.94em) {
     --text-size: 27px;
     --text-line: 44px;
-    --small-keys: 74px; /* two lines on a key */
+    --top-row: 78px; /* two lines */
     --room: 420px;
     --bar: 98px; /* two rows, and room above them */
   }
-  @media (max-width: 20.99em) {
-    --small-keys: 88px; /* three lines */
+  @media (max-width: 24.99em) {
+    --top-row: 134px; /* four lines */
   }
   /* narrow and tall: more lines, as many as the first words of a round fill */
   @media (max-width: 47.94em) and (min-height: 56em), (max-width: 39.94em) and (min-height: 40em) {
@@ -249,10 +252,10 @@
   --faint: #64646d;
   --off: #6e6e77;
   --ghost: #d6d6dc;
-  --muted: #8b8b93;
-  --slow: #a2a2ab;
+  --muted: #6c6c76;
   --accent-text: var(--ink);
   --accent-line: var(--ink);
+  --progress: var(--ink);
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
 }
@@ -260,16 +263,6 @@
   --key: #f0f0f3;
   --key-side: #d6d6dd;
   --hover: #f6f6f8;
-}
-
-/* the narrowest windows, as a laptop at 400 % zoom: under 24px a letter needs 4.5:1 on the page to be read */
-@media (max-width: 20.99em) {
-  :root {
-    --muted: #7c7c85;
-  }
-  :root[data-theme="light"] {
-    --muted: #6e6e78;
-  }
 }
 
 /* the system asks for more contrast: the quiet texts and edges of both themes come close to the ink */
@@ -531,7 +524,7 @@
 
 /* The switches of the header and the footer: plain words and signs, with nothing under or around them. What is open is in
    the ink, the rest as dim as a text may be (--off), and under the mouse in between, so it does not look open. The
-   footer's are smaller (`quiet`); the one that erases is red (`danger`). */
+   footer's are smaller (`quiet`). */
 @utility tab {
   height: 44px;
   align-items: center;
@@ -558,12 +551,6 @@
     text-transform: lowercase;
     &:hover:not(:disabled) {
       color: var(--ink);
-    }
-  }
-  &.danger {
-    color: var(--bad);
-    &:hover:not(:disabled) {
-      color: color-mix(in oklab, var(--bad), var(--ink) 40%);
     }
   }
   /* nothing to do it with yet */
@@ -682,9 +669,12 @@
   position: absolute;
   z-index: 1;
   inset: 0 0 auto;
-  height: calc(max(var(--text-room) - var(--under) + var(--small-keys), min(var(--whole-frame), var(--in-sight))) + 2 * var(--brim, 0px));
-  & .round {
-    margin-block: auto;
+  height: calc(max(var(--text-room) + var(--toggle-room), min(var(--whole-frame), var(--in-sight))) + 2 * var(--brim, 0px));
+  & .mode {
+    justify-content: center;
+  }
+  & .mode > .place {
+    flex: none;
   }
 }
 

@@ -4,7 +4,7 @@
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/boardState.svelte";
-  import { openCaps } from "../typing/caps";
+  import { learnCaps, quiet } from "../typing/caps";
   import Card from "./Card.svelte";
   import { whole } from "./look";
   import { latest } from "./result";
@@ -14,7 +14,7 @@
   /** The rounds the server judged by: config.Skilled.Rounds. */
   const LAST = 3;
   const rounds = $derived(app.learn?.history.rounds ?? []);
-  const caps = openCaps();
+  const caps = quiet(learnCaps());
   board(Layer.card, () => ({ caps }));
 </script>
 

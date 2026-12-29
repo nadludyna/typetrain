@@ -70,7 +70,7 @@ test("characters typed by mistake come back from an imported file as text, not m
   expect(ok.status(), await ok.text()).toBe(200);
   await page.reload();
   await page.getByRole("button", { name: "Learn", exact: true }).click();
-  await expect(page.locator('[data-key="a"]')).toHaveRole("button");
+  await expect(page.locator('[data-key="a"]')).toHaveClass(/\bopen\b/);
   await page.locator('[data-key="a"]').hover();
   await expect(page.locator("#tip")).toContainText("< 8×");
   // whatever the page shows of those characters is text: nothing in them became an element

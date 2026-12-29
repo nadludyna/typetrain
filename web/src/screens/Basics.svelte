@@ -1,8 +1,8 @@
 <script lang="ts">
   // Basics: four exercises from the first touch of F and J to whole words, then the mini-games and the way on to Learn.
   // Each exercise has its own picture (screens/basics/) and a few rounds, none like the one before; the last round opens
-  // the next exercise. The bars in the corner open any of them, the word after them the games, and so do the left and
-  // right arrow keys. The space bar counts the rounds. A hand on either side shows the finger to press with. Nothing here
+  // the next exercise. The rings in the corner say how far each has come and open any of them, the word after them the
+  // games, and so do the left and right arrow keys. A hand on either side shows the finger to press with. Nothing here
   // is saved to the stats; the browser keeps the open exercise and the finished ones.
   import { untrack } from "svelte";
   import { OPEN, progressOf, rounds as fresh, STEPS, type Step } from "../core/basics";
@@ -15,6 +15,7 @@
   import { board, Layer, VIEW_MS } from "../typing/boardState.svelte";
   import { fullCaps } from "../typing/caps";
   import { once } from "../ui/once";
+  import Ring from "../ui/Ring.svelte";
   import { tip } from "../ui/tip";
   import Choice from "./basics/Choice.svelte";
   import Path from "./basics/Path.svelte";
@@ -48,7 +49,6 @@
   const next = $derived(ticked ? "" : (line[at] ?? ""));
   // how far the step has come: its rounds, and the keys of the one on the screen
   const run = $derived((round + (ticked ? 1 : at / (line.length || 1))) / (list.length || 1));
-  const said = $derived(Math.min(round + 1, list.length));
 
   function roundsOf(what: Stage) {
     const id = STEPS.find((s) => s === what);
@@ -82,7 +82,7 @@
   }
 
   // a game is not come back to: the choice of games is
-  $effect(() => keep("basics", { step: step ?? "games", round, done: [...done] }));
+  $effect(() => keep("basics", { step: step ?? "games", round: ticked && round + 1 < list.length ? round + 1 : round, done: [...done] }));
   $effect(() => () => clearTimeout(pending));
   // everything was reset: no step is done, and the first one is open
   let begun = app.replaced.basics;
@@ -100,7 +100,6 @@
     // the keys of the step, each with its finger's colour on its side
     caps: step ? fullCaps(OPEN[step]) : {},
     next,
-    space: step ? { fill: run, label: T.basics.rounds(said, list.length) } : undefined,
     pulse: step === "hands" && round === 0 && at === 0,
   }));
 
@@ -152,10 +151,11 @@
           type="button"
           class="step"
           class:here={id === stage}
-          aria-label="{T.basics.name[id]}{done.has(id) ? `. ${T.basics.passed}` : ''}"
+          class:done={done.has(id) && id !== stage}
+          aria-label="{T.basics.name[id]}{done.has(id) ? `. ${T.basics.passed}` : id === stage ? `. ${round + 1} / ${list.length}` : ''}"
           aria-current={id === stage ? "step" : undefined}
           use:tip={T.basics.name[id]}
-          onclick={once(() => go(id))}><i style:scale="{id === stage ? run : done.has(id) ? 1 : 0} 1"></i></button
+          onclick={once(() => go(id))}><span class="disc"><Ring way={id === stage ? run : done.has(id) ? 1 : 0} /><svg class="tick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 12.5l3.5 3.5L17 9" /></svg></span></button
         >
       </li>
     {/each}
@@ -187,39 +187,47 @@
     position: absolute;
     inset: 0;
   }
-  /* one bar for each exercise, with room around it for the pointer */
+  /* a ring for each exercise, with room around it for the pointer. One that is done is a full disc with a tick */
   .step {
+    --ring: var(--ghost);
     display: grid;
-    width: 36px;
+    width: 34px;
     height: 32px;
-    padding-inline: 4px;
-    align-items: center;
-    border-radius: 6px;
+    place-items: center;
+    border-radius: 9px;
   }
-  .step::before,
-  .step i {
-    grid-area: 1 / 1;
-    height: 5px;
-    border-radius: 3px;
-    background: var(--ghost);
-    content: "";
+  .step.here {
+    --ring: var(--muted);
   }
-  .step.here::before {
-    background: var(--muted);
+  .step:hover {
+    --ring: var(--faint);
   }
-  .step:hover::before {
-    background: var(--faint);
+  .disc {
+    position: relative;
+    display: grid;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    border-radius: 50%;
   }
-  .step i {
-    z-index: 1;
-    background: var(--accent-line);
-    transform-origin: left;
-    transition: scale 140ms var(--ease);
+  .done .disc {
+    background: var(--progress);
+  }
+  .tick {
+    display: none;
+    width: 20px;
+    stroke: var(--paper);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .done .tick {
+    display: block;
   }
   .games {
     height: 32px;
     margin-right: -8px;
-    margin-left: 4px;
+    margin-left: 6px;
     padding-inline: 8px;
     border-radius: 6px;
     color: var(--faint);
@@ -232,28 +240,24 @@
   }
   @media (max-width: 39.94em) {
     .step {
-      width: 24px;
-      padding-inline: 3px;
+      width: 26px;
     }
   }
   @media (max-width: 22.4em) {
     .step {
-      width: 20px;
+      width: 23px;
     }
     .games {
       margin-left: 0;
     }
   }
   @media (forced-colors: active) {
-    .step::before {
-      background: GrayText;
-    }
-    .step.here::before {
-      background: CanvasText;
-    }
-    .step i {
+    .done .disc {
       forced-color-adjust: none;
       background: Highlight;
+    }
+    .done .tick {
+      stroke: HighlightText;
     }
   }
 </style>

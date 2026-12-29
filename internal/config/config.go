@@ -45,7 +45,7 @@ type Config struct {
 	Owned                 profile.WordParams // the words a typist owns
 	Time                  profile.TimeParams // warm-up, tiredness
 	Checkin               Checkin
-	FillFrom              int // from this accuracy, in %, to the mastery mark Learn's keys fill faster, so a round on this short way visibly moves them
+	FillFrom              int // from this accuracy, in %, to the mastery mark the way to Learn's next letter gets longer faster, so a lesson on this short way visibly moves it
 	Skilled               Skilled
 	ToLearn               ToLearn
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
@@ -188,7 +188,7 @@ func Default() Config {
 			MinWords:       40,
 			MinWordLetters: 2,
 
-			RoundPortions: 5, // × the words of a portion (engine/round.go) = ROUND_WORDS in web/src/modes/letters.ts
+			RoundPortions: 5, // × the words of a portion (engine/round.go) = a usual round of Practice
 			AheadPortions: 3,
 
 			Rounds:       20,

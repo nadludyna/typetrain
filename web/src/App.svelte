@@ -89,9 +89,6 @@
       // only as far as the keys need
       const last = frame.querySelector('[data-board] [data-key=" "]')?.getBoundingClientRect().bottom ?? 0;
       if (last > innerHeight) scrollBy(0, last + 4 - innerHeight);
-      // a board that turns back from the settings is drawn lower than it is: again when it has turned
-      const turns = frame.querySelector("[data-board] > .whole")?.getAnimations() ?? [];
-      if (turns.length) void Promise.allSettled(turns.map((turn) => turn.finished)).then(bringRound);
     }
     if (app.focus) frame.querySelector("[data-text]")?.parentElement?.scrollIntoView({ block: "nearest" });
   }
@@ -102,7 +99,7 @@
   // leaves before it comes, and comes up as it leaves (Board.svelte), so the text does not cross the keys
   const GO_MS = 240;
   const KEYS_MS = 90;
-  const roundNow = () => frame?.querySelector("[data-text-block] > section");
+  const roundNow = () => frame?.querySelector("[data-text-block]");
   $effect.pre(() => {
     void low;
     const round = untrack(roundNow);
@@ -112,7 +109,7 @@
       bringRound();
       if (!round || round !== roundNow() || reduced()) return;
       const by = (from - topOf(round)) / (round.currentCSSZoom || 1);
-      if (by) round.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: GO_MS, easing: EASE, delay: low ? KEYS_MS : 0, fill: "backwards" });
+      if (by) round.closest(".mode")?.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: GO_MS, easing: EASE, delay: low ? KEYS_MS : 0, fill: "backwards" });
     });
   });
   // and a card, which opens over the round, is brought back into it from its first line

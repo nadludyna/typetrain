@@ -16,11 +16,14 @@ import {
   howTo,
   keep,
   letters,
+  nextLesson,
   open,
+  opensLetter,
+  options,
   STEPS,
   set,
-  sheet,
   still,
+  typeLearn,
   untyped,
 } from "./page.ts";
 
@@ -86,7 +89,7 @@ for (const size of SIZES) {
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
     for (const theme of THEMES) {
-      for (const [lang, table] of Object.entries(LANGS)) {
+      for (const lang of Object.keys(LANGS)) {
         test(`layout at ${size.width}×${size.height}, ${theme}, ${lang}`, async ({ page }) => {
           await keep(page, { theme, lang });
           await page.goto("/");
@@ -105,13 +108,8 @@ for (const size of SIZES) {
               await page.waitForTimeout(2600);
               await check(page, `${screen}: a pause`);
               await page.keyboard.press("Tab"); // the round starts again, as it was
-              if (screen === "practice") {
-                await page.waitForTimeout(750); // sooner after another key a space opens nothing
-                await page.keyboard.press("Space");
-                await expect(sheet(page, table)).toBeVisible();
-                await check(page, "practice: the settings of a round");
-                await page.keyboard.press("Escape");
-              }
+              // the options are part of the screen, with the goal once there is one
+              if (screen === "practice") await expect(options(page).locator("[data-goal]")).toBeVisible();
               await page.keyboard.press("Alt+k");
               await expect(page.locator(".board")).toBeHidden();
               await check(page, `${screen}: the keyboard hidden`);
@@ -130,6 +128,27 @@ for (const size of SIZES) {
         });
       }
     }
+
+    test(`the cards at the end of a lesson are whole at ${size.width}×${size.height} in every language`, async ({
+      page,
+    }) => {
+      test.slow(); // two lessons
+      await open(page, "learn");
+      /** through every language, by the header's button */
+      const inAll = async (card: string, title: (table: Record<Key, string>) => string) => {
+        for (const table of [pl, ru, en]) {
+          await page.getByRole("button", { name: /: (en|pl|ru), / }).click();
+          await expect(page.getByRole("status").getByRole("heading")).toContainText(title(table));
+          await check(page, `${card}, ${table["lesson.next"]}`);
+        }
+      };
+      await typeLearn(page);
+      await inAll("a lesson done", (table) => table["lesson.done"].replace("{p}", "100"));
+      await nextLesson(page);
+      await opensLetter(page);
+      await typeLearn(page);
+      await inAll("a new letter", (table) => table["letter.newTitle"]);
+    });
   });
 }
 

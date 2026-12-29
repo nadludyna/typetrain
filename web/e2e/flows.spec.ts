@@ -85,7 +85,7 @@ test("Reset all erases a round that waits for the server too", async ({ page }) 
 
 test("Reset all forgets the letter picked in Learn, with one new text", async ({ page }) => {
   await open(page, "learn", { learnPick: "e" });
-  const key = page.locator('[data-key="e"]');
+  const key = page.getByRole("button", { name: /^E\b/ }); // on the way of letters
   await expect(key).toHaveAttribute("aria-pressed", "true");
   let texts = 0;
   page.on("request", (r) => {
@@ -113,13 +113,20 @@ test("the theme button turns the page light and back, and the choice stays after
 test("Reset Learn leaves Practice as it is: its keys, its numbers and the text in front of you", async ({ page }) => {
   await open(page, "practice");
   const words = () => page.locator("[data-text] > span").allTextContents();
-  const fills = () =>
+  /** times is how long each letter takes, as its key says */
+  const times = () =>
     page
       .locator("[data-key]")
-      .evaluateAll((keys) => keys.map((k) => `${k.getAttribute("data-key")} ${k.getAttribute("data-fill")}`));
-  const had = { words: await words(), fills: await fills() };
+      .evaluateAll((keys) =>
+        keys.map((k) => /^[A-Z]\. \d+ ms\./.exec(k.getAttribute("aria-label") ?? "")?.[0] ?? "").filter(Boolean),
+      );
+  /** numbers is what stands before a round: the newest day's speed and accuracy, and the goal */
+  const numbers = () => page.locator("[data-speed], [data-accuracy], [data-goal]").allTextContents();
+  await page.waitForTimeout(700); // the numbers have run up
+  const had = { words: await words(), times: await times(), numbers: await numbers() };
   expect(had.words.length).toBeGreaterThan(50);
-  expect(had.fills.filter((f) => /^[a-z] (0\.|1|[2-9])/.test(f)).length).toBeGreaterThan(20);
+  expect(had.times.length).toBeGreaterThan(20);
+  expect(had.numbers).toHaveLength(3);
 
   const panel = await openReset(page);
   await expect(panel.getByText(en["data.confirmLearn"])).toBeVisible();
@@ -131,10 +138,13 @@ test("Reset Learn leaves Practice as it is: its keys, its numbers and the text i
     .poll(async () => (await page.request.get("/api/learn/stats").then((r) => r.json())).history.count)
     .toBe(0);
   await page.waitForTimeout(700); // a new text or an empty key would have come by now
-  expect({ words: await words(), fills: await fills() }).toEqual(had);
+  expect({ words: await words(), times: await times(), numbers: await numbers() }).toEqual(had);
 
   // Learn itself is at its start: six letters open, none of them typed
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.locator(".board .cap.open")).toHaveCount(6);
-  expect((await fills()).filter((f) => /^[a-z] (0\.0*[1-9]|[1-9])/.test(f))).toEqual([]);
+  const way = page.getByRole("list", { name: "6 of 26 letters open" }).getByRole("button");
+  await expect(way).toHaveCount(6);
+  for (const name of await way.evaluateAll((all) => all.map((el) => el.getAttribute("aria-label"))))
+    expect(name, "a letter with no level yet").toMatch(/^[A-Z]$/);
 });

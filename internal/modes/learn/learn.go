@@ -112,17 +112,13 @@ func (m mode) skilled(user string) (bool, error) {
 
 // Stats is Learn's stats and what the keys show of it.
 type Stats struct {
-	Letters  []trainer.Letter `json:"letters"` // in the order they open
-	Unlocked int              `json:"unlocked"`
-	Start    int              `json:"start"`    // how many letters Learn begins with
-	Focus    string           `json:"focus"`    // the letter the next round leans on
-	Mastery  float64          `json:"mastery"`  // the accuracy a letter is mastered at, in %
-	Slip     float64          `json:"slip"`     // the accuracy, in %, under which an open letter lets no other open
-	FillFrom int              `json:"fillFrom"` // the accuracy, in %, from which a key fills faster toward the mark
-	// how a letter's accuracy is counted, so the page can count it on as a round is typed: the last AccWindow presses,
-	// with AccPrior misses added; a window of 0 when a letter's level is not its accuracy (every letter open)
-	AccWindow  int                 `json:"accWindow"`
-	AccPrior   float64             `json:"accPrior"`
+	Letters    []trainer.Letter    `json:"letters"` // in the order they open
+	Unlocked   int                 `json:"unlocked"`
+	Start      int                 `json:"start"`    // how many letters Learn begins with
+	Focus      string              `json:"focus"`    // the letter the next round leans on
+	Mastery    float64             `json:"mastery"`  // the accuracy a letter is mastered at, in %
+	Slip       float64             `json:"slip"`     // the accuracy, in %, under which an open letter lets no other open
+	FillFrom   int                 `json:"fillFrom"` // the accuracy, in %, from which the way to the next letter gets longer faster
 	History    trainer.History     `json:"history"`
 	Confusions []history.Confusion `json:"confusions"` // the keys typed instead of others, in either mode
 	Tired      bool                `json:"tired"`
@@ -166,7 +162,6 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus:   gen.RoundFocus(p.Letters, open, params),
 		Mastery: float64(m.t.Mastery()), Slip: 100 * m.t.Cfg.Engine.AccSlip, FillFrom: m.t.Cfg.FillFrom, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
-		AccWindow: params.AccWindow, AccPrior: params.AccPrior,
 		Confusions: history.Confusions(recent, p.Letters, c.ConfusionMin), Tired: m.t.Tired(rounds),
 		Days: days(rounds), Finished: p.Finished, Restarts: p.Restarts,
 	})

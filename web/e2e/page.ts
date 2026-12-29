@@ -137,7 +137,7 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
 /** lastRound is the line under Reinforce's text with the numbers of the last round, until the next one is begun. */
 export const lastRound = (page: Page) => page.locator("[data-pace=last]");
 
-/** typeLearn types on in Learn, whose text has no end, until a round is sent to the server. */
+/** typeLearn types a lesson of Learn to its end: until it is sent to the server. */
 export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
   let sent = false;
   const watch = (r: Request) => {
@@ -150,7 +150,16 @@ export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
     await page.waitForTimeout(delay);
   }
   page.off("request", watch);
-  expect(sent, "a round of Learn is over").toBe(true);
+  expect(sent, "a lesson of Learn is over").toBe(true);
+}
+
+/** nextLesson leaves the card at the end of a lesson, by its key; the next lesson's text is there then. */
+export async function nextLesson(page: Page) {
+  await expect(page.getByRole("status")).toBeVisible();
+  await page.waitForTimeout(600); // the card takes no key in its first half second
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toHaveCount(0);
+  await expect(page.locator("section[aria-busy=false]")).toBeAttached();
 }
 
 /** foot is a button of the footer. */
@@ -169,41 +178,35 @@ export async function openReset(page: Page) {
   return page.getByRole("dialog", { name: "Reset" });
 }
 
-/** bar is the space bar: it counts a round, and before the first key of one in Practice it opens the round's settings. */
-export const bar = (page: Page) => page.locator('[data-key=" "]');
+/** count is how far the round being typed is, under its text: "3 / 30", "12 s". Learn has it before the first key too. */
+export const count = (page: Page) => page.locator("[data-count]");
 
-/** says is what the space bar says, without the name before it of what a press of it opens. */
-export const says = (page: Page) => bar(page).locator(".says");
+/** options is the row over Reinforce's text with what its rounds are made of. */
+export const options = (page: Page) => page.locator(".options");
 
-/** sheet is the settings of a round in Practice, on the back of the board. */
-export const sheet = (page: Page, table: Record<"settings.open", string> = en) =>
-  page.getByRole("region", { name: table["settings.open"], exact: true });
+/** picked is the options in use: "top 200 words", "30 words", and the goal once there is one. */
+export async function picked(page: Page) {
+  const names = await options(page)
+    .getByRole("radio", { checked: true })
+    .evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
+  const goal = options(page).locator("[data-goal]");
+  return (await goal.count()) ? [...names, `goal ${await goal.textContent()}`] : names;
+}
 
-/** picked is the name of every setting in use, in the order of the rows. */
-export const picked = (page: Page) =>
-  sheet(page)
-    .locator("[data-control]")
-    .evaluateAll((all) => all.map((el) => el.getAttribute("aria-valuetext") ?? el.getAttribute("aria-label")));
-
-/** pick opens the settings, puts these values in use ("top 500 words", "40 wpm", "15 seconds") and closes them. A word
- * level or a goal is higher than the one before it. */
+/** pick puts these options in use: "top 500 words", "15 seconds", "goal 40". */
 export async function pick(page: Page, ...names: string[]) {
-  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
-  await bar(page).click();
   for (const name of names) {
-    const length = sheet(page).getByRole("radio", { name, exact: true });
-    if (/^\d+ (word|second)s$/.test(name)) {
-      await length.click();
-      await expect(length).toBeChecked();
+    const goal = /^goal (\d+)$/.exec(name)?.[1];
+    if (!goal) {
+      await options(page).getByRole("radio", { name, exact: true }).click();
+      await expect(options(page).getByRole("radio", { name, exact: true })).toBeChecked();
       continue;
     }
-    await sheet(page)
-      .getByRole("heading", { name: name.endsWith("wpm") ? "Goal" : "Words" })
-      .click();
-    for (let i = 0; i < 20 && !(await picked(page)).includes(name); i++) await page.keyboard.press("ArrowRight");
-    expect(await picked(page)).toContain(name);
+    const now = async () => Number(await options(page).locator("[data-goal]").textContent());
+    for (let i = 0; i < 20 && (await now()) !== Number(goal); i++)
+      await options(page)
+        .getByRole("button", { name: (await now()) < Number(goal) ? "+" : "−", exact: true })
+        .click();
+    expect(await now()).toBe(Number(goal));
   }
-  await page.keyboard.press("Escape");
-  await expect(sheet(page)).toHaveCount(0);
-  await expect(bar(page)).toHaveAccessibleName(/Round settings$/);
 }

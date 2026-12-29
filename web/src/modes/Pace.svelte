@@ -16,7 +16,7 @@
   import { speedGoal } from "./practice";
   import { LATELY, latest, type LineProps } from "./result";
 
-  let { live, news, count }: LineProps = $props();
+  let { live, news }: LineProps = $props();
 
   const FROM = 3; // words from which on a round's speed says something
   const OVER = 1.25; // the top of the bars, in goals
@@ -74,7 +74,7 @@
     </div>
   {/if}
   {#if live.best && !news?.waits}<span class="best appear">{T.result.best}</span>{/if}
-  {#if count && !news}<span class="news" data-count>{count}</span>{/if}
+  {#if live.typing && !news}<span class="count" data-count>{live.count}</span>{/if}
   <p class="news" class:good={news?.good} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>
 </div>
 
@@ -182,6 +182,16 @@
     font-weight: 500;
     line-height: 20px;
     text-wrap: balance;
+  }
+  .news:empty {
+    margin-left: -24px;
+  }
+  .count {
+    margin-left: auto;
+    color: var(--sub);
+    font-size: 16px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
   .good {
     color: var(--accent-text);
