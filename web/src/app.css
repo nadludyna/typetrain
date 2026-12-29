@@ -88,7 +88,7 @@
   --well: #202025;
   --board-shadow: none;
   --groove: #37373d; /* a line not run yet: the space bar's, and between the steps of Basics */
-  --palm: #3c3c44; /* the hands in Basics, close to an open key's face */
+  --palm: #2a2a2f; /* the hands in Basics, the same grey as a key on the board */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
@@ -127,21 +127,21 @@
 }
 .cap,
 .hue {
-  --tint-face: oklch(from var(--c) 0.37 calc(c * 0.5) h);
-  --tint-side: oklch(from var(--c) 0.26 calc(c * 0.4) h);
-  --tint: oklch(from var(--c) 0.88 calc(c * 0.6) h);
+  --tint-face: oklch(from var(--c) 0.41 calc(c * 0.82) h);
+  --tint-side: oklch(from var(--c) 0.28 calc(c * 0.68) h);
+  --tint: oklch(from var(--c) 0.92 calc(c * 0.78) h);
   --whole: oklch(from var(--c) calc(l * 0.94) calc(c * 0.97) h);
   --lit: oklch(from var(--c) calc(l + 0.03) c h);
-  --lit-face: oklch(from var(--c) 0.72 calc(c * 0.9) h);
-  --lit-side: oklch(from var(--c) 0.52 calc(c * 0.8) h);
+  --lit-face: oklch(from var(--c) 0.76 calc(c * 1.1) h);
+  --lit-side: oklch(from var(--c) 0.55 c h);
 }
 :root[data-theme="light"] :is(.cap, .hue) {
-  --tint-face: oklch(from var(--c) 0.9 calc(c * 0.42) h);
-  --tint-side: oklch(from var(--c) 0.76 calc(c * 0.6) h);
-  --tint: oklch(from var(--c) 0.42 calc(c * 0.8) h);
+  --tint-face: oklch(from var(--c) 0.86 calc(c * 0.76) h);
+  --tint-side: oklch(from var(--c) 0.71 calc(c * 0.9) h);
+  --tint: oklch(from var(--c) 0.36 calc(c * 1.05) h);
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
-  --lit-face: oklch(from var(--c) 0.8 calc(c * 0.95) h);
-  --lit-side: oklch(from var(--c) 0.56 c h);
+  --lit-face: oklch(from var(--c) 0.76 calc(c * 1.18) h);
+  --lit-side: oklch(from var(--c) 0.52 calc(c * 1.18) h);
 }
 /* The space bar as the key to press is only one step off its neighbours: whole and bright, something this large would
    flash after every word. Neutral greys, as the formulas above would give a grey a tint */

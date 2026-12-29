@@ -72,7 +72,7 @@
   /* light theme: the lit colour is about as light as the hand, so the finger has an edge, as the lit key has a dark side.
      The stroke is always there: a finger may not change its size */
   .finger path {
-    fill: color-mix(in srgb, var(--lit-face) 45%, var(--palm));
+    fill: var(--tint-face);
     stroke: transparent;
     stroke-width: 2.2;
     stroke-linejoin: round;
