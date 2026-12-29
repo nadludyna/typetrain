@@ -106,10 +106,9 @@ func RunUnlock(cfg config.Config, p Params, seed int64, from Words) (Unlock, err
 
 // Control is the control group of one typist: ControlLetters weak letters
 // whose mistakes the trainer never sees, and as many equally weak letters
-// next to them in the order that it does see. Both are measured when every
-// letter is open, or after MaxRounds.
+// next to them in the order that it does see. Both are measured after
+// LearnRounds rounds.
 type Control struct {
-	Rounds       int
 	Seen, Hidden float64 // mean share of mistakes of each group then
 	Others       float64 // of the other letters then
 }
@@ -126,11 +125,10 @@ func RunControl(cfg config.Config, p Params, seed int64, from Words) (Control, e
 		t.Weaken(hidden[i], p.ControlErr, 0, true)
 	}
 	out := Control{}
-	for out.Rounds < p.MaxRounds && app.Open() < len(letters) {
+	for range p.LearnRounds {
 		if err := app.Round(t, from, rng); err != nil {
 			return out, err
 		}
-		out.Rounds++
 	}
 	out.Seen, out.Hidden, out.Others = mean(t.Err, seen), mean(t.Err, hidden), mean(t.Err, others(letters, seen, hidden))
 	return out, nil

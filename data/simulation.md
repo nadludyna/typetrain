@@ -35,27 +35,27 @@ Median of 20 typists of each kind; stuck: did not open every letter in 1000 roun
 
 | typist | words | half the letters | all 26 | stuck | again | different |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 38 | 100 | 0 | 24 % | 557 |
-| beginner | random words | 92 | stuck | 18 | 21 % | 293 |
-| middle | the app | 20 | 54 | 0 | 14 % | 848 |
-| middle | random words | 49 | 618 | 2 | 13 % | 404 |
-| fast, steady | the app | 16 | 49 | 0 | 16 % | 822 |
-| fast, steady | random words | 38 | 433 | 0 | 11 % | 441 |
+| beginner | the app | 13 | 34 | 0 | 16 % | 780 |
+| beginner | random words | 26 | 359 | 0 | 9 % | 650 |
+| middle | the app | 10 | 25 | 0 | 13 % | 595 |
+| middle | random words | 21 | 272 | 0 | 8 % | 725 |
+| fast, steady | the app | 9 | 24 | 0 | 14 % | 561 |
+| fast, steady | random words | 20 | 247 | 0 | 7 % | 759 |
 
 <!-- /sim -->
 
-The gap is largest for the last letters: random words rarely contain a newly opened rare letter, so it takes long to collect enough presses of it. The text also stays varied: a typist meets about twice as many different words as with random ones in as many rounds, mostly because more letters are open. A round has a little more of the one before it than random words do, as missed words come back and few words have the letter in focus.
+The gap is largest for the last letters: random words rarely contain a newly opened rare letter, so it takes long to collect enough presses of it. The text stays about as varied as with random words. A round has a little more of the one before it than random words do, as missed words come back and few words have the letter in focus.
 
 ### The control group
 
 <!-- sim:learn-control -->
 
-Each of 20 beginners has 3 pairs of letters next to each other in the order, both at 30 % mistakes. Mean share of mistakes when every letter is open, or after 1000 rounds (stuck).
+Each of 20 beginners has 3 pairs of letters next to each other in the order, both at 30 % mistakes. Mean share of mistakes after 60 rounds.
 
-| words | rounds | seen | hidden | the other letters |
-|---|--:|--:|--:|--:|
-| the app | 92 | 1.7 % | 6.2 % | 1.9 % |
-| random words | stuck | 2.4 % | 2.5 % | 2.1 % |
+| words | seen | hidden | the other letters |
+|---|--:|--:|--:|
+| the app | 1.6 % | 4.5 % | 1.3 % |
+| random words | 12.7 % | 12.1 % | 5.8 % |
 
 <!-- /sim -->
 
@@ -135,9 +135,9 @@ With the app the slow letters it saw come close to the rest, while those it neve
 
 | words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 98 | 15148 | 51 | 7631 | 128 ms |
-| without the hands | 101 | 13880 | 51 | 5996 | 209 ms |
-| random words | stuck | stuck | 239 | 50521 | 194 ms |
+| the app | 33 | 5103 | 51 | 7631 | 128 ms |
+| without the hands | 32 | 4367 | 51 | 5996 | 209 ms |
+| random words | 378 | 68691 | 239 | 50521 | 194 ms |
 
 <!-- /sim -->
 

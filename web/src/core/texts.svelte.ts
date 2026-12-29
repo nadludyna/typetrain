@@ -158,12 +158,6 @@ function build(lang: Lang) {
       goalSet: (n: number) => s("result.goalSet", { n }),
       levelDown: (n: number) => s("result.levelDown", { n: written(n) }),
     },
-    /** the end of a lesson of Learn: its accuracy, and how far a letter is on its way to the mark */
-    lesson: {
-      done: (p: number) => s("lesson.done", { p }),
-      next: s("lesson.next"),
-      left: (next: string, letters: string[]) => s("lesson.left", { L: up(next), list: letters.map(up).join(", ") }),
-    },
     data: {
       progress: s("data.progress"),
       save: s("data.save"),

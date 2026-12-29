@@ -5,12 +5,13 @@
   // new round, so a stray one would lose this one.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
+  import Option from "../ui/Option.svelte";
   import { lengths, roundLength, setLevel, setRound, setStep, speedGoal } from "./practice";
   import { type Length, lengthId } from "./source";
 
   let {}: { fresh: string } = $props(); // no letter opens here
 
-  interface Option {
+  interface Choice {
     id: string;
     label: string;
     /** the value in words */
@@ -21,7 +22,7 @@
 
   const levels = $derived(
     (app.practice?.wordLevels ?? []).map(
-      (n, i): Option => ({ id: `${n}`, label: T.words(n), name: T.level.name(T.words(n)), on: i + 1 === app.level, pick: () => setLevel(i + 1) }),
+      (n, i): Choice => ({ id: `${n}`, label: T.words(n), name: T.level.name(T.words(n)), on: i + 1 === app.level, pick: () => setLevel(i + 1) }),
     ),
   );
   const now = $derived(lengthId(roundLength()));
@@ -46,22 +47,15 @@
   }
 </script>
 
-{#snippet option(group: string, o: Option)}
-  <!-- a click with the mouse leaves no focus: the next key belongs to the text -->
-  <label class="option" class:on={o.on}
-    ><input type="radio" name={group} value={o.id} checked={o.on} disabled={app.calm} aria-label={o.name} onchange={o.pick} onpointerup={(e) => e.currentTarget.blur()} /><span aria-hidden="true">{o.label}</span></label
-  >
-{/snippet}
-
 <div class="options" class:away={app.calm}>
   <div class="group" role="radiogroup" aria-label={T.settings.words} aria-disabled={app.calm}>
     <span class="unit" aria-hidden="true">{T.level.top}</span>
-    {#each levels as o (o.id)}{@render option("level", o)}{/each}
+    {#each levels as o (o.id)}<Option group="level" value={o.id} label={o.label} name={o.name} on={o.on} pick={o.pick} />{/each}
   </div>
   <div class="group lengths" role="radiogroup" aria-label={T.settings.round} aria-disabled={app.calm}>
     {#each ["words", "time"] as const as kind (kind)}
       <span class="kind">
-        {#each rounds.filter((o) => o.kind === kind) as o (o.id)}{@render option("round", o)}{/each}
+        {#each rounds.filter((o) => o.kind === kind) as o (o.id)}<Option group="round" value={o.id} label={o.label} name={o.name} on={o.on} pick={o.pick} />{/each}
         <span class="unit" aria-hidden="true">{kind === "time" ? T.live.seconds : unit({ kind, n: 60 })}</span>
       </span>
     {/each}
@@ -103,39 +97,6 @@
   .goal {
     margin-left: auto;
   }
-  .option {
-    position: relative;
-    display: grid;
-    height: 30px;
-    padding-inline: 5px;
-    place-items: center;
-    border-radius: 7px;
-    color: var(--sub);
-    cursor: pointer;
-    font: 500 15px/20px var(--font-ui);
-    font-variant-numeric: tabular-nums;
-    transition: color 120ms var(--ease);
-  }
-  .option:hover {
-    color: var(--ink);
-  }
-  .option.on {
-    background: var(--ghost);
-    color: var(--ink);
-    font-weight: 600;
-  }
-  input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    appearance: none;
-    cursor: inherit;
-    outline: none;
-  }
-  .option:has(:focus-visible) {
-    outline: 2px solid var(--color-accent-text);
-    outline-offset: 1px;
-  }
   .unit {
     padding-inline: 5px;
     color: var(--faint);
@@ -170,7 +131,6 @@
       column-gap: 6px;
       margin-inline: -3px;
     }
-    .option,
     .unit {
       padding-inline: 3px;
       font-size: 14px;
@@ -189,7 +149,6 @@
     .options {
       column-gap: 2px;
     }
-    .option,
     .unit {
       padding-inline: 2px;
       font-size: 13px;
@@ -204,13 +163,6 @@
     }
     .group {
       flex-wrap: wrap;
-    }
-  }
-  @media (forced-colors: active) {
-    .option.on {
-      forced-color-adjust: none;
-      background: Highlight;
-      color: HighlightText;
     }
   }
 </style>

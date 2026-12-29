@@ -19,8 +19,8 @@
 <script lang="ts">
   // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with a blank plate for every
   // other key of a real keyboard, so that all the rows end at the same edges. Esc takes the plate in the corner.
-  // caps says what each key shows (typing/caps.ts). Every open key has its finger's colour on its side, and the next one
-  // is whole in it. A pressed key moves down, and the key of a letter that has just opened comes up out of the board. The
+  // caps says what each key shows (typing/caps.ts). Every open key is tinted in its finger's colour and the next one is
+  // whole in it; on a plain board the keys are grey and the next one is in the accent. A pressed key moves down, and the key of a letter that has just opened comes up out of the board. The
   // keys are one tab stop; the arrow keys move between them, and a focused key shows its tip.
   import type { Snippet } from "svelte";
   import type { Layout } from "../core/api-types";
@@ -41,6 +41,7 @@
     space,
     playing = false,
     only = "",
+    plain = false,
     corner,
   }: {
     layout: Layout;
@@ -55,6 +56,8 @@
     playing?: boolean;
     /** the keys that stay bright while the rest are dimmed; "" for all */
     only?: string;
+    /** no fingers' colours */
+    plain?: boolean;
     /** the key left of Q */
     corner?: Snippet;
   } = $props();
@@ -83,7 +86,7 @@
           char: k.char,
           r,
           home: !!k.home,
-          color: layout.fingers[k.finger]?.color ?? "",
+          color: plain ? "var(--yellow)" : (layout.fingers[k.finger]?.color ?? ""),
           x: PAD + at * PITCH,
           y: PAD + r * ROW,
           w: wide * PITCH - GAP,
@@ -146,7 +149,7 @@
 <svelte:window onkeydown={press} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.page.keyboard} class="board" class:playing class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused}>
+<section bind:this={section} aria-label={T.page.keyboard} class="board" class:plain class:playing class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused}>
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
     {#if w.of !== "corner" || !corner}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/if}
@@ -198,10 +201,20 @@
   .at {
     position: absolute;
   }
-  /* a key that steps back behind the one the screen is about: its side goes grey, its letter stays readable */
-  .aside :global(.open) {
-    --side: var(--key-side);
-    color: var(--key-dim);
+  .plain {
+    --open-side: var(--key-side);
+    --open-ink: var(--key-on);
+    --open-top: var(--open-face);
+  }
+  /* the light theme keeps its darker yellow: the plain one is as light as the keys around it */
+  :global(:root:not([data-theme="light"])) .board.plain :global(.cap.open.now) {
+    --lit-face: var(--yellow);
+  }
+  /* a key that steps back behind the one the screen is about: it goes grey, its letter stays readable */
+  .aside {
+    --open-side: var(--key-side);
+    --open-ink: var(--key-dim);
+    --open-top: var(--open-face);
   }
   /* while the user types, the key that was to press is up at once, as the next one is down */
   .typing :global(.pick:not(:hover) > .face) {

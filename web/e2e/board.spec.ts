@@ -92,31 +92,30 @@ for (const theme of ["dark", "light"]) {
     }
   });
 
-  test(`the sides of the keys, the ring over the text and the bar under it stand out, ${theme}`, async ({ page }) => {
+  test(`the letters of the tinted keys, the marks over the text and the bars under it stand out, ${theme}`, async ({
+    page,
+  }) => {
     await open(page, "learn", { theme });
     // the key to press is whole in its finger's colour: with the focus on a button no key is lit
     await page.keyboard.press("Shift+Tab");
     await expect(page.locator(".board .cap.now")).toHaveCount(0);
     await still(page);
-    // the side of a key says its finger: it touches the key over it and the tray under it. One key of each finger, as
-    // their colours differ
-    const sides = await page.locator(".board .cap.open").evaluateAll((all) =>
-      all.flatMap((key): [string, [string, string]][] => {
-        const of = (name: string) => getComputedStyle(key).getPropertyValue(name);
+    // the letter of a key says its finger too: it reads on the tinted face. One key of each finger, as their colours differ
+    const tints = await page.locator(".board .cap.open").evaluateAll((all) =>
+      all.map((key): [string, [string, string]] => {
+        const css = getComputedStyle(key);
         const face = getComputedStyle(key.querySelector(".face") ?? key).backgroundColor;
-        return [
-          [`the side of ${of("--c")} under its key`, [of("--side"), face]],
-          [`the side of ${of("--c")} on the tray`, [of("--side"), "var(--tray)"]],
-        ];
+        return [`the letter of ${css.getPropertyValue("--c")} on its key`, [css.getPropertyValue("--tint"), face]];
       }),
     );
-    expect(new Set(sides.map(([name]) => name)).size).toBe(4 * 2);
+    expect(new Set(tints.map(([name]) => name)).size, "a colour for each finger").toBe(4);
+    expect(new Set(tints.map(([, [, face]]) => face)).size, "a face for each finger").toBe(4);
     // the space bar's line, which counts in the games
     const bar = await page.locator(".board .cap.across").evaluate((el) => {
       const line = getComputedStyle(el.querySelector(".way i") ?? el).backgroundColor;
       return { line, face: getComputedStyle(el).getPropertyValue("--key") };
     });
-    // the bar of the lesson on the rest of its way, and the ring of the next letter on its own
+    // the bar of a letter in work on the rest of its way
     const run = (of: string) =>
       page
         .locator(of)
@@ -126,21 +125,17 @@ for (const theme of ["dark", "light"]) {
           getComputedStyle(el.parentElement ?? el).backgroundColor,
         ]);
     const found = await contrast(page, {
-      ...Object.fromEntries(sides),
+      ...Object.fromEntries(tints),
       "the line on the space bar": [bar.line, bar.face],
-      "the ring of the next letter": await page
-        .locator(".way .run")
-        .evaluate((el): [string, string] => [
-          getComputedStyle(el).stroke,
-          getComputedStyle(el.previousElementSibling ?? el).stroke,
-        ]),
-      "the bar of the lesson": await run("[data-lesson] .bar i"),
+      "the mark of a letter in work": ["var(--progress)", "var(--paper)"],
+      "the bar of a letter in work": await run("[data-marks] .bar i"),
       "the text to type": ["var(--muted)", "var(--paper)"],
       "the caret": ["var(--accent-line)", "var(--paper)"],
       "the bar of a word": ["var(--accent-line)", "var(--paper)"],
       "the bar of a word with a mistake": ["var(--bad)", "var(--paper)"],
     });
-    for (const [name, ratio] of Object.entries(found)) expect.soft(ratio, name).toBeGreaterThanOrEqual(2.99);
+    for (const [name, ratio] of Object.entries(found))
+      expect.soft(ratio, name).toBeGreaterThanOrEqual(name.startsWith("the letter of") ? 4.5 : 2.99);
     // in the narrowest windows, as a laptop at 400 % zoom, the letters are small: they need more to be read
     await page.setViewportSize({ width: 320, height: 256 });
     const size = await letters(page)
@@ -153,8 +148,17 @@ for (const theme of ["dark", "light"]) {
 
   test(`more contrast asked for in the system gives stronger quiet texts and edges, ${theme}`, async ({ page }) => {
     await open(page, "learn", { theme });
-    const read = () =>
+    const tint = () =>
+      page
+        .locator(".board .cap.open:not(.now)")
+        .first()
+        .evaluate((el): [string, string] => {
+          const css = getComputedStyle(el);
+          return [css.getPropertyValue("--tint"), css.getPropertyValue("--tint-face")];
+        });
+    const read = async () =>
       contrast(page, {
+        open: await tint(),
         sub: ["var(--sub)", "var(--paper)"],
         faint: ["var(--faint)", "var(--paper)"],
         muted: ["var(--muted)", "var(--paper)"],

@@ -14,6 +14,8 @@ export type Kind = "" | "sprint";
 const KINDS: Kind[] = ["", "sprint"];
 /** How many words a usual round of Practice may have; each is one of the Lengths in internal/config. */
 export const ROUNDS = [15, 30, 60];
+/** And a round of Learn. */
+export const RUNS = [15, 30];
 type Theme = "dark" | "light";
 
 class State {
@@ -26,6 +28,9 @@ class State {
 
   /** learnPick: the open letter the typist picked on the way of letters to practise, "" while Learn chooses */
   learnPick = $state<string>(kept("learnPick", ""));
+
+  /** run: how many words a round of Learn has */
+  run = $state<number>(keptOneOf("run", RUNS, 15));
 
   /** hasKeys: a key was pressed in this visit, so there is a keyboard to type on (core/phone.svelte.ts) */
   hasKeys = $state(false);
@@ -101,6 +106,11 @@ class State {
   setPick(letter: string) {
     this.learnPick = letter;
     keep("learnPick", letter);
+  }
+
+  setRun(words: number) {
+    this.run = words;
+    keep("run", words);
   }
 
   go(screen: Screen) {

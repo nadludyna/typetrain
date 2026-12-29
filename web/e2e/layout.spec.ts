@@ -2,7 +2,7 @@
 // at every window size, in both themes and every language, must pass the
 // layout check (layout.ts).
 
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { Portions } from "../src/core/api-types.ts";
 import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
@@ -16,7 +16,6 @@ import {
   howTo,
   keep,
   letters,
-  nextLesson,
   open,
   opensLetter,
   options,
@@ -129,25 +128,25 @@ for (const size of SIZES) {
       }
     }
 
-    test(`the cards at the end of a lesson are whole at ${size.width}×${size.height} in every language`, async ({
+    test(`the end of a round of Learn and a new letter are whole at ${size.width}×${size.height} in every language`, async ({
       page,
     }) => {
-      test.slow(); // two lessons
+      test.slow(); // two rounds
       await open(page, "learn");
+      await opensLetter(page, ""); // the demo's newest letter may get to 100 % and bring a card at once
       /** through every language, by the header's button */
-      const inAll = async (card: string, title: (table: Record<Key, string>) => string) => {
+      const inAll = async (state: string, where: Locator, says: Key) => {
         for (const table of [pl, ru, en]) {
           await page.getByRole("button", { name: /: (en|pl|ru), / }).click();
-          await expect(page.getByRole("status").getByRole("heading")).toContainText(title(table));
-          await check(page, `${card}, ${table["lesson.next"]}`);
+          await expect(where).toContainText(table[says]);
+          await check(page, `${state}, ${table["nav.learn"]}`);
         }
       };
       await typeLearn(page);
-      await inAll("a lesson done", (table) => table["lesson.done"].replace("{p}", "100"));
-      await nextLesson(page);
+      await inAll("a round done", page.locator("[data-marks] [data-accuracy]"), "result.accuracy");
       await opensLetter(page);
       await typeLearn(page);
-      await inAll("a new letter", (table) => table["letter.newTitle"]);
+      await inAll("a new letter", page.getByRole("status").getByRole("heading"), "letter.newTitle");
     });
   });
 }

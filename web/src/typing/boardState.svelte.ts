@@ -36,6 +36,8 @@ export interface BoardState {
   back?: () => void;
   /** The keys to keep bright while the rest are dimmed; "" for all. */
   only?: string;
+  /** No fingers' colours: for a typist who knows the fingers (Reinforce). */
+  plain?: boolean;
   /** The one-time animation of a letter that has opened plays once per event object, not each time a screen is opened again. */
   event?: object;
 }

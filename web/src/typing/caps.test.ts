@@ -17,8 +17,8 @@ const learn = (levels: number[]) => {
     letters: levels.map((level, i) => letter("abcdefghij"[i] ?? "", { level })),
     unlocked: levels.length,
     focus: "a",
-    mastery: 95,
-    fillFrom: 80,
+    gain: 5,
+    loss: 10,
   } as LearnStats;
 };
 const practice = (goal: number, ms: number[], calibrate = 0) => {

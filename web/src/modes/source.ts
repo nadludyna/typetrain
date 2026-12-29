@@ -12,11 +12,10 @@ export interface Length {
   n: number;
 }
 
-/** A card the mode screen shows between rounds: the end of a lesson of Learn, with the letters the next one waited for
- * before it, or the letter it opened; every letter open, a word level just reached, or the advice, given once, to change from Learn to Practice (skilled) or from
- * Practice to Learn (toLearn). */
+/** A card the mode screen shows between rounds: the letter a round of Learn opened; every letter mastered, a word level
+ * just reached, or the advice, given once, to change from Learn to Practice (skilled) or from Practice to Learn
+ * (toLearn). */
 export type Card =
-  | { show: "lesson"; accuracy: number; before: string[] }
   | { show: "opened"; letter: string /** the advice to go on to Reinforce comes after it */; skilled: boolean }
   | { show: "finish" }
   | { show: "words"; level: number }

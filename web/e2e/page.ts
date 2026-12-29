@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { type BrowserContext, expect, type Page, type Request } from "@playwright/test";
-import type { LearnResult, Pair, Portions } from "../src/core/api-types.ts";
+import type { LearnResult, LearnStats, Pair, Portions } from "../src/core/api-types.ts";
 import type { Step } from "../src/core/basics.ts";
 import type { Game } from "../src/core/games.ts";
 import { en } from "../src/core/texts/en.ts";
@@ -125,6 +125,22 @@ export const opensLetter = (page: Page, letter = "k") =>
     await route.fulfill({ response, json: body });
   });
 
+/** finishes makes the end of the next round the end of Learn: every letter open, the last one mastered. */
+export async function finishes(page: Page) {
+  await page.route("**/api/learn/results", async (route) => {
+    const response = await route.fetch();
+    const body: LearnResult = await response.json();
+    await route.fulfill({ response, json: { ...body, finished: true } });
+  });
+  await page.route("**/api/learn/stats?*", async (route) => {
+    const response = await route.fetch();
+    const body: LearnStats = await response.json();
+    for (const l of body.letters) l.open = l.done = true;
+    body.unlocked = body.letters.length;
+    await route.fulfill({ response, json: body });
+  });
+}
+
 /** namePairs makes each new round of Practice bring more of these slow pairs, as the server says it. */
 export const namePairs = (page: Page, pairs: () => Pair[]) =>
   page.route("**/api/practice/portion", async (route) => {
@@ -137,7 +153,7 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
 /** lastRound is the line under Reinforce's text with the numbers of the last round, until the next one is begun. */
 export const lastRound = (page: Page) => page.locator("[data-pace=last]");
 
-/** typeLearn types a lesson of Learn to its end: until it is sent to the server. */
+/** typeLearn types a round of Learn to its end: until it is sent to the server. */
 export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
   let sent = false;
   const watch = (r: Request) => {
@@ -150,16 +166,7 @@ export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
     await page.waitForTimeout(delay);
   }
   page.off("request", watch);
-  expect(sent, "a lesson of Learn is over").toBe(true);
-}
-
-/** nextLesson leaves the card at the end of a lesson, by its key; the next lesson's text is there then. */
-export async function nextLesson(page: Page) {
-  await expect(page.getByRole("status")).toBeVisible();
-  await page.waitForTimeout(600); // the card takes no key in its first half second
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("status")).toHaveCount(0);
-  await expect(page.locator("section[aria-busy=false]")).toBeAttached();
+  expect(sent, "a round of Learn is over").toBe(true);
 }
 
 /** foot is a button of the footer. */

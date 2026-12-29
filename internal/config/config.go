@@ -45,7 +45,6 @@ type Config struct {
 	Owned                 profile.WordParams // the words a typist owns
 	Time                  profile.TimeParams // warm-up, tiredness
 	Checkin               Checkin
-	FillFrom              int // from this accuracy, in %, to the mastery mark the way to Learn's next letter gets longer faster, so a lesson on this short way visibly moves it
 	Skilled               Skilled
 	ToLearn               ToLearn
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
@@ -159,7 +158,6 @@ func Default() Config {
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		SprintSeconds:         []int{15, 30, 60},
 		Checkin:               Checkin{SomeLetters: 10},
-		FillFrom:              80,
 		NewWords:              8,
 		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
 		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},
@@ -198,9 +196,9 @@ func Default() Config {
 			ShortLetters: 4,
 
 			AccWindow: 100,
-			AccPrior:  1,
-			AccMaster: 0.95,
-			AccSlip:   0.90,
+			AccGain:   5,
+			AccLoss:   10,
+			AccSlip:   80,
 		},
 		Owned: profile.WordParams{Rounds: 60, OwnHits: 3, Slack: 1.1},
 		Time: profile.TimeParams{

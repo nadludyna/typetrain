@@ -10,7 +10,6 @@ import {
   GAMES,
   howTo,
   keep,
-  nextLesson,
   open,
   openReset,
   opensLetter,
@@ -110,14 +109,13 @@ for (const size of SIZES) {
 }
 
 for (const theme of THEMES)
-  test(`accessibility of the cards at the end of a lesson, ${theme}`, async ({ page }) => {
-    test.slow(); // two lessons
+  test(`accessibility of Learn after a round, ${theme}`, async ({ page }) => {
+    test.slow(); // two rounds
     await open(page, "learn", { theme }, "");
     await typeLearn(page);
-    await expect(page.getByRole("heading", { name: "100% accuracy" })).toBeVisible();
-    await page.waitForTimeout(1000); // the bar has grown
-    await scan(page, "a lesson done");
-    await nextLesson(page);
+    await expect(page.locator("[data-marks] [data-accuracy]")).toHaveText("accuracy 100%");
+    await page.waitForTimeout(1000); // the bars have grown
+    await scan(page, "a round done");
     await opensLetter(page);
     await typeLearn(page);
     await expect(page.getByRole("heading", { name: "New letter k" })).toBeVisible();

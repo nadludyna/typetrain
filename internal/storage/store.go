@@ -13,7 +13,7 @@ type Progress struct {
 	Letters  map[string]engine.KeyStat `json:"letters"`
 	Unlocked int                       `json:"unlocked"` // Learn's open letters
 	Lap      int                       `json:"lap"`      // Practice's speed goal step
-	Finished int                       `json:"finished"` // how many times every letter of Learn was opened
+	Finished int                       `json:"finished"` // how many times every letter of Learn was mastered
 	Restarts int                       `json:"restarts"` // how many times Learn was started over
 }
 

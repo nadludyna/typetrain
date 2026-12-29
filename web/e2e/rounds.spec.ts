@@ -8,7 +8,6 @@ import {
   count,
   lastRound,
   letters,
-  nextLesson,
   open,
   openReset,
   options,
@@ -113,7 +112,7 @@ test("letters typed after a quick look at another mode go to the mode the header
   await page.waitForTimeout(500); // the next change comes at once
   await page.keyboard.press("Alt+2");
   await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(count(page)).toHaveText("0 / 15"); // no lesson begun
+  await expect(count(page)).toHaveText("0 / 15"); // no round begun
   await expect(onTheWay(page, "e")).toBeEnabled();
   await expect(right(page)).toHaveCount(0);
   await expect(wrong(page)).toHaveCount(0);
@@ -199,7 +198,7 @@ test("a Learn round whose save is slow does not come over the next one, begun me
   await saved;
   await page.waitForTimeout(300);
   await expect(page.locator(".arrived")).toHaveCount(0); // no key of a new letter
-  await expect(page.getByRole("status")).toHaveCount(0); // and no card at a lesson's end
+  await expect(page.getByRole("status")).toHaveCount(0); // and no card
   await type(page, 4);
   await expect(right(page)).toHaveCount(10);
 });
@@ -302,7 +301,7 @@ test("the server away for one portion of a round: the message about it goes once
   await expect(result(page)).toHaveCount(0);
 });
 
-test("a click on an open letter in the middle of a lesson of Learn leaves the lesson", async ({ page }) => {
+test("a click on an open letter in the middle of a round of Learn leaves the round", async ({ page }) => {
   await open(page, "learn");
   const letter = onTheWay(page, "e");
   await expect(letter).toBeEnabled();
@@ -506,7 +505,8 @@ async function lineRuns(page: Page, lines: string) {
       for (const line of document.querySelectorAll<HTMLElement>(lines)) {
         if (!line.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
         if (!known.includes(line)) known.push(line);
-        seen.push({ line: known.indexOf(line), at: (line.getBoundingClientRect().width / line.offsetWidth) * 100 });
+        const [bar, track] = [line.getBoundingClientRect(), (line.parentElement ?? line).getBoundingClientRect()];
+        seen.push({ line: known.indexOf(line), at: ((bar.right - track.left) / track.width) * 100 });
       }
       requestAnimationFrame(frame);
     };
@@ -527,16 +527,75 @@ async function lineRuns(page: Page, lines: string) {
     });
 }
 
-test("the line under a lesson never runs back: the next lesson begins with an empty one", async ({ page }) => {
+test("the bar of a letter in Learn never runs back in a round with no mistake, nor when it is saved", async ({
+  page,
+}) => {
   await open(page, "learn");
-  const runs = await lineRuns(page, "[data-lesson] .bar i");
+  const runs = await lineRuns(page, "[data-marks] .bar i");
   await typeLearn(page, { delay: DELAY });
-  await nextLesson(page);
-  await expect(count(page)).toHaveText("0 / 15");
+  await expect(page.locator("[data-marks] [data-accuracy]")).toBeVisible();
   await page.waitForTimeout(600);
   const { ran, back } = await runs();
-  expect(ran).toBeGreaterThan(90);
+  expect(ran).toBeGreaterThan(20);
   expect(back).toEqual([]);
+});
+
+test("the bars of Learn move twice a second at most, however fast the keys are", async ({ page }) => {
+  await open(page, "learn");
+  await page.evaluate(() => {
+    const times: Record<string, number[]> = {};
+    Object.assign(window, { times });
+    const line = document.querySelector("[data-marks]");
+    if (!line) return;
+    new MutationObserver((all) => {
+      for (const { target } of all) {
+        const name = (target as Element).getAttribute("aria-label") ?? "";
+        times[name] = [...(times[name] ?? []), performance.now()];
+      }
+    }).observe(line, { subtree: true, attributeFilter: ["aria-valuenow"] });
+  });
+  // right and wrong in turn: every press would move a bar, one way and back
+  for (let n = 0; n < 60; n++) {
+    await page.keyboard.press(n % 2 ? "Backspace" : ((await untyped(page))[0] ?? "a").replace(" ", "Space"));
+    await page.waitForTimeout(20);
+  }
+  await type(page, 20);
+  await page.waitForTimeout(600);
+  const times = await page.evaluate(() => (window as unknown as { times: Record<string, number[]> }).times);
+  const gaps = Object.values(times).flatMap((at) => at.slice(1).map((t, i) => t - (at[i] ?? 0)));
+  expect(gaps.length).toBeGreaterThan(0);
+  expect(Math.min(...gaps)).toBeGreaterThan(450);
+});
+
+test("Reinforce's line stands under the text before a round as in it, and nothing under it moves", async ({ page }) => {
+  await open(page, "practice", {}, "");
+  const line = page.locator("[data-pace]");
+  await expect(line).toBeVisible();
+  await expect(line.locator("[data-speed]")).toHaveText("0");
+  await expect(count(page)).toHaveText("0 / 30");
+  const place = () =>
+    line.evaluate((el) => {
+      const { top, height, left, width } = el.getBoundingClientRect();
+      return [top, height, left, width].map(Math.round);
+    });
+  const before = await place();
+  expect(before[1]).toBeGreaterThan(20);
+  await type(page, 12);
+  await expect(line).toBeVisible();
+  expect(await place()).toEqual(before);
+});
+
+test("the keys have their fingers' colours in Learn, and none in Reinforce but the next key's", async ({ page }) => {
+  const faces = () =>
+    page
+      .locator(".board .cap.open:not(.now) .face")
+      .evaluateAll((all) => new Set(all.map((el) => getComputedStyle(el).backgroundColor)).size);
+  await open(page, "learn");
+  await expect.poll(faces).toBe(4);
+  await page.keyboard.press("Alt+3");
+  await expect(page.locator("[data-marks]")).toHaveCount(0); // Learn has left
+  await expect.poll(faces).toBe(1);
+  await expect(page.locator(".board .cap.now")).toHaveCount(1);
 });
 
 test("each step of Basics has its own ring: the one just typed through is ticked as the next one begins empty", async ({

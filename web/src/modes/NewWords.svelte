@@ -10,7 +10,7 @@
   let { level, done }: { level: number; done: () => void } = $props();
 
   const caps = quiet(practiceCaps());
-  board(Layer.card, () => ({ caps }));
+  board(Layer.card, () => ({ caps, plain: true }));
 </script>
 
 <Card title={T.newWords.title(app.practice?.wordLevels[level - 1] ?? 0)} actions={[{ keys: ["Enter", "Escape"], chip: "enter", label: T.letter.start, go: done }]}>

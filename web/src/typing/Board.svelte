@@ -45,6 +45,7 @@
   const back = $derived(now.back);
   const pulse = $derived(now.pulse);
   const only = $derived(now.only);
+  const plain = $derived(!!now.plain);
   const shown = settled(() => now.shown !== false, VIEW_MS);
   $effect.pre(() => hideKeys(!shown()));
   // a control with the keyboard's focus has the page's one ring: then no key is lit, and typing takes the focus back
@@ -114,7 +115,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div use:fit={{ pitch: PITCH, zoomed: (z) => (zoom = z) }} class="place w-fit flex-none" class:gone class:opening inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} miss={missed()} {pulse} {space} {playing} {only} corner={back && corner} />
+          <Keyboard layout={app.layout} {caps} next={lit()} miss={missed()} {pulse} {space} {playing} {only} {plain} corner={back && corner} />
         </div>
       {/if}
     </div>

@@ -38,10 +38,10 @@ type Params struct {
 	ShortLetters int     // a round begins and ends on words of this many letters or fewer
 
 	// Accuracy rules of Learn; off while AccWindow is 0.
-	AccWindow int     // presses of a letter the accuracy looks at
-	AccPrior  float64 // imaginary misses added to them
-	AccMaster float64 // accuracy of a mastered letter
-	AccSlip   float64 // an older letter under this takes the focus
+	AccWindow int // presses of a letter that are kept
+	AccGain   int // what a right press adds to the letter's accuracy, in %
+	AccLoss   int // what a miss takes from it
+	AccSlip   int // a mastered letter whose accuracy falls under this has to be mastered again
 }
 
 func (p Params) accuracyRules() bool { return p.AccWindow > 0 }
@@ -65,7 +65,8 @@ type KeyStat struct {
 	StartCount int     `json:"startCount,omitempty"` // those presses
 	Held       bool    `json:"held,omitempty"`       // met the speed goal: mastered in Practice until the goal changes
 	Hits       string  `json:"hits,omitempty"`       // last AccWindow presses, 1 = correct
-	Slipped    bool    `json:"slipped,omitempty"`    // under AccSlip, back at AccMaster clears it
+	From       int     `json:"from,omitempty"`       // the accuracy before the presses in Hits, in %
+	Slipped    bool    `json:"slipped,omitempty"`    // not mastered: not at 100 % yet, or under AccSlip since
 	Before     int     `json:"before,omitempty"`     // presses made before Learn was last started over: Practice's, not Learn's
 }
 
@@ -77,7 +78,7 @@ func (s KeyStat) Learnt() int { return s.Count - s.Before }
 func StartOver(stats map[string]KeyStat) map[string]KeyStat {
 	out := make(map[string]KeyStat, len(stats))
 	for k, v := range stats {
-		v.Before, v.Hits, v.Slipped = v.Count, "", false
+		v.Before, v.Hits, v.From, v.Slipped = v.Count, "", 0, false
 		out[k] = v
 	}
 	return out
@@ -93,6 +94,7 @@ func (p Params) timed(smp Sample) bool {
 }
 
 func Update(s KeyStat, smp Sample, p Params) KeyStat {
+	hits := s.hits(p)
 	s.Count++
 	miss := 0.0
 	if smp.Errors > 0 {
@@ -109,35 +111,53 @@ func Update(s KeyStat, smp Sample, p Params) KeyStat {
 		if smp.Errors > 0 {
 			hit = "0"
 		}
-		s.Hits += hit
-		if len(s.Hits) > p.AccWindow {
-			s.Hits = s.Hits[len(s.Hits)-p.AccWindow:]
+		s.Hits = hits + hit
+		if over := len(s.Hits) - p.AccWindow; over > 0 {
+			s.From, _ = p.accuracyAfter(s.From, s.Hits[:over])
+			s.Hits = s.Hits[over:]
+		}
+		// at every press, not at the end of a round: a letter that got to 100 % in the round is mastered, one miss later too
+		if a := Accuracy(s, p); a == 100 {
+			s.Slipped = false
+		} else if a < p.AccSlip {
+			s.Slipped = true
 		}
 	}
 	return s
 }
 
-// Accuracy: correct presses over the last AccWindow presses plus AccPrior
-// imaginary misses (Laplace's rule of succession); 0 for an unseen letter.
-func Accuracy(s KeyStat, p Params) float64 {
-	n := float64(len(s.Hits))
-	if n+p.AccPrior == 0 {
-		return 0
+// hits is the letter's kept presses. Until 2026-12 no press was kept once every letter was open: a letter typed only
+// then counts as mastered.
+func (s KeyStat) hits(p Params) string {
+	if p.accuracyRules() && s.Hits == "" && s.Learnt() > 0 {
+		return strings.Repeat("1", (100+p.AccGain-1)/p.AccGain)
 	}
-	return float64(strings.Count(s.Hits, "1")) / (n + p.AccPrior)
+	return s.Hits
 }
 
-// ForStage turns the accuracy rules off once every letter is open: they are
-// Learn's; Practice adds speed.
-func (p Params) ForStage(unlocked, all int) Params {
-	if unlocked >= all {
-		return p.practice()
-	}
-	return p
+// Accuracy is the letter's way to mastered, 0 to 100 %: a right press adds AccGain, a miss takes AccLoss. The page
+// counts it the same way while a round is typed (web/src/modes/learn.ts).
+func Accuracy(s KeyStat, p Params) int {
+	a, _ := p.accuracyAfter(s.From, s.hits(p))
+	return a
 }
 
-// practice is the model without Learn's accuracy rules.
-func (p Params) practice() Params {
+// accuracyAfter is the accuracy after these presses, and the highest it was on the way.
+func (p Params) accuracyAfter(from int, hits string) (now, top int) {
+	now, top = from, from
+	for _, hit := range hits {
+		if hit == '1' {
+			now = min(100, now+p.AccGain)
+		} else {
+			now = max(0, now-p.AccLoss)
+		}
+		top = max(top, now)
+	}
+	return now, top
+}
+
+// Practice is the model without Learn's accuracy rules: it adds speed.
+func (p Params) Practice() Params {
 	p.AccWindow = 0
 	return p
 }
@@ -166,14 +186,7 @@ func Apply(stats map[string]KeyStat, samples []Sample, p Params) map[string]KeyS
 	}
 	for c := range touched {
 		s := out[c]
-		if p.accuracyRules() {
-			if a := Accuracy(s, p); a < p.AccSlip {
-				s.Slipped = true
-			} else if a >= p.AccMaster {
-				s.Slipped = false
-			}
-		}
-		s.Held = s.Held || MeetsGoal(s, p.practice())
+		s.Held = s.Held || MeetsGoal(s, p.Practice())
 		out[c] = s
 	}
 	return out
@@ -217,7 +230,7 @@ func RawDifficulty(s KeyStat, p Params) float64 {
 
 func Difficulty(s KeyStat, p Params) float64 {
 	if p.accuracyRules() {
-		return 1 - Accuracy(s, p)
+		return 1 - float64(Accuracy(s, p))/100
 	}
 	n := float64(s.Count)
 	k := p.PriorStrength
@@ -238,7 +251,13 @@ func Level(s KeyStat, p Params) float64 {
 // stage of Learn; once met, the letter stays mastered in Practice (KeyStat.Held).
 func MeetsGoal(s KeyStat, p Params) bool {
 	if p.accuracyRules() {
-		return Accuracy(s, p) >= p.AccMaster
+		if s.Learnt() == 0 || s.Slipped {
+			return false
+		}
+		// Until 2026-12 Slipped was set later, so a letter saved then may have neither it nor 100 % behind it. The mark was
+		// 19 right presses in a row then, one less than now. Once presses are dropped, their way up is no longer known
+		_, top := p.accuracyAfter(s.From, s.hits(p))
+		return top >= 100-p.AccGain || len(s.Hits) >= p.AccWindow
 	}
 	return s.Count >= p.MasteryMinSamples && s.TimedCount > 0 && Level(s, p) >= p.MasteryLevel
 }

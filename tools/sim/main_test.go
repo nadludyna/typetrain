@@ -50,7 +50,7 @@ func TestLearn_ControlLettersStayWeaker(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Logf("typist %d, %d rounds: seen %.3f, hidden %.3f", seed, c.Rounds, c.Seen, c.Hidden)
+		t.Logf("typist %d: seen %.3f, hidden %.3f", seed, c.Seen, c.Hidden)
 		seen, hidden = seen+c.Seen, hidden+c.Hidden
 	}
 	// One typist can have a common letter hidden, practised enough without

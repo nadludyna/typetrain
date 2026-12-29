@@ -4,8 +4,8 @@
 import type { Component } from "svelte";
 import { app, type Mode } from "../core/state.svelte";
 import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
-import LessonLine from "./LessonLine.svelte";
 import { learnSource } from "./learn";
+import Marks from "./Marks.svelte";
 import Pace from "./Pace.svelte";
 import Path from "./Path.svelte";
 import { practiceSource, roundNews } from "./practice";
@@ -24,6 +24,8 @@ export interface ModeView {
   line: Component<LineProps>;
   /** what the keys show; `landed` is the round just finished */
   caps: (landed: RoundResult | null) => Caps;
+  /** the board has no fingers' colours */
+  plain?: boolean;
   /** what the last round changed, on the line under the text */
   news?: (landed: RoundResult | null) => News | null;
 }
@@ -31,9 +33,9 @@ export interface ModeView {
 export const MODES: Record<Mode, ModeView> = {
   learn: {
     source: learnSource,
-    choices: () => [app.learnPick, app.replaced.learn],
+    choices: () => [app.learnPick, app.run, app.replaced.learn],
     top: Path,
-    line: LessonLine,
+    line: Marks,
     caps: learnCaps,
   },
   practice: {
@@ -42,6 +44,7 @@ export const MODES: Record<Mode, ModeView> = {
     top: RoundOptions,
     line: Pace,
     caps: practiceCaps,
+    plain: true,
     news: roundNews,
   },
 };

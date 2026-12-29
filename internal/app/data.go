@@ -108,7 +108,7 @@ func check(t *trainer.Trainer, f File) string {
 			return "progress: impossible numbers for " + c
 		}
 		// the recent presses the accuracy reads: 1 right, 0 wrong, no more of them than it looks at
-		if len(k.Hits) > t.ParamsOf(p).AccWindow || strings.Trim(k.Hits, "01") != "" {
+		if len(k.Hits) > t.ParamsOf(p).AccWindow || strings.Trim(k.Hits, "01") != "" || k.From < 0 || k.From > 100 {
 			return "progress: impossible recent presses for " + c
 		}
 	}

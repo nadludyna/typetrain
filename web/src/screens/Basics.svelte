@@ -97,7 +97,7 @@
 
   // the games and the choice of them show their own boards over this one
   board(Layer.screen, () => ({
-    // the keys of the step, each with its finger's colour on its side
+    // the keys of the step, each tinted in its finger's colour
     caps: step ? fullCaps(OPEN[step]) : {},
     next,
     pulse: step === "hands" && round === 0 && at === 0,

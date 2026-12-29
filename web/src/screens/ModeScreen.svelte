@@ -1,12 +1,11 @@
 <script lang="ts">
-  // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (the end of a
-  // lesson, a new letter, new words). What belongs to the mode is its entry in MODES (modes/modes.ts). A changed choice (level,
+  // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (a new letter,
+  // new words). What belongs to the mode is its entry in MODES (modes/modes.ts). A changed choice (level,
   // kind, length) makes a new source, which starts a new round.
   import { untrack } from "svelte";
   import { app, type Mode } from "../core/state.svelte";
   import Finish from "../modes/Finish.svelte";
   import { sourceOf } from "../modes/kept";
-  import Lesson from "../modes/Lesson.svelte";
   import { MODES } from "../modes/modes";
   import NewWords from "../modes/NewWords.svelte";
   import Opened from "../modes/Opened.svelte";
@@ -66,8 +65,7 @@
     </div>
     {#if card}
       <div>
-        {#if card.show === "lesson"}<Lesson accuracy={card.accuracy} before={card.before} done={release} />
-        {:else if card.show === "opened"}<Opened letter={card.letter} done={closeLetter} />
+        {#if card.show === "opened"}<Opened letter={card.letter} done={closeLetter} />
         {:else if card.show === "words"}<NewWords level={card.level} done={release} />
         {:else if card.show === "skilled"}<Skilled done={release} />
         {:else if card.show === "toLearn"}<ToLearn done={release} />

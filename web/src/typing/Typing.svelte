@@ -47,6 +47,7 @@
 
   let pos = $state(0);
   let typed = $state(0);
+  let presses = $state(0); // of the round, for what is counted from them (Live.samples)
   let started = $state(false);
   let pressed = Number.NEGATIVE_INFINITY; // when a letter or a space was last pressed, or Tab, or Backspace soon after
   let pause = $state<Pause>("");
@@ -204,7 +205,7 @@
     slips = [];
     extras = {};
     starts = [];
-    pos = typed = gone = 0;
+    pos = typed = presses = gone = 0;
     if (!shown) {
       paces = [];
       numbers = null;
@@ -280,6 +281,7 @@
       box?.scrollIntoView({ block: "nearest" }); // zoomed in far, the text may be below the window's edge
     }
     pos = round.pos;
+    presses++;
     const word = round.wordsTyped > typed;
     typed = round.wordsTyped;
     if (word) {
@@ -368,6 +370,7 @@
     // the next text comes under the card: it is there when the card goes
     busy = false;
     round = new Round(draw);
+    started = false; // with the round: the line under the text counts the new one, which has no press yet
     await load();
   }
 
@@ -539,6 +542,7 @@
 
   board(Layer.screen, () => ({
     caps: keysNow,
+    plain: view.plain,
     next: kbShown && !ended ? next : "", // a hidden keyboard gives no finger away, on the letter in the text either
     shown: kbShown,
     toggle: () => app.toggleKeyboard(source.mode),
@@ -550,10 +554,13 @@
     paces,
     slots,
     typing: started,
-    // how far the round is: the words typed, or the seconds of a sprint that are left
-    done: length.kind === "time" ? (length.n ? 1 - left / length.n : 0) : Math.min(1, typed / length.n),
+    // the words typed, or the seconds of a sprint that are left
     count: length.kind === "time" ? `${left} ${T.live.seconds}` : `${typed} / ${length.n}`,
     best: !started && !!shown?.best,
+    samples: () => {
+      void presses;
+      return round.typedSamples();
+    },
   });
   const waits = $derived(saving ? T.save.saving : late ? T.pause.words : pause === "away" ? (app[source.mode]?.tired ? T.tired : T.pause.away) : "");
   const news = $derived<News | null>(waits ? { text: waits, waits: true } : started ? null : (view.news?.(shown) ?? null));

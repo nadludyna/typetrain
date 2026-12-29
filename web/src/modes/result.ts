@@ -1,6 +1,6 @@
 // What a finished round did. Its numbers stay under the text until the next round is begun.
 
-import type { Move, Round } from "../core/api-types";
+import type { Move, Round, Sample } from "../core/api-types";
 import type { Pace } from "../core/round";
 
 /** What a round changed. */
@@ -17,11 +17,12 @@ export interface Live {
   slots: number;
   /** false for the last round */
   typing: boolean;
-  /** how far the round is, 0 to 1, and the same in numbers: words typed of all, or the seconds left */
-  done: number;
+  /** how far the round is: words typed of all, or the seconds left */
   count: string;
   /** the last round was faster than every one before it */
   best: boolean;
+  /** the presses of the round so far */
+  samples: () => Sample[];
 }
 
 /** What every mode's line under the text gets. */

@@ -151,25 +151,36 @@ func (g *Generator) Clamp(unlocked int) int {
 	return unlocked
 }
 
-// NextUnlocked is how many letters are open after a round: one more once the
-// newest has AccMaster and no other is under AccSlip.
+// NextUnlocked is how many letters are open after a round: one more once each open one is mastered.
 func (g *Generator) NextUnlocked(stats map[string]KeyStat, unlocked int, p Params) int {
 	unlocked = g.Clamp(unlocked)
-	if unlocked == len(g.order) || Accuracy(stats[g.order[unlocked-1]], p) < p.AccMaster {
+	if !g.mastered(stats, unlocked, p) {
 		return unlocked
 	}
-	for _, c := range g.order[:unlocked] {
-		if Accuracy(stats[c], p) < p.AccSlip {
-			return unlocked
-		}
-	}
-	return unlocked + 1
+	return g.Clamp(unlocked + 1)
 }
 
-// RoundFocus is the letter a round of Learn leans on: by the accuracy rules, and once every letter is open the one
+func (g *Generator) mastered(stats map[string]KeyStat, open int, p Params) bool {
+	return !slices.ContainsFunc(g.order[:open], func(c string) bool { return !Mastered(stats[c], p) })
+}
+
+// Finished is whether every letter is open and mastered: Learn has nothing more to open.
+func (g *Generator) Finished(stats map[string]KeyStat, unlocked int, p Params) bool {
+	return g.Clamp(unlocked) == len(g.order) && g.mastered(stats, len(g.order), p)
+}
+
+// LearnParams is the model a round of Learn is made by: the accuracy rules, and once Learn is finished Practice's.
+func (g *Generator) LearnParams(stats map[string]KeyStat, unlocked int, p Params) Params {
+	if g.Finished(stats, unlocked, p) {
+		return p.Practice()
+	}
+	return p
+}
+
+// RoundFocus is the letter a round of Learn leans on: by the accuracy rules, and once Learn is finished the one
 // furthest from the speed goal, of equals the least typed.
 func (g *Generator) RoundFocus(stats map[string]KeyStat, unlocked int, p Params) string {
-	if p.accuracyRules() {
+	if p = g.LearnParams(stats, unlocked, p); p.accuracyRules() {
 		return g.FocusLetter(stats, unlocked, p)
 	}
 	return slices.MinFunc(g.order, func(a, b string) int {
@@ -178,33 +189,18 @@ func (g *Generator) RoundFocus(stats map[string]KeyStat, unlocked int, p Params)
 	})
 }
 
-// FocusLetter is the focus of the accuracy rules: in the first lesson the
-// lowest letter under AccMaster; later a slipped letter, the lowest first,
-// else the newest letter.
+// FocusLetter is the focus of the accuracy rules: the letter not mastered whose accuracy is the lowest, the newest one
+// after the others; with all mastered the newest.
 func (g *Generator) FocusLetter(stats map[string]KeyStat, unlocked int, p Params) string {
 	unlocked = g.Clamp(unlocked)
-	open := g.order[:unlocked]
-	lowest := func(keep func(KeyStat) bool) string {
-		best, bestAcc := "", 2.0
-		for _, c := range open {
-			if a := Accuracy(stats[c], p); keep(stats[c]) && a < bestAcc {
-				best, bestAcc = c, a
-			}
-		}
-		return best
+	newest := g.order[unlocked-1]
+	left := slices.DeleteFunc(slices.Clone(g.order[:unlocked]), func(c string) bool {
+		return Mastered(stats[c], p) || c == newest && unlocked > g.start
+	})
+	if len(left) == 0 {
+		return newest
 	}
-	if unlocked <= g.start {
-		if c := lowest(func(s KeyStat) bool { return Accuracy(s, p) < p.AccMaster }); c != "" {
-			return c
-		}
-		return lowest(func(KeyStat) bool { return true })
-	}
-	newest := open[unlocked-1]
-	open = open[:unlocked-1]
-	if c := lowest(func(s KeyStat) bool { return s.Slipped || Accuracy(s, p) < p.AccSlip }); c != "" {
-		return c
-	}
-	return newest
+	return slices.MinFunc(left, func(a, b string) int { return cmp.Compare(Accuracy(stats[a], p), Accuracy(stats[b], p)) })
 }
 
 func (g *Generator) Words(unlocked int) []string { return g.eligible(g.Clamp(unlocked)) }

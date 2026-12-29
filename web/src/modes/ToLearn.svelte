@@ -18,7 +18,7 @@
     const m = vs.length >> 1;
     return vs.length % 2 ? (vs[m] ?? 0) : ((vs[m - 1] ?? 0) + (vs[m] ?? 0)) / 2;
   };
-  board(Layer.card, () => ({ caps: quiet(practiceCaps()) }));
+  board(Layer.card, () => ({ plain: true, caps: quiet(practiceCaps()) }));
 </script>
 
 <Card

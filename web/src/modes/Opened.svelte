@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A lesson opened a letter: its name, its finger and, on the board, its key lit. Pressing it begins the next lesson.
+  // A round opened a letter: its name, its finger and, on the board, its key lit. Pressing it begins the next round.
   // Space does not: it is the key most often pressed out of habit after a last word. A keyboard the typist has hidden stays
   // hidden, so nothing on the screen jumps.
   import { fingerOf } from "../core/keys";

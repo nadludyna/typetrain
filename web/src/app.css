@@ -101,6 +101,7 @@
   --key-on: #dcdce1; /* and while it is open */
   --key-num: #b4b4bc; /* small words on a tile of the games */
   --key-dim: #a4a4ad; /* and on an open key that steps back behind another one */
+  --open-face: #3a3a42; /* an open key where no finger's colour is shown */
   --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
   --on-key: #141416; /* on a key lit whole */
   --ink: #f1f1f3;
@@ -114,28 +115,30 @@
   --yellow: oklch(from var(--color-accent) calc(l / 0.94) c h);
   --accent-text: var(--color-accent); /* the accent as small text */
   --accent-line: var(--color-accent); /* and as a drawing or a large number: the caret, a line, a chart */
-  --progress: var(--color-accent); /* how far a lesson and its letter have come */
+  --progress: var(--color-accent); /* how far a letter has come */
   --bad: #f8605e;
   --bad-soft: rgb(248 96 94 / 0.08);
 }
 /* A key's own colours, worked out where its colour (--c) is known: its finger's, or the accent on a key of the page
-   (.hue). A key is a quiet surface, a neutral grey, on a side in the finger's colour. Whole in its colour is only the key
-   to press now */
+   (.hue). An open key is dark and tinted in its finger's colour, with its letter in a light shade of it (--tint); where the
+   fingers are not shown it is a neutral grey (--open-face). Whole in its colour is only the key to press now */
 .hue {
   --c: var(--yellow);
 }
 .cap,
 .hue {
-  --open-face: #3a3a42;
-  --open-side: oklch(from var(--c) 0.66 calc(c * 0.9) h);
+  --tint-face: oklch(from var(--c) 0.37 calc(c * 0.5) h);
+  --tint-side: oklch(from var(--c) 0.26 calc(c * 0.4) h);
+  --tint: oklch(from var(--c) 0.88 calc(c * 0.6) h);
   --whole: oklch(from var(--c) calc(l * 0.94) calc(c * 0.97) h);
   --lit: oklch(from var(--c) calc(l + 0.03) c h);
   --lit-face: oklch(from var(--c) 0.72 calc(c * 0.9) h);
   --lit-side: oklch(from var(--c) 0.52 calc(c * 0.8) h);
 }
 :root[data-theme="light"] :is(.cap, .hue) {
-  --open-face: #e6e6eb;
-  --open-side: oklch(from var(--c) 0.58 calc(c * 0.95) h); /* 3:1 under the key, green too */
+  --tint-face: oklch(from var(--c) 0.9 calc(c * 0.42) h);
+  --tint-side: oklch(from var(--c) 0.76 calc(c * 0.6) h);
+  --tint: oklch(from var(--c) 0.42 calc(c * 0.8) h);
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
   --lit-face: oklch(from var(--c) 0.8 calc(c * 0.95) h);
   --lit-side: oklch(from var(--c) 0.56 c h);
@@ -228,7 +231,7 @@
 
 /* The light page: a white board on soft grey. A key is white on the page and grey on the board, so a closed one stays
    quiet and the fingers' colours lead. Text, lines and large numbers use the ink: yellow is too pale for them, and a
-   darker yellow looks like the index fingers' orange. The accent itself stays as a fill and on the dark chips */
+   darker yellow is brown. The accent itself stays as a fill and on the dark chips */
 :root[data-theme="light"] {
   color-scheme: light;
   --paper: #f3f3f5;
@@ -246,6 +249,7 @@
   --key-off: #5f5f68;
   --key-on: #141417;
   --key-dim: #5f5f68;
+  --open-face: #e6e6eb;
   --key-plain: #b9b9bf;
   --ink: #141417;
   --sub: #54545d;
@@ -280,6 +284,12 @@
     --groove: #6a6a74;
     --palm: #56565f;
     --key-side: #4a4a52;
+  }
+  :is(.cap, .hue) {
+    --tint: oklch(from var(--c) 0.96 calc(c * 0.3) h);
+  }
+  :root[data-theme="light"] :is(.cap, .hue) {
+    --tint: oklch(from var(--c) 0.3 calc(c * 0.8) h);
   }
   :root[data-theme="light"] {
     --ink: #000000;

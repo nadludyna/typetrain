@@ -1,13 +1,12 @@
 <script lang="ts">
-  // The way through Learn: the 26 letters in the order they open, the open ones bright. Around the next one is a ring that
-  // closes lesson by lesson; when it is whole, the letter opens. How well an open letter is known, its tip says. A click on
-  // one makes the lessons lean on it, and a second click gives the choice back to Learn. While a lesson is typed nothing can
-  // be picked: a pick begins a new lesson, so a stray click would lose this one.
-  import { app } from "../core/state.svelte";
+  // The row over Learn's text. The way through it: the 26 letters in the order they open, the open ones bright. A
+  // letter's accuracy is in its tip, and under the text while it is not mastered (Marks.svelte). A click on an open one makes the rounds lean on it, and a second click gives the choice back to Learn. At the end of the row, how many
+  // words a round has. While one is typed nothing can be picked: a pick begins a new round, so a stray click would lose
+  // this one.
+  import { app, RUNS } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import Ring from "../ui/Ring.svelte";
+  import Option from "../ui/Option.svelte";
   import { tip } from "../ui/tip";
-  import { toNext } from "./learn";
 
   let { fresh }: { fresh: string } = $props();
 
@@ -32,16 +31,21 @@
 <div class="way">
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the letters inside take the focus; the handler only moves it) -->
   <ol bind:this={list} aria-label={T.letter.openOf(open, letters.length)} onkeydown={walk}>
-    {#each letters as l, i (l.char)}
+    {#each letters as l (l.char)}
       {@const level = l.open && l.count ? `${Math.floor(l.level)}%` : ""}
-      <li class:open={l.open} class:fresh={l.char === fresh} aria-current={i === open ? "step" : undefined}>
+      <li class:open={l.open} class:fresh={l.char === fresh}>
         {#if l.open}
           <button type="button" aria-label={[l.char.toUpperCase(), level].filter(Boolean).join(" ")} aria-pressed={l.char === app.learnPick} disabled={app.calm} tabindex={l.char === tabStop ? 0 : -1} use:tip={level || undefined} onfocus={() => (stop = l.char)} onclick={() => app.pickLetter(l.char)}>{l.char}</button>
-        {:else}<span class="closed">{#if i === open && app.learn}<Ring way={toNext(app.learn)} />{/if}{l.char}</span>{/if}
+        {:else}<span class="closed">{l.char}</span>{/if}
       </li>
     {/each}
   </ol>
-  <span class="count" aria-hidden="true">{open} / {letters.length}</span>
+  <div class="runs" class:away={app.calm} role="radiogroup" aria-label={T.settings.round} aria-disabled={app.calm}>
+    {#each RUNS as n (n)}
+      <Option group="run" value={`${n}`} label={`${n}`} name={T.round.words(n)} on={n === app.run} pick={() => app.setRun(n)} />
+    {/each}
+    <span class="unit" aria-hidden="true">{T.round.unit(60)}</span>
+  </div>
 </div>
 
 <style>
@@ -49,9 +53,9 @@
     --disc: 32px;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 28px;
   }
-  /* the first letter stands on the edge of the text: its disc, which only the pointer or the ring shows, reaches over it */
+  /* the first letter stands on the edge of the text: its disc, which only the pointer shows, reaches over it */
   ol {
     display: flex;
     flex: 1;
@@ -87,14 +91,7 @@
   .open button {
     color: var(--ink);
   }
-  li[aria-current] {
-    z-index: 1; /* the ring over the discs beside it */
-  }
-  li[aria-current] .closed {
-    color: var(--sub);
-    font-weight: 600;
-  }
-  /* the ring has closed: the letter is open */
+  /* it has just opened */
   .fresh button {
     background: var(--progress);
     color: var(--paper);
@@ -105,16 +102,33 @@
   button[aria-pressed="true"] {
     background: var(--ghost);
   }
-  .count {
+  .runs {
+    display: flex;
     flex: none;
-    color: var(--sub);
-    font: 500 15px/20px var(--font-ui);
-    font-variant-numeric: tabular-nums;
+    align-items: center;
+    margin-right: -5px; /* the last word ends on the edge of the text */
+    gap: 2px;
+    transition: opacity 300ms var(--ease);
+  }
+  .away {
+    opacity: 0.3;
+  }
+  .unit {
+    padding-inline: 5px;
+    color: var(--faint);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
   }
   @media (max-width: 59.94em) {
     .way {
       --disc: 26px;
       min-height: 30px;
+      gap: 14px;
+    }
+    .unit {
+      padding-inline: 3px;
+      font-size: 14px;
     }
     button,
     .closed {
@@ -143,7 +157,7 @@
     li {
       width: auto;
     }
-    .count {
+    .runs {
       display: none;
     }
   }

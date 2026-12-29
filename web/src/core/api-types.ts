@@ -48,6 +48,7 @@ export interface KeyStat {
   startCount?: number;
   held?: boolean;
   hits?: string;
+  from?: number;
   slipped?: boolean;
   before?: number;
 }
@@ -86,6 +87,7 @@ export interface LayoutFinger {
 export interface LearnResult {
   unlocked: number;
   newLetter: string;
+  finished: boolean;
   skilled: boolean;
 }
 
@@ -94,9 +96,8 @@ export interface LearnStats {
   unlocked: number;
   start: number;
   focus: string;
-  mastery: number;
-  slip: number;
-  fillFrom: number;
+  gain: number;
+  loss: number;
   history: History;
   confusions: Confusion[];
   tired: boolean;
@@ -111,6 +112,7 @@ export interface Letter {
   level: number;
   avgMs: number;
   open: boolean;
+  done: boolean;
 }
 
 export interface Move {

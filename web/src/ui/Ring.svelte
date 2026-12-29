@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A ring that closes as something gets done: a step of Basics, the way to the next letter in Learn. It fills its parent.
+  // A ring that closes as a step of Basics gets done. It fills its parent.
   let { way }: { /** how much is done, 0 to 1 */ way: number } = $props();
 
   const AROUND = 100; // the length of the whole ring, as the drawing counts it

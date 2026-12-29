@@ -24,8 +24,8 @@
 </script>
 
 <script lang="ts">
-  // One key: a letter or the space bar on the board, an answer of the first visit. An open key stands on a side in its
-  // finger's colour. The space bar of a game counts what is left of it, on a line under its label. A key is always a div
+  // One key: a letter or the space bar on the board, an answer of the first visit. An open key is tinted in its finger's
+  // colour, on a board that shows the fingers. The space bar of a game counts what is left of it, on a line under its label. A key is always a div
   // with a role, never a button that turns into a div: the board keeps its DOM nodes when a screen changes what the keys
   // show. The light of the next key switches without a transition.
   import type { Snippet } from "svelte";
@@ -141,8 +141,8 @@
     font-family: var(--font-ui);
   }
   .open {
-    --side: var(--open-side);
-    color: var(--key-on);
+    --side: var(--open-side, var(--tint-side));
+    color: var(--open-ink, var(--tint));
   }
   .face {
     position: absolute;
@@ -163,7 +163,7 @@
     box-shadow: inset 0 1px 0 var(--key-edge);
   }
   .open > .face {
-    background: var(--open-face);
+    background: var(--open-top, var(--tint-face));
   }
   .open > .face::after {
     box-shadow: inset 0 1px 0 var(--open-edge);
