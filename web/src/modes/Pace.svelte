@@ -54,8 +54,8 @@
 
 <div class="line" data-pace={live.typing ? "now" : live.numbers ? "last" : "rest"}>
   <!-- a screen reader has the numbers when the round is over (typing/Typing.svelte) -->
-  <div class="stats" class:rest={charted}>
-    <div class="numbers" class:idle={!numbers()} aria-hidden="true">
+  <div class={["stats", { rest: charted }]}>
+    <div class={["numbers", { idle: !numbers() }]} aria-hidden="true">
       <span class="speed" data-speed>{whole(speed.current)}</span><span class="unit">{T.live.wpm}</span>
       <span class="accuracy" data-accuracy>{whole(accuracy.current)}%</span>
     </div>
@@ -64,7 +64,7 @@
     {:else}
       <div class="bars" style:--n={live.slots} aria-hidden="true">
         {#each live.paces as pace, i (i)}
-          <span class="slot" class:slip={!pace.clean} data-word={pace.word} use:tip={[pace.word, whole(pace.wpm), T.live.wpm].filter(Boolean).join(" ")}
+          <span class={["slot", { slip: !pace.clean }]} data-word={pace.word} {@attach tip(() => [pace.word, whole(pace.wpm), T.live.wpm].filter(Boolean).join(" "))}
             ><i style:--high={heightOf(pace.wpm)}></i></span
           >
         {/each}
@@ -74,7 +74,7 @@
   </div>
   {#if live.best && !news?.waits}<span class="best appear">{T.result.best}</span>{/if}
   {#if (live.typing || !charted && !live.numbers) && !news}<span class="count" data-count>{live.count}</span>{/if}
-  <p class="news" class:good={news?.good} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>
+  <p class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>
 </div>
 
 <style>

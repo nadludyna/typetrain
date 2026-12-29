@@ -247,7 +247,7 @@
       <h1 class="sr-only">{view.asking ? NAME : T.nav[view.screen]}</h1>
       <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board. With the keyboard
            hidden the round has the board's place too -->
-      <div class="stack min-h-0 flex-1" use:stack>
+      <div class="stack min-h-0 flex-1" {@attach stack}>
         {#key view.asking ? "asking" : view.screen}
           <div class="scrolls {ready ? '' : 'invisible'} {low ? 'low' : ''}">
             {#if view.asking}<Checkin />{:else if view.screen === "basics"}<Basics />{:else}<ModeScreen mode={view.screen} />{/if}

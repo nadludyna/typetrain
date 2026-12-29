@@ -149,20 +149,18 @@
 <svelte:window onkeydown={press} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys inside take the focus; the handlers only move it) -->
-<section bind:this={section} aria-label={T.page.keyboard} class="board" class:plain class:playing class:typing={app.calm} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused}>
+<section bind:this={section} aria-label={T.page.keyboard} class={["board", { plain, playing, typing: app.calm }]} style:width="{WIDTH}px" style:height="{HEIGHT}px" onkeydown={walk} onfocusin={focused}>
   <!-- the corner's key first: the focus goes over the board as the eyes do, from its top left -->
   {#each wells as w (`${w.x} ${w.y}`)}
     {#if w.of !== "corner" || !corner}<span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>{/if}
     {#if w.of === "corner" && corner}<div class="at plate" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px">{@render corner()}</div>{/if}
   {/each}
   {#each keys as k (k.char)}
-    {@const blank = k.char === " "}
-    {@const state = blank ? { ...space, label: undefined, name: spaceName(space) } : caps[k.char] ?? (sign(k.char) ? { blank: true } : undefined)}
-    {@const now = k.char === next && next !== ""}
+    {const blank = $derived(k.char === " ")}
+    {const state = $derived(blank ? { ...space, label: undefined, name: spaceName(space) } : caps[k.char] ?? (sign(k.char) ? { blank: true } : undefined))}
+    {const now = $derived(k.char === next && next !== "")}
     <div
-      class="at sharp-layer"
-      class:arrived={state?.arrived}
-      class:aside={!now && only && !only.includes(k.char)}
+      class={["at sharp-layer", { arrived: state?.arrived, aside: !now && only && !only.includes(k.char) }]}
       style:left="{k.x}px"
       style:top="{k.y}px"
       style:width="{k.w}px"

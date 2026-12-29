@@ -28,12 +28,12 @@
   const finger = paced(() => lit ?? ""); // as the lit key on the board
 </script>
 
-<section class="lesson flex h-full flex-col" class:free aria-label={label}>
+<section class={["lesson flex h-full flex-col", { free }]} aria-label={label}>
   <div class="top">
     {#key title}
       <div class="head appear">
         <h2 class="title">{title}</h2>
-        <p class="how" class:live={paused !== undefined}>{#each texts as text (text)}<span class:off={text !== says}>{text}</span>{/each}</p>
+        <p class={["how", { live: paused !== undefined }]}>{#each texts as text (text)}<span class={{ off: text !== says }}>{text}</span>{/each}</p>
       </div>
     {/key}
     {@render corner()}

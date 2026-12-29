@@ -14,7 +14,7 @@
   const places = $derived(spots(step, line));
 </script>
 
-<div class="path appear {step}" class:ticked aria-hidden="true">
+<div class={["path appear", step, { ticked }]} aria-hidden="true">
   {#if step !== "words"}
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">
       {#each places.slice(1) as to, i (i)}

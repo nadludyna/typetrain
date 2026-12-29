@@ -8,7 +8,7 @@
 <svg class="around" viewBox="0 0 36 36" fill="none" aria-hidden="true">
   <circle cx="18" cy="18" r="16" />
   <!-- with nothing done its round ends would still be a dot -->
-  <circle class="run" class:none={way <= 0} cx="18" cy="18" r="16" pathLength={AROUND} style:stroke-dashoffset={AROUND * (1 - way)} />
+  <circle class={["run", { none: way <= 0 }]} cx="18" cy="18" r="16" pathLength={AROUND} style:stroke-dashoffset={AROUND * (1 - way)} />
 </svg>
 
 <style>

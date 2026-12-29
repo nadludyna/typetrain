@@ -54,7 +54,7 @@
 </Scene>
 
 {#snippet tile(picture: Game | "learn", name: string, what: string, key: string, press: () => void)}
-  <button type="button" class="tile hue" class:learn={picture === "learn"} aria-keyshortcuts={key === "enter" ? "Enter" : key} onclick={once(press)}>
+  <button type="button" class={["tile hue", { learn: picture === "learn" }]} aria-keyshortcuts={key === "enter" ? "Enter" : key} onclick={once(press)}>
     <span class="sketch"><Sketch {picture} /></span>
     <span class="name">{name}</span>
     <span class="what">{what}</span>

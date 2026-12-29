@@ -16,7 +16,7 @@
 </script>
 
 <!-- a click with the mouse leaves no focus: the next key belongs to the text -->
-<label class="option" class:on
+<label class={["option", { on }]}
   ><input type="radio" name={group} {value} checked={on} disabled={app.calm} aria-label={name} onchange={pick} onpointerup={(e) => e.currentTarget.blur()} /><span aria-hidden="true">{label}</span></label
 >
 

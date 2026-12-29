@@ -98,28 +98,21 @@
   bind:this={cap}
   role={pick ? "button" : key && !s?.blank ? "img" : undefined}
   tabindex={pick || key ? tabindex : undefined}
-  class="cap"
-  class:blank={s?.blank}
-  class:open={open && !across}
-  class:pick
-  class:now
-  class:miss
-  class:across
-  class:strong={s?.strong}
+  class={["cap", { blank: s?.blank, open: open && !across, pick, now, miss, across, strong: s?.strong }]}
   data-key={key}
   data-lit={(open && key !== " ") || undefined}
   aria-label={s?.blank ? undefined : (s?.name ?? (key ? label || key : undefined))}
   style:--c={s?.strong ? "var(--yellow)" : color}
   onclick={pick && clicked}
   onkeydown={act}
-  use:hint={s?.tip}
+  {@attach hint(() => s?.tip)}
 >
   <span class="face">
     {#if across}
-      <span class="way" class:none={!label || s?.fill === undefined} aria-hidden="true">{#key trip}<i style:translate="{(behind - 1) * 100}% 0"></i>{/key}</span>
+      <span class={["way", { none: !label || s?.fill === undefined }]} aria-hidden="true">{#key trip}<i style:translate="{(behind - 1) * 100}% 0"></i>{/key}</span>
     {/if}
     {#if label}<span class="legend">{label}</span>{/if}
-    {#if bump}<i class="bump" class:pulse aria-hidden="true"></i>{/if}
+    {#if bump}<i class={["bump", { pulse }]} aria-hidden="true"></i>{/if}
     {@render children?.()}
   </span>
 </div>

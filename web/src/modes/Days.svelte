@@ -26,7 +26,7 @@
 <div class="days" role="img" aria-label="{T.result.speed}: {said(days[0])}, {said(days.at(-1))}" style:--n={days.length} data-days>
   <svg viewBox="0 0 {days.length} 1" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d={path} vector-effect="non-scaling-stroke" /></svg>
   {#each days as d, n (n)}
-    <span class="day" class:newest={n === days.length - 1} use:tip={said(d)}><i style:top="{(1 - (high[n] ?? 0)) * 100}%"></i></span>
+    <span class={["day", { newest: n === days.length - 1 }]} {@attach tip(() => said(d))}><i style:top="{(1 - (high[n] ?? 0)) * 100}%"></i></span>
   {/each}
 </div>
 <span class="date">{date(days.at(-1))}</span>

@@ -17,7 +17,7 @@
     <Data />
     <Reset />
   </div>
-  <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" aria-label={T.page.github} class="tab quiet -mr-3.5 flex gap-2 max-sm:-mr-2 max-[24rem]:-mr-0.75" use:tip={T.page.github}>
+  <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" aria-label={T.page.github} class="tab quiet -mr-3.5 flex gap-2 max-sm:-mr-2 max-[24rem]:-mr-0.75" {@attach tip(() => T.page.github)}>
     <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={GITHUB} /></svg><span class="max-[27rem]:hidden" aria-hidden="true">github</span>
   </a>
 </footer>

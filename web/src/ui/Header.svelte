@@ -40,14 +40,14 @@
 
   <nav aria-label={T.page.modes} class="flex max-sm:order-last max-sm:col-span-full">
     {#each SCREENS as id, i (id)}
-      {@const on = screen === id}
+      {const on = $derived(screen === id)}
       <button
         type="button"
         class="{KEY} max-sm:flex-auto max-[22.4rem]:px-2 {on ? 'on' : ''}"
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}
-        use:tip={{ text: T.what[id], keys: `alt ${i + 1}` }}
+        {@attach tip(() => ({ text: T.what[id], keys: `alt ${i + 1}` }))}
         onclick={() => app.choose(id)}
       >
         <span aria-hidden="true">{T.nav[id]}</span>
@@ -57,8 +57,8 @@
 
   <div class="-mr-3 ml-auto flex max-sm:-mr-2">
     <!-- one key for the language: a click goes on to the next one -->
-    <button type="button" class="{KEY} px-3 font-mono text-[16px] font-medium" aria-label="{T.nav.language}: {app.lang}, {NAMES[app.lang]}" use:tip={NAMES[next]} onclick={() => app.setLang(next)}>{app.lang}</button>
-    <button type="button" class="{KEY} px-3" aria-label={theme} use:tip={theme} onclick={nextTheme}>
+    <button type="button" class="{KEY} px-3 font-mono text-[16px] font-medium" aria-label="{T.nav.language}: {app.lang}, {NAMES[app.lang]}" {@attach tip(() => NAMES[next])} onclick={() => app.setLang(next)}>{app.lang}</button>
+    <button type="button" class="{KEY} px-3" aria-label={theme} {@attach tip(() => theme)} onclick={nextTheme}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={app.theme === "dark" ? SUN : MOON} /></svg>
     </button>
   </div>

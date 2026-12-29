@@ -149,18 +149,16 @@
       <li>
         <button
           type="button"
-          class="step"
-          class:here={id === stage}
-          class:done={done.has(id) && id !== stage}
+          class={["step", { here: id === stage, done: done.has(id) && id !== stage }]}
           aria-label="{T.basics.name[id]}{done.has(id) ? `. ${T.basics.passed}` : id === stage ? `. ${round + 1} / ${list.length}` : ''}"
           aria-current={id === stage ? "step" : undefined}
-          use:tip={T.basics.name[id]}
+          {@attach tip(() => T.basics.name[id])}
           onclick={once(() => go(id))}><span class="disc"><Ring way={id === stage ? run : done.has(id) ? 1 : 0} /><svg class="tick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 12.5l3.5 3.5L17 9" /></svg></span></button
         >
       </li>
     {/each}
     <li>
-      <button type="button" class="games" class:here={stage === "games"} aria-current={stage === "games" ? "step" : undefined} onclick={once(() => go("games"))}>{T.games.tab}</button>
+      <button type="button" class={["games", { here: stage === "games" }]} aria-current={stage === "games" ? "step" : undefined} onclick={once(() => go("games"))}>{T.games.tab}</button>
     </li>
   </ol>
 {/snippet}

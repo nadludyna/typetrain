@@ -26,8 +26,8 @@
 
 <div class="line" data-marks>
   {#each letters as { char } (char)}
-    {@const level = now()[char] ?? 0}
-    <div class="mark" class:whole={level === 100} role="meter" aria-label={char.toUpperCase()} aria-valuemin={0} aria-valuemax={100} aria-valuenow={level} aria-valuetext="{level}%">
+    {const level = $derived(now()[char] ?? 0)}
+    <div class={["mark", { whole: level === 100 }]} role="meter" aria-label={char.toUpperCase()} aria-valuemin={0} aria-valuemax={100} aria-valuenow={level} aria-valuetext="{level}%">
       <b class="letter">{char}</b>
       <span class="bar"><i style:width="{level}%"></i></span>
       <span class="level">{level}%</span>
