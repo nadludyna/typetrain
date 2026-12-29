@@ -1217,10 +1217,11 @@ test("an open key and its letter are tinted in its finger's colour, the key is w
     for (const { key, now, face, looks } of keys) {
       expect.soft(face, `${theme}: ${key} as it is drawn`).toEqual(looks[now ? "next" : "open"][0]);
       for (const [look, [face = [], ink = []]] of Object.entries(looks)) {
-        // the key to press is the one in full colour; the others are quiet, and their letters say the finger too
+        // the key to press is the one in full colour; the others are quieter, and their letters say the finger too
         if (look === "open") {
           expect.soft(chroma(face), `${theme}: ${key}, ${look}`).toBeGreaterThan(0.03);
-          expect.soft(chroma(face), `${theme}: ${key}, ${look}`).toBeLessThan(0.08);
+          expect.soft(chroma(face), `${theme}: ${key}, ${look}`).toBeLessThan(0.11);
+          expect.soft(chroma(face), `${theme}: ${key} quieter than next`).toBeLessThan(chroma(looks.next?.[0] ?? []));
           expect.soft(chroma(ink), `${theme}: the letter of ${key}`).toBeGreaterThan(0.05);
         } else expect.soft(chroma(face), `${theme}: ${key}, ${look}`).toBeGreaterThan(0.08);
         expect.soft(ratio(face, ink), `${theme}: ${key} on its key, ${look}`).toBeGreaterThanOrEqual(4.5);
