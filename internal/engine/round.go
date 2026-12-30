@@ -18,7 +18,7 @@ type Round struct {
 	Open    int    // how many letters are open
 	Focus   string // the letter Learn leans on, "" in Practice
 	Drill   bool   // every word has Focus: the letter picked by hand, and each round of Learn once it is finished
-	Check   bool   // everyday text with Focus, the newest letter, in every other word
+	Check   bool   // everyday text with one of the newest letters in every word, and no short words (checkLetters)
 	Hands   Hands
 	Sprint  map[string]bool // in a sprint the words the typist owns: it has only these; nil in any other round
 	Recent  []string        // the words of the round so far
@@ -58,6 +58,14 @@ var (
 	middle  = [portionWords]part{first, first, second, missed, behind, behind}
 	closing = [portionWords]part{first, first, second, missed, short, short}
 	sprint  = [portionWords]part{plain, plain, plain, plain, plain, plain}
+	check   = [portionWords]part{behind, behind, behind, behind, behind, behind}
+)
+
+// The words of a check have the checkLetters newest letters in turn. They are of checkWord letters or more: its few words
+// must fill the lines of the page, and short ones prove little.
+const (
+	checkLetters = 3
+	checkWord    = 4
 )
 
 const portionWords = 6
@@ -68,8 +76,10 @@ func (p Params) RoundWords() int { return p.RoundPortions * portionWords }
 // parts is what the words of a portion are for.
 func (b *builder) parts(portion int) [portionWords]part {
 	switch {
-	case b.Sprint != nil || b.Check:
+	case b.Sprint != nil:
 		return sprint
+	case b.Check:
+		return check
 	case portion == 0:
 		return opening
 	case portion == b.p.RoundPortions-1:
@@ -131,6 +141,16 @@ func (g *Generator) build(r Round, p Params) *builder {
 		}
 	}
 	b.behind = slices.DeleteFunc(slices.Clone(g.order[:r.Open]), func(c string) bool { return c == r.Focus || Mastered(r.Letters[c], p) })
+	if r.Check {
+		b.behind = slices.Clone(g.order[max(0, r.Open-checkLetters):r.Open])
+		slices.Reverse(b.behind)
+		for i, w := range b.words {
+			if len(w) < checkWord {
+				b.weight[i] = 0
+			}
+		}
+		return b
+	}
 	gap := map[string]float64{}
 	for _, c := range b.behind {
 		has, rested := 0.0, 0.0

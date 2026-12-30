@@ -13,10 +13,10 @@ func accParams() Params {
 
 func presses(s KeyStat, p Params, ok, miss int) KeyStat {
 	for i := 0; i < miss; i++ {
-		s = Update(s, Sample{Char: "a", Errors: 1}, 0, p)
+		s = Update(s, Sample{Char: "a", Errors: 1}, false, p)
 	}
 	for i := 0; i < ok; i++ {
-		s = Update(s, Sample{Char: "a"}, 0, p)
+		s = Update(s, Sample{Char: "a"}, false, p)
 	}
 	return s
 }
@@ -142,25 +142,51 @@ func TestReady_AccuracyRules(t *testing.T) {
 	}
 }
 
-// From the AccStreak-th right press in a row, of any letters, each next one adds twice as much; a miss ends it.
-func TestApply_AStreakCountsTwice(t *testing.T) {
+// A right press over the tempo adds nothing; until the typist's usual time is known any right one counts.
+func TestApply_OnlyPressesInTempoCount(t *testing.T) {
 	p := accParams()
-	p.AccStreak = 4
-	level := func(presses string) int {
-		var samples []Sample
-		for _, c := range presses {
-			smp := Sample{Char: string(c)}
-			if c == 'x' {
-				smp = Sample{Char: "a", Errors: 1}
-			}
-			samples = append(samples, smp)
-		}
-		return Accuracy(Apply(nil, samples, p)["a"], p)
+	p.AccTempo, p.AccTimed = 1.25, 10
+	usual := map[string]KeyStat{
+		"b": {TimedCount: 30, TimeEMA: 200, StartCount: 10, StartEMA: 400},
+		" ": {TimedCount: 90, TimeEMA: 9000},
 	}
-	for presses, want := range map[string]int{"aaaa": 20, "aaaaa": 30, "bb ba": 10, "aaaaax": 20, "aaaaaxa": 25} {
-		if got := level(presses); got != want {
-			t.Errorf("%q: %d %%, want %d", presses, got, want)
+	if got := TempoOf(usual, p); got != (Tempo{Inside: 250, Start: 500}) {
+		t.Fatalf("tempo %+v", got)
+	}
+	level := func(stats map[string]KeyStat, before string, ms float64, errors int) int {
+		out := Apply(stats, []Sample{{Char: "b", Ms: 100}, {Char: before, Ms: 100}, {Char: "a", Ms: ms, Errors: errors}, {Char: "b", Ms: 100}, {Char: "a", Ms: 100}}, p)
+		return Accuracy(out["a"], p)
+	}
+	for _, c := range []struct {
+		before string
+		ms     float64
+		errors int
+		want   int
+	}{
+		{"b", 250, 0, 10}, {"b", 251, 0, 5}, {"b", 0, 0, 5}, {" ", 500, 0, 10}, {" ", 501, 0, 5}, {"b", 100, 1, 5},
+	} {
+		if got := level(usual, c.before, c.ms, c.errors); got != c.want {
+			t.Errorf("%v ms after %q, %d errors: %d %%, want %d", c.ms, c.before, c.errors, got, c.want)
 		}
+	}
+	// a letter that is slower than the others counts at its own usual time
+	usual["a"] = KeyStat{TimedCount: 1, TimeEMA: 700, StartCount: 1, StartEMA: 900}
+	if got := level(usual, "b", 700, 0) - level(usual, "b", 701, 0); got != 5 {
+		t.Errorf("a slow letter at its own usual time added %d %%, want 5", got)
+	}
+	delete(usual, "a")
+	if got := Accuracy(Apply(usual, []Sample{{Char: "a"}}, p)["a"], p); got != 5 {
+		t.Errorf("the first press of a round, which has no time: %d %%, want 5", got)
+	}
+	if got := level(nil, "b", 1900, 0); got != 10 {
+		t.Errorf("with no usual time yet: %d %%, want 10", got)
+	}
+}
+
+// A letter saved before 2027 may have presses that counted twice.
+func TestAccuracy_KeepsPressesOfAStreak(t *testing.T) {
+	if got := Accuracy(KeyStat{Count: 3, Hits: "123"}, accParams()); got != 15 {
+		t.Errorf("%d %%, want 15", got)
 	}
 }
 

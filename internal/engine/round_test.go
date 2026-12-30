@@ -85,6 +85,24 @@ func TestPortions_OpenLettersOnly(t *testing.T) {
 	}
 }
 
+// A check has one of the three newest letters in every word, none twice, and words long enough to fill the page's lines.
+func TestPortions_ACheckIsAboutTheNewestLetters(t *testing.T) {
+	g := NewGenerator(strings.Fields(string(data.Words)), strings.Split("saldfe", ""), newRng(1), testParams) // as in the app
+	for open := g.Start(); open < len(g.Order()); open++ {
+		newest := strings.Join(g.Order()[open-3:open], "")
+		seen, letters := map[string]bool{}, 0
+		for _, w := range g.play(Round{Open: open, Letters: allMastered(), Focus: g.Order()[open-1], Check: true}, testParams)[:15] {
+			if !strings.ContainsAny(w, newest) || len(w) < checkWord || seen[w] {
+				t.Errorf("%d letters open: %q in a check about %s", open, w, newest)
+			}
+			seen[w], letters = true, letters+len(w)
+		}
+		if letters < 60 {
+			t.Errorf("%d letters open: a check of %d letters", open, letters)
+		}
+	}
+}
+
 func TestPortions_ARoundBeginsAndEndsOnShortWords(t *testing.T) {
 	g := realGen(1)
 	for _, focus := range []string{"", "t", "g", "q"} {

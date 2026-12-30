@@ -102,15 +102,15 @@
   let rival = $state(0);
   const rivalRow = $derived(Math.max(0, starts.findLastIndex((s) => s <= rival)));
 
-  /** the letters of the words typed as fast as the speed goal asks, with no mistake */
-  let quick = $state.raw<boolean[]>([]);
+  /** the colour of each letter that did its work: those of a word at the speed goal, or those that counted (Learn) */
+  let lit = $state.raw<string[]>([]);
   /** measureWords is how fast each word was, once one more or one less of them is typed. */
   function measureWords() {
     const words = round.paces();
     if (length.kind === "words") paces = words;
     if (length.kind === "chase") paces = words.slice(-MANY);
     const goal = source.goal?.();
-    quick = goal ? words.flatMap(({ word, wpm, clean }) => Array<boolean>(word.length + 1).fill(clean && wpm >= goal)) : [];
+    if (goal) lit = words.flatMap(({ word, wpm, clean }) => Array<string>(word.length + 1).fill(clean && wpm >= goal ? "var(--speed)" : ""));
   }
 
   // what the round marks is drawn here
@@ -219,7 +219,7 @@
   /** clear empties the screen of the last round's text and state. */
   function clear() {
     chars = [];
-    quick = [];
+    lit = [];
     marks = [];
     slips = [];
     extras = {};
@@ -301,6 +301,7 @@
     }
     pos = round.pos;
     presses++;
+    if (source.lit) lit = source.lit(round);
     const word = round.wordsTyped > typed;
     typed = round.wordsTyped;
     if (word) {
@@ -646,7 +647,7 @@
           {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
           <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
             {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span class="extra {firsts.has(i + 1) || i === chars.length - 1 ? 'last' : ''}">{extras[i].join("")}</span
-                >{/if}<span bind:this={spans[i]} class={[LETTER[marks[i] ?? Mark.Untyped], i < quick.length && quick[i] && "quick", race?.chases && i < rival && "taken"]} data-m={marks[i]}>{slips[i] || ch}</span
+                >{/if}<span bind:this={spans[i]} class={[LETTER[marks[i] ?? Mark.Untyped], race?.chases && i < rival ? "taken" : lit[i] && marks[i] === Mark.Right && "lit"]} style:--lit={lit[i] || undefined} data-m={marks[i]}>{slips[i] || ch}</span
               >{/each}
           </div>
         </div>

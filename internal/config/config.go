@@ -109,16 +109,15 @@ type Checkin struct {
 }
 
 // Check is Learn's round that opens the next letter (learn.Check). Its caret
-// goes at Share of the mean speed of the last Rounds whole rounds. It has Spare
-// lives over the misses usual in those rounds, and at least Lives. Each check
-// lost since the last letter takes ShareStep from the speed, down to
-// LeastShare, and adds a life, up to MostLives.
+// goes at the mean speed of the last Rounds whole rounds, and it has Lives.
+// Each check lost since the last letter takes ShareStep from the speed, down to
+// LeastShare, and adds a life, up to MostLives: with three for ever a typist who
+// types fast and never cleaner would not get past it.
 type Check struct {
-	Words                        int // one of Lengths
-	Presses                      int // in a word, with its space
-	Rounds                       int
-	Share, ShareStep, LeastShare float64
-	Lives, Spare, MostLives      int
+	Words                 int // one of Lengths
+	Rounds                int
+	ShareStep, LeastShare float64
+	Lives, MostLives      int
 }
 
 // ToLearn is a typist Practice comes too early for: the middle of their
@@ -187,7 +186,7 @@ func Default() Config {
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		SprintSeconds:         []int{15, 30, 60},
 		Checkin:               Checkin{SomeLetters: 10},
-		Check:                 Check{Words: 15, Presses: 5, Rounds: 5, Share: 0.85, ShareStep: 0.07, LeastShare: 0.5, Lives: 3, Spare: 2, MostLives: 10},
+		Check:                 Check{Words: 15, Rounds: 3, ShareStep: 0.07, LeastShare: 0.5, Lives: 3, MostLives: 10},
 		NewWords:              8,
 		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
 		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},
@@ -228,7 +227,8 @@ func Default() Config {
 			AccWindow: 100,
 			AccGain:   5,
 			AccLoss:   10,
-			AccStreak: 15,
+			AccTempo:  1.4,
+			AccTimed:  30,
 			AccSlip:   80,
 		},
 		Owned: profile.WordParams{Rounds: 60, OwnHits: 3, Slack: 1.1},

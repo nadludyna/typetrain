@@ -54,6 +54,8 @@ export interface Source {
   enough?(r: Round, word: boolean): boolean;
   /** goal is the speed, in wpm, that lights a word typed at it; none where words are not for speed. */
   goal?(): number | undefined;
+  /** lit is the colour of each letter typed so far that did its work, "" for none; for a mode that counts letters, not words. */
+  lit?(r: Round): string[];
   /** race is the other caret of the round, null for none. */
   race?(): Race | null;
   /** holds: the round may end in the middle of typing (a sprint's time, Learn's letters mastered), so its last keys must

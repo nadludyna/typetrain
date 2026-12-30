@@ -105,7 +105,7 @@ export interface LearnStats {
   focus: string;
   gain: number;
   loss: number;
-  streak: number;
+  tempo: Record<string, Tempo>;
   slip: number;
   check: Check;
   history: History;
@@ -236,6 +236,11 @@ export interface Standing {
 export interface Step {
   step: number;
   goal: number;
+}
+
+export interface Tempo {
+  inside: number;
+  start: number;
 }
 
 export interface Word {

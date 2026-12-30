@@ -15,7 +15,8 @@ const letter = (char: string, level: number, more: Partial<Letter> = {}): Letter
 });
 const press = (char: string, errors = 0) => ({ char, errors, ms: 100 });
 
-const rules = { gain: 5, loss: 10, streak: 15, slip: 80 };
+const tempo = (inside: number, start: number) => ({ s: { inside, start }, a: { inside, start }, l: { inside, start } });
+const rules = { gain: 5, loss: 10, tempo: tempo(200, 400), slip: 80 };
 const levels = (stats: Parameters<typeof marksAfter>[0], presses: ReturnType<typeof press>[]) =>
   Object.fromEntries(Object.entries(marksAfter(stats, presses).marks).map(([char, m]) => [char, m.level]));
 
@@ -32,13 +33,27 @@ describe("marksAfter", () => {
     expect(levels(stats, [press("a"), press("a", 1), press(" ")])).toEqual({ s: 0, a: 90, l: 5 });
   });
 
-  it("adds twice as much after a streak of right presses, until a miss", () => {
-    const clean = Array.from({ length: 15 }, () => press(" "));
-    expect(marksAfter(stats, clean).streak).toBe(15);
-    expect(levels(stats, [...clean, press("s")]).s).toBe(10);
-    expect(levels(stats, [...clean.slice(1), press("s")]).s).toBe(5);
-    const missed = marksAfter(stats, [...clean, press("l", 1), press("s")]);
-    expect([missed.streak, missed.marks.s?.level]).toEqual([1, 5]);
+  it("adds only for a press in tempo, and gives the first press of a word its own", () => {
+    const at = (char: string, ms: number) => ({ char, errors: 0, ms });
+    const { marks, presses } = marksAfter(stats, [
+      at("s", 0),
+      at("s", 201),
+      at("s", 200),
+      at("s", 0),
+      at(" ", 9),
+      at("s", 401),
+    ]);
+    expect(marks.s?.level).toBe(10);
+    expect(presses.map((p) => p.counts)).toEqual([true, false, true, false, false, false]);
+    expect(presses.map((p) => p.pace.toFixed(2))).toEqual(["1.00", "1.00", "1.00", "0.00", "44.44", "1.00"]);
+    // any right press counts until the typist's usual time is known
+    const free = { ...stats, tempo: tempo(0, 0) };
+    expect(marksAfter(free, [at("s", 1900), at("s", 0)]).marks.s?.level).toBe(10);
+  });
+
+  it("shows only the presses of letters still to master", () => {
+    const { presses } = marksAfter(stats, [press("a"), press("a"), press("s"), press(" ")]);
+    expect(presses.map((p) => p.fills)).toEqual([true, false, true, false]);
   });
 
   it("keeps a letter mastered until it falls under the slip", () => {
@@ -122,6 +137,33 @@ describe("the end of a round", () => {
     expect(app.learnPick).toBe("s");
     await end({ newLetter: "a" });
     expect(app.learnPick).toBe("");
+  });
+});
+
+describe("a letter picked by hand", () => {
+  const pickAfter = async (letters: Letter[], ready: boolean) => {
+    const stats = { ...rules, letters, check: { ready, words: 15, wpm: 40, lives: 3 }, unlocked: 2, focus: "s" };
+    vi.stubGlobal(
+      "fetch",
+      async (url: string) => new Response(JSON.stringify(url.endsWith("/results") ? { newLetter: "" } : stats)),
+    );
+    app.learnPick = "s";
+    await learnSource().finish(new Round({ mark: () => {}, extras: () => {} }), () => true, 1);
+    vi.unstubAllGlobals();
+    const pick = app.learnPick;
+    app.learn = null;
+    app.learnPick = "";
+    return pick;
+  };
+
+  it("is let go once it is mastered, or Learn would stay with it", async () => {
+    expect(await pickAfter([letter("s", 100), letter("a", 100)], true)).toBe("");
+    expect(await pickAfter([letter("s", 100), letter("a", 40)], false)).toBe("");
+  });
+
+  it("stays while it is not mastered, and when Learn has nothing left to do", async () => {
+    expect(await pickAfter([letter("s", 60), letter("a", 100)], false)).toBe("s");
+    expect(await pickAfter([letter("s", 100), letter("a", 100)], false)).toBe("s");
   });
 });
 

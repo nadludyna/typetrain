@@ -95,7 +95,7 @@ for (const theme of ["dark", "light"]) {
   test(`the letters of the tinted keys, the marks over the text and the line under it stand out, ${theme}`, async ({
     page,
   }) => {
-    await open(page, "learn", { theme }, ""); // no letter mastered: with all of them the next round is a check, with no streak
+    await open(page, "learn", { theme }, ""); // no letter mastered: with all of them the next round is a check, with no bars
     // the key to press is whole in its finger's colour: with the focus on a button no key is lit
     await page.keyboard.press("Shift+Tab");
     await expect(page.locator(".board .cap.now")).toHaveCount(0);
@@ -115,20 +115,20 @@ for (const theme of ["dark", "light"]) {
       const line = getComputedStyle(el.querySelector(".way i") ?? el).backgroundColor;
       return { line, face: getComputedStyle(el).getPropertyValue("--key") };
     });
-    // the line of the streak on the rest of its way
-    const run = (of: string) =>
-      page
-        .locator(of)
-        .first()
-        .evaluate((el): [string, string] => [
-          getComputedStyle(el).backgroundColor,
-          getComputedStyle(el.parentElement ?? el).backgroundColor,
-        ]);
+    // a letter that counted for its key, in the text and as a bar: one of each finger
+    const inks = await page
+      .locator(".board .cap.open")
+      .evaluateAll((all) => [
+        ...new Set(all.map((key) => `oklch(from ${getComputedStyle(key).getPropertyValue("--c")} var(--lit-ink))`)),
+      ]);
     const found = await contrast(page, {
       ...Object.fromEntries(tints),
       "the line on the space bar": [bar.line, bar.face],
       "the mark of a letter in work": ["var(--progress)", "var(--paper)"],
-      "the line of the streak": await run("[data-streak] .bar i"),
+      ...Object.fromEntries(
+        inks.map((ink): [string, [string, string]] => [`the letter of ${ink} typed in tempo`, [ink, "var(--paper)"]]),
+      ),
+      "a slow press, and the line of the tempo": ["var(--off)", "var(--paper)"],
       "the text to type": ["var(--muted)", "var(--paper)"],
       "the caret": ["var(--accent-line)", "var(--paper)"],
       "the bar of a word": ["var(--accent-line)", "var(--paper)"],

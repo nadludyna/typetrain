@@ -156,7 +156,7 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
 export const lastRound = (page: Page) => page.locator("[data-pace=last]");
 
 /** learnt is the accuracy of the last round of Learn, in the line under its text. */
-export const learnt = (page: Page) => page.locator("[data-streak] [data-accuracy]");
+export const learnt = (page: Page) => page.locator("[data-tempo=last] [data-accuracy]");
 
 /** typeLearn types a round of Learn to its end: until it is sent to the server. */
 export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
