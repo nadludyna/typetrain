@@ -7,6 +7,7 @@ export const pl: Table = {
   "nav.learn": "Nauka",
   "nav.practice": "Utrwalanie",
   "nav.free": "Swobodnie",
+  "nav.freeShort": "Swobodnie",
   "nav.toLight": "Jasny motyw",
   "nav.toDark": "Ciemny motyw",
   "nav.language": "Język",

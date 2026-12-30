@@ -6,6 +6,7 @@ export const en = {
   "nav.learn": "Learn",
   "nav.practice": "Reinforce",
   "nav.free": "Free typing",
+  "nav.freeShort": "Free typing",
   "nav.toLight": "Light theme",
   "nav.toDark": "Dark theme",
   "nav.language": "Language",

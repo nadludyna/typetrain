@@ -21,8 +21,8 @@
   const KEY = "tab flex max-sm:h-9";
 </script>
 
-<!-- a window under 640 px gives the modes a row of their own. From there to 832 px the gaps and the names of the modes get
-     smaller in steps: the Russian ones need the room -->
+<!-- a window under 640 px gives the modes a row of their own. From there to 832 px the gaps are smaller and
+     free typing has its short name: the Russian names need the room -->
 <header class="flex h-full w-full items-center gap-x-9 max-lg:gap-x-6 max-[52rem]:gap-x-4 max-[45rem]:gap-x-2 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2 max-sm:gap-x-3 max-sm:pt-1.5">
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typetrain/. A click opens Basics
        without a reload -->
@@ -50,7 +50,8 @@
         {@attach tip(() => ({ text: T.what[id], keys: `alt ${i + 1}` }))}
         onclick={() => app.choose(id)}
       >
-        <span aria-hidden="true">{T.nav[id]}</span>
+        <span class="full" aria-hidden="true">{T.nav[id]}</span>
+        <span class="short" aria-hidden="true">{id === "free" ? T.nav.freeShort : T.nav[id]}</span>
       </button>
     {/each}
   </nav>
@@ -65,34 +66,27 @@
 </header>
 
 <style>
-  @media (min-width: 40em) and (max-width: 51.94em) {
-    .modes button {
-      padding-inline: 10px;
-      font-size: 15px;
+  .short {
+    display: none;
+  }
+  @media (max-width: 51.94em) {
+    .full {
+      display: none;
+    }
+    .short {
+      display: inline;
     }
   }
-  @media (min-width: 40em) and (max-width: 44.94em) {
-    .modes button {
-      padding-inline: 8px;
-      font-size: 14px;
-    }
-  }
-  @media (min-width: 40em) and (max-width: 42.44em) {
-    .modes button {
-      padding-inline: 5px;
-      font-size: 13px;
-    }
-  }
-  @media (max-width: 34em) {
+  @media (min-width: 40em) and (max-width: 47.94em), (max-width: 29.94em) {
     .modes button {
       padding-inline: 6px;
-      font-size: 14px;
+      font-size: 16px;
     }
   }
-  @media (max-width: 27em) {
+  @media (max-width: 23.94em) {
     .modes button {
-      padding-inline: 3px;
-      font-size: 12px;
+      padding-inline: 4px;
+      font-size: 13px;
     }
   }
 </style>
