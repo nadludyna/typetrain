@@ -105,7 +105,6 @@ export const pl: Table = {
   "basics.how.words": "Patrz na słowo, nie na klawisze",
   "basics.passed": "ukończone",
   "basics.end.title": "Podstawy ukończone",
-  "basics.end.again": "Jeszcze raz",
   phone: "typetrain potrzebuje prawdziwych klawiszy. Otwórz go na komputerze albo podłącz klawiaturę.",
   "phone.key": "Klawiatura już jest? Naciśnij dowolny klawisz.",
   "fingers.lp": "lewy mały",

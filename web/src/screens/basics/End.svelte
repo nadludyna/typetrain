@@ -1,14 +1,16 @@
 <script lang="ts">
-  // The end of Basics: the way on to Learn, outlined in the accent (Enter opens it), and all the steps once more. The
-  // typist decides which.
+  // The end of Basics: its steps, any of them to do again, and the way on to Learn, outlined in the accent (Enter opens it).
+  // The typist decides which.
   import { untrack } from "svelte";
+  import { STEPS, type Step } from "../../core/basics";
   import { keys } from "../../core/route.svelte";
   import { app } from "../../core/state.svelte";
   import { T } from "../../core/texts.svelte";
   import { VIEW_MS } from "../../typing/boardState.svelte";
   import { once } from "../../ui/once";
+  import Shape from "./Shape.svelte";
 
-  let { again }: { again: () => void } = $props();
+  let { open }: { open: (step: Step) => void } = $props();
 
   const learn = () => app.go("learn");
 
@@ -22,13 +24,15 @@
 </script>
 
 <div class="end tray">
-  <button type="button" class="tile" onclick={once(again)}>
-    <span class="name">{T.basics.end.again}</span>
-    <span class="what">{T.what.basics}</span>
-  </button>
+  {#each STEPS as step (step)}
+    <button type="button" class="tile" onclick={once(() => open(step))}>
+      <span class="shape"><Shape of={step} /></span>
+      <span class="name">{T.basics.name[step]}</span>
+    </button>
+  {/each}
   <button type="button" class="tile learn" aria-keyshortcuts="Enter" onclick={once(learn)}>
+    <span class="shape"><Shape of="learn" /></span>
     <span class="name">{T.toLearn.go}</span>
-    <span class="what">{T.what.learn}</span>
     <span class="enter" aria-hidden="true">enter</span>
   </button>
 </div>
@@ -38,20 +42,19 @@
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 280px));
-    grid-template-rows: minmax(0, 76px);
-    align-content: center;
-    justify-content: center;
-    gap: 14px;
-    padding: 8px 12px 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.45fr);
+    gap: 10px;
+    padding: 12px 12px 16px;
   }
   .tile {
     position: relative;
     display: flex;
     min-width: 0;
+    min-height: 0;
     flex-direction: column;
-    justify-content: center;
-    padding: 4px 18px;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px;
     border-radius: var(--round);
     background: var(--key);
     box-shadow:
@@ -63,18 +66,15 @@
   .tile:hover {
     translate: 0 -2px;
   }
+  .shape {
+    min-height: 0;
+    flex: 1;
+  }
   .name {
     font-size: 19px;
     font-weight: 600;
     line-height: 24px;
   }
-  .what {
-    color: var(--key-num);
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 19px;
-  }
-  /* the way on: the same keycap as the other one, singled out by an accent outline */
   .learn {
     box-shadow:
       inset 0 0 0 1.5px color-mix(in srgb, var(--accent-line) 78%, transparent),
@@ -87,41 +87,75 @@
   }
   .enter {
     position: absolute;
-    top: 10px;
+    top: 12px;
     right: 12px;
-    display: inline-flex;
-    height: 22px;
-    align-items: center;
-    padding-inline: 6px;
+    padding: 4px 6px;
     border: 1px solid color-mix(in srgb, var(--accent-line) 42%, transparent);
     border-radius: 6px;
     background: color-mix(in srgb, var(--accent-line) 12%, transparent);
     color: var(--accent-text);
     font: 500 12px/1 var(--font-mono);
   }
-  /* little room: the names alone */
-  @container (max-width: 560px) {
+  @container (max-width: 700px) {
     .end {
-      gap: 10px;
+      gap: 8px;
+      padding: 8px 8px 12px;
     }
     .tile {
-      padding-inline: 12px;
+      padding: 8px 10px;
     }
     .name {
-      font-size: 17px;
-      line-height: 22px;
-    }
-    .enter {
-      display: none;
+      font-size: 16px;
+      line-height: 20px;
     }
   }
-  @container (max-height: 84px) {
-    .what {
+  /* no height for the pictures, or for Enter beside them: the names alone */
+  @container (max-height: 132px) {
+    .end {
+      padding-block: 8px 12px;
+    }
+    .shape {
       display: none;
+    }
+    .tile {
+      justify-content: center;
+      padding-block: 4px;
     }
     .enter {
       top: calc(50% - 11px);
     }
+  }
+  @container (max-width: 700px) and (max-height: 132px) {
+    .enter {
+      display: none;
+    }
+  }
+  /* a narrow window: the steps two by two, and the way on under them */
+  @container (max-width: 520px) {
+    .end {
+      grid-template-columns: 1fr 1fr;
+      grid-auto-rows: minmax(0, 1fr);
+      gap: 10px 8px;
+    }
+    .learn {
+      grid-column: 1 / -1;
+    }
+  }
+  @container (max-width: 520px) and (max-height: 330px) {
+    .shape {
+      display: none;
+    }
+    .tile {
+      justify-content: center;
+      padding-block: 4px;
+    }
+    .enter {
+      top: calc(50% - 11px);
+    }
+  }
+  /* a button needs less height than the picture of an exercise (Scene.svelte), and must not reach the board */
+  :global(.exercise:has(.end)) {
+    min-height: 76px;
   }
   @media (forced-colors: active) {
     .tile {
@@ -131,13 +165,7 @@
       outline-width: 3px;
     }
     .learn {
-      forced-color-adjust: none;
-      background: Highlight;
-      box-shadow: none;
-      color: HighlightText;
-    }
-    .learn :is(.what, .enter) {
-      color: HighlightText;
+      outline: 3px solid Highlight;
     }
   }
 </style>

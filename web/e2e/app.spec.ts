@@ -516,7 +516,7 @@ test("the end of Basics has room between its name and the keyboard, in every win
       });
       expect(top.bottom, `${size}: the name over the tray`).toBeLessThanOrEqual(tray.top);
       expect(tray.bottom, `${size}: the tray over the keyboard`).toBeLessThanOrEqual(board.top + 1);
-      expect(tiles).toHaveLength(2);
+      expect(tiles, `${size}: the steps and Learn`).toHaveLength(5);
       for (const tile of tiles) {
         expect(tile.top, `${size}: a button in the tray`).toBeGreaterThan(tray.top);
         expect(tile.bottom, `${size}: a button in the tray`).toBeLessThan(tray.bottom);
@@ -535,7 +535,7 @@ test("Basics left at the mini-games of an older version opens at its end, or at 
   await expect(lesson(page, "wave")).toBeVisible();
 });
 
-test("Basics opens at its end again after a reload and after Learn, and can be done once more from there", async ({
+test("Basics opens at its end again after a reload and after Learn, and any step can be done again from there", async ({
   page,
 }) => {
   await open(page, "basics", AT_END, "");
@@ -546,9 +546,14 @@ test("Basics opens at its end again after a reload and after Learn, and can be d
   await expect(page.locator("[data-text]")).toBeVisible();
   await page.keyboard.press("Alt+1");
   await expect(end(page)).toBeVisible();
-  await page.getByRole("button", { name: en["basics.end.again"] }).click();
-  await expect(lesson(page)).toBeVisible();
-  await stepBar(page, "words").click();
+  for (const step of ["hands", "ladder"] as const) {
+    await page.getByRole("button", { name: en[`basics.name.${step}`], exact: true }).click();
+    await expect(lesson(page, step)).toBeVisible();
+    await set(page, AT_END);
+    await page.reload();
+    await expect(end(page)).toBeVisible();
+  }
+  await page.keyboard.press("ArrowLeft");
   await expect(lesson(page, "words")).toBeVisible();
 });
 

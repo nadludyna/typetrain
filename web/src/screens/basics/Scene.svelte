@@ -8,7 +8,8 @@
     how?: string;
     /** the accessible name of the whole place */
     label?: string;
-    corner: Snippet;
+    /** what else opens from here; the end of Basics has it all in its picture */
+    corner?: Snippet;
     children: Snippet;
   } = $props();
 </script>
@@ -22,7 +23,7 @@
         <p class="how">{how || "\u00a0"}</p>
       </div>
     {/key}
-    {@render corner()}
+    {@render corner?.()}
   </div>
   <div class="exercise">
     <div class="picture">{@render children()}</div>

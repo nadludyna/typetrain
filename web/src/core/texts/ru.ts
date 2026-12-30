@@ -105,7 +105,6 @@ export const ru: Table = {
   "basics.how.words": "Смотри на слово, не на клавиши",
   "basics.passed": "пройдено",
   "basics.end.title": "Основы пройдены",
-  "basics.end.again": "Ещё раз",
   phone: "Для typetrain нужны настоящие клавиши. Открой сайт на компьютере или подключи клавиатуру.",
   "phone.key": "Клавиатура на связи? Жми любую клавишу.",
   "fingers.lp": "левый мизинец",

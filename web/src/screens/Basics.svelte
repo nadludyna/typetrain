@@ -158,7 +158,7 @@
     </div>
   </Scene>
 {:else}
-  <Scene title={T.basics.end.title} corner={rings}><End again={() => go("hands")} /></Scene>
+  <Scene title={T.basics.end.title}><End open={go} /></Scene>
 {/if}
 
 <style>

@@ -104,7 +104,6 @@ export const en = {
   "basics.how.words": "Eyes on the word, not on the keys",
   "basics.passed": "done",
   "basics.end.title": "Basics done",
-  "basics.end.again": "Once more",
   phone: "typetrain needs real keys. Open it on a computer, or connect a keyboard.",
   "phone.key": "Keyboard hooked up? Press any key.",
   "fingers.lp": "left pinky",

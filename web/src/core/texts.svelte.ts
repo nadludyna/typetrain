@@ -202,7 +202,6 @@ function build(lang: Lang) {
       passed: s("basics.passed"),
       end: {
         title: s("basics.end.title"),
-        again: s("basics.end.again"),
       },
     },
     warn: { caps: s("warn.caps") },
