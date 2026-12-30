@@ -9,17 +9,17 @@
     /** the numbers: .big and .unit, and .accuracy after them */
     numbers: Snippet;
     /** they are not of the round being typed */
-    idle: boolean;
+    idle?: boolean;
     beside?: Snippet;
     /** what stands beside the numbers takes the whole line */
     wide?: boolean;
     best?: string;
-    count: string;
+    count?: string;
     /** what the round on the screen is about: it stays from its first word to its last */
     aim?: Snippet;
     news: News | null;
   }
-  let { numbers, idle, beside, wide = false, best = "", count, aim, news, ...rest }: Props = $props();
+  let { numbers, idle = false, beside, wide = false, best = "", count = "", aim, news, ...rest }: Props = $props();
 </script>
 
 <div class="line" {...rest}>
@@ -28,16 +28,11 @@
     <div class={["numbers", { idle }]} aria-hidden="true">{@render numbers()}</div>
     {@render beside?.()}
   </div>
-  {#if aim}
-    <p class="aim" data-aim>{@render aim()}</p>
-    {#if count && !news?.waits}{@render far()}{/if}
-  {/if}
+  {#if aim}<p class="aim" data-aim>{@render aim()}</p>{/if}
   {#if best}<span class="best appear">{best}</span>{/if}
   <p class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>
-  {#if count && !aim && !news}{@render far()}{/if}
+  {#if count && !news}<span class="count" data-count>{count}</span>{/if}
 </div>
-
-{#snippet far()}<span class="count" data-count>{count}</span>{/snippet}
 
 <style>
   .line {
@@ -115,21 +110,12 @@
   .aim ~ .news {
     color: var(--ink);
   }
-  .aim :global(b) {
-    font-weight: 700;
-  }
   .count {
     margin-left: auto;
     color: var(--sub);
     font-size: 16px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-  }
-  /* said of what the round is about, so it stands beside it; the news come after it and never move it */
-  .aim ~ .count {
-    flex: none;
-    margin-left: 0;
-    font-size: 15px;
   }
   .good {
     color: var(--accent-text);

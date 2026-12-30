@@ -3,8 +3,9 @@
 
 import type { Component } from "svelte";
 import { app, type Mode } from "../core/state.svelte";
-import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
+import { type Caps, checkCaps, learnCaps, practiceCaps } from "../typing/caps";
 import { learnNews, learnSource } from "./learn";
+import { marks } from "./marks.svelte";
 import Pace from "./Pace.svelte";
 import Path from "./Path.svelte";
 import { practiceSource, roundNews } from "./practice";
@@ -38,7 +39,7 @@ export const MODES: Record<Mode, ModeView> = {
     choices: () => [app.replaced.learn],
     top: Path,
     line: Tempo,
-    caps: learnCaps,
+    caps: () => (marks.aim?.check ? checkCaps(marks.hints) : learnCaps()),
     hands: true,
     news: learnNews,
   },

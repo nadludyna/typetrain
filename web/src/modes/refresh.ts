@@ -3,6 +3,7 @@ import type { LearnStats, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { keep } from "../core/stored";
 import { statsOf } from "../core/today";
+import { marks } from "./marks.svelte";
 
 /** refreshStats reads the stats of both modes again, as a round of either trains the letters of both. The round on the
  * screen stays. When one of the two answers does not come it fails, with the other one on the page all the same. */
@@ -21,6 +22,7 @@ export async function refreshStats() {
 export async function refreshAll(erased: "learn" | "all") {
   try {
     await refreshStats();
+    marks.setHints([]);
     app.replaced.learn++;
     if (erased === "learn") return;
     app.replaced.practice++;

@@ -41,6 +41,7 @@ type Params struct {
 	AccWindow int     // presses of a letter that are kept
 	AccGain   int     // what a right press adds to the letter's accuracy, in %
 	AccLoss   int     // what a miss takes from it
+	AccSlow   int     // how far right presses over the tempo take a letter, in %: from there on only those in tempo add
 	AccTempo  float64 // a right press counts up to this many times as long as the typist's usual one (TempoOf); 0 for any
 	AccTimed  int     // presses timed before a usual one is known
 	AccSlip   int     // a mastered letter whose accuracy falls under this has to be mastered again
@@ -157,6 +158,7 @@ func (p Params) accuracyAfter(from int, hits string) (now, top int) {
 		case '1':
 			now = min(100, now+p.AccGain)
 		case '3':
+			now = max(now, min(p.AccSlow, now+p.AccGain))
 		default:
 			now = max(0, now-p.AccLoss)
 		}
@@ -166,7 +168,7 @@ func (p Params) accuracyAfter(from int, hits string) (now, top int) {
 }
 
 // Why is what keeps a letter from mastered, for the page to say: "new" before its first press, then what its last presses
-// lost the most by, "misses" or "slow". "" for a letter that lost nothing: it only needs more of them.
+// lost the most by, "misses" or "slow". "" for one that only needs more of them.
 func Why(s KeyStat, p Params) string {
 	if !p.accuracyRules() {
 		return ""
@@ -175,8 +177,12 @@ func Why(s KeyStat, p Params) string {
 	if last == "" {
 		return "new"
 	}
+	now, top := p.accuracyAfter(s.From, last)
 	last = last[max(0, len(last)-full):]
 	missed, slow := strings.Count(last, "0")*(p.AccGain+p.AccLoss), strings.Count(last, "3")*p.AccGain
+	if now >= p.AccSlip && top < 100 {
+		missed = 0 // on its first way up and nearly there: the misses are made up for
+	}
 	switch {
 	case missed == 0 && slow == 0:
 		return ""

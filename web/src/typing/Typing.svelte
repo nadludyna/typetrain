@@ -532,7 +532,7 @@
   board(Layer.screen, () => ({
     caps: keysNow,
     plain: view.plain,
-    next: kbShown && !ended ? next : "", // a hidden keyboard gives no finger away, on the letter in the text either
+    next: kbShown && !ended && !keysNow[next]?.blank ? next : "", // a hidden key gives no finger away, on the letter in the text either
     shown: kbShown,
     toggle: () => app.toggleKeyboard(source.mode),
     fingers: view.hands && app.hands,
@@ -550,10 +550,6 @@
     samples: () => {
       void presses;
       return round.typedSamples();
-    },
-    accuracy: () => {
-      void presses;
-      return round.accuracy();
     },
   });
   const waits = $derived(saving ? T.save.saving : late ? T.pause.words : pause === "away" ? (app[source.mode]?.tired ? T.tired : T.pause.away) : "");

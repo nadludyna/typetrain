@@ -16,7 +16,7 @@ const letter = (char: string, level: number, more: Partial<Letter> = {}): Letter
 const press = (char: string, errors = 0) => ({ char, errors, ms: 100 });
 
 const tempo = (inside: number, start: number) => ({ s: { inside, start }, a: { inside, start }, l: { inside, start } });
-const rules = { gain: 5, loss: 10, tempo: tempo(200, 400), slip: 80 };
+const rules = { gain: 5, loss: 10, slowTo: 50, tempo: tempo(200, 400), slip: 80 };
 const levels = (stats: Parameters<typeof marksAfter>[0], presses: ReturnType<typeof press>[]) =>
   Object.fromEntries(Object.entries(marksAfter(stats, presses).marks).map(([char, m]) => [char, m.level]));
 
@@ -33,9 +33,19 @@ describe("marksAfter", () => {
     expect(levels(stats, [press("a"), press("a", 1), press(" ")])).toEqual({ s: 0, a: 90, l: 5 });
   });
 
-  it("adds only for a press in tempo, and gives the first press of a word its own", () => {
+  it("fills a letter halfway at any speed, and on from there only in tempo", () => {
+    const slow = (n: number) => Array.from({ length: n }, () => ({ char: "s", errors: 0, ms: 900 }));
+    const half = { ...stats, letters: [letter("s", 40)] };
+    expect(levels(half, [press(" "), ...slow(1)])).toEqual({ s: 45 });
+    const { marks, presses } = marksAfter(half, [press(" "), ...slow(4)]);
+    expect(marks.s).toEqual({ level: 50, done: false });
+    expect(presses.map((p) => p.counts)).toEqual([false, true, true, false, false]);
+    expect(levels({ ...stats, letters: [letter("s", 70)] }, [press(" "), ...slow(3)])).toEqual({ s: 70 });
+  });
+
+  it("adds in the upper half only for a press in tempo, and gives the first press of a word its own", () => {
     const at = (char: string, ms: number) => ({ char, errors: 0, ms });
-    const { marks, presses } = marksAfter(stats, [
+    const { marks, presses } = marksAfter({ ...stats, letters: [letter("s", 60)] }, [
       at("s", 0),
       at("s", 201),
       at("s", 200),
@@ -43,7 +53,7 @@ describe("marksAfter", () => {
       at(" ", 9),
       at("s", 401),
     ]);
-    expect(marks.s?.level).toBe(10);
+    expect(marks.s?.level).toBe(70);
     expect(presses.map((p) => p.counts)).toEqual([true, false, true, false, false, false]);
     // any right press counts until the typist's usual time is known
     const free = { ...stats, tempo: tempo(0, 0) };
@@ -61,14 +71,14 @@ describe("marksAfter", () => {
 describe("reached", () => {
   const stats = { letters: [letter("s", 100), letter("a", 95), letter("l", 0, { open: false })], ...rules };
 
-  it("is when every open letter is mastered, after ten words or more", () => {
-    expect(reached(stats, [press("a")], 9)).toBe(false);
-    expect(reached(stats, [press("a")], 10)).toBe(true);
-    expect(reached(stats, [press("s")], 10)).toBe(false);
+  it("is when the letter it is about is mastered, after five words or more", () => {
+    expect(reached(stats, "a", [press("a")], 4)).toBe(false);
+    expect(reached(stats, "a", [press("a")], 5)).toBe(true);
+    expect(reached(stats, "a", [press("s")], 5)).toBe(false);
   });
 
   it("is never in a round with nothing to master, which has its own length", () => {
-    expect(reached({ ...stats, letters: [letter("s", 100)] }, [press("s")], 14)).toBe(false);
+    expect(reached(stats, "s", [press("s")], 14)).toBe(false);
   });
 });
 
@@ -198,6 +208,10 @@ describe("a check", () => {
   });
 
   it("goes on to its last word whatever the mistakes, and says that it opened nothing", async () => {
-    expect(await run("xxxxx", "")).toMatchObject({ over: false, next: null, news: "Check not passed" });
+    marks.setHints([]);
+    expect(await run("xx xx", "")).toMatchObject({ over: false, next: null, news: "Check not passed: S" });
+    expect(marks.hints).toEqual(["s"]); // the next one shows its key
+    await run("ss ss", "a");
+    expect(marks.hints).toEqual([]);
   });
 });

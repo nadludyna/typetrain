@@ -82,13 +82,9 @@ function build(lang: Lang) {
       learn: s("checkin.toLearn"),
       practice: s("checkin.toPractice"),
     },
-    /** a check of Learn that opened no letter */
-    checkLost: s("check.lost"),
-    live: {
-      wpm: s("live.wpm"),
-      /** how far a round is, "0 / 15", with what is counted */
-      of: (count: string) => s("live.of", { count }),
-    },
+    /** a check of Learn that opened no letter, and the ones that slipped in it */
+    checkLost: (letters: string[]) => s("check.lost", { letters: letters.map(up).join(", ") }),
+    live: { wpm: s("live.wpm"), words: s("live.words") },
     settings: {
       goal: s("settings.goal"),
     },
@@ -121,11 +117,11 @@ function build(lang: Lang) {
     },
     /** the letter a round of Learn is about */
     aim: {
-      /** stands before the letter: why the text has so much of it, by the server's name for that (engine.Why) */
+      /** stands after the letter and how far it is: why the text has so much of it, by the server's name for that (engine.Why) */
       why: { new: s("aim.new"), misses: s("aim.misses"), slow: s("aim.slow") } as Record<string, string>,
       /** the same, where it lost nothing lately */
       keep: s("aim.keep"),
-      /** the same, where the round is a check that opens the letter */
+      /** what a check is, before the letter it opens */
       check: s("aim.check"),
       /** the last round filled its key */
       done: (l: string) => s("aim.done", { L: up(l) }),

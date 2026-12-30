@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The line under Learn's text: how right the round is typed, and the letter it is about: in a check the one it opens,
-  // with the words typed of all beside it. The numbers of a round that is over are quiet: the text over them
-  // is another one.
+  // The line under Learn's text: the letter the round is about, how far it is, and why it is this one. The number moves
+  // with every press of the letter, and at 100 % the round is over. In a check, which is about no letter of its text: the
+  // words typed of all, and the letter it opens.
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
   import { ms } from "../core/motion";
@@ -29,24 +29,30 @@
   $effect.pre(() => {
     marks.now = now().marks;
   });
-  const why = $derived(marks.aim?.check ? T.aim.check : (T.aim.why[marks.aim?.why ?? ""] ?? T.aim.keep));
-  // the last round's until the next one has a word, the newest of all on a fresh page; null before the first round
-  const counts = $derived(live.typing && !!live.numbers);
-  const last = () => live.numbers?.accuracy ?? app.learn?.history.last?.accuracy ?? null;
-  const right = settled(() => (counts ? live.accuracy() : live.typing ? undefined : last()), VIEW_MS);
-  const accuracy = new Tween(100);
-  let opened = false;
+  const about = $derived(marks.aim);
+  const level = new Tween(0);
+  let of = "";
   $effect.pre(() => {
-    void accuracy.set(right() ?? 100, { duration: opened ? ms(RUN_MS) : 0, easing: quintOut });
-    opened = true;
+    const to = marks.now[about?.letter ?? ""]?.level ?? 0;
+    // the number of another letter does not run there from this one's
+    void level.set(to, { duration: of === about?.letter ? ms(RUN_MS) : 0, easing: quintOut });
+    of = about?.letter ?? "";
   });
 </script>
 
-<Line data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} idle={!counts} count={marks.aim?.check ? T.live.of(live.count) : ""} {news}>
+<Line data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} {news}>
   {#snippet numbers()}
-    <span class="big" data-accuracy>{typeof right() === "number" ? `${whole(accuracy.current)}%` : "–"}</span><span class="unit">{T.result.accuracy}</span>
+    {#if about?.check}<span class="big" data-count>{live.count}</span><span class="unit">{T.live.words}</span>
+    {:else if about}<span class="big" style:color={inkOf(about.letter)}>{about.letter.toUpperCase()}</span> <span class="big level" data-level>{whole(level.current)}%</span>{/if}
   {/snippet}
   {#snippet aim()}
-    {#if marks.aim}{why} <b style:color={inkOf(marks.aim.letter)}>{marks.aim.letter.toUpperCase()}</b>{/if}
+    {#if about?.check}{T.aim.check} <b style:color={inkOf(about.letter)}>{about.letter.toUpperCase()}</b>
+    {:else if about}{T.aim.why[about.why] ?? T.aim.keep}{/if}
   {/snippet}
 </Line>
+
+<style>
+  .level {
+    margin-left: 14px;
+  }
+</style>

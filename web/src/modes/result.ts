@@ -6,7 +6,7 @@ import type { Pace } from "../core/round";
 /** What a round changed. */
 export type Change =
   | { kind: "back"; words: number } // Practice's word level went down; the next one up is a card (NewWords.svelte)
-  | { kind: "lost" } // a check of Learn that opened no letter: one of the open ones has slipped
+  | { kind: "lost"; letters: string[] } // a check of Learn that opened no letter, as these have slipped
   | { kind: "mastered"; letter: string } // a round of Learn filled the key of the letter it was about
   | { kind: "goal"; from?: number; to: number }; // without `from`: the one the first rounds have measured
 
@@ -25,8 +25,6 @@ export interface Live {
   best: boolean;
   /** the presses of the round so far */
   samples: () => Sample[];
-  /** the accuracy of the round so far, with the word being typed */
-  accuracy: () => number;
 }
 
 /** What every mode's line under the text gets. */

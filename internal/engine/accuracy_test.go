@@ -142,7 +142,7 @@ func TestReady_AccuracyRules(t *testing.T) {
 	}
 }
 
-// A right press over the tempo adds nothing; until the typist's usual time is known any right one counts.
+// A right press over the tempo adds nothing from AccSlow on; until the typist's usual time is known any right one counts.
 func TestApply_OnlyPressesInTempoCount(t *testing.T) {
 	p := accParams()
 	p.AccTempo, p.AccTimed = 1.25, 10
@@ -180,6 +180,17 @@ func TestApply_OnlyPressesInTempoCount(t *testing.T) {
 	}
 	if got := level(nil, "b", 1900, 0); got != 10 {
 		t.Errorf("with no usual time yet: %d %%, want 10", got)
+	}
+}
+
+// A new letter is slower than the others, and its first right presses show all the same: they fill it halfway.
+func TestAccuracy_SlowPressesFillALetterHalfway(t *testing.T) {
+	p := accParams()
+	p.AccSlow = 50
+	for hits, want := range map[string]int{"33": 10, strings.Repeat("3", 15): 50, strings.Repeat("1", 14) + "33": 70, strings.Repeat("3", 15) + "11": 60, "3330": 5} {
+		if got := Accuracy(KeyStat{Count: len(hits), Hits: hits}, p); got != want {
+			t.Errorf("%s: %d %%, want %d", hits, got, want)
+		}
 	}
 }
 
@@ -243,15 +254,17 @@ func TestStartOver(t *testing.T) {
 func TestWhy(t *testing.T) {
 	p := accParams()
 	for hits, want := range map[string]string{
-		"":                                "new",
-		"1111111111":                      "", // half a letter, and nothing lost
-		"0101010101":                      "misses",
-		"1133":                            "slow",
-		"11111111111111111333":            "slow",
-		"11111111111111110333":            "misses", // a miss costs as much as three slow ones
-		"11111111111111103333":            "slow",
-		"000000" + "11111111111111111113": "slow", // the misses are long ago
-		"0" + "11111111111111111111":      "",
+		"":                                 "new",
+		"1111111111":                       "", // half a letter, and nothing lost
+		"0101010101":                       "misses",
+		"1133":                             "slow",
+		"11111111111111111333":             "slow",
+		"11111111111111110333":             "misses", // a miss costs as much as three slow ones
+		"11111111111111103333":             "slow",
+		"000000" + "11111111111111111113":  "slow", // the misses are long ago
+		"0" + "11111111111111111111":       "",
+		"0" + strings.Repeat("1", 18):      "",       // nearly there: one miss is no longer the story
+		strings.Repeat("1", 20) + "000111": "misses", // it was mastered and has slipped
 	} {
 		if got := Why(KeyStat{Count: len(hits), Hits: hits}, p); got != want {
 			t.Errorf("%s: %q, want %q", hits, got, want)

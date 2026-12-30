@@ -1,11 +1,13 @@
 // Learn: the letters, one by one. Every open letter has an accuracy of 0 to 100 %, which the presses of a round move while
-// it is typed (Path.svelte): a right one only if it was in the typist's own tempo (Tempo.svelte). A letter that got to 100
-// is mastered.
-// Once all the open ones are, the next round is a check: a few words of everyday text, with no limit of time or mistakes.
-// If every letter is still mastered at its end, it opens the next one (Opened.svelte).
+// it is typed: a right one halfway up at any speed, and from there only in the typist's own tempo. At 100 the letter is
+// mastered. A round is about one letter and ends when it is.
+// Once all the open ones are mastered comes a check: a few mixed words, with nothing on the keyboard of the page to lean
+// on. A round that leans on one letter makes it look better learnt than it is (Simon and Bjork, 2001), and with the keys
+// in sight nobody knows if the fingers find them alone. It has no limit of time or mistakes: if every letter is still
+// mastered at its end, it opens the next one (Opened.svelte).
 
 import { get } from "../core/api";
-import type { LearnResult, LearnStats, Letter, Sample } from "../core/api-types";
+import type { LearnResult, LearnStats, Sample } from "../core/api-types";
 import { fingerOf } from "../core/keys";
 import { app } from "../core/state.svelte";
 import { keep } from "../core/stored";
@@ -19,7 +21,7 @@ import { refreshStats } from "./refresh";
 import type { Change, News, RoundResult } from "./result";
 import { type Length, lengthId, type Source } from "./source";
 
-type Rules = Pick<LearnStats, "letters" | "gain" | "loss" | "tempo" | "slip">;
+type Rules = Pick<LearnStats, "letters" | "gain" | "loss" | "slowTo" | "tempo" | "slip">;
 
 /** Mark is how a letter stands: its accuracy in %, and whether it is mastered. */
 export interface Mark {
@@ -41,7 +43,8 @@ export interface Press {
 }
 
 /** marksAfter is each letter after these presses, and what each of them did: counted as the server does when the round is
- * saved (engine.Apply, engine.Update). A right press adds only in tempo: no slower than the server says. */
+ * saved (engine.Apply, engine.Update). A right press fills the letter up to slowTo at any speed, and on to 100 only in tempo: no
+ * slower than the server says. */
 export function marksAfter(s: Rules, presses: Sample[]): { marks: Record<string, Mark>; presses: Press[] } {
   const marks = Object.fromEntries(s.letters.map((l): [string, Mark] => [l.char, { level: l.level, done: l.done }]));
   const out = presses.map(({ char, errors, ms }, i): Press => {
@@ -50,47 +53,42 @@ export function marksAfter(s: Rules, presses: Sample[]): { marks: Record<string,
     const inTempo = i === 0 || !limit || (ms > 0 && ms <= limit); // nothing stands before the first press to time it from
     const was = marks[char];
     if (!was) return { char, miss, counts: false };
-    const level = miss ? Math.max(0, was.level - s.loss) : Math.min(100, was.level + (inTempo ? s.gain : 0));
+    const level = miss
+      ? Math.max(0, was.level - s.loss)
+      : Math.max(was.level, Math.min(inTempo ? 100 : s.slowTo, was.level + s.gain));
     marks[char] = { level, done: level === 100 || (was.done && level >= s.slip) };
-    return { char, miss, counts: !miss && inTempo };
+    return { char, miss, counts: !miss && (inTempo || level > was.level) };
   });
   return { marks, presses: out };
 }
 
-type Aim = Pick<LearnStats, "letters">;
-
-/** toMaster is the letters a round is there to master: every open one that is not mastered yet. None once Learn is
- * finished: then a round is only practice. */
-export const toMaster = (s: Aim): Letter[] => s.letters.filter((l) => l.open && !l.done);
-
-/** A round of Learn has no length to choose. It goes on until its letters are mastered: at least LEAST words, or it would
- * say nothing of the typist, and MOST at the most. A round with nothing to master has DRILL words. */
-const LEAST = 10;
+/** A round of Learn has no length to choose. It goes on until its letter is mastered: at least LEAST words, or it would be
+ * over as soon as begun, and MOST at the most. One about a letter that is mastered already has DRILL words. */
+const LEAST = 5;
 const MOST = 30;
 const DRILL = 15;
 
-/** reached is whether a round has done what it was there for. */
-export function reached(s: Rules, presses: Sample[], words: number): boolean {
-  if (!toMaster(s).length || words < LEAST) return false;
-  const { marks } = marksAfter(s, presses);
-  // the ones mastered before must have stayed so, or no letter opens
-  return s.letters.filter((l) => l.open).every((l) => marks[l.char]?.done);
-}
+/** drills is whether a round about this letter has nothing to master. */
+const drills = (s: Pick<LearnStats, "letters">, letter: string) => !!s.letters.find((l) => l.char === letter)?.done;
 
-/** learnNews is the letter that the last round mastered, or why it, a check, opened none. That a letter only got better its
- * key over the text shows. */
+/** reached is whether a round about this letter has done what it was there for. */
+export const reached = (s: Rules, letter: string, presses: Sample[], words: number): boolean =>
+  words >= LEAST && !drills(s, letter) && !!marksAfter(s, presses).marks[letter]?.done;
+
+/** learnNews is the letter that the last round mastered, or which ones slipped in a check. That one only got better its number shows. */
 export function learnNews(landed: RoundResult | null): News | null {
   const change = landed?.changes[0];
   return change ? { text: changeText(change) } : null;
 }
 
 export function learnSource(): Source {
+  let stream = new LetterStream("learn", "");
   // what the round on the screen is, not the next one: the stats may be of the next already
   const checking = () => !!marks.aim?.check;
-  let stream = new LetterStream("learn", "");
+  const about = () => (checking() ? "" : (marks.aim?.letter ?? ""));
   const length = (): Length => ({
     kind: "words",
-    n: checking() && app.learn ? app.learn.check.words : !app.learn || toMaster(app.learn).length ? MOST : DRILL,
+    n: !app.learn ? MOST : checking() ? app.learn.check.words : drills(app.learn, about()) ? DRILL : MOST,
   });
   return {
     mode: "learn",
@@ -108,32 +106,39 @@ export function learnSource(): Source {
       return first;
     },
     next: (k, r) => stream.next(k, r, length().n),
-    enough: (r) => !checking() && !!app.learn && reached(app.learn, r.typedSamples(), r.wordsTyped),
+    enough: (r) => !checking() && !!app.learn && reached(app.learn, about(), r.typedSamples(), r.wordsTyped),
     lit(r) {
       if (checking() || !app.learn) return [];
       const { presses } = marksAfter(app.learn, r.typedSamples());
       let n = 0; // a place left out has no press
       return r.samples.map((s) => {
         const press = s && presses[n++];
-        return press?.counts && press.char === marks.aim?.letter ? inkOf(press.char) : "";
+        return press?.counts && press.char === about() ? inkOf(press.char) : "";
       });
     },
     aim() {
-      const letter = checking() ? "" : marks.aim?.letter;
+      const letter = about();
       return letter ? { letter, ink: aimInkOf(letter) } : null;
     },
     async finish(r) {
       const round = stream.result(r, lengthId(length()));
       const changes: Change[] = [];
       const check = checking();
-      const about = check ? "" : marks.aim?.letter;
-      const letter = () => app.learn?.letters.find((l) => l.char === about);
+      const char = about();
+      const open = app.learn?.letters.filter((l) => l.open) ?? [];
+      const after = app.learn ? marksAfter(app.learn, round.keys).marks : {};
+      const slipped = open.filter((l) => l.done && !after[l.char]?.done).map((l) => l.char);
+      const letter = () => app.learn?.letters.find((l) => l.char === char);
       const before = letter();
       const res = await stream.send<LearnResult>(round);
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
-      if (check && !res.newLetter) changes.push({ kind: "lost" });
-      if (about && before && !before.done && letter()?.done) changes.push({ kind: "mastered", letter: about });
+      if (check && !res.newLetter) {
+        changes.push({ kind: "lost", letters: slipped });
+        // nobody is held up for long: the next check shows where these are, the one after it hides nothing
+        marks.setHints(marks.hints.length ? open.map((l) => l.char) : slipped);
+      } else if (check) marks.setHints([]);
+      if (before && !before.done && letter()?.done) changes.push({ kind: "mastered", letter: char });
       // a typist who types already hears once that Learn starts from zero, and where their speed is trained
       const skilled = !!res.skilled && !app.offered && !res.finished;
       if (skilled) {

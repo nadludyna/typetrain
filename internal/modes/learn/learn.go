@@ -112,8 +112,9 @@ func (m mode) skilled(user string) (bool, error) {
 }
 
 // Check is the round that opens the next letter, once every open one is
-// mastered: a few words of everyday text. It has no limit of time or of
-// mistakes, and opens the letter if every one is still mastered at its end.
+// mastered: a few words of everyday text, typed with no letters on the page's
+// keyboard. It has no limit of time or of mistakes, and opens the letter if
+// every one is still mastered at its end.
 type Check struct {
 	Ready bool `json:"ready"` // the next round is the check
 	Words int  `json:"words"`
@@ -123,12 +124,13 @@ type Check struct {
 type Stats struct {
 	Letters  []trainer.Letter        `json:"letters"` // in the order they open
 	Unlocked int                     `json:"unlocked"`
-	Start    int                     `json:"start"` // how many letters Learn begins with
-	Focus    string                  `json:"focus"` // the letter the next round leans on
-	Gain     int                     `json:"gain"`  // what a right press in tempo adds to a letter's accuracy, in %
-	Loss     int                     `json:"loss"`  // what a miss takes from it
-	Tempo    map[string]engine.Tempo `json:"tempo"` // how long a press of each letter may take to add it
-	Slip     int                     `json:"slip"`  // under this accuracy a mastered letter has to be mastered again
+	Start    int                     `json:"start"`  // how many letters Learn begins with
+	Focus    string                  `json:"focus"`  // the letter the next round leans on
+	Gain     int                     `json:"gain"`   // what a right press in tempo adds to a letter's accuracy, in %
+	Loss     int                     `json:"loss"`   // what a miss takes from it
+	SlowTo   int                     `json:"slowTo"` // how far a right press over the tempo takes it
+	Tempo    map[string]engine.Tempo `json:"tempo"`  // how long a press of each letter may take to add it
+	Slip     int                     `json:"slip"`   // under this accuracy a mastered letter has to be mastered again
 	Check    Check                   `json:"check"`
 	History  trainer.History         `json:"history"`
 	Tired    bool                    `json:"tired"`
@@ -166,7 +168,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus: gen.RoundFocus(p.Letters, open, params),
-		Gain:  params.AccGain, Loss: params.AccLoss, Tempo: tempo, Slip: params.AccSlip,
+		Gain:  params.AccGain, Loss: params.AccLoss, SlowTo: params.AccSlow, Tempo: tempo, Slip: params.AccSlip,
 		Check: Check{Ready: gen.Ready(p.Letters, open, params), Words: m.t.Cfg.CheckWords}, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
 		Tired: m.t.Tired(trainer.Whole(rounds)),
 		Days:  days(rounds), Finished: p.Finished, Restarts: p.Restarts,

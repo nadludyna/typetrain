@@ -208,6 +208,7 @@ func Default() Config {
 			AccWindow: 100,
 			AccGain:   5,
 			AccLoss:   10,
+			AccSlow:   50,
 			AccTempo:  1.4,
 			AccTimed:  30,
 			AccSlip:   80,

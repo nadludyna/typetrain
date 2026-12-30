@@ -74,6 +74,7 @@ export interface LearnStats {
   focus: string;
   gain: number;
   loss: number;
+  slowTo: number;
   tempo: Record<string, Tempo>;
   slip: number;
   check: Check;
