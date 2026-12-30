@@ -110,7 +110,6 @@ export interface PortionRequest {
 export interface Portions {
   words: string[][];
   focus: string;
-  why: string;
   pairs: Pair[];
 }
 

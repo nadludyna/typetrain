@@ -28,7 +28,6 @@ type Round struct {
 type Portions struct {
 	Words [][]string `json:"words"`
 	Focus string     `json:"focus"` // the letter Learn leans on, "" in Practice
-	Why   string     `json:"why"`   // why it does (Why), "" in Practice
 	Pairs []Pair     `json:"pairs"` // the slow pairs the round brings more of. Never nil: the page gets []
 }
 
@@ -223,9 +222,6 @@ func (b *builder) slowPairs() []Pair {
 func (g *Generator) Portions(n int, r Round, p Params) Portions {
 	b := g.build(r, p)
 	out := Portions{Words: make([][]string, n), Focus: r.Focus, Pairs: b.slowPairs()}
-	if r.Focus != "" {
-		out.Why = Why(r.Letters[r.Focus], p)
-	}
 	done := len(r.Recent) / portionWords
 	b.turn = 2 * done // so the letters go on taking turns from one request to the next
 	for i := range out.Words {

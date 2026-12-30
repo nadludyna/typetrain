@@ -249,25 +249,3 @@ func TestStartOver(t *testing.T) {
 		t.Error("the statistics given are changed")
 	}
 }
-
-// What the page says of a letter in focus: what its last twenty presses, as many as fill it, lost the most by.
-func TestWhy(t *testing.T) {
-	p := accParams()
-	for hits, want := range map[string]string{
-		"":                                 "new",
-		"1111111111":                       "", // half a letter, and nothing lost
-		"0101010101":                       "misses",
-		"1133":                             "slow",
-		"11111111111111111333":             "slow",
-		"11111111111111110333":             "misses", // a miss costs as much as three slow ones
-		"11111111111111103333":             "slow",
-		"000000" + "11111111111111111113":  "slow", // the misses are long ago
-		"0" + "11111111111111111111":       "",
-		"0" + strings.Repeat("1", 18):      "",       // nearly there: one miss is no longer the story
-		strings.Repeat("1", 20) + "000111": "misses", // it was mastered and has slipped
-	} {
-		if got := Why(KeyStat{Count: len(hits), Hits: hits}, p); got != want {
-			t.Errorf("%s: %q, want %q", hits, got, want)
-		}
-	}
-}

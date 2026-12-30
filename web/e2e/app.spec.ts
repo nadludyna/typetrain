@@ -782,8 +782,10 @@ test("Learn: a check hides the letters of the keyboard, and a lost one names tho
   expect((await untyped(page)).split(" ")).toHaveLength(15);
   // the letter it opens is the one that stands out
   await expect(way(page).locator(".about")).toHaveText("t");
-  const [aim, count] = [page.locator("[data-aim]"), page.locator("[data-count]")];
-  await expect(aim).toHaveText("Check from memory, then letter T");
+  const count = page.locator("[data-count]");
+  // its words are the way to the letter it opens
+  await expect(page.locator("[data-opens]")).toHaveText("T");
+  await expect(page.locator("[data-step]")).toHaveCount(15);
   await expect(count).toHaveText("0 / 15");
   // no key says its letter or that it is the next one: the fingers find them alone
   const named = page.locator(".board [data-key]:not([data-key=' '])[role=img]");
@@ -796,21 +798,16 @@ test("Learn: a check hides the letters of the keyboard, and a lost one names tho
   expect(wrong).toBeGreaterThan(2);
   await page.keyboard.type(text.replaceAll("e", "x"), { delay: 70 });
   expect((await sent).postDataJSON()).toMatchObject({ kind: "check", struck: false, length: "words-15" });
-  await expect(page.locator("[data-news]")).toHaveText("Check not passed: E");
+  await expect(page.locator("[data-told]")).toHaveText("Once more: E");
   await expect(page.locator("section[aria-busy=false]")).toBeAttached();
   await expect(named).toHaveText(["e"]);
-  // what the round is about stands where it stood when the news go
-  const stood = await aim.boundingBox();
-  await page.keyboard.type((await untyped(page)).slice(0, 4), { delay: 70 }); // so soon after a round one key begins none
-  await expect(page.locator("[data-news]")).toBeEmpty();
-  expect(await aim.boundingBox()).toEqual(stood);
 });
 
 test("Learn: six letters mastered bring a check, and the check opens the seventh", async ({ page }) => {
   test.slow(); // two whole rounds or more at a human pace
   await keep(page, { offered: true }); // or the third round this fast brings the card that says so, over the line
   await toLearn(page);
-  const check = page.locator("[data-aim]", { hasText: "Check from memory, then letter T" });
+  const check = page.locator("[data-opens]", { hasText: "T" });
   await expect(check).toHaveCount(0);
   for (let n = 0; n < 6 && !(await check.count()); n++) {
     await typeLearn(page);
@@ -2935,15 +2932,14 @@ test("a reset puts away a card between two rounds", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("a round of Learn says which letter it is about and why, and the letter alone has a colour in the text", async ({
+test("a round of Learn shows its letter and the way to 100 %, and the letter alone has a colour in the text", async ({
   page,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await open(page, "learn", {}, "");
-  const aim = page.locator("[data-aim]");
-  const news = page.locator("[data-news]");
-  await expect(aim).toHaveText("new letter");
-  await expect(news).toHaveText("");
+  const steps = (is: string) => page.locator(`[data-step="${is}"]`);
+  await expect(page.locator("[data-about]")).toHaveText("S");
+  await expect(steps("")).toHaveCount(20);
   // every s still to type is marked, and nothing else
   const marked = () => page.locator("[data-text] .aim").allTextContents();
   const text = await untyped(page);
@@ -2951,10 +2947,21 @@ test("a round of Learn says which letter it is about and why, and the letter alo
   await page.keyboard.type(text.slice(0, text.indexOf("s") + 1), { delay: DELAY });
   await expect.poll(async () => (await marked()).length).toBe([...text].filter((c) => c === "s").length - 1);
   await expect(page.locator("[data-text] .lit")).toHaveText(["s"]); // and it keeps its colour, the others have none
-  await expect(aim).toHaveText("new letter"); // it stays while the round is typed
-  await typeLearn(page);
-  await expect(news).toHaveText(/^(S mastered)?$/); // that it only got better its key shows
-  await expect(aim).toHaveText(/^(new letter|had mistakes|still slow|practising|Check from memory, then letter T)$/);
+  // a right press is a step, a miss gives back two, and those stay marked
+  await expect(steps("done")).toHaveCount(1);
+  const type = async (upTo: number) => {
+    const rest = await untyped(page);
+    let at = -1;
+    for (let n = 0; n < upTo; n++) at = rest.indexOf("s", at + 1);
+    await page.keyboard.type(rest.slice(0, at + 1), { delay: DELAY });
+  };
+  await type(3);
+  await expect(steps("done")).toHaveCount(4);
+  await type(1).then(() => expect(steps("done")).toHaveCount(5));
+  const rest = await untyped(page);
+  await page.keyboard.type(`${rest.slice(0, rest.indexOf("s"))}x`, { delay: DELAY });
+  await expect(steps("miss")).toHaveCount(2);
+  await expect(steps("done")).toHaveCount(3);
 });
 
 test("from the text Shift+Tab goes to the controls, and it says so", async ({ page }) => {

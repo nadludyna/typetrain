@@ -167,31 +167,6 @@ func (p Params) accuracyAfter(from int, hits string) (now, top int) {
 	return now, top
 }
 
-// Why is what keeps a letter from mastered, for the page to say: "new" before its first press, then what its last presses
-// lost the most by, "misses" or "slow". "" for one that only needs more of them.
-func Why(s KeyStat, p Params) string {
-	if !p.accuracyRules() {
-		return ""
-	}
-	last, full := s.hits(p), (100+p.AccGain-1)/p.AccGain
-	if last == "" {
-		return "new"
-	}
-	now, top := p.accuracyAfter(s.From, last)
-	last = last[max(0, len(last)-full):]
-	missed, slow := strings.Count(last, "0")*(p.AccGain+p.AccLoss), strings.Count(last, "3")*p.AccGain
-	if now >= p.AccSlip && top < 100 {
-		missed = 0 // on its first way up and nearly there: the misses are made up for
-	}
-	switch {
-	case missed == 0 && slow == 0:
-		return ""
-	case missed >= slow:
-		return "misses"
-	}
-	return "slow"
-}
-
 // Tempo is the longest a press of a letter may take to count for its accuracy, in ms: one inside a word, and one that
 // begins it, which has the reading of the word in it. 0 while the typist's usual time is not known: then any counts.
 type Tempo struct {

@@ -15,11 +15,9 @@
     wide?: boolean;
     best?: string;
     count?: string;
-    /** what the round on the screen is about: it stays from its first word to its last */
-    aim?: Snippet;
     news: News | null;
   }
-  let { numbers, idle = false, beside, wide = false, best = "", count = "", aim, news, ...rest }: Props = $props();
+  let { numbers, idle = false, beside, wide = false, best = "", count = "", news, ...rest }: Props = $props();
 </script>
 
 <div class="line" {...rest}>
@@ -28,7 +26,6 @@
     <div class={["numbers", { idle }]} aria-hidden="true">{@render numbers()}</div>
     {@render beside?.()}
   </div>
-  {#if aim}<p class="aim" data-aim>{@render aim()}</p>{/if}
   {#if best}<span class="best appear">{best}</span>{/if}
   <p class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>
   {#if count && !news}<span class="count" data-count>{count}</span>{/if}
@@ -100,17 +97,6 @@
   .news:empty {
     margin-left: -24px;
   }
-  .aim {
-    color: var(--ink);
-    font-size: 15px;
-    font-weight: 500;
-    line-height: 20px;
-  }
-  /* beside what the round is about, what became of the last one is no footnote */
-  .aim ~ .news {
-    min-width: min-content; /* the phrase beside it takes more lines first */
-    color: var(--ink);
-  }
   .count {
     margin-left: auto;
     color: var(--sub);
@@ -123,12 +109,6 @@
   }
   /* the numbers and the news need the room */
   @container (max-width: 43.75rem) {
-    .line {
-      gap: 14px;
-    }
-    .news:empty {
-      margin-left: -14px;
-    }
     .stats {
       gap: 16px;
     }

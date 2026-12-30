@@ -143,9 +143,7 @@ describe("the letter a round is about", () => {
     vi.stubGlobal(
       "fetch",
       async (url: string) =>
-        new Response(
-          JSON.stringify(url.endsWith("/portion") ? { words: [["as"]], focus: "s", why: "slow" } : stats(after)),
-        ),
+        new Response(JSON.stringify(url.endsWith("/portion") ? { words: [["as"]], focus: "s" } : stats(after))),
     );
     const source = learnSource();
     await source.start();
@@ -158,7 +156,7 @@ describe("the letter a round is about", () => {
 
   it("is the one the server names, and stands out in the text", async () => {
     const { aim, letter: shown } = await round(letter("s", 40), letter("s", 40));
-    expect(aim).toEqual({ letter: "s", why: "slow", check: false });
+    expect(aim).toEqual({ letter: "s", check: false });
     expect(shown).toBe("s");
   });
 
@@ -188,7 +186,7 @@ describe("a check", () => {
     });
     const source = learnSource();
     await source.start();
-    expect(marks.aim).toEqual({ letter: "a", why: "", check: true }); // the one it opens
+    expect(marks.aim).toEqual({ letter: "a", check: true }); // the one it opens
     expect(source.aim?.()).toBeNull(); // its words are not for one letter
     const r = new Round({ mark: () => {}, extras: () => {} }, 2);
     r.append([["ss", "ss"]]);
@@ -209,7 +207,7 @@ describe("a check", () => {
 
   it("goes on to its last word whatever the mistakes, and says that it opened nothing", async () => {
     marks.setHints([]);
-    expect(await run("xx xx", "")).toMatchObject({ over: false, next: null, news: "Check not passed: S" });
+    expect(await run("xx xx", "")).toMatchObject({ over: false, next: null, news: "Once more: S" });
     expect(marks.hints).toEqual(["s"]); // the next one shows its key
     await run("ss ss", "a");
     expect(marks.hints).toEqual([]);

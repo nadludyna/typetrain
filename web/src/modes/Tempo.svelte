@@ -1,20 +1,16 @@
 <script lang="ts">
-  // The line under Learn's text: the letter the round is about, how far it is, and why it is this one. The number moves
-  // with every press of the letter, and at 100 % the round is over. In a check, which is about no letter of its text: the
-  // words typed of all, and the letter it opens.
-  import { quintOut } from "svelte/easing";
-  import { Tween } from "svelte/motion";
-  import { ms } from "../core/motion";
+  // The line under Learn's text: the letter the round is about and its way to 100 %, where the round is over. In a check,
+  // which is about no letter of its text: the words typed, and at the end of the way the letter it opens. It has no words of
+  // its own; what a round changed a screen reader is told.
+  import { untrack } from "svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Line from "./Line.svelte";
   import { inkOf, marksAfter } from "./learn";
-  import { whole } from "./look";
   import { marks } from "./marks.svelte";
   import type { LineProps } from "./result";
-
-  const RUN_MS = 420;
+  import Steps, { type Step } from "./Steps.svelte";
 
   let { live, news }: LineProps = $props();
 
@@ -30,29 +26,43 @@
     marks.now = now().marks;
   });
   const about = $derived(marks.aim);
-  const level = new Tween(0);
-  let of = "";
+  const level = $derived(marks.now[about?.letter ?? ""]?.level ?? 0);
+  // the most the letter had in this round: what a miss took from it stays marked until it is filled again
+  let most = $state(0);
   $effect.pre(() => {
-    const to = marks.now[about?.letter ?? ""]?.level ?? 0;
-    // the number of another letter does not run there from this one's
-    void level.set(to, { duration: of === about?.letter ? ms(RUN_MS) : 0, easing: quintOut });
-    of = about?.letter ?? "";
+    most = live.typing ? Math.max(untrack(() => most), level) : level;
+  });
+  const steps = $derived.by((): Step[] => {
+    if (about?.check) {
+      const words = live.typing ? live.paces : [];
+      return Array.from({ length: live.slots }, (_, i) => (words[i] ? (words[i].clean ? "done" : "miss") : ""));
+    }
+    const gain = stats?.gain ?? 5;
+    return Array.from({ length: Math.ceil(100 / gain) }, (_, i) => {
+      const at = (i + 1) * gain;
+      return at <= level ? "done" : at <= most ? "miss" : "";
+    });
   });
 </script>
 
-<Line data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} {news}>
+
+<Line data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} wide={!news?.waits} news={news?.waits ? news : null}>
   {#snippet numbers()}
-    {#if about?.check}<span class="big" data-count>{live.count}</span><span class="unit">{T.live.words}</span>
-    {:else if about}<span class="big" style:color={inkOf(about.letter)}>{about.letter.toUpperCase()}</span> <span class="big level" data-level>{whole(level.current)}%</span>{/if}
+    {#if about?.check}<span class="big" data-count>{live.count}</span>
+    {:else if about}<span class="big" style:color={inkOf(about.letter)} data-about>{about.letter.toUpperCase()}</span>{/if}
   {/snippet}
-  {#snippet aim()}
-    {#if about?.check}{T.aim.check} <b style:color={inkOf(about.letter)}>{about.letter.toUpperCase()}</b>
-    {:else if about}{T.aim.why[about.why] ?? T.aim.keep}{/if}
+  {#snippet beside()}
+    {#if about && !news?.waits}
+      <Steps {steps} ink={about.check ? "var(--ink)" : inkOf(about.letter)} part={about.check || !stats ? 0 : stats.slowTo / stats.gain} />
+      {#if about.check}<span class="opens" style:color={inkOf(about.letter)} aria-hidden="true" data-opens>{about.letter.toUpperCase()}</span>{/if}
+    {/if}
   {/snippet}
 </Line>
+<p class="sr-only" aria-live="polite" data-told>{news && !news.waits ? news.text : ""}</p>
 
 <style>
-  .level {
-    margin-left: 14px;
+  .opens {
+    margin-left: 20px;
+    font: 500 var(--digits) / 1 var(--font-mono);
   }
 </style>

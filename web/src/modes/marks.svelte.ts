@@ -7,8 +7,6 @@ import type { Mark } from "./learn";
 /** Aim is what the words of the round on the screen were chosen for. */
 export interface Aim {
   letter: string;
-  /** why this letter, as the server says it: "new", "misses", "slow", or "" */
-  why: string;
   /** the round is a check, and the letter is the one it opens */
   check: boolean;
 }

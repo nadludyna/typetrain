@@ -101,8 +101,8 @@ export function learnSource(): Source {
       stream = new LetterStream("learn", ready ? "check" : "");
       const first = await stream.start();
       marks.aim = ready
-        ? { letter: app.learn.letters[app.learn.unlocked]?.char ?? "", why: "", check: true }
-        : { letter: first.focus, why: first.why, check: false };
+        ? { letter: app.learn.letters[app.learn.unlocked]?.char ?? "", check: true }
+        : { letter: first.focus, check: false };
       return first;
     },
     next: (k, r) => stream.next(k, r, length().n),
