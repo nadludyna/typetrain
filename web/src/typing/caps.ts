@@ -7,11 +7,11 @@ import type { CapState } from "../ui/Cap.svelte";
 
 export type Caps = Record<string, CapState>;
 
-/** looks is everything a key shows, as text to compare; the action is left out. */
-const looks = (cap: CapState) => JSON.stringify({ ...cap, pick: !!cap.pick });
+/** looks is everything a key shows, as text to compare. */
+const looks = (cap: CapState) => JSON.stringify(cap);
 
 /** unchanged takes the keys of `before` that show the same as in `now`, so a key press updates only the keys it
- * changes. The actions are not compared: use it only between two states of one screen. */
+ * changes. */
 export function unchanged(before: Caps, now: Caps): Caps {
   const out: Caps = {};
   for (const [key, cap] of Object.entries(now)) {

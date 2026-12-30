@@ -3,29 +3,13 @@
 // the same time (a card over a round), the one with the highest layer controls the board; within a layer, the newest.
 
 import { untrack } from "svelte";
-import { T } from "../core/texts.svelte";
-import type { CapState } from "../ui/Cap.svelte";
 import type { Caps } from "./caps";
-
-/** Space is the space bar: what it counts, 0..1, with its label. */
-export type Space = Pick<CapState, "fill" | "tip" | "pick" | "strong"> & {
-  label: string;
-};
-
-/** spaceName is the space bar's accessible name: its label, and what a press of it does. */
-export function spaceName(s?: Space) {
-  const does = typeof s?.tip === "string" ? s.tip : s?.tip?.text;
-  return [s?.label || T.name.space, does].filter(Boolean).join(". ").replace("?.", "?");
-}
 
 /** What a screen puts on the board. */
 export interface BoardState {
   caps: Caps;
   /** The key to press now. */
   next?: string;
-  /** The wrong key pressed last: red for half a second or longer. */
-  miss?: string;
-  space?: Space;
   /** False hides the board: the keyboard is off by the setting. */
   shown?: boolean;
   /** Hides the keyboard or shows it again: the key in the bottom right corner does it. Without it there is no such key. */
@@ -36,10 +20,6 @@ export interface BoardState {
   hands?: { shown: boolean; toggle: () => void };
   /** Pulses the bumps on F and J. */
   pulse?: boolean;
-  /** The way back, on the key in the corner, left of Q: what Esc does. */
-  back?: () => void;
-  /** The keys to keep bright while the rest are dimmed; "" for all. */
-  only?: string;
   /** No fingers' colours: for a typist who knows the fingers (Reinforce). */
   plain?: boolean;
   /** The one-time animation of a letter that has opened plays once per event object, not each time a screen is opened again. */
@@ -126,12 +106,10 @@ export function settled<T>(want: () => T, ms: number): () => T {
 
 const LIT_MS = 500;
 
-/** paced limits a light: the same thing is lit twice a second at most, and nothing is lit while it waits for its time.
- * `at` is when each thing was last lit: two lights given the same map share one limit. `stay` is the shortest time in ms
- * between two changes of this light, as in settled. */
-export function paced(want: () => string, at = new Map<string, number>(), stay = 0): () => string {
+/** paced limits a light: the same thing is lit twice a second at most, and nothing is lit while it waits for its time. */
+export function paced(want: () => string): () => string {
+  const at = new Map<string, number>(); // when each thing was last lit
   let lit = $state("");
-  let since = Number.NEGATIVE_INFINITY; // the last change
   $effect.pre(() => {
     const key = want();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -140,16 +118,10 @@ export function paced(want: () => string, at = new Map<string, number>(), stay =
       if (key === was) return;
       const now = performance.now();
       const due = key ? (at.get(key) ?? Number.NEGATIVE_INFINITY) + LIT_MS : now;
-      if (now >= since + stay) {
-        const to = now >= due ? key : "";
-        if (to !== was) {
-          lit = to;
-          since = now;
-          if (to) at.set(to, now);
-        }
-        if (to === key) return;
-      }
-      timer = setTimeout(turn, Math.max(since + stay, due) - now);
+      const to = now >= due ? key : "";
+      lit = to;
+      if (to) at.set(to, now);
+      if (to !== key) timer = setTimeout(turn, due - now);
     };
     turn();
     return () => clearTimeout(timer);

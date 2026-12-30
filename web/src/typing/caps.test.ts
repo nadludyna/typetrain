@@ -45,10 +45,10 @@ it("practiceCaps puts a letter that no word of the level has out of play, until 
 
 describe("unchanged", () => {
   it("keeps the objects of the keys that show the same and replaces the others", () => {
-    const before = { a: { fill: 1, pick: () => {} }, b: { fill: 0.5 }, c: { fill: 1, tip: "2" } };
-    const now = unchanged(before, { a: { fill: 1, pick: () => {} }, b: { fill: 0.6 }, c: { fill: 1 } });
+    const before = { a: { closed: true }, b: { closed: true }, c: { arrived: true } };
+    const now = unchanged(before, { a: { closed: true }, b: { closed: false }, c: {} });
     expect(now.a).toBe(before.a);
-    expect(now.b).toEqual({ fill: 0.6 });
-    expect(now.c).toEqual({ fill: 1 });
+    expect(now.b).toEqual({ closed: false });
+    expect(now.c).toEqual({});
   });
 });

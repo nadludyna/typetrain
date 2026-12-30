@@ -75,7 +75,6 @@ function build(lang: Lang) {
       steps: s("page.steps"),
       github: s("page.github"),
       loading: s("page.loading"),
-      back: s("page.back"),
     },
     /** what each mode is, in a few words */
     what: {

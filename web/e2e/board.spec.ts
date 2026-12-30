@@ -110,11 +110,6 @@ for (const theme of ["dark", "light"]) {
     );
     expect(new Set(tints.map(([name]) => name)).size, "a colour for each finger").toBe(4);
     expect(new Set(tints.map(([, [, face]]) => face)).size, "a face for each finger").toBe(4);
-    // the line on the space bar
-    const bar = await page.locator(".board .cap.across").evaluate((el) => {
-      const line = getComputedStyle(el.querySelector(".way i") ?? el).backgroundColor;
-      return { line, face: getComputedStyle(el).getPropertyValue("--key") };
-    });
     // a letter that counted for its key, in the text and as a bar: one of each finger
     const inks = await page
       .locator(".board .cap.open")
@@ -123,7 +118,6 @@ for (const theme of ["dark", "light"]) {
       ]);
     const found = await contrast(page, {
       ...Object.fromEntries(tints),
-      "the line on the space bar": [bar.line, bar.face],
       "the mark of a letter in work": ["var(--progress)", "var(--paper)"],
       ...Object.fromEntries(
         inks.map((ink): [string, [string, string]] => [`the letter of ${ink} typed in tempo`, [ink, "var(--paper)"]]),

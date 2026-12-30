@@ -87,7 +87,7 @@
   --tray: #161619;
   --well: #202025;
   --board-shadow: none;
-  --groove: #37373d; /* a line not run yet: the space bar's, and between the steps of Basics */
+  --groove: #37373d; /* a line not run yet: between the steps of Basics */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
@@ -99,7 +99,6 @@
   --key-off: #96969f; /* 4.8:1 on the cap */
   --key-on: #dcdce1; /* and while it is open */
   --key-num: #b4b4bc; /* small words on a tile at the end of Basics */
-  --key-dim: #a4a4ad; /* and on an open key that steps back behind another one */
   --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
   --on-key: #141416; /* on a key lit whole */
   --ink: #f1f1f3;
@@ -249,7 +248,6 @@
   --key-side: #d2d2d9;
   --key-off: #5f5f68;
   --key-on: #141417;
-  --key-dim: #5f5f68;
   --key-plain: #b9b9bf;
   --ink: #141417;
   --sub: #54545d;
@@ -282,7 +280,6 @@
     --muted: #c0c0c7;
     --key-off: #d2d2d8;
     --key-num: #e2e2e6;
-    --key-dim: #e2e2e6;
     --ghost: #6a6a74;
     --groove: #6a6a74;
     --key-side: #4a4a52;
@@ -302,7 +299,6 @@
     --muted: #4a4a52;
     --key-off: #3f3f46;
     --key-num: #26262b;
-    --key-dim: #26262b;
     --ghost: #85858e;
     --groove: #85858e;
     --accent: #000000;

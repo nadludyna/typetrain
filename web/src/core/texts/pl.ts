@@ -14,7 +14,6 @@ export const pl: Table = {
   "page.steps": "Kroki",
   "page.github": "Kod źródłowy na GitHubie",
   "page.loading": "Wczytuję…",
-  "page.back": "Wstecz",
   "check.lost": "Niezaliczony: {why}",
   "check.slow": "za wolno",
   "check.lives": "zostało {n} życie | zostały {n} życia | zostało {n} żyć",

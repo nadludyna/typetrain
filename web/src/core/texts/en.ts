@@ -13,7 +13,6 @@ export const en = {
   "page.steps": "Steps",
   "page.github": "Source code on GitHub",
   "page.loading": "Loading…",
-  "page.back": "Back",
   "check.lost": "Not passed: {why}",
   "check.slow": "too slow",
   "check.lives": "{n} life left | {n} lives left",

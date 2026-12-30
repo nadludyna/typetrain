@@ -70,7 +70,6 @@
   .wide {
     display: grid;
     width: 100%;
-    height: 100%; /* of the place of a game */
     grid-template-columns: 1fr auto;
     align-content: center;
     align-items: center;

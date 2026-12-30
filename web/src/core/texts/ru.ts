@@ -14,7 +14,6 @@ export const ru: Table = {
   "page.steps": "Шаги",
   "page.github": "Исходный код на GitHub",
   "page.loading": "Загружаю…",
-  "page.back": "Назад",
   "check.lost": "Не пройдено: {why}",
   "check.slow": "медленно",
   "check.lives": "осталась {n} жизнь | осталось {n} жизни | осталось {n} жизней",
