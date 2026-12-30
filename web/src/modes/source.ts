@@ -16,12 +16,7 @@ export interface Length {
  * reached, or the advice, given once, to change from Learn to Practice (skilled) or from Practice to Learn
  * (toLearn). */
 export type Card =
-  | {
-      show: "opened";
-      letter: string /** the first it brings */;
-      words: string[] /** the advice to go on to Reinforce comes after it */;
-      skilled: boolean;
-    }
+  | { show: "opened"; letter: string /** the advice to go on to Reinforce comes after it */; skilled: boolean }
   | { show: "finish" }
   | { show: "words" }
   | { show: "skilled" }

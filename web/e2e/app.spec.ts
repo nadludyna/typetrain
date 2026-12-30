@@ -840,7 +840,6 @@ test("Learn: a round that opens a letter shows it on the board, and its key or E
     await expect(card.getByRole("heading")).toHaveText("New letter t"); // drawn as a capital
     await expect(card).toContainText("Left index finger");
     await expect(card).not.toContainText("%");
-    await expect(card.locator(".words b").first()).toHaveText("t"); // the first words it brings, with the letter in its colour
     await expect(open).toHaveCount(7);
     await expect(page.locator("[data-key].now")).toHaveAttribute("data-key", "t");
     await expect(way(page)).toHaveAccessibleName("7 of 26 letters open");
@@ -1550,9 +1549,12 @@ for (const [name, title, comes] of [
     await typeLearn(page);
     const card = page.getByRole("status");
     await expect(card.getByRole("heading")).toHaveText(title);
-    // the key named on the button that is itself as a key: seen whole, not only by its lower edge
-    const fill = (s: string) => card.locator(s).evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(await fill(".on kbd")).not.toBe(await fill(".on"));
+    // the key named on a tile that is itself as a key: seen whole, not only by its lower edge
+    const fill = (s: string) =>
+      card.locator(s).evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+    const chip = await fill(".on kbd");
+    expect(chip).toHaveLength(name === "a new letter" ? 0 : 1);
+    if (chip.length) expect(chip).not.toEqual(await fill(".on"));
     // no block of the card is too small for its words: they would spill over what stands under it. Polled: the
     // card may still be coming in
     const over = () =>

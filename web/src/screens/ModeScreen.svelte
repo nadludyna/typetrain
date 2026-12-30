@@ -62,7 +62,7 @@
     </div>
     {#if card}
       <div>
-        {#if card.show === "opened"}<Opened letter={card.letter} words={card.words} done={closeLetter} />
+        {#if card.show === "opened"}<Opened letter={card.letter} done={closeLetter} />
         {:else if card.show === "words"}<NextLevel done={release} />
         {:else if card.show === "skilled"}<Skilled done={release} />
         {:else if card.show === "toLearn"}<ToLearn done={release} />

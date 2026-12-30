@@ -150,7 +150,7 @@ export function learnSource(): Source {
         next: res.finished
           ? { show: "finish" }
           : res.newLetter
-            ? { show: "opened", letter: res.newLetter, words: res.newWords, skilled }
+            ? { show: "opened", letter: res.newLetter, skilled }
             : skilled
               ? { show: "skilled" }
               : null,

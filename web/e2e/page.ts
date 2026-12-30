@@ -105,7 +105,6 @@ export const opensLetter = (page: Page, letter = "k") =>
     const response = await route.fetch();
     const body: LearnResult = await response.json();
     body.newLetter = letter;
-    body.newWords = [`${letter}all`, `la${letter}e`];
     await route.fulfill({ response, json: body });
   });
 
