@@ -63,7 +63,6 @@
   let ended = $state(false); // this text's round is over: a text it left in the middle has no key to press
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
   let late = $state(false); // the text is typed to its end, or there is none, and the next words are still on their way
-  let gone = $state(0); // the round's whole seconds gone
   let queue: Promise<void> = Promise.resolve();
   let asked: number[] = []; // the round's portions asked for and not in yet, oldest first
   let missed = -1; // a portion that did not come: asked again when the next one is done, instead of it
@@ -105,8 +104,7 @@
   /** measureWords is how fast each word was, once one more or one less of them is typed. */
   function measureWords() {
     const words = round.paces();
-    if (length.kind === "words") paces = words;
-    if (length.kind === "chase") paces = words.slice(-MANY);
+    paces = words;
     const goal = source.goal?.();
     if (goal) lit = words.flatMap(({ word, wpm, clean }) => Array<string>(word.length + 1).fill(clean && wpm >= goal ? "var(--speed)" : ""));
   }
@@ -183,7 +181,7 @@
       answered();
       if (id !== generation) return;
       clear();
-      round = new Round(draw, l.kind === "words" ? l.n : 0);
+      round = new Round(draw, l.n);
       texts++;
       race = source.race?.() ?? null;
       add(words);
@@ -222,7 +220,7 @@
     slips = [];
     extras = {};
     starts = [];
-    pos = typed = presses = gone = rival = 0;
+    pos = typed = presses = rival = 0;
     if (!shown) {
       paces = [];
       numbers = null;
@@ -359,14 +357,14 @@
     const done = round;
     showClock(performance.now());
     numbers = { wpm: done.wpm() ?? 0, accuracy: done.accuracy() };
-    // the save may take so long that another round is begun meanwhile (the data erased, a chase chosen): then nothing of
+    // the save may take so long that another round is begun meanwhile (the data erased): then nothing of
     // this one is shown over it
     const passed = () => round !== done && round.text !== "";
     const slow = setTimeout(() => (saving = !passed()), SAVING_MS);
     try {
       // words still on their way are not waited for: they are of no use to this round, and a mode opened meanwhile would
       // leave it unsaved
-      const a = await source.finish(done, gone).finally(() => {
+      const a = await source.finish(done).finally(() => {
         clearTimeout(slow);
         if (!passed()) saving = false;
       });
@@ -445,11 +443,9 @@
     for (const k of held) press(k.ch, k.at);
   }
 
-  /** showClock sets the seconds gone, and the other caret of a race, to the time at. */
+  /** showClock sets the other caret of a race to the time at. */
   function showClock(at: number) {
-    if (round.startTime === null) return;
-    if (race) rival = Math.min(race.at(round.elapsed(at), round.misses()), chars.length);
-    gone = Math.floor(round.elapsed(at) / 1000);
+    if (race && round.startTime !== null) rival = Math.min(race.at(round.elapsed(at)), chars.length);
   }
 
   // The clock. A still moment stops the clock of a words round at its last key
@@ -475,7 +471,7 @@
         return;
       }
       showClock(now);
-      if (race?.chases ? rival >= pos : race && round.endAt >= 0 && rival >= round.endAt) finish();
+      if (race && round.endAt >= 0 && rival >= round.endAt) finish();
     }, RACE_MS);
     window.addEventListener("blur", away);
     return () => {
@@ -548,8 +544,6 @@
   });
 
   const kbShown = $derived(app.keyboard[source.mode]);
-  const MANY = 30; // so many of a chase's last words have a bar
-  const slots = $derived(length.kind === "chase" ? MANY : length.n);
 
   // the slow pairs of the last round stay in the tips of their keys until the first key of the next one
   const last = $derived(started ? null : shown);
@@ -569,13 +563,9 @@
   const live = $derived<Live>({
     numbers: shown && !started ? shown.round : numbers,
     paces,
-    slots,
+    slots: length.n,
     typing: started,
-    // the words typed, or the seconds of a chase and of the longest one so far
-    count:
-      length.kind === "chase"
-        ? `${gone}${length.n ? ` / ${length.n}` : ""} ${T.live.seconds}`
-        : `${typed} / ${length.n}`,
+    count: `${typed} / ${length.n}`,
     best: !started && !!shown?.best,
     samples: () => {
       void presses;
@@ -629,11 +619,11 @@
         <div bind:this={slide} class={["slide relative h-[1lh]", { glides: shownLines > 1 }]} style:--scroll={scroll}>
           <!-- before the letters in the page, so under their ink. None without a text (the server did not answer): there is
                nothing to type -->
-          {#if race && started && rival >= 0}<Caret chases={race.chases} rival={RACE_MS} col={rival - (starts[rivalRow] ?? 0)} row={rivalRow} line="{cols} {rivalRow}" />{/if}
+          {#if race && started}<Caret rival={RACE_MS} col={rival - (starts[rivalRow] ?? 0)} row={rivalRow} line="{cols} {rivalRow}" />{/if}
           {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
           <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
             {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span class="extra {firsts.has(i + 1) || i === chars.length - 1 ? 'last' : ''}">{extras[i].join("")}</span
-                >{/if}<span bind:this={spans[i]} class={[LETTER[marks[i] ?? Mark.Untyped], race?.chases && i < rival ? "taken" : lit[i] && marks[i] === Mark.Right && "lit"]} style:--lit={lit[i] || undefined} data-m={marks[i]}>{slips[i] || ch}</span
+                >{/if}<span bind:this={spans[i]} class={[LETTER[marks[i] ?? Mark.Untyped], lit[i] && marks[i] === Mark.Right && "lit"]} style:--lit={lit[i] || undefined} data-m={marks[i]}>{slips[i] || ch}</span
               >{/each}
           </div>
         </div>

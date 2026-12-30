@@ -3,7 +3,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
-import { foot, keep, lastRound, letters, openReset, options, settings, open as show, untyped } from "./page.ts";
+import { foot, keep, lastRound, letters, openReset, options, open as show, untyped } from "./page.ts";
 
 /** open opens a mode on the demo's rounds and waits until the next change may come at once. */
 async function open(page: Page, screen: "basics" | "learn" | "practice", kept: Record<string, unknown> = {}) {
@@ -434,29 +434,6 @@ test("a message in a narrow window stays off the text over it, with the keyboard
       await expect.poll(room, `${lang}, ${width} px, keyboard ${keyboard}`).toBeGreaterThanOrEqual(-6);
     }
     await page.setViewportSize({ width: 1366, height: 820 });
-  }
-});
-
-test("the options over the text take a click up to their edges, with the keyboard shown or hidden", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1366, height: 620 });
-  await open(page, "practice");
-  for (const keyboard of ["shown", "hidden"]) {
-    if (keyboard === "hidden") await page.keyboard.press("Alt+k");
-    await page.waitForTimeout(700);
-    for (const [name, edge] of [
-      ["chase", "top"],
-      ["30 words", "bottom"],
-    ] as const) {
-      const option = options(page).getByRole("radio", { name, exact: true });
-      await expect(option).not.toBeChecked();
-      const box = await option.boundingBox();
-      if (!box) throw new Error("no option over the text");
-      await page.mouse.click(box.x + box.width / 2, edge === "top" ? box.y + 2 : box.y + box.height - 2);
-      await expect(option, `${keyboard}, ${edge}`).toBeChecked();
-      await page.waitForTimeout(700); // the next text has come
-    }
   }
 });
 
@@ -1100,21 +1077,12 @@ test("the panel of the reset is inside every window", async ({ page }) => {
   }
 });
 
-test("in forced colours the open mode and the options in use are still marked", async ({ page }) => {
+test("in forced colours the open mode is still marked", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await open(page, "practice");
   const fill = (name: string) =>
     page.getByRole("button", { name, exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await fill("Reinforce")).not.toBe(await fill("Learn"));
-  // what stands under an option and its word
-  const look = (name: string) =>
-    options(page)
-      .locator("label", { has: page.getByRole("radio", { name, exact: true }) })
-      .evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
-  const [on = [], off = []] = [await look("30 words"), await look("chase")];
-  expect(on[0]).not.toBe(off[0]);
-  expect(on[0], "the word on the mark").not.toBe(on[1]);
-  expect((await look((await settings(page))[0] ?? ""))[0]).toBe(on[0]);
   // the word of the open mode can be read on its mark
   const mode = page.getByRole("button", { name: "Reinforce", exact: true });
   expect(await fill("Reinforce")).not.toBe(await mode.evaluate((el) => getComputedStyle(el).color));
@@ -1155,7 +1123,7 @@ test("a server that was away is asked again: the page and the next text come by 
   await expect(page.getByText("No connection to the server")).toBeVisible();
   away = false;
   await expect(page.locator(".board")).toBeVisible({ timeout: 8000 });
-  await expect(options(page).getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(options(page).locator("[data-level]")).toBeVisible();
   await expect(page.locator("[data-text] > span").first()).toBeVisible();
   await expect(page.getByText("No connection to the server")).toHaveCount(0); // no longer true, so it does not wait for a key
   // the same for a new round that did not come

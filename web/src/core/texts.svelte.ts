@@ -88,18 +88,12 @@ function build(lang: Lang) {
       slow: s("check.slow"),
       lives: (n: number) => s("check.lives", { n }, n),
     },
-    chase: { name: s("chase.name"), held: (n: number) => s("chase.held", { n }) },
     live: {
       wpm: s("live.wpm"),
-      seconds: s("live.seconds"),
       ms: s("live.ms"),
     },
     settings: {
       goal: s("settings.goal"),
-      round: s("settings.round"),
-    },
-    round: {
-      unit: (n: number) => s("round.unit", {}, n),
     },
     /** a number of words, short as it is in the row over the text; a sentence has it written out */
     words: (n: number) => (n >= 1000 ? `${written(n / 1000)}k` : `${n}`),

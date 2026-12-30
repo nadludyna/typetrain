@@ -444,12 +444,6 @@
   /* a word typed at the speed goal, a letter of Learn typed in tempo */
   & .lit {
     color: var(--lit);
-  }
-  /* the letters another caret has taken on its way to the typist (a chase) */
-  & .taken {
-    color: var(--ghost);
-  }
-  & :is(.lit, .taken) {
     transition: color 300ms var(--ease);
   }
   /* A wrong letter: a line under it, clear of the caret and of the letters' tails. An underline would

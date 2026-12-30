@@ -17,8 +17,6 @@ export function changeText(c: Change): string {
       return T.result.levelDown(c.words);
     case "lost":
       return T.check.lost(c.misses ? T.letter.missed(c.misses) : T.check.slow);
-    case "held":
-      return T.chase.held(c.seconds);
     case "goal":
       return c.from ? T.result.goalUp(c.from, c.to) : T.result.goalSet(c.to);
   }
