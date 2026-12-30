@@ -14,13 +14,13 @@ export interface Store {
   /** file is all of it, as the program imports it; null when there is none. */
   file(): Promise<string | null>;
   /** put keeps an exported file. `rounds` says which of its rounds: all, in place of those there are; the new one, beside
-   * them; none, as only the progress changed. It fails when the browser refuses: no room left, or storage blocked. */
+   * them. It fails when the browser refuses: no room left, or storage blocked. */
   put(file: string, rev: number, rounds: Rounds): Promise<void>;
 }
-type Rounds = "all" | "new" | "none";
+type Rounds = "all" | "new";
 
 /** What a change does to the rounds, by the end of its address; any other (a reset, an import) may change them all. */
-const CHANGES: Record<string, Rounds> = { results: "new", step: "none" };
+const CHANGES: Record<string, Rounds> = { results: "new" };
 
 /** Lock runs one call at a time across every tab of the browser. */
 export type Lock = <T>(run: () => Promise<T>) => Promise<T>;
@@ -51,7 +51,7 @@ export function tab(go: Program, store: Store, lock: Lock, notKept: () => void) 
           return { status: 0, body: "" }; // as if there were no answer: its own copy, behind, is not kept over
         }
         const answer = go(method, path, body);
-        // A portion changes nothing kept: only a round's end, a step, a reset or an import do.
+        // A portion changes nothing kept: only a round's end, the first visit's answer, a reset or an import do.
         const changed = path.slice(path.lastIndexOf("/") + 1);
         if (method === "POST" && answer.status === 200 && changed !== "portion") {
           // a round's end writes one round, so it takes as long after a thousand rounds as after ten
@@ -154,7 +154,7 @@ export const indexed: Store = {
     const { progress, rounds } = JSON.parse(file) as { progress: unknown; rounds: unknown[] };
     const done = await within("readwrite", (of) => {
       if (which === "all") of(ROUNDS).clear();
-      if (which !== "none") for (const round of rounds) of(ROUNDS).add(JSON.stringify(round));
+      for (const round of rounds) of(ROUNDS).add(JSON.stringify(round));
       of(KEPT).put(JSON.stringify(progress), "progress");
       of(KEPT).put(rev, "rev");
       return () => true;

@@ -3,7 +3,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
-import { demo, foot, keep, lastRound, letters, loadFile, options, picked, open as show, untyped } from "./page.ts";
+import { demo, foot, keep, lastRound, letters, loadFile, options, settings, open as show, untyped } from "./page.ts";
 
 /** open opens a mode on the demo's rounds and waits until the next change may come at once. */
 async function open(page: Page, screen: "basics" | "learn" | "practice", kept: Record<string, unknown> = {}) {
@@ -446,7 +446,7 @@ test("the options over the text take a click up to their edges, with the keyboar
     if (keyboard === "hidden") await page.keyboard.press("Alt+k");
     await page.waitForTimeout(700);
     for (const [name, edge] of [
-      ["60 words", "top"],
+      ["chase", "top"],
       ["30 words", "bottom"],
     ] as const) {
       const option = options(page).getByRole("radio", { name, exact: true });
@@ -1117,10 +1117,10 @@ test("in forced colours the open mode and the options in use are still marked", 
     options(page)
       .locator("label", { has: page.getByRole("radio", { name, exact: true }) })
       .evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
-  const [on = [], off = []] = [await look("30 words"), await look("15 seconds")];
+  const [on = [], off = []] = [await look("30 words"), await look("chase")];
   expect(on[0]).not.toBe(off[0]);
   expect(on[0], "the word on the mark").not.toBe(on[1]);
-  expect((await look((await picked(page))[0] ?? ""))[0]).toBe(on[0]);
+  expect((await look((await settings(page))[0] ?? ""))[0]).toBe(on[0]);
   // the word of the open mode can be read on its mark
   const mode = page.getByRole("button", { name: "Reinforce", exact: true });
   expect(await fill("Reinforce")).not.toBe(await mode.evaluate((el) => getComputedStyle(el).color));
@@ -1153,40 +1153,6 @@ test("the browser's font size makes the whole page bigger", async ({ page }) => 
   expect((board?.y ?? 0) + (board?.height ?? 0) - (text?.y ?? 0)).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
 });
 
-test("a picked goal shows at once, however slow the server, and every press counts", async ({ page }) => {
-  await open(page, "practice");
-  const sent: unknown[] = [];
-  await page.route("**/api/practice/step", async (route) => {
-    sent.push(route.request().postDataJSON());
-    await new Promise((done) => setTimeout(done, 400));
-    await route.continue();
-  });
-  const goal = options(page).locator("[data-goal]");
-  const more = options(page).getByRole("button", { name: "+", exact: true });
-  await expect(goal).toHaveText("30");
-  await more.evaluate((el: HTMLElement) => {
-    for (let i = 0; i < 4; i++) el.click();
-  });
-  expect(await goal.textContent()).toBe("70");
-  await page.waitForTimeout(1600);
-  expect(await goal.textContent()).toBe("70");
-  expect(sent.length).toBeLessThanOrEqual(2);
-  // a goal the server does not take goes back
-  await page.unroute("**/api/practice/step");
-  let refuse = () => {};
-  const seen = new Promise<void>((done) => {
-    refuse = done;
-  });
-  await page.route("**/api/practice/step", async (route) => {
-    await seen;
-    await route.fulfill({ status: 500, json: { error: "internal error" } });
-  });
-  await more.click();
-  await expect(goal).toHaveText("80");
-  refuse();
-  await expect(goal).toHaveText("70");
-});
-
 test("a server that was away is asked again: the page and the next text come by themselves", async ({ page }) => {
   await open(page, "practice");
   let away = true;
@@ -1195,7 +1161,7 @@ test("a server that was away is asked again: the page and the next text come by 
   await expect(page.getByText("No connection to the server")).toBeVisible();
   away = false;
   await expect(page.locator(".board")).toBeVisible({ timeout: 8000 });
-  await expect(options(page).getByRole("radio", { checked: true })).toHaveCount(2);
+  await expect(options(page).getByRole("radio", { checked: true })).toHaveCount(1);
   await expect(page.locator("[data-text] > span").first()).toBeVisible();
   await expect(page.getByText("No connection to the server")).toHaveCount(0); // no longer true, so it does not wait for a key
   // the same for a new round that did not come

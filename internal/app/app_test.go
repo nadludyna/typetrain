@@ -266,7 +266,10 @@ func TestPractice(t *testing.T) {
 	if code, _ := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1,"kind":"weak"}`); code != 400 {
 		t.Fatal("a round kind Practice does not make")
 	}
-	code, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1,"kind":"sprint"}`)
+	if code, _ := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1,"kind":"sprint"}`); code != 400 {
+		t.Fatal("a sprint: only the rounds typed before are kept")
+	}
+	code, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1}`)
 	if code != 200 || len(out["words"].([]any)) != 4 {
 		t.Fatalf("portions: %d %v", code, out)
 	}
@@ -287,17 +290,6 @@ func TestPractice(t *testing.T) {
 	// and, the typist's first three, set the goal where they are: 40, the step under 45 wpm
 	if get(st, "standing", "level") != 2.0 || get(st, "standing", "moved") != 1.0 || st["goal"] != 40.0 {
 		t.Fatalf("three rounds over the goal move the level up: %v, goal %v", st["standing"], st["goal"])
-	}
-	if code, out := call(t, h, "POST", "/api/practice/step", `{"step":2}`); code != 200 || out["goal"] != 50.0 {
-		t.Fatalf("step by hand: %d %v", code, out)
-	}
-	_, st = call(t, h, "GET", "/api/practice/stats", "")
-	if st["goal"] != 50.0 || st["step"] != 2.0 {
-		t.Fatalf("the step is kept: %v", st["goal"])
-	}
-	// every goal there is, step by step, for the picker
-	if goals, _ := st["goals"].([]any); len(goals) != 18 || goals[0] != 30.0 || goals[2] != 50.0 || goals[17] != 200.0 {
-		t.Fatalf("goals: %v", st["goals"])
 	}
 	if _, learn := call(t, h, "GET", "/api/learn/stats", ""); get(learn, "history", "count") != 0.0 {
 		t.Fatal("Practice's rounds are not Learn's")
@@ -371,12 +363,8 @@ func TestPracticeRoundNamesTheSlowPairsItBringsMoreOf(t *testing.T) {
 	if got := finish(""); got != `[{"now":600,"pair":"th","was":600}]` {
 		t.Errorf("what the round did with th: %s", got)
 	}
-	// a sprint has the words known best, whatever pairs they have
-	if got := next("sprint"); got != "[]" {
-		t.Errorf("a sprint: %s", got)
-	}
-	if got := finish(`,"kind":"sprint","length":"time-15"`); got != "[]" {
-		t.Errorf("after a sprint: %s", got)
+	if got := next("chase"); got != `[{"cost":600,"pair":"th"}]` {
+		t.Errorf("a chase has the words of a usual round: %s", got)
 	}
 }
 
@@ -469,6 +457,51 @@ func TestPracticeGoalDoesNotRunAway(t *testing.T) {
 	_, st := call(t, h, "GET", "/api/practice/stats", "")
 	if st["goal"] != 70.0 {
 		t.Errorf("the goal is %v, want 70", st["goal"])
+	}
+}
+
+// A goal out of reach (picked by hand on an older page, or reached before a long break) comes down to where the typist is
+// after three rounds in a row too slow for it. One round near it, or a chase between, changes nothing.
+func TestPracticeGoalComesDown(t *testing.T) {
+	few := presses("sad", 3) // too few presses for any letter to be mastered: the laps' own step up stays out
+	for _, c := range []struct {
+		name  string
+		wpms  []int
+		chase bool // one between the rounds
+		want  string
+	}{
+		{"far under the goal", []int{52, 55, 61, 52, 55, 61}, false, "[0 0 0 0 0 50]"},
+		{"a little too slow for it", []int{89, 88, 89, 89, 88, 89}, false, "[0 0 0 0 0 80]"},
+		{"under the first goal", []int{20, 21, 22, 20, 21, 22}, false, "[0 0 0 0 0 30]"},
+		{"one round near it", []int{52, 55, 91, 61, 52, 55, 61}, false, "[0 0 0 0 0 0 0]"},
+		{"a chase does not count", []int{52, 55, 61, 52, 55, 61}, true, "[0 0 0 0 0 50]"},
+	} {
+		h := newApp(t)
+		past := `{"mode":"practice","level":1,"lap":7,"length":"words-30","wpm":100,"accuracy":100,"chars":3,"finishedAt":"2026-01-0%dT10:00:00Z","keys":` + few + `}`
+		file := fmt.Sprintf(`{"progress":{"letters":{},"unlocked":6,"lap":7},"rounds":[`+past+","+past+","+past+`]}`, 1, 2, 3)
+		if code, out := call(t, h, "POST", "/api/import", file); code != 200 {
+			t.Fatalf("import: %d %v", code, out)
+		}
+		var goals []any
+		round := func(wpm int, more string) any {
+			t.Helper()
+			code, out := call(t, h, "POST", "/api/practice/results", result(few, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":100%s`, wpm, more)))
+			if code != 200 {
+				t.Fatalf("round: %d %v", code, out)
+			}
+			return out["newGoal"]
+		}
+		for _, wpm := range c.wpms {
+			if c.chase {
+				if got := round(40, `,"kind":"chase","length":"time-20"`); got != 0.0 {
+					t.Errorf("%s: a chase set the goal to %v", c.name, got)
+				}
+			}
+			goals = append(goals, round(wpm, ""))
+		}
+		if got := fmt.Sprint(goals); got != c.want {
+			t.Errorf("%s: goals after each round %s, want %s", c.name, got, c.want)
+		}
 	}
 }
 
@@ -695,10 +728,10 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		slow := round(10*time.Hour, 5, false)
 		for name, c := range map[string]struct {
 			rounds []string
-			want   string // level and fails: two fails in a row take the level down
+			want   string // level and fails
 		}{
 			"the slow round is the first": {[]string{slow, round(time.Minute, 5, false)}, "2 0"},
-			"it comes after cut-off ones": {[]string{slow, round(20*time.Minute, 5, true), round(10*time.Minute, 5, true), round(time.Minute, 5, false)}, "1 0"},
+			"it comes after cut-off ones": {[]string{slow, round(20*time.Minute, 5, true), round(10*time.Minute, 5, true), round(time.Minute, 5, false)}, "2 2"},
 		} {
 			h := newApp(t)
 			first := round(11*time.Hour, 5, false) // the first round ever is a warm-up of its own
@@ -819,12 +852,14 @@ func TestRestartLearnKeepsPractice(t *testing.T) {
 		call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), ""))
 	}
 	for range 4 {
-		if code, out := call(t, h, "POST", "/api/practice/results", result(presses(all, 12), `,"level":1`)); code != 200 {
+		if code, out := call(t, h, "POST", "/api/practice/results", result(presses(all, 12), `,"level":1,"wpm":55`)); code != 200 {
 			t.Fatalf("a Practice round: %d %v", code, out)
 		}
 	}
-	call(t, h, "POST", "/api/practice/step", `{"step":2}`)
 	before := practice()
+	if before["goal"] != 50.0 {
+		t.Fatalf("the goal is %v: Practice has one of its own to keep", before["goal"])
+	}
 	if code, _ := call(t, h, "POST", "/api/learn/reset", ""); code != 200 {
 		t.Fatalf("restart: %d", code)
 	}

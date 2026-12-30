@@ -1,7 +1,7 @@
 <script lang="ts">
   // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (a new letter,
-  // new words). What belongs to the mode is its entry in MODES (modes/modes.ts). A changed choice (level,
-  // kind, length) makes a new source, which starts a new round.
+  // new words). What belongs to the mode is its entry in MODES (modes/modes.ts). A changed choice (the
+  // kind of round) makes a new source, which starts a new round.
   import { untrack } from "svelte";
   import { app, type Mode } from "../core/state.svelte";
   import Finish from "../modes/Finish.svelte";
@@ -22,7 +22,7 @@
   // name the next mode already while this screen leaves, and the round to keep would go to that mode
   const mode = untrack(() => props.mode);
   const view = MODES[mode];
-  // settings may be picked one right after another: the text follows as the board does, twice a second at most
+  // the kind of round may be changed back and forth: the text follows as the board does, twice a second at most
   const choices = settled(() => JSON.stringify(view.choices()), VIEW_MS);
   // the same choices give back the source of a round kept while another mode was open (modes/kept.ts)
   const source = $derived(sourceOf(mode, choices(), view.source));

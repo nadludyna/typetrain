@@ -349,43 +349,6 @@ func TestPortions_LettersBehindTakeTurns(t *testing.T) {
 	}
 }
 
-func TestPortions_ASprintHasOwnedWordsOnly(t *testing.T) {
-	g := newTestGen(3)
-	r := everything(g)
-	r.Hands, r.Sprint = slowHands(g, "wh"), map[string]bool{}
-	for _, w := range testWords[60 : 60+testParams.MinWords] {
-		r.Sprint[w] = true
-	}
-	for range 25 { // past the end of the words it has
-		for _, w := range g.Portions(1, r, testParams).Words[0] {
-			if !r.Sprint[w] {
-				t.Fatalf("%s is not owned", w)
-			}
-			if lately := r.Recent[max(0, len(r.Recent)-testParams.MinWords/2):]; slices.Contains(lately, w) {
-				t.Fatalf("%s again, after %v", w, lately)
-			}
-			r.Recent = append(r.Recent, w)
-		}
-	}
-	if got := g.Portions(1, r, testParams).Pairs; len(got) != 0 {
-		t.Errorf("a sprint trains no pair, got %v", got)
-	}
-}
-
-func TestPortions_ASprintOfAFewOwnedWordsAddsTheMostCommon(t *testing.T) {
-	g := newTestGen(3)
-	r := everything(g)
-	r.Sprint = map[string]bool{"kind": true, "hand": true}
-	common := g.words[:testParams.MinWords-2]
-	for range 10 {
-		for _, w := range g.play(r, testParams) {
-			if !r.Sprint[w] && !slices.Contains(common, w) {
-				t.Fatalf("%s is neither owned nor one of the %d most common", w, len(common))
-			}
-		}
-	}
-}
-
 func TestRested(t *testing.T) {
 	before := 0.0
 	for ago := 1; ago <= testParams.Rounds; ago++ {

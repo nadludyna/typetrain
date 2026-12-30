@@ -9,7 +9,7 @@ import type { RoundResult } from "./result";
 
 export interface Length {
   /** a chase has no length of its own: n is the seconds of the longest one so far, 0 for none */
-  kind: "words" | "time" | "chase";
+  kind: "words" | "chase";
   n: number;
 }
 
@@ -47,9 +47,8 @@ export interface Source {
   start(): Promise<Portions>;
   /** next is the words after portion k is typed; none when the round has all it needs. */
   next(k: number, r: Round): Promise<string[][]>;
-  /** finish saves the round. `here`: it is still the one on the screen; the save may outlast a change of mode or text.
-   * `seconds`: how long its clock ran, also after its last key. */
-  finish(r: Round, here: () => boolean, seconds: number): Promise<RoundEnd>;
+  /** finish saves the round. `seconds`: how long its clock ran, also after its last key. */
+  finish(r: Round, seconds: number): Promise<RoundEnd>;
   /** enough: the round is over before its last word. Asked after every press; `word`: it ended a word. */
   enough?(r: Round, word: boolean): boolean;
   /** goal is the speed, in wpm, that lights a word typed at it; none where words are not for speed. */
@@ -58,18 +57,12 @@ export interface Source {
   lit?(r: Round): string[];
   /** race is the other caret of the round, null for none. */
   race?(): Race | null;
-  /** holds: the round may end in the middle of typing (a sprint's time, Learn's letters mastered), so its last keys must
+  /** holds: the round may end in the middle of typing (a chase's catch, Learn's letters mastered), so its last keys must
    * not put its numbers away unread: the next round begins with the first letter after a short pause, or with the first
    * three of its text, not with any letter. "cut": only where it ended before its text did, as whoever typed the last
    * word knows that it was the last. */
   holds?: "always" | "cut";
 }
 
-/** lengthId is a length as the server keeps it: "words-30", "time-60". */
+/** lengthId is a length as the server keeps it: "words-30". */
 export const lengthId = ({ kind, n }: Length) => `${kind}-${n}`;
-
-/** lengthOf reads such an id. */
-export function lengthOf(id: string): Length {
-  const [kind, n] = id.split("-");
-  return { kind: kind === "time" ? "time" : "words", n: Number(n) || 30 };
-}

@@ -216,7 +216,7 @@ test("one key lights at most twice a second and moves at most once, however fast
 });
 
 test("every letter typed in Practice has its time on its key, one that only begins words too", async ({ page }) => {
-  await open(page, "practice", { level: 1 }, "");
+  await open(page, "practice", {}, "");
   // just and quite are the common words with j and q: a letter there is timed with the reading of the word in it
   const words = "just quite just the other five just";
   const first = "very"; // the first press of a round has no time at all

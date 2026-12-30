@@ -29,18 +29,14 @@ export interface Typed {
   taken: boolean; // the key counted; a space at a word's start does not
 }
 
-/** How fast one word was typed, or one stretch of a time round. */
+/** How fast one word was typed. */
 export interface Pace {
-  /** "" for a stretch of time */
   word: string;
   /** 0 where nothing in it was timed */
   wpm: number;
   /** typed without a mistake */
   clean: boolean;
 }
-
-/** A stretch of a time round is as fast as these seconds up to its end: one second alone has too few keys to say. */
-const PACE_SECONDS = 3;
 
 const MAX_EXTRA = 10;
 
@@ -73,14 +69,13 @@ export class Round {
   extraLetters = new Map<number, string[]>();
   private untimed = false;
   private pausedAt: number | null = null;
-  private timeUpAt: number | null = null;
   private backWord = -1;
   private backErrors = 0;
   private fixed = new Set<number>();
 
   constructor(
     public draw: Draw, // another one once a round kept while its mode was away is shown again
-    private words = 0, // a words round: its length; 0 for a time round
+    private words = 0, // how many words it has; 0 for a chase, which has no end of its own
   ) {}
 
   /** append adds portions of words to the text, each followed by a space. */
@@ -210,15 +205,9 @@ export class Round {
     return Math.min(now, this.pausedAt ?? now) - this.startTime;
   }
 
-  /** timeUp ends a time round of n seconds: it is measured over all of them, also the ones after its last key. */
-  timeUp(n: number) {
-    if (this.startTime !== null) this.timeUpAt = this.startTime + n * 1000;
-  }
-
-  /** lasted is the round's time in ms: a time round's whole length once it is up, else up to the last letter or space. */
+  /** lasted is the round's time in ms, up to the last letter or space. */
   private lasted() {
-    const end = this.timeUpAt ?? this.lastTime;
-    return this.startTime === null || end === null ? 0 : end - this.startTime;
+    return this.startTime === null || this.lastTime === null ? 0 : this.lastTime - this.startTime;
   }
 
   private resume(now: number) {
@@ -337,16 +326,6 @@ export class Round {
       from = end + 1;
     }
     return out;
-  }
-
-  /** pacesOver is how fast each stretch of a time round was, `each` seconds long, of those over at `gone` seconds. */
-  pacesOver(each: number, gone: number): Pace[] {
-    return Array.from({ length: Math.floor(gone / each) }, (_, i) => {
-      const end = (i + 1) * each;
-      const from = Math.max(0, end - PACE_SECONDS);
-      const presses = this.perSecond.slice(from, end).reduce((sum, n) => sum + (n ?? 0), 0);
-      return { word: "", wpm: presses / 5 / ((end - from) / 60), clean: true };
-    });
   }
 
   /** wpm is the round's speed; null under a second, where two keys pressed at once would be hundreds of words a minute. */

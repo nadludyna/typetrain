@@ -17,12 +17,11 @@ type Round struct {
 	Letters map[string]KeyStat
 	Open    int    // how many letters are open
 	Focus   string // the letter Learn leans on, "" in Practice
-	Drill   bool   // every word has Focus: the letter picked by hand, and each round of Learn once it is finished
+	Drill   bool   // every word has Focus: each round of Learn once it is finished
 	Check   bool   // everyday text with one of the newest letters in every word, and no short words (checkLetters)
 	Hands   Hands
-	Sprint  map[string]bool // in a sprint the words the typist owns: it has only these; nil in any other round
-	Recent  []string        // the words of the round so far
-	Retry   []string        // those just typed with a mistake
+	Recent  []string // the words of the round so far
+	Retry   []string // those just typed with a mistake
 }
 
 // Portions is the next words of a round, a few at a time, and what its words lean on.
@@ -57,7 +56,6 @@ var (
 	opening = [portionWords]part{short, short, first, first, second, missed}
 	middle  = [portionWords]part{first, first, second, missed, behind, behind}
 	closing = [portionWords]part{first, first, second, missed, short, short}
-	sprint  = [portionWords]part{plain, plain, plain, plain, plain, plain}
 	check   = [portionWords]part{behind, behind, behind, behind, behind, behind}
 )
 
@@ -76,8 +74,6 @@ func (p Params) RoundWords() int { return p.RoundPortions * portionWords }
 // parts is what the words of a portion are for.
 func (b *builder) parts(portion int) [portionWords]part {
 	switch {
-	case b.Sprint != nil:
-		return sprint
 	case b.Check:
 		return check
 	case portion == 0:
@@ -113,23 +109,11 @@ func (g *Generator) build(r Round, p Params) *builder {
 			b.rested[i] *= p.rested(ago)
 		}
 	}
-	if r.Sprint != nil {
-		b.keepOwned()
-	} else if !r.Check {
+	if !r.Check {
 		b.chooseRuns()
 	}
 	b.weight = slices.Clone(b.rested)
-	recent := r.Recent
-	if r.Sprint != nil { // it may be longer than its list: a word comes back once half of the others have been
-		words := 0
-		for _, w := range b.rested {
-			if w > 0 {
-				words++
-			}
-		}
-		recent = recent[max(0, len(recent)-words/2):]
-	}
-	for _, w := range recent {
+	for _, w := range r.Recent {
 		b.last = -1
 		if i, ok := b.place[w]; ok {
 			b.use(i)
@@ -167,24 +151,6 @@ func (g *Generator) build(r Round, p Params) *builder {
 func (p Params) rested(ago int) float64 {
 	share := float64(ago) / float64(p.Rounds)
 	return share * share
-}
-
-// keepOwned leaves a sprint the words the typist owns, and the most common others while they are fewer than MinWords.
-func (b *builder) keepOwned() {
-	others := b.p.MinWords
-	for _, w := range b.words {
-		if b.Sprint[w] {
-			others--
-		}
-	}
-	for i, w := range b.words {
-		if b.Sprint[w] {
-			continue
-		}
-		if others--; others < 0 {
-			b.rested[i] = 0
-		}
-	}
 }
 
 // chooseRuns picks the round's two families: with the letter in focus, if there is one, and with no pair in common. There

@@ -68,19 +68,13 @@ describe("reached", () => {
   const stats = { letters: [letter("s", 100), letter("a", 95), letter("l", 0, { open: false })], ...rules };
 
   it("is when every open letter is mastered, after ten words or more", () => {
-    expect(reached(stats, "", [press("a")], 9)).toBe(false);
-    expect(reached(stats, "", [press("a")], 10)).toBe(true);
-    expect(reached(stats, "", [press("s")], 10)).toBe(false);
+    expect(reached(stats, [press("a")], 9)).toBe(false);
+    expect(reached(stats, [press("a")], 10)).toBe(true);
+    expect(reached(stats, [press("s")], 10)).toBe(false);
   });
 
   it("is never in a round with nothing to master, which has its own length", () => {
-    expect(reached(stats, "s", [press("s")], 14)).toBe(false);
-  });
-
-  it("asks for the letter picked alone", () => {
-    const two = { letters: [letter("s", 95), letter("a", 0)], ...rules };
-    expect(reached(two, "s", [press("s")], 10)).toBe(true);
-    expect(reached(two, "l", [press("s")], 10)).toBe(false); // not an open letter: no pick
+    expect(reached({ ...stats, letters: [letter("s", 100)] }, [press("s")], 14)).toBe(false);
   });
 });
 
@@ -104,7 +98,7 @@ describe("the end of a round", () => {
       return new Response(JSON.stringify({ newLetter: "", finished: false, skilled: false, ...answer }));
     });
     const r = new Round({ mark: () => {}, extras: () => {} });
-    const { next, result } = await learnSource().finish(r, () => true, 1);
+    const { next, result } = await learnSource().finish(r, 1);
     vi.unstubAllGlobals();
     app.learn = null;
     return { next, result, length: sent[0]?.length };
@@ -112,9 +106,6 @@ describe("the end of a round", () => {
 
   it("has the round's numbers and no card, and is saved with the most words it may have", async () => {
     expect(await end({})).toMatchObject({ next: null, result: { round: { accuracy: 100 } }, length: "words-30" });
-    app.learnPick = "s";
-    expect(await end({})).toMatchObject({ length: "words-30" });
-    app.learnPick = "";
   });
 
   it("is a card when the round opened a letter or mastered the last one", async () => {
@@ -129,41 +120,6 @@ describe("the end of a round", () => {
     expect((await end({ skilled: true })).next).toBeNull();
     app.offered = false;
     expect((await end({ skilled: true })).next).toEqual({ show: "skilled" });
-  });
-
-  it("gives the choice back to Learn when a letter opens: the next round is about the new one", async () => {
-    app.learnPick = "s";
-    await end({});
-    expect(app.learnPick).toBe("s");
-    await end({ newLetter: "a" });
-    expect(app.learnPick).toBe("");
-  });
-});
-
-describe("a letter picked by hand", () => {
-  const pickAfter = async (letters: Letter[], ready: boolean) => {
-    const stats = { ...rules, letters, check: { ready, words: 15, wpm: 40, lives: 3 }, unlocked: 2, focus: "s" };
-    vi.stubGlobal(
-      "fetch",
-      async (url: string) => new Response(JSON.stringify(url.endsWith("/results") ? { newLetter: "" } : stats)),
-    );
-    app.learnPick = "s";
-    await learnSource().finish(new Round({ mark: () => {}, extras: () => {} }), () => true, 1);
-    vi.unstubAllGlobals();
-    const pick = app.learnPick;
-    app.learn = null;
-    app.learnPick = "";
-    return pick;
-  };
-
-  it("is let go once it is mastered, or Learn would stay with it", async () => {
-    expect(await pickAfter([letter("s", 100), letter("a", 100)], true)).toBe("");
-    expect(await pickAfter([letter("s", 100), letter("a", 40)], false)).toBe("");
-  });
-
-  it("stays while it is not mastered, and when Learn has nothing left to do", async () => {
-    expect(await pickAfter([letter("s", 60), letter("a", 100)], false)).toBe("s");
-    expect(await pickAfter([letter("s", 100), letter("a", 100)], false)).toBe("s");
   });
 });
 
@@ -191,7 +147,7 @@ describe("a check", () => {
     r.append([["ss", "ss"]]);
     type(r);
     const over = !!source.enough?.(r, false);
-    const { result } = await source.finish(r, () => true, 1);
+    const { result } = await source.finish(r, 1);
     vi.unstubAllGlobals();
     app.learn = null;
     return {

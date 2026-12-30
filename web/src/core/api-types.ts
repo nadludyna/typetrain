@@ -144,7 +144,6 @@ export interface PortionRequest {
   retry: string[];
   kind: string;
   level: number;
-  focus: string;
 }
 
 export interface Portions {
@@ -165,14 +164,11 @@ export interface PracticeStats {
   goal: number;
   calibrate: number;
   step: number;
-  goals: number[];
   wordLevels: number[];
   absent: string[];
   standing: Standing;
   newWords: string[];
-  owned: number[];
   difficulties: Difficulty[];
-  sprints: number[];
   history: History;
   tired: boolean;
 }
@@ -231,11 +227,6 @@ export interface Standing {
   moved: number;
   passAccuracy: number;
   passesUp: number;
-}
-
-export interface Step {
-  step: number;
-  goal: number;
 }
 
 export interface Tempo {

@@ -1,12 +1,24 @@
-// The row over Reinforce's text with what its rounds are made of: what the mouse and the keyboard change in it, how it
-// steps back while a round is typed, and what a small window or another language does to it.
+// The row over Reinforce's text, with the kind of round to choose and the word level and the speed goal that the rounds
+// move: what the mouse and the keyboard change in it, how it steps back while a round is typed, and what a small window or another language does to it.
 
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
 import { layoutProblems } from "./layout.ts";
-import { count, demo, lastRound, letters, options, pick, picked, open as show, still, untyped } from "./page.ts";
+import {
+  atLevel,
+  count,
+  demo,
+  lastRound,
+  letters,
+  options,
+  pick,
+  settings,
+  open as show,
+  still,
+  untyped,
+} from "./page.ts";
 
 /** open opens Reinforce on the demo's rounds. */
 const open = (page: Page, kept: Record<string, unknown> = {}, data?: string) => show(page, "practice", kept, data);
@@ -16,7 +28,6 @@ const text = async (page: Page) => (await letters(page).allTextContents()).join(
 const ready = (page: Page) => expect(page.locator("section[aria-busy=false]")).toBeVisible();
 const radio = (page: Page, name: string) => options(page).getByRole("radio", { name, exact: true });
 const goal = (page: Page) => options(page).locator("[data-goal]");
-const step = (page: Page, name: "−" | "+") => options(page).getByRole("button", { name, exact: true });
 const press = async (page: Page, ...keys: string[]) => {
   for (const key of keys) await page.keyboard.press(key);
 };
@@ -36,14 +47,10 @@ function firstRounds(n: number) {
   return JSON.stringify(data);
 }
 
-/** places is where the parts of the screen are: the values of the row, the text, the line under it and the keys. */
+/** places is where the parts of the screen are: the parts of the row, the text, the line under it and the keys. */
 const places = (page: Page) =>
   page.evaluate(() =>
-    [
-      ...document.querySelectorAll(
-        ".option, .options .unit, .options button, [data-text-window], [data-pace], [data-key]",
-      ),
-    ].map((el) => {
+    [...document.querySelectorAll(".option, .now > span, [data-text-window], [data-pace], [data-key]")].map((el) => {
       const { left, top, right, bottom } = el.getBoundingClientRect();
       return [left, top, right, bottom];
     }),
@@ -57,82 +64,35 @@ async function stays(page: Page, before: number[][], when?: string) {
   expect(moved, when).toEqual([]);
 }
 
-test("every value is in sight with the ones in use marked, and a click puts another one in use, for good", async ({
+test("the row has two kinds of round to choose from, and says the level and the goal without a way to set them", async ({
   page,
 }) => {
-  await open(page);
-  const levels = options(page).getByRole("radiogroup", { name: "Words" }).getByRole("radio");
-  const lengths = options(page).getByRole("radiogroup", { name: "Round" }).getByRole("radio");
-  await expect(levels).toHaveCount(10);
-  await expect(lengths).toHaveCount(7);
-  expect(await picked(page)).toEqual(["top 200 words", "30 words", "goal 30"]);
-  /** marked is the values that look like no other one. */
-  const marked = () =>
-    options(page)
-      .locator(".option")
-      .evaluateAll((all) =>
-        all.filter((el) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)").map((el) => el.textContent),
-      );
-  expect(await marked()).toEqual(["200", "30"]);
-  const before = await text(page);
-  await pick(page, "top 1k words", "15 seconds", "goal 50");
-  const now = ["top 1k words", "15 seconds", "goal 50"];
-  expect(await picked(page)).toEqual(now);
-  expect(await marked()).toEqual(["1k", "15"]);
-  await expect.poll(() => text(page)).not.toBe(before); // the words of the level picked
-  await expect(typed(page)).toHaveCount(0);
-  const kept = async () => (await page.request.get("/api/practice/stats").then((r) => r.json())).goal;
-  await expect.poll(kept).toBe(50); // the server's own; the browser has the rest
-  await page.reload();
-  await expect.poll(() => picked(page)).toEqual(now);
-});
-
-test("a screen reader has a name for every value and group, and hears the goal it was set to", async ({ page }) => {
-  await open(page);
+  await open(page, { level: 7, words: 60, sprint: 60, kind: "sprint" }); // as an older page kept them
+  expect(await settings(page)).toEqual(["30 words", "top 500 words", "goal 30"]);
   await expect(options(page)).toMatchAriaSnapshot(`
-    - radiogroup "Words":
-      - radio "top 200 words" [checked]
-      - radio "top 500 words"
     - radiogroup "Round":
-      - radio "15 words"
       - radio "30 words" [checked]
-      - radio "60 words"
-      - radio "15 seconds"
-      - radio "30 seconds"
-      - radio "60 seconds"
-    - group "Goal":
-      - button "−" [disabled]
-      - text: "30"
-      - button "+"
+      - radio "chase"
+    - text: top 500 words Goal 30
   `);
-  // one that a round changes is said with the round's numbers, not here too
-  await expect(goal(page)).toHaveAttribute("aria-live", "off");
-  await options(page).getByRole("button", { name: "+" }).focus();
-  await expect(goal(page)).toHaveAttribute("aria-live", "polite");
+  await expect(options(page).getByRole("button")).toHaveCount(0);
+  const before = await text(page);
+  await pick(page, "chase");
+  await expect.poll(() => text(page)).not.toBe(before);
+  await expect(typed(page)).toHaveCount(0);
+  await page.reload();
+  await expect.poll(() => settings(page)).toEqual(["chase", "top 500 words", "goal 30"]);
 });
 
-test("Shift+Tab goes to the row, Tab goes on in it, and the arrow keys change a value and keep the focus", async ({
-  page,
-}) => {
+test("Shift+Tab goes to the row, and the arrow keys change the kind of round and keep the focus", async ({ page }) => {
   await open(page);
-  await pick(page, "goal 40"); // both buttons can be pressed
   const before = await text(page);
-  await goesTo(page, "top 200 words");
+  await goesTo(page, "30 words");
   // the ring is on the value, as on any other control
   await expect(options(page).locator(".option:has(:focus-visible)")).toHaveCSS("outline-style", "solid");
-  await press(page, "ArrowRight", "ArrowRight");
-  await expect(radio(page, "top 1k words")).toBeFocused();
-  await press(page, "Tab");
-  await expect(radio(page, "30 words")).toBeFocused();
-  await press(page, "ArrowRight", "ArrowRight");
-  await expect(radio(page, "15 seconds")).toBeFocused();
-  await press(page, "ArrowLeft");
-  await expect(radio(page, "60 words")).toBeFocused();
-  await press(page, "Tab");
-  await expect(step(page, "−")).toBeFocused();
-  await press(page, "Tab", "Enter", "Space");
-  await expect(step(page, "+")).toBeFocused();
-  expect(await picked(page)).toEqual(["top 1k words", "60 words", "goal 60"]);
+  await press(page, "ArrowRight");
+  await expect(radio(page, "chase")).toBeFocused();
+  await expect(radio(page, "chase")).toBeChecked();
   // a letter goes to the text, with no way back to take
   await expect.poll(() => text(page)).not.toBe(before);
   await page.waitForTimeout(700); // the text of the last pick is there
@@ -140,27 +100,21 @@ test("Shift+Tab goes to the row, Tab goes on in it, and the arrow keys change a 
   await press(page, (await text(page))[0] ?? "");
   await expect(typed(page)).toHaveCount(1);
   await expect(page.locator("body")).toBeFocused();
-  await press(page, "Space"); // not a second press of the button
-  await expect(goal(page)).toHaveText("60");
 });
 
-test("a click leaves no focus on the row: the next letter is typed, and a space is not a second click", async ({
-  page,
-}) => {
+test("a click leaves no focus on the row: the next letter is typed, and an arrow changes nothing", async ({ page }) => {
   await open(page);
-  for (const [i, control] of [radio(page, "top 500 words"), radio(page, "60 words"), step(page, "+")].entries()) {
-    await control.click();
+  for (const name of ["chase", "30 words"] as const) {
+    await radio(page, name).click();
     await expect(page.locator("body")).toBeFocused();
     await page.waitForTimeout(700); // the text that was picked is there
     await ready(page);
     await press(page, "Space");
     await expect(typed(page)).toHaveCount(0);
-    const at = ["top 500 words", i ? "60 words" : "30 words", i === 2 ? "goal 40" : "goal 30"];
-    expect(await picked(page)).toEqual(at);
     await press(page, (await text(page))[0] ?? "");
     await expect(typed(page)).toHaveCount(1);
     await press(page, "ArrowRight", "ArrowDown"); // they belong to no value now
-    expect(await picked(page)).toEqual(at);
+    await expect(radio(page, name)).toBeChecked();
     await press(page, "Tab"); // another round
     await expect(typed(page)).toHaveCount(0);
     await page.mouse.move(1, 1);
@@ -193,9 +147,9 @@ test("the goal is there only when the first rounds have measured it, and nothing
 }) => {
   await open(page, {}, "");
   await expect(radio(page, "30 words")).toBeChecked();
-  await expect(options(page).getByRole("group", { name: "Goal" })).toHaveCount(0);
-  await open(page, { words: 15 }, firstRounds(2));
-  await expect(options(page).getByRole("group", { name: "Goal" })).toHaveCount(0);
+  await expect(goal(page)).toHaveCount(0);
+  await open(page, {}, firstRounds(2));
+  await expect(goal(page)).toHaveCount(0);
   const parts = () =>
     page
       .locator("[data-text-window], [data-pace], [data-board]")
@@ -206,62 +160,18 @@ test("the goal is there only when the first rounds have measured it, and nothing
     await page.keyboard.type(await untyped(page), { delay: 40 });
     await page.waitForTimeout(100);
   }
-  await expect(options(page).getByRole("group", { name: "Goal" })).toBeVisible();
+  await expect(goal(page)).toBeVisible();
   const { goal: set } = await page.request.get("/api/practice/stats").then((r) => r.json());
   await expect(goal(page)).toHaveText(`${set}`);
   expect(await parts()).toEqual(before);
 });
 
-test("the goal goes from the lowest to the highest and no further, and clicked fast the server ends with the one shown", async ({
-  page,
-}) => {
-  await open(page);
-  const stats = () => page.request.get("/api/practice/stats").then((r) => r.json());
-  const { goals } = await stats();
-  await expect(goal(page)).toHaveText(`${goals[0]}`);
-  await expect(step(page, "−")).toBeDisabled();
-  await expect(step(page, "+")).toBeEnabled();
-  for (const [i, to] of goals.slice(1).entries()) {
-    await step(page, "+").click();
-    await expect(goal(page)).toHaveText(`${to}`);
-    if (!i) await expect(step(page, "−")).toBeEnabled();
-  }
-  await expect(step(page, "+")).toBeDisabled();
-  await expect.poll(async () => (await stats()).goal).toBe(goals.at(-1));
-  await step(page, "−").click();
-  await expect(goal(page)).toHaveText(`${goals.at(-2)}`);
-  await expect(step(page, "+")).toBeEnabled();
-  await expect.poll(async () => (await stats()).goal).toBe(goals.at(-2));
-});
-
-test("Enter held on a step of the goal counts once", async ({ page }) => {
-  await open(page);
-  await goesTo(page, "+");
-  for (let i = 0; i < 10; i++) await page.keyboard.down("Enter");
-  await page.keyboard.up("Enter");
-  await expect(goal(page)).toHaveText("40");
-  await page.waitForTimeout(300);
-  await expect(goal(page)).toHaveText("40");
-});
-
-test("at the end of the goals the focus stays on the row: the next Tab goes on from there", async ({ page }) => {
-  await open(page);
-  await pick(page, "goal 40");
-  await goesTo(page, "−");
-  await press(page, "Enter");
-  await expect(goal(page)).toHaveText("30");
-  await page.waitForTimeout(300);
-  await expect(step(page, "−")).toBeFocused();
-  await press(page, "Tab");
-  await expect(step(page, "+")).toBeFocused();
-});
-
 test("the row steps back while a round is typed and comes back with the mouse and at the round's end, and nothing moves", async ({
   page,
 }) => {
-  await open(page, { words: 15 });
+  await open(page);
   await still(page);
-  const row = options(page);
+  const row = kinds(page);
   await expect(row).toHaveCSS("opacity", "1");
   const before = await places(page);
   await page.keyboard.type((await untyped(page)).slice(0, 6), { delay: 40 });
@@ -285,7 +195,7 @@ test("typed and left in turn, the row steps back and comes back twice a second a
   await page.evaluate(() => {
     const w = window as unknown as { turns: number[] };
     w.turns = [];
-    const row = document.querySelector(".options");
+    const row = document.querySelector(".kinds");
     let last = row?.className;
     new MutationObserver(() => {
       if (row?.className !== last) w.turns.push(performance.now());
@@ -306,8 +216,8 @@ test("with reduced motion the row steps back at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
   await press(page, (await text(page))[0] ?? "");
-  await expect(options(page)).toHaveClass(/\baway\b/);
-  await expect(options(page)).toHaveCSS("opacity", "0.3", { timeout: 50 });
+  await expect(kinds(page)).toHaveClass(/\baway\b/);
+  await expect(kinds(page)).toHaveCSS("opacity", "0.3", { timeout: 50 });
   const moving = await page.evaluate(
     () => document.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().duration) > 0).length,
   );
@@ -319,12 +229,12 @@ test("a value picked in the middle of a round begins a new one", async ({ page }
   await page.keyboard.type((await untyped(page)).slice(0, 5), { delay: 40 });
   await page.waitForTimeout(600);
   await page.mouse.move(300, 300);
-  await expect(options(page)).toHaveCSS("opacity", "1");
-  await radio(page, "15 words").click();
+  await expect(kinds(page)).toHaveCSS("opacity", "1");
+  await radio(page, "chase").click();
   await expect(typed(page)).toHaveCount(0);
   await ready(page);
   await press(page, (await text(page))[0] ?? "");
-  await expect(count(page)).toHaveText("0 / 15");
+  await expect(count(page)).toHaveText(/^[01] s$/);
 });
 
 test("values picked one right after another change the text twice a second at most, and the last one counts", async ({
@@ -332,9 +242,9 @@ test("values picked one right after another change the text twice a second at mo
 }) => {
   await open(page);
   await page.waitForTimeout(700);
-  const levels: number[] = [];
+  const begun: string[] = [];
   page.on("request", (r) => {
-    if (r.url().endsWith("/portion") && r.postDataJSON().start) levels.push(r.postDataJSON().level);
+    if (r.url().endsWith("/portion") && r.postDataJSON().start) begun.push(r.postDataJSON().kind);
   });
   await page.evaluate(() => {
     const w = window as unknown as { turns: number[] };
@@ -348,14 +258,14 @@ test("values picked one right after another change the text twice a second at mo
     };
     requestAnimationFrame(frame);
   });
-  for (let i = 0; i < 50; i++) {
-    await page.evaluate((n) => document.querySelectorAll<HTMLElement>(".option input")[n]?.click(), i % 5);
+  for (let i = 0; i < 52; i++) {
+    await page.evaluate((n) => document.querySelectorAll<HTMLElement>(".option input")[n]?.click(), i % 2);
     await page.waitForTimeout(40);
   }
-  expect(await picked(page)).toContain("top 3k words");
   await page.waitForTimeout(800);
   await ready(page);
-  expect(levels.at(-1)).toBe(5);
+  await expect(radio(page, "chase")).toBeChecked();
+  expect(begun.at(-1)).toBe("chase");
   const turns = await page.evaluate(() => (window as unknown as { turns: number[] }).turns);
   const gaps = turns.slice(1).map((t, i) => Math.round(t - (turns[i] ?? 0)));
   expect(turns.length).toBeGreaterThan(2);
@@ -365,17 +275,15 @@ test("values picked one right after another change the text twice a second at mo
 test("with the keyboard hidden the row works as before, and the board comes and goes", async ({ page }) => {
   await open(page, { keyboard: { learn: true, practice: false } });
   await expect(page.locator(".board")).toBeHidden();
-  await pick(page, "60 seconds", "goal 40");
-  expect(await picked(page)).toEqual(["top 200 words", "60 seconds", "goal 40"]);
+  await pick(page, "chase");
   await expect(page.locator(".board")).toBeHidden();
   await page.waitForTimeout(700);
   await ready(page);
   await press(page, (await text(page))[0] ?? "a");
-  await expect(count(page)).toHaveText(/^\d\d s$/);
-  await expect(count(page)).toBeVisible();
+  await expect(count(page)).toHaveText(/^\d s$/);
   await press(page, "Alt+k");
   await expect(page.locator(".board")).toBeVisible();
-  expect(await picked(page)).toEqual(["top 200 words", "60 seconds", "goal 40"]);
+  await expect(radio(page, "chase")).toBeChecked();
 });
 
 test("Enter held on a button counts once, and hammered it changes no key and no word more than twice a second", async ({
@@ -418,7 +326,7 @@ test("Enter held on a button counts once, and hammered it changes no key and no 
 test("the first letter after a pick brings the keys into a low window", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 420 });
   await open(page);
-  await pick(page, "top 500 words", "60 words");
+  await pick(page, "chase");
   await page.waitForTimeout(700);
   await ready(page);
   await press(page, (await text(page))[0] ?? "a");
@@ -428,17 +336,15 @@ test("the first letter after a pick brings the keys into a low window", async ({
   expect((keys?.y ?? 999) + (keys?.height ?? 0)).toBeLessThanOrEqual(420);
 });
 
-test("the row is Reinforce's: another mode takes it away, and back there the same values are in use", async ({
-  page,
-}) => {
+test("the row is Reinforce's: another mode takes it away, and back there the same kind is in use", async ({ page }) => {
   await open(page);
-  await pick(page, "top 500 words", "15 words", "goal 40");
+  await pick(page, "chase");
   await press(page, "Alt+2");
   await expect(options(page)).toHaveCount(0);
   await page.waitForTimeout(600);
   await press(page, "Alt+3");
   await expect(options(page)).toBeVisible();
-  expect(await picked(page)).toEqual(["top 500 words", "15 words", "goal 40"]);
+  await expect(radio(page, "chase")).toBeChecked();
 });
 
 test("whatever is picked, nothing on the page moves", async ({ page }) => {
@@ -451,10 +357,10 @@ test("whatever is picked, nothing on the page moves", async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(700);
     const before = await places(page);
-    await pick(page, "top 25k words", "60 seconds", "goal 110");
+    await pick(page, "chase");
     await page.waitForTimeout(700);
     await stays(page, before, `${width}×${height}`);
-    await pick(page, "top 200 words", "30 words", "goal 30");
+    await pick(page, "30 words");
     await page.waitForTimeout(700);
     await stays(page, before, `${width}×${height}`);
   }
@@ -468,7 +374,7 @@ const rowProblems = (page: Page) =>
     const box = (s: string) => document.querySelector(s)?.getBoundingClientRect() ?? new DOMRect();
     if (!row) return ["no row"];
     const out: string[] = [];
-    const words = [...row.querySelectorAll(".option > span, .unit, button, [data-goal]")].map((el) => {
+    const words = [...row.querySelectorAll(".option > span, .now > span")].map((el) => {
       const range = document.createRange();
       range.selectNodeContents(el);
       return { name: el.textContent, r: range.getBoundingClientRect() };
@@ -501,7 +407,7 @@ const SIZES = [
 for (const [lang, table] of Object.entries({ en, pl, ru }))
   test(`the row has room in every window, before a round and in it (${lang})`, async ({ page }) => {
     test.slow(); // many windows, one after another
-    await open(page, { lang, level: 10, words: 60 }); // the longest words
+    await open(page, { lang }, atLevel(10)); // the longest words
     const said = async (state: string) => {
       await page.waitForTimeout(750); // the board has changed its size
       const row = await rowProblems(page);
@@ -528,7 +434,7 @@ for (const [lang, table] of Object.entries({ en, pl, ru }))
 
 for (const lang of ["en", "pl", "ru"])
   test(`the row has room in the narrowest windows (${lang})`, async ({ page }) => {
-    await open(page, { lang, level: 10, words: 60 });
+    await open(page, { lang }, atLevel(10));
     // a window of 1280, 1366, 1536 and 1920 px at 400 %, and a tall one
     for (const [width, height] of [
       [320, 270],
@@ -543,22 +449,15 @@ for (const lang of ["en", "pl", "ru"])
     }
   });
 
-test("a picked setting holds for the round that follows it", async ({ page }) => {
-  await open(page);
+test("a round is of the level and the length the row says", async ({ page }) => {
+  await open(page, {}, atLevel(4));
+  expect(await settings(page)).toEqual(["30 words", "top 2k words", "goal 30"]);
   // the round ends where its first words do
   await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
-  const sent: unknown[] = [];
-  await page.route("**/api/practice/results", async (route) => {
-    sent.push(route.request().postDataJSON());
-    await route.continue();
-  });
-  await pick(page, "top 2k words", "60 words");
-  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
-  await page.waitForTimeout(500);
+  const sent = page.waitForRequest("**/api/practice/results");
   await page.keyboard.type((await untyped(page)).slice(0, 5), { delay: 40 });
-  await expect(count(page)).toHaveText(/^[01] \/ 60$/);
+  await expect(count(page)).toHaveText(/^[01] \/ 30$/);
   await page.keyboard.type(await untyped(page), { delay: 40 });
   await expect(lastRound(page)).toBeVisible();
-  expect(sent).toHaveLength(1);
-  expect(sent[0]).toMatchObject({ level: 4, length: "words-60", difficulty: "", struck: false });
+  expect((await sent).postDataJSON()).toMatchObject({ level: 4, length: "words-30", difficulty: "", struck: false });
 });

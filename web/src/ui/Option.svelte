@@ -1,15 +1,13 @@
 <script lang="ts">
-  // One value of a choice on the row over the text (how many words, how long a round is): a radio button that shows its
+  // One value of a choice on the row over the text (the kind of round): a radio button that shows its
   // value alone. While a round is typed it takes no click.
   import { app } from "../core/state.svelte";
 
-  let { group, value, label, name, on, pick }: {
+  let { group, value, label, on, pick }: {
     /** the choice it is a value of */
     group: string;
     value: string;
     label: string;
-    /** the value in words */
-    name: string;
     on: boolean;
     pick: () => void;
   } = $props();
@@ -17,7 +15,7 @@
 
 <!-- a click with the mouse leaves no focus: the next key belongs to the text -->
 <label class={["option", { on }]}
-  ><input type="radio" name={group} {value} checked={on} disabled={app.calm} aria-label={name} onchange={pick} onpointerup={(e) => e.currentTarget.blur()} /><span aria-hidden="true">{label}</span></label
+  ><input type="radio" name={group} {value} checked={on} disabled={app.calm} aria-label={label} onchange={pick} onpointerup={(e) => e.currentTarget.blur()} /><span aria-hidden="true">{label}</span></label
 >
 
 <style>
@@ -25,7 +23,7 @@
     position: relative;
     display: grid;
     height: 30px;
-    padding-inline: 5px;
+    padding-inline: 8px;
     place-items: center;
     border-radius: 7px;
     color: var(--sub);
@@ -53,18 +51,6 @@
   .option:has(:focus-visible) {
     outline: 2px solid var(--color-accent-text);
     outline-offset: 1px;
-  }
-  @media (max-width: 59.94em) {
-    .option {
-      padding-inline: 3px;
-      font-size: 14px;
-    }
-  }
-  @media (min-width: 40em) and (max-width: 47.94em) {
-    .option {
-      padding-inline: 2px;
-      font-size: 13px;
-    }
   }
   @media (forced-colors: active) {
     .option.on {

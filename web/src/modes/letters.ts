@@ -12,12 +12,10 @@ export class LetterStream {
     private path: "learn" | "practice",
     private kind: Kind | "check",
     private level = 0,
-    /** Learn: the letter the typist picked to practise, "" for Learn's own choice */
-    private focus = "",
   ) {}
 
   private async ask(req: Pick<PortionRequest, "start" | "recent" | "retry">): Promise<Portions> {
-    const body: PortionRequest = { ...req, kind: this.kind, level: this.level, focus: this.focus };
+    const body: PortionRequest = { ...req, kind: this.kind, level: this.level };
     return post<Portions>(`/api/${this.path}/portion`, body);
   }
 

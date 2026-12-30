@@ -1,6 +1,6 @@
-// Typing latency: node e2e/perf.ts [--mode practice] [--kind sprint] [--runs 3]
+// Typing latency: node e2e/perf.ts [--mode practice] [--kind chase] [--runs 3]
 // [--slow 6] [--bare] [--against main] [--goal 15] [--port 3000], from web/.
-// --kind sprint types a Practice sprint, which shows its whole text. Three
+// --kind chase types a chase of Practice. Three
 // numbers: style recalc per key at full speed, key → caret start and the share
 // of slow frames with the CPU slowed down. Without --against it measures the
 // server on --port, and with --goal it fails when the slow frames are over that

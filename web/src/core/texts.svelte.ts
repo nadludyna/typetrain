@@ -91,19 +91,15 @@ function build(lang: Lang) {
       ms: s("live.ms"),
     },
     settings: {
-      words: s("settings.words"),
       goal: s("settings.goal"),
       round: s("settings.round"),
     },
     round: {
       unit: (n: number) => s("round.unit", {}, n),
-      seconds: (n: number) => s("round.seconds", {}, n),
     },
-    /** a number of words, short as it is in the settings; a sentence has it written out */
+    /** a number of words, short as it is in the row over the text; a sentence has it written out */
     words: (n: number) => (n >= 1000 ? `${written(n / 1000)}k` : `${n}`),
     level: {
-      /** stands before the number: top 200 */
-      top: s("level.top"),
       name: (n: string) => s("level.name", { n }),
     },
     keyboard: {
