@@ -159,7 +159,7 @@
     }
   }
   /* no room for every word: the numbers of the first group say enough without theirs */
-  @media (min-width: 40em) and (max-width: 42.94em) {
+  @media (min-width: 40em) and (max-width: 41.94em) {
     [data-top] {
       display: none;
     }
