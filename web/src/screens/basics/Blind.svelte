@@ -61,18 +61,26 @@
 
 <Scene title={T.games.name.blind} how={blind.shown ? T.games.do.shown : T.games.do.find} others={[T.games.do.find, T.games.do.shown]} paused={clock.away} lit={fingerOf(next)}>
   {#snippet corner()}<Score score={blind.found} {best} />{/snippet}
-  <div class="ask" role="img" aria-label={blind.ask}><Key ch={blind.ask} {wrong} /></div>
+  <div class="arena tray">
+    <div class="ask" role="img" aria-label={blind.ask}><Key ch={blind.ask} {wrong} /></div>
+  </div>
 </Scene>
 
 <style>
-  .ask {
-    --size: min(96px, 100cqh - 24px);
-    --letter: calc(var(--size) * 0.5);
+  .arena {
     position: absolute;
-    top: 50%;
-    left: 50%;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 20px;
+    background: var(--tray);
+    box-shadow: var(--board-shadow);
+  }
+  .ask {
+    --size: min(88px, 100cqh - 32px);
+    --letter: calc(var(--size) * 0.48);
+    position: relative;
     width: calc(var(--size) * 1.1);
     height: var(--size);
-    translate: -50% -50%;
   }
 </style>

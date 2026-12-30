@@ -103,7 +103,7 @@
 
 <Scene title={T.games.name.echo} {how} others={[T.games.do.watch, T.games.do.repeat, T.games.do.right, T.games.do.slip]} paused={clock.away} lit={fingerOf(next)}>
   {#snippet corner()}<Score score={repeated} {best} {lives} />{/snippet}
-  <div class={["chain", { ticked: phase === "right" }]} role="img" aria-label={[...chain].join(" ")} style:--rows={rows} style:--row={Math.min(ROW, chain.length)}>
+  <div class={["chain tray", { ticked: phase === "right" }]} role="img" aria-label={[...chain].join(" ")} style:--rows={rows} style:--row={Math.min(ROW, chain.length)}>
     {#each chain as ch, i (i)}
       {const known = $derived(phase !== "watch" && i < at)}
       {const lit = $derived(phase === "watch" ? i === showing : phase === "slip" && i === at)}
@@ -115,9 +115,9 @@
 <style>
   /* keys as large as their rows let them be */
   .chain {
-    --gap: 16px;
-    --h: min(58px, (100cqh - (var(--rows) - 1) * var(--gap)) / var(--rows) - 5px);
-    --w: min(68px, (100cqw - (var(--row) - 1) * 12px) / var(--row));
+    --gap: 14px;
+    --h: min(56px, (100cqh - 24px - (var(--rows) - 1) * var(--gap)) / var(--rows) - 5px);
+    --w: min(64px, (100cqw - 40px - (var(--row) - 1) * 12px) / var(--row));
     --letter: min(20px, var(--h) * 0.45);
     position: absolute;
     inset: 0;
@@ -125,13 +125,17 @@
     flex-wrap: wrap;
     align-content: center;
     justify-content: center;
-    gap: var(--gap) min(36px, (100cqw - var(--row) * var(--w)) / var(--row));
+    padding: 12px 20px;
+    border-radius: 20px;
+    background: var(--tray);
+    box-shadow: var(--board-shadow);
+    gap: var(--gap) min(28px, (100cqw - 40px - var(--row) * var(--w)) / var(--row));
   }
   .place {
     position: relative;
     width: var(--w);
     height: var(--h);
-    margin-bottom: 5px;
+    margin-bottom: 4px;
   }
   @media (max-height: 39.99em) {
     .chain {

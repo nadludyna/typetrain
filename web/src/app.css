@@ -26,10 +26,10 @@
   --color-faint: var(--faint); /* quiet labels, the modes not open */
   --color-ghost: var(--ghost); /* a track, a chosen segment */
   --color-muted: var(--muted); /* text not typed yet */
-  --color-accent: #e9c85e;
+  --color-accent: #49ccb6;
   --color-accent-text: var(--accent-text);
   --color-accent-line: var(--accent-line);
-  --color-on-accent: #141414;
+  --color-on-accent: #0e1413;
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
 
@@ -257,13 +257,13 @@
   --off: #6e6e77;
   --ghost: #d6d6dc;
   --muted: #6c6c76;
-  --accent-text: var(--ink);
-  --accent-line: var(--ink);
-  --progress: var(--ink);
+  --accent-text: #006d64;
+  --accent-line: #006d64;
+  --progress: #006d64;
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
 }
-:root[data-theme="light"] :is(.case, .board, .floating) {
+:root[data-theme="light"] :is(.case, .board, .floating, .tray) {
   --key: #f0f0f3;
   --key-side: #d6d6dd;
   --hover: #f6f6f8;
@@ -284,6 +284,9 @@
     --groove: #6a6a74;
     --palm: #56565f;
     --key-side: #4a4a52;
+    --accent-text: #7ff0dc;
+    --accent-line: #7ff0dc;
+    --progress: #7ff0dc;
   }
   :is(.cap, .hue) {
     --tint: oklch(from var(--c) 0.96 calc(c * 0.3) h);
@@ -303,9 +306,12 @@
     --ghost: #85858e;
     --groove: #85858e;
     --palm: #72727b;
+    --accent-text: #004640;
+    --accent-line: #004640;
+    --progress: #004640;
   }
   :root[data-theme="light"],
-  :root[data-theme="light"] :is(.case, .board, .floating) {
+  :root[data-theme="light"] :is(.case, .board, .floating, .tray) {
     --key-side: #85858c;
   }
 }

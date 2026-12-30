@@ -31,6 +31,8 @@ export const pl: Table = {
   "session.new": "Nowa sesja: nie ma tu wcześniejszych rund.",
   "keyboard.hide": "Ukryj klawiaturę",
   "keyboard.show": "Pokaż klawiaturę",
+  "hands.hide": "Ukryj dłonie",
+  "hands.show": "Pokaż dłonie",
   "letter.instead": "Zamiast {L}",
   "letter.missed": "{n} błąd | {n} błędy | {n} błędów",
   "letter.newTitle": "Nowa litera",

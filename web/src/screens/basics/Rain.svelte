@@ -109,6 +109,15 @@
   {#snippet corner()}<Score score={rain.caught} {best} lives={rain.lives} />{/snippet}
   <div bind:this={field} class="field" role="img" aria-label={falling(rain).map((d) => d.ch).join(" ")}>
     {#each drops as { d, key } (d.id)}
+      {#if d.lain === undefined}
+        <span
+          class={["lane hue", { active: d === lowest }]}
+          style:--c={app.layout?.fingers[fingerOf(d.ch)]?.color}
+          style:left="{key.x + key.w / 2}px"
+          style:height="{key.y}px"
+          aria-hidden="true"
+        ></span>
+      {/if}
       <span class={["drop", { lain: d.lain !== undefined }]} in:fade={{ duration: lasts(200) }} out:gone style:width="{key.w}px" style:height="{key.h}px" style:translate="{key.x}px {key.y * d.y}px" style:--letter="{Math.min(20, key.h * 0.46)}px"
         ><Key ch={d.ch} lit={d === lowest} sided={d.lain === undefined} wrong={d.id === wrong.now?.id ? wrong.now.ch : ""} /></span
       >
@@ -120,7 +129,19 @@
   .field {
     position: absolute;
     inset: 0;
+    border-radius: 20px 20px 0 0;
+    background: linear-gradient(180deg, var(--tray) 0%, transparent 100%);
     pointer-events: none;
+  }
+  .lane {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--lit-face) 24%, transparent), transparent);
+    pointer-events: none;
+  }
+  .lane.active {
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--lit-face) 42%, transparent), color-mix(in srgb, var(--lit-face) 10%, transparent));
   }
   /* over the board, which comes later in the page */
   .drop {
@@ -132,7 +153,7 @@
   }
   .lain :global(.key) {
     background: var(--bad);
-    box-shadow: 0 5px 0 color-mix(in srgb, var(--bad) 60%, #141417);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--bad) 60%, #141417);
     color: var(--paper);
   }
 </style>

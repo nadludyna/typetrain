@@ -37,6 +37,8 @@ class State {
 
   /** keyboard: shown in each mode */
   keyboard = $state<Record<Mode, boolean>>({ learn: true, practice: true, ...kept("keyboard", {}) });
+  /** hands: shown beside Learn's text */
+  hands = $state<boolean>(kept("hands", true));
   /** kind: Practice's kind of round; Learn has only the usual one */
   kind = $state<Kind>(keptOneOf("kind", KINDS, ""));
   level = $state<number>(kept("level", 1)); // Practice's word level, 1..
@@ -95,6 +97,11 @@ class State {
   toggleKeyboard(mode: Mode) {
     this.keyboard[mode] = !this.keyboard[mode];
     keep("keyboard", this.keyboard);
+  }
+
+  toggleHands() {
+    this.hands = !this.hands;
+    keep("hands", this.hands);
   }
 
   /** pickLetter makes Learn's rounds lean on a letter; the same letter again gives the choice back to Learn. */

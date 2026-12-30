@@ -30,6 +30,8 @@ export interface BoardState {
   shown?: boolean;
   /** Hides the keyboard or shows it again: the key in the bottom right corner does it. Without it there is no such key. */
   toggle?: () => void;
+  /** Hides or shows the hands beside Learn: stands next to the hide-keyboard key on the bottom row. */
+  hands?: { shown: boolean; toggle: () => void };
   /** Pulses the bumps on F and J. */
   pulse?: boolean;
   /** The way back, on the key in the corner, left of Q: what Esc does. */

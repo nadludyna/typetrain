@@ -14,6 +14,8 @@
   /** The place of the key that hides the keyboard, at the right end of the bottom row: from the drawing's right edge and
    * from its top. Board.svelte puts the key there, so that it can stay when the keyboard is gone. */
   export const HIDE = { right: PAD, y: PAD + 3 * ROW, w: 1.5 * PITCH - GAP, h: FOOT };
+  /** The place of the key that toggles the hands in Learn: directly left of HIDE on the bottom row. */
+  export const HANDS = { right: PAD + 1.5 * PITCH, y: PAD + 3 * ROW, w: 1.5 * PITCH - GAP, h: FOOT };
 </script>
 
 <script lang="ts">

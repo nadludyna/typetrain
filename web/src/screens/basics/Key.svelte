@@ -37,26 +37,27 @@
     background: var(--key);
     box-shadow:
       inset 0 1px 0 var(--key-edge),
-      0 5px 0 var(--key-side);
+      0 4px 0 var(--key-side);
     color: var(--ink);
     font: 600 var(--letter, 20px) var(--font-mono);
   }
   .key.past {
     background: var(--well);
-    box-shadow: none;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.22);
     color: var(--faint);
-    translate: 0 4px;
-    animation: land 200ms var(--ease);
+    animation: land 180ms var(--ease);
   }
   .key.sided {
     background: var(--tint-face);
-    box-shadow: 0 5px 0 var(--tint-side);
+    box-shadow: 0 4px 0 var(--tint-side);
     color: var(--tint);
   }
   /* the same colour as the lit key on the board and the lit finger (ui/Hand.svelte) */
   .key.lit {
     background: var(--lit-face);
-    box-shadow: 0 5px 0 var(--lit-side);
+    box-shadow:
+      0 4px 0 var(--lit-side),
+      0 0 0 4px color-mix(in srgb, var(--lit-face) 18%, transparent);
     color: var(--on-key);
   }
   /* the grey of the space bar: the formulas of .hue would tint it pink */
@@ -67,6 +68,7 @@
   /* light theme: a pressed key is grey, because --well is almost the page's own colour there */
   :global(:root[data-theme="light"]) .key.past {
     background: var(--open-face);
+    box-shadow: none;
   }
   .key.blank {
     background: none;
@@ -78,11 +80,8 @@
     color: var(--ink);
   }
   @keyframes land {
-    from {
-      translate: 0 0;
-    }
     35% {
-      translate: 0 8px;
+      translate: 0 4px;
     }
   }
   .wrong {

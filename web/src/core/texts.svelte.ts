@@ -109,6 +109,10 @@ function build(lang: Lang) {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
     },
+    hands: {
+      show: s("hands.show"),
+      hide: s("hands.hide"),
+    },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
       text: s("name.text"),

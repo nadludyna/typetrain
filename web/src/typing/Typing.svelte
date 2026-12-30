@@ -8,7 +8,7 @@
   // The typing screen every mode shares: the text, the caret, the line under them and what the keys of the board show. Its
   // words come from a Source (modes/); the rules of a press are in core/round.ts.
   import { tick, untrack } from "svelte";
-  import { letterOf } from "../core/keys";
+  import { fingerOf, letterOf } from "../core/keys";
   import { breakLines, columns } from "../core/lines";
   import { EASE, reduced } from "../core/motion";
   import { type Pause, pauseAfter, QUIET_AFTER_MS } from "../core/pause";
@@ -22,8 +22,9 @@
   import type { ModeView } from "../modes/modes";
   import { type Live, msPerKey, type News, type RoundResult } from "../modes/result";
   import type { Card, Source } from "../modes/source";
+  import Hand from "../ui/Hand.svelte";
   import { dismiss, toast } from "../ui/messages.svelte";
-  import { board, Layer, VIEW_MS } from "./boardState.svelte";
+  import { board, Layer, paced, VIEW_MS } from "./boardState.svelte";
   import Caret from "./Caret.svelte";
 
   let { source, view, after }: {
@@ -532,6 +533,8 @@
   });
 
   const kbShown = $derived(app.keyboard[source.mode]);
+  const handsShown = $derived(!!view.hands && app.hands && kbShown);
+  const finger = paced(() => (handsShown && !ended ? fingerOf(next) : ""));
   // a time round is counted in seconds, a stretch of it at a time
   const MANY = 30;
   const slots = $derived(length.kind === "time" ? Math.min(length.n, MANY) : length.n);
@@ -546,6 +549,7 @@
     next: kbShown && !ended ? next : "", // a hidden keyboard gives no finger away, on the letter in the text either
     shown: kbShown,
     toggle: () => app.toggleKeyboard(source.mode),
+    hands: view.hands ? { shown: app.hands, toggle: () => app.toggleHands() } : undefined,
   }));
 
   // the line under the text: the numbers of the round, and what it waits for or what the last one changed
@@ -595,27 +599,31 @@
 <section class="round @container relative flex w-full flex-none flex-col" aria-label={T.name.text} aria-describedby="controls" aria-busy={busy} data-text-block>
   <span id="controls" class="sr-only">Tab: {T.result.again}. {T.name.controls}</span>
   <span class="sr-only" aria-live="polite">{said}</span>
-  <!-- a little wider than the text, so the caret is whole before its first letter -->
-  <div
-    bind:this={box}
-    class="typed relative -mr-4 -ml-2 overflow-hidden pr-4 pl-2 sharp-layer [contain:layout_paint]"
-    style:height="calc(var(--lines) * 1lh)"
-    data-text-window
-  >
-    <span bind:this={cell} class="invisible absolute" aria-hidden="true">0</span>
-    {#key texts}
-      <!-- one line tall, so a new line moves it by a percent of itself; the caret is in it and moves with its line -->
-      <div bind:this={slide} class={["slide relative h-[1lh]", { glides: shownLines > 1 }]} style:--scroll={scroll}>
-        <!-- before the letters in the page, so under their ink. None without a text (the server did not answer): there is
-             nothing to type -->
-        {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
-        <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
-          {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span class="extra {firsts.has(i + 1) || i === chars.length - 1 ? 'last' : ''}">{extras[i].join("")}</span
-              >{/if}<span bind:this={spans[i]} class={LETTER[marks[i] ?? Mark.Untyped]} data-m={marks[i]}>{slips[i] || ch}</span
-            >{/each}
+  <div class="text-wrap relative">
+    {#if handsShown}<span class="side learn-hands"><Hand lit={finger()} /></span>{/if}
+    <!-- a little wider than the text, so the caret is whole before its first letter -->
+    <div
+      bind:this={box}
+      class="typed relative -mr-4 -ml-2 overflow-hidden pr-4 pl-2 sharp-layer [contain:layout_paint]"
+      style:height="calc(var(--lines) * 1lh)"
+      data-text-window
+    >
+      <span bind:this={cell} class="invisible absolute" aria-hidden="true">0</span>
+      {#key texts}
+        <!-- one line tall, so a new line moves it by a percent of itself; the caret is in it and moves with its line -->
+        <div bind:this={slide} class={["slide relative h-[1lh]", { glides: shownLines > 1 }]} style:--scroll={scroll}>
+          <!-- before the letters in the page, so under their ink. None without a text (the server did not answer): there is
+               nothing to type -->
+          {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
+          <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
+            {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span class="extra {firsts.has(i + 1) || i === chars.length - 1 ? 'last' : ''}">{extras[i].join("")}</span
+                >{/if}<span bind:this={spans[i]} class={LETTER[marks[i] ?? Mark.Untyped]} data-m={marks[i]}>{slips[i] || ch}</span
+              >{/each}
+          </div>
         </div>
-      </div>
-    {/key}
+      {/key}
+    </div>
+    {#if handsShown}<span class="side right learn-hands"><Hand right lit={finger()} /></span>{/if}
   </div>
   <Line {live} {news} />
 </section>
@@ -627,5 +635,26 @@
   /* where only one line is shown the next one is there at once: else the caret would be out of sight on its way in */
   .glides {
     transition: translate 140ms var(--ease);
+  }
+  .side {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 44px);
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+  .side.right {
+    right: auto;
+    left: calc(100% + 44px);
+  }
+  @media (max-width: 73.99em) {
+    .side {
+      display: none;
+    }
+  }
+  @media (min-width: 74em) {
+    :global(.scrolls:has(.learn-hands)) {
+      overflow: visible;
+    }
   }
 </style>

@@ -13,6 +13,7 @@
     <span class="lives" role="img" aria-label={T.games.lives(lives)}>
       {#each { length: LIVES } as _, i (i)}<svg class={{ lost: i >= lives }} viewBox="0 0 24 24" aria-hidden="true"><path d={HEART} /></svg>{/each}
     </span>
+    <span class="sep" aria-hidden="true"></span>
   {/if}
   <span class="points" role="img" aria-label={T.games.score(score)}><small>{T.games.points}</small><b class="now">{score}</b></span>
   {#if best}<span class="best">{T.games.best(best)}</span>{/if}
@@ -22,45 +23,51 @@
   .score {
     display: grid;
     flex: none;
-    grid-template-columns: auto auto;
+    grid-template-columns: auto auto auto;
     align-items: center;
     justify-items: end;
-    column-gap: 16px;
+    column-gap: 14px;
+  }
+  .sep {
+    width: 1px;
+    height: 18px;
+    background: var(--ghost);
   }
   .points {
     display: flex;
-    grid-column: 2;
+    grid-column: 3;
     align-items: baseline;
-    gap: 10px;
+    gap: 8px;
   }
   .points small {
     color: var(--sub);
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 500;
   }
   .now {
     min-width: 2ch;
-    color: var(--accent-line);
-    font: 600 32px/38px var(--font-mono);
+    color: var(--ink);
+    font: 600 30px/36px var(--font-mono);
     letter-spacing: -0.04em;
     text-align: right;
   }
   .best {
     grid-column: 1 / -1;
-    margin-top: 4px;
+    margin-top: 2px;
     color: var(--sub);
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 22px;
   }
   .lives {
     display: flex;
+    align-items: center;
     gap: 5px;
   }
   /* one heart goes out with each life */
   .lives svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     fill: var(--bad);
     transition: fill 260ms var(--ease);
   }
@@ -71,7 +78,8 @@
   @media (max-height: 39.99em), (max-width: 39.94em) {
     .score {
       display: flex;
-      align-items: baseline;
+      align-items: center;
+      gap: 12px;
     }
     .now {
       font-size: 26px;
@@ -83,7 +91,7 @@
     .best {
       order: -1;
       margin-top: 0;
-      font-size: 16px;
+      font-size: 15px;
     }
   }
   /* a laptop at 200 % zoom: what to do needs the room, or its third line would push the game under the board. The record is

@@ -2,6 +2,7 @@
   // The line under Learn's text: the accuracy of each letter still to be mastered, on its way to 100 %. Every press of the
   // letter moves it: a right one up, a miss down. At the end of the line stands how far the round is, and after it how
   // right it was typed.
+  import { fingerOf } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
@@ -27,7 +28,16 @@
 <div class="line" data-marks>
   {#each letters as { char } (char)}
     {const level = $derived(now()[char] ?? 0)}
-    <div class={["mark", { whole: level === 100 }]} role="meter" aria-label={char.toUpperCase()} aria-valuemin={0} aria-valuemax={100} aria-valuenow={level} aria-valuetext="{level}%">
+    <div
+      class={["mark hue", { whole: level === 100 }]}
+      style:--c={app.layout?.fingers[fingerOf(char)]?.color}
+      role="meter"
+      aria-label={char.toUpperCase()}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={level}
+      aria-valuetext="{level}%"
+    >
       <b class="letter">{char}</b>
       <span class="bar"><i style:width="{level}%"></i></span>
       <span class="level">{level}%</span>
@@ -84,8 +94,11 @@
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--progress);
+    background: var(--lit-face);
     transition: width 260ms var(--ease);
+  }
+  :global(:root[data-theme="light"]) .bar i {
+    background: var(--tint);
   }
   .level {
     min-width: 4ch;
@@ -95,7 +108,10 @@
     text-align: right;
   }
   .whole .level {
-    color: var(--accent-text);
+    color: var(--lit-face);
+  }
+  :global(:root[data-theme="light"]) .whole .level {
+    color: var(--tint);
   }
   .end {
     min-width: 100px; /* the same for a count and for what comes after it, so the bars keep their size */

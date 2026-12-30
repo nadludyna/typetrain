@@ -31,6 +31,8 @@ export const ru: Table = {
   "session.new": "Новая сессия: прошлых раундов здесь нет.",
   "keyboard.hide": "Скрыть клавиатуру",
   "keyboard.show": "Показать клавиатуру",
+  "hands.hide": "Скрыть руки",
+  "hands.show": "Показать руки",
   "letter.instead": "Вместо {L}",
   "letter.missed": "{n} ошибка | {n} ошибки | {n} ошибок",
   "letter.newTitle": "Новая буква",

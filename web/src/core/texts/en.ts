@@ -30,6 +30,8 @@ export const en = {
   "session.new": "New session: your earlier rounds aren't here.",
   "keyboard.hide": "Hide the keyboard",
   "keyboard.show": "Show the keyboard",
+  "hands.hide": "Hide the hands",
+  "hands.show": "Show the hands",
   "letter.instead": "Instead of {L}",
   "letter.missed": "{n} mistake | {n} mistakes",
   "letter.newTitle": "New letter",

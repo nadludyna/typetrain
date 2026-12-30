@@ -10,8 +10,9 @@
   import { type BoardState, boardOwner, hideKeys, ownsBoard, paced, settled, VIEW_MS } from "./boardState.svelte";
   import { type Caps, unchanged } from "./caps";
   import BackKey from "./BackKey.svelte";
+  import HandsKey from "./HandsKey.svelte";
   import HideKey from "./HideKey.svelte";
-  import Keyboard, { HIDE, PITCH } from "./Keyboard.svelte";
+  import Keyboard, { HANDS, HIDE, PITCH } from "./Keyboard.svelte";
 
   let { ready, zoom = $bindable() }: {
     /** the page has been shown */
@@ -83,6 +84,7 @@
   const off = $derived(gone || down);
   // the key that hides the keyboard, on the screens where it can be hidden
   const toggle = $derived(gone ? undefined : now.toggle);
+  const hands = $derived(gone ? undefined : now.hands);
 
   // The page opens whole: the keyboard comes with the rest of it, not after it, as it does when it is shown again
   const OPENED_MS = 200;
@@ -120,6 +122,11 @@
       {/if}
     </div>
   </div>
+  {#if hands}
+    <div class={["hide hands-key", { opening }]} inert={off} aria-hidden={off || undefined} style:--x={HANDS.right} style:--y={HANDS.y} style:--w={HANDS.w} style:--h={HANDS.h}>
+      <div style:zoom={zoom} style:width="{HANDS.w}px" style:height="{HANDS.h}px"><HandsKey shown={hands.shown} press={hands.toggle} /></div>
+    </div>
+  {/if}
   </div>
   {#if toggle}
     <!-- beside the keyboard and not in it, or it would leave the page with it -->
@@ -158,6 +165,12 @@
     width: calc(var(--w) * var(--px));
     height: calc(var(--h) * var(--px));
     animation: hide-key 180ms var(--ease) backwards;
+  }
+  /* only where the window is wide enough to show the hands beside Learn */
+  @media (max-width: 73.99em) {
+    .hands-key {
+      display: none;
+    }
   }
   .hide.opening {
     animation: none;
