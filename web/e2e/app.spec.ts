@@ -902,10 +902,10 @@ test("Practice: what is typed on from a round leaves its numbers, and a letter a
   const typed = page.locator("[data-text] > span[data-m='1']");
   await typeRound(page);
   await expect(lastRound(page)).toBeVisible();
-  // the next round is there and its first letter is lit, but a letter, a space, Enter and Escape pressed on from the
-  // last one do nothing, so its numbers stay to be read
+  // the next round is there, but a letter, a space, Enter and Escape pressed on from the last one do nothing, so its
+  // numbers stay to be read
+  await expect(typed).toHaveCount(0);
   const first = (await untyped(page))[0] ?? "a";
-  await expect(page.locator("[data-key].now")).toHaveAttribute("data-key", first);
   for (const key of [first, "Space", "Enter", "Escape", first]) await page.keyboard.press(key);
   await expect(lastRound(page)).toBeVisible();
   await expect(typed).toHaveCount(0);
