@@ -216,7 +216,7 @@ export class Round {
   }
 
   /** lasted is the round's time in ms: a time round's whole length once it is up, else up to the last letter or space. */
-  lasted() {
+  private lasted() {
     const end = this.timeUpAt ?? this.lastTime;
     return this.startTime === null || end === null ? 0 : end - this.startTime;
   }

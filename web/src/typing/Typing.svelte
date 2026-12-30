@@ -372,7 +372,7 @@
     try {
       // words still on their way are not waited for: they are of no use to this round, and a mode opened meanwhile would
       // leave it unsaved
-      const a = await source.finish(done, () => id === generation).finally(() => {
+      const a = await source.finish(done, () => id === generation, gone).finally(() => {
         clearTimeout(slow);
         if (!passed()) saving = false;
       });

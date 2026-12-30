@@ -2037,6 +2037,8 @@ test("Reinforce: a chase ends when the other caret catches the typist, and is as
   const { kind, length } = (await sent).postDataJSON();
   expect(kind).toBe("chase");
   expect(length).toMatch(/^time-\d+$/);
+  // up to the moment it caught the typist, not to the last key, a second and a half in
+  expect(Number(length.slice(5))).toBeGreaterThan(4);
   await expect(page.locator("[data-news]")).toHaveText(`caught after ${length.slice(5)} s`);
 });
 
