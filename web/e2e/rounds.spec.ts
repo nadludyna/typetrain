@@ -346,19 +346,6 @@ for (const size of [
     expect(begun.at(-1)).toBe(3);
   });
 
-test("Practice lights the key to press through the whole round, whatever an older version of the site kept", async ({
-  page,
-}) => {
-  await open(page, "practice", { light: false });
-  const lit = page.locator(".board .cap.now");
-  for (let i = 0; i < 12; i++) {
-    const next = (await untyped(page))[0] ?? "";
-    await expect(lit).toHaveAttribute("data-key", next);
-    await page.keyboard.press(next);
-    await page.waitForTimeout(550); // one key lights twice a second at most
-  }
-});
-
 test("a round that ends in the middle of its text has no key to press until the next text is there", async ({
   page,
 }) => {

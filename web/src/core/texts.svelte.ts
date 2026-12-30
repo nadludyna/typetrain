@@ -133,13 +133,10 @@ function build(lang: Lang) {
     },
     data: {
       resetButton: s("data.resetButton"),
-      restartLearn: s("data.restartLearn"),
-      reset: s("data.reset"),
-      confirmLearn: s("data.confirmLearn"),
-      confirmReset: s("data.confirmReset"),
       forGood: s("data.forGood"),
-      learnErased: s("data.learnErased"),
-      allErased: s("data.allErased"),
+      reset: { learn: s("data.reset.learn"), practice: s("data.reset.practice"), all: s("data.reset.all") },
+      erases: { learn: s("data.erases.learn"), practice: s("data.erases.practice"), all: s("data.erases.all") },
+      erased: { learn: s("data.erased.learn"), practice: s("data.erased.practice"), all: s("data.erased.all") },
       cancel: s("data.cancel"),
     },
     basics: {

@@ -539,7 +539,7 @@
     void presses;
     return (round.typedSamples().findLast((s) => s.char === next)?.errors ?? 0) > 0;
   });
-  const helped = $derived(!view.knows?.(next) || stuck || slipped);
+  const helped = $derived(view.knows?.(next) === false || stuck || slipped);
 
   board(Layer.screen, () => ({
     caps: keysNow,

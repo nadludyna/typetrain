@@ -1070,7 +1070,7 @@ test("a server that was away is asked again: the page and the next text come by 
 test("the key to press stays lit while the user types and brushes the mouse, and not while a control has the focus", async ({
   page,
 }) => {
-  await open(page, "practice");
+  await open(page, "learn", {}, ""); // its letters are new, so the key is lit all the time
   const lit = page.locator(".cap.now");
   await expect(lit).toHaveCount(1);
   for (let i = 0; i < 4; i++) {

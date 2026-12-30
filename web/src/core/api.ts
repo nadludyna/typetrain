@@ -168,9 +168,12 @@ export async function save<T>(path: string, body: Unsaved["body"]): Promise<T> {
   }
 }
 
+/** Erase is what a reset erases: one mode, or everything. */
+export type Erase = "learn" | "practice" | "all";
+
 /** dropUnsaved forgets the waiting rounds of the data that was erased: sent later, they would be back in it. */
-export function dropUnsaved(what: "learn" | "all") {
-  const gone = (u: Unsaved) => what === "all" || u.path.startsWith("/api/learn/");
+export function dropUnsaved(what: Erase) {
+  const gone = (u: Unsaved) => what === "all" || u.path.startsWith(`/api/${what}/`);
   const all = kept<Unsaved[]>(UNSAVED, []);
   for (const u of all) if (gone(u) && saving.has(u.body.id)) erased.add(u.body.id);
   keep(

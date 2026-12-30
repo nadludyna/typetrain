@@ -35,7 +35,7 @@ export interface ModeView {
   /** the fingertips lie on the keys */
   hands?: boolean;
   /** knows: the fingers may find this letter alone, so its key is lit only for who stands still before it or has just
-   * missed it. Without it the next key is always lit */
+   * missed it. Without it they know every letter */
   knows?: (letter: string) => boolean;
   /** what the last round changed, on the line under the text */
   news?: (landed: RoundResult | null) => News | null;

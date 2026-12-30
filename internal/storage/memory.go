@@ -103,6 +103,14 @@ func (m *MemoryStore) ResetLearn(user string) error {
 	return nil
 }
 
+func (m *MemoryStore) ResetPractice(user string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	t := m.of(user)
+	t.rounds = slices.DeleteFunc(t.rounds, func(r Round) bool { return r.Mode == ModePractice })
+	return nil
+}
+
 func (m *MemoryStore) Import(user string, p Progress, rounds []Round) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

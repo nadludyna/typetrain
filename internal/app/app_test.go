@@ -736,6 +736,13 @@ func TestResets(t *testing.T) {
 	if rs := rounds(); learn["unlocked"] != 6.0 || get(learn, "history", "count") != 0.0 || len(rs) != 1 {
 		t.Fatalf("Learn starts over, the Practice round stays: %v %v", learn["unlocked"], rs)
 	}
+	call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), ""))
+	call(t, h, "POST", "/api/practice/reset", "")
+	_, practice := call(t, h, "GET", "/api/practice/stats", "")
+	_, learn = call(t, h, "GET", "/api/learn/stats", "")
+	if get(practice, "history", "count") != 0.0 || get(learn, "history", "count") != 1.0 {
+		t.Fatalf("Reinforce starts over, the Learn round stays: %v", rounds())
+	}
 	call(t, h, "POST", "/api/reset", "")
 	if rs := rounds(); len(rs) != 0 {
 		t.Fatalf("a reset deletes everything: %v", rs)
@@ -1217,7 +1224,7 @@ func TestCrossOriginWritesRefused(t *testing.T) {
 		h.ServeHTTP(rec, req)
 		return rec.Code
 	}
-	for _, path := range []string{"/api/reset", "/api/learn/reset", "/api/import"} {
+	for _, path := range []string{"/api/reset", "/api/learn/reset", "/api/practice/reset", "/api/import"} {
 		if code := send(path, "same-site", "http://localhost:8080"); code != 403 {
 			t.Errorf("%s from another port: %d, want 403", path, code)
 		}

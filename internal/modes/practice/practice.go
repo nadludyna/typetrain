@@ -26,6 +26,18 @@ func Register(mux *http.ServeMux, t *trainer.Trainer) {
 	mux.HandleFunc("POST /api/practice/portion", t.Route(m.portion))
 	mux.HandleFunc("POST /api/practice/results", t.Route(trainer.Limited(t.Cfg.Limits.Results, m.results)))
 	mux.HandleFunc("GET /api/practice/stats", t.Route(m.stats))
+	mux.HandleFunc("POST /api/practice/reset", t.Route(m.reset))
+}
+
+// reset starts Reinforce over from its first level: its rounds go, Learn stays.
+func (m mode) reset(w http.ResponseWriter, r *http.Request, user string) {
+	m.t.Write.Lock()
+	defer m.t.Write.Unlock()
+	if err := m.t.Store.ResetPractice(user); err != nil {
+		trainer.Fail(w, err)
+		return
+	}
+	trainer.Done(w)
 }
 
 func (m mode) validLevel(level int) bool { return level >= 1 && level <= len(m.t.Words.Levels) }

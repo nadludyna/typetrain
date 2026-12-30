@@ -753,6 +753,19 @@ test("Learn: a check hides the letters of the keyboard, and a lost one names tho
   await expect(named).toHaveText(["e"]);
 });
 
+test("Reinforce lights the next key only for who stops before it or has just missed it", async ({ page }) => {
+  await open(page, "practice");
+  const lit = page.locator(".board .cap.now");
+  const text = await untyped(page);
+  await page.keyboard.press(text[0] ?? "");
+  await expect(lit).toHaveCount(0);
+  await expect(lit).toHaveAttribute("data-key", text[1] ?? "", { timeout: 4000 }); // the typist stands still
+  const again = text.indexOf(text[1] ?? "", 2);
+  await page.keyboard.press(text[1] === "x" ? "z" : "x");
+  await page.keyboard.type(text.slice(2, again), { delay: DELAY });
+  await expect(lit).toHaveAttribute("data-key", text[1] ?? "", { timeout: 1000 });
+});
+
 test("Learn: the next key is lit while its letter is new; later only for who stops before it or has just missed it", async ({
   page,
 }) => {
@@ -2594,6 +2607,22 @@ test("the reset is a quiet word in the footer of every mode once there are round
     const other = page.getByRole("button", { name: mode === "Learn" ? "Basics" : "Learn", exact: true });
     const colour = (l: Locator) => l.evaluate((el) => getComputedStyle(el).color);
     await expect.poll(async () => (await colour(other)) === (await colour(reset)), mode).toBe(true); // once the one just left has faded
+  }
+  // the way of the mode on the screen comes first, then all; Basics has only that one, as its steps can be gone through again
+  const ways = page.locator("#reset").getByRole("button");
+  for (const [key, own] of [
+    ["Alt+1", []],
+    ["Alt+3", [/^Reset Reinforce/]],
+    ["Alt+2", [/^Reset Learn/]],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(page.locator("header [aria-current]")).toHaveText(
+      { "Alt+1": "Basics", "Alt+2": "Learn", "Alt+3": "Reinforce" }[key],
+    );
+    await openReset(page);
+    await expect(ways).toHaveText([...own, /^Reset all/, "Cancel"]);
+    await page.keyboard.press("Escape");
+    await expect(ways).toHaveCount(0);
   }
   // another mode puts the panel away; nothing is erased before a click on one of the two ways
   const before = await rounds();

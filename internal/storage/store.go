@@ -96,9 +96,11 @@ type Store interface {
 	Heads(user, mode string) ([]Round, error)
 	// Reset deletes everything of the typist; ResetLearn deletes Learn's
 	// rounds (those an import marked deleted too) and starts its progress
-	// over (Progress.StartOver). Practice's rounds stay.
+	// over (Progress.StartOver), and Practice's rounds stay; ResetPractice
+	// deletes Practice's rounds, and with them its level, and Learn stays.
 	Reset(user string) error
 	ResetLearn(user string) error
+	ResetPractice(user string) error
 	// Import replaces everything of the typist, all or nothing. rounds are
 	// oldest first, each id once. The rounds it replaces stay in the database
 	// marked deleted, so an import by mistake loses nothing for good; no read

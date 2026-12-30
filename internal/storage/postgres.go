@@ -243,6 +243,11 @@ func (p *PostgresStore) ResetLearn(user string) error {
 	})
 }
 
+func (p *PostgresStore) ResetPractice(user string) error {
+	_, err := p.db.Exec(`DELETE FROM rounds WHERE user_id = $1 AND mode = $2`, user, ModePractice)
+	return err
+}
+
 func (p *PostgresStore) Import(user string, pr Progress, rounds []Round) error {
 	return inTx(p.db, func(tx *sql.Tx) error {
 		if _, err := tx.Exec(`UPDATE rounds SET deleted_at = now() WHERE user_id = $1 AND deleted_at IS NULL`, user); err != nil {
