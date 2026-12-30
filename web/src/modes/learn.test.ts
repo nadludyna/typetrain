@@ -40,6 +40,7 @@ describe("marksAfter", () => {
     const { marks, presses } = marksAfter(half, [press(" "), ...slow(4)]);
     expect(marks.s).toEqual({ level: 50, done: false });
     expect(presses.map((p) => p.counts)).toEqual([false, true, true, false, false]);
+    expect(presses.map((p) => p.short > 0)).toEqual([false, false, false, true, true]); // and how near those came
     expect(levels({ ...stats, letters: [letter("s", 70)] }, [press(" "), ...slow(3)])).toEqual({ s: 70 });
   });
 
@@ -99,9 +100,7 @@ describe("the end of a round", () => {
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       if (!url.endsWith("/results")) return new Response(JSON.stringify(stats(!!answer.newLetter)));
       sent.push(JSON.parse(String(init?.body)));
-      return new Response(
-        JSON.stringify({ newLetter: "", newWords: ["as"], finished: false, skilled: false, ...answer }),
-      );
+      return new Response(JSON.stringify({ newLetter: "", finished: false, skilled: false, ...answer }));
     });
     const r = new Round({ mark: () => {}, extras: () => {} });
     const { next, result } = await learnSource().finish(r);
@@ -114,24 +113,16 @@ describe("the end of a round", () => {
     expect(await end({})).toMatchObject({ next: null, result: { round: { accuracy: 100 } }, length: "words-30" });
   });
 
-  it("is a card when the round opened a letter or mastered the last one", async () => {
-    expect((await end({ newLetter: "a" })).next).toEqual({
-      show: "opened",
-      letter: "a",
-      words: ["as"],
-      skilled: false,
-    });
+  it("is a card when the round mastered the last letter, and none when it opened one", async () => {
     expect((await end({ finished: true })).next).toEqual({ show: "finish" });
+    const { next, result } = await end({ newLetter: "a" });
+    expect(next).toBeNull();
+    expect(result?.changes[0]).toEqual({ kind: "opened", letter: "a" });
   });
 
-  it("advises a typist who types well once to go on to Reinforce, after the new letter if there is one", async () => {
+  it("advises a typist who types well once to go on to Reinforce", async () => {
     app.offered = false;
-    expect((await end({ newLetter: "a", skilled: true })).next).toEqual({
-      show: "opened",
-      letter: "a",
-      words: ["as"],
-      skilled: true,
-    });
+    expect((await end({ newLetter: "a", skilled: true })).next).toEqual({ show: "skilled" });
     expect(app.offered).toBe(true);
     expect((await end({ skilled: true })).next).toBeNull();
     app.offered = false;
@@ -194,9 +185,7 @@ describe("a check", () => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       if (init?.body) sent.push(JSON.parse(String(init.body)));
-      return new Response(
-        JSON.stringify(url.includes("/stats") ? app.learn : { words: [], newLetter, newWords: ["as"] }),
-      );
+      return new Response(JSON.stringify(url.includes("/stats") ? app.learn : { words: [], newLetter }));
     });
     const source = learnSource();
     await source.start();
@@ -214,7 +203,7 @@ describe("a check", () => {
 
   it("comes once every open letter is mastered, and opens the next one", async () => {
     const { next, news, asked, sent } = await run("ss ss", "a");
-    expect([next, news]).toEqual([{ show: "opened", letter: "a", words: ["as"], skilled: false }, undefined]);
+    expect([next, news]).toEqual([null, expect.stringMatching(/^New letter: A\. /)]); // for a screen reader
     expect(asked).toMatchObject({ kind: "check" });
     expect(sent).toMatchObject({ kind: "check", length: "words-15" });
   });

@@ -99,16 +99,6 @@ export const still = (page: Page) =>
     )
     .toBe(0);
 
-/** opensLetter makes the end of the next rounds open a letter, as the server says it when one is mastered. */
-export const opensLetter = (page: Page, letter = "k") =>
-  page.route("**/api/learn/results", async (route) => {
-    const response = await route.fetch();
-    const body: LearnResult = await response.json();
-    body.newLetter = letter;
-    body.newWords = [`${letter}all`, `la${letter}e`];
-    await route.fulfill({ response, json: body });
-  });
-
 /** finishes makes the end of the next round the end of Learn: every letter open, the last one mastered. */
 export async function finishes(page: Page) {
   await page.route("**/api/learn/results", async (route) => {

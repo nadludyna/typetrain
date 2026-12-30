@@ -34,7 +34,6 @@ export const ru: Table = {
   "hands.hide": "Скрыть пальцы",
   "hands.show": "Показать пальцы",
   "letter.newTitle": "Новая буква",
-  "letter.start": "Начать",
   "letter.by": "{finger} палец",
   "letter.byPinky": "{finger}",
   "letter.openOf": "открыто {n} из {all} букв",

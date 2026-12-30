@@ -4,6 +4,8 @@
     /** of the whole height, 0 to 1 */
     high: number;
     miss: boolean;
+    /** a step of a letter that a press was too slow to fill */
+    short?: boolean;
     word?: string;
     tip?: string;
   }
@@ -11,21 +13,21 @@
 
 <script lang="ts">
   // The bars in the line under the text: as high as a word was fast, red with a
-  // mistake. Each one still to come has its low place.
+  // mistake. Each one still to come has its low place, or, where a bar has a height to reach, a place as high as that.
   import { tip } from "../ui/tip";
 
   const LEAST = 0.14; // the slowest has a bar too
 
-  let { bars, slots, ink }: { bars: Bar[]; slots: number; /** the colour of those with no mistake */ ink?: string } = $props();
+  let { bars, slots, goal, ink }: { bars: Bar[]; slots: number; /** how high the bar in place i has to get, 0 to 1 */ goal?: (i: number) => number; /** the colour of those with no mistake */ ink?: string } = $props();
 </script>
 
 <div class="bars" style:--ink-bar={ink} aria-hidden="true">
   {#each bars as bar, i (i)}
-    <span class={["slot", { miss: bar.miss }]} data-word={bar.word} {@attach tip(() => bar.tip ?? "")}
+    <span class={["slot", { miss: bar.miss, short: bar.short, goal }]} style:--goal={goal?.(i)} data-word={bar.word} {@attach tip(() => bar.tip ?? "")}
       ><i style:--high={Math.min(1, Math.max(LEAST, bar.high))}></i></span
     >
   {/each}
-  {#each { length: slots - bars.length } as _, i (i)}<span class="slot empty"></span>{/each}
+  {#each { length: slots - bars.length } as _, i (i)}<span class={["slot empty", { goal }]} style:--goal={goal?.(bars.length + i)}></span>{/each}
 </div>
 
 <style>
@@ -62,8 +64,19 @@
   .miss i {
     background: var(--bad);
   }
+  .short i {
+    background: var(--muted);
+  }
+  /* the height a bar has to get to */
+  .goal::before {
+    content: "";
+    position: absolute;
+    inset: calc((1 - var(--goal)) * 100%) 24% 0;
+    border-radius: 3px 3px 0 0;
+    background: color-mix(in srgb, var(--ghost) 55%, transparent);
+  }
   /* the place of a word still to come */
-  .empty::after {
+  .empty:not(.goal)::after {
     content: "";
     position: absolute;
     inset: auto 24% 0;

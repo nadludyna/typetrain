@@ -20,7 +20,6 @@
 
   // Limits on brightness changes (photosensitive users): the whole board changes at most every VIEW_MS and one key
   // lights at most twice a second (paced), however fast the user types or switches screens.
-  const EVENT_MS = 3000; // the one-time animations of an event end within this time
 
   const owner = settled(boardOwner, VIEW_MS);
   // while the owner is unmounted and the next one is not there yet, the last state stays on the board
@@ -38,7 +37,6 @@
     before = { owner: o, caps: o === before.owner ? unchanged(before.caps, said) : said };
     return before.caps;
   });
-  const event = $derived(now.event);
   const pulse = $derived(now.pulse);
   const plain = $derived(!!now.plain);
   const fingers = $derived(!!now.fingers);
@@ -54,19 +52,6 @@
   const next = $derived(shown() && !held ? (now.next ?? "") : "");
 
   const lit = paced(() => next);
-
-  const played = new WeakSet<object>();
-  let playing = $state(false);
-  $effect.pre(() => {
-    if (!event || played.has(event)) return;
-    played.add(event);
-    playing = true;
-    const timer = setTimeout(() => (playing = false), EVENT_MS);
-    return () => {
-      clearTimeout(timer);
-      playing = false;
-    };
-  });
 
   const gone = $derived(!ready || !app.layout); // no board yet
   const down = $derived(!shown());
@@ -105,7 +90,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div {@attach fit({ pitch: PITCH, zoomed: (z) => (zoom = z) })} class={["place w-fit flex-none", { gone, opening }]} inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} {playing} {plain} {fingers} />
+          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} {plain} {fingers} />
         </div>
       {/if}
     </div>

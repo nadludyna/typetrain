@@ -12,20 +12,10 @@ export interface Length {
   n: number;
 }
 
-/** A card the mode screen shows between rounds: the letter a round of Learn opened; every letter mastered, a level just
+/** A card the mode screen shows between rounds: every letter mastered, a level just
  * reached, or the advice, given once, to change from Learn to Practice (skilled) or from Practice to Learn
  * (toLearn). */
-export type Card =
-  | {
-      show: "opened";
-      letter: string /** the first it brings */;
-      words: string[] /** the advice to go on to Reinforce comes after it */;
-      skilled: boolean;
-    }
-  | { show: "finish" }
-  | { show: "words" }
-  | { show: "skilled" }
-  | { show: "toLearn" };
+export type Card = { show: "finish" } | { show: "words" } | { show: "skilled" } | { show: "toLearn" };
 
 /** What a saved round leads to: what it did, for the line under the next text, and the card that is shown at once, before
  * the next round, if there is one. */

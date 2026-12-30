@@ -2,6 +2,7 @@
 // one before it: a round's speed wanders by itself from one to the next, so an arrow against one round mostly says that
 // wander.
 
+import { fingerOf } from "../core/keys";
 import { T } from "../core/texts.svelte";
 import type { Change } from "./result";
 
@@ -17,6 +18,8 @@ export function changeText(c: Change): string {
       return T.level.back(c.level);
     case "lost":
       return T.checkLost(c.letters);
+    case "opened":
+      return `${T.letter.newTitle}: ${c.letter.toUpperCase()}. ${T.letter.by(fingerOf(c.letter))}.`;
     case "mastered":
       return T.aim.done(c.letter);
   }

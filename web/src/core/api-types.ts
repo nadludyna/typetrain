@@ -63,7 +63,6 @@ export interface LayoutFinger {
 export interface LearnResult {
   unlocked: number;
   newLetter: string;
-  newWords: string[];
   finished: boolean;
   skilled: boolean;
 }

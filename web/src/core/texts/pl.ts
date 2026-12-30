@@ -34,7 +34,6 @@ export const pl: Table = {
   "hands.hide": "Ukryj palce",
   "hands.show": "Pokaż palce",
   "letter.newTitle": "Nowa litera",
-  "letter.start": "Start",
   "letter.by": "{finger} palec",
   "letter.byPinky": "{finger} palec",
   "letter.openOf": "otwarto {n} z {all} liter",

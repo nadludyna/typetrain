@@ -1,19 +1,12 @@
 <script lang="ts">
   // A message above the board, on a tray as the board's and in the whole place of the text, made as the end of Basics: the
-  // way on is a tile outlined in the accent, with the headline, a note and, for a new letter, its first words. The other way,
-  // if there is one, is a quiet tile beside it. It takes the keyboard and stays until one of them is chosen by its key or
+  // way on is a tile outlined in the accent, with the headline and a note. The other way, if there is one, is a quiet tile beside it. It takes the keyboard and stays until one of them is chosen by its key or
   // with the mouse.
   import type { Snippet } from "svelte";
-  import { fingerColor } from "../core/keys";
   import { type Action, cardKeys } from "./cardKeys";
-  import { inkOf } from "./learn";
 
-  let { title, letter = "", words = [], children, actions }: {
+  let { title, children, actions }: {
     title: string;
-    /** a letter after the title, in its finger's colour */
-    letter?: string;
-    /** words that have the letter, as they will stand in the text */
-    words?: string[];
     children: Snippet;
     /** the way on, and the other one */
     actions: [Action, Action?];
@@ -24,20 +17,17 @@
   cardKeys(() => actions.filter((a) => !!a), () => card);
 </script>
 
-{#snippet way(a: Action, seen: boolean)}
-  <button type="button" class="go" onclick={a.go}><span class={{ "sr-only": !seen }}>{a.label}</span><kbd>{a.chip}</kbd></button>
+{#snippet way(a: Action)}
+  <button type="button" class="go" onclick={a.go}><span>{a.label}</span><kbd>{a.chip}</kbd></button>
 {/snippet}
 
 <div bind:this={card} class="card tray" role="status">
   <div class="tile on">
-    <h2>{title}{#if letter}{" "}<span class="finger-text uppercase" style:--finger={fingerColor(letter)}>{letter}</span>{/if}</h2>
+    <h2>{title}</h2>
     <p class="note">{@render children()}</p>
-    {#if words.length}
-      <p class="words" style:--ink-letter={inkOf(letter)}>{#each words as word (word)}{" "}<span>{#each word.split(letter) as part, i (i)}{#if i}<b>{letter}</b>{/if}{part}{/each}</span>{/each}</p>
-    {/if}
-    {@render way(on, !words.length)}
+    {@render way(on)}
   </div>
-  {#if other}<div class="tile">{@render way(other, true)}</div>{/if}
+  {#if other}<div class="tile">{@render way(other)}</div>{/if}
 </div>
 
 <style>
@@ -88,20 +78,6 @@
     margin-top: 2px;
     font: 500 15px/20px var(--font-ui);
   }
-  /* whole lines only: the words of a line with no room are not seen */
-  .words {
-    max-height: 84px;
-    margin-top: auto;
-    padding-right: 60px;
-    overflow: hidden;
-    color: var(--ink);
-    font: 500 27px/42px var(--font-mono);
-    text-wrap: balance;
-  }
-  b {
-    color: var(--ink-letter);
-    font-weight: inherit;
-  }
   .go {
     display: flex;
     margin-top: auto;
@@ -132,15 +108,6 @@
     outline: 2px solid var(--accent-line);
     outline-offset: 3px;
   }
-  /* the key alone, beside the last line of the words */
-  .words + .go {
-    height: 0;
-    margin: 0;
-    justify-content: flex-end;
-  }
-  .words + .go kbd {
-    translate: 0 -20px;
-  }
   kbd {
     flex: none;
     padding: 4px 6px;
@@ -163,26 +130,15 @@
       font-size: 22px;
       line-height: 28px;
     }
-    .words {
-      max-height: 30px;
-      font-size: 19px;
-      line-height: 30px;
-    }
     .go {
       font-size: 17px;
       line-height: 22px;
-    }
-    .words + .go kbd {
-      translate: 0 -15px;
     }
   }
   @container (max-height: 124px) {
     .tile {
       padding: 4px 14px;
       justify-content: center;
-    }
-    .words {
-      display: none;
     }
     h2 {
       font-size: 18px;
@@ -206,10 +162,6 @@
     h2 {
       font-size: 20px;
       line-height: 24px;
-    }
-    .words {
-      padding-right: 0;
-      font-size: 17px;
     }
     kbd {
       display: none;
