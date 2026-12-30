@@ -109,6 +109,10 @@
     font-weight: 500;
     line-height: 20px;
   }
+  /* beside what the round is about, what became of the last one is no footnote */
+  .aim ~ .news {
+    color: var(--ink);
+  }
   .aim :global(b) {
     font-weight: 700;
   }

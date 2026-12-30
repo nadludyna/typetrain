@@ -87,7 +87,7 @@ export const missesOf = (presses: Sample[]) => presses.filter((p) => p.errors).l
  * key over the text shows. */
 export function learnNews(landed: RoundResult | null): News | null {
   const change = landed?.changes[0];
-  return change ? { text: changeText(change), good: change.kind === "mastered" } : null;
+  return change ? { text: changeText(change) } : null;
 }
 
 export function learnSource(): Source {
