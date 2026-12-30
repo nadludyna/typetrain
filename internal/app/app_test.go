@@ -343,60 +343,40 @@ func TestPracticeRoundNamesTheSlowPairsItBringsMoreOf(t *testing.T) {
 		}
 		return pairsOf(out)
 	}
-	finish := func(more string) string {
-		t.Helper()
-		code, out := call(t, h, "POST", "/api/practice/results", result(slowPair("the", 20), `,"level":1`+more))
-		if code != 200 {
-			t.Fatalf("results: %d %v", code, out)
-		}
-		return pairsOf(out)
-	}
 	if got := next(""); got != "[]" {
 		t.Errorf("nothing is known yet: %s", got)
 	}
-	if got := finish(""); got != "[]" {
-		t.Errorf("the round had no slow pairs to bring more of: %s", got)
+	if code, out := call(t, h, "POST", "/api/practice/results", result(slowPair("the", 20), `,"level":1`)); code != 200 {
+		t.Fatalf("results: %d %v", code, out)
 	}
 	if got := next(""); got != `[{"cost":600,"pair":"th"}]` {
 		t.Errorf("the next round brings more of th: %s", got)
-	}
-	if got := finish(""); got != `[{"now":600,"pair":"th","was":600}]` {
-		t.Errorf("what the round did with th: %s", got)
 	}
 	if got := next("chase"); got != `[{"cost":600,"pair":"th"}]` {
 		t.Errorf("a chase has the words of a usual round: %s", got)
 	}
 }
 
-// A pair typed as fast as any other and often mistyped is a slow one by its mistakes: they are what the page is told, not a
+// A pair typed as fast as any other and often mistyped is a slow one by its mistakes: they are what is said of it, not a
 // time that nobody has typed.
 func TestPracticeRoundSaysThePairsMistakes(t *testing.T) {
 	h := newApp(t)
-	round := func(missed int) string {
-		t.Helper()
-		var keys []string
-		for i := range 20 {
-			for _, c := range "the" {
-				wrong := ""
-				if c == 'h' && i < missed {
-					wrong = `,"typed":"g"`
-				}
-				keys = append(keys, fmt.Sprintf(`{"char":%q,"errors":%d,"ms":200%s}`, string(c), min(1, len(wrong)), wrong))
+	var keys []string
+	for i := range 20 {
+		for _, c := range "the" {
+			wrong := ""
+			if c == 'h' && i < 5 {
+				wrong = `,"typed":"g"`
 			}
+			keys = append(keys, fmt.Sprintf(`{"char":%q,"errors":%d,"ms":200%s}`, string(c), min(1, len(wrong)), wrong))
 		}
-		code, out := call(t, h, "POST", "/api/practice/results", result("["+strings.Join(keys, ",")+"]", `,"level":1`))
-		if code != 200 {
-			t.Fatalf("results: %d %v", code, out)
-		}
-		return pairsOf(out)
 	}
-	round(5)
+	if code, out := call(t, h, "POST", "/api/practice/results", result("["+strings.Join(keys, ",")+"]", `,"level":1`)); code != 200 {
+		t.Fatalf("results: %d %v", code, out)
+	}
 	_, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1}`)
 	if got := pairsOf(out); got != `[{"cost":5,"misses":true,"pair":"th"}]` {
 		t.Errorf("the next round brings more of th for its mistakes: %s", got)
-	}
-	if got := round(2); got != `[{"misses":true,"now":2,"pair":"th","was":5}]` {
-		t.Errorf("what the round did with th: %s", got)
 	}
 }
 
@@ -1246,59 +1226,6 @@ func TestStatsReadNoWholeHistory(t *testing.T) {
 	}
 	if len(store.reads) > 0 {
 		t.Fatalf("the stats read every round with its presses: %q", store.reads)
-	}
-}
-
-// The keys typed instead of others are counted over the last rounds of every mode, as a letter's accuracy is: what the
-// typist slips on now, not what they stopped slipping on long ago.
-func TestConfusions_LastRoundsOfEveryMode(t *testing.T) {
-	h := newApp(t)
-	slips := func(char, typed string, n int) string {
-		slip := fmt.Sprintf(`{"char":%q,"errors":1,"ms":200,"typed":%q},`, char, typed)
-		return "[" + strings.Repeat(slip, n) + strings.TrimPrefix(presses("saldfe", 30), "[")
-	}
-	shown := func() string {
-		_, st := call(t, h, "GET", "/api/learn/stats", "")
-		var out []string
-		for _, c := range st["confusions"].([]any) {
-			c := c.(map[string]any)
-			out = append(out, fmt.Sprint(c["want"], c["typed"], c["n"]))
-		}
-		return strings.Join(out, " ")
-	}
-	call(t, h, "POST", "/api/learn/results", result(slips("s", "d", 2), ""))
-	if got := shown(); got != "" {
-		t.Fatalf("two slips are no habit: %s", got)
-	}
-	call(t, h, "POST", "/api/practice/results", result(slips("s", "d", 1), `,"level":1`))
-	if got := shown(); got != "sd3" {
-		t.Fatalf("a slip twice in Learn and once in Practice: got %q, want sd3", got)
-	}
-	for _, c := range "abcfhi" {
-		call(t, h, "POST", "/api/practice/results", result(slips(string(c), "e", 4), `,"level":1`))
-	}
-	if got := shown(); !strings.HasSuffix(got, " sd3") {
-		t.Fatalf("six others are more frequent, and the page shows them letter by letter: got %q, want sd3 too", got)
-	}
-	_, st := call(t, h, "GET", "/api/learn/stats", "")
-	if mode := st["history"].(map[string]any)["last"].(map[string]any)["mode"]; mode != "learn" {
-		t.Errorf("Learn's last round is one of %v", mode)
-	}
-	for range config.Default().ConfusionRounds {
-		call(t, h, "POST", "/api/practice/results", result(presses("saldfe", 30), `,"level":1`))
-	}
-	if got := shown(); got != "" {
-		t.Fatalf("slips of long ago are still shown: %s", got)
-	}
-
-	call(t, h, "POST", "/api/practice/results", result(slips("s", "d", 3), `,"level":1`))
-	call(t, h, "POST", "/api/learn/reset", "")
-	if got := shown(); got != "" {
-		t.Fatalf("Learn started over has 0 presses of s, and slips among them: %s", got)
-	}
-	call(t, h, "POST", "/api/practice/results", result(slips("s", "a", 3), `,"level":1`))
-	if got := shown(); got != "sa3" {
-		t.Fatalf("slips made since Learn was started over: got %q, want sa3", got)
 	}
 }
 

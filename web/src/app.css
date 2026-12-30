@@ -118,12 +118,10 @@
   --accent-line: var(--ink); /* and as a drawing or a large number: the caret, a line, a chart */
   --progress: var(--ink); /* how far the exercises have come */
   --bad: #f8605e;
-  /* at the speed goal: a word of Reinforce, its bar and the key of a letter */
+  /* at the speed goal: a word of Reinforce and its bar */
   --speed: oklch(0.8 0.115 232);
+  --aim-ink: 0.63 calc(c * 0.95) h; /* and as the ink of one still to type, as quiet as --muted */
   --lit-ink: 0.8 calc(c * 1.05) h; /* a finger's colour as the ink of a letter */
-  --charge: 0.4 calc(c * 0.6) h;
-  --charge-side: 0.28 calc(c * 0.5) h;
-  --charge-ink: 0.93 calc(c * 0.4) h;
   --bad-soft: rgb(248 96 94 / 0.08);
 }
 /* A key's own colours, worked out where its colour (--c) is known: its finger's, or a grey where no finger has a say. An open key is dark and tinted in its finger's colour, with its letter in a light shade of it (--tint); where the
@@ -264,10 +262,8 @@
   --on-accent: #ffffff;
   --bad: #c92a2a;
   --speed: oklch(0.52 0.125 242);
+  --aim-ink: 0.55 calc(c * 0.7) h;
   --lit-ink: 0.5 calc(c * 1.1) h;
-  --charge: 0.87 calc(c * 0.5) h;
-  --charge-side: 0.73 calc(c * 0.62) h;
-  --charge-ink: 0.36 calc(c * 0.75) h;
   --bad-soft: rgb(201 42 42 / 0.12);
 }
 :root[data-theme="light"] :is(.case, .board, .floating, .tray) {
@@ -444,6 +440,10 @@
   /* a word typed at the speed goal, a letter of Learn typed in tempo */
   & .lit {
     color: var(--lit);
+  }
+  /* the letter the round is about, still to type */
+  & .aim {
+    color: var(--aim);
   }
   /* the letters another caret has taken on its way to the typist (a chase) */
   & .taken {

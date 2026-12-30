@@ -103,6 +103,8 @@
 
   /** the colour of each letter that did its work: those of a word at the speed goal, or those that counted (Learn) */
   let lit = $state.raw<string[]>([]);
+  /** the letter the words of the round were chosen for (Learn) */
+  let aim = $state.raw<{ letter: string; ink: string } | null>(null);
   /** measureWords is how fast each word was, once one more or one less of them is typed. */
   function measureWords() {
     const words = round.paces();
@@ -187,6 +189,7 @@
       round = new Round(draw, l.kind === "words" ? l.n : 0);
       texts++;
       race = source.race?.() ?? null;
+      aim = source.aim?.() ?? null;
       add(words);
     } catch {
       noText();
@@ -524,6 +527,7 @@
     generation++;
     clear();
     race = source.race?.() ?? null;
+    aim = source.aim?.() ?? null;
     round = k.round;
     round.draw = draw;
     ({ cols, starts, missed } = k);
@@ -562,9 +566,7 @@
   const MANY = 30;
   const slots = $derived(length.kind === "time" ? Math.min(length.n, MANY) : length.kind === "chase" ? MANY : length.n);
 
-  // the slow pairs of the last round stay in the tips of their keys until the first key of the next one
-  const last = $derived(started ? null : shown);
-  const keysNow = $derived(view.caps(last));
+  const keysNow = $derived(view.caps());
 
   board(Layer.screen, () => ({
     caps: keysNow,
@@ -646,9 +648,9 @@
                nothing to type -->
           {#if race && started && rival >= 0}<Caret chases={race.chases} rival={RACE_MS} col={rival - (starts[rivalRow] ?? 0)} row={rivalRow} line="{cols} {rivalRow}" />{/if}
           {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
-          <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
+          <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" style:--aim={aim?.ink} data-text>
             {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span class="extra {firsts.has(i + 1) || i === chars.length - 1 ? 'last' : ''}">{extras[i].join("")}</span
-                >{/if}<span bind:this={spans[i]} class={[LETTER[marks[i] ?? Mark.Untyped], race?.chases && i < rival ? "taken" : lit[i] && marks[i] === Mark.Right && "lit"]} style:--lit={lit[i] || undefined} data-m={marks[i]}>{slips[i] || ch}</span
+                >{/if}<span bind:this={spans[i]} class={[LETTER[marks[i] ?? Mark.Untyped], race?.chases && i < rival ? "taken" : lit[i] && marks[i] === Mark.Right && "lit", ch === aim?.letter && !marks[i] && "aim"]} style:--lit={lit[i] || undefined} data-m={marks[i]}>{slips[i] || ch}</span
               >{/each}
           </div>
         </div>

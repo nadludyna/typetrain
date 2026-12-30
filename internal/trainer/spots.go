@@ -13,35 +13,6 @@ import (
 	"typetrain/internal/storage"
 )
 
-// Move is what a round did with a slow pair: what the pair cost over the
-// rounds before it, and what it cost in this round alone.
-type Move struct {
-	Pair   string  `json:"pair"`
-	Was    float64 `json:"was"`
-	Now    float64 `json:"now"`
-	Misses bool    `json:"misses,omitempty"` // both count its mistakes; else they are its time, ms (engine.Pair)
-}
-
-// Moves is what a Practice round did with the slow pairs it brought more of;
-// known is what its words were chosen by. Never nil: the page gets [].
-func (t *Trainer) Moves(res Result, known Known) []Move {
-	typed := engine.PairCosts(res.Keys, t.Cfg.Engine)
-	out := []Move{}
-	t.gen.Lock()
-	defer t.gen.Unlock()
-	gen, round := t.practiceRound(res.Level, known)
-	for _, p := range gen.SlowPairs(round, t.Cfg.Engine) {
-		if c := typed[p.Pair]; c.N > 0 {
-			now := c.Time(t.Cfg.Engine)
-			if p.Misses {
-				now = float64(c.Missed)
-			}
-			out = append(out, Move{Pair: p.Pair, Was: p.Cost, Now: now, Misses: p.Misses})
-		}
-	}
-	return out
-}
-
 // Tired says whether these rounds (newest first) end in a sitting where
 // accuracy fell round after round.
 func (t *Trainer) Tired(rounds []storage.Round) bool {

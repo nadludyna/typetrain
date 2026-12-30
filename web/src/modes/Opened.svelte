@@ -6,13 +6,13 @@
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/boardState.svelte";
-  import { learnCaps, quiet } from "../typing/caps";
+  import { learnCaps } from "../typing/caps";
   import Card from "./Card.svelte";
 
   let { letter, done }: { letter: string; done: () => void } = $props();
 
   const finger = $derived(fingerOf(letter));
-  const caps = $derived({ ...quiet(learnCaps()), [letter]: { arrived: true } });
+  const caps = $derived({ ...learnCaps(), [letter]: { arrived: true } });
   const event = {};
   board(Layer.card, () => ({
     caps,

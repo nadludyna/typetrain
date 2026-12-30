@@ -192,7 +192,6 @@ describe("roundNews", () => {
   const landed = (changes: RoundResult["changes"] = []): RoundResult => ({
     round: { wpm: 40, accuracy: 96 },
     changes,
-    pairs: [],
   });
   afterEach(() => {
     app.practice = null;

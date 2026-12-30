@@ -63,7 +63,7 @@ export function freeSource(): Source {
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
       return {
-        result: { round: sent, best: before > 0 && whole(sent.wpm) > before, changes: [], pairs: [] },
+        result: { round: sent, best: before > 0 && whole(sent.wpm) > before, changes: [] },
         next: null,
       };
     },

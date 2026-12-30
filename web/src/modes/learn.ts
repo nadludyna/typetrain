@@ -14,17 +14,10 @@ import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
 import { changeText } from "./look";
+import { marks } from "./marks.svelte";
 import { refreshStats } from "./refresh";
 import { type Change, msPerKey, type News, type RoundResult } from "./result";
 import { type Length, lengthId, type Source } from "./source";
-
-/** slipsOf says which keys are hit instead of a letter, the most frequent first; "" for none. */
-export function slipsOf(char: string): string {
-  const keys = (app.learn?.confusions ?? [])
-    .filter((c) => c.want === char)
-    .map((c) => `${c.typed.toUpperCase()} ${c.n}×`);
-  return keys.length ? `${T.letter.instead(char)}: ${keys.join(", ")}.` : "";
-}
 
 type Rules = Pick<LearnStats, "letters" | "gain" | "loss" | "tempo" | "slip">;
 
@@ -36,6 +29,8 @@ export interface Mark {
 
 /** inkOf is the colour of a letter that counted: its finger's, dark or light enough to be read. */
 export const inkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerOf(char)]?.color} var(--lit-ink))`;
+/** aimInkOf is the same colour as quiet as the text to come. */
+const aimInkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerOf(char)]?.color} var(--aim-ink))`;
 
 const FIRST_MS = 400; // a press at 30 wpm
 
@@ -96,10 +91,17 @@ export const checkOf = (s: LearnStats | null): Check | null => (s?.check.ready ?
 /** missesOf is how many presses of a round were wrong at first, as its lives are counted. */
 export const missesOf = (presses: Sample[]) => presses.filter((p) => p.errors).length;
 
-/** checkNews is why the last round, a check, opened no letter. */
-export function checkNews(landed: RoundResult | null): News | null {
-  const lost = landed?.changes.find((c) => c.kind === "lost");
-  return lost ? { text: changeText(lost) } : null;
+/** learnNews is what the last round did for its letter, or why it, a check, opened none. */
+export function learnNews(landed: RoundResult | null): News | null {
+  const change = landed?.changes[0];
+  return change ? { text: changeText(change) } : null;
+}
+
+/** went is what a round did for the letter it was about; none for one that was mastered before. */
+function went(before: Letter | undefined, after: Letter | undefined): Change[] {
+  if (!before || !after || before.done) return [];
+  const how = after.done ? "done" : after.level > before.level ? "better" : "same";
+  return [{ kind: "aim", letter: after.char, how }];
 }
 
 export function learnSource(): Source {
@@ -119,7 +121,11 @@ export function learnSource(): Source {
       app.learn ??= await get<LearnStats>(statsOf("learn"));
       check = checkOf(app.learn);
       stream = new LetterStream("learn", check ? "check" : "");
-      return stream.start();
+      const first = await stream.start();
+      marks.aim = check
+        ? { letter: app.learn.letters[app.learn.unlocked]?.char ?? "", why: "", check: true }
+        : { letter: first.focus, why: first.why, check: false };
+      return first;
     },
     next: (k, r) => stream.next(k, r, length().n),
     enough: (r, word) =>
@@ -132,6 +138,10 @@ export function learnSource(): Source {
         const press = s && presses[n++];
         return press?.counts && press.fills ? inkOf(press.char) : "";
       });
+    },
+    aim() {
+      const letter = check ? "" : marks.aim?.letter;
+      return letter ? { letter, ink: aimInkOf(letter) } : null;
     },
     race() {
       const each = check?.wpm && msPerKey(check.wpm);
@@ -147,9 +157,13 @@ export function learnSource(): Source {
         else if (r.pos < r.endAt) changes.push({ kind: "lost" });
         round.struck = changes.length > 0;
       }
+      const about = check ? "" : marks.aim?.letter;
+      const letter = () => app.learn?.letters.find((l) => l.char === about);
+      const before = letter();
       const res = await stream.send<LearnResult>(round);
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
+      if (letter() !== before) changes.push(...went(before, letter()));
       // a typist who types already hears once that Learn starts from zero, and where their speed is trained
       const skilled = !!res.skilled && !app.offered && !res.finished;
       if (skilled) {
@@ -157,7 +171,7 @@ export function learnSource(): Source {
         keep("offered", true);
       }
       return {
-        result: { round, changes, pairs: [] },
+        result: { round, changes },
         next: res.finished
           ? { show: "finish" }
           : res.newLetter

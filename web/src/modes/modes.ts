@@ -8,7 +8,7 @@ import { T } from "../core/texts.svelte";
 import { type Caps, fullCaps, learnCaps, practiceCaps } from "../typing/caps";
 import FreeOptions from "./FreeOptions.svelte";
 import { freeSource } from "./free";
-import { checkNews, learnSource } from "./learn";
+import { learnNews, learnSource } from "./learn";
 import Pace from "./Pace.svelte";
 import Path from "./Path.svelte";
 import { practiceSource, roundNews } from "./practice";
@@ -26,8 +26,8 @@ export interface ModeView {
   top: Component<{ /** the letter just opened, "" for none */ fresh: string }>;
   /** the line under the text: how the round goes */
   line: Component<LineProps>;
-  /** what the keys show; `landed` is the round just finished */
-  caps: (landed: RoundResult | null) => Caps;
+  /** what the keys show */
+  caps: () => Caps;
   /** the board has no fingers' colours */
   plain?: boolean;
   /** the fingertips lie on the keys, and a key of the board hides them */
@@ -44,7 +44,7 @@ export const MODES: Record<Mode, ModeView> = {
     line: Tempo,
     caps: learnCaps,
     hands: true,
-    news: checkNews,
+    news: learnNews,
   },
   practice: {
     source: practiceSource,

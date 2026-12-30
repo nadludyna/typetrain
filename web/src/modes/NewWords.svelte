@@ -4,12 +4,12 @@
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/boardState.svelte";
-  import { practiceCaps, quiet } from "../typing/caps";
+  import { practiceCaps } from "../typing/caps";
   import Card from "./Card.svelte";
 
   let { level, done }: { level: number; done: () => void } = $props();
 
-  const caps = quiet(practiceCaps());
+  const caps = practiceCaps();
   board(Layer.card, () => ({ caps, plain: true }));
 </script>
 

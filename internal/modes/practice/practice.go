@@ -56,10 +56,9 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 
 // Result is what a finished round changed.
 type Result struct {
-	NewGoal     float64        `json:"newGoal"` // the speed goal the round changed to, up or down, 0 for none
-	ToLearn     bool           `json:"toLearn"` // the first rounds came hard: Learn may suit the typist better (config.ToLearn)
-	Consistency *float64       `json:"consistency"`
-	Pairs       []trainer.Move `json:"pairs"` // the slow pairs the round brought more of: what each cost before, and in the round
+	NewGoal     float64  `json:"newGoal"` // the speed goal the round changed to, up or down, 0 for none
+	ToLearn     bool     `json:"toLearn"` // the first rounds came hard: Learn may suit the typist better (config.ToLearn)
+	Consistency *float64 `json:"consistency"`
 }
 
 func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
@@ -90,11 +89,6 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if again {
 		learnt = nil
 	}
-	known, err := m.t.Known(user, true, false) // before the round is saved
-	if err != nil {
-		trainer.Fail(w, err)
-		return
-	}
 	speed := res.WPM
 	if res.Struck {
 		speed = 0
@@ -121,7 +115,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	trainer.JSON(w, Result{NewGoal: done.NewGoal, ToLearn: toLearn, Consistency: round.Consistency, Pairs: m.t.Moves(res, known)})
+	trainer.JSON(w, Result{NewGoal: done.NewGoal, ToLearn: toLearn, Consistency: round.Consistency})
 }
 
 // Stats is Practice's stats.

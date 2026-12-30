@@ -10,9 +10,7 @@ describe("the numbers of a letter after a round", () => {
   let saved = 0;
   /** What the server says to anything: the letter "a", one step further with every round saved in either mode. */
   const answer = () => ({
-    letters: [{ char: "a", count: 10 + saved, level: 80 + saved, avgMs: 300 - saved, open: true }],
-    confusions: [],
-    pairs: [],
+    letters: [{ char: "a", count: 10 + saved, level: 80 + saved, open: true }],
     difficulties: [],
     wordLevels: [],
     history: { rounds: [], count: saved, best: 0, today: 0, since: 0 },
@@ -39,11 +37,11 @@ describe("the numbers of a letter after a round", () => {
 
   it("are new after a round of Practice", async () => {
     await practise();
-    expect(both()).toMatchObject(Array(2).fill({ level: 81, count: 11, avgMs: 299 }));
+    expect(both()).toMatchObject(Array(2).fill({ level: 81, count: 11 }));
   });
 
   it("are new after a round of Learn", async () => {
     await learnSource().finish(round(), 1);
-    expect(both()).toMatchObject(Array(2).fill({ level: 81, count: 11, avgMs: 299 }));
+    expect(both()).toMatchObject(Array(2).fill({ level: 81, count: 11 }));
   });
 });

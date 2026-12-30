@@ -36,8 +36,6 @@ type Config struct {
 	Lengths  []string // the round lengths a round may have. The page offers them all in free typing; Practice has words-30 and a check words-15
 
 	ConsistencyMinSeconds int
-	ConfusionMin          int  // so many times one key typed instead of another is a habit, and shown
-	ConfusionRounds       int  // the last rounds, of any mode, that those are counted over
 	HistoryRounds         int  // so many of a mode's last rounds are sent to the page after every round, not all of them
 	Guests                bool // a guest cookie per browser; off on GitHub Pages, where one guest is all
 	GuestDays             int  // how long a guest cookie lasts
@@ -178,7 +176,6 @@ func Default() Config {
 		Lengths:  []string{"words-15", "words-30", "words-60", "time-15", "time-30", "time-60"},
 
 		ConsistencyMinSeconds: 5,
-		ConfusionMin:          3,
 		Laps:                  engine.LapParams{StepWPM: 10, MaxWPM: 200, Rounds: 3},
 		Calibrate:             3,
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
@@ -187,7 +184,6 @@ func Default() Config {
 		NewWords:              8,
 		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
 		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},
-		ConfusionRounds:       20,
 		HistoryRounds:         1000,
 		GuestDays:             365,
 		Engine: engine.Params{

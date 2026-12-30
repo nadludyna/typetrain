@@ -215,41 +215,20 @@ test("one key lights at most twice a second and moves at most once, however fast
   }
 });
 
-test("every letter typed in Practice has its time on its key, one that only begins words too", async ({ page }) => {
-  await open(page, "practice", {}, "");
-  // just and quite are the common words with j and q: a letter there is timed with the reading of the word in it
-  const words = "just quite just the other five just";
-  const first = "very"; // the first press of a round has no time at all
-  const typed = `${first} ${words}`;
-  const keys = [...typed].map((char, i) => ({ char, errors: 0, ms: i ? (typed[i - 1] === " " ? 260 : 180) : 0 }));
-  const data = { id: "r-j", keys, wpm: 60, accuracy: 100, perSecond: [5, 5, 5, 5], length: "words-30", level: 1 };
-  expect((await page.request.post("/api/practice/results", { data })).ok()).toBe(true);
-  await page.reload();
-  const key = (k: string) => page.locator(`.board [data-key="${k}"]`);
-  for (const k of new Set(typed.replaceAll(" ", ""))) {
-    await expect(key(k), k).toHaveAccessibleName(new RegExp(`^${k.toUpperCase()}\\. [1-9]\\d* ms\\.`));
-    await expect(key(k), k).toHaveClass(/\bopen\b/);
-  }
-  // no word of the top 200 has a z: its key is not in play
-  await expect(key("z")).toHaveAccessibleName("Z");
-  await expect(key("z")).not.toHaveClass(/\bopen\b/);
-});
-
-test("a key of the board says its facts in its tip, and shows none of them itself", async ({ page }) => {
-  for (const [screen, says] of [
-    ["practice", /^\d+ ms\./],
-    ["learn", /^Instead of [A-Z]: [A-Z] \d+×/],
-  ] as const) {
+test("the keys show their letters and nothing else: no times, no mistakes, no tips", async ({ page }) => {
+  for (const screen of ["practice", "learn"] as const) {
     await open(page, screen);
-    const known = page
-      .locator(".board .cap.open")
-      .and(page.getByRole("img", { name: screen === "learn" ? "×" : "ms" }));
+    const known = page.locator(".board .cap.open");
     await expect(known.first()).toBeVisible();
-    await known.first().hover();
-    await expect(page.getByRole("tooltip")).toHaveText(says);
-    // on the keys stand their letters and nothing else
+    const names = await page
+      .locator(".board [data-key]")
+      .evaluateAll((all) => all.map((el) => el.getAttribute("aria-label") ?? ""));
+    expect(names.filter((name) => !/^([a-z]?|space)$/.test(name))).toEqual([]);
     const written = await page.locator(".board [data-key]").allInnerTexts();
     expect(written.filter((text) => !/^[a-z]?$/i.test(text.trim()))).toEqual([]);
+    await known.first().hover();
+    await page.waitForTimeout(600);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
   }
 });
 

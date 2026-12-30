@@ -1,12 +1,13 @@
 // What a finished round did. Its numbers stay under the text until the next round is begun.
 
-import type { Move, Round, Sample } from "../core/api-types";
+import type { Round, Sample } from "../core/api-types";
 import type { Pace } from "../core/round";
 
 /** What a round changed. */
 export type Change =
   | { kind: "back"; words: number } // Practice's word level went down; the next one up is a card (NewWords.svelte)
   | { kind: "lost"; misses?: number } // a check of Learn that opened no letter: out of lives, or too slow
+  | { kind: "aim"; letter: string; how: "done" | "better" | "same" } // what a round of Learn did for the letter it was about
   | { kind: "held"; seconds: number } // a chase of Practice: how long the other caret took to catch the typist
   | { kind: "goal"; from?: number; to: number }; // without `from`: the one the first rounds have measured
 
@@ -53,7 +54,6 @@ export interface RoundResult {
   best?: boolean;
   /** the one that matters most first */
   changes: Change[];
-  pairs: Move[]; // the slow pairs a Practice round brought more of, with what each cost before it and in it
 }
 
 /** msPerKey is how long a key takes at a speed, on average: five keys a word, 60 000 ms a minute. */

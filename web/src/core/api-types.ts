@@ -11,12 +11,6 @@ export interface Checkin {
   unlocked: number;
 }
 
-export interface Confusion {
-  want: string;
-  typed: string;
-  n: number;
-}
-
 export interface Difficulty {
   name: string;
   mistakes: number;
@@ -115,7 +109,6 @@ export interface LearnStats {
   slip: number;
   check: Check;
   history: History;
-  confusions: Confusion[];
   tired: boolean;
   days: number;
   finished: number;
@@ -126,16 +119,8 @@ export interface Letter {
   char: string;
   count: number;
   level: number;
-  avgMs: number;
   open: boolean;
   done: boolean;
-}
-
-export interface Move {
-  pair: string;
-  was: number;
-  now: number;
-  misses?: boolean;
 }
 
 export interface Pair {
@@ -155,6 +140,7 @@ export interface PortionRequest {
 export interface Portions {
   words: string[][];
   focus: string;
+  why: string;
   pairs: Pair[];
 }
 
@@ -162,7 +148,6 @@ export interface PracticeResult {
   newGoal: number;
   toLearn: boolean;
   consistency: number | null;
-  pairs: Move[];
 }
 
 export interface PracticeStats {

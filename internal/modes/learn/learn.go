@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"typetrain/internal/engine"
-	"typetrain/internal/history"
 	"typetrain/internal/storage"
 	"typetrain/internal/trainer"
 )
@@ -154,21 +153,20 @@ func (m mode) check(rounds []storage.Round, ready bool) Check {
 
 // Stats is Learn's stats and what the keys show of it.
 type Stats struct {
-	Letters    []trainer.Letter        `json:"letters"` // in the order they open
-	Unlocked   int                     `json:"unlocked"`
-	Start      int                     `json:"start"` // how many letters Learn begins with
-	Focus      string                  `json:"focus"` // the letter the next round leans on
-	Gain       int                     `json:"gain"`  // what a right press in tempo adds to a letter's accuracy, in %
-	Loss       int                     `json:"loss"`  // what a miss takes from it
-	Tempo      map[string]engine.Tempo `json:"tempo"` // how long a press of each letter may take to add it
-	Slip       int                     `json:"slip"`  // under this accuracy a mastered letter has to be mastered again
-	Check      Check                   `json:"check"`
-	History    trainer.History         `json:"history"`
-	Confusions []history.Confusion     `json:"confusions"` // the keys typed instead of others, in either mode
-	Tired      bool                    `json:"tired"`
-	Days       int                     `json:"days"`     // how many days Learn has taken, from its first round to now
-	Finished   int                     `json:"finished"` // how many times every letter was mastered
-	Restarts   int                     `json:"restarts"` // how many times Learn was started over
+	Letters  []trainer.Letter        `json:"letters"` // in the order they open
+	Unlocked int                     `json:"unlocked"`
+	Start    int                     `json:"start"` // how many letters Learn begins with
+	Focus    string                  `json:"focus"` // the letter the next round leans on
+	Gain     int                     `json:"gain"`  // what a right press in tempo adds to a letter's accuracy, in %
+	Loss     int                     `json:"loss"`  // what a miss takes from it
+	Tempo    map[string]engine.Tempo `json:"tempo"` // how long a press of each letter may take to add it
+	Slip     int                     `json:"slip"`  // under this accuracy a mastered letter has to be mastered again
+	Check    Check                   `json:"check"`
+	History  trainer.History         `json:"history"`
+	Tired    bool                    `json:"tired"`
+	Days     int                     `json:"days"`     // how many days Learn has taken, from its first round to now
+	Finished int                     `json:"finished"` // how many times every letter was mastered
+	Restarts int                     `json:"restarts"` // how many times Learn was started over
 }
 
 func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
@@ -178,19 +176,12 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		return
 	}
 	// every round's head for the history, and the presses of the last ones only
-	c := m.t.Cfg
 	rounds, err := m.t.Store.Heads(user, storage.ModeLearn)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
 	}
 	last, err := m.t.Store.Rounds(user, storage.ModeLearn, 1)
-	if err != nil {
-		trainer.Fail(w, err)
-		return
-	}
-	// the keys typed instead of others are what the hands do now, in any mode
-	recent, err := m.t.Store.Rounds(user, "", c.ConfusionRounds)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -209,8 +200,8 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		Focus: gen.RoundFocus(p.Letters, open, params),
 		Gain:  params.AccGain, Loss: params.AccLoss, Tempo: tempo, Slip: params.AccSlip,
 		Check: m.check(rounds, gen.Ready(p.Letters, open, params)), History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
-		Confusions: history.Confusions(recent, p.Letters, c.ConfusionMin), Tired: m.t.Tired(trainer.Whole(rounds)),
-		Days: days(rounds), Finished: p.Finished, Restarts: p.Restarts,
+		Tired: m.t.Tired(trainer.Whole(rounds)),
+		Days:  days(rounds), Finished: p.Finished, Restarts: p.Restarts,
 	})
 }
 

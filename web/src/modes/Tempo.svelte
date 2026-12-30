@@ -34,6 +34,7 @@
     marks.now = now().marks;
   });
   const check = $derived(checkOf(stats));
+  const why = $derived(T.aim.why[marks.aim?.why ?? ""]);
   const lives = $derived(check ? Math.max(0, check.lives - (live.typing ? missesOf(live.samples()) : 0)) : 0);
   // a round with nothing to master is about one letter all the same
   const drills = $derived(stats && !toMaster(stats).length ? stats.focus : "");
@@ -56,6 +57,9 @@
 <Line data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} idle={right() === null} count={check && (live.typing || !live.numbers) ? live.count : ""} {news}>
   {#snippet numbers()}
     <span class="big" data-accuracy>{whole(accuracy.current)}%</span><span class="unit">{T.result.accuracy}</span>
+  {/snippet}
+  {#snippet aim()}
+    {#if marks.aim}{marks.aim.check ? T.aim.check : T.aim.more} <b style:color={inkOf(marks.aim.letter)}>{marks.aim.letter.toUpperCase()}</b>{#if why}: {why}{/if}{/if}
   {/snippet}
   {#snippet beside()}
     {#if check}<Lives left={lives} of={check.lives} />{:else}<Bars {bars} slots={MANY} />{/if}

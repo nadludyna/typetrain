@@ -90,7 +90,6 @@ function build(lang: Lang) {
     live: {
       wpm: s("live.wpm"),
       seconds: s("live.seconds"),
-      ms: s("live.ms"),
     },
     settings: {
       words: s("settings.words"),
@@ -129,8 +128,18 @@ function build(lang: Lang) {
       start: s("letter.start"),
       by: (finger: string) => sentence(s("letter.by", { finger: fingers[finger] ?? "" })),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
-      instead: (l: string) => s("letter.instead", { L: up(l) }),
       missed: (n: number) => s("letter.missed", { n }, n),
+    },
+    /** the letter a round of Learn is about */
+    aim: {
+      /** stands before the letter: the text has more of it */
+      more: s("aim.more"),
+      /** the same, where the round is a check that opens the letter */
+      check: s("aim.check"),
+      /** why the text has more of it, by the server's name for it (engine.Why) */
+      why: { new: s("aim.new"), misses: s("aim.misses"), slow: s("aim.slow") } as Record<string, string>,
+      /** what the last round did for it */
+      went: (l: string, how: "done" | "better" | "same") => s(`aim.${how}`, { L: up(l) }),
     },
     checkin: {
       title: s("checkin.title"),

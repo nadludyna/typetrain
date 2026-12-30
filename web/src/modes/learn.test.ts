@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import type { LearnStats, Letter } from "../core/api-types";
 import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { checkNews, learnSource, marksAfter, reached } from "./learn";
+import { learnNews, learnSource, marksAfter, reached } from "./learn";
+import { marks } from "./marks.svelte";
 
 const letter = (char: string, level: number, more: Partial<Letter> = {}): Letter => ({
   char,
   count: level,
   level,
-  avgMs: 0,
   open: true,
   done: level === 100,
   ...more,
@@ -123,6 +123,51 @@ describe("the end of a round", () => {
   });
 });
 
+describe("the letter a round is about", () => {
+  /** round is a round whose words the server chose for s, which it had at one level and leaves at another. */
+  const round = async (before: Letter, after: Letter) => {
+    const stats = (l: Letter) => ({
+      letters: [l],
+      focus: "s",
+      unlocked: 1,
+      ...rules,
+      check: { ready: false },
+      history: { rounds: [], count: 1 },
+    });
+    app.learn = stats(before) as unknown as LearnStats;
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    vi.stubGlobal(
+      "fetch",
+      async (url: string) =>
+        new Response(
+          JSON.stringify(url.endsWith("/portion") ? { words: [["as"]], focus: "s", why: "slow" } : stats(after)),
+        ),
+    );
+    const source = learnSource();
+    await source.start();
+    const aim = marks.aim;
+    const { result } = await source.finish(new Round({ mark: () => {}, extras: () => {} }), 1);
+    vi.unstubAllGlobals();
+    app.learn = null;
+    return { aim, letter: source.aim?.()?.letter, news: learnNews(result)?.text };
+  };
+
+  it("is the one the server names, and stands out in the text", async () => {
+    const { aim, letter: shown } = await round(letter("s", 40), letter("s", 40));
+    expect(aim).toEqual({ letter: "s", why: "slow", check: false });
+    expect(shown).toBe("s");
+  });
+
+  it("is said to go better, no better, or to be mastered; nothing of one mastered before", async () => {
+    const news = async (from: number, to: number) => (await round(letter("s", from), letter("s", to))).news;
+    expect(await news(40, 65)).toBe("S is getting better");
+    expect(await news(40, 40)).toBe("S is no better yet");
+    expect(await news(40, 30)).toBe("S is no better yet");
+    expect(await news(40, 100)).toBe("S mastered");
+    expect(await news(100, 90)).toBeUndefined();
+  });
+});
+
 describe("a check", () => {
   const letters = [letter("s", 100), letter("a", 0, { open: false })];
   const check = { ready: true, words: 15, wpm: 40, lives: 2 };
@@ -139,10 +184,12 @@ describe("a check", () => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       if (init?.body) sent.push({ url, body: JSON.parse(String(init.body)) });
-      return new Response(JSON.stringify(url.endsWith("/stats") ? app.learn : { words: [], newLetter: "" }));
+      return new Response(JSON.stringify(url.includes("/stats") ? app.learn : { words: [], newLetter: "" }));
     });
     const source = learnSource();
     await source.start();
+    expect(marks.aim).toEqual({ letter: "a", why: "", check: true }); // the one it opens
+    expect(source.aim?.()).toBeNull(); // its words are not for one letter
     const r = new Round({ mark: () => {}, extras: () => {} }, 2);
     r.append([["ss", "ss"]]);
     type(r);
@@ -153,7 +200,7 @@ describe("a check", () => {
     return {
       keys: source.race?.()?.at(60_000, 0), // in a minute
       over,
-      news: checkNews(result)?.text,
+      news: learnNews(result)?.text,
       sent: sent.at(-1)?.body,
       asked: sent[0]?.body,
     };

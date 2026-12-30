@@ -63,7 +63,7 @@ type KeyStat struct {
 	ErrEMA     float64 `json:"errEma"`
 	TimeEMA    float64 `json:"timeEma"`
 	TimedCount int     `json:"timedCount"`
-	StartEMA   float64 `json:"startEma,omitempty"`   // the time of presses that begin a word, with the reading of the word in it: for Paces alone
+	StartEMA   float64 `json:"startEma,omitempty"`   // the time of presses that begin a word, with the reading of the word in it: for Tempo alone
 	StartCount int     `json:"startCount,omitempty"` // those presses
 	Held       bool    `json:"held,omitempty"`       // met the speed goal: mastered in Practice until the goal changes
 	Hits       string  `json:"hits,omitempty"`       // last AccWindow presses: 0 a miss, 1 a right one, 3 a right one over the tempo (Tempo). 2, until 2027 one in a streak, counts twice
@@ -165,6 +165,27 @@ func (p Params) accuracyAfter(from int, hits string) (now, top int) {
 	return now, top
 }
 
+// Why is what keeps a letter from mastered, for the page to say: "new" until it was typed often enough to be, then what its
+// last presses lost the most by, "misses" or "slow". "" for a letter that lost nothing.
+func Why(s KeyStat, p Params) string {
+	if !p.accuracyRules() {
+		return ""
+	}
+	last, full := s.hits(p), (100+p.AccGain-1)/p.AccGain
+	if len(last) < full {
+		return "new"
+	}
+	last = last[len(last)-full:]
+	missed, slow := strings.Count(last, "0")*(p.AccGain+p.AccLoss), strings.Count(last, "3")*p.AccGain
+	switch {
+	case missed == 0 && slow == 0:
+		return ""
+	case missed >= slow:
+		return "misses"
+	}
+	return "slow"
+}
+
 // Tempo is the longest a press of a letter may take to count for its accuracy, in ms: one inside a word, and one that
 // begins it, which has the reading of the word in it. 0 while the typist's usual time is not known: then any counts.
 type Tempo struct {
@@ -226,7 +247,7 @@ func (p Params) Practice() Params {
 // Apply learns from a batch of presses. A batch is whole words (a round's
 // presses), so the first press of a batch and every press right after a space
 // begin a word: their time includes reading the word, not only the finger, so
-// they count for accuracy but not for speed. That time is kept apart (Paces).
+// they count for accuracy but not for speed. That time is kept apart (Tempo).
 func Apply(stats map[string]KeyStat, samples []Sample, p Params) map[string]KeyStat {
 	out := make(map[string]KeyStat, len(stats))
 	for k, v := range stats {
@@ -252,30 +273,6 @@ func Apply(stats map[string]KeyStat, samples []Sample, p Params) map[string]KeyS
 		s := out[c]
 		s.Held = s.Held || MeetsGoal(s, p.Practice())
 		out[c] = s
-	}
-	return out
-}
-
-// Paces is how long a press of each letter takes, in ms, for the page to show; a letter never timed is not in it. The
-// common words have some letters only at their beginning (just, quite), where the time has the reading of the word in it.
-// Such a letter is as much slower or faster inside a word as it is, at the beginning, than the typist's other letters
-// there. The model does not read this: for it the letter is not timed yet.
-func Paces(stats map[string]KeyStat) map[string]float64 {
-	var inside, start mean
-	for c, s := range stats {
-		if c != " " {
-			inside.add(s.TimeEMA, s.TimedCount)
-			start.add(s.StartEMA, s.StartCount)
-		}
-	}
-	out := make(map[string]float64, len(stats))
-	for c, s := range stats {
-		switch {
-		case s.TimedCount > 0:
-			out[c] = s.TimeEMA
-		case s.StartCount > 0 && inside.n > 0 && start.sum > 0:
-			out[c] = s.StartEMA * inside.of() / start.of()
-		}
 	}
 	return out
 }

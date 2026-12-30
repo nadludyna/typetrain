@@ -55,6 +55,8 @@ export interface Source {
   goal?(): number | undefined;
   /** lit is the colour of each letter typed so far that did its work, "" for none; for a mode that counts letters, not words. */
   lit?(r: Round): string[];
+  /** aim is the letter the words of the round were chosen for, and its colour in the text to come; null for none. */
+  aim?(): { letter: string; ink: string } | null;
   /** race is the other caret of the round, null for none. */
   race?(): Race | null;
   /** holds: the round may end in the middle of typing (its time is up, a chase's catch, Learn's letters mastered), so its last keys must

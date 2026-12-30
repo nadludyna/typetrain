@@ -109,7 +109,6 @@ export function practiceSource(): Source {
           round: sent,
           best: chase ? record > 0 && seconds > record : best > 0 && whole(s?.history.best ?? 0) > best,
           changes,
-          pairs: res.pairs,
         },
         // first rounds that came hard: Learn may suit the typist better, said once, as the server says it once
         next: res.toLearn ? { show: "toLearn" } : moved > 0 ? { show: "words", level: to } : null,

@@ -779,6 +779,12 @@ test("Learn: a check races a second caret, and is lost with the last life or whe
   await expect(page.locator("[data-news]")).toHaveText("Not passed: 2 mistakes");
   await expect(page.locator("section[aria-busy=false]")).toBeAttached();
   await expect(lost).toHaveCount(0);
+  // what the round is about stands where it stood when the news go
+  const aim = page.locator("[data-aim]");
+  const stood = await aim.boundingBox();
+  await page.keyboard.type((await untyped(page)).slice(0, 4), { delay: 70 }); // so soon after a round one key begins none
+  await expect(page.locator("[data-count]")).toBeVisible();
+  expect(await aim.boundingBox()).toEqual(stood);
   // one key, and the other caret goes to the end alone
   await page.unroute("**/api/learn/stats?*");
   await checks(page, 300);
@@ -1128,7 +1134,7 @@ for (const [width, height] of [
     }
   });
 
-test("Learn has the caret of every mode, and the text has one colour: the finger is said on the board", async ({
+test("Learn has the caret of every mode, and the text has one colour but for the letter the round is about", async ({
   page,
 }) => {
   await toPractice(page);
@@ -1141,12 +1147,16 @@ test("Learn has the caret of every mode, and the text has one colour: the finger
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(options(page)).toHaveCount(0); // Learn's text is on the screen, not Practice's
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  const letter = (await way(page).locator(".about").textContent())?.trim();
   for (const c of (await untyped(page)).slice(0, 12)) {
     expect(await caret(), "one size and colour in both modes").toEqual(practice);
     const colors = await page
       .locator("[data-text] > span[data-m='0']")
-      .evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
-    expect(new Set(colors).size).toBe(1);
+      .evaluateAll((all) => all.map((el) => [el.textContent ?? "", getComputedStyle(el).color] as const));
+    const inks = (aimed: boolean) => new Set(colors.filter(([c]) => (c === letter) === aimed).map(([, ink]) => ink));
+    expect(inks(false).size).toBe(1);
+    expect(inks(true).size).toBeLessThanOrEqual(1); // none are left to type
+    expect([...inks(true)]).not.toEqual([...inks(false)]);
     await page.keyboard.press(c === " " ? "Space" : c);
   }
 });
@@ -1267,7 +1277,7 @@ test("Learn chooses the letters itself: a click on one changes nothing, and neit
   await page.reload();
   expect((await asked).postDataJSON()).not.toHaveProperty("focus");
   await expect(letters(page).first()).toBeVisible();
-  await expect(way(page).getByRole("button")).toHaveCount(0);
+  await expect(way(page).getByRole("img")).toHaveCount(0);
   const text = await untyped(page);
   await way(page).getByRole("listitem").nth(1).click();
   await page.waitForTimeout(600); // a new round would have its text by now
@@ -1372,8 +1382,8 @@ test("Learn: the 26 letters stand over the text in opening order, the open ones 
   for (const [i, l] of s.letters.entries()) {
     const item = items.nth(i);
     const named = l.count ? `${l.char.toUpperCase()} ${Math.floor(l.level)}%` : l.char.toUpperCase();
-    if (l.open) await expect(item.getByRole("button")).toHaveAccessibleName(named);
-    else await expect(item.getByRole("button")).toHaveCount(0);
+    if (l.open) await expect(item.getByRole("img")).toHaveAccessibleName(named);
+    else await expect(item.getByRole("img")).toHaveCount(0);
   }
   // filled from the bottom as far as the letter is
   await still(page);
@@ -3101,37 +3111,25 @@ test("a reset puts away a card between two rounds", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("a key's tip names the keys hit instead of it, in both modes, and not on a card", async ({ page }) => {
+test("a round of Learn says which letter it is about and why, marks it in the text, and says how it went", async ({
+  page,
+}) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  await open(page, "practice", {}, "");
-  const word = [{ char: "s", typed: "a" }, { char: "d", typed: "f" }, { char: "e" }].map((k) => ({
-    ...k,
-    ms: 200,
-    errors: k.typed ? 1 : 0,
-  }));
-  const round = { level: 1, length: "words-30", wpm: 40, accuracy: 60, keys: Array(4).fill(word).flat() };
-  expect((await page.request.post("/api/practice/results", { data: round })).ok()).toBe(true);
-  await page.reload();
-  for (const mode of ["Alt+3", "Alt+2"]) {
-    await page.keyboard.press(mode);
-    await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-    for (const [want, typed] of [
-      ["S", "A"],
-      ["D", "F"],
-    ] as const) {
-      await page.locator(`[data-key="${want.toLowerCase()}"]`).hover();
-      await expect(page.locator("#tip")).toContainText(`Instead of ${want}: ${typed} 4×.`);
-    }
-  }
-  await opensLetter(page);
+  await open(page, "learn", {}, "");
+  const aim = page.locator("[data-aim]");
+  const news = page.locator("[data-news]");
+  await expect(aim).toHaveText("More S: new letter");
+  await expect(news).toHaveText("");
+  // every s still to type is marked, and nothing else
+  const marked = () => page.locator("[data-text] .aim").allTextContents();
+  const text = await untyped(page);
+  expect(await marked()).toEqual([...text].filter((c) => c === "s"));
+  await page.keyboard.type(text.slice(0, text.indexOf("s") + 1), { delay: DELAY });
+  await expect.poll(async () => (await marked()).length).toBe([...text].filter((c) => c === "s").length - 1);
+  await expect(aim).toHaveText("More S: new letter"); // it stays while the round is typed
   await typeLearn(page);
-  await expect(page.getByRole("status")).toBeVisible();
-  const key = page.locator('[data-key="s"]');
-  await expect(key).toHaveAccessibleName("s");
-  await page.mouse.move(1, 1);
-  await key.hover();
-  await page.waitForTimeout(600);
-  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await expect(news).toHaveText(/^S (mastered|is getting better)$/);
+  await expect(aim).toHaveText(/^(More [A-Z]: |Check before T$)/);
 });
 
 test("from the text Shift+Tab goes to the controls, and it says so", async ({ page }) => {
