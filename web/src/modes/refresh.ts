@@ -16,9 +16,9 @@ export async function refreshStats() {
   for (const answer of [learn, practice]) if (answer.status === "rejected") throw answer.reason;
 }
 
-/** refreshAll reads the stats again and replaces the round of each mode whose data a reset erased. `erased`
- * is what is gone: with Learn's progress the letter picked in it goes too, in the same step as `replaced`, so the text changes once; a reset of Learn alone leaves Practice's round, and one of all begins Basics
- * again, which only the browser keeps, with the records of its games. */
+/** refreshAll reads the stats again and replaces the round of each mode whose data a reset erased. `erased` is what is
+ * gone: with Learn's progress the letter picked in it goes too, in the same step as `replaced`, so the text changes once;
+ * a reset of Learn alone leaves Practice's round, and one of all begins Basics again, which only the browser keeps. */
 export async function refreshAll(erased: "learn" | "all") {
   try {
     await refreshStats();
@@ -29,7 +29,7 @@ export async function refreshAll(erased: "learn" | "all") {
     app.setPick("");
     if (erased === "all") {
       app.setBasics(null);
-      keep("games", null);
+      keep("games", null); // the records of the mini-games that older versions had
       app.replaced.basics++;
     }
   }

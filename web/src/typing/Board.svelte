@@ -52,7 +52,7 @@
   $effect.pre(() => hideKeys(!shown()));
   // a control with the keyboard's focus has the page's one ring: then no key is lit, and typing takes the focus back
   let held = $state(false);
-  // not every browser says that the focus has left a button taken off the page, such as the tile that opens a game
+  // not every browser says that the focus has left a button taken off the page, such as the one that opens Learn
   $effect(() => {
     void boardOwner();
     if (document.activeElement === document.body) held = false;

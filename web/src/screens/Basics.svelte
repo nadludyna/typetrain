@@ -1,12 +1,11 @@
 <script lang="ts">
-  // Basics: four exercises from the first touch of F and J to whole words, then the mini-games and the way on to Learn.
+  // Basics: four exercises from the first touch of F and J to whole words, then the way on to Learn.
   // Each exercise has its own picture (screens/basics/) and a few rounds, none like the one before; the last round opens
-  // the next exercise. The rings in the corner say how far each has come and open any of them, the word after them the
-  // games, and so do the left and right arrow keys. A hand on either side shows the finger to press with. Nothing here
-  // is saved to the stats; the browser keeps the open exercise and the finished ones.
+  // the next exercise. The rings in the corner say how far each has come and open any of them, and so do the left and
+  // right arrow keys. A hand on either side shows the finger to press with. Nothing here is saved to the stats; the
+  // browser keeps the open exercise and the finished ones.
   import { untrack } from "svelte";
-  import { OPEN, progressOf, rounds as fresh, STEPS, type Step } from "../core/basics";
-  import { GAMES, type Game } from "../core/games";
+  import { LAST, OPEN, type Place, progressOf, rounds as fresh, STEPS } from "../core/basics";
   import { typed } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { kept } from "../core/stored";
@@ -17,22 +16,17 @@
   import { once } from "../ui/once";
   import Ring from "../ui/Ring.svelte";
   import { tip } from "../ui/tip";
-  import Choice from "./basics/Choice.svelte";
+  import End from "./basics/End.svelte";
   import Path from "./basics/Path.svelte";
-  import Play from "./basics/Play.svelte";
   import Scene from "./basics/Scene.svelte";
-
-  /** what stands on the screen: a step, the choice of games, or a game */
-  type Stage = Step | "games" | Game;
-  const WAY: Stage[] = [...STEPS, "games"]; // what the arrow keys go through
 
   const CHEER_MS = 480; // the keys of a finished round hop before the next one comes
   const from = progressOf(kept("basics", null));
 
-  // the stage asked for. With an arrow key hammered it runs ahead of the one on the screen, which changes twice a second
+  // the place asked for. With an arrow key hammered it runs ahead of the one on the screen, which changes twice a second
   // at most
-  let picked: Stage = from.step;
-  let stage = $state<Stage>(from.step); // on the screen
+  let picked: Place = from.step;
+  let stage = $state<Place>(from.step); // on the screen
   let list = $state.raw(roundsOf(from.step));
   let round = $state(from.round); // rounds typed through since the step was opened
   let shown = $state(0); // the rounds shown so far
@@ -40,24 +34,23 @@
   let wrong = $state(""); // the wrong key pressed last at the one to press
   let ticked = $state(false); // the round is through, and the next one is about to come
   let done = $state(new Set(from.done)); // the steps typed through
-  let pending: ReturnType<typeof setTimeout> | undefined; // the next round, or a stage that waits for its turn
+  let pending: ReturnType<typeof setTimeout> | undefined; // the next round, or a place that waits for its turn
   let openedAt = Number.NEGATIVE_INFINITY;
 
   const step = $derived(STEPS.find((id) => id === stage));
-  const ended = $derived(STEPS.every((id) => done.has(id)));
-  const game = $derived(GAMES.find((id) => id === stage));
+  const way = $derived<Place[]>(done.has(LAST) ? [...STEPS, "end"] : [...STEPS]); // what the arrow keys go through
   const line = $derived(list[round] ?? "");
   const next = $derived(ticked ? "" : (line[at] ?? ""));
   // how far the step has come: its rounds, and the keys of the one on the screen
   const run = $derived((round + (ticked ? 1 : at / (line.length || 1))) / (list.length || 1));
 
-  function roundsOf(what: Stage) {
+  function roundsOf(what: Place) {
     const id = STEPS.find((s) => s === what);
     return id ? fresh(id) : [];
   }
 
-  /** go picks a stage and opens it, at once or VIEW_MS after the one before. */
-  function go(to: Stage) {
+  /** go picks a place and opens it, at once or VIEW_MS after the one before. */
+  function go(to: Place) {
     picked = to;
     clearTimeout(pending);
     const wait = openedAt + VIEW_MS - performance.now();
@@ -65,7 +58,7 @@
     else open();
   }
 
-  /** open shows the picked stage, a step from its first round. */
+  /** open shows the picked place, a step from its first round. */
   function open() {
     openedAt = performance.now();
     stage = picked;
@@ -82,8 +75,7 @@
     ticked = false;
   }
 
-  // a game is not come back to: the choice of games is
-  $effect(() => app.setBasics({ step: step ?? "games", round: ticked && round + 1 < list.length ? round + 1 : round, done: [...done] }));
+  $effect(() => app.setBasics({ step: stage, round: ticked && round + 1 < list.length ? round + 1 : round, done: [...done] }));
   $effect(() => () => clearTimeout(pending));
   // everything was reset: no step is done, and the first one is open
   let begun = app.replaced.basics;
@@ -96,10 +88,9 @@
     });
   });
 
-  // the games and the choice of them show their own boards over this one
   board(Layer.screen, () => ({
     // the keys of the step, each tinted in its finger's colour
-    caps: step ? fullCaps(OPEN[step]) : {},
+    caps: fullCaps(OPEN[step ?? LAST]),
     next,
     fingers: true,
     pulse: step === "hands" && round === 0 && at === 0,
@@ -107,16 +98,14 @@
 
   keys(onKey);
   function onKey(e: KeyboardEvent) {
-    const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (way && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (by && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
-      // none out of a game, open or about to be: Esc leaves it
-      const from = game ? -1 : WAY.indexOf(picked);
-      const to = from < 0 ? undefined : WAY[from + way];
+      const to = way[way.indexOf(picked) + by];
       if (!e.repeat && to) go(to);
       return;
     }
-    if (!step) return; // the keys of a game and of the choice are their own
+    if (!step) return; // the end has its own keys
     const ch = typed(e);
     if (!ch || picked !== stage) return; // the round on the screen is about to go
     // a key while the round goes counts on the next one, if it is its first
@@ -137,15 +126,15 @@
     pending = setTimeout(onward, CHEER_MS);
   }
 
-  /** onward opens the next round, or after the last one the next stage. */
+  /** onward opens the next round, or after the last one the next step or the end. */
   function onward() {
-    if (round + 1 >= list.length) return go(WAY[WAY.indexOf(stage) + 1] ?? "games");
+    if (round + 1 >= list.length) return go(way[way.indexOf(stage) + 1] ?? "end");
     round++;
     show();
   }
 </script>
 
-{#snippet way()}
+{#snippet rings()}
   <ol class="way" aria-label={T.page.steps}>
     {#each STEPS as id, i (id)}
       <li class={["stop", { linked: i < STEPS.length - 1, passed: done.has(id) && i < STEPS.length - 1 && done.has(STEPS[i + 1] ?? id) }]}>
@@ -159,59 +148,25 @@
         >
       </li>
     {/each}
-    <li class="games-item">
-      <button type="button" class={["games", { here: stage === "games" }]} aria-current={stage === "games" ? "step" : undefined} onclick={once(() => go("games"))}>{T.games.tab}</button>
-    </li>
   </ol>
 {/snippet}
 
-{#snippet again()}
-  <div class="again">
-    {@render way()}
-    <p>{T.basics.end.again}</p>
-  </div>
-{/snippet}
-
 {#if step}
-  <Scene title={T.basics.name[step]} how={T.basics.how[step]} label={T.name.line} corner={way}>
+  <Scene title={T.basics.name[step]} how={T.basics.how[step]} label={T.name.line} corner={rings}>
     <div class="line tray" role="img" aria-label={[...line].map((ch) => (ch === " " ? T.name.space : ch)).join(" ")}>
       {#key shown}<Path {step} {line} {at} {ticked} {wrong} />{/key}
     </div>
   </Scene>
-{:else if game}
-  <Play {game} leave={() => go("games")} />
 {:else}
-  <Choice corner={ended ? again : way} {ended} open={go} />
+  <Scene title={T.basics.end.title}><End open={go} /></Scene>
 {/if}
 
 <style>
   .way {
     display: flex;
     flex: none;
+    margin-right: -6px; /* the last ring ends where the board does: its button is wider */
     align-items: center;
-  }
-  .again {
-    display: grid;
-    flex: none;
-    justify-items: end;
-  }
-  .again p {
-    margin-top: 10px;
-    color: var(--sub);
-    font-size: 15px;
-    font-weight: 500;
-    line-height: 24px;
-  }
-  @media (max-height: 39.99em) {
-    .again p {
-      margin-top: 0;
-    }
-  }
-  /* no second row in a very low or a narrow window */
-  @media (max-height: 29.99em), (max-width: 39.94em) {
-    .again p {
-      display: none;
-    }
   }
   .stop {
     position: relative;
@@ -228,17 +183,6 @@
   }
   .stop.passed::after {
     background: color-mix(in srgb, var(--progress) 55%, var(--ghost));
-  }
-  .games-item {
-    display: flex;
-    align-items: center;
-  }
-  .games-item::before {
-    content: "";
-    width: 1px;
-    height: 16px;
-    margin-left: 6px;
-    background: var(--ghost);
   }
   .line {
     position: absolute;
@@ -284,21 +228,10 @@
   .done .tick {
     display: block;
   }
-  .games {
-    height: 32px;
-    margin-right: -8px;
-    margin-left: 6px;
-    padding-inline: 8px;
-    border-radius: 6px;
-    color: var(--faint);
-    font-size: 17px;
-    font-weight: 600;
-  }
-  .games:hover,
-  .games.here {
-    color: var(--ink);
-  }
   @media (max-width: 39.94em) {
+    .way {
+      margin-right: -3px;
+    }
     .step {
       width: 26px;
     }
@@ -306,20 +239,16 @@
       width: 6px;
       margin-inline: -3px;
     }
-    .games-item::before {
-      margin-left: 4px;
-    }
   }
   @media (max-width: 22.4em) {
+    .way {
+      margin-right: -1px;
+    }
     .step {
       width: 23px;
     }
-    .stop.linked::after,
-    .games-item::before {
+    .stop.linked::after {
       display: none;
-    }
-    .games {
-      margin-left: 0;
     }
   }
   @media (forced-colors: active) {

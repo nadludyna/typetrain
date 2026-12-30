@@ -1,12 +1,16 @@
 // The steps of Basics: which keys each one asks for, and where they stand in its picture. A step is a few rounds, and no
-// two rounds of it are the same. After the steps come the mini-games (core/games.ts). The drawing is in screens/basics/,
-// the play in screens/Basics.svelte.
+// two rounds of it are the same. The drawing is in screens/basics/, the play in screens/Basics.svelte.
 
 /** Step is one exercise: every finger finds its key; a roll over all fingers; one finger up, down and back home; whole
  * words. */
 export type Step = "hands" | "wave" | "ladder" | "words";
 
 export const STEPS: readonly Step[] = ["hands", "wave", "ladder", "words"];
+/** LAST is the step that the end comes after. */
+export const LAST: Step = "words";
+
+/** Place is what Basics can show: a step, or the end with the way on to Learn. */
+export type Place = Step | "end";
 
 // The keys under the fingers from pinky to pinky, with the thumbs in the middle. The right pinky has P in every row: the
 // keys beside L and M are signs, and nothing here teaches them
@@ -24,46 +28,51 @@ export const OPEN: Record<Step, string> = {
   words: LETTERS,
 };
 
-/** One finger up and down from home and straight back, two or three fingers a round; the last round is the index fingers'
- * reach to the middle of the keyboard. */
-const LADDERS = ["frfvfdedcd", "jujmjkiklolp", "swsxsaqaza", "fgftfbjhjyjn"];
+/** One finger up and down from home and straight back, two or three fingers a round; then the index fingers' reach to
+ * the middle of the keyboard, and the keys that the other rounds ask for the least. */
+const LADDERS = ["frfvfdedcd", "jujmjkiklolp", "swsxsaqaza", "fgftfbjhjyjn", "fvfbjhjmsxdc"];
 
-/** One word of each group: together they use every finger. The last word is the longest. */
+/** One word of each group: together they use every finger. Three groups are for keys that the other steps ask for little:
+ * G and H, X, Z. The last word is the longest. */
 const WORDS = [
-  ["park", "plan", "apple", "paper"],
   ["wolf", "slow", "solo", "snow"],
-  ["dice", "like", "kind", "nice"],
-  ["jump", "jam", "just", "job"],
+  ["high", "light", "right", "night"],
+  ["next", "text", "box", "six"],
   ["maze", "zebra", "quiz", "pizza"],
   ["typetrain"],
 ];
 
 /** Progress is how far Basics has come. The browser keeps it, so a look at another mode does not lose it. */
 export interface Progress {
-  /** the open step, or the choice of mini-games after the last one */
-  step: Step | "games";
+  /** the open step, or the end */
+  step: Place;
   /** its rounds typed through */
   round: number;
   /** the steps typed through to the end */
   done: Step[];
 }
 
-/** progressOf reads what the browser kept: a value that Basics cannot have, or one kept by an older page, which numbered
- * the steps, starts from the beginning. */
+/** progressOf reads what the browser kept. A value that Basics cannot have, or one kept by an older page, which numbered
+ * the steps, starts from the beginning. "games" is from a page that had mini-games after the steps: it is the end once
+ * the last step is done, else the first step not done. A step that had more rounds then starts from its first. */
 export function progressOf(kept: unknown): Progress {
   const has = new Map<string, unknown>(typeof kept === "object" && kept ? Object.entries(kept) : []);
   const { step, round, done } = Object.fromEntries(has);
   const steps = STEPS.filter((id) => Array.isArray(done) && done.includes(id));
-  if (step === "games") return { step, round: 0, done: steps };
+  if (step === "end" || step === "games")
+    return {
+      step: steps.includes(LAST) ? "end" : (STEPS.find((s) => !steps.includes(s)) ?? "end"),
+      round: 0,
+      done: steps,
+    };
   const id = STEPS.find((s) => s === step);
-  if (!id || !Number.isInteger(round) || Number(round) < 0 || Number(round) >= rounds(id).length)
-    return { step: "hands", round: 0, done: [] };
-  return { step: id, round: Number(round), done: steps };
+  if (!id || !Number.isInteger(round) || Number(round) < 0) return { step: "hands", round: 0, done: [] };
+  return { step: id, round: Number(round) < rounds(id).length ? Number(round) : 0, done: steps };
 }
 
 export type Rand = () => number;
 
-export const pick = <T>(xs: readonly T[], rand: Rand): T => xs[Math.floor(rand() * xs.length) % xs.length] as T;
+const pick = <T>(xs: readonly T[], rand: Rand): T => xs[Math.floor(rand() * xs.length) % xs.length] as T;
 
 /** shuffled gives the items in a random order. */
 function shuffled<T>(xs: Iterable<T>, rand: Rand): T[] {
