@@ -17,10 +17,9 @@
 <section class="lesson flex h-full flex-col" aria-label={label}>
   <div class="top">
     {#key title}
-      <div class="head appear">
+      <div class={["head appear", { alone: !how }]}>
         <h2 class="title">{title}</h2>
-        <!-- its row stays when there is nothing to say, so the picture keeps its place from one screen to the next -->
-        <p class="how">{how || "\u00a0"}</p>
+        {#if how}<p class="how">{how}</p>{/if}
       </div>
     {/key}
     {@render corner?.()}
@@ -46,6 +45,10 @@
     line-height: 38px;
     letter-spacing: -0.02em;
     white-space: nowrap;
+  }
+  /* with nothing under it the name stands right over the picture, which keeps its place from one screen to the next */
+  .alone .title {
+    margin-top: 28px;
   }
   .how {
     margin-top: 4px;
@@ -109,6 +112,9 @@
   }
   /* a low window: the name and what to do in one row, and the picture may reach over the gap above the board */
   @media (max-height: 39.99em) and (min-width: 40em) {
+    .alone .title {
+      margin-top: 0;
+    }
     .head {
       display: flex;
       align-items: baseline;

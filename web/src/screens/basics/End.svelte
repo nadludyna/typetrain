@@ -24,17 +24,19 @@
 </script>
 
 <div class="end tray">
-  {#each STEPS as step (step)}
-    <button type="button" class="tile" onclick={once(() => open(step))}>
-      <span class="shape"><Shape of={step} /></span>
-      <span class="name">{T.basics.name[step]}</span>
-    </button>
-  {/each}
-  <button type="button" class="tile learn" aria-keyshortcuts="Enter" onclick={once(learn)}>
+  <button type="button" class="learn" aria-keyshortcuts="Enter" onclick={once(learn)}>
     <span class="shape"><Shape of="learn" /></span>
     <span class="name">{T.toLearn.go}</span>
     <span class="enter" aria-hidden="true">enter</span>
   </button>
+  <div class="steps">
+    {#each STEPS as step (step)}
+      <button type="button" class="step" onclick={once(() => open(step))}>
+        <span class="shape"><Shape of={step} /></span>
+        <span class="name">{T.basics.name[step]}</span>
+      </button>
+    {/each}
+  </div>
 </div>
 
 <style>
@@ -42,53 +44,49 @@
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.45fr);
-    gap: 10px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 12px;
     padding: 12px 12px 16px;
   }
-  .tile {
+  button {
     position: relative;
     display: flex;
     min-width: 0;
     min-height: 0;
     flex-direction: column;
     justify-content: space-between;
-    gap: 8px;
-    padding: 12px 16px;
     border-radius: var(--round);
-    background: var(--key);
-    box-shadow:
-      inset 0 1px 0 var(--key-edge),
-      0 4px 0 var(--key-side);
     text-align: left;
-    transition: translate 120ms var(--ease);
-  }
-  .tile:hover {
-    translate: 0 -2px;
   }
   .shape {
     min-height: 0;
     flex: 1;
   }
-  .name {
-    font-size: 19px;
-    font-weight: 600;
-    line-height: 24px;
-  }
+  /* the one thing to do next: the only raised key here */
   .learn {
+    gap: 10px;
+    padding: 18px 22px 16px;
+    background: var(--key);
     box-shadow:
       inset 0 0 0 1.5px color-mix(in srgb, var(--accent-line) 78%, transparent),
       0 4px 0 var(--key-side);
+    transition: translate 120ms var(--ease);
   }
   .learn:hover {
+    translate: 0 -2px;
     box-shadow:
       inset 0 0 0 1.5px var(--accent-line),
       0 4px 0 var(--key-side);
   }
+  .learn .name {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 30px;
+  }
   .enter {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    right: 20px;
+    bottom: 20px;
     padding: 4px 6px;
     border: 1px solid color-mix(in srgb, var(--accent-line) 42%, transparent);
     border-radius: 6px;
@@ -96,72 +94,132 @@
     color: var(--accent-text);
     font: 500 12px/1 var(--font-mono);
   }
+  /* the steps lie flat and step back until the pointer is on one */
+  .steps {
+    display: grid;
+    min-height: 0;
+    margin-bottom: -4px;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .step {
+    gap: 4px;
+    padding: 10px 14px;
+    background: color-mix(in srgb, var(--key) 45%, transparent);
+    color: var(--sub);
+    transition:
+      background-color 120ms var(--ease),
+      color 120ms var(--ease);
+  }
+  .step .shape {
+    opacity: 0.7;
+    transition: opacity 120ms var(--ease);
+  }
+  .step:hover {
+    background: var(--key);
+    color: var(--ink);
+  }
+  .step:hover .shape {
+    opacity: 1;
+  }
+  .step .name {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+  /* lower: a step's picture stands beside its name */
+  @container (max-height: 190px) {
+    .learn {
+      padding: 14px 20px 12px;
+    }
+    .enter {
+      bottom: 16px;
+    }
+    .step {
+      flex-direction: row-reverse;
+      align-items: center;
+      padding-block: 6px;
+    }
+    .step .shape {
+      height: 100%;
+      flex: 0 1 46%;
+    }
+  }
   @container (max-width: 700px) {
     .end {
       gap: 8px;
       padding: 8px 8px 12px;
     }
-    .tile {
-      padding: 8px 10px;
+    .learn {
+      padding-inline: 14px;
     }
-    .name {
-      font-size: 16px;
-      line-height: 20px;
+    .enter {
+      right: 14px;
+    }
+    .step {
+      padding-inline: 10px;
     }
   }
-  /* no height for the pictures, or for Enter beside them: the names alone */
-  @container (max-height: 132px) {
-    .end {
-      padding-block: 8px 12px;
-    }
+  /* too low for pictures: the names alone */
+  @container (max-height: 132px) or ((max-width: 520px) and (max-height: 200px)) {
     .shape {
       display: none;
     }
-    .tile {
+    .learn,
+    .step {
       justify-content: center;
-      padding-block: 4px;
+      padding-block: 0;
+    }
+    .step {
+      flex-direction: column;
+      align-items: flex-start;
     }
     .enter {
-      top: calc(50% - 11px);
+      bottom: calc(50% - 11px);
+    }
+    .steps {
+      gap: 6px;
     }
   }
-  @container (max-width: 700px) and (max-height: 132px) {
-    .enter {
-      display: none;
-    }
-  }
-  /* a narrow window: the steps two by two, and the way on under them */
-  @container (max-width: 520px) {
+  /* a narrow window: the steps under the way on */
+  @container (max-width: 520px) and (min-height: 132.01px) {
     .end {
-      grid-template-columns: 1fr 1fr;
-      grid-auto-rows: minmax(0, 1fr);
-      gap: 10px 8px;
-    }
-    .learn {
-      grid-column: 1 / -1;
+      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
     }
   }
   @container (max-width: 520px) and (max-height: 330px) {
-    .shape {
+    .step .shape {
       display: none;
     }
-    .tile {
+    .step {
       justify-content: center;
-      padding-block: 4px;
-    }
-    .enter {
-      top: calc(50% - 11px);
+      padding-block: 0;
     }
   }
-  /* a button needs less height than the picture of an exercise (Scene.svelte), and must not reach the board */
+  @container (max-width: 360px) and (max-height: 132px) {
+    .enter {
+      display: none;
+    }
+    .learn .name {
+      font-size: 17px;
+      line-height: 22px;
+    }
+    .step .name {
+      font-size: 14px;
+    }
+  }
+  /* buttons need less height than the picture of an exercise (Scene.svelte), and must not reach the board */
   :global(.exercise:has(.end)) {
     min-height: 76px;
   }
   @media (forced-colors: active) {
-    .tile {
+    button {
       outline: 1px solid CanvasText;
     }
-    .tile:focus-visible {
+    button:focus-visible {
       outline-width: 3px;
     }
     .learn {

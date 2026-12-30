@@ -510,7 +510,7 @@ test("the end of Basics has room between its name and the keyboard, in every win
         return {
           top: box(document.querySelector(".lesson .top")),
           tray: box(document.querySelector(".end")),
-          tiles: [...document.querySelectorAll(".end .tile")].map(box),
+          tiles: [...document.querySelectorAll(".end button")].map(box),
           board: box(document.querySelector(".board")),
         };
       });

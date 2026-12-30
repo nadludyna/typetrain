@@ -397,5 +397,5 @@ for (const theme of ["dark", "light"])
     await open(page, "basics", { theme }, "");
     await same(".tray .key:not(.lit)", "an exercise");
     await open(page, "basics", { theme, ...AT_END }, "");
-    await same(".tray .tile", "the end of Basics");
+    await same(".tray .learn", "the end of Basics");
   });
