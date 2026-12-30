@@ -791,16 +791,17 @@ test("Learn: a check races a second caret, and is lost with the last life or whe
 
 test("Learn: six letters mastered bring a check, and the check opens the seventh", async ({ page }) => {
   test.slow(); // two whole rounds or more at a human pace
+  await keep(page, { offered: true }); // or the third round this fast brings the card that says so, over the line
   await toLearn(page);
   const lives = page.locator("[data-tempo] .lives");
   await expect(lives).toHaveCount(0);
-  for (let n = 0; n < 3 && !(await lives.count()); n++) {
+  for (let n = 0; n < 6 && !(await lives.count()); n++) {
     await typeLearn(page);
     await expect(page.locator("section[aria-busy=false]")).toBeAttached();
     await page.waitForTimeout(700);
   }
   await expect(lives).toBeVisible();
-  await typeLearn(page, { delay: 45 }); // the server takes no round over 400 wpm
+  await typeLearn(page, { delay: 45 }); // ahead of the typist's own speed; the server takes no round over 400 wpm
   await expect(page.getByRole("status").getByRole("heading")).toHaveText("New letter t");
   await expect(way(page).getByRole("button")).toHaveCount(7);
 });

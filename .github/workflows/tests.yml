@@ -1,8 +1,9 @@
 # Every check of go run ./tools/check, on every pull request that changes more
-# than Markdown, with a PostgreSQL for the store's tests.
-# `check` is required to merge, so it must report on every pull request: the filter is a
-# job condition, not a paths-ignore (a skipped job counts as passed; a workflow that never
-# starts leaves the pull request waiting forever).
+# than Markdown, with a PostgreSQL for the store's tests. The browser checks take
+# the longest, so six machines share them.
+# `check` is required to merge, so it must report on every pull request: it always runs
+# and reads what the other jobs came to (a workflow that never starts leaves the pull
+# request waiting forever, and a skipped job counts as passed).
 name: Tests
 
 on:
@@ -30,10 +31,9 @@ jobs:
             echo run=false >> "$GITHUB_OUTPUT"
           fi
 
-  check:
+  quick:
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    # Playwright's Chromium installs on Ubuntu 24.04.
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -59,18 +59,59 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Install the page's tools
+        run: cd web && npm ci
+      - name: Check
+        run: go run ./tools/check -quick
+
+  browser:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    # Playwright's Chromium installs on Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false # one run shows every failure
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install the page's tools
         working-directory: web
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      - name: Check
-        run: go run ./tools/check
+      - name: Browser checks, part ${{ matrix.part }} of 6
+        working-directory: web
+        run: npx playwright test --shard=${{ matrix.part }}/6
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: browser-checks
+          name: browser-checks-${{ matrix.part }}
           path: web/test-results/
           retention-days: 7
+
+  check:
+    needs: [changes, quick, browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every check passed, or only Markdown changed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RUN: ${{ needs.changes.outputs.run }}
+          QUICK: ${{ needs.quick.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "changes $CHANGES, run $RUN, quick $QUICK, browser $BROWSER"
+          [ "$CHANGES" = success ]
+          [ "$RUN" = false ] || { [ "$QUICK" = success ] && [ "$BROWSER" = success ]; }
 
   # The typing screen's speed goal on CI's
   # browser: perf.ts types into Learn and a Practice sprint (its whole text
