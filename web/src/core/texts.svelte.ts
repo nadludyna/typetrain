@@ -84,7 +84,7 @@ function build(lang: Lang) {
     },
     /** a check of Learn that opened no letter, and the ones that slipped in it */
     checkLost: (letters: string[]) => s("check.lost", { letters: letters.map(up).join(", ") }),
-    live: { wpm: s("live.wpm") },
+    live: { wpm: s("live.wpm"), /** after the words typed of a check of Learn, "3 / 15" */ memory: s("live.memory") },
     level: {
       at: (n: number) => s("level.at", { n }),
       /** what a level is: its words, and the accuracy that a round of it takes to pass */
@@ -115,7 +115,8 @@ function build(lang: Lang) {
     letter: {
       newTitle: s("letter.newTitle"),
       start: s("letter.start"),
-      by: (finger: string) => sentence(s("letter.by", { finger: fingers[finger] ?? "" })),
+      by: (finger: string) =>
+        sentence(s(finger.endsWith("p") ? "letter.byPinky" : "letter.by", { finger: fingers[finger] ?? "" })),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
     },
     /** the letter a round of Learn is about */

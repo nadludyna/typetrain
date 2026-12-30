@@ -101,6 +101,8 @@ func TestLearnRound(t *testing.T) {
 	body = result(presses("saldfe", 1), `,"id":"r2","kind":"check"`)
 	if code, out := call(t, h, "POST", "/api/learn/results", body); code != 200 || out["newLetter"] != "t" {
 		t.Fatalf("every letter is mastered, so the check opens the next one: %d %v", code, out)
+	} else if words, _ := out["newWords"].([]any); len(words) != 8 || !strings.Contains(words[0].(string), "t") {
+		t.Fatalf("the first words of the new letter: %v", words)
 	}
 	if _, out := call(t, h, "POST", "/api/learn/results", body); out["newLetter"] != "" || out["unlocked"] != 7.0 {
 		t.Fatalf("the same round sent again opens nothing more: %v", out)

@@ -21,7 +21,9 @@ export interface ModeView {
   choices: () => unknown[];
   /** the row over the text: where the typist is. It stays while cards come and go */
   top: Component<{
-    /** the letter just opened, "" for none */ fresh: string /** the card says that a level is passed */;
+    /** the letter just opened, "" for none, null once there is none left to learn */ fresh:
+      | string
+      | null /** the card says that a level is passed */;
     passed: boolean;
   }>;
   /** the line under the text: how the round goes */
