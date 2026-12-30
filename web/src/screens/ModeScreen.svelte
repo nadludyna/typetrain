@@ -8,9 +8,7 @@
   import { sourceOf } from "../modes/kept";
   import { MODES } from "../modes/modes";
   import NextLevel from "../modes/NextLevel.svelte";
-  import Skilled from "../modes/Skilled.svelte";
   import type { Card } from "../modes/source";
-  import ToLearn from "../modes/ToLearn.svelte";
   import Typing from "../typing/Typing.svelte";
   import { stack } from "../ui/stack";
 
@@ -57,8 +55,6 @@
     {#if card}
       <div>
         {#if card.show === "words"}<NextLevel done={release} />
-        {:else if card.show === "skilled"}<Skilled done={release} />
-        {:else if card.show === "toLearn"}<ToLearn done={release} />
         {:else}<Finish done={release} />{/if}
       </div>
     {/if}

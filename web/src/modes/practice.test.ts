@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PracticeStats, Result } from "../core/api-types";
 import { type Pace, Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { fillAfter, inTempo, practiceSource, roundNews } from "./practice";
-import type { RoundResult } from "./result";
+import { fillAfter, inTempo, practiceSource } from "./practice";
 
 /** What the server says after a round: the place in the word levels that it has moved to. */
 const stats = (level: number): PracticeStats => ({
@@ -13,18 +12,17 @@ const stats = (level: number): PracticeStats => ({
   step: 5,
   wordLevels: [200, 500, 1000],
   absent: ["qxz", "", ""],
-  standing: { level, fill: 0, gain: 1, loss: 1 },
+  standing: { level, fill: 0, gain: 1 },
   tempo: {},
   newWords: [],
   difficulties: [],
-  history: { rounds: [], count: 5, best: 0, today: 0, since: 0 },
-  tired: false,
+  history: { rounds: [], count: 5, today: 0, since: 0 },
 });
 
 /** endAt ends a round begun at word level 1 or 2. */
 async function endAt(from: number, now: PracticeStats) {
   app.practice = stats(from);
-  const saved = { newGoal: 0, toLearn: false, consistency: null, pairs: [] };
+  const saved = { newGoal: 0, consistency: null, pairs: [] };
   vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(url.includes("/stats") ? now : saved)));
   return practiceSource().finish(new Round({ mark: () => {}, extras: () => {} }));
 }
@@ -37,8 +35,7 @@ describe("how a level fills", () => {
     clean,
     presses: ms.map((ms, i) => ({ char: "abab".charAt(i), ms })),
   });
-  const filled = (fill: number, ...words: Pace[]) =>
-    fillAfter({ standing: { level: 1, fill, gain: 1, loss: 1 }, tempo }, words);
+  const filled = (fill: number, ...words: Pace[]) => fillAfter({ standing: { level: 1, fill, gain: 1 }, tempo }, words);
 
   it("counts a word that took no longer than its letters may, all together, as the server does", () => {
     expect(inTempo(word(true, 300, 100, 100), tempo)).toBe(true);
@@ -48,11 +45,11 @@ describe("how a level fills", () => {
     expect(inTempo(word(true, 5000, 5000), {})).toBe(true); // no tempo is known yet
   });
 
-  it("goes up with a right word, down with a mistake, and stays with a slow one", () => {
+  it("goes up with a right word, and stays with a slow one or a mistake", () => {
     const [right, slow, miss] = [word(true, 200, 90), word(true, 900, 90), word(false, 200, 90)];
-    expect(filled(40, right, right, slow, right, miss)).toBe(42);
+    expect(filled(40, right, right, slow, right, miss)).toBe(43);
     expect(filled(0, miss, right)).toBe(1);
-    expect(filled(99, right, miss, miss)).toBe(100);
+    expect(filled(99, right, right)).toBe(100);
   });
 });
 
@@ -102,7 +99,7 @@ describe("the end of a round of Practice", () => {
     vi.stubGlobal("fetch", async (url: string, { body }: { body?: string }) => {
       if (url.includes("/stats")) return new Response(JSON.stringify(app.practice));
       sent.push(JSON.parse(body ?? ""));
-      return new Response(JSON.stringify({ newGoal: 0, toLearn: false, consistency: null, pairs: [] }));
+      return new Response(JSON.stringify({ newGoal: 0, consistency: null, pairs: [] }));
     });
     const r = new Round({ mark: () => {}, extras: () => {} });
     r.append([["ab"]]);
@@ -122,23 +119,5 @@ describe("the end of a round of Practice", () => {
     const { round, sent } = await end(8);
     expect(round).toMatchObject({ wpm: 0, accuracy: 50 });
     expect(sent?.wpm).toBe(0); // the server refuses 1500 wpm, and the round with it
-  });
-});
-
-describe("roundNews", () => {
-  const landed = (changes: RoundResult["changes"] = []): RoundResult => ({
-    round: { wpm: 40, accuracy: 96 },
-    changes,
-  });
-  afterEach(() => {
-    app.practice = null;
-  });
-
-  it("is that the typist is getting tired", () => {
-    app.practice = stats(1);
-    expect(roundNews(landed())).toBeNull();
-    app.practice = { ...stats(1), tired: true };
-    expect(roundNews(landed())?.text).toMatch(/Take a break/);
-    expect(roundNews(null)).toBeNull();
   });
 });

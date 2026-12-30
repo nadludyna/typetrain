@@ -73,15 +73,15 @@ Mean of 20 typists of each kind: wpm in everyday text, before Practice and after
 
 | typist | words | before | 1000 | 2000 | 4000 | 8000 | again | different |
 |---|---|--:|--:|--:|--:|--:|--:|--:|
-| beginner | the app | 17.6 | 28.8 | 37.3 | 47.4 | 53.7 | 13 % | 549 |
-| beginner | everyday words | 17.6 | 28.6 | 36.2 | 45.8 | 53.0 | 29 % | 329 |
-| beginner | random words | 17.6 | 29.0 | 37.1 | 47.0 | 53.2 | 8 % | 638 |
-| middle | the app | 30.0 | 39.9 | 45.4 | 50.8 | 54.6 | 9 % | 735 |
-| middle | everyday words | 30.0 | 39.8 | 45.3 | 50.7 | 54.5 | 23 % | 459 |
-| middle | random words | 30.0 | 39.9 | 45.3 | 50.5 | 53.9 | 4 % | 895 |
-| quick | the app | 47.4 | 63.6 | 73.2 | 83.1 | 91.5 | 7 % | 761 |
-| quick | everyday words | 47.4 | 63.1 | 72.8 | 82.7 | 91.1 | 21 % | 483 |
-| quick | random words | 47.4 | 63.2 | 72.8 | 82.6 | 90.2 | 3 % | 951 |
+| beginner | the app | 17.6 | 29.1 | 37.4 | 47.2 | 53.4 | 11 % | 754 |
+| beginner | everyday words | 17.6 | 28.5 | 36.9 | 46.7 | 53.3 | 21 % | 498 |
+| beginner | random words | 17.6 | 28.9 | 37.5 | 47.0 | 52.6 | 3 % | 955 |
+| middle | the app | 30.0 | 39.7 | 45.3 | 50.7 | 54.5 | 8 % | 790 |
+| middle | everyday words | 30.0 | 39.8 | 45.5 | 50.8 | 54.6 | 19 % | 538 |
+| middle | random words | 30.0 | 39.6 | 45.4 | 50.4 | 53.7 | 3 % | 1019 |
+| quick | the app | 47.4 | 63.3 | 73.1 | 83.1 | 91.4 | 7 % | 810 |
+| quick | everyday words | 47.4 | 63.4 | 73.1 | 83.1 | 91.2 | 19 % | 542 |
+| quick | random words | 47.4 | 63.0 | 73.1 | 82.5 | 90.0 | 2 % | 1030 |
 
 <!-- /sim -->
 
@@ -95,10 +95,10 @@ Mean of 20 typists of each kind: wpm in everyday text, before Practice and after
 
 | typist | words | first goal | stuck | goal then, wpm | word level then | own wpm then |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 52 | 0 | 50 | 10 (25000 words) | 59 |
-| beginner | random words | 228 | 2 | 50 | 10 (25000 words) | 58 |
-| middle | the app | 36 | 0 | 50 | 10 (25000 words) | 60 |
-| middle | random words | 155 | 0 | 50 | 10 (25000 words) | 59 |
+| beginner | the app | 48 | 0 | 50 | 10 (25000 words) | 59 |
+| beginner | random words | 229 | 1 | 50 | 10 (25000 words) | 59 |
+| middle | the app | 34 | 0 | 50 | 10 (25000 words) | 60 |
+| middle | random words | 143 | 0 | 50 | 10 (25000 words) | 60 |
 | fast, steady | the app | 3 | 0 | 60 | 10 (25000 words) | 64 |
 | fast, steady | random words | 3 | 0 | 60 | 10 (25000 words) | 64 |
 
@@ -118,8 +118,8 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 310 ms | 363 ms | 278 ms |
-| random words | 341 ms | 355 ms | 294 ms |
+| the app | 281 ms | 339 ms | 261 ms |
+| random words | 324 ms | 334 ms | 286 ms |
 
 <!-- /sim -->
 
@@ -135,9 +135,9 @@ With the app the slow letters it saw come close to the rest, while those it neve
 
 | words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 43 | 8276 | 57 | 8351 | 129 ms |
-| without the hands | 43 | 7483 | 49 | 5824 | 213 ms |
-| random words | 421 | 78300 | 247 | 51885 | 188 ms |
+| the app | 43 | 8276 | 49 | 7720 | 132 ms |
+| without the hands | 43 | 7483 | 45 | 5857 | 220 ms |
+| random words | 421 | 78300 | 229 | 48539 | 207 ms |
 
 <!-- /sim -->
 

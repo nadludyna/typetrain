@@ -96,11 +96,6 @@ function build(lang: Lang) {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
     },
-    hands: {
-      name: s("hands.name"),
-      show: s("hands.show"),
-      hide: s("hands.hide"),
-    },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
       text: s("name.text"),
@@ -128,26 +123,13 @@ function build(lang: Lang) {
     },
     finish: {
       title: (n: number) => s("finish.title", { n }),
-      /** each count in its own form for the number */
-      took: (days: number, rounds: number, wpm: number) =>
-        `${s("finish.took", { days }, days)} · ${rounds} ${s("finish.rounds", {}, rounds)} · ${wpm} ${s("live.wpm")}`,
       start: s("finish.start"),
       stay: s("finish.stay"),
-    },
-    skilled: {
-      title: s("skilled.title"),
-      why: (wpm: number, p: number) => s("skilled.why", { wpm, p }),
-    },
-    toLearn: {
-      title: s("toLearn.title"),
-      why: (wpm: number, p: number) => s("toLearn.why", { wpm, p }),
-      go: s("toLearn.go"),
     },
     result: {
       again: s("result.again"),
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
-      best: s("result.best"),
     },
     data: {
       resetButton: s("data.resetButton"),
@@ -155,6 +137,7 @@ function build(lang: Lang) {
       reset: s("data.reset"),
       confirmLearn: s("data.confirmLearn"),
       confirmReset: s("data.confirmReset"),
+      forGood: s("data.forGood"),
       learnErased: s("data.learnErased"),
       allErased: s("data.allErased"),
       cancel: s("data.cancel"),
@@ -162,24 +145,20 @@ function build(lang: Lang) {
     basics: {
       name: {
         hands: s("basics.name.hands"),
-        wave: s("basics.name.wave"),
         ladder: s("basics.name.ladder"),
-        words: s("basics.name.words"),
       },
       how: {
         hands: s("basics.how.hands"),
-        wave: s("basics.how.wave"),
         ladder: s("basics.how.ladder"),
-        words: s("basics.how.words"),
       },
       passed: s("basics.passed"),
       end: {
         title: s("basics.end.title"),
+        go: s("basics.end.go"),
       },
     },
     warn: { caps: s("warn.caps") },
-    pause: { words: s("pause.words"), away: s("pause.away") },
-    tired: s("tired"),
+    pause: { words: s("pause.words") },
     save: {
       failed: s("save.failed"),
       refused: s("save.refused"),

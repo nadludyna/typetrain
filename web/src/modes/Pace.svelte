@@ -1,7 +1,7 @@
 <script lang="ts">
   // The line under Reinforce's text, as wide as the text and the board: the speed of the round, and a bar for each word
-  // typed, as high as the word was fast. A blue one fills the level over the text (Level.svelte), a red one had a mistake
-  // and takes a little back, a grey one was right but slow and does neither. After the round the line stays until the next
+  // typed, as high as the word was fast. A blue one fills the level over the text (Level.svelte), a red one had a mistake,
+  // a grey one was right but slow, and neither changes the level. After the round the line stays until the next
   // one is begun. With no round there, the speed is the last round's.
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
@@ -19,7 +19,7 @@
   let { live, news }: LineProps = $props();
 
   $effect.pre(() => {
-    marks.news = news ?? (live.best ? { text: T.result.best, good: true } : null);
+    marks.news = news;
   });
 
   const FROM = 3; // words from which on a round's speed says something
@@ -46,9 +46,9 @@
   $effect.pre(() => {
     if (!live.typing || !stats) stats = app.practice;
   });
-  const fill = settled(() => (stats ? fillAfter(stats, live.typing ? live.paces : []) : null), VIEW_MS);
+  const fill = $derived(stats ? fillAfter(stats, live.typing ? live.paces : []) : null);
   $effect.pre(() => {
-    marks.fill = fill();
+    marks.fill = fill;
   });
 
   // The speed at the top of the bars. A fast typist gets more room, a whole step at a time, so the bars of a round are seldom

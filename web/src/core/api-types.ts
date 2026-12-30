@@ -18,7 +18,6 @@ export interface History {
   last?: LastRound | null;
   rounds: Round[];
   count: number;
-  best: number;
   today: number;
   since: number;
 }
@@ -65,7 +64,6 @@ export interface LearnResult {
   unlocked: number;
   newLetter: string;
   finished: boolean;
-  skilled: boolean;
 }
 
 export interface LearnStats {
@@ -80,8 +78,6 @@ export interface LearnStats {
   slip: number;
   check: Check;
   history: History;
-  tired: boolean;
-  days: number;
   finished: number;
   restarts: number;
 }
@@ -116,7 +112,6 @@ export interface Portions {
 
 export interface PracticeResult {
   newGoal: number;
-  toLearn: boolean;
   consistency: number | null;
 }
 
@@ -132,7 +127,6 @@ export interface PracticeStats {
   newWords: string[];
   difficulties: Difficulty[];
   history: History;
-  tired: boolean;
 }
 
 export interface Result {
@@ -179,7 +173,6 @@ export interface Standing {
   level: number;
   fill: number;
   gain: number;
-  loss: number;
 }
 
 export interface Tempo {

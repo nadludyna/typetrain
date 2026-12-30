@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -590,7 +589,7 @@ func TestPracticeGoalStartsWhereTheTypistIs(t *testing.T) {
 }
 
 // A round that its mistake limit ended may be two letters long, and two letters at once are hundreds of words a minute.
-// It counts as typed, and its presses teach the letters, but no record, average, goal or word level is read from it.
+// It counts as typed, and its presses teach the letters, but no average, goal or word level is read from it.
 func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 	few := presses("sad", 3) // too few presses for any letter to be mastered: the laps' own step up stays out
 	round := func(t *testing.T, h http.Handler, keys string, wpm, accuracy int, struck bool) float64 {
@@ -600,9 +599,6 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		if code != 200 {
 			t.Fatalf("round: %d %v", code, out)
 		}
-		if out["toLearn"] == true {
-			t.Fatal("Learn is offered to a typist whose rounds are fine, after a round the limit ended")
-		}
 		return out["newGoal"].(float64)
 	}
 	stats := func(t *testing.T, h http.Handler) map[string]any {
@@ -611,15 +607,15 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		return st
 	}
 
-	t.Run("the first goal, the record and the rounds shown", func(t *testing.T) {
+	t.Run("the first goal and the rounds shown", func(t *testing.T) {
 		h := newApp(t)
 		for range 3 {
 			if goal := round(t, h, few, 293, 50, true); goal != 0 {
 				t.Fatalf("rounds cut off by the limit set the goal to %v", goal)
 			}
 		}
-		if st := stats(t, h); len(get(st, "history", "rounds").([]any)) != 0 || get(st, "history", "best") != 0.0 {
-			t.Errorf("they are shown as rounds %v, best %v", get(st, "history", "rounds"), get(st, "history", "best"))
+		if st := stats(t, h); len(get(st, "history", "rounds").([]any)) != 0 {
+			t.Errorf("they are shown as rounds %v", get(st, "history", "rounds"))
 		}
 		round(t, h, few, 52, 100, false)
 		round(t, h, few, 45, 100, false)
@@ -630,8 +626,8 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 			t.Errorf("the third whole round sets the goal to the step under their middle speed, 40; got %v", goal)
 		}
 		st := stats(t, h)
-		if sent := len(get(st, "history", "rounds").([]any)); sent != 3 || get(st, "history", "best") != 52.0 {
-			t.Errorf("%d rounds shown, best %v, want the 3 whole ones and 52", sent, get(st, "history", "best"))
+		if sent := len(get(st, "history", "rounds").([]any)); sent != 3 {
+			t.Errorf("%d rounds shown, want the 3 whole ones", sent)
 		}
 		if get(st, "history", "count") != 7.0 || get(st, "history", "today") != 7.0 {
 			t.Errorf("%v rounds, %v today: every round counts, 7", get(st, "history", "count"), get(st, "history", "today"))
@@ -683,48 +679,6 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		}
 	})
 
-	t.Run("a tired typist", func(t *testing.T) {
-		for _, struck := range []bool{false, true} { // accuracy falls round after round
-			h := newApp(t)
-			for _, accuracy := range []int{100, 98, 96, 94} {
-				round(t, h, few, 35, accuracy, struck)
-			}
-			if got := stats(t, h)["tired"]; got == struck {
-				t.Errorf("cut off by the limit: %v, tired: %v", struck, got)
-			}
-		}
-	})
-}
-
-func TestPracticeOffersLearnToWhomItsFirstRoundsAreHard(t *testing.T) {
-	few := presses("sad", 3)
-	offers := func(rounds [][2]int) []bool {
-		t.Helper()
-		h := newApp(t)
-		var got []bool
-		for _, r := range rounds {
-			code, out := call(t, h, "POST", "/api/practice/results", result(few, fmt.Sprintf(`,"level":1,"wpm":%d,"accuracy":%d`, r[0], r[1])))
-			if code != 200 {
-				t.Fatalf("round: %d %v", code, out)
-			}
-			b, _ := out["toLearn"].(bool)
-			got = append(got, b)
-		}
-		return got
-	}
-	for _, c := range []struct {
-		name   string
-		rounds [][2]int
-		want   []bool
-	}{
-		{"slow: their middle speed under 20 wpm", [][2]int{{15, 97}, {18, 95}, {40, 98}, {12, 96}}, []bool{false, false, true, false}},
-		{"inaccurate: their middle accuracy under 90 %", [][2]int{{45, 85}, {50, 88}, {48, 96}}, []bool{false, false, true}},
-		{"at ease: neither", [][2]int{{19, 99}, {25, 89}, {30, 92}}, []bool{false, false, false}},
-	} {
-		if got := offers(c.rounds); !slices.Equal(got, c.want) {
-			t.Errorf("%s: Learn offered after the rounds %v, want %v (once, on the third round)", c.name, got, c.want)
-		}
-	}
 }
 
 func TestExportImport(t *testing.T) {
@@ -1141,7 +1095,7 @@ func (s *wholeReads) Rounds(user, mode string, limit int) ([]storage.Round, erro
 }
 
 // The stats send the rounds one by one, months of them, for the chart: it says how many rounds there are, so it cannot
-// show the last few. The best round, today's rounds and Learn's days are counted over every round there is.
+// show the last few. Today's rounds are counted over every round there is.
 func TestStatsCountOverEveryRound(t *testing.T) {
 	h := newApp(t)
 	now := time.Now()
@@ -1161,20 +1115,17 @@ func TestStatsCountOverEveryRound(t *testing.T) {
 	if code, out := call(t, h, "POST", "/api/import", `{"progress":{},"rounds":[`+strings.Join(rounds, ",")+`]}`); code != 200 {
 		t.Fatalf("import: %d %v", code, out)
 	}
-	for mode, best := range map[string]float64{"learn": 99, "practice": 90} {
+	for _, mode := range []string{"learn", "practice"} {
 		_, st := call(t, h, "GET", fmt.Sprintf("/api/%s/stats?since=%d", mode, day.UnixMilli()), "")
 		if sent := len(get(st, "history", "rounds").([]any)); sent != 61 || get(st, "history", "count") != 61.0 {
 			t.Errorf("%s: %d rounds sent of %v, want all 61", mode, sent, get(st, "history", "count"))
-		}
-		if got := get(st, "history", "best"); got != best {
-			t.Errorf("%s: the best round is %v, want %v", mode, got, best)
 		}
 		if today, since := get(st, "history", "today"), get(st, "history", "since"); today != 60.0 || since != float64(day.UnixMilli()) {
 			t.Errorf("%s: %v rounds since %v, want 60 since %d", mode, today, since, day.UnixMilli())
 		}
 	}
-	if _, st := call(t, h, "GET", "/api/learn/stats", ""); st["days"] != 10.0 || get(st, "history", "today") != 0.0 {
-		t.Errorf("Learn took %v days, want 10; without a day to count from, %v rounds of today, want 0", st["days"], get(st, "history", "today"))
+	if _, st := call(t, h, "GET", "/api/learn/stats", ""); get(st, "history", "today") != 0.0 {
+		t.Errorf("without a day to count from, %v rounds of today, want 0", get(st, "history", "today"))
 	}
 }
 
@@ -1312,39 +1263,5 @@ func TestImportChecksEveryField(t *testing.T) {
 	twice, _ := json.Marshal(f)
 	if code, out := call(t, newApp(t), "POST", "/api/import", string(twice)); code != 200 || out["rounds"] != 1.0 {
 		t.Fatalf("a round twice: %d %v, want 1 round", code, out)
-	}
-}
-
-func TestLearnSaysWhenTheTypistAlreadyTypes(t *testing.T) {
-	h := newApp(t)
-	round := func(wpm, accuracy int) bool {
-		t.Helper()
-		extra := fmt.Sprintf(`,"wpm":%d,"accuracy":%d`, wpm, accuracy)
-		code, out := call(t, h, "POST", "/api/learn/results", result(presses("asdf", 5), extra))
-		if code != 200 {
-			t.Fatalf("a round: %d %v", code, out)
-		}
-		return out["skilled"] == true
-	}
-	// rounds sends the rounds in turn and says, for each, whether its answer called the typist skilled
-	rounds := func(rs ...[2]int) []bool {
-		t.Helper()
-		out := make([]bool, len(rs))
-		for i, r := range rs {
-			out[i] = round(r[0], r[1])
-		}
-		return out
-	}
-	fast, slow, careless := [2]int{70, 99}, [2]int{25, 99}, [2]int{70, 85}
-	// fast and right, but not yet for long enough to tell; the third tells
-	if got := rounds(fast, fast, fast); fmt.Sprint(got) != "[false false true]" {
-		t.Fatalf("three fast, right rounds: %v, want skilled at the third", got)
-	}
-	// one slow round, or one with mistakes, among the last three: not yet
-	if got := rounds(slow, fast, fast); fmt.Sprint(got) != "[false false false]" {
-		t.Fatalf("a slow round among the last: %v", got)
-	}
-	if got := rounds(careless, fast, fast, fast); fmt.Sprint(got) != "[false false false true]" {
-		t.Fatalf("a careless round among the last: %v, want skilled once it is three behind", got)
 	}
 }

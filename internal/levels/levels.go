@@ -1,6 +1,5 @@
 // Package levels says how far a typist is on a ladder of levels: Practice's word
-// levels. A level fills to 100 % word by word, as a letter of Learn does press by
-// press, and is never taken away.
+// levels. A level fills to 100 % word by word, and nothing is taken back.
 package levels
 
 // Full is the fill of a level that is passed.
@@ -9,31 +8,12 @@ const Full = 100
 type Params struct {
 	LevelStart int
 	Gain       int // what a word that counts adds to the level, in %
-	Loss       int // what a word with a mistake takes from it
 }
 
-// Word is what a word is to its level.
-type Word int
-
-const (
-	Slow    Word = iota // right, but not in the typist's own tempo: it changes nothing
-	Counted             // right and in tempo
-	Missed              // with a mistake
-)
-
-// Fill is the level after these words, in %. Once full it stays so.
-func Fill(from int, words []Word, p Params) int {
-	for _, w := range words {
-		switch {
-		case from >= Full:
-			return Full
-		case w == Counted:
-			from = min(Full, from+p.Gain)
-		case w == Missed:
-			from = max(0, from-p.Loss)
-		}
-	}
-	return from
+// Fill is the level after so many words that count: right, and in the typist's own
+// tempo. No other word changes it.
+func Fill(from, counted int, p Params) int {
+	return min(Full, from+counted*p.Gain)
 }
 
 // Round is the level a round was typed at, and that level's fill after it.

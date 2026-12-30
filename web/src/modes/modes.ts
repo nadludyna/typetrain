@@ -9,7 +9,7 @@ import { learnNews, learnSource } from "./learn";
 import { marks } from "./marks.svelte";
 import Pace from "./Pace.svelte";
 import Path from "./Path.svelte";
-import { practiceSource, roundNews } from "./practice";
+import { practiceSource } from "./practice";
 import type { LineProps, News, RoundResult } from "./result";
 import type { Source } from "./source";
 import Tempo from "./Tempo.svelte";
@@ -32,8 +32,11 @@ export interface ModeView {
   caps: () => Caps;
   /** the board has no fingers' colours */
   plain?: boolean;
-  /** the fingertips lie on the keys, and a key of the board hides them */
+  /** the fingertips lie on the keys */
   hands?: boolean;
+  /** knows: the fingers may find this letter alone, so its key is lit only for who stands still before it or has just
+   * missed it. Without it the next key is always lit */
+  knows?: (letter: string) => boolean;
   /** what the last round changed, on the line under the text */
   news?: (landed: RoundResult | null) => News | null;
 }
@@ -46,6 +49,7 @@ export const MODES: Record<Mode, ModeView> = {
     line: Tempo,
     caps: () => (marks.aim?.check ? checkCaps(marks.hints) : learnCaps()),
     hands: true,
+    knows: (letter) => (marks.now[letter]?.level ?? 0) >= (app.learn?.slowTo ?? 0),
     news: learnNews,
   },
   practice: {
@@ -55,6 +59,5 @@ export const MODES: Record<Mode, ModeView> = {
     line: Pace,
     caps: practiceCaps,
     plain: true,
-    news: roundNews,
   },
 };

@@ -79,7 +79,7 @@
   // The mode on the screen has its keyboard hidden. One with its keyboard on, or Basics, can open while the board still
   // waits for its turn to come back: it has the usual place at once. The mode's choice is read only when the board or the
   // screen changes, so a hammered shortcut moves the round no more often than the board
-  const low = $derived(keysHidden() && !!viewMode && untrack(() => !app.keyboard[viewMode]));
+  const low = $derived(keysHidden() && (view.asking || (!!viewMode && untrack(() => !app.keyboard[viewMode]))));
   const topOf = (el: Element) => el.getBoundingClientRect().top;
   function bringRound() {
     if (!frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
@@ -164,8 +164,19 @@
   onMount(() => {
     load();
     addEventListener("online", resend);
-    return () => removeEventListener("online", resend);
+    history.replaceState({ screen: app.screen }, "");
+    addEventListener("popstate", back);
+    return () => {
+      removeEventListener("online", resend);
+      removeEventListener("popstate", back);
+    };
   });
+
+  /** back is the browser's own way back or on: to the screen that was open there. */
+  function back(e: PopStateEvent) {
+    const to = SCREENS.find((s) => s === e.state?.screen);
+    if (to) app.show(to);
+  }
 
   // the shortcuts of the page; a layer (a card, a question) takes the keys instead while it is open. A held key counts
   // once: repeating, it would switch the board on and off many times a second
@@ -177,9 +188,6 @@
     } else if (mode && e.altKey && e.code === "KeyK") {
       e.preventDefault();
       if (!e.repeat) app.toggleKeyboard(mode);
-    } else if (mode === "learn" && e.altKey && e.code === "KeyH") {
-      e.preventDefault();
-      if (!e.repeat) app.toggleHands();
     }
   }
   keys(shortcut);
@@ -259,6 +267,6 @@
   </div>
   </div>
   <!-- positioned, so that the board's shadow is under it and the panels of its buttons hang from it -->
-  <div class="{EDGE} relative h-(--foot) {boardShown ? '' : 'invisible'}"><Footer /></div>
+  <div class="{EDGE} relative h-(--foot) {boardShown ? '' : 'invisible'}"><Footer mode={view.asking ? null : viewMode} /></div>
 </div>
 {/if}

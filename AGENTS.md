@@ -17,6 +17,7 @@ A site that teaches touch typing from zero, on a computer, and then lets go: a r
 - The three modes stand on one frame: the row on top, the text, the line under it and the keyboard share their left and right edges. On top is where the typist is, under the text how the round goes. One colour has one meaning.
 - Nothing hurries the typist or draws the eye from the text.
 - At every zoom and window size on a computer each element hides neatly, scales or moves. None of it may break the composition or make the site harder to use: no overlaps, no crowding, nothing cut off.
+- No underlines, neither for what is chosen nor for a mistake or anything else. What is chosen glows softly in its own colour, a mistake stands on a soft red patch.
 - The look of a thing says what it is and what it does. Nobody should have to guess, and nobody needs every detail explained: a word or two where one would stumble without them ("new words" over a sample of them), no sentences about how the interface works. If something needs a sentence, change the thing.
 - Words sound like a person talking to an adult, not like a report ("There were mistakes. Check from memory, then the letter P"): names, numbers and what went wrong, short and with no jokes.
 - Milliseconds and other numbers the trainer keeps for itself never reach the screen.

@@ -1,4 +1,4 @@
-// What a typist's rounds say about them: their hands, the owned words and tiredness.
+// What a typist's rounds say about them: their hands and the owned words.
 
 package trainer
 
@@ -9,19 +9,7 @@ import (
 	"time"
 
 	"typetrain/internal/engine"
-	"typetrain/internal/profile"
-	"typetrain/internal/storage"
 )
-
-// Tired says whether these rounds (newest first) end in a sitting where
-// accuracy fell round after round.
-func (t *Trainer) Tired(rounds []storage.Round) bool {
-	stamps := make([]profile.Stamp, len(rounds))
-	for i, r := range rounds {
-		stamps[len(rounds)-1-i] = profile.Stamp{At: r.FinishedAt, Accuracy: r.Accuracy}
-	}
-	return profile.Tired(stamps, t.Cfg.Time)
-}
 
 // ---------- the hands ----------
 

@@ -11,11 +11,6 @@
   /** The size of the drawing. main.ts gives it to the styles too, as --board-w and --board-h. */
   export const WIDTH = 2 * PAD + KEYS * PITCH - GAP;
   export const HEIGHT = 2 * PAD + 3 * ROW + FOOT;
-  /** The place of the key that hides the keyboard, at the right end of the bottom row: from the drawing's right edge and
-   * from its top. Board.svelte puts the key there, so that it can stay when the keyboard is gone. */
-  export const HIDE = { right: PAD, y: PAD + 3 * ROW, w: 1.5 * PITCH - GAP, h: FOOT };
-  /** The place of the key that toggles the fingertips in Learn: directly left of HIDE on the bottom row. */
-  export const HANDS = { right: PAD + 1.5 * PITCH, y: PAD + 3 * ROW, w: 1.5 * PITCH - GAP, h: FOOT };
 </script>
 
 <script lang="ts">
@@ -35,14 +30,14 @@
     layout,
     caps,
     next = "",
-    pulse = false,
+    pulse,
     plain = false,
     fingers = false,
   }: {
     layout: Layout;
     caps: Caps;
     next?: string;
-    /** pulses the bumps on F and J */
+    /** the bumps on F and J, where the fingers look for them: whether they pulse; without it there are none */
     pulse?: boolean;
     /** no fingers' colours */
     plain?: boolean;
@@ -136,7 +131,7 @@
         {state}
         color={blank ? undefined : k.color}
         {now}
-        bump={k.home}
+        bump={k.home && pulse !== undefined}
         pulse={pulse && k.home}
         across={blank}
       />

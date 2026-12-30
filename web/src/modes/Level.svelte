@@ -25,9 +25,7 @@
 {:else if at}
   <div class="row" data-standing>
     <p class="here"><b data-level>{T.level.at(at.level)}</b>{#if words && !news}<span class="words">{T.level.words(words)}</span>{/if}<span class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</span></p>
-    <div class="way" role="progressbar" aria-label={T.level.at(at.level)} aria-valuenow={fill}>
-      <i class="fill" style:--fill="{fill}%"></i><span class="percent">{fill}%</span>
-    </div>
+    <span class="percent" role="progressbar" aria-label={T.level.at(at.level)} aria-valuenow={fill}>{fill}%</span>
   </div>
 {/if}
 
@@ -78,8 +76,9 @@
   .way span {
     margin-left: 8px;
   }
-  .way .percent {
-    min-width: 4ch;
+  .percent {
+    font-size: 20px;
+    font-weight: 600;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
     text-align: right;
@@ -91,9 +90,6 @@
     border-radius: 3px;
     background: var(--ghost);
     overflow: hidden;
-  }
-  .fill {
-    width: 200px;
   }
   /* it fills from its left end */
   i::after {
@@ -108,9 +104,6 @@
   .done::after {
     translate: 0 0;
   }
-  .fill::after {
-    translate: calc(var(--fill) - 100%) 0;
-  }
   @media (max-width: 47.94em) {
     .words {
       display: none;
@@ -118,16 +111,13 @@
     i {
       width: 10px;
     }
-    .fill {
-      width: 120px;
-    }
   }
   @media (max-width: 39.94em) {
     /* what the last round came to needs the room of the way */
     .news {
       white-space: normal;
     }
-    .row:has(.news:not(:empty)) .way {
+    .row:has(.news:not(:empty)) .percent {
       display: none;
     }
   }
@@ -142,9 +132,6 @@
     .news {
       font-size: 13px;
       line-height: 15px;
-    }
-    .fill {
-      width: 56px;
     }
     .all {
       display: none;

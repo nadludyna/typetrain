@@ -8,19 +8,21 @@
   interface Props extends HTMLAttributes<HTMLDivElement> {
     /** the numbers: .big and .unit, and .accuracy after them */
     numbers: Snippet;
+    /** no numbers: what stands beside them has the whole line */
+    bare?: boolean;
     /** they are not of the round being typed */
     idle?: boolean;
     /** what takes the rest of the line */
     beside?: Snippet;
     news?: News | null;
   }
-  let { numbers, idle = false, beside, news = null, ...rest }: Props = $props();
+  let { numbers, bare = false, idle = false, beside, news = null, ...rest }: Props = $props();
 </script>
 
 <div class="line" {...rest}>
   <!-- a screen reader has the numbers when the round is over (typing/Typing.svelte) -->
   <div class={["stats", { wide: beside }]}>
-    <div class={["numbers", { idle }]} aria-hidden="true">{@render numbers()}</div>
+    {#if !bare}<div class={["numbers", { idle }]} aria-hidden="true">{@render numbers()}</div>{/if}
     {@render beside?.()}
   </div>
   {#if !beside}<p class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>{/if}

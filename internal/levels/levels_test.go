@@ -2,22 +2,12 @@ package levels
 
 import "testing"
 
-var testParams = Params{LevelStart: 1, Gain: 1, Loss: 1}
+var testParams = Params{LevelStart: 1, Gain: 1}
 
 func TestFill(t *testing.T) {
-	for _, c := range []struct {
-		name  string
-		from  int
-		words []Word
-		want  int
-	}{
-		{"no words", 40, nil, 40},
-		{"right ones add, a slow one nothing, a mistake takes", 40, []Word{Counted, Counted, Slow, Counted, Missed}, 42},
-		{"never under 0", 0, []Word{Missed, Missed, Counted}, 1},
-		{"full stays full, whatever comes after", 99, []Word{Counted, Missed, Missed}, 100},
-	} {
-		if got := Fill(c.from, c.words, testParams); got != c.want {
-			t.Errorf("%s: %d, want %d", c.name, got, c.want)
+	for _, c := range []struct{ from, counted, want int }{{40, 0, 40}, {40, 3, 43}, {99, 5, 100}, {100, 0, 100}} {
+		if got := Fill(c.from, c.counted, testParams); got != c.want {
+			t.Errorf("%d and %d words that count: %d, want %d", c.from, c.counted, got, c.want)
 		}
 	}
 }

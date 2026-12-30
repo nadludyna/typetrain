@@ -1,15 +1,13 @@
 <script lang="ts">
   // The board: a case with the keyboard. Mounted once in App.svelte; what the keys show comes from the screen that controls
   // them (typing/boardState.svelte.ts). The keys keep their DOM nodes for the life of the page, so a change
-  // of screen is a transition of what they show. The key in the bottom right corner hides the keyboard and gives its place
-  // to the round; that key alone stays where it was, and brings the keyboard back.
+  // of screen is a transition of what they show. Hidden by the button of the footer, it gives its place to the
+  // round.
   import { app } from "../core/state.svelte";
   import { fit } from "../ui/fit";
   import { type BoardState, boardOwner, hideKeys, ownsBoard, paced, settled, VIEW_MS } from "./boardState.svelte";
   import { type Caps, unchanged } from "./caps";
-  import HandsKey from "./HandsKey.svelte";
-  import HideKey from "./HideKey.svelte";
-  import Keyboard, { HANDS, HIDE, PITCH } from "./Keyboard.svelte";
+  import Keyboard, { PITCH } from "./Keyboard.svelte";
 
   let { ready, zoom = $bindable() }: {
     /** the page has been shown */
@@ -57,9 +55,6 @@
   const down = $derived(!shown());
 
   const off = $derived(gone || down);
-  // the key that hides the keyboard, on the screens where it can be hidden
-  const toggle = $derived(gone ? undefined : now.toggle);
-  const hands = $derived(gone ? undefined : now.hands);
 
   // The page opens whole: the keyboard comes with the rest of it, not after it, as it does when it is shown again
   const OPENED_MS = 200;
@@ -95,18 +90,7 @@
       {/if}
     </div>
   </div>
-  {#if hands}
-    <div class={["hide", { opening }]} inert={off} aria-hidden={off || undefined} style:--x={HANDS.right} style:--y={HANDS.y} style:--w={HANDS.w} style:--h={HANDS.h}>
-      <div style:zoom={zoom} style:width="{HANDS.w}px" style:height="{HANDS.h}px"><HandsKey shown={hands.shown} press={hands.toggle} /></div>
-    </div>
-  {/if}
   </div>
-  {#if toggle}
-    <!-- beside the keyboard and not in it, or it would leave the page with it -->
-    <div class={["hide", { opening }]} style:--x={HIDE.right} style:--y={HIDE.y} style:--w={HIDE.w} style:--h={HIDE.h}>
-      <div style:zoom={zoom} style:width="{HIDE.w}px" style:height="{HIDE.h}px"><HideKey shown={!down} press={toggle} /></div>
-    </div>
-  {/if}
 </div>
 
 <style>
@@ -127,25 +111,6 @@
     opacity: 0;
     translate: 0 16px;
     transition-delay: 0s, 0s, 160ms;
-  }
-  /* over its place on the keyboard, and over the round that takes the keyboard's place */
-  .hide {
-    --px: calc(var(--fit) * 1px);
-    position: absolute;
-    z-index: 2;
-    top: calc(var(--y) * var(--px));
-    right: calc(50% - (var(--board-w) / 2 - var(--x)) * var(--px));
-    width: calc(var(--w) * var(--px));
-    height: calc(var(--h) * var(--px));
-    animation: hide-key 180ms var(--ease) backwards;
-  }
-  .hide.opening {
-    animation: none;
-  }
-  @keyframes hide-key {
-    from {
-      opacity: 0;
-    }
   }
   .shell {
     position: absolute;

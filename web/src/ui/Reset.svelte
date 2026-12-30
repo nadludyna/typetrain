@@ -45,21 +45,14 @@
 <div bind:this={panel.root} class="contents" data-reset>
   <button bind:this={panel.opener} type="button" class="tab quiet -ml-2.5 flex gap-1.5 px-2.5 max-[24rem]:-ml-0.75" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!begun} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={RESET} /></svg><span>{T.data.resetButton}</span></button>
   {#if panel.shown()}
-    {#if learnRounds}
-      <div id="reset" class="{PANEL} bottom-[calc(50%+26px)] left-0 w-[400px] gap-1.5" role="dialog" aria-label={T.data.resetButton} inert={!panel.view}>
-        {@render way(T.data.restartLearn, T.data.confirmLearn, "learn")}
-        {@render way(T.data.reset, T.data.confirmReset, "all")}
-        <div class="flex justify-end"><button bind:this={panel.no} type="button" class={ROW} onclick={() => panel.close()}>{T.data.cancel}</button></div>
+    <div id="reset" class="{PANEL} bottom-[calc(50%+26px)] left-0 w-[300px] gap-1.5" role="dialog" aria-label={T.data.resetButton} aria-describedby="reset-asks" inert={!panel.view}>
+      {#if learnRounds}{@render way(T.data.restartLearn, T.data.confirmLearn, "learn")}{/if}
+      {@render way(T.data.reset, T.data.confirmReset, "all")}
+      <div class="flex items-center justify-between pl-3">
+        <p id="reset-asks" class="text-sub">{T.data.forGood}</p>
+        <button bind:this={panel.no} type="button" class={ROW} onclick={() => panel.close()}>{T.data.cancel}</button>
       </div>
-    {:else}
-      <div id="reset" class="{PANEL} bottom-[calc(50%+26px)] left-0 w-[340px]" role="dialog" aria-label={T.data.resetButton} aria-describedby="reset-asks" inert={!panel.view}>
-        <p id="reset-asks" class="px-3 py-1.5 text-pretty">{T.data.confirmReset}</p>
-        <div class="flex justify-end">
-          <button bind:this={panel.no} type="button" class={ROW} onclick={() => panel.close()}>{T.data.cancel}</button>
-          <button type="button" class="{ROW} font-semibold text-bad" onclick={() => erase("all")}>{T.data.reset}</button>
-        </div>
-      </div>
-    {/if}
+    </div>
   {/if}
 </div>
 

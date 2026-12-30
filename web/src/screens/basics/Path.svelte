@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The keys of a round in the shape of the exercise: a roll, a ladder or a row.
+  // The keys of a round in the shape of the exercise: a ladder or a row.
   import { spots, type Step } from "../../core/basics";
   import Key from "./Key.svelte";
 
@@ -15,13 +15,11 @@
 </script>
 
 <div class={["path appear", step, { ticked }]} aria-hidden="true">
-  {#if step !== "words"}
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">
       {#each places.slice(1) as to, i (i)}
         <line class={{ done: i < at }} x1={(places[i]?.x ?? 0) * 100} y1={(places[i]?.y ?? 0) * 100} x2={to.x * 100} y2={to.y * 100} />
       {/each}
     </svg>
-  {/if}
   {#each line as ch, i (i)}
     <span class="place" style:--x={places[i]?.x} style:--y={places[i]?.y} style:--i={i}>
       <Key {ch} past={i < at} lit={i === at && !ticked} wrong={i === at ? wrong : ""} />

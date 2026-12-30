@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Basics: four exercises from the first touch of F and J to whole words, then the way on to Learn.
+  // Basics: three exercises from the first touch of F and J to whole words, then the way on to Learn.
   // Each exercise has its own picture (screens/basics/) and a few rounds, none like the one before; the last round opens
   // the next exercise. The rings in the corner say how far each has come and open any of them, and so do the left and
   // right arrow keys. A hand on either side shows the finger to press with. Nothing here is saved to the stats; the
@@ -93,7 +93,7 @@
     caps: fullCaps(OPEN[step ?? LAST]),
     next,
     fingers: true,
-    pulse: step === "hands" && round === 0 && at === 0,
+    pulse: step === "hands" ? round === 0 && at === 0 : undefined,
   }));
 
   keys(onKey);

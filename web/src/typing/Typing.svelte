@@ -436,8 +436,7 @@
   }
 
   // The clock. A still moment stops the clock of a words round at its last key
-  // (core/pause.ts). That is not announced: whoever types slower than that would be told after every letter. Only a
-  // typist who is away is.
+  // (core/pause.ts). That is not announced: the next key goes on as if nothing had happened.
   $effect(() => {
     const timer = setInterval(() => {
       const now = performance.now();
@@ -526,14 +525,28 @@
 
   const keysNow = $derived(view.caps());
 
+  // A letter that the fingers may find alone (view.knows) is lit once the typist stands still before it, and the next time
+  // after a miss
+  const STUCK_MS = 1500;
+  let stuck = $state(false);
+  $effect(() => {
+    void [pos, texts];
+    stuck = false;
+    const timer = setTimeout(() => (stuck = true), STUCK_MS);
+    return () => clearTimeout(timer);
+  });
+  const slipped = $derived.by(() => {
+    void presses;
+    return (round.typedSamples().findLast((s) => s.char === next)?.errors ?? 0) > 0;
+  });
+  const helped = $derived(!view.knows?.(next) || stuck || slipped);
+
   board(Layer.screen, () => ({
     caps: keysNow,
     plain: view.plain,
-    next: kbShown && !ended && !keysNow[next]?.blank ? next : "", // a hidden key gives no finger away, on the letter in the text either
+    next: kbShown && helped && !ended && !keysNow[next]?.blank ? next : "", // a hidden key gives no finger away, on the letter in the text either
     shown: kbShown,
-    toggle: () => app.toggleKeyboard(source.mode),
-    fingers: view.hands && app.hands,
-    hands: view.hands ? { shown: app.hands, toggle: () => app.toggleHands() } : undefined,
+    fingers: view.hands,
   }));
 
   // the line under the text: the numbers of the round, and what it waits for or what the last one changed
@@ -543,13 +556,12 @@
     slots: length.n,
     typing: started,
     count: `${typed} / ${length.n}`,
-    best: !started && !!shown?.best,
     samples: () => {
       void presses;
       return round.typedSamples();
     },
   });
-  const waits = $derived(saving ? T.save.saving : late ? T.pause.words : pause === "away" ? (app[source.mode]?.tired ? T.tired : T.pause.away) : "");
+  const waits = $derived(saving ? T.save.saving : late ? T.pause.words : "");
   const news = $derived<News | null>(waits ? { text: waits, waits: true } : started ? null : (view.news?.(shown) ?? null));
   /** said is the last round in words: a screen reader reads its numbers once, when they come. */
   const said = $derived(
@@ -557,7 +569,6 @@
       ? [
           shown.round.wpm ? `${T.result.speed} ${rounded(shown.round.wpm)} ${T.live.wpm}` : "",
           `${T.result.accuracy} ${rounded(shown.round.accuracy)} %`,
-          shown.best ? T.result.best : "",
         ]
           .filter(Boolean)
           .join(", ")

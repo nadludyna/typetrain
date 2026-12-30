@@ -5,7 +5,6 @@
   import { untrack } from "svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
-  import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Bars, { type Bar } from "./Bars.svelte";
   import Line from "./Line.svelte";
   import { inkOf, marksAfter, type Press } from "./learn";
@@ -21,10 +20,9 @@
   $effect.pre(() => {
     if (!live.typing || !stats) stats = app.learn;
   });
-  // twice a second at most, however fast the keys are
-  const now = settled(() => (stats ? marksAfter(stats, live.typing ? live.samples() : []) : { marks: {}, presses: [] }), VIEW_MS);
+  const now = $derived(stats ? marksAfter(stats, live.typing ? live.samples() : []) : { marks: {}, presses: [] });
   $effect.pre(() => {
-    marks.now = now().marks;
+    marks.now = now.marks;
   });
   const about = $derived(marks.aim);
   const level = $derived(marks.now[about?.letter ?? ""]?.level ?? 0);
@@ -48,7 +46,7 @@
     of: number;
   }
   const current = $derived<View | null>(
-    about && { about, level, most, gain: stats?.gain ?? 5, short: shortOf(now().presses, about.letter), words: live.typing ? live.paces : [], of: live.slots },
+    about && { about, level, most, gain: stats?.gain ?? 5, short: shortOf(now.presses, about.letter), words: live.typing ? live.paces : [], of: live.slots },
   );
 
   // The end of a round is seen: its last press and the full row stay a moment, while the next text is there already. The
@@ -98,10 +96,9 @@
   });
 </script>
 
-<Line data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} news={news?.waits ? news : null} beside={news?.waits ? undefined : way}>
+<Line bare={!view?.about.check} data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} news={news?.waits ? news : null} beside={news?.waits ? undefined : way}>
   {#snippet numbers()}
-    {#if view?.about.check}<span class="big" data-count>{view.words.length} / {view.of}</span><span class="unit memory">{T.live.memory}</span>
-    {:else if view}<span class="big" style:color={inkOf(view.about.letter)} data-about>{view.about.letter.toUpperCase()}</span><span class="accuracy" data-level>{whole(view.level)}%</span>{/if}
+    {#if view?.about.check}<span class="unit memory">{T.live.memory}</span><span class="sr-only" data-count>{view.words.length} / {view.of}</span>{/if}
   {/snippet}
 </Line>
 {#snippet way()}{#if view}<Bars {bars} slots={steps} {goal} ink={view.about.check ? undefined : inkOf(view.about.letter)} />{/if}{/snippet}
@@ -109,6 +106,7 @@
 
 <style>
   .memory {
+    margin-left: 0;
     margin-right: 28px;
     white-space: nowrap;
   }

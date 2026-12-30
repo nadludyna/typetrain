@@ -288,7 +288,7 @@ const standsAt = (page: Page, standing: Standing, before: Standing = {}) =>
     await route.fulfill({ response, json: body });
   });
 
-test("each right word fills the level by a percent, a mistake takes one back, and the round keeps what it came to", async ({
+test("each right word fills the level by a percent, a mistake takes nothing back, and the round keeps what it came to", async ({
   page,
 }) => {
   await wordsEnd(page);
@@ -300,14 +300,14 @@ test("each right word fills the level by a percent, a mistake takes one back, an
   await page.keyboard.type(`${one} ${two} ${three} `, { delay: DELAY });
   await expect(level).toHaveText("3%");
   await page.keyboard.type(`${four.slice(0, -1)}${four.endsWith("x") ? "z" : "x"} `, { delay: DELAY });
-  await expect(level).toHaveText("2%");
+  await expect(level).toHaveText("3%");
   await type(page, 1000);
   await expect(result(page)).toBeVisible();
   // the page counts as the server does: what the round showed is what a fresh page says
   await still(page);
   await page.waitForTimeout(600); // the number changes twice a second at most
   const counted = (await level.textContent()) ?? "";
-  expect(Number.parseInt(counted, 10)).toBeGreaterThan(2);
+  expect(Number.parseInt(counted, 10)).toBeGreaterThan(3);
   await page.reload();
   await expect(level).toHaveText(counted);
 });
@@ -488,26 +488,14 @@ test("each step of Basics has its own ring: the one just typed through is ticked
       .evaluateAll((all) => all.map((el) => Number.parseFloat(getComputedStyle(el).strokeDashoffset)));
   const ticks = () =>
     steps.locator(".tick").evaluateAll((all) => all.map((el) => getComputedStyle(el).display !== "none"));
-  expect(await ticks()).toEqual([false, false, false, false]);
+  expect(await ticks()).toEqual([false, false]);
   await play(page); // the step's last round
   await expect(page.getByRole("list", { name: "Steps" }).locator("[aria-current=step]")).toHaveAccessibleName(
-    `${en["basics.name.wave"]}. 1 / 4`,
+    `${en["basics.name.ladder"]}. 1 / 7`,
   );
   await expect(steps.first()).toHaveAccessibleName("Fingers. done");
-  await expect.poll(left).toEqual([0, 100, 100, 100]);
-  expect(await ticks()).toEqual([true, false, false, false]);
-});
-
-test("a round better than every one before is called the best, and one no better is not", async ({ page }) => {
-  test.slow(); // two whole rounds
-  await open(page, "practice", {}, STEADY);
-  await finish(page);
-  await expect(page.locator("[data-news]")).toContainText("best speed");
-  await page.keyboard.press("Tab");
-  await expect(result(page)).toHaveCount(0);
-  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
-  await finish(page, 2 * DELAY);
-  await expect(page.locator("[data-news]")).not.toContainText("best speed");
+  await expect.poll(left).toEqual([0, 100]);
+  expect(await ticks()).toEqual([true, false]);
 });
 
 test("whoever types slowly has longer gaps: a letter pressed on from the last round begins no new one", async ({

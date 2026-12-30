@@ -21,8 +21,6 @@ export interface Live {
   typing: boolean;
   /** how far the round is: words typed of all, or the seconds left */
   count: string;
-  /** the last round was faster than every one before it */
-  best: boolean;
   /** the presses of the round so far */
   samples: () => Sample[];
 }
@@ -45,8 +43,6 @@ export interface News {
 
 export interface RoundResult {
   round: Pick<Round, "wpm" | "accuracy">;
-  /** it was faster than every round before it */
-  best?: boolean;
   /** the one that matters most first */
   changes: Change[];
 }

@@ -1,13 +1,13 @@
 <script lang="ts">
   // A message above the board, on a tray as the board's and in the whole place of the text, made as the end of Basics: the
-  // way on is a tile outlined in the accent, with the headline and a note. The other way, if there is one, is a quiet tile beside it. It takes the keyboard and stays until one of them is chosen by its key or
+  // way on is a tile outlined in the accent, with the headline and, where there is a reason to give, a note. The other way, if there is one, is a quiet tile beside it. It takes the keyboard and stays until one of them is chosen by its key or
   // with the mouse.
   import type { Snippet } from "svelte";
   import { type Action, cardKeys } from "./cardKeys";
 
   let { title, children, actions }: {
     title: string;
-    children: Snippet;
+    children?: Snippet;
     /** the way on, and the other one */
     actions: [Action, Action?];
   } = $props();
@@ -24,7 +24,7 @@
 <div bind:this={card} class="card tray" role="status">
   <div class="tile on">
     <h2>{title}</h2>
-    <p class="note">{@render children()}</p>
+    {#if children}<p class="note">{@render children()}</p>{/if}
     {@render way(on)}
   </div>
   {#if other}<div class="tile">{@render way(other)}</div>{/if}
