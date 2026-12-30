@@ -38,7 +38,7 @@ async function stays(page: Page, before: number[][], when?: string) {
 test("the row says the level and the way to the next one, and has nothing to press", async ({ page }) => {
   await open(page, { level: 7, words: 60, kind: "chase" }); // as an older page kept them
   expect(await settings(page)).toEqual(["Level 2", "500 most common words · 96%+ accuracy"]);
-  await expect(options(page).getByRole("img", { name: /^\d of 3 rounds to level 3$/ })).toHaveText("Level 3");
+  await expect(options(page).getByRole("img", { name: /^\d of 5 rounds to level 3$/ })).toHaveText("Level 3");
   await expect(options(page).locator("button, input, a, [tabindex]")).toHaveCount(0);
 });
 
