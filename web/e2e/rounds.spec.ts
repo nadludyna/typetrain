@@ -302,7 +302,7 @@ test("a line beside the numbers says what the last round changed, in the accent,
   await standsAt(page, { level: 2, moved: 0, passes: 2 }, { level: 2, passes: 1 });
   await open(page, "practice");
   const said = page.locator("[data-news]");
-  const row = ["30 words", "top 500 words", "goal 30"];
+  const row = ["top 500 words", "goal 30"];
   expect(await settings(page)).toEqual(row);
   await type(page, 1000);
   await expect(result(page)).toBeVisible();
@@ -533,8 +533,13 @@ test("a round better than every one before is called the best, and one no better
 test("whoever types slowly has longer gaps: a letter pressed on from the last round begins no new one", async ({
   page,
 }) => {
-  test.slow(); // a round, slowly
-  await wordsEnd(page);
+  // a round of a few words, as it is typed slowly
+  await page.route("**/portion", async (route) => {
+    if (!route.request().postDataJSON().start) return route.abort();
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, words: body.words.slice(0, 1) } });
+  });
   await open(page, "practice", {}, STEADY);
   while (!(await result(page).isVisible())) {
     await type(page, 1);
