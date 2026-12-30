@@ -523,6 +523,20 @@
   font-weight: 500;
 }
 
+/* The key that goes on from a card, lit as the key to press on the board: the one bright thing there. */
+@utility go-key {
+  padding: 8px 12px;
+  border-radius: 7px;
+  background: var(--accent);
+  box-shadow: 0 3px 0 var(--accent-side);
+  color: var(--on-accent);
+  font: 600 13px/1 var(--font-mono);
+  transition: translate 120ms var(--ease);
+  @media (forced-colors: active) {
+    outline: 1px solid ButtonText;
+  }
+}
+
 /* The switches of the header and the footer: plain words and signs, with nothing under or around them. What is open is in
    the ink, the rest as dim as a text may be (--off), and under the mouse in between, so it does not look open. The
    footer's are smaller (`quiet`). */

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The end of Basics: its steps, any of them to do again, and the way on to Learn, outlined in the accent (Enter opens it).
+  // The end of Basics: its steps, any of them to do again, and the way on to Learn, the larger one, with its key lit (Enter opens it).
   // The typist decides which.
   import { untrack } from "svelte";
   import { STEPS, type Step } from "../../core/basics";
@@ -27,7 +27,7 @@
   <button type="button" class="learn" aria-keyshortcuts="Enter" onclick={once(learn)}>
     <span class="shape"><Shape of="learn" /></span>
     <span class="name">{T.basics.end.go}</span>
-    <span class="enter" aria-hidden="true">enter</span>
+    <span class="enter go-key" aria-hidden="true">enter</span>
   </button>
   <div class="steps">
     {#each STEPS as step (step)}
@@ -62,21 +62,24 @@
     min-height: 0;
     flex: 1;
   }
-  /* the one thing to do next: the only raised key here */
+  /* all of them lie flat, one fill for what can be chosen */
+  .learn,
+  .step {
+    background: color-mix(in srgb, var(--key) 45%, transparent);
+    transition:
+      background-color 120ms var(--ease),
+      color 120ms var(--ease);
+  }
+  .learn:hover,
+  .step:hover {
+    background: var(--key);
+  }
   .learn {
     gap: 10px;
     padding: 18px 22px 16px;
-    background: var(--key);
-    box-shadow:
-      inset 0 0 0 1.5px color-mix(in srgb, var(--accent-line) 78%, transparent),
-      0 4px 0 var(--key-side);
-    transition: translate 120ms var(--ease);
   }
-  .learn:hover {
+  .learn:hover .enter {
     translate: 0 -2px;
-    box-shadow:
-      inset 0 0 0 1.5px var(--accent-line),
-      0 4px 0 var(--key-side);
   }
   .learn .name {
     font-size: 24px;
@@ -87,18 +90,11 @@
     position: absolute;
     right: 20px;
     bottom: 20px;
-    padding: 4px 6px;
-    border: 1px solid color-mix(in srgb, var(--accent-line) 42%, transparent);
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--accent-line) 12%, transparent);
-    color: var(--accent-text);
-    font: 500 12px/1 var(--font-mono);
   }
-  /* the steps lie flat and step back until the pointer is on one */
+  /* the steps step back until the pointer is on one */
   .steps {
     display: grid;
     min-height: 0;
-    margin-bottom: -4px;
     grid-auto-rows: minmax(0, 1fr);
     gap: 8px;
   }
@@ -107,11 +103,7 @@
     flex-direction: row-reverse;
     align-items: center;
     padding: 6px 18px;
-    background: color-mix(in srgb, var(--key) 45%, transparent);
     color: var(--sub);
-    transition:
-      background-color 120ms var(--ease),
-      color 120ms var(--ease);
   }
   .step .shape {
     height: 100%;
@@ -120,7 +112,6 @@
     transition: opacity 120ms var(--ease);
   }
   .step:hover {
-    background: var(--key);
     color: var(--ink);
   }
   .step:hover .shape {
@@ -168,14 +159,16 @@
     }
     .learn,
     .step {
-      justify-content: flex-end;
       padding-block: 0;
+    }
+    .learn {
+      justify-content: center;
     }
     .step {
       justify-content: flex-end;
     }
     .enter {
-      bottom: calc(50% - 11px);
+      bottom: calc(50% - 15px);
     }
     .steps {
       grid-template-columns: repeat(3, minmax(0, 1fr));

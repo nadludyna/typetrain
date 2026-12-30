@@ -1,8 +1,8 @@
 <script lang="ts">
-  // The rounds have passed a level: the next one, outlined in the accent as the way on, with what it has, as the
-  // row over its rounds will say, and what makes it harder: how many rarer words, and a few of them from all over them. That the level before is
-  // passed is said in the row over it (Level.svelte). A letter does not start the round here, as after a new letter: no one
-  // letter is new.
+  // The rounds have passed a level: the next one, on a tray as the board's, with the key that begins it lit. What it
+  // has, as the row over its rounds will say, and what makes it harder: how many rarer words, and a few of them from
+  // all over them. That the level before is passed is said in the row over it (Level.svelte). A letter does not start
+  // the round here, as after a new letter: no one letter is new.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/boardState.svelte";
@@ -28,7 +28,7 @@
       <span class="label">{T.level.more(words - before)}</span>
       <span class="words">{#each app.practice?.newWords ?? [] as word (word)}{" "}<span>{word}</span>{/each}</span>
     </span>
-    <span class="enter" aria-hidden="true">enter</span>
+    <span class="enter go-key" aria-hidden="true">enter</span>
   </button>
 </div>
 
@@ -39,7 +39,7 @@
     padding: 12px 12px 16px;
     container-type: size;
   }
-  /* the one thing to do next, as at the end of Basics: the only raised key here */
+  /* there is nothing to choose, so the tray itself is the button, with no plate on it */
   .next {
     position: relative;
     display: flex;
@@ -50,15 +50,10 @@
     gap: 6px;
     padding: 20px 24px 18px;
     border-radius: var(--round);
-    background: var(--key);
-    box-shadow:
-      inset 0 0 0 1.5px color-mix(in srgb, var(--accent-line) 78%, transparent),
-      0 4px 0 var(--key-side);
     color: var(--sub);
     text-align: left;
-    transition: translate 120ms var(--ease);
   }
-  .next:hover {
+  .next:hover .enter {
     translate: 0 -2px;
   }
   .what {
@@ -76,7 +71,7 @@
   .new {
     display: grid;
     gap: 2px;
-    padding-right: 76px;
+    padding-right: 88px;
   }
   .label {
     font: 500 15px/20px var(--font-ui);
@@ -93,12 +88,6 @@
     position: absolute;
     right: 24px;
     bottom: 24px;
-    padding: 4px 6px;
-    border: 1px solid color-mix(in srgb, var(--accent-line) 42%, transparent);
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--accent-line) 12%, transparent);
-    color: var(--accent-text);
-    font: 500 12px/1 var(--font-mono);
   }
   @container (max-height: 190px) {
     .next {
@@ -129,19 +118,33 @@
       display: none;
     }
     .enter {
-      bottom: calc(50% - 11px);
+      bottom: calc(50% - 15px);
     }
   }
   @container (max-width: 520px) {
-    .what > span,
-    .enter {
+    .what > span {
       display: none;
+    }
+    /* beside the level: under it the words need the whole width */
+    .enter {
+      top: 20px;
+      bottom: auto;
     }
     .new {
       padding-right: 0;
     }
     .words {
       font-size: 17px;
+    }
+  }
+  @container (max-width: 520px) and (max-height: 190px) {
+    .enter {
+      top: 10px;
+    }
+  }
+  @container (max-width: 520px) and (max-height: 124px) {
+    .enter {
+      top: calc(50% - 15px);
     }
   }
   @media (forced-colors: active) {

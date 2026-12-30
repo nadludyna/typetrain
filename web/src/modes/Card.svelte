@@ -1,6 +1,6 @@
 <script lang="ts">
   // A message above the board, on a tray as the board's and in the whole place of the text, made as the end of Basics: the
-  // way on is a tile outlined in the accent, with the headline and, where there is a reason to give, a note. The other way, if there is one, is a quiet tile beside it. It takes the keyboard and stays until one of them is chosen by its key or
+  // way on is the larger tile, its key lit, with the headline and, where there is a reason to give, a note. The other way, if there is one, is a quiet tile beside it. It takes the keyboard and stays until one of them is chosen by its key or
   // with the mouse.
   import type { Snippet } from "svelte";
   import { type Action, cardKeys } from "./cardKeys";
@@ -18,7 +18,7 @@
 </script>
 
 {#snippet way(a: Action)}
-  <button type="button" class="go" onclick={a.go}><span>{a.label}</span><kbd>{a.chip}</kbd></button>
+  <button type="button" class="go" onclick={a.go}><span>{a.label}</span><kbd class={{ "go-key": a === on }}>{a.chip}</kbd></button>
 {/snippet}
 
 <div bind:this={card} class="card tray" role="status">
@@ -49,22 +49,15 @@
     border-radius: var(--round);
     background: color-mix(in srgb, var(--key) 45%, transparent);
     color: var(--sub);
-    transition:
-      translate 120ms var(--ease),
-      background-color 120ms var(--ease);
+    transition: background-color 120ms var(--ease);
   }
   .tile:hover {
     background: var(--key);
   }
-  /* the one thing to do next: the only raised key here */
   .on {
     flex-grow: 2.6;
-    background: var(--key);
-    box-shadow:
-      inset 0 0 0 1.5px color-mix(in srgb, var(--accent-line) 78%, transparent),
-      0 4px 0 var(--key-side);
   }
-  .on:hover {
+  .on:hover .go-key {
     translate: 0 -2px;
   }
   h2 {
@@ -110,17 +103,13 @@
   }
   kbd {
     flex: none;
-    padding: 4px 6px;
-    border: 1px solid color-mix(in srgb, var(--accent-line) 42%, transparent);
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--accent-line) 12%, transparent);
-    color: var(--accent-text);
-    font: 500 12px/1 var(--font-mono);
   }
   .tile:not(.on) kbd {
-    border-color: var(--ghost);
-    background: none;
+    padding: 6px 8px;
+    border: 1px solid var(--ghost);
+    border-radius: 6px;
     color: var(--sub);
+    font: 500 12px/1 var(--font-mono);
   }
   @container (max-height: 190px) {
     .tile {
@@ -163,7 +152,12 @@
       font-size: 20px;
       line-height: 24px;
     }
-    kbd {
+    .tile:not(.on) kbd {
+      display: none;
+    }
+  }
+  @container (max-width: 400px) or ((max-width: 520px) and (max-height: 124px)) {
+    .on kbd {
       display: none;
     }
   }
