@@ -39,7 +39,7 @@
 
 <!-- the panel hangs from the footer's left end (App.svelte), so it is as wide as it needs in a narrow window too -->
 <div bind:this={panel.root} class="contents" data-reset>
-  <button bind:this={panel.opener} type="button" class="tab quiet flex gap-1.5 px-2.5" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!rounds} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85 max-sm:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={RESET} /></svg><span>{T.data.resetButton}</span></button>
+  <button bind:this={panel.opener} type="button" class="tab quiet -ml-2.5 flex gap-1.5 px-2.5 max-[24rem]:-ml-0.75" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!rounds} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={RESET} /></svg><span>{T.data.resetButton}</span></button>
   {#if panel.shown()}
     {#if learnRounds}
       <div id="reset" class="{PANEL} bottom-[calc(50%+26px)] left-0 w-[400px] gap-1.5" role="dialog" aria-label={T.data.resetButton} inert={!panel.view}>

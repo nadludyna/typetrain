@@ -1783,7 +1783,7 @@ test("while you type nothing on the page dims or leaves", async ({ page }) => {
     await page.keyboard.press(c === " " ? "Space" : c);
     await page.waitForTimeout(DELAY);
     for (const part of ["banner", "contentinfo"] as const)
-      expect(await seen(page.getByRole(part).locator("button:enabled")), part).toBe(1);
+      expect(await seen(page.getByRole(part).locator("a, button:enabled")), part).toBe(1);
     expect(await seen(page.locator(".board .cap.open .legend"))).toBe(1);
     expect(await seen(openLetters(page).locator("button, .closed")), "the letters over the text").toBe(1);
     await expect(page.locator(".at.aside")).toHaveCount(0);
@@ -2263,9 +2263,9 @@ test("a double click opens what a click opens, and does not close it again", asy
   await page.getByRole("button", { name: "Show the keyboard" }).click();
   await expect(page.getByRole("button", { name: "Hide the keyboard" })).toBeVisible();
   await page.waitForTimeout(700);
-  await foot(page, "Reset").dblclick();
+  await foot(page).dblclick();
   await page.waitForTimeout(700);
-  await expect(foot(page, "Reset")).toHaveAttribute("aria-expanded", "true");
+  await expect(foot(page)).toHaveAttribute("aria-expanded", "true");
 });
 
 test("Learn can be reset from the footer, whose panel says what is erased", async ({ page }) => {
@@ -2318,11 +2318,11 @@ test("a tab that comes back to the front shows the rounds another one saved", as
   await page.goto("/");
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  await expect(foot(page, "Reset")).toBeDisabled(); // no rounds yet
+  await expect(foot(page)).toBeDisabled(); // no rounds yet
   await bring(page);
   // a headless page is always in front: only the event of coming back to it
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(foot(page, "Reset")).toBeEnabled();
+  await expect(foot(page)).toBeEnabled();
 });
 
 test("a session that ends mid-round: the round is kept for a new guest, and the page says so", async ({
@@ -2728,10 +2728,10 @@ test("the way over Learn's text is one stop of the Tab key, and the arrow keys w
 
 test("before any round there is nothing to erase", async ({ page }) => {
   await open(page, "learn", {}, "");
-  await expect(foot(page, "Reset")).toBeDisabled();
+  await expect(foot(page)).toBeDisabled();
   await bring(page);
   await page.reload();
-  await expect(foot(page, "Reset")).toBeEnabled();
+  await expect(foot(page)).toBeEnabled();
 });
 
 test("the count under the text keeps its size and its right edge while it runs", async ({ page }) => {
@@ -2780,7 +2780,7 @@ test("the controls of the header look alike under the mouse, and so do the ones 
     page.getByRole("banner").getByRole("button", { name: /^Language/ }),
     page.getByRole("banner").getByRole("button", { name: /theme$/ }),
   ]);
-  const all = [footer.getByRole("link"), foot(page, "Reset")];
+  const all = [footer.getByRole("link"), foot(page)];
   const rest = await all[0]?.evaluate((el) => getComputedStyle(el).color);
   expect(await same(all)).not.toContain(rest);
 });
@@ -2941,11 +2941,11 @@ test("the reset's panel goes with Esc or a click elsewhere and erases nothing", 
   await page.locator("[data-text-window]").click();
   await expect(panel).toHaveCount(0);
   // opened with the keyboard, it gives the focus back to its button
-  await foot(page, "Reset").focus();
+  await foot(page).focus();
   await page.keyboard.press("Enter");
   await expect(panel.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(foot(page, "Reset")).toBeFocused();
+  await expect(foot(page)).toBeFocused();
   expect(await rounds()).toBe(before);
 });
 
@@ -2954,7 +2954,7 @@ test("the reset is a quiet word in the footer of every mode once there are round
 }) => {
   await answered(page);
   await page.goto("/");
-  const reset = foot(page, "Reset");
+  const reset = foot(page);
   const rounds = async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.length;
   await expect(page.getByRole("button", { name: "Basics", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(reset).toBeDisabled(); // nothing to erase
@@ -3059,7 +3059,7 @@ test("while a reset is on its way no letter is typed and it cannot be asked agai
   await panel.getByRole("button", { name: "Reset Learn" }).click();
   await expect(panel).toHaveCount(0);
   await page.keyboard.type((await untyped(page)).slice(0, 3));
-  await foot(page, "Reset").click();
+  await foot(page).click();
   await page.waitForTimeout(700); // longer than the panel waits before it changes again
   await expect(panel).toHaveCount(0);
   await expect(page.locator("[data-text] > span:is([data-m='1'], [data-m='2'])")).toHaveCount(0);

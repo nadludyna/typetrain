@@ -164,7 +164,6 @@ function build(lang: Lang) {
       levelDown: (n: number) => s("result.levelDown", { n: written(n) }),
     },
     data: {
-      progress: s("data.progress"),
       resetButton: s("data.resetButton"),
       restartLearn: s("data.restartLearn"),
       reset: s("data.reset"),

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The footer, from one end of the window to the other and quiet. Left: the typist's progress and its reset.
-  // Right: the source code.
+  // The footer, from one end of the window to the other and quiet. Left: the reset of the progress. Right:
+  // the source code.
   import { T } from "../core/texts.svelte";
   import Reset from "./Reset.svelte";
   import { tip } from "./tip";
@@ -10,12 +10,7 @@
 </script>
 
 <footer class="flex h-full w-full items-center justify-between max-[24rem]:[&_.tab]:px-0.75">
-  <!-- the reset's panel opens over its button, from the footer's left end (App.svelte) -->
-  <div class="flex items-center max-sm:-ml-2.5 max-[24rem]:-ml-0.75" role="group" aria-label={T.data.progress}>
-    <span class="text-[13px] font-medium tracking-[0.01em] text-(--off) lowercase max-sm:hidden" aria-hidden="true">{T.data.progress}</span>
-    <span class="mr-1.5 ml-3 h-3 w-px flex-none bg-(--ghost) max-sm:hidden" aria-hidden="true"></span>
-    <Reset />
-  </div>
+  <Reset />
   <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" aria-label={T.page.github} class="tab quiet -mr-3.5 flex gap-2 max-sm:-mr-2 max-[24rem]:-mr-0.75" {@attach tip(() => T.page.github)}>
     <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={GITHUB} /></svg><span class="max-[27rem]:hidden" aria-hidden="true">github</span>
   </a>
