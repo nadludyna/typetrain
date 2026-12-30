@@ -1243,7 +1243,7 @@ test("while you type only the text and the board stay: the settings step back, t
   await page.keyboard.press("3"); // the first visit's question: yes, so Practice
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await still(page); // the screen has come in
-  const parts = { options: ".options", text: ":has(> [data-text])", line: "[data-pace]", board: ".board" };
+  const parts = { options: "[data-standing]", text: ":has(> [data-text])", line: "[data-pace]", board: ".board" };
   const boxes = () =>
     page.evaluate(
       (parts) =>
@@ -2786,6 +2786,7 @@ test("the reset is a quiet word in the footer of every mode once there are round
     await expect(reset, mode).toBeEnabled();
     // as quiet as a mode that is not open: only the ways in its panel are red
     const other = page.getByRole("button", { name: mode === "Learn" ? "Basics" : "Learn", exact: true });
+    await page.waitForTimeout(200); // the one just left is still fading
     const quiet = await other.evaluate((el) => getComputedStyle(el).color);
     await expect(reset, mode).toHaveCSS("color", quiet);
   }

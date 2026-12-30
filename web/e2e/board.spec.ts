@@ -217,9 +217,9 @@ test("the keys show their letters and nothing else: no times, no mistakes, no ti
     const names = await page
       .locator(".board [data-key]")
       .evaluateAll((all) => all.map((el) => el.getAttribute("aria-label") ?? ""));
-    expect(names.filter((name) => !/^([a-z]?|space)$/.test(name))).toEqual([]);
+    expect(names.filter((name) => !/^([a-z;]?|space)$/.test(name))).toEqual([]);
     const written = await page.locator(".board [data-key]").allInnerTexts();
-    expect(written.filter((text) => !/^[a-z]?$/i.test(text.trim()))).toEqual([]);
+    expect(written.filter((text) => !/^[a-z;]?$/i.test(text.trim()))).toEqual([]);
     await known.first().hover();
     await page.waitForTimeout(600);
     await expect(page.getByRole("tooltip")).toHaveCount(0);

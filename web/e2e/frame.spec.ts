@@ -297,7 +297,7 @@ test("the site's controls have one place and are in sight, in every window and w
 const roundAt = (page: Page) =>
   page.evaluate(() => {
     const box = (query: string) => document.querySelector(query)?.getBoundingClientRect() ?? new DOMRect();
-    const row = box(".mode > :has(> .options, > [data-letters])");
+    const row = box(".mode > :has(> [data-standing], > [data-letters])");
     const over = row.top - box("header").bottom;
     const under = Math.min(box("footer").top, innerHeight) - box("[data-text-block]").bottom;
     return { over, under, row: row.top, text: box("[data-text-window]").top };
@@ -437,7 +437,7 @@ test("the row over the text has one place and never touches the text, in every w
         await page.waitForTimeout(150);
         // the room from the end of what is on the row to the text's first line
         const at = await page.evaluate(() => {
-          const row = document.querySelector(".options, [data-letters]");
+          const row = document.querySelector("[data-standing], [data-letters]");
           const text = document.querySelector("[data-text]")?.getBoundingClientRect();
           const parts = [...(row?.querySelectorAll("*") ?? [])].map((el) => el.getBoundingClientRect());
           const last = Math.max(...parts.map((r) => r.bottom));
@@ -883,7 +883,7 @@ test("a message stands over the board and covers no letter, no option, no key an
       const lines = document.querySelector("[data-text-window]")?.getBoundingClientRect().bottom ?? 0;
       return [
         ...document.querySelectorAll(
-          "[data-text] > span[data-m], .options > *, [data-letters] li, .path .key, .board :is(.cap, .plate), :is(header, footer) :is(a, button)",
+          "[data-text] > span[data-m], [data-standing] > *, [data-letters] li, .path .key, .board :is(.cap, .plate), :is(header, footer) :is(a, button)",
         ),
       ]
         .filter((part) => part.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
@@ -1031,7 +1031,7 @@ async function type(page: Page, most = Number.POSITIVE_INFINITY) {
 test("the browser's font size makes the whole page bigger", async ({ page }) => {
   await open(page, "practice");
   // the site's name is a drawing: the width of a word depends on how the machine draws its letters at each size
-  const height = () => page.locator("header a svg").evaluate((el) => el.getBoundingClientRect().height);
+  const height = () => page.locator("header a svg").first().evaluate((el) => el.getBoundingClientRect().height);
   const usual = await height();
   const client = await page.context().newCDPSession(page);
   await client.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
@@ -1080,6 +1080,6 @@ test("the key to press stays lit while the user types and brushes the mouse, and
   await page.waitForTimeout(600);
   // on a control the focus has the page's one ring, so no key is lit
   await page.keyboard.press("Shift+Tab");
-  await expect(page.locator("a:focus-visible")).toHaveCount(1);
+  await expect(page.locator(":is(a, button):focus-visible")).toHaveCount(1);
   await expect(lit).toHaveCount(0);
 });

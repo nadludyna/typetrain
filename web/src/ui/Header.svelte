@@ -58,13 +58,13 @@
     {/each}
   </nav>
 
-  <div class="-mr-3 ml-auto flex max-sm:-mr-2">
+  <div class="-mr-3 ml-auto flex max-[42.5rem]:-mr-2">
     <!-- one key for the language: a click goes on to the next one -->
-    <button type="button" class="{KEY} px-3 font-mono text-[16px] font-medium" aria-label="{T.nav.language}: {app.lang}, {NAMES[app.lang]}" {@attach tip(() => NAMES[next])} onclick={() => app.setLang(next)}>{app.lang}</button>
-    <button type="button" class="{KEY} px-3" aria-label={theme} {@attach tip(() => theme)} onclick={nextTheme}>
+    <button type="button" class="{KEY} px-3 max-[42.5rem]:px-2 font-mono text-[16px] font-medium" aria-label="{T.nav.language}: {app.lang}, {NAMES[app.lang]}" {@attach tip(() => NAMES[next])} onclick={() => app.setLang(next)}>{app.lang}</button>
+    <button type="button" class="{KEY} px-3 max-[42.5rem]:px-2" aria-label={theme} {@attach tip(() => theme)} onclick={nextTheme}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={app.theme === "dark" ? SUN : MOON} /></svg>
     </button>
-    <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" class="{KEY} px-3" aria-label={T.page.github} {@attach tip(() => T.page.github)}>
+    <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" class="{KEY} px-3 max-[42.5rem]:px-2" aria-label={T.page.github} {@attach tip(() => T.page.github)}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={GITHUB} /></svg>
     </a>
   </div>
