@@ -10,7 +10,7 @@ Learn touch typing from zero, in the browser. Free, no account, nothing to insta
 
 ## How it works
 
-1. **Basics**: four short exercises that show which finger types which key, then three mini-games to play as long as you like: repeat a growing chain of keys, catch falling letters, find keys on a board that loses its letters.
+1. **Basics**: four short exercises that show which finger types which key, over all 26 letters and Space. You decide when to go on to Learn.
 2. **Learn**: the letters open one by one. You type words made of the letters you already have. A letter fills up only when you press it right and without a pause, in the tempo of your other letters, or at least no slower than you usually press it: a full key means the finger finds it by itself. The bars under the text show how fast each press was; one that counted has its finger's colour, as the letter in the text has. Once every open letter is full, a check opens the next one: 15 words with the newest letters, against a second caret that goes at your own usual speed, with three lives. A check you lose costs nothing, and the next one is a little easier. Learn chooses the letters to practise by itself.
 3. **Reinforce**: real words, from the 200 most common to 25 000, with a speed goal. Both follow you: they go up as you get faster and more accurate, and come down when they are out of reach. If you can already type, start here.
 4. **Free typing**: you pick the words and the length of a round, in words or in seconds. Nothing adapts, and nothing in the other modes changes.
