@@ -747,7 +747,7 @@ const checks = (page: Page, wpm: number, lives = 3) =>
   page.route("**/api/learn/stats?*", async (route) => {
     const response = await route.fetch();
     const body: LearnStats = await response.json();
-    await route.fulfill({ response, json: { ...body, check: { ready: true, words: 15, wpm, lives } } });
+    await route.fulfill({ response, json: { ...body, check: { ready: true, words: 15, wpm, lives, extra: 0 } } });
   });
 
 test("Learn: a check races a second caret, and is lost with the last life or when that caret is first", async ({

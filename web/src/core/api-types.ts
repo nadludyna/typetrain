@@ -5,6 +5,7 @@ export interface Check {
   words: number;
   wpm: number;
   lives: number;
+  extra: number;
 }
 
 export interface Checkin {

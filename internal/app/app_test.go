@@ -187,6 +187,9 @@ func TestLearnCheck(t *testing.T) {
 	}
 	check := func() (ready, wpm, lives any) {
 		_, st := call(t, h, "GET", "/api/learn/stats", "")
+		if lives, extra := get(st, "check", "lives").(float64), get(st, "check", "extra").(float64); lives-extra != 3 {
+			t.Fatalf("%v lives, %v of them added", lives, extra)
+		}
 		return get(st, "check", "ready"), get(st, "check", "wpm"), get(st, "check", "lives")
 	}
 	const passed, lost = `,"kind":"check"`, `,"kind":"check","struck":true`

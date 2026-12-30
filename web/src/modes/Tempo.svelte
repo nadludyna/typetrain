@@ -52,6 +52,6 @@
     {#if marks.aim}{why} <b style:color={inkOf(marks.aim.letter)}>{marks.aim.letter.toUpperCase()}</b>{/if}
   {/snippet}
   {#snippet beside()}
-    {#if check}<Lives left={lives} of={check.lives} />{/if}
+    {#if check}<Lives left={lives} of={check.lives} extra={check.extra} />{/if}
   {/snippet}
 </Line>

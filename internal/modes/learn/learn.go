@@ -125,6 +125,7 @@ type Check struct {
 	Words int     `json:"words"`
 	WPM   float64 `json:"wpm"`   // the speed of the caret to stay ahead of; 0 for none, before the first whole round
 	Lives int     `json:"lives"` // the miss that ends it
+	Extra int     `json:"extra"` // how many of them the checks lost before it have added
 }
 
 // check is the check these rounds, newest first, lead to.
@@ -147,7 +148,8 @@ func (m mode) check(rounds []storage.Round, ready bool) Check {
 		speed += r.WPM / float64(len(whole))
 	}
 	share := max(c.LeastShare, 1-float64(lost)*c.ShareStep)
-	return Check{Ready: ready, Words: c.Words, Lives: min(c.MostLives, c.Lives+lost),
+	extra := min(lost, c.MostLives-c.Lives)
+	return Check{Ready: ready, Words: c.Words, Lives: c.Lives + extra, Extra: extra,
 		WPM: math.Round(10*share*speed) / 10}
 }
 
