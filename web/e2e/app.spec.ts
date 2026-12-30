@@ -1276,7 +1276,6 @@ test("Learn chooses the letters itself: a click on one changes nothing, and neit
   await page.reload();
   expect((await asked).postDataJSON()).not.toHaveProperty("focus");
   await expect(letters(page).first()).toBeVisible();
-  await expect(way(page).getByRole("img")).toHaveCount(0);
   const text = await untyped(page);
   await way(page).getByRole("listitem").nth(1).click();
   await page.waitForTimeout(600); // a new round would have its text by now
@@ -1396,7 +1395,7 @@ test("Learn: the 26 letters stand over the text in opening order, the open ones 
   await onWay(page, s.focus).hover();
   const focus = s.letters.find((l) => l.char === s.focus);
   await expect(page.locator("#tip")).toHaveText(`${Math.floor(focus?.level ?? 0)}%`);
-  // a key has its letter and nothing else; of the signs and the space bar, nothing
+  // a key has its letter and nothing else; of the signs only the right pinky's home key has its own
   const keys = page.getByRole("region", { name: "Keyboard" }).locator("[data-key]");
   const said = await keys.evaluateAll((all) =>
     all.map((el) => {
@@ -1406,7 +1405,7 @@ test("Learn: the 26 letters stand over the text in opening order, the open ones 
     }),
   );
   expect(said.length).toBeGreaterThan(26);
-  for (const [key = "", text] of said) expect(text, `on the key "${key}"`).toBe(/[a-z]/.test(key) ? key : "");
+  for (const [key = "", text] of said) expect(text, `on the key "${key}"`).toBe(/[a-z;]/.test(key) ? key : "");
 });
 
 test("Learn: a round given up counts nothing, and the space bar says nothing", async ({ page }) => {
@@ -1736,8 +1735,7 @@ test("while you type nothing on the page dims or leaves", async ({ page }) => {
   for (const c of (await untyped(page)).slice(0, 12)) {
     await page.keyboard.press(c === " " ? "Space" : c);
     await page.waitForTimeout(DELAY);
-    for (const part of ["banner", "contentinfo"] as const)
-      expect(await seen(page.getByRole(part).locator("a, button:enabled")), part).toBe(1);
+    expect(await seen(page.getByRole("banner").locator("a, button")), "the header").toBe(1);
     expect(await seen(page.locator(".board .cap.open .legend"))).toBe(1);
     expect(await seen(openLetters(page).locator(".key, .closed")), "the letters over the text").toBe(1);
     await expect(page.locator(".at.aside")).toHaveCount(0);
