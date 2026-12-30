@@ -3,6 +3,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
+import { full } from "./full.ts";
 import { foot, keep, lastRound, letters, openReset, options, open as show, untyped } from "./page.ts";
 
 /** open opens a mode on the demo's rounds and waits until the next change may come at once. */
@@ -227,7 +228,7 @@ for (const [width, lang] of [
   [342, "ru"], // 1366 px at 400 %
   [384, "pl"], // 1536 px at 400 %
 ] as const) {
-  test(`the buttons of the header and the footer keep their slots on every screen, ${width} px, ${lang}`, async ({
+  test(`the buttons of the header and the footer keep their slots on every screen, ${width} px, ${lang}${full(![1366, 968, 500].includes(width))}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 768 });
@@ -257,7 +258,7 @@ for (const [width, lang] of [
   });
 }
 
-test("the site's controls have one place and are in sight, in every window and with the keyboard hidden", async ({
+test("the site's controls have one place and are in sight, in every window and with the keyboard hidden @full", async ({
   page,
 }) => {
   await open(page, "practice");
@@ -288,31 +289,6 @@ test("the site's controls have one place and are in sight, in every window and w
       expect(await seen("[data-board] .hide"), at).toEqual([hidden ? "Show the keyboard" : "Hide the keyboard"]);
     }
     await page.keyboard.press("Alt+k");
-  }
-});
-
-test("the header and the footer have one place, with the keyboard shown or hidden", async ({ page }) => {
-  await open(page, "learn", { lang: "ru" }); // the longest names
-  for (const [width, height] of [
-    [1366, 768],
-    [1366, 570],
-    [900, 700],
-    [500, 900],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.waitForTimeout(300);
-    const places = async () => [
-      await page.getByRole("navigation").boundingBox(),
-      await page.getByRole("contentinfo").boundingBox(),
-    ];
-    const place = await places();
-    await page.keyboard.press("Alt+k");
-    await expect(page.locator(".board")).toBeHidden();
-    await page.waitForTimeout(600);
-    expect(await places(), `${width} px`).toEqual(place);
-    await page.keyboard.press("Alt+k");
-    await expect(page.locator(".board")).toBeVisible();
-    await page.waitForTimeout(600);
   }
 });
 
@@ -358,7 +334,7 @@ test("hiding the keyboard gives the page no more to scroll", async ({ page }) =>
   }
 });
 
-test("with the keyboard hidden the round stands in the middle of the free room, with the row above it", async ({
+test("with the keyboard hidden the round stands in the middle of the free room, with the row above it @full", async ({
   page,
 }) => {
   await open(page, "practice");
@@ -389,7 +365,7 @@ test("with the keyboard hidden the round stands in the middle of the free room, 
   }
 });
 
-test("in a window zoomed in far the round with the keyboard hidden starts under the header, not over it", async ({
+test("in a window zoomed in far the round with the keyboard hidden starts under the header, not over it @full", async ({
   page,
 }) => {
   await open(page, "practice");
@@ -437,7 +413,7 @@ test("a message in a narrow window stays off the text over it, with the keyboard
   }
 });
 
-test("the row over the text has one place and never touches the text, in every window and language", async ({
+test("the row over the text has one place and never touches the text, in every window and language @full", async ({
   page,
 }) => {
   test.slow(); // every width, screen and language
@@ -558,25 +534,6 @@ test("the header and the footer stay as they are while typing, with the keyboard
   }
 });
 
-test("in a zoomed window the modes are in sight with nothing scrolled", async ({ page }) => {
-  await open(page, "practice", { lang: "ru" });
-  // a laptop's window of 1366 px at 150, 175 and 200 %, and one of 1280 px at 150 and 200 %
-  for (const [width, height] of [
-    [911, 512],
-    [911, 433],
-    [780, 439],
-    [683, 384],
-    [853, 390],
-    [640, 360],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.waitForTimeout(200);
-    const modes = await page.getByRole("navigation").boundingBox();
-    expect((modes?.y ?? 0) + (modes?.height ?? 0), `${width}×${height}`).toBeLessThanOrEqual(height);
-    expect(await page.evaluate(() => scrollY)).toBe(0);
-  }
-});
-
 test("in a zoomed window a mode opened from the keyboard has its text in sight", async ({ page }) => {
   await open(page, "practice");
   for (const [width, height] of [
@@ -596,35 +553,7 @@ test("in a zoomed window a mode opened from the keyboard has its text in sight",
   }
 });
 
-test("in a zoomed window a message leaves the header and the footer free", async ({ page }) => {
-  await open(page, "practice");
-  await page.route("**/api/practice/portion", (route) => route.abort());
-  const message = page.getByText("No connection to the server");
-  for (const [width, height] of [
-    [911, 433],
-    [640, 360],
-    [1366, 400],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.keyboard.press("Tab");
-    await expect(message).toBeVisible();
-    await expect(message).toHaveCSS("opacity", "1");
-    for (const atEnd of [false, true]) {
-      if (atEnd) await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-      await page.waitForTimeout(200);
-      const said = await message.boundingBox();
-      for (const role of ["banner", "contentinfo"] as const) {
-        const bar = await page.getByRole(role).boundingBox();
-        const clear = !!said && !!bar && (said.y + said.height <= bar.y || said.y >= bar.y + bar.height);
-        expect(clear, `${role} at ${width}×${height}${atEnd ? ", at the page's end" : ""}`).toBe(true);
-      }
-      expect((said?.y ?? 0) + (said?.height ?? 0)).toBeLessThanOrEqual(height);
-    }
-    await page.evaluate(() => scrollTo(0, 0));
-  }
-});
-
-test("the site's name is in the header of every window, whole and beside nothing it touches, and its sign on no page", async ({
+test("the site's name is in the header of every window, whole and beside nothing it touches, and its sign on no page @full", async ({
   page,
 }) => {
   for (const lang of ["en", "pl", "ru"]) {
@@ -941,7 +870,7 @@ test("nothing but the footer stands under the board: no hint, no button, no mess
   }
 });
 
-test("a message stands over the board and covers no letter, no option, no key and none of the header and the footer", async ({
+test("a message stands over the board and covers no letter, no option, no key and none of the header and the footer @full", async ({
   page,
 }) => {
   await open(page, "practice");

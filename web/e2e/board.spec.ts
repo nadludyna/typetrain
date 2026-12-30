@@ -2,6 +2,7 @@
 // changes its brightness.
 
 import { expect, type Page, test } from "@playwright/test";
+import { full } from "./full.ts";
 import { AT_END, demo, end, exercise, letters, open, set, still, untyped } from "./page.ts";
 
 /** contrast gives the contrast of colours written as CSS, each a colour and what is under it, from the top down. */
@@ -309,7 +310,7 @@ for (const [width, height, scale] of [
 ] as const)
   test.describe(`${width}×${height} at ${scale}`, () => {
     test.use({ viewport: { width, height }, deviceScaleFactor: scale });
-    test("the keys of a row are alike to a pixel", async ({ page }) => {
+    test(`the keys of a row are alike to a pixel${full(width !== 1366)}`, async ({ page }) => {
       await open(page, "learn");
       await still(page);
       const rows = await page.evaluate(() =>

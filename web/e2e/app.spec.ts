@@ -7,6 +7,7 @@ import type { Step } from "../src/core/basics.ts";
 import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
+import { full } from "./full.ts";
 import {
   AT_END,
   asked,
@@ -344,7 +345,7 @@ for (const [lang, table] of [
   ["pl", pl],
   ["ru", ru],
 ] as const)
-  test(`Basics: every step says how on the screen, and its keys have room above the board, ${lang}`, async ({
+  test(`Basics: every step says how on the screen, and its keys have room above the board, ${lang}${full(lang !== "ru")}`, async ({
     page,
   }) => {
     await keep(page, { checkedIn: true, lang });
@@ -487,7 +488,7 @@ test("Basics: a look at another mode, or a reload, keeps the open step, its roun
   await expect.poll(() => closed(stepBar(page, "wave"))).toBeCloseTo(2 / 4, 2);
 });
 
-test("the end of Basics has room between its name and the keyboard, in every window", async ({ page }) => {
+test("the end of Basics has room between its name and the keyboard, in every window @full", async ({ page }) => {
   for (const [lang, table] of Object.entries({ en, pl, ru })) {
     for (const [width, height] of [
       [1920, 1080],
@@ -1087,7 +1088,9 @@ for (const [size, rounding] of [
   // the page is drawn 1.15 times bigger: a letter is no whole number of pixels wide, and the caret goes to a whole one
   [{ width: 1700, height: 900 }, 0.5],
 ] as const) {
-  test(`the caret stands between two letters and covers neither, ${size.width}×${size.height}`, async ({ page }) => {
+  test(`the caret stands between two letters and covers neither, ${size.width}×${size.height}${full(size.width !== 1366)}`, async ({
+    page,
+  }) => {
     await page.setViewportSize(size);
     await toPractice(page);
     let seen = 0;
@@ -1113,7 +1116,7 @@ for (const [width, height] of [
   [540, 960],
   [767, 1000],
 ] as const)
-  test(`a round's first words fill the lines shown, ${width}×${height}`, async ({ page }) => {
+  test(`a round's first words fill the lines shown, ${width}×${height}${full(width !== 500)}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page, "practice", {}, ""); // the shortest words
     const lines = () =>
@@ -1499,7 +1502,7 @@ for (const size of [
   { width: 683, height: 384 }, // a laptop at 200 % zoom
   { width: 500, height: 900 }, // as narrow as Chrome's window gets
 ]) {
-  test(`the text and the board stand in the same places on every screen, ${size.width}×${size.height}`, async ({
+  test(`the text and the board stand in the same places on every screen, ${size.width}×${size.height}${full(size.width !== 1366 && size.width !== 683)}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
@@ -1531,7 +1534,7 @@ for (const [name, title, comes] of [
   ["a new letter", /^Nowa litera k$/i, (page: Page) => opensLetter(page)],
   ["for who types already", pl["skilled.title"], (page: Page) => skilled(page)],
 ] as const)
-  test(`a card holds its words in a narrow window, in Polish: none spill out of their place, ${name}`, async ({
+  test(`a card holds its words in a narrow window, in Polish: none spill out of their place, ${name} @full`, async ({
     page,
   }) => {
     test.slow(); // a whole round at a human pace, beside the other tests
@@ -2506,7 +2509,7 @@ test("the key to press stands out from the board on the dark page and on the lig
   await expect.poll(contrast, "light").toBeGreaterThanOrEqual(3);
 });
 
-test("a card comes in above the board, which stands still", async ({ page }) => {
+test("a card comes in above the board, which stands still @full", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await skilled(page);
   await keep(page, { checkedIn: true, screen: "learn" });
@@ -3019,7 +3022,7 @@ for (const [width, height] of [
   [1920, 1080],
   [1366, 480],
 ] as const)
-  test(`the numbers of a round are as far from the text over them as from the keyboard, ${width}×${height}`, async ({
+  test(`the numbers of a round are as far from the text over them as from the keyboard, ${width}×${height}${full(height !== 768 && height !== 480)}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -3047,7 +3050,9 @@ for (const [width, height] of [
   [1320, 660],
   [1920, 1080],
 ] as const)
-  test(`the texts of the line under a round stay clear of each other, ${width}×${height}`, async ({ page }) => {
+  test(`the texts of the line under a round stay clear of each other, ${width}×${height}${full(width !== 1320)}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height });
     await page.route(
       "**/portion",

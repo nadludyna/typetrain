@@ -5,6 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
+import { full } from "./full.ts";
 import { layoutProblems } from "./layout.ts";
 import { atLevel, count, demo, lastRound, letters, options, settings, open as show, still, untyped } from "./page.ts";
 
@@ -181,7 +182,9 @@ const SIZES = [
   { width: 683, height: 384 },
 ];
 for (const [lang, table] of Object.entries({ en, pl, ru }))
-  test(`the row has room in every window, before a round and in it (${lang})`, async ({ page }) => {
+  test(`the row has room in every window, before a round and in it (${lang})${full(lang !== "ru")}`, async ({
+    page,
+  }) => {
     test.slow(); // many windows, one after another
     await open(page, { lang }, atLevel(10)); // the longest words
     const said = async (state: string) => {
