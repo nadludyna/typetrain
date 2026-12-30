@@ -175,8 +175,6 @@ export interface Sample {
 export interface Standing {
   level: number;
   passes: number;
-  fails: number;
-  moved: number;
   passAccuracy: number;
   passesUp: number;
 }

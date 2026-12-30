@@ -1,12 +1,11 @@
 package profile
 
 import (
-	"slices"
 	"testing"
 	"time"
 )
 
-var timeParams = TimeParams{Sitting: 30 * time.Minute, TiredRuns: 3, TiredDrop: 3, ColdAfter: 6 * time.Hour}
+var timeParams = TimeParams{Sitting: 30 * time.Minute, TiredRuns: 3, TiredDrop: 3}
 
 var now = time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
 
@@ -37,18 +36,5 @@ func TestTired(t *testing.T) {
 	}
 	if Tired(sitting(time.Minute, 98, 97, 96, 94), TimeParams{}) {
 		t.Error("switched off with no runs")
-	}
-}
-
-func TestCold(t *testing.T) {
-	ends := []time.Time{now, now.Add(time.Minute), now.Add(7 * time.Hour), now.Add(7*time.Hour + time.Minute)}
-	if got := Cold(ends, timeParams); !slices.Equal(got, []bool{true, false, true, false}) {
-		t.Fatalf("the first round and the first after a long break: %v", got)
-	}
-	if got := Cold(ends, TimeParams{}); slices.Contains(got, true) {
-		t.Fatalf("switched off: %v", got)
-	}
-	if got := Cold(nil, timeParams); len(got) != 0 {
-		t.Fatalf("no rounds: %v", got)
 	}
 }

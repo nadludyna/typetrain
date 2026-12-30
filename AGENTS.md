@@ -1,6 +1,10 @@
 # typetrain
 
-A site that teaches touch typing from zero, on a computer: Basics (which finger types what), Learn (the letters, one by one), Reinforce (the same letters in real words, for speed; also for those who already type).
+A site that teaches touch typing from zero, on a computer, and then lets go: a replacement for Keybr, not for Monkeytype. It is for adults who have this goal. What does not help to learn, or to practise what was learnt, does not belong here.
+
+- Basics: a short pass over all the keys, which finger types what. The typist decides when to go on.
+- Learn: teaches the letters one by one, adapts to the typist, and shows what happens and why.
+- Reinforce: ten levels of real words, a light challenge. A level is passed by accuracy, never by speed, and is never taken away. Also for those who already type.
 
 - Run: `cd web && npm ci && npm run build`, then `go run ./cmd/typetrain` from the root → http://localhost:3000.
 - Check before a PR: `go run ./tools/check -quick` and the browser tests of what you changed, by name: `cd web && npx playwright test -g "<part of a title>"`. Leave the rest to CI: do not run all of them here.
@@ -9,7 +13,11 @@ A site that teaches touch typing from zero, on a computer: Basics (which finger 
 - UI text exists in en, pl and ru (`web/src/core/texts/`): change all three together.
 - Everything on the screen has one role and one logical place. Show nothing twice: what the keyboard already shows is not repeated elsewhere. Don't add an element unless it is clear what the typist does with it; if in doubt, leave it out.
 - Judge every change by the whole screen, not by the part you changed: look at pictures of the full page before and after, at laptop window sizes too. Each screen has one main thing, and the parts around it have air.
+- The three modes stand on one frame: the row on top, the text, the line under it and the keyboard share their left and right edges. On top is where the typist is, under the text how the round goes. One colour has one meaning.
+- Nothing hurries the typist or draws the eye from the text.
 - At every zoom and window size on a computer each element hides neatly, scales or moves. None of it may break the composition or make the site harder to use: no overlaps, no crowding, nothing cut off.
-- Talk to an adult. The look of a thing says what it is and what it does: no captions that explain the interface, say what will open and when, or tell the user what to press. If something needs such a caption, change the thing. Words are for names, numbers and what went wrong, short and with no jokes.
+- The look of a thing says what it is and what it does. Nobody should have to guess, and nobody needs every detail explained: a word or two where one would stumble without them ("new words" over a sample of them), no sentences about how the interface works. If something needs a sentence, change the thing.
+- Words sound like a person talking to an adult, not like a report ("There were mistakes. Check from memory, then the letter P"): names, numbers and what went wrong, short and with no jokes.
+- Milliseconds and other numbers the trainer keeps for itself never reach the screen.
 - Nothing flashes quickly, however fast the user types: it can cause a seizure.
 - Do nothing for phones: no layout, no fixes, no tests. A phone shows only the message to open the site on a computer or connect a physical keyboard (`web/src/screens/NoKeyboard.svelte`).

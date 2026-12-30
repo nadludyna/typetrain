@@ -6,14 +6,14 @@ import { practiceSource, roundNews } from "./practice";
 import type { RoundResult } from "./result";
 
 /** What the server says after a round: the place in the word levels that it has moved to. */
-const stats = (level: number, moved: number): PracticeStats => ({
+const stats = (level: number): PracticeStats => ({
   letters: [],
   goal: 40,
   calibrate: 0,
   step: 5,
   wordLevels: [200, 500, 1000],
   absent: ["qxz", "", ""],
-  standing: { level, passes: 0, fails: 0, moved, passAccuracy: 96, passesUp: 2 },
+  standing: { level, passes: 0, passAccuracy: 96, passesUp: 2 },
   newWords: [],
   difficulties: [],
   history: { rounds: [], count: 5, best: 0, today: 0, since: 0 },
@@ -22,7 +22,7 @@ const stats = (level: number, moved: number): PracticeStats => ({
 
 /** endAt ends a round begun at word level 1 or 2. */
 async function endAt(from: number, now: PracticeStats) {
-  app.practice = stats(from, 0);
+  app.practice = stats(from);
   const saved = { newGoal: 0, toLearn: false, consistency: null, pairs: [] };
   vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(url.includes("/stats") ? now : saved)));
   return practiceSource().finish(new Round({ mark: () => {}, extras: () => {} }));
@@ -37,27 +37,23 @@ describe("the word level after a round of Practice", () => {
     app.practice = null;
   });
 
-  it("goes up with a card or down with a word on the line under the text, as the server says", async () => {
-    expect(await endAt(1, stats(2, 1))).toMatchObject({ result: { changes: [] }, next: { show: "words" } });
-    expect(await endAt(2, stats(1, -1))).toMatchObject({
-      result: { changes: [{ kind: "back", level: 1 }] },
-      next: null,
-    });
-    expect(await endAt(2, stats(2, 0))).toMatchObject({ result: { changes: [] }, next: null });
+  it("goes up with a card, as the server says", async () => {
+    expect(await endAt(1, stats(2))).toMatchObject({ result: { changes: [] }, next: { show: "words" } });
+    expect(await endAt(2, stats(2))).toMatchObject({ result: { changes: [] }, next: null });
   });
 
   it("is the server's when a round starts, whatever level an older page kept in the browser", async () => {
     vi.stubGlobal("localStorage", { getItem: (key: string) => (key === "tt.level" ? "3" : null), setItem: () => {} });
     const asked: number[] = [];
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-      if (url.includes("/stats")) return new Response(JSON.stringify(stats(2, 0)));
+      if (url.includes("/stats")) return new Response(JSON.stringify(stats(2)));
       asked.push(JSON.parse(String(init?.body)).level);
       return new Response(JSON.stringify({ words: [], pairs: [] }));
     });
     app.practice = null; // a fresh page: the text is asked for before the stats have come
     const source = practiceSource();
     await source.start();
-    app.practice = stats(3, 1); // the round has moved it
+    app.practice = stats(3); // the round has moved it
     await source.start();
     expect(asked).toEqual([2, 3]);
   });
@@ -73,7 +69,7 @@ describe("the end of a round of Practice", () => {
 
   /** end is the result of "ab" typed with its keys this many ms apart and the second one wrong, and what was sent. */
   async function end(ms: number) {
-    app.practice = stats(1, 0);
+    app.practice = stats(1);
     const sent: Result[] = [];
     vi.stubGlobal("fetch", async (url: string, { body }: { body?: string }) => {
       if (url.includes("/stats")) return new Response(JSON.stringify(app.practice));
@@ -110,11 +106,10 @@ describe("roundNews", () => {
     app.practice = null;
   });
 
-  it("is a level lost, else that the typist is getting tired", () => {
-    app.practice = stats(1, 0);
+  it("is that the typist is getting tired", () => {
+    app.practice = stats(1);
     expect(roundNews(landed())).toBeNull();
-    app.practice = { ...stats(1, 0), tired: true };
-    expect(roundNews(landed([{ kind: "back", level: 1 }]))).toEqual({ text: "back to level 1" });
+    app.practice = { ...stats(1), tired: true };
     expect(roundNews(landed())?.text).toMatch(/Take a break/);
     expect(roundNews(null)).toBeNull();
   });

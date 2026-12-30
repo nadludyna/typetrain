@@ -59,7 +59,6 @@ export const pl: Table = {
   "level.way": "{n} z {of} rund do poziomu {to}",
   "level.done": "Poziom {n} zaliczony",
   "level.new": "Nowe słowa",
-  "level.back": "powrót na poziom {n}",
   "result.again": "Nowa runda",
   "result.accuracy": "celność",
   "result.speed": "prędkość",

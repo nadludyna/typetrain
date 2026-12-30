@@ -45,7 +45,7 @@ const (
 	first  part = iota // the round's first family
 	second             // its second one
 	missed             // a word missed lately, due again; with none due the same as behind
-	behind             // a letter that is not mastered yet: each in turn
+	behind             // a letter that is not mastered yet: each in turn, in a word that is new at the level if it has any
 	short              // a short word, in Learn with the letter in focus
 	plain              // everyday text, in Learn with the letter in focus: what any other part falls back on
 )
@@ -97,6 +97,7 @@ type builder struct {
 	missed []int      // the words to come back
 	behind []string   // the letters that are not mastered: the furthest from it first, and later while their words rest
 	turn   int        // which of them is next
+	fresh  *family    // the words that are new at the level, nil for none
 	last   int        // the word before the next one, -1 for one that is not in the pool
 }
 
@@ -113,6 +114,14 @@ func (g *Generator) build(r Round, p Params) *builder {
 		b.chooseRuns()
 	}
 	b.weight = slices.Clone(b.rested)
+	if g.fresh > 0 {
+		b.fresh = &family{}
+		for _, w := range g.words[g.fresh:] {
+			if i, ok := b.place[w]; ok {
+				b.fresh.words = append(b.fresh.words, i)
+			}
+		}
+	}
 	for _, w := range r.Recent {
 		b.last = -1
 		if i, ok := b.place[w]; ok {
@@ -255,8 +264,14 @@ func (b *builder) next(part part) int {
 			word = b.nextMissed()
 		}
 		if word < 0 && len(b.behind) > 0 {
-			word = b.pick(b.letters[b.behind[b.turn%len(b.behind)]], 1)
+			letter := b.letters[b.behind[b.turn%len(b.behind)]]
+			if word = b.pick(b.newOf(letter), 1); word < 0 {
+				word = b.pick(letter, 1)
+			}
 			b.turn++
+		}
+		if word < 0 {
+			word = b.pick(b.fresh, 1)
 		}
 	}
 	for word < 0 {
@@ -275,6 +290,15 @@ func (b *builder) next(part part) int {
 		}
 	}
 	return word
+}
+
+// newOf is the words of a family that are new at the level, nil for none.
+func (b *builder) newOf(f *family) *family {
+	if b.fresh == nil || len(b.fresh.words) == 0 {
+		return nil
+	}
+	from, _ := slices.BinarySearch(f.words, b.fresh.words[0]) // both are in the order of the list
+	return &family{words: f.words[from:]}
 }
 
 // drill is a word with the letter in focus: a short one where the round begins and ends, one missed lately when it is its

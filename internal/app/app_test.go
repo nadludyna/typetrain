@@ -275,7 +275,7 @@ func TestPractice(t *testing.T) {
 		t.Fatalf("portions: %d %v", code, out)
 	}
 	pass := result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`)
-	for i := range 3 {
+	for i := range 5 {
 		if code, out := call(t, h, "POST", "/api/practice/results", pass); code != 200 {
 			t.Fatalf("round %d: %d %v", i, code, out)
 		}
@@ -286,8 +286,8 @@ func TestPractice(t *testing.T) {
 		t.Fatalf("new words: %v", st["newWords"])
 	}
 	// and, the typist's first three, set the goal where they are: 40, the step under 45 wpm
-	if get(st, "standing", "level") != 2.0 || get(st, "standing", "moved") != 1.0 || st["goal"] != 40.0 {
-		t.Fatalf("three accurate rounds move the level up: %v, goal %v", st["standing"], st["goal"])
+	if get(st, "standing", "level") != 2.0 || st["goal"] != 40.0 {
+		t.Fatalf("five accurate rounds move the level up: %v, goal %v", st["standing"], st["goal"])
 	}
 	if _, learn := call(t, h, "GET", "/api/learn/stats", ""); get(learn, "history", "count") != 0.0 {
 		t.Fatal("Practice's rounds are not Learn's")
@@ -299,13 +299,13 @@ func TestPracticeTakesEveryLengthInWords(t *testing.T) {
 	for _, length := range []string{"words-15", "words-60"} {
 		h := newApp(t)
 		round := strings.Replace(result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`), "words-30", length, 1)
-		for i := range 3 {
+		for i := range 5 {
 			if code, out := call(t, h, "POST", "/api/practice/results", round); code != 200 {
 				t.Fatalf("%s, round %d: %d %v", length, i, code, out)
 			}
 		}
 		if _, st := call(t, h, "GET", "/api/practice/stats", ""); get(st, "standing", "level") != 2.0 {
-			t.Fatalf("three accurate rounds of %s move the level up: %v", length, st["standing"])
+			t.Fatalf("five accurate rounds of %s move the level up: %v", length, st["standing"])
 		}
 	}
 }
@@ -662,22 +662,21 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		h := newApp(t)
 		place := func() string {
 			p := stats(t, h)["standing"].(map[string]any)
-			return fmt.Sprint(p["level"], p["passes"], p["fails"])
+			return fmt.Sprint(p["level"], p["passes"])
+		}
+		for range 4 {
+			round(t, h, few, 35, 100, false)
+		}
+		if got := place(); got != "1 4" {
+			t.Fatalf("four accurate rounds: level, passes %s, want 1 4", got)
+		}
+		round(t, h, few, 300, 99, true) // it would pass
+		if got := place(); got != "1 4" {
+			t.Errorf("after a round cut off by the limit: %s, want 1 4", got)
 		}
 		round(t, h, few, 35, 100, false)
-		round(t, h, few, 35, 100, false)
-		if got := place(); got != "1 2 0" {
-			t.Fatalf("two accurate rounds: level, passes, fails %s, want 1 2 0", got)
-		}
-		for _, r := range [][2]int{{300, 99}, {5, 50}, {5, 50}} { // it would pass, and these two would fail
-			round(t, h, few, r[0], r[1], true)
-			if got := place(); got != "1 2 0" {
-				t.Errorf("after a round of %d wpm cut off by the limit: %s, want 1 2 0", r[0], got)
-			}
-		}
-		round(t, h, few, 35, 100, false)
-		if got := place(); got != "2 0 0" {
-			t.Errorf("the third whole round: %s, want the next level, 2 0 0", got)
+		if got := place(); got != "2 0" {
+			t.Errorf("the fifth whole round: %s, want the next level, 2 0", got)
 		}
 	})
 
@@ -689,33 +688,6 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 			}
 			if got := stats(t, h)["tired"]; got == struck {
 				t.Errorf("cut off by the limit: %v, tired: %v", struck, got)
-			}
-		}
-	})
-
-	// The first round after a break is a warm-up, and one with many mistakes is forgiven. Rounds cut off by the limit warm up too.
-	t.Run("the warm-up after a break", func(t *testing.T) {
-		now := time.Now().UTC()
-		round := func(ago time.Duration, accuracy int, struck bool) string {
-			return fmt.Sprintf(`{"mode":"practice","level":2,"length":"words-30","wpm":35,"accuracy":%d,"chars":3,"difficulty":"master","struck":%v,"finishedAt":%q,"keys":%s}`,
-				accuracy, struck, now.Add(-ago).Format(time.RFC3339Nano), few)
-		}
-		poor := round(10*time.Hour, 80, false)
-		for name, c := range map[string]struct {
-			rounds []string
-			want   string // level and fails
-		}{
-			"the poor round is the first": {[]string{poor, round(time.Minute, 80, false)}, "2 0"},
-			"it comes after cut-off ones": {[]string{poor, round(20*time.Minute, 80, true), round(10*time.Minute, 80, true), round(time.Minute, 80, false)}, "2 2"},
-		} {
-			h := newApp(t)
-			first := round(11*time.Hour, 80, false) // the first round ever is a warm-up of its own
-			if code, out := call(t, h, "POST", "/api/import", `{"progress":{},"rounds":[`+first+","+strings.Join(c.rounds, ",")+`]}`); code != 200 {
-				t.Fatalf("import: %d %v", code, out)
-			}
-			at := stats(t, h)["standing"].(map[string]any)
-			if got := fmt.Sprint(at["level"], at["fails"]); got != c.want {
-				t.Errorf("%s: level and fails %s, want %s", name, got, c.want)
 			}
 		}
 	})

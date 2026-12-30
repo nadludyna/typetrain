@@ -58,7 +58,6 @@ export const en = {
   "level.way": "{n} of {of} rounds to level {to}",
   "level.done": "Level {n} passed",
   "level.new": "New words",
-  "level.back": "back to level {n}",
   "result.again": "New round",
   "result.accuracy": "accuracy",
   "result.speed": "speed",

@@ -157,7 +157,7 @@ const STATES: State[] = [
       await p.route("**/api/practice/stats?*", async (route) => {
         const response = await route.fetch();
         const body: PracticeStats = await response.json();
-        body.standing = { ...body.standing, level: 3, moved: 1 };
+        body.standing = { ...body.standing, level: 3 };
         await route.fulfill({ response, json: body });
       });
       await typeRound(p, "[role=status] .next");

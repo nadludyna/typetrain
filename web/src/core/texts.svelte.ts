@@ -93,7 +93,6 @@ function build(lang: Lang) {
       way: (n: number, of: number, to: number) => s("level.way", { n, of, to }),
       done: (n: number) => s("level.done", { n }),
       new: s("level.new"),
-      back: (n: number) => s("level.back", { n }),
     },
     keyboard: {
       show: s("keyboard.show"),

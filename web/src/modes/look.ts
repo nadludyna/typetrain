@@ -13,8 +13,6 @@ export const whole = (value: number) => Math.floor(value + 1e-9);
 /** changeText is one change the round made. */
 export function changeText(c: Change): string {
   switch (c.kind) {
-    case "back":
-      return T.level.back(c.level);
     case "lost":
       return T.checkLost(c.letters);
     case "mastered":

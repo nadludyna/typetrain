@@ -10,7 +10,7 @@ import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
 import { changeText, whole } from "./look";
 import { refreshStats } from "./refresh";
-import type { Change, News, RoundResult } from "./result";
+import type { News, RoundResult } from "./result";
 import { type Length, lengthId, type Source } from "./source";
 
 /** How many words a usual round has: one of the Lengths in internal/config. */
@@ -48,15 +48,13 @@ export function practiceSource(): Source {
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
       const s = app.practice;
-      const changes: Change[] = [];
       const at = s?.standing;
       const moved = (at?.level ?? level) - level;
-      if (at && moved < 0) changes.push({ kind: "back", level: at.level });
       return {
         result: {
           round: sent,
           best: best > 0 && whole(s?.history.best ?? 0) > best,
-          changes,
+          changes: [],
         },
         // first rounds that came hard: Learn may suit the typist better, said once, as the server says it once
         next: res.toLearn ? { show: "toLearn" } : moved > 0 ? { show: "words" } : null,

@@ -43,9 +43,10 @@ type Config struct {
 	Laps                  engine.LapParams
 	Calibrate             int     // Practice's first rounds: after this many the speed goal starts where the typist is
 	LowerSpeed            float64 // rounds under this share of the speed goal take it down
+	LowerRounds           int     // so many in a row
 	WordLevels            []int   // Practice's word levels: each takes the n most common words
 	Levels                levels.Params
-	Time                  profile.TimeParams // warm-up, tiredness
+	Time                  profile.TimeParams // tiredness
 	Checkin               Checkin
 	CheckWords            int // of the round of Learn that opens the next letter (learn.Check); one of Lengths
 	Skilled               Skilled
@@ -168,6 +169,7 @@ func Default() Config {
 		Laps:                  engine.LapParams{StepWPM: 10, MaxWPM: 200, Rounds: 3},
 		Calibrate:             3,
 		LowerSpeed:            0.9,
+		LowerRounds:           6,
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		Checkin:               Checkin{SomeLetters: 10},
 		CheckWords:            15,
@@ -217,15 +219,12 @@ func Default() Config {
 		},
 		Time: profile.TimeParams{
 			Sitting: 30 * time.Minute, TiredRuns: 3, TiredDrop: 3,
-			ColdAfter: 6 * time.Hour,
 		},
 		WordLevels: []int{200, 500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000},
 		Levels: levels.Params{
 			LevelStart:   1,
 			PassAccuracy: 96,
-			FailAccuracy: 92,
-			PassesUp:     3,
-			FailsDown:    3, // as many as up: with two, an ordinary slow moment took a level away and the level kept jumping
+			PassesUp:     5,
 		},
 	}
 }

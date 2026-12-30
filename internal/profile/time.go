@@ -8,7 +8,6 @@ type TimeParams struct {
 	Sitting   time.Duration // rounds closer than this are one sitting
 	TiredRuns int           // falls of accuracy in a row that say "tired"
 	TiredDrop float64       // and by this many points in all, at least
-	ColdAfter time.Duration // the first round after a break this long is a warm-up
 }
 
 // Stamp is a round's end and its accuracy, %.
@@ -32,14 +31,4 @@ func Tired(rounds []Stamp, p TimeParams) bool {
 		}
 	}
 	return last[0].Accuracy-last[n].Accuracy >= p.TiredDrop
-}
-
-// Cold says for each round, oldest first, whether it is a warm-up: the
-// first round ever, or the first after a break of ColdAfter or longer.
-func Cold(ends []time.Time, p TimeParams) []bool {
-	out := make([]bool, len(ends))
-	for i := range ends {
-		out[i] = p.ColdAfter > 0 && (i == 0 || ends[i].Sub(ends[i-1]) >= p.ColdAfter)
-	}
-	return out
 }

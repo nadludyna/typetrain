@@ -293,10 +293,10 @@ test("a round that passes fills a step of the way to the next level, and one tha
   page,
 }) => {
   await wordsEnd(page);
-  await standsAt(page, { level: 2, moved: 0, passes: 2 }, { level: 2, moved: 0, passes: 1 });
+  await standsAt(page, { level: 2, passes: 2 }, { level: 2, passes: 1 });
   await open(page, "practice");
   const row = ["Level 2", "500 most common words · 96%+ accuracy"];
-  const way = (n: number) => options(page).getByRole("img", { name: `${n} of 3 rounds to level 3` });
+  const way = (n: number) => options(page).getByRole("img", { name: `${n} of 5 rounds to level 3` });
   const accuracy = page.locator("[data-pace] [data-accuracy]");
   expect(await settings(page)).toEqual(row);
   await expect(way(1)).toBeVisible();
@@ -321,12 +321,12 @@ for (const size of [
   { width: 1320, height: 660 },
   { width: 1920, height: 1080 },
 ])
-  test(`a new word level is a card of its own with some of its words, and its place among the levels, ${size.width}×${size.height}`, async ({
+  test(`a new word level is a card of its own that says what it is, with some of its words, ${size.width}×${size.height}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
     await wordsEnd(page);
-    await standsAt(page, { level: 3, moved: 1 }, { level: 2, moved: 0 });
+    await standsAt(page, { level: 3 }, { level: 2 });
     const begun: number[] = []; // the word level of each round's first words
     page.on("request", (r) => {
       if (r.url().endsWith("/portion") && r.postDataJSON().start) begun.push(r.postDataJSON().level);
@@ -336,13 +336,12 @@ for (const size of [
     const card = page.getByRole("status");
     await expect(page.getByRole("heading", { name: "Level 2 passed" })).toBeVisible();
     const some = card.locator(".words");
-    await expect(some).toHaveText(/^New words:( [a-z]+){8}$/);
-    await expect(card.locator(".levels .passed")).toHaveText(["1", "2"]);
-    await expect(card.locator(".levels .at")).toHaveText("3");
+    await expect(some).toHaveText(/^( [a-z]+){8}$/);
+    await expect(options(page)).toContainText("2 / 10");
     await still(page);
     // the words and the button have their own room, no wider than the board, which covers nothing
     const board = await page.locator("[data-board]").boundingBox();
-    const go = card.getByRole("button", { name: /Level 3$/ });
+    const go = card.getByRole("button", { name: /^Level 3 1000 most common words/ });
     for (const part of [some, go]) {
       const box = await part.boundingBox();
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual((board?.x ?? 0) + (board?.width ?? 0) + 1);
@@ -524,7 +523,7 @@ test("whoever types slowly has longer gaps: a letter pressed on from the last ro
     if (!route.request().postDataJSON().start) return route.abort();
     const response = await route.fetch();
     const body = await response.json();
-    await route.fulfill({ response, json: { ...body, words: body.words.slice(0, 1) } });
+    await route.fulfill({ response, json: { ...body, words: [body.words[0].slice(0, 4)] } });
   });
   await open(page, "practice", {}, STEADY);
   while (!(await result(page).isVisible())) {

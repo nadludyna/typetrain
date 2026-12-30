@@ -3,13 +3,12 @@
 // a slow move, and the letters behind the speed goal in turn. The goal only
 // chooses the words, and the page does not show it: it grows in steps and goes
 // down when the rounds stay too slow for it. The word level is what the typist
-// climbs: accurate rounds move it up.
+// climbs: accurate rounds move it up, and nothing takes it down.
 package practice
 
 import (
 	"net/http"
 	"slices"
-	"time"
 
 	"typetrain/internal/config"
 	"typetrain/internal/engine"
@@ -181,20 +180,12 @@ type Standing struct {
 	PassesUp     int     `json:"passesUp"`
 }
 
-// standing judges each usual, whole round (newest first) by its accuracy. A sprint and a round the mistake limit ended are not judged,
-// but the typist was warm after them.
+// standing judges each usual, whole round (newest first) by its accuracy: not a sprint, nor one the mistake limit ended.
 func (m mode) standing(rounds []storage.Round) Standing {
-	oldest := slices.Clone(rounds)
-	slices.Reverse(oldest)
-	ends := make([]time.Time, len(oldest))
-	for i, r := range oldest {
-		ends[i] = r.FinishedAt
-	}
-	cold := profile.Cold(ends, m.t.Cfg.Time)
 	var judged []levels.Round
-	for i, r := range oldest {
+	for _, r := range slices.Backward(rounds) {
 		if r.Kind == "" && !r.Struck {
-			judged = append(judged, levels.Round{Level: r.Level, Accuracy: r.Accuracy, Cold: cold[i]})
+			judged = append(judged, levels.Round{Level: r.Level, Accuracy: r.Accuracy})
 		}
 	}
 	p := m.t.Cfg.Levels
@@ -234,7 +225,7 @@ func (m mode) calibrate(user string, done *trainer.Learned, res trainer.Result) 
 
 // lower takes the speed goal down to where the typist is when their last
 // usual rounds at it, res among them, were each too slow for it
-// (LowerSpeed), twice as many as take the word level down. Without it a goal out of reach would stay for good and
+// (LowerSpeed). Without it a goal out of reach would stay for good and
 // fail every round: one picked by hand, as older versions of the page let the
 // typist do, or one reached before a long break.
 func (m mode) lower(user string, done *trainer.Learned, res trainer.Result) error {
@@ -255,7 +246,7 @@ func (m mode) lower(user string, done *trainer.Learned, res trainer.Result) erro
 		}
 		speeds = append(speeds, r.WPM)
 	}
-	n := 2 * m.t.Cfg.Levels.FailsDown
+	n := m.t.Cfg.LowerRounds
 	if engine.RoundsBelow(speeds, m.t.Cfg.LowerSpeed*m.t.Params(done.Lap).TargetWPM, n) {
 		m.setGoal(done, m.stepAt(profile.Median(speeds[:n])))
 	}

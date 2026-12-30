@@ -59,7 +59,6 @@ export const ru: Table = {
   "level.way": "{n} из {of} раундов до уровня {to}",
   "level.done": "Уровень {n} пройден",
   "level.new": "Новые слова",
-  "level.back": "снова уровень {n}",
   "result.again": "Новый раунд",
   "result.accuracy": "точность",
   "result.speed": "скорость",

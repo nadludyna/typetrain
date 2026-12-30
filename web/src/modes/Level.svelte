@@ -15,7 +15,12 @@
 </script>
 
 {#if at && passed}
-  <h2 class="headline" data-standing>{T.level.done(at.level - 1)}</h2>
+  <div class="over" data-standing>
+    <h2 class="headline">{T.level.done(at.level - 1)}</h2>
+    <div class="way all" aria-hidden="true">
+      {#each app.practice?.wordLevels ?? [] as _, i (i)}<i class={{ done: i + 1 < at.level }}></i>{/each}<span>{at.level - 1} / {app.practice?.wordLevels.length}</span>
+    </div>
+  </div>
 {:else if at}
   <div class="row" data-standing>
     <p class="here"><b data-level>{T.level.at(at.level)}</b>{#if words && !news}<span class="words">{T.level.words(words, at.passAccuracy)}</span>{/if}<span class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</span></p>
@@ -29,6 +34,7 @@
 
 <style>
   .row,
+  .over,
   .here,
   .way {
     display: flex;
@@ -41,6 +47,16 @@
     color: var(--sub);
     font: 500 15px/20px var(--font-ui);
     white-space: nowrap;
+  }
+  .over {
+    justify-content: space-between;
+    gap: 24px;
+    color: var(--sub);
+    font: 500 15px/20px var(--font-ui);
+    white-space: nowrap;
+  }
+  h2 {
+    color: var(--ink);
   }
   .here {
     align-items: baseline;
@@ -65,11 +81,14 @@
   }
   i {
     position: relative;
-    width: 44px;
+    width: 32px;
     height: 6px;
     border-radius: 3px;
     background: var(--ghost);
     overflow: hidden;
+  }
+  .all i {
+    width: 18px;
   }
   /* the step fills from its left end */
   i::after {
@@ -89,7 +108,10 @@
       display: none;
     }
     i {
-      width: 24px;
+      width: 18px;
+    }
+    .all i {
+      width: 10px;
     }
   }
   @media (max-width: 39.94em) {
@@ -114,7 +136,10 @@
       line-height: 15px;
     }
     i {
-      width: 16px;
+      width: 9px;
+    }
+    .all {
+      display: none;
     }
   }
   @media (forced-colors: active) {
