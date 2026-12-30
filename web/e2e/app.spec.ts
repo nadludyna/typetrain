@@ -53,7 +53,7 @@ const stepBar = (page: Page, step: Step) =>
 /** marks is the open letters over Learn's text with their accuracy: "s 40%". */
 const marks = (page: Page) =>
   way(page)
-    .getByRole("button")
+    .getByRole("img", { name: "%" })
     .evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")?.toLowerCase()));
 /** closed is how much of the ring in an element is drawn, 0 to 1. */
 const closed = (of: Locator) =>
@@ -788,7 +788,7 @@ test("Learn: a check races a second caret, and is lost with the last life or whe
   await page.keyboard.press((await untyped(page))[0] ?? "a");
   expect((await sent).postDataJSON()).toMatchObject({ kind: "check", struck: true });
   await expect(page.locator("[data-news]")).toHaveText("Not passed: too slow");
-  await expect(way(page).getByRole("button")).toHaveCount(6);
+  await expect(way(page).getByRole("img", { name: "%" })).toHaveCount(6);
 });
 
 test("Learn: six letters mastered bring a check, and the check opens the seventh", async ({ page }) => {
@@ -805,7 +805,7 @@ test("Learn: six letters mastered bring a check, and the check opens the seventh
   await expect(lives).toBeVisible();
   await typeLearn(page, { delay: 45 }); // ahead of the typist's own speed; the server takes no round over 400 wpm
   await expect(page.getByRole("status").getByRole("heading")).toHaveText("New letter t");
-  await expect(way(page).getByRole("button")).toHaveCount(7);
+  await expect(way(page).getByRole("img", { name: "%" })).toHaveCount(7);
 });
 
 test("Learn: a round that opens a letter shows it on the board, and its key or Escape begins the next round", async ({
@@ -2433,7 +2433,8 @@ test("alt+1 to alt+3 open the modes from anywhere, the typing screen too, with n
   await page.keyboard.press("j"); // the round has started
   for (const [key, name] of [
     ["Alt+3", "Reinforce"],
-    ["Alt+4", "Reinforce"], // no fourth mode: nothing changes
+    ["Alt+4", "Free typing"],
+    ["Alt+5", "Free typing"], // no fifth mode: nothing changes
     ["Alt+1", "Basics"],
     ["Alt+2", "Learn"],
   ] as const) {

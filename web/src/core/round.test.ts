@@ -178,7 +178,7 @@ describe("Round", () => {
     expect(r.wpm()).toBeCloseTo(3 / 5 / (1 / 60));
   });
 
-  it("stands its clock still through a pause: a chase's caret is asked for before the next key resumes it", () => {
+  it("stands its clock still through a pause: a sprint's time up is asked before the next key resumes it", () => {
     const { r } = newRound();
     r.append([["abcd"]]);
     expect(r.elapsed(5000)).toBe(0);
@@ -202,6 +202,16 @@ describe("Round", () => {
     expect(r.lastKey).toBe(61_000);
     r.type("b", 61_500);
     expect(r.wpm()).toBeCloseTo(2 / 5 / (1.5 / 60));
+  });
+
+  it("counts a time round over its whole length, a still end too", () => {
+    const { r } = newRound();
+    r.append([["abcdef"]]);
+    typeAll(r, "abcde", 0, 250); // a second of typing, then nothing until the time is up
+    expect(r.wpm()).toBeCloseTo(60);
+    r.timeUp(15);
+    expect(r.wpm()).toBeCloseTo(4);
+    expect(r.seconds()).toEqual([4, 1, ...Array(13).fill(0)]);
   });
 
   it("has no speed before it has lasted a second: a few letters at once would be hundreds of words a minute", () => {
@@ -254,5 +264,13 @@ describe("the pace of a round", () => {
       { word: "ab", clean: true },
       { word: "cd", clean: true },
     ]);
+  });
+
+  it("is taken over stretches of time in a time round, a still one too", () => {
+    const { r } = newRound();
+    r.append([["abcdefghij", "abcdefghij"]]);
+    typeAll(r, "abcdefghij", 0, 200); // five a second for two seconds: 60 wpm
+    expect(r.pacesOver(1, 1).map((p) => p.wpm)).toEqual([60]);
+    expect(r.pacesOver(2, 8).map((p) => Math.round(p.wpm))).toEqual([60, 20, 0, 0]);
   });
 });

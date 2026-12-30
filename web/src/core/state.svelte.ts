@@ -2,14 +2,14 @@
 // the layout and each mode's stats. One object, so any part can read it and
 // Svelte redraws exactly what reads a changed field.
 
-import type { Layout, LearnStats, PracticeStats } from "./api-types";
+import type { FreeStats, Layout, LearnStats, PracticeStats } from "./api-types";
 import { keep, kept, keptOneOf } from "./stored";
 import { type Lang, storedLang, useLang } from "./texts.svelte";
 
-export type Mode = "learn" | "practice";
+export type Mode = "learn" | "practice" | "free";
 export type Screen = "basics" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
-export const SCREENS: Screen[] = ["basics", "learn", "practice"];
+export const SCREENS: Screen[] = ["basics", "learn", "practice", "free"];
 export type Kind = "" | "chase";
 const KINDS: Kind[] = ["", "chase"];
 type Theme = "dark" | "light";
@@ -21,16 +21,22 @@ class State {
   layout = $state.raw<Layout | null>(null);
   learn = $state.raw<LearnStats | null>(null);
   practice = $state.raw<PracticeStats | null>(null);
+  free = $state.raw<FreeStats | null>(null);
 
   /** hasKeys: a key was pressed in this visit, so there is a keyboard to type on (core/phone.svelte.ts) */
   hasKeys = $state(false);
 
   /** keyboard: shown in each mode */
-  keyboard = $state<Record<Mode, boolean>>({ learn: true, practice: true, ...kept("keyboard", {}) });
+  keyboard = $state<Record<Mode, boolean>>({ learn: true, practice: true, free: true, ...kept("keyboard", {}) });
   /** hands: the fingertips lie on the keys in Learn */
   hands = $state<boolean>(kept("hands", true));
-  /** kind: Practice's kind of round; Learn has only the usual one */
+  /** kind: Practice's kind of round */
   kind = $state<Kind>(keptOneOf("kind", KINDS, ""));
+
+  /** level: the word level of free typing, 1.. */
+  level = $state<number>(kept("level", 1));
+  /** length: how long a round of free typing is, one of LENGTHS (modes/free.ts) */
+  length = $state<string>(kept("length", "words-30"));
 
   checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
   offered = $state<boolean>(kept("offered", false)); // Learn has said once that the typist types already
@@ -50,20 +56,20 @@ class State {
 
   /** replaced: counts the times each mode's data was replaced (import, reset), so its round is made again from it, and
    * Basics begins again */
-  replaced = $state({ basics: 0, learn: 0, practice: 0 });
+  replaced = $state({ basics: 0, learn: 0, practice: 0, free: 0 });
   /** focus: a round is being typed, until a pause, the end of the round or a mouse move */
   focus = $state(false);
   /** calm: a round is typed. App.svelte sets it, twice a second at most */
   calm = $state(false);
   /** asking: the first visit's question, before any mode, sends the typist to their own stretch: it stands in the
-   * screen's place while nothing is typed yet in Learn or Practice and it is not answered */
+   * screen's place while no round is typed yet in any mode and it is not answered */
   get asking() {
-    return !this.checkedIn && this.learn?.history.count === 0 && this.practice?.history.count === 0;
+    return !this.checkedIn && [this.learn, this.practice, this.free].every((s) => s?.history.count === 0);
   }
 
   /** unsure: not answered, and the stats that say whether to ask are not here yet: no screen is shown meanwhile */
   get unsure() {
-    return !this.checkedIn && (!this.learn || !this.practice);
+    return !this.checkedIn && (!this.learn || !this.practice || !this.free);
   }
 
   setTheme(theme: Theme) {

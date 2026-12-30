@@ -37,7 +37,7 @@ const SIZES = [
 ];
 const THEMES = ["dark", "light"];
 const LANGS = { en, pl, ru };
-const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
+const SCREENS: ("basics" | "learn" | "practice" | "free")[] = ["basics", "learn", "practice", "free"];
 
 /** settled waits until every animation that ends has ended, and the keyboard has its size. */
 async function settled(page: Page) {

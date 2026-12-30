@@ -1,16 +1,16 @@
-// The words of Learn and Practice: portions the server builds from the letter
+// The words of every mode with rounds: portions the server builds from the letter
 // model and the last rounds, a few ahead of the typist.
 
 import { post, roundId, save } from "../core/api";
 import type { PortionRequest, Portions, Result } from "../core/api-types";
 import type { Round } from "../core/round";
-import type { Kind } from "../core/state.svelte";
+import type { Kind, Mode } from "../core/state.svelte";
 
 // One stream gives every round of a source; each is saved under an id of its own.
 export class LetterStream {
   constructor(
-    private path: "learn" | "practice",
-    private kind: Kind | "check",
+    private path: Mode,
+    private kind: Kind | "check" | "sprint",
     private level = 0,
   ) {}
 

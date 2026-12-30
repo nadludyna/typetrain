@@ -42,7 +42,7 @@ export const set = (page: Page, kept: Record<string, unknown>) => page.evaluate(
 /** open shows a screen past the questions of the first visits, with these settings and rounds: the demo's, or "" for none. */
 export async function open(
   page: Page,
-  screen: "basics" | "learn" | "practice",
+  screen: "basics" | "learn" | "practice" | "free",
   kept: Record<string, unknown> = {},
   data: string = demo(),
 ) {

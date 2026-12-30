@@ -67,7 +67,7 @@ interface State {
   demo?: boolean;
   act?: (page: Page) => Promise<void>;
 }
-const NO_KEYS = { learn: false, practice: false };
+const NO_KEYS = { learn: false, practice: false, free: false };
 const STATES: State[] = [
   { name: "first-visit", kept: {} }, // the question before any mode
   { name: "basics", kept: { checkedIn: true } },
@@ -226,6 +226,13 @@ const STATES: State[] = [
   },
   { name: "practice-first", kept: { screen: "practice", checkedIn: true } }, // no goal is measured yet
   { name: "practice-chase", kept: { screen: "practice", checkedIn: true, kind: "chase" }, demo: true },
+  { name: "free", kept: { screen: "free", checkedIn: true }, demo: true },
+  { name: "free-typing", kept: { screen: "free", checkedIn: true, level: 10 }, act: (p) => typeSome(p, 40) },
+  {
+    name: "free-done",
+    kept: { screen: "free", checkedIn: true, length: "time-15", level: 3 },
+    act: (p) => typeRound(p),
+  },
   // a typist some way in: its letters partly filled
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
   { name: "learn-no-keys", kept: { screen: "learn", checkedIn: true, keyboard: NO_KEYS }, demo: true },

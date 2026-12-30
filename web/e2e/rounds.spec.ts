@@ -239,7 +239,7 @@ test("stats that do not come after a saved round are said for long enough to rea
   page,
 }) => {
   test.slow(); // a whole round
-  await open(page, "practice");
+  await open(page, "practice", {}, STEADY);
   let saved = false;
   await page.route("**/results", async (route) => {
     await route.continue();
@@ -603,7 +603,7 @@ test("a hand that corrects as the round ends leaves its numbers", async ({ page 
 
 test("after a pause a key that types nothing does not hold the next round back", async ({ page }) => {
   test.slow(); // a whole round
-  await open(page, "practice");
+  await open(page, "practice", {}, STEADY);
   await finish(page);
   await page.waitForTimeout(800); // the hands were still
   for (const key of ["Shift", "Escape", "Backspace"]) await page.keyboard.press(key);

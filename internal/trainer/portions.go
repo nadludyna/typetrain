@@ -15,7 +15,7 @@ type PortionRequest struct {
 	Recent []string `json:"recent"` // the words of the round so far
 	Retry  []string `json:"retry"`  // words typed with a mistake, to come back
 	Kind   string   `json:"kind"`
-	Level  int      `json:"level"` // Practice's word level, 1..
+	Level  int      `json:"level"` // the word level of Practice and free typing, 1..
 }
 
 // CheckPortion is what is wrong with the request, "" when nothing is.
@@ -66,6 +66,17 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	t.gen.Lock()
 	defer t.gen.Unlock()
 	return gen.Portions(count, round, p), nil
+}
+
+// PlainPortions is the next portions of free typing: everyday text of the word level, the same for every typist.
+func (t *Trainer) PlainPortions(req PortionRequest) engine.Portions {
+	p, count := t.Cfg.Engine, 1
+	if req.Start {
+		count = min(p.AheadPortions+1, p.RoundPortions)
+	}
+	t.gen.Lock()
+	defer t.gen.Unlock()
+	return t.Words.Levels[req.Level-1]().Portions(count, engine.Round{Open: len(t.Words.Gen.Order()), Plain: true, Recent: req.Recent}, p)
 }
 
 // practiceRound is where a Practice round takes its words from, and what they are chosen by whatever the letters' numbers.

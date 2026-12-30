@@ -10,6 +10,7 @@ import {
   atLevel,
   count,
   demo,
+  kinds,
   lastRound,
   letters,
   options,
@@ -39,21 +40,24 @@ async function goesTo(page: Page, name: string) {
   expect(await at()).toBe(name);
 }
 
-/** firstRounds is the demo's first n rounds of Reinforce. */
+/** firstRounds is the demo's first n rounds of Reinforce, at the last word level: the next round moves it no further. */
 function firstRounds(n: number) {
   const data = JSON.parse(demo());
   data.rounds = data.rounds.filter((r: { mode: string }) => r.mode === "practice").slice(0, n);
   expect(data.rounds).toHaveLength(n);
+  for (const r of data.rounds) r.level = 10;
   return JSON.stringify(data);
 }
 
-/** places is where the parts of the screen are: the parts of the row, the text, the line under it and the keys. */
+/** places is where the parts of the screen are: the parts of the row, the text, the line under it and the board. */
 const places = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll(".option, .now > span, [data-text-window], [data-pace], [data-key]")].map((el) => {
-      const { left, top, right, bottom } = el.getBoundingClientRect();
-      return [left, top, right, bottom];
-    }),
+    [...document.querySelectorAll(".option, .options .now > span, [data-text-window], [data-pace], [data-board]")].map(
+      (el) => {
+        const { left, top, right, bottom } = el.getBoundingClientRect();
+        return [left, top, right, bottom];
+      },
+    ),
   );
 
 /** stays checks that all of them are where they were, to half a pixel. */
@@ -169,7 +173,7 @@ test("the goal is there only when the first rounds have measured it, and nothing
 test("the row steps back while a round is typed and comes back with the mouse and at the round's end, and nothing moves", async ({
   page,
 }) => {
-  await open(page);
+  await open(page, {}, atLevel(10)); // the round moves no level, so no card comes after it
   await still(page);
   const row = kinds(page);
   await expect(row).toHaveCSS("opacity", "1");

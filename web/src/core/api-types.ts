@@ -27,6 +27,12 @@ export interface File {
   rounds: Round[];
 }
 
+export interface FreeStats {
+  wordLevels: number[];
+  history: History;
+  tired: boolean;
+}
+
 export interface History {
   last?: LastRound | null;
   rounds: Round[];

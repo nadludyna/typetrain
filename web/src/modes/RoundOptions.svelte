@@ -36,7 +36,6 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 0 14px;
-    margin-left: -8px; /* the first word stands on the edge of the text */
   }
   .kinds,
   .now {
