@@ -15,7 +15,6 @@ import (
 var routes = []string{
 	"/api/learn/portion", "/api/learn/results", "/api/learn/checkin", "/api/learn/reset",
 	"/api/practice/portion", "/api/practice/results",
-	"/api/free/portion", "/api/free/results",
 	"/api/import", "/api/reset",
 }
 
@@ -30,7 +29,7 @@ func FuzzBodies(f *testing.F) {
 		`{"start":true,"recent":["the"]}`,
 		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"words-30","perSecond":[5,5,5,5,5,5]}`,
 		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"words-30","level":1}`,
-		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"time-15","kind":"sprint","level":2,"perSecond":[5,0,9]}`,
+		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"time-15","kind":"sprint","perSecond":[5,0,9]}`,
 		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"time-47","kind":"chase"}`,
 		`{"answer":"yes"}`, `{"answer":2}`,
 		`{"progress":{"unlocked":6,"letters":{"a":{"count":3}}},"rounds":[{"mode":"learn","length":"words-30","keys":` + keys + `}]}`,

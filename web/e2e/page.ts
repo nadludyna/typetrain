@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import { type BrowserContext, expect, type Page, type Request } from "@playwright/test";
 import type { LearnResult, LearnStats, Pair, Portions } from "../src/core/api-types.ts";
 import type { Step } from "../src/core/basics.ts";
-import type { Game } from "../src/core/games.ts";
 import { en } from "../src/core/texts/en.ts";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
@@ -42,7 +41,7 @@ export const set = (page: Page, kept: Record<string, unknown>) => page.evaluate(
 /** open shows a screen past the questions of the first visits, with these settings and rounds: the demo's, or "" for none. */
 export async function open(
   page: Page,
-  screen: "basics" | "learn" | "practice" | "free",
+  screen: "basics" | "learn" | "practice",
   kept: Record<string, unknown> = {},
   data: string = demo(),
 ) {
@@ -56,35 +55,12 @@ export async function open(
 /** STEPS are the exercises of Basics, in order. */
 export const STEPS: Step[] = ["hands", "wave", "ladder", "words"];
 
-/** GAMES are the mini-games after them, by the keys that open them. */
-export const GAMES: [string, Game][] = [
-  ["1", "echo"],
-  ["2", "rain"],
-  ["3", "blind"],
-];
+/** AT_END is what the browser keeps of a Basics typed through to its end. */
+export const AT_END = { basics: { step: "end", round: 0, done: STEPS } };
 
-/** AT_GAMES is what the browser keeps of a Basics left at the choice of games. */
-export const AT_GAMES = { basics: { step: "games", round: 0, done: [] } };
-
-/** choice is the heading over the mini-games to choose from, in the language of the page. */
-export const choice = (page: Page, table: Record<"games.title", string> = en) =>
-  page.getByRole("heading", { name: table["games.title"], exact: true });
-
-/** howTo opens the page that says how to play a mini-game, from the choice of them, by its key. */
-export async function howTo(page: Page, game: Game, table: Record<`games.name.${Game}` | "games.title", string> = en) {
-  await expect(choice(page, table)).toBeVisible();
-  await page.waitForTimeout(550); // the choice takes no key in its first half second
-  await page.keyboard.press(GAMES.find(([, name]) => name === game)?.[0] ?? "");
-  await expect(page.getByRole("heading", { name: table[`games.name.${game}`], exact: true })).toBeVisible();
-  await expect(page.locator(".steps li")).toHaveCount(3);
-}
-
-/** startGame opens a mini-game and begins it with the space bar. */
-export async function startGame(page: Page, game: Game, table?: Parameters<typeof howTo>[2]) {
-  await howTo(page, game, table);
-  await page.keyboard.press("Space");
-  await expect(page.locator(".chain, .field, .ask")).toBeVisible();
-}
+/** end is the heading at the end of Basics, in the language of the page. */
+export const end = (page: Page, table: Record<"basics.end.title", string> = en) =>
+  page.getByRole("heading", { name: table["basics.end.title"], exact: true });
 
 /** exercise is the picture of a round of Basics: its keys, in the order to press them. */
 export const exercise = (page: Page) => page.getByRole("region", { name: "Line to type" }).getByRole("img");

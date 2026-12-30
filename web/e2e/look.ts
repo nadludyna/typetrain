@@ -11,18 +11,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import type { LearnResult, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import {
-  AT_GAMES,
-  bring,
-  finishes,
-  howTo,
-  keep,
-  loadFile,
-  openReset,
-  opensLetter,
-  startGame,
-  untyped,
-} from "./page.ts";
+import { bring, finishes, keep, loadFile, openReset, opensLetter, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -67,7 +56,7 @@ interface State {
   demo?: boolean;
   act?: (page: Page) => Promise<void>;
 }
-const NO_KEYS = { learn: false, practice: false, free: false };
+const NO_KEYS = { learn: false, practice: false };
 const STATES: State[] = [
   { name: "first-visit", kept: {} }, // the question before any mode
   { name: "basics", kept: { checkedIn: true } },
@@ -78,43 +67,9 @@ const STATES: State[] = [
       for (const k of "fjx") await p.keyboard.press(k); // two keys of a round, and a wrong one
     },
   },
-  { name: "games", kept: { checkedIn: true, ...AT_GAMES, games: { echo: 7, blind: 31 } } },
-  { name: "game-how", kept: { checkedIn: true, ...AT_GAMES, games: { rain: 40 } }, act: (p) => howTo(p, "rain") },
   {
-    name: "game-memory", // the second key of the first chain is lit
-    kept: { checkedIn: true, ...AT_GAMES },
-    act: async (p) => {
-      await startGame(p, "echo");
-      await p.locator(".chain .lit").waitFor();
-      await p.waitForTimeout(700);
-    },
-  },
-  {
-    name: "game-rain", // two letters on their way, and a wrong key
-    kept: { checkedIn: true, ...AT_GAMES, games: { rain: 40 } },
-    act: async (p) => {
-      await startGame(p, "rain");
-      await p.locator(".drop").nth(1).waitFor();
-      await p.keyboard.press("z");
-    },
-  },
-  {
-    name: "game-blindfold", // a wrong key: the board shows the right one
-    kept: { checkedIn: true, ...AT_GAMES, games: { blind: 31 } },
-    act: async (p) => {
-      await startGame(p, "blind");
-      const ask = await p.locator(".ask").getAttribute("aria-label");
-      await p.keyboard.press(ask === "q" ? "z" : "q");
-    },
-  },
-  {
-    name: "game-over",
-    kept: { checkedIn: true, ...AT_GAMES, games: { rain: 40 } },
-    act: async (p) => {
-      await startGame(p, "rain");
-      // every wrong key pushes the letters down
-      while (!(await p.locator("[role=status] h2").count())) await p.keyboard.press("z");
-    },
+    name: "basics-end", // kept as before the mini-games went, so --against an older ref shows its last page too
+    kept: { checkedIn: true, basics: { step: "games", round: 0, done: ["hands", "wave", "ladder", "words"] } },
   },
   { name: "learn", kept: { screen: "learn", checkedIn: true } },
   { name: "learn-typing", kept: { screen: "learn", checkedIn: true }, act: (p) => typeSome(p, 8) },
@@ -226,13 +181,6 @@ const STATES: State[] = [
   },
   { name: "practice-first", kept: { screen: "practice", checkedIn: true } }, // no goal is measured yet
   { name: "practice-chase", kept: { screen: "practice", checkedIn: true, kind: "chase" }, demo: true },
-  { name: "free", kept: { screen: "free", checkedIn: true }, demo: true },
-  { name: "free-typing", kept: { screen: "free", checkedIn: true, level: 10 }, act: (p) => typeSome(p, 40) },
-  {
-    name: "free-done",
-    kept: { screen: "free", checkedIn: true, length: "time-15", level: 3 },
-    act: (p) => typeRound(p),
-  },
   // a typist some way in: its letters partly filled
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
   { name: "learn-no-keys", kept: { screen: "learn", checkedIn: true, keyboard: NO_KEYS }, demo: true },

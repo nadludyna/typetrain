@@ -2,7 +2,7 @@
 // changes its brightness.
 
 import { expect, type Page, test } from "@playwright/test";
-import { AT_GAMES, choice, demo, exercise, howTo, letters, open, STEPS, still, untyped } from "./page.ts";
+import { AT_END, demo, end, exercise, letters, open, set, still, untyped } from "./page.ts";
 
 /** contrast gives the contrast of colours written as CSS, each a colour and what is under it, from the top down. */
 const contrast = (page: Page, pairs: Record<string, [string, string]>) =>
@@ -110,7 +110,7 @@ for (const theme of ["dark", "light"]) {
     );
     expect(new Set(tints.map(([name]) => name)).size, "a colour for each finger").toBe(4);
     expect(new Set(tints.map(([, [, face]]) => face)).size, "a face for each finger").toBe(4);
-    // the space bar's line, which counts in the games
+    // the line on the space bar
     const bar = await page.locator(".board .cap.across").evaluate((el) => {
       const line = getComputedStyle(el.querySelector(".way i") ?? el).backgroundColor;
       return { line, face: getComputedStyle(el).getPropertyValue("--key") };
@@ -201,7 +201,7 @@ test("one key lights at most twice a second and moves at most once, however fast
     }).observe(board, { subtree: true, attributeFilter: ["class"] });
   });
   const start = Date.now();
-  // at this speed all of Basics takes about as long, and the mini-games after it have no exercise to type
+  // at this speed all of Basics takes about as long, and its end has no exercise to type
   const line = () => exercise(page).evaluateAll((all) => all[0]?.getAttribute("aria-label") ?? "");
   for (let keys = await line(); keys && Date.now() - start < 3200; keys = await line())
     for (const key of keys.split(" ")) await page.keyboard.press(key === "space" ? "Space" : key);
@@ -350,9 +350,10 @@ test("at 200 % zoom what a screen says is in sight", async ({ page }) => {
   );
   expect(key?.y ?? 0).toBeGreaterThanOrEqual((how?.y ?? 0) + (how?.height ?? 0));
   expect((key?.y ?? 0) + (key?.height ?? 0)).toBeLessThanOrEqual(board?.y ?? 0);
-  for (const _ of STEPS) await page.keyboard.press("ArrowRight");
-  await expect(choice(page)).toBeVisible();
-  await expect.poll(() => whole(".lesson .how, .choice button"), "the games and the way on").toBe(true);
+  await set(page, AT_END);
+  await page.reload();
+  await expect(end(page)).toBeVisible();
+  await expect.poll(() => whole(".lesson .title, .end button"), "the end and the way on").toBe(true);
   await page.keyboard.press("Alt+3");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 });
@@ -374,8 +375,6 @@ for (const theme of ["dark", "light"])
     };
     await open(page, "basics", { theme }, "");
     await same(".tray .key:not(.lit)", "an exercise");
-    await open(page, "basics", { theme, ...AT_GAMES }, "");
-    await same(".tray .tile", "the choice of games");
-    await howTo(page, "rain");
-    await same(".tray li", "how to play");
+    await open(page, "basics", { theme, ...AT_END }, "");
+    await same(".tray .learn", "the end of Basics");
   });

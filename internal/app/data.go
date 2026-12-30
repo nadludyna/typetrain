@@ -118,10 +118,10 @@ func check(t *trainer.Trainer, f File) string {
 	future := time.Now().Add(t.Cfg.ImportFutureTolerance)
 	for _, r := range f.Rounds {
 		switch {
-		case r.Mode != storage.ModeLearn && r.Mode != storage.ModePractice && r.Mode != storage.ModeFree:
+		case r.Mode != storage.ModeLearn && r.Mode != storage.ModePractice:
 			return "rounds: unknown mode " + r.Mode
-		case r.Mode != storage.ModeLearn && (r.Level < 1 || r.Level > levels), r.Mode == storage.ModeLearn && r.Level != 0:
-			return "rounds: a round of Practice or free typing has a word level, one of Learn has none"
+		case r.Mode == storage.ModePractice && (r.Level < 1 || r.Level > levels), r.Mode != storage.ModePractice && r.Level != 0:
+			return "rounds: a Practice round has a word level, no other one"
 		case !t.Cfg.HasDifficulty(r.Difficulty) || (r.Struck && r.Difficulty == "" && r.Kind != storage.KindCheck):
 			return "rounds: unknown difficulty, or a round struck with none"
 		case r.WPM < 0 || r.WPM > 400 || r.Accuracy < 0 || r.Accuracy > 100 || r.Chars < 0 || r.Chars > t.Cfg.MaxRoundChars:

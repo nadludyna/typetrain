@@ -9,11 +9,9 @@ import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
 import { layoutProblems } from "./layout.ts";
 import {
-  AT_GAMES,
+  AT_END,
   bring,
-  choice,
-  GAMES,
-  howTo,
+  end,
   keep,
   letters,
   open,
@@ -37,7 +35,7 @@ const SIZES = [
 ];
 const THEMES = ["dark", "light"];
 const LANGS = { en, pl, ru };
-const SCREENS: ("basics" | "learn" | "practice" | "free")[] = ["basics", "learn", "practice", "free"];
+const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
 
 /** settled waits until every animation that ends has ended, and the keyboard has its size. */
 async function settled(page: Page) {
@@ -174,40 +172,14 @@ for (const size of [
         await check(page, `${lang}: ${step} in Basics`);
         await page.keyboard.press("ArrowRight");
       }
-      await expect(choice(page, table)).toBeVisible();
-      await check(page, `${lang}: the choice of games`);
+      await set(page, AT_END);
+      await page.reload();
+      await expect(end(page, table)).toBeVisible();
+      await check(page, `${lang}: the end of Basics`);
       await page.evaluate(() => localStorage.clear());
     }
   });
 }
-
-for (const [lang, table] of Object.entries(LANGS))
-  test(`the mini-games are whole in a large, a usual and a low window, ${lang}`, async ({ page }) => {
-    const games = { echo: 12, rain: 120, blind: 102 };
-    for (const [width, height] of [
-      [1920, 1080],
-      [1366, 768],
-      [640, 360],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      await open(page, "basics", { lang, ...AT_GAMES, games }, "");
-      await check(page, `the choice at ${width}×${height}`);
-      for (const [, game] of GAMES) {
-        await howTo(page, game, table);
-        await check(page, `how to play ${game} at ${width}×${height}`);
-        await page.keyboard.press("Space");
-        await expect(page.locator(".chain, .field, .ask")).toBeVisible();
-        await check(page, `${game} at ${width}×${height}`);
-        const under = await page.evaluate(() => {
-          const board = document.querySelector("[data-board] .shell")?.getBoundingClientRect().top ?? 0;
-          const keys = [...document.querySelectorAll(".chain .key, .ask .key")];
-          return keys.filter((key) => key.getBoundingClientRect().bottom > board).length;
-        });
-        expect(under, `keys of ${game} under the board at ${width}×${height}`).toBe(0);
-        await page.keyboard.press("Escape");
-      }
-    }
-  });
 
 // Another browser, or another version of this one, draws the same letters a little wider: a line that has only just room
 // here takes a second one there, and pushes what is under it out of the window.

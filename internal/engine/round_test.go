@@ -451,18 +451,3 @@ func TestPortions_EveryWordOfADrillHasTheLetter(t *testing.T) {
 		}
 	}
 }
-
-// Free typing gives every typist the same kind of text: slow pairs and weak letters change nothing in it.
-func TestPlainRoundAdaptsToNothing(t *testing.T) {
-	slow := ReadHands([][]Sample{typed(strings.Fields("might light eight"), "gh", "ht")}, testParams)
-	if pairs := realGen(1).Portions(1, Round{Open: 26, Letters: allMastered(), Hands: slow}, testParams).Pairs; len(pairs) == 0 {
-		t.Fatal("a round that adapts leans on no slow pair: the hands of this test are not slow")
-	}
-	if pairs := realGen(1).Portions(1, Round{Open: 26, Plain: true, Hands: slow}, testParams).Pairs; len(pairs) != 0 {
-		t.Errorf("it leans on slow pairs: %v", pairs)
-	}
-	strong := realGen(1).play(Round{Open: 26, Plain: true, Letters: allMastered()}, testParams)
-	if weak := realGen(1).play(Round{Open: 26, Plain: true}, testParams); !slices.Equal(weak, strong) {
-		t.Errorf("letters not mastered change the words:\n%v\n%v", weak, strong)
-	}
-}

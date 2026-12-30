@@ -18,7 +18,7 @@
   let picker = $state<HTMLInputElement>();
 
   // with no rounds there is nothing to export
-  const rounds = $derived((app.learn?.history.count ?? 0) + (app.practice?.history.count ?? 0) + (app.free?.history.count ?? 0));
+  const rounds = $derived((app.learn?.history.count ?? 0) + (app.practice?.history.count ?? 0));
 
   async function exportFile() {
     let file: File;

@@ -2,12 +2,8 @@
 // which mode it is. A new mode is a new entry.
 
 import type { Component } from "svelte";
-import { LETTERS } from "../core/basics";
 import { app, type Mode } from "../core/state.svelte";
-import { T } from "../core/texts.svelte";
-import { type Caps, fullCaps, learnCaps, practiceCaps } from "../typing/caps";
-import FreeOptions from "./FreeOptions.svelte";
-import { freeSource } from "./free";
+import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
 import { learnNews, learnSource } from "./learn";
 import Pace from "./Pace.svelte";
 import Path from "./Path.svelte";
@@ -54,14 +50,5 @@ export const MODES: Record<Mode, ModeView> = {
     caps: practiceCaps,
     plain: true,
     news: roundNews,
-  },
-  free: {
-    source: freeSource,
-    choices: () => [app.level, app.length, app.replaced.free],
-    top: FreeOptions,
-    line: Pace,
-    caps: () => fullCaps(LETTERS),
-    plain: true,
-    news: (landed) => (landed && app.free?.tired ? { text: T.tired } : null),
   },
 };

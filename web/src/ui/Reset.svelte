@@ -12,7 +12,7 @@
   const panel = new Panel<"ways">();
 
   const learnRounds = $derived(app.learn?.history.count ?? 0);
-  const rounds = $derived(learnRounds + (app.practice?.history.count ?? 0) + (app.free?.history.count ?? 0));
+  const rounds = $derived(learnRounds + (app.practice?.history.count ?? 0));
   // the round on the screen stops while the question is open and until the answer to it is there
   $effect(() => {
     app.resetting = panel.view !== "" || panel.busy;

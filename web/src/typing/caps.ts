@@ -35,7 +35,3 @@ export function practiceCaps(): Caps {
 
 /** fullCaps opens these keys and leaves the rest locked. */
 export const fullCaps = (keys: Iterable<string>): Caps => Object.fromEntries([...keys].map((k) => [k, {}]));
-
-/** unlabelled takes the letters off these keys and leaves the keys open. */
-export const unlabelled = (caps: Caps, keys: string): Caps =>
-  Object.fromEntries(Object.entries(caps).map(([ch, cap]) => [ch, keys.includes(ch) ? { ...cap, label: "" } : cap]));

@@ -45,7 +45,7 @@ export function letterOf(e: Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "al
 // the layout's script as its last letter said: a sign on a letter key is a letter only on another script's layout
 let foreign = false;
 
-/** typed is the character that a key press gives an exercise or a mini-game, in lower case; "" for a shortcut, a key held
+/** typed is the character that a key press gives an exercise, in lower case; "" for a shortcut, a key held
  * down and a key that types nothing. The page and its buttons do not get it: Space neither scrolls nor presses a button. */
 export function typed(e: KeyboardEvent): string {
   if (e.altKey || e.ctrlKey || e.metaKey || e.key.length !== 1) return "";

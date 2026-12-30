@@ -98,7 +98,7 @@
   --key-side: #1b1b1f;
   --key-off: #96969f; /* 4.8:1 on the cap */
   --key-on: #dcdce1; /* and while it is open */
-  --key-num: #b4b4bc; /* small words on a tile of the games */
+  --key-num: #b4b4bc; /* small words on a tile at the end of Basics */
   --key-dim: #a4a4ad; /* and on an open key that steps back behind another one */
   --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
   --on-key: #141416; /* on a key lit whole */

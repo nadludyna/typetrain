@@ -5,10 +5,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import {
-  AT_GAMES,
+  AT_END,
   bring,
-  GAMES,
-  howTo,
+  end,
   keep,
   learnt,
   open,
@@ -26,7 +25,7 @@ const SIZES = [
   { width: 683, height: 384 },
 ];
 const THEMES = ["dark", "light"];
-const SCREENS: ("basics" | "learn" | "practice" | "free")[] = ["basics", "learn", "practice", "free"];
+const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
 
 /** scan lists what axe finds on the page as it is now, one line each. */
 async function scan(page: Page, state: string) {
@@ -124,15 +123,8 @@ for (const theme of THEMES)
   });
 
 for (const theme of THEMES)
-  test(`accessibility of the mini-games, ${theme}`, async ({ page }) => {
-    await open(page, "basics", { theme, ...AT_GAMES, games: { echo: 5, rain: 40, blind: 31 } }, "");
-    await scan(page, "the choice of games");
-    for (const [, game] of GAMES) {
-      await howTo(page, game);
-      await scan(page, `how to play ${game}`);
-      await page.keyboard.press("Space");
-      await expect(page.locator(".chain, .field, .ask")).toBeVisible();
-      await scan(page, game);
-      await page.keyboard.press("Escape");
-    }
+  test(`accessibility of the end of Basics, ${theme}`, async ({ page }) => {
+    await open(page, "basics", { theme, ...AT_END }, "");
+    await expect(end(page)).toBeVisible();
+    await scan(page, "the end of Basics");
   });

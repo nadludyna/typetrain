@@ -792,7 +792,7 @@ test.describe("on a tablet", () => {
 test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async ({ page }) => {
   test.slow(); // every width, screen and language
   for (const lang of ["en", "pl", "ru"]) {
-    for (const screen of ["practice", "learn", "free"] as const) {
+    for (const screen of ["practice", "learn"] as const) {
       await open(page, screen, { lang });
       for (const [width, height] of [
         [320, 256], // 1280×1024 at 400 %
