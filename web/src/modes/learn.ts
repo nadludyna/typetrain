@@ -108,7 +108,7 @@ export function learnSource(): Source {
       return first;
     },
     next: (k, r) => stream.next(k, r, length().n),
-    enough: (r, word) => !checking() && word && !!app.learn && reached(app.learn, r.typedSamples(), r.wordsTyped),
+    enough: (r) => !checking() && !!app.learn && reached(app.learn, r.typedSamples(), r.wordsTyped),
     lit(r) {
       if (checking() || !app.learn) return [];
       const { presses } = marksAfter(app.learn, r.typedSamples());

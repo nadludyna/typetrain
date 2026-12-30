@@ -75,7 +75,7 @@ export class Round {
 
   constructor(
     public draw: Draw, // another one once a round kept while its mode was away is shown again
-    private words = 0, // how many words it has; 0 for a chase, which has no end of its own
+    private words = 0, // how many words it has; 0 while there is no text yet
   ) {}
 
   /** append adds portions of words to the text, each followed by a space. */
@@ -196,13 +196,6 @@ export class Round {
 
   get paused() {
     return this.pausedAt !== null;
-  }
-
-  /** elapsed is the round's time at now (ms), the time away left out: a paused round's clock stands where it
-   * stopped until the next key, which takes the pause out before it counts */
-  elapsed(now: number) {
-    if (this.startTime === null) return 0;
-    return Math.min(now, this.pausedAt ?? now) - this.startTime;
   }
 
   /** lasted is the round's time in ms, up to the last letter or space. */
@@ -332,11 +325,6 @@ export class Round {
   wpm(): number | null {
     const ms = this.lasted();
     return ms < 1000 ? null : this.rightChars / 5 / (ms / 60000);
-  }
-
-  /** misses is how many places of the text were typed wrong at first, corrected ones too. */
-  misses(): number {
-    return this.samples.filter((s) => s?.errors).length;
   }
 
   accuracy(): number {

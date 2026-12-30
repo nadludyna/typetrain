@@ -21,7 +21,7 @@
   import { whole as rounded } from "../modes/look";
   import type { ModeView } from "../modes/modes";
   import { type Live, msPerKey, type News, type RoundResult } from "../modes/result";
-  import type { Card, Race, Source } from "../modes/source";
+  import type { Card, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
   import { board, Layer, VIEW_MS } from "./boardState.svelte";
   import Caret from "./Caret.svelte";
@@ -63,7 +63,6 @@
   let ended = $state(false); // this text's round is over: a text it left in the middle has no key to press
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
   let late = $state(false); // the text is typed to its end, or there is none, and the next words are still on their way
-  let gone = $state(0); // the round's whole seconds gone
   let queue: Promise<void> = Promise.resolve();
   let asked: number[] = []; // the round's portions asked for and not in yet, oldest first
   let missed = -1; // a portion that did not come: asked again when the next one is done, instead of it
@@ -94,12 +93,6 @@
   const length = $derived(source.length());
   const next = $derived(chars[pos] ?? "");
 
-  // the other caret of a race: the character it is at, and the time it takes for one
-  const RACE_MS = 250;
-  let race = $state.raw<Race | null>(null);
-  let rival = $state(0);
-  const rivalRow = $derived(Math.max(0, starts.findLastIndex((s) => s <= rival)));
-
   /** the colour of each letter that did its work: those of a word at the speed goal, or the presses that counted of the letter a round is about (Learn) */
   let lit = $state.raw<string[]>([]);
   /** the letter the words of the round were chosen for (Learn) */
@@ -107,8 +100,7 @@
   /** measureWords is how fast each word was, once one more or one less of them is typed. */
   function measureWords() {
     const words = round.paces();
-    if (length.kind === "words") paces = words;
-    if (length.kind === "chase") paces = words.slice(-MANY);
+    paces = words;
     const goal = source.goal?.();
     if (goal) lit = words.flatMap(({ word, wpm, clean }) => Array<string>(word.length + 1).fill(clean && wpm >= goal ? "var(--speed)" : ""));
   }
@@ -185,9 +177,8 @@
       answered();
       if (id !== generation) return;
       clear();
-      round = new Round(draw, l.kind === "words" ? l.n : 0);
+      round = new Round(draw, l.n);
       texts++;
-      race = source.race?.() ?? null;
       aim = source.aim?.() ?? null;
       add(words);
     } catch {
@@ -225,7 +216,7 @@
     slips = [];
     extras = {};
     starts = [];
-    pos = typed = presses = gone = rival = 0;
+    pos = typed = presses = 0;
     if (!shown) {
       paces = [];
       numbers = null;
@@ -306,7 +297,7 @@
       const wpm = round.wpm();
       if (wpm !== null) numbers = { wpm, accuracy: round.accuracy() };
     }
-    if (!out.roundDone && source.enough?.(round, word)) {
+    if (!out.roundDone && word && source.enough?.(round)) {
       finish();
       return;
     }
@@ -360,16 +351,15 @@
     late = skipped = false;
     const id = generation;
     const done = round;
-    showClock(performance.now());
     numbers = { wpm: done.wpm() ?? 0, accuracy: done.accuracy() };
-    // the save may take so long that another round is begun meanwhile (the data erased, a chase chosen): then nothing of
+    // the save may take so long that another round is begun meanwhile (the data erased): then nothing of
     // this one is shown over it
     const passed = () => round !== done && round.text !== "";
     const slow = setTimeout(() => (saving = !passed()), SAVING_MS);
     try {
       // words still on their way are not waited for: they are of no use to this round, and a mode opened meanwhile would
       // leave it unsaved
-      const a = await source.finish(done, gone).finally(() => {
+      const a = await source.finish(done).finally(() => {
         clearTimeout(slow);
         if (!passed()) saving = false;
       });
@@ -448,13 +438,6 @@
     for (const k of held) press(k.ch, k.at);
   }
 
-  /** showClock sets the seconds gone, and the other caret of a race, to the time at. */
-  function showClock(at: number) {
-    if (round.startTime === null) return;
-    if (race) rival = Math.min(race.at(round.elapsed(at), round.misses()), chars.length);
-    gone = Math.floor(round.elapsed(at) / 1000);
-  }
-
   // The clock. A still moment stops the clock of a words round at its last key
   // (core/pause.ts). That is not announced: whoever types slower than that would be told after every letter. Only a
   // typist who is away is.
@@ -463,23 +446,16 @@
       const now = performance.now();
       if (round.startTime === null || round.lastKey === null || busy) return;
       late = round.done && now - round.lastKey >= SAVING_MS;
-      // the clock of a race runs through a still moment; leaving the page still stops it
-      const p = pause === "away" ? pause : race ? "" : pauseAfter(now - Math.max(round.lastKey, woke));
+      const p = pause === "away" ? pause : pauseAfter(now - Math.max(round.lastKey, woke));
       if (p) {
-        if (!round.paused) {
-          round.pause(round.lastKey);
-          showClock(round.lastKey);
-        }
+        if (!round.paused) round.pause(round.lastKey);
         // at the end of the text no key goes on until the next words come
         if (p !== pause && !round.done) {
           pause = p;
         }
         if (p === "away") app.focus = false;
-        return;
       }
-      showClock(now);
-      if (race?.chases ? rival >= pos : race && round.endAt >= 0 && rival >= round.endAt) finish();
-    }, RACE_MS);
+    }, 250);
     window.addEventListener("blur", away);
     return () => {
       clearInterval(timer);
@@ -487,7 +463,7 @@
     };
   });
 
-  /** away stops the round, a race too: the typist has left for another window, or for a screen opened over the text. */
+  /** away stops the round: the typist has left for another window, or for a screen opened over the text. */
   function away() {
     if (round.startTime === null || busy) return;
     round.pause(performance.now());
@@ -516,7 +492,6 @@
     if (!k) return false;
     generation++;
     clear();
-    race = source.race?.() ?? null;
     aim = source.aim?.() ?? null;
     round = k.round;
     round.draw = draw;
@@ -529,7 +504,6 @@
     numbers = typed ? { wpm: round.wpm() ?? 0, accuracy: round.accuracy() } : null;
     started = true;
     pause = "away"; // the next letter or space goes on
-    if (round.lastKey !== null) showClock(round.lastKey);
     if (missed >= 0) more(missed); // words that were on their way when the screen closed
     return true;
   }
@@ -552,8 +526,6 @@
   });
 
   const kbShown = $derived(app.keyboard[source.mode]);
-  const MANY = 30; // so many of a chase's last words have a bar
-  const slots = $derived(length.kind === "chase" ? MANY : length.n);
 
   const keysNow = $derived(view.caps());
 
@@ -571,13 +543,9 @@
   const live = $derived<Live>({
     numbers: shown && !started ? shown.round : numbers,
     paces,
-    slots,
+    slots: length.n,
     typing: started,
-    // the words typed, or the seconds of a chase and of the longest one so far
-    count:
-      length.kind === "chase"
-        ? `${gone}${length.n ? ` / ${length.n}` : ""} ${T.live.seconds}`
-        : `${typed} / ${length.n}`,
+    count: `${typed} / ${length.n}`,
     best: !started && !!shown?.best,
     samples: () => {
       void presses;
@@ -635,11 +603,10 @@
         <div bind:this={slide} class={["slide relative h-[1lh]", { glides: shownLines > 1 }]} style:--scroll={scroll}>
           <!-- before the letters in the page, so under their ink. None without a text (the server did not answer): there is
                nothing to type -->
-          {#if race && started && rival >= 0}<Caret chases={race.chases} rival={RACE_MS} col={rival - (starts[rivalRow] ?? 0)} row={rivalRow} line="{cols} {rivalRow}" />{/if}
           {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
           <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" style:--aim={aim?.ink} data-text>
             {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span class="extra {firsts.has(i + 1) || i === chars.length - 1 ? 'last' : ''}">{extras[i].join("")}</span
-                >{/if}<span bind:this={spans[i]} class={[LETTER[marks[i] ?? Mark.Untyped], race?.chases && i < rival ? "taken" : lit[i] && marks[i] === Mark.Right && "lit", ch === aim?.letter && !marks[i] && "aim"]} style:--lit={lit[i] || undefined} data-m={marks[i]}>{slips[i] || ch}</span
+                >{/if}<span bind:this={spans[i]} class={[LETTER[marks[i] ?? Mark.Untyped], lit[i] && marks[i] === Mark.Right && "lit", ch === aim?.letter && !marks[i] && "aim"]} style:--lit={lit[i] || undefined} data-m={marks[i]}>{slips[i] || ch}</span
               >{/each}
           </div>
         </div>

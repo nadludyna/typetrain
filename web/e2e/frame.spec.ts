@@ -3,7 +3,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
-import { demo, foot, keep, lastRound, letters, loadFile, options, settings, open as show, untyped } from "./page.ts";
+import { foot, keep, lastRound, letters, openReset, options, open as show, untyped } from "./page.ts";
 
 /** open opens a mode on the demo's rounds and waits until the next change may come at once. */
 async function open(page: Page, screen: "basics" | "learn" | "practice", kept: Record<string, unknown> = {}) {
@@ -122,7 +122,7 @@ test("the panel of the reset hammered comes and goes twice a second at most, and
   await open(page, "practice");
   const panel = page.locator("#reset");
   const changes = await watch(page, "!!document.querySelector('#reset')");
-  const button = foot(page, "Reset");
+  const button = foot(page);
   await button.click(); // open at once
   await expect(panel).toBeVisible();
   await button.click(); // closed, and on the screen until its half second is over
@@ -284,7 +284,7 @@ test("the site's controls have one place and are in sight, in every window and w
       await page.waitForTimeout(600);
       const at = `${width}×${height}${hidden ? ", the keyboard hidden" : ""}`;
       expect((await seen("header")).slice(-2), at).toEqual(["Language: en, English", "Light theme"]);
-      expect(await seen("footer"), at).toEqual(["Save progress", "Load progress", "Reset", en["page.github"]]);
+      expect(await seen("footer"), at).toEqual([en["data.resetButton"], en["page.github"]]);
       expect(await seen("[data-board] .hide"), at).toEqual([hidden ? "Show the keyboard" : "Hide the keyboard"]);
     }
     await page.keyboard.press("Alt+k");
@@ -434,29 +434,6 @@ test("a message in a narrow window stays off the text over it, with the keyboard
       await expect.poll(room, `${lang}, ${width} px, keyboard ${keyboard}`).toBeGreaterThanOrEqual(-6);
     }
     await page.setViewportSize({ width: 1366, height: 820 });
-  }
-});
-
-test("the options over the text take a click up to their edges, with the keyboard shown or hidden", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1366, height: 620 });
-  await open(page, "practice");
-  for (const keyboard of ["shown", "hidden"]) {
-    if (keyboard === "hidden") await page.keyboard.press("Alt+k");
-    await page.waitForTimeout(700);
-    for (const [name, edge] of [
-      ["chase", "top"],
-      ["30 words", "bottom"],
-    ] as const) {
-      const option = options(page).getByRole("radio", { name, exact: true });
-      await expect(option).not.toBeChecked();
-      const box = await option.boundingBox();
-      if (!box) throw new Error("no option over the text");
-      await page.mouse.click(box.x + box.width / 2, edge === "top" ? box.y + 2 : box.y + box.height - 2);
-      await expect(option, `${keyboard}, ${edge}`).toBeChecked();
-      await page.waitForTimeout(700); // the next text has come
-    }
   }
 });
 
@@ -751,7 +728,8 @@ test("a message moves no more often than the screen changes, with the keyboard's
 }) => {
   // the message has a place of its own with the keyboard shown and with it hidden
   await open(page, "practice");
-  await loadFile(page, "{}");
+  await page.route("**/api/reset", (route) => route.abort());
+  await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
   await expect(page.locator("[data-toasts] > *")).toHaveCount(1);
   await page.waitForTimeout(600);
   const moves = await watch(
@@ -1077,7 +1055,7 @@ test("a tip comes from the keyboard too, stays inside the window and goes with E
   await expect(tip).toHaveCount(0);
 });
 
-test("the panels of the data and the reset are inside every window, whatever they show", async ({ page }) => {
+test("the panel of the reset is inside every window", async ({ page }) => {
   await open(page, "practice", { lang: "ru" });
   for (const [width, height] of [
     [333, 640], // a narrow window at 150 % zoom
@@ -1085,42 +1063,26 @@ test("the panels of the data and the reset are inside every window, whatever the
     [1366, 768],
   ] as const) {
     await page.setViewportSize({ width, height });
-    const inside = async (role: string) => {
-      const shown = page.getByRole(role as "dialog");
-      await expect(shown).toBeVisible();
-      await page.waitForTimeout(600); // it has come in, and may change again
-      const box = await shown.boundingBox();
-      expect(box?.x, `${role} at ${width} px`).toBeGreaterThanOrEqual(0);
-      expect(box?.y, `${role} at ${width} px`).toBeGreaterThanOrEqual(0);
-      expect((box?.x ?? 0) + (box?.width ?? 0), `${role} at ${width} px`).toBeLessThanOrEqual(width);
-      expect((box?.y ?? 0) + (box?.height ?? 0), `${role} at ${width} px`).toBeLessThanOrEqual(height);
-    };
     await page.locator("[data-reset] button").first().click();
-    await inside("dialog");
+    const shown = page.getByRole("dialog");
+    await expect(shown).toBeVisible();
+    await page.waitForTimeout(600); // it has come in, and may change again
+    const box = await shown.boundingBox();
+    expect(box?.x, `at ${width} px`).toBeGreaterThanOrEqual(0);
+    expect(box?.y, `at ${width} px`).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0), `at ${width} px`).toBeLessThanOrEqual(width);
+    expect((box?.y ?? 0) + (box?.height ?? 0), `at ${width} px`).toBeLessThanOrEqual(height);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await loadFile(page, demo());
-    await inside("alertdialog");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("alertdialog")).toHaveCount(0);
   }
 });
 
-test("in forced colours the open mode and the options in use are still marked", async ({ page }) => {
+test("in forced colours the open mode is still marked", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await open(page, "practice");
   const fill = (name: string) =>
     page.getByRole("button", { name, exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await fill("Reinforce")).not.toBe(await fill("Learn"));
-  // what stands under an option and its word
-  const look = (name: string) =>
-    options(page)
-      .locator("label", { has: page.getByRole("radio", { name, exact: true }) })
-      .evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
-  const [on = [], off = []] = [await look("30 words"), await look("chase")];
-  expect(on[0]).not.toBe(off[0]);
-  expect(on[0], "the word on the mark").not.toBe(on[1]);
-  expect((await look((await settings(page))[0] ?? ""))[0]).toBe(on[0]);
   // the word of the open mode can be read on its mark
   const mode = page.getByRole("button", { name: "Reinforce", exact: true });
   expect(await fill("Reinforce")).not.toBe(await mode.evaluate((el) => getComputedStyle(el).color));
@@ -1161,7 +1123,7 @@ test("a server that was away is asked again: the page and the next text come by 
   await expect(page.getByText("No connection to the server")).toBeVisible();
   away = false;
   await expect(page.locator(".board")).toBeVisible({ timeout: 8000 });
-  await expect(options(page).getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(options(page).locator("[data-level]")).toBeVisible();
   await expect(page.locator("[data-text] > span").first()).toBeVisible();
   await expect(page.getByText("No connection to the server")).toHaveCount(0); // no longer true, so it does not wait for a key
   // the same for a new round that did not come

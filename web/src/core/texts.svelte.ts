@@ -84,17 +84,9 @@ function build(lang: Lang) {
     },
     /** a check of Learn that opened no letter */
     checkLost: s("check.lost"),
-    chase: { name: s("chase.name"), held: (n: number) => s("chase.held", { n }) },
-    live: {
-      wpm: s("live.wpm"),
-      seconds: s("live.seconds"),
-    },
+    live: { wpm: s("live.wpm") },
     settings: {
       goal: s("settings.goal"),
-      round: s("settings.round"),
-    },
-    round: {
-      unit: (n: number) => s("round.unit", {}, n),
     },
     /** a number of words, short as it is in the row over the text; a sentence has it written out */
     words: (n: number) => (n >= 1000 ? `${written(n / 1000)}k` : `${n}`),
@@ -122,7 +114,6 @@ function build(lang: Lang) {
       start: s("letter.start"),
       by: (finger: string) => sentence(s("letter.by", { finger: fingers[finger] ?? "" })),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
-      missed: (n: number) => s("letter.missed", { n }, n),
     },
     /** the letter a round of Learn is about */
     aim: {
@@ -169,11 +160,6 @@ function build(lang: Lang) {
       levelDown: (n: number) => s("result.levelDown", { n: written(n) }),
     },
     data: {
-      progress: s("data.progress"),
-      save: s("data.save"),
-      load: s("data.load"),
-      export: s("data.export"),
-      import: s("data.import"),
       resetButton: s("data.resetButton"),
       restartLearn: s("data.restartLearn"),
       reset: s("data.reset"),
@@ -181,11 +167,7 @@ function build(lang: Lang) {
       confirmReset: s("data.confirmReset"),
       learnErased: s("data.learnErased"),
       allErased: s("data.allErased"),
-      confirmImport: (n: number) => s("data.confirmImport", { n }, n),
-      replace: s("data.replace"),
       cancel: s("data.cancel"),
-      imported: (n: number) => s("data.imported", { n }, n),
-      importFail: s("data.importFail"),
     },
     basics: {
       name: {

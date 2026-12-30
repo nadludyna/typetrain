@@ -8,7 +8,6 @@ export type Change =
   | { kind: "back"; words: number } // Practice's word level went down; the next one up is a card (NewWords.svelte)
   | { kind: "lost" } // a check of Learn that opened no letter: one of the open ones has slipped
   | { kind: "mastered"; letter: string } // a round of Learn filled the key of the letter it was about
-  | { kind: "held"; seconds: number } // a chase of Practice: how long the other caret took to catch the typist
   | { kind: "goal"; from?: number; to: number }; // without `from`: the one the first rounds have measured
 
 /** What the line under the text shows of a round: the one being typed, or the last one until the next is begun. */

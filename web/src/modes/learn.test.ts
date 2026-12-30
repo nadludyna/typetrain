@@ -92,7 +92,7 @@ describe("the end of a round", () => {
       return new Response(JSON.stringify({ newLetter: "", finished: false, skilled: false, ...answer }));
     });
     const r = new Round({ mark: () => {}, extras: () => {} });
-    const { next, result } = await learnSource().finish(r, 1);
+    const { next, result } = await learnSource().finish(r);
     vi.unstubAllGlobals();
     app.learn = null;
     return { next, result, length: sent[0]?.length };
@@ -140,7 +140,7 @@ describe("the letter a round is about", () => {
     const source = learnSource();
     await source.start();
     const aim = marks.aim;
-    const { result } = await source.finish(new Round({ mark: () => {}, extras: () => {} }), 1);
+    const { result } = await source.finish(new Round({ mark: () => {}, extras: () => {} }));
     vi.unstubAllGlobals();
     app.learn = null;
     return { aim, letter: source.aim?.()?.letter, news: learnNews(result)?.text };
@@ -183,8 +183,8 @@ describe("a check", () => {
     const r = new Round({ mark: () => {}, extras: () => {} }, 2);
     r.append([["ss", "ss"]]);
     for (const [i, k] of [...keys].entries()) r.type(k, 1000 + i * 100);
-    const over = !!source.enough?.(r, true);
-    const { result, next } = await source.finish(r, 1);
+    const over = !!source.enough?.(r);
+    const { result, next } = await source.finish(r);
     vi.unstubAllGlobals();
     app.learn = null;
     return { over, next, news: learnNews(result)?.text, asked: sent[0], sent: sent.at(-1) };

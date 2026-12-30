@@ -1,7 +1,7 @@
 <script lang="ts">
   // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (a new letter,
-  // new words). What belongs to the mode is its entry in MODES (modes/modes.ts). A changed choice (the
-  // kind of round) makes a new source, which starts a new round.
+  // new words). What belongs to the mode is its entry in MODES (modes/modes.ts). Replaced data
+  // (a reset) makes a new source, which starts a new round.
   import { untrack } from "svelte";
   import { app, type Mode } from "../core/state.svelte";
   import Finish from "../modes/Finish.svelte";
@@ -12,7 +12,6 @@
   import Skilled from "../modes/Skilled.svelte";
   import type { Card } from "../modes/source";
   import ToLearn from "../modes/ToLearn.svelte";
-  import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Typing from "../typing/Typing.svelte";
   import { stack } from "../ui/stack";
 
@@ -22,10 +21,8 @@
   // name the next mode already while this screen leaves, and the round to keep would go to that mode
   const mode = untrack(() => props.mode);
   const view = MODES[mode];
-  // the kind of round may be changed back and forth: the text follows as the board does, twice a second at most
-  const choices = settled(() => JSON.stringify(view.choices()), VIEW_MS);
   // the same choices give back the source of a round kept while another mode was open (modes/kept.ts)
-  const source = $derived(sourceOf(mode, choices(), view.source));
+  const source = $derived(sourceOf(mode, JSON.stringify(view.choices()), view.source));
 
   let card = $state<Card | null>(null);
   let release = $state(() => {});
@@ -46,7 +43,7 @@
     else release();
   }
 
-  // a card is about data that is gone once the mode's data was replaced (a reset, an import). Before the page is drawn:
+  // a card is about data that is gone once the mode's data was replaced (a reset). Before the page is drawn:
   // the card would be drawn once more, with nothing to show
   let made = app.replaced[mode];
   $effect.pre(() => {

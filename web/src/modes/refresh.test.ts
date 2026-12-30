@@ -19,7 +19,7 @@ describe("the numbers of a letter after a round", () => {
   /** what each mode shows of the letter */
   const both = () => [app.learn, app.practice].map((s) => s?.letters[0]);
   const round = () => new Round({ mark: () => {}, extras: () => {} });
-  const practise = () => practiceSource().finish(round(), 1);
+  const practise = () => practiceSource().finish(round());
 
   beforeEach(async () => {
     saved = 0;
@@ -41,7 +41,7 @@ describe("the numbers of a letter after a round", () => {
   });
 
   it("are new after a round of Learn", async () => {
-    await learnSource().finish(round(), 1);
+    await learnSource().finish(round());
     expect(both()).toMatchObject(Array(2).fill({ level: 81, count: 11 }));
   });
 });

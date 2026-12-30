@@ -265,15 +265,14 @@ func TestPractice(t *testing.T) {
 	if code, _ := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1,"kind":"weak"}`); code != 400 {
 		t.Fatal("a round kind Practice does not make")
 	}
-	if code, _ := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1,"kind":"sprint"}`); code != 400 {
-		t.Fatal("a sprint: only the rounds typed before are kept")
+	for _, old := range []string{"sprint", "chase"} {
+		if code, _ := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1,"kind":"`+old+`"}`); code != 400 {
+			t.Fatalf("a %s: only the rounds typed before are kept", old)
+		}
 	}
 	code, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1}`)
 	if code != 200 || len(out["words"].([]any)) != 4 {
 		t.Fatalf("portions: %d %v", code, out)
-	}
-	if code, _ := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1,"kind":"chase"}`); code != 200 {
-		t.Fatal("a chase")
 	}
 	pass := result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`)
 	for i := range 3 {
@@ -334,25 +333,22 @@ func pairsOf(answer map[string]any) string {
 
 func TestPracticeRoundNamesTheSlowPairsItBringsMoreOf(t *testing.T) {
 	h := newApp(t)
-	next := func(kind string) string {
+	next := func() string {
 		t.Helper()
-		code, out := call(t, h, "POST", "/api/practice/portion", fmt.Sprintf(`{"start":true,"level":1,"kind":%q}`, kind))
+		code, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1}`)
 		if code != 200 {
 			t.Fatalf("a round: %d %v", code, out)
 		}
 		return pairsOf(out)
 	}
-	if got := next(""); got != "[]" {
+	if got := next(); got != "[]" {
 		t.Errorf("nothing is known yet: %s", got)
 	}
 	if code, out := call(t, h, "POST", "/api/practice/results", result(slowPair("the", 20), `,"level":1`)); code != 200 {
 		t.Fatalf("results: %d %v", code, out)
 	}
-	if got := next(""); got != `[{"cost":600,"pair":"th"}]` {
+	if got := next(); got != `[{"cost":600,"pair":"th"}]` {
 		t.Errorf("the next round brings more of th: %s", got)
-	}
-	if got := next("chase"); got != `[{"cost":600,"pair":"th"}]` {
-		t.Errorf("a chase has the words of a usual round: %s", got)
 	}
 }
 
@@ -440,7 +436,7 @@ func TestPracticeGoalDoesNotRunAway(t *testing.T) {
 }
 
 // A goal out of reach (picked by hand on an older page, or reached before a long break) comes down to where the typist is
-// after three rounds in a row too slow for it. One round near it, or a chase between, changes nothing.
+// after three rounds in a row too slow for it. One round near it, or a chase of an older page between, changes nothing.
 func TestPracticeGoalComesDown(t *testing.T) {
 	few := presses("sad", 3) // too few presses for any letter to be mastered: the laps' own step up stays out
 	for _, c := range []struct {

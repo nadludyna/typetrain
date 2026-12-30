@@ -16,10 +16,9 @@ export async function refreshStats() {
   for (const answer of [learn, practice]) if (answer.status === "rejected") throw answer.reason;
 }
 
-/** refreshAll reads the stats again and replaces the round of each mode whose data the user changed (an import, a
- * reset). `erased` is what is gone: a reset of Learn alone leaves Practice's round, and one of all begins Basics
- * again, which only the browser keeps. */
-export async function refreshAll(erased?: "learn" | "all") {
+/** refreshAll reads the stats again and replaces the round of each mode whose data a reset erased. `erased` is what is
+ * gone: a reset of Learn alone leaves Practice's round, and one of all begins Basics again, which only the browser keeps. */
+export async function refreshAll(erased: "learn" | "all") {
   try {
     await refreshStats();
     app.replaced.learn++;
@@ -27,7 +26,7 @@ export async function refreshAll(erased?: "learn" | "all") {
     app.replaced.practice++;
   } finally {
     if (erased === "all") {
-      keep("basics", null);
+      app.setBasics(null);
       keep("games", null); // the records of the mini-games that older versions had
       app.replaced.basics++;
     }

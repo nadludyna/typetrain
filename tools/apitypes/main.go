@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"typetrain/internal/app"
 	"typetrain/internal/engine"
 	"typetrain/internal/layout"
 	"typetrain/internal/modes/learn"
@@ -36,8 +35,6 @@ var types = []struct {
 	{"Checkin", learn.Checkin{}},
 	{"PracticeResult", practice.Result{}},
 	{"PracticeStats", practice.Stats{}},
-	{"File", app.File{}},
-	{"Imported", app.Imported{}},
 	{"Layout", layout.Layout{}},
 	{"LayoutFinger", layout.Finger{}},
 	{"Key", layout.Key{}},

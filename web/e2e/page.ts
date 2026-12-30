@@ -86,8 +86,7 @@ export const letters = (page: Page) => page.locator("[data-text] > span[data-m]"
 export const untyped = async (page: Page) =>
   (await page.locator("[data-text] > span[data-m='0']").allTextContents()).join("");
 
-/** still waits until no animation runs, but for the ones that repeat in place (the bumps of F and J) and the
- * other caret of a check, which goes on until the round is over. */
+/** still waits until no animation runs, but for the ones that repeat in place (the bumps of F and J). */
 export const still = (page: Page) =>
   expect
     .poll(() =>
@@ -95,8 +94,7 @@ export const still = (page: Page) =>
         () =>
           document
             .getAnimations()
-            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1)
-            .filter((a) => !(a.effect as KeyframeEffect).target?.matches("[data-rival]")).length,
+            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
       ),
     )
     .toBe(0);
@@ -157,42 +155,24 @@ export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
   expect(sent, "a round of Learn is over").toBe(true);
 }
 
-/** foot is a button of the footer. */
-export const foot = (page: Page, name: "Save progress" | "Load progress" | "Reset") =>
-  page.getByRole("contentinfo").getByRole("button", { name, exact: true });
-
-/** loadFile gives the page a file as "Load progress" does. */
-export const loadFile = (page: Page, content: string, name = "backup.json") =>
-  page
-    .locator("[data-progress] input[type=file]")
-    .setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(content) });
+/** foot is the button of the footer: the reset. */
+export const foot = (page: Page) => page.locator("[data-reset] > button");
 
 /** openReset opens the reset in the footer: its ways and what each erases. */
 export async function openReset(page: Page) {
-  await foot(page, "Reset").click();
+  await foot(page).click();
   return page.getByRole("dialog", { name: "Reset" });
 }
 
-/** count is how far the round being typed is, under its text: "3 / 30", "12 s". */
+/** count is how far the round being typed is, under its text: "3 / 30". */
 export const count = (page: Page) => page.locator("[data-count]");
 
-/** options is the row over Reinforce's text: the kind of round, the word level and the speed goal. */
+/** options is the row over Reinforce's text: the word level and the speed goal. */
 export const options = (page: Page) => page.locator(".options");
 
-/** kinds is the choice on it. While a round is typed it steps back. */
-export const kinds = (page: Page) => options(page).getByRole("radiogroup");
-
-/** settings is what the row says: "30 words" or "chase", "top 200 words", and the goal once there is one. */
+/** settings is what the row says: "top 200 words", and the goal once there is one. */
 export async function settings(page: Page) {
-  const kind = options(page).getByRole("radio", { checked: true });
-  const said = [await kind.getAttribute("aria-label"), await options(page).locator("[data-level]").textContent()];
+  const said = [await options(page).locator("[data-level]").textContent()];
   const goal = options(page).locator("[data-goal]");
   return (await goal.count()) ? [...said, `goal ${await goal.textContent()}`] : said;
-}
-
-/** pick makes the next rounds of this kind. */
-export async function pick(page: Page, name: "30 words" | "chase") {
-  const kind = options(page).getByRole("radio", { name, exact: true });
-  await kind.click();
-  await expect(kind).toBeChecked();
 }

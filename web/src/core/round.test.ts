@@ -178,18 +178,6 @@ describe("Round", () => {
     expect(r.wpm()).toBeCloseTo(3 / 5 / (1 / 60));
   });
 
-  it("stands its clock still through a pause: a chase's caret is asked for before the next key resumes it", () => {
-    const { r } = newRound();
-    r.append([["abcd"]]);
-    expect(r.elapsed(5000)).toBe(0);
-    r.type("a", 0);
-    r.type("b", 3000);
-    r.pause(3000);
-    expect(r.elapsed(20_000)).toBe(3000);
-    r.type("c", 20_000);
-    expect(r.elapsed(21_000)).toBe(4000);
-  });
-
   it("takes a pause out when a Backspace ends it, and counts the Backspace as a key", () => {
     const { r } = newRound();
     r.append([["abcd"]]);

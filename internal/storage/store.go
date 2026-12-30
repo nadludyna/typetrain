@@ -57,10 +57,9 @@ const KindSprint = "sprint"
 // words of everyday text (learn.Check). Until 2027 one that was lost was Struck.
 const KindCheck = "check"
 
-// KindChase is the round of Practice that another caret ends: it comes from
-// behind, faster and faster, until it catches the typist. Its length is how
-// many seconds that took ("time-47"). It has the words of a usual round but, as
-// a sprint, moves no word level.
+// KindChase is a round of Practice that another caret ended by catching the
+// typist. Its length is how many seconds that took ("time-47"). The page no
+// longer makes them; those typed before are kept, as the sprints are.
 const KindChase = "chase"
 
 func ValidKind(k string) bool {
