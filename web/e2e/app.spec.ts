@@ -2790,9 +2790,8 @@ test("the reset is a quiet word in the footer of every mode once there are round
     await expect(reset, mode).toBeEnabled();
     // as quiet as a mode that is not open: only the ways in its panel are red
     const other = page.getByRole("button", { name: mode === "Learn" ? "Basics" : "Learn", exact: true });
-    await page.waitForTimeout(200); // the one just left is still fading
-    const quiet = await other.evaluate((el) => getComputedStyle(el).color);
-    await expect(reset, mode).toHaveCSS("color", quiet);
+    const colour = (l: Locator) => l.evaluate((el) => getComputedStyle(el).color);
+    await expect.poll(async () => (await colour(other)) === (await colour(reset)), mode).toBe(true); // once the one just left has faded
   }
   // another mode puts the panel away; nothing is erased before a click on one of the two ways
   const before = await rounds();
