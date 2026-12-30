@@ -308,43 +308,65 @@ test("each right word fills the level by a percent, a mistake takes nothing back
   await expect(level).toHaveText(counted);
 });
 
-for (const size of [
-  { width: 1320, height: 660 },
-  { width: 1920, height: 1080 },
-])
-  test(`a new word level is a card of its own that says what it is, with some of its words, ${size.width}×${size.height}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(size);
-    await wordsEnd(page);
-    await standsAt(page, { level: 3 }, { level: 2 });
-    const begun: number[] = []; // the word level of each round's first words
-    page.on("request", (r) => {
-      if (r.url().endsWith("/portion") && r.postDataJSON().start) begun.push(r.postDataJSON().level);
-    });
-    await open(page, "practice");
-    await type(page, 1000);
-    const card = page.getByRole("status");
-    await expect(page.getByRole("heading", { name: "Level 2 passed" })).toBeVisible();
-    const some = card.locator(".words");
-    await expect(some).toHaveText(/^( [a-z]+){8}$/);
-    await expect(options(page)).toContainText("2 / 10");
-    await still(page);
-    // the words and the button have their own room, no wider than the board, which covers nothing
-    const board = await page.locator("[data-board]").boundingBox();
-    const go = card.getByRole("button", { name: /^Level 3 1000 most common words/ });
-    for (const part of [some, go]) {
-      const box = await part.boundingBox();
-      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual((board?.x ?? 0) + (board?.width ?? 0) + 1);
-      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(board?.y ?? 0);
-    }
-    // it stays until it is closed, and then the round is of the new words
-    await page.waitForTimeout(600);
-    await page.keyboard.press("Enter");
-    await expect(card).toHaveCount(0);
-    expect(await settings(page)).toContain("Level 3");
-    expect(begun.at(-1)).toBe(3);
+/** begun is the word level of each round's first words, as the page asks for them. */
+function begun(page: Page) {
+  const levels: number[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/portion") && r.postDataJSON().start) levels.push(r.postDataJSON().level);
   });
+  return levels;
+}
+
+test("a level passed is said over the next text, with no card, until that round is under way", async ({ page }) => {
+  await wordsEnd(page);
+  await standsAt(page, { level: 3, fill: 0 }, { level: 2, fill: 80 });
+  const levels = begun(page);
+  await open(page, "practice");
+  await type(page, 1000);
+  const passed = options(page).getByRole("heading", { name: "Level 2 passed" });
+  await expect(passed).toBeVisible();
+  await expect(options(page)).toContainText("2 / 10");
+  await expect(page.getByRole("status")).toHaveCount(0);
+  // the words of the new level are there already, and nobody hurries the typist: it stays until they go on
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  expect(levels.at(-1)).toBe(3);
+  await page.waitForTimeout(3000);
+  await expect(passed).toBeVisible();
+  await type(page, 1);
+  await expect(passed).toHaveCount(0);
+  expect(await settings(page)).toEqual(["Level 3", "1000 most common words"]);
+  await expect(options(page).getByRole("progressbar", { name: "Level 3" })).toHaveText("0%");
+});
+
+test("whoever types straight on sees the passed level over the first words of the next one", async ({ page }) => {
+  await wordsEnd(page);
+  await standsAt(page, { level: 3, fill: 0 }, { level: 2, fill: 80 });
+  await open(page, "practice");
+  await type(page, 1000);
+  const passed = options(page).getByRole("heading", { name: "Level 2 passed" });
+  await expect(passed).toBeVisible();
+  const from = Date.now();
+  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await type(page, 6);
+  await expect(right(page)).toHaveCount(6);
+  await expect(passed).toBeVisible();
+  await expect(passed).toHaveCount(0);
+  expect(Date.now() - from).toBeGreaterThan(1500);
+});
+
+test("the last level is passed once, and its words go on", async ({ page }) => {
+  await wordsEnd(page);
+  await standsAt(page, { level: 10, fill: 100 }, { level: 10, fill: 80 });
+  const levels = begun(page);
+  await open(page, "practice");
+  await type(page, 1000);
+  await expect(options(page).getByRole("heading", { name: "Level 10 passed" })).toBeVisible();
+  await expect(options(page)).toContainText("10 / 10");
+  await page.waitForTimeout(2600);
+  await type(page, 1);
+  await expect(options(page).getByRole("progressbar", { name: "Level 10" })).toHaveText("100%");
+  expect(levels.at(-1)).toBe(10);
+});
 
 test("a round that ends in the middle of its text has no key to press until the next text is there", async ({
   page,

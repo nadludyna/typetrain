@@ -48,7 +48,6 @@ type Config struct {
 	Checkin               Checkin
 	CheckWords            int          // of the round of Learn that opens the next letter (learn.Check); one of Lengths
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
-	NewWords              int          // how many of the words that a new word level brings the page names
 }
 
 // ValidLength is whether a round of the kind may have the length: one of
@@ -152,7 +151,6 @@ func Default() Config {
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		Checkin:               Checkin{SomeLetters: 10},
 		CheckWords:            15,
-		NewWords:              8,
 		HistoryRounds:         1000,
 		GuestDays:             365,
 		Engine: engine.Params{

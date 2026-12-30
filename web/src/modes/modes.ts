@@ -23,8 +23,6 @@ export interface ModeView {
   top: Component<{
     /** the card says that no letter is left to learn */
     finished: boolean;
-    /** the card says that a level is passed */
-    passed: boolean;
   }>;
   /** the line under the text: how the round goes */
   line: Component<LineProps>;

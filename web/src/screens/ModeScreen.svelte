@@ -1,13 +1,12 @@
 <script lang="ts">
-  // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (new words,
-  // the end of Learn). What belongs to the mode is its entry in MODES (modes/modes.ts). Replaced data
+  // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (the
+  // end of Learn). What belongs to the mode is its entry in MODES (modes/modes.ts). Replaced data
   // (a reset) makes a new source, which starts a new round.
   import { untrack } from "svelte";
   import { app, type Mode } from "../core/state.svelte";
   import Finish from "../modes/Finish.svelte";
   import { sourceOf } from "../modes/kept";
   import { MODES } from "../modes/modes";
-  import NextLevel from "../modes/NextLevel.svelte";
   import type { Card } from "../modes/source";
   import Typing from "../typing/Typing.svelte";
   import { stack } from "../ui/stack";
@@ -47,16 +46,13 @@
 
 <!-- the row over the text stays while a card stands in the text's place -->
 <div class="mode flex h-full flex-col">
-  <div class="flex h-(--top-row) flex-none flex-col justify-start"><view.top finished={card?.show === "finish"} passed={card?.show === "words"} /></div>
+  <div class="flex h-(--top-row) flex-none flex-col justify-start"><view.top finished={card === "finish"} /></div>
   <div class="place stack min-h-0 flex-1" {@attach stack}>
     <div class={card ? "under" : ""}>
       <Typing {source} {view} {after} />
     </div>
     {#if card}
-      <div>
-        {#if card.show === "words"}<NextLevel done={release} />
-        {:else}<Finish done={release} />{/if}
-      </div>
+      <div><Finish done={release} /></div>
     {/if}
   </div>
 </div>

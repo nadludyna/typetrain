@@ -113,7 +113,7 @@ describe("the end of a round", () => {
   });
 
   it("is a card when the round mastered the last letter, and none when it opened one", async () => {
-    expect((await end({ finished: true })).next).toEqual({ show: "finish" });
+    expect((await end({ finished: true })).next).toBe("finish");
     const { next, result } = await end({ newLetter: "a" });
     expect(next).toBeNull();
     expect(result?.changes[0]).toEqual({ kind: "opened", letter: "a" });

@@ -12,8 +12,8 @@ export interface Length {
   n: number;
 }
 
-/** A card the mode screen shows between rounds: every letter mastered, or a level just reached. */
-export type Card = { show: "finish" } | { show: "words" };
+/** A card the mode screen shows between rounds: every letter mastered. */
+export type Card = "finish";
 
 /** What a saved round leads to: what it did, for the line under the next text, and the card that is shown at once, before
  * the next round, if there is one. */

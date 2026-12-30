@@ -280,11 +280,7 @@ func TestPractice(t *testing.T) {
 		}
 	}
 	_, st := call(t, h, "GET", "/api/practice/stats", "")
-	// the words the page names when it shows the new level: from all over the 300 that it has over the first 200
-	if words, _ := st["newWords"].([]any); len(words) != 8 || words[0] != "another" || words[7] != "answer" {
-		t.Fatalf("new words: %v", st["newWords"])
-	}
-	// and, the typist's first three, set the goal where they are: 40, the step under 45 wpm
+	// the typist's first three set the goal where they are: 40, the step under 45 wpm
 	if get(st, "standing", "level") != 2.0 || st["goal"] != 40.0 {
 		t.Fatalf("a hundred right words move the level up: %v, goal %v", st["standing"], st["goal"])
 	}

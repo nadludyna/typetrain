@@ -46,7 +46,6 @@ export const en = {
   "level.at": "Level {n}",
   "level.words": "{n} most common words",
   "level.done": "Level {n} passed",
-  "level.more": "{n} more words, less common, for example",
   "result.again": "New round",
   "result.accuracy": "accuracy",
   "result.speed": "speed",

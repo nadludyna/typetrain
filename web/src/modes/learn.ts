@@ -145,7 +145,7 @@ export function learnSource(): Source {
       if (before && !before.done && letter()?.done) changes.push({ kind: "mastered", letter: char });
       return {
         result: { round, changes },
-        next: res.finished ? { show: "finish" } : null,
+        next: res.finished ? "finish" : null,
       };
     },
   };

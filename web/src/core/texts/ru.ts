@@ -47,7 +47,6 @@ export const ru: Table = {
   "level.at": "Уровень {n}",
   "level.words": "{n} самых частых слов",
   "level.done": "Уровень {n} пройден",
-  "level.more": "Ещё {n} слов, пореже, например",
   "result.again": "Новый раунд",
   "result.accuracy": "точность",
   "result.speed": "скорость",

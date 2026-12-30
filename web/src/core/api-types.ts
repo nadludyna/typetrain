@@ -124,7 +124,6 @@ export interface PracticeStats {
   absent: string[];
   standing: Standing;
   tempo: Record<string, Tempo>;
-  newWords: string[];
   difficulties: Difficulty[];
   history: History;
 }
