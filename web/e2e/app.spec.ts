@@ -2913,6 +2913,12 @@ test("a round of Learn shows its letter and the way to 100 %, and the letter alo
   page,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
+  // the server knows no tempo before the first round
+  await page.route("**/api/learn/stats?*", async (route) => {
+    const response = await route.fetch();
+    const body: LearnStats = await response.json();
+    await route.fulfill({ response, json: { ...body, tempo: { s: { start: 1200, inside: 1200 } } } });
+  });
   await open(page, "learn", {}, "");
   const steps = (is: string) => page.locator(`[data-tempo] ${is}`);
   await expect(page.locator("[data-about]")).toHaveText("S");
@@ -2939,6 +2945,17 @@ test("a round of Learn shows its letter and the way to 100 %, and the letter alo
   await page.keyboard.type(`${rest.slice(0, rest.indexOf("s"))}x`, { delay: DELAY });
   await expect(steps(".miss")).toHaveCount(2);
   await expect(steps(".slot:not(.empty, .miss)")).toHaveCount(3);
+  // half of the way is for any right press, the other half for one in tempo: a slower one shows how near it came
+  await page.keyboard.press("Backspace");
+  await type(8);
+  await expect(steps(".slot:not(.empty, .miss)")).toHaveCount(10); // not the one put right
+  await expect(steps(".short")).toHaveCount(0);
+  const after = await untyped(page);
+  await page.keyboard.type(after.slice(0, after.indexOf("s")), { delay: DELAY });
+  await page.waitForTimeout(1500); // over it
+  await page.keyboard.press("s");
+  await expect(steps(".short")).toHaveCount(1);
+  await expect(steps(".slot:not(.empty, .miss, .short)")).toHaveCount(10);
 });
 
 test("from the text Shift+Tab goes to the controls, and it says so", async ({ page }) => {

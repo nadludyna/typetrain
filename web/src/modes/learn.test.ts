@@ -40,6 +40,7 @@ describe("marksAfter", () => {
     const { marks, presses } = marksAfter(half, [press(" "), ...slow(4)]);
     expect(marks.s).toEqual({ level: 50, done: false });
     expect(presses.map((p) => p.counts)).toEqual([false, true, true, false, false]);
+    expect(presses.map((p) => p.short > 0)).toEqual([false, false, false, true, true]); // and how near those came
     expect(levels({ ...stats, letters: [letter("s", 70)] }, [press(" "), ...slow(3)])).toEqual({ s: 70 });
   });
 

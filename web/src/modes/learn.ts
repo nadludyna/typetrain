@@ -40,6 +40,8 @@ export interface Press {
   miss: boolean;
   /** it filled the letter's key further */
   counts: boolean;
+  /** for one that was right but too slow to count, how near it came to the tempo, 0 to 1; else 0 */
+  short: number;
 }
 
 /** marksAfter is each letter after these presses, and what each of them did: counted as the server does when the round is
@@ -52,12 +54,13 @@ export function marksAfter(s: Rules, presses: Sample[]): { marks: Record<string,
     const miss = errors > 0;
     const inTempo = i === 0 || !limit || (ms > 0 && ms <= limit); // nothing stands before the first press to time it from
     const was = marks[char];
-    if (!was) return { char, miss, counts: false };
+    if (!was) return { char, miss, counts: false, short: 0 };
     const level = miss
       ? Math.max(0, was.level - s.loss)
       : Math.max(was.level, Math.min(inTempo ? 100 : s.slowTo, was.level + s.gain));
     marks[char] = { level, done: level === 100 || (was.done && level >= s.slip) };
-    return { char, miss, counts: !miss && (inTempo || level > was.level) };
+    const counts = !miss && (inTempo || level > was.level);
+    return { char, miss, counts, short: miss || counts || ms <= 0 ? 0 : limit / ms };
   });
   return { marks, presses: out };
 }
