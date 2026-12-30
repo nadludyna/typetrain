@@ -68,16 +68,16 @@ test("on GitHub Pages a round stays after a reload, and another tab shows it and
   await typeRound(page);
   await page.reload();
   await expect(letters(page).first()).toBeVisible();
-  await expect(foot(page, "Save progress")).toBeEnabled(); // there is a round
+  await expect(foot(page)).toBeEnabled(); // there is a round
 
   const other = await context.newPage();
   await other.goto(site);
   await expect(letters(other).first()).toBeVisible();
-  await expect(foot(other, "Save progress")).toBeEnabled();
+  await expect(foot(other)).toBeEnabled();
   await (await openReset(other)).getByRole("button", { name: "Reset all" }).click();
-  await expect(foot(other, "Save progress")).toBeDisabled();
+  await expect(foot(other)).toBeDisabled();
   // back to the first tab
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(foot(page, "Save progress")).toBeDisabled();
+  await expect(foot(page)).toBeDisabled();
   expect(errors).toEqual([]);
 });

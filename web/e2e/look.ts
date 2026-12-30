@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import type { LearnResult, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import { bring, finishes, keep, loadFile, openReset, opensLetter, pick, untyped } from "./page.ts";
+import { bring, finishes, keep, openReset, opensLetter, pick, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -195,21 +195,12 @@ const STATES: State[] = [
   // a typist some way in: its letters partly filled
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
   { name: "learn-no-keys", kept: { screen: "learn", checkedIn: true, keyboard: NO_KEYS }, demo: true },
-  // the questions of the footer: what to erase, and whether a file may replace the rounds there are
+  // the question of the footer: what to erase
   {
     name: "reset",
     kept: { screen: "learn", checkedIn: true },
     demo: true,
     act: async (p) => (await openReset(p)).waitFor(),
-  },
-  {
-    name: "data-import",
-    kept: { screen: "learn", checkedIn: true },
-    demo: true,
-    act: async (p) => {
-      await loadFile(p, await (await p.request.get(`${url}/api/export`)).text());
-      await p.getByRole("alertdialog").waitFor();
-    },
   },
   // a message: the next words did not come
   { name: "message", kept: { screen: "practice", checkedIn: true }, demo: true, act: loseServer },

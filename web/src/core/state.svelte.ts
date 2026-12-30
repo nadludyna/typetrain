@@ -3,6 +3,7 @@
 // Svelte redraws exactly what reads a changed field.
 
 import type { Layout, LearnStats, PracticeStats } from "./api-types";
+import type { Progress } from "./basics";
 import { keep, kept, keptOneOf } from "./stored";
 import { type Lang, storedLang, useLang } from "./texts.svelte";
 
@@ -26,6 +27,9 @@ class State {
 
   /** learnPick: the open letter the typist picked on the way of letters to practise, "" while Learn chooses */
   learnPick = $state<string>(kept("learnPick", ""));
+
+  /** basics: how far Basics has come, as the browser keeps it: progressOf (core/basics.ts) reads it */
+  basics = $state.raw<unknown>(kept("basics", null));
 
   /** hasKeys: a key was pressed in this visit, so there is a keyboard to type on (core/phone.svelte.ts) */
   hasKeys = $state(false);
@@ -58,7 +62,7 @@ class State {
   /** resetting: the reset's question is open or being carried out (ui/Reset.svelte), so the round on the screen stops */
   resetting = $state(false);
 
-  /** replaced: counts the times each mode's data was replaced (import, reset), so its round is made again from it, and
+  /** replaced: counts the times each mode's data was replaced (a reset), so its round is made again from it, and
    * Basics begins again */
   replaced = $state({ basics: 0, learn: 0, practice: 0 });
   /** focus: a round is being typed, until a pause, the end of the round or a mouse move */
@@ -108,6 +112,12 @@ class State {
   setPick(letter: string) {
     this.learnPick = letter;
     keep("learnPick", letter);
+  }
+
+  /** setBasics keeps how far Basics has come, null for nothing done. */
+  setBasics(progress: Progress | null) {
+    this.basics = progress;
+    keep("basics", progress);
   }
 
   go(screen: Screen) {

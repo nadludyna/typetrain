@@ -12,7 +12,6 @@ import {
   asked,
   bring,
   count,
-  demo,
   end,
   exercise,
   finishes,
@@ -21,7 +20,6 @@ import {
   lastRound,
   learnt,
   letters,
-  loadFile,
   open,
   openReset,
   opensLetter,
@@ -1777,7 +1775,7 @@ test("while you type nothing on the page dims or leaves", async ({ page }) => {
     await page.keyboard.press(c === " " ? "Space" : c);
     await page.waitForTimeout(DELAY);
     for (const part of ["banner", "contentinfo"] as const)
-      expect(await seen(page.getByRole(part).locator("button:enabled")), part).toBe(1);
+      expect(await seen(page.getByRole(part).locator("a, button:enabled")), part).toBe(1);
     expect(await seen(page.locator(".board .cap.open .legend"))).toBe(1);
     expect(await seen(openLetters(page).locator("button, .closed")), "the letters over the text").toBe(1);
     await expect(page.locator(".at.aside")).toHaveCount(0);
@@ -2257,24 +2255,13 @@ test("a double click opens what a click opens, and does not close it again", asy
   await page.getByRole("button", { name: "Show the keyboard" }).click();
   await expect(page.getByRole("button", { name: "Hide the keyboard" })).toBeVisible();
   await page.waitForTimeout(700);
-  await foot(page, "Reset").dblclick();
+  await foot(page).dblclick();
   await page.waitForTimeout(700);
-  await expect(foot(page, "Reset")).toHaveAttribute("aria-expanded", "true");
+  await expect(foot(page)).toHaveAttribute("aria-expanded", "true");
 });
 
-test("the progress can be saved to a file, loaded and erased from the footer, with the keyboard too", async ({
-  page,
-}) => {
+test("Learn can be reset from the footer, whose panel says what is erased", async ({ page }) => {
   await open(page, "learn");
-  const [download] = await Promise.all([page.waitForEvent("download"), foot(page, "Save progress").click()]);
-  expect(download.suggestedFilename()).toMatch(/^typetrain-.*\.json$/);
-  // listen first, as the browser gives a file dialog to a listener only once it is set up
-  const chooser = page.waitForEvent("filechooser");
-  await foot(page, "Save progress").focus();
-  await page.keyboard.press("Tab");
-  await expect(foot(page, "Load progress")).toBeFocused();
-  await page.keyboard.press("Enter");
-  await chooser;
   // the reset: the panel says what each way erases, and a click on one is the yes
   const panel = await openReset(page);
   await expect(panel.getByText("can't undo").first()).toBeVisible();
@@ -2303,93 +2290,6 @@ test("replacing the data (Reset Learn) starts a new round from it", async ({ pag
   await expect.poll(async () => [...(await untyped(page))].filter((c) => c.trim() && !open.has(c)).join("")).toBe("");
 });
 
-test("an import over rounds you have asks before it replaces them", async ({ page, browser }) => {
-  // a backup with no rounds: what a new device exports
-  const fresh = await browser.newContext();
-  const empty = await (await fresh.request.get(`${test.info().project.use.baseURL}/api/export`)).text();
-  await fresh.close();
-  await answered(page);
-  await page.goto("/");
-  await bring(page);
-  const rounds = async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.length;
-  const mine = await rounds();
-  await page.reload();
-  await page.getByRole("button", { name: "Learn", exact: true }).click();
-  const question = page.getByRole("alertdialog", { name: "Load progress" });
-  // another app's JSON is no backup, not even with a "progress" of its own: said at once, nothing asked or replaced
-  await loadFile(page, '{"name":"my-app","progress":{"done":12,"of":40}}', "package.json");
-  await expect(page.getByText("isn't a typetrain file")).toBeVisible();
-  await expect(question).toHaveCount(0);
-  expect(await rounds()).toBe(mine);
-  await loadFile(page, empty);
-  await expect(question.getByText(`${mine} rounds`)).toBeVisible();
-  await question.getByRole("button", { name: "Cancel" }).click();
-  expect(await rounds()).toBe(mine);
-  await loadFile(page, empty);
-  await expect(question.getByText(`${mine} rounds`)).toBeVisible();
-  await question.getByRole("button", { name: "Replace" }).click();
-  await expect.poll(rounds).toBe(0);
-});
-
-test("an import asks about the rounds typed in another window since the page was opened, and with no answer replaces nothing", async ({
-  page,
-}) => {
-  await answered(page);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Learn", exact: true }).click();
-  await expect(foot(page, "Save progress")).toBeDisabled(); // the page knows of no round
-  await bring(page);
-  const rounds = async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.length;
-  const mine = await rounds();
-  const pick = () => loadFile(page, JSON.stringify({ ...JSON.parse(demo()), rounds: [] }));
-  // the count does not come: nothing is asked with a wrong number, and nothing is replaced
-  await page.route("**/api/practice/stats?*", (route) => route.abort());
-  await pick();
-  await expect(page.getByText("No connection to the server")).toBeVisible();
-  expect(await rounds()).toBe(mine);
-  await page.unroute("**/api/practice/stats?*");
-  await pick();
-  await expect(page.getByRole("alertdialog", { name: "Load progress" })).toContainText(`${mine} rounds`);
-  expect(await rounds()).toBe(mine);
-});
-
-test("the import's question has the focus and the keys, Escape is a no, and what fails is named for what it is", async ({
-  page,
-}) => {
-  await answered(page);
-  await page.goto("/");
-  await bring(page);
-  await page.reload();
-  await page.getByRole("button", { name: "Learn", exact: true }).click();
-  const pick = () => loadFile(page, demo());
-  const question = page.getByRole("alertdialog", { name: "Load progress" });
-  await pick();
-  await expect(question).toHaveAccessibleDescription(/will replace your \d+ rounds/);
-  await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(question.getByRole("button", { name: "Replace" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(question).toHaveCount(0);
-  await expect(foot(page, "Load progress")).toBeFocused();
-
-  // the server fails: the file is not blamed
-  const wrong = page.getByText("isn't a typetrain file");
-  await page.route("**/api/import", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
-  await pick();
-  await question.getByRole("button", { name: "Replace" }).click();
-  await expect(page.getByText("No connection to the server")).toBeVisible();
-  await expect(wrong).toHaveCount(0);
-  await page.unroute("**/api/import");
-
-  // the file is in and only the stats after it do not come: it is loaded
-  await pick();
-  await expect(question).toBeVisible();
-  await page.route("**/api/*/stats?*", (route) => route.abort());
-  await question.getByRole("button", { name: "Replace" }).click();
-  await expect(page.getByText(/Loaded \d+ rounds\./)).toBeVisible();
-  await expect(wrong).toHaveCount(0);
-});
-
 test("a slow start says that the page is loading, where the text will be", async ({ page }) => {
   await answered(page);
   let answer = () => {};
@@ -2410,11 +2310,11 @@ test("a tab that comes back to the front shows the rounds another one saved", as
   await page.goto("/");
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  await expect(foot(page, "Save progress")).toBeDisabled(); // no rounds yet
+  await expect(foot(page)).toBeDisabled(); // no rounds yet
   await bring(page);
   // a headless page is always in front: only the event of coming back to it
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(foot(page, "Save progress")).toBeEnabled();
+  await expect(foot(page)).toBeEnabled();
 });
 
 test("a session that ends mid-round: the round is kept for a new guest, and the page says so", async ({
@@ -2600,9 +2500,7 @@ test("browser zoom makes the text bigger on the screen, and the keyboard stays",
   }
 });
 
-test("with the server gone, export, reset and Learn's first question say so instead of doing nothing", async ({
-  page,
-}) => {
+test("with the server gone, the reset and Learn's first question say so instead of doing nothing", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
   await page.route("**/api/**", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
@@ -2618,16 +2516,11 @@ test("with the server gone, export, reset and Learn's first question say so inst
   await page.keyboard.press("2");
   await expect(said).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  // rounds to export and reset: neither is offered before any round
+  // rounds to reset: it is not offered before any round
   await bring(page);
   await page.reload();
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.route("**/api/**", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
-  await foot(page, "Save progress").click();
-  await expect(said).toBeVisible();
-  await page.waitForTimeout(5500);
-  await page.keyboard.press("Shift");
-  await expect(said).toHaveCount(0);
   await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
   await expect(said).toBeVisible();
 });
@@ -2825,14 +2718,34 @@ test("the way over Learn's text is one stop of the Tab key, and the arrow keys w
   await expect(openLetters(page).locator('button[tabindex="0"]')).toHaveCount(1);
 });
 
-test("before any round there is nothing to save or to erase, only a file to load", async ({ page }) => {
+test("before any round there is nothing to erase", async ({ page }) => {
   await open(page, "learn", {}, "");
-  await expect(foot(page, "Save progress")).toBeDisabled();
-  await expect(foot(page, "Reset")).toBeDisabled();
-  await expect(foot(page, "Load progress")).toBeEnabled();
+  await expect(foot(page)).toBeDisabled();
   await bring(page);
   await page.reload();
-  for (const name of ["Save progress", "Load progress", "Reset"] as const) await expect(foot(page, name)).toBeEnabled();
+  await expect(foot(page)).toBeEnabled();
+});
+
+test("with only Basics typed there is something to erase, and it begins again", async ({ page }) => {
+  await open(page, "basics", {}, "");
+  await page.keyboard.press("ArrowRight"); // a look at the next step is nothing done
+  await expect(lesson(page, "wave")).toBeVisible();
+  await expect(foot(page)).toBeDisabled();
+  await page.keyboard.press("ArrowLeft");
+  await expect(lesson(page)).toBeVisible();
+  await play(page);
+  await expect(foot(page)).toBeEnabled();
+  await set(page, { basics: { step: "wave", round: 0, done: ["hands"] } });
+  await page.reload();
+  await expect(stepBar(page, "hands")).toHaveAccessibleName("Fingers. done");
+  await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
+  await expect(page.getByText("Everything has been reset.")).toBeVisible();
+  await expect(lesson(page)).toBeVisible();
+  await expect(stepBar(page, "hands")).toHaveAccessibleName("Fingers. 1 / 3");
+  await expect(foot(page)).toBeDisabled();
+  await page.reload();
+  await expect(lesson(page)).toBeVisible();
+  await expect(foot(page)).toBeDisabled();
 });
 
 test("the count under the text keeps its size and its right edge while it runs", async ({ page }) => {
@@ -2881,7 +2794,7 @@ test("the controls of the header look alike under the mouse, and so do the ones 
     page.getByRole("banner").getByRole("button", { name: /^Language/ }),
     page.getByRole("banner").getByRole("button", { name: /theme$/ }),
   ]);
-  const all = [footer.getByRole("link"), foot(page, "Save progress"), foot(page, "Load progress"), foot(page, "Reset")];
+  const all = [footer.getByRole("link"), foot(page)];
   const rest = await all[0]?.evaluate((el) => getComputedStyle(el).color);
   expect(await same(all)).not.toContain(rest);
 });
@@ -3041,6 +2954,12 @@ test("the reset's panel goes with Esc or a click elsewhere and erases nothing", 
   await openReset(page);
   await page.locator("[data-text-window]").click();
   await expect(panel).toHaveCount(0);
+  // opened with the keyboard, it gives the focus back to its button
+  await foot(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(panel.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(foot(page)).toBeFocused();
   expect(await rounds()).toBe(before);
 });
 
@@ -3049,7 +2968,7 @@ test("the reset is a quiet word in the footer of every mode once there are round
 }) => {
   await answered(page);
   await page.goto("/");
-  const reset = foot(page, "Reset");
+  const reset = foot(page);
   const rounds = async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.length;
   await expect(page.getByRole("button", { name: "Basics", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(reset).toBeDisabled(); // nothing to erase
@@ -3058,8 +2977,11 @@ test("the reset is a quiet word in the footer of every mode once there are round
   for (const mode of ["Learn", "Reinforce", "Basics"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
     await expect(reset, mode).toBeEnabled();
-    // as quiet as the buttons beside it: only the ways in its panel are red
-    const quiet = await foot(page, "Save progress").evaluate((el) => getComputedStyle(el).color);
+    // as quiet as the link across the footer: only the ways in its panel are red
+    const quiet = await page
+      .getByRole("contentinfo")
+      .getByRole("link")
+      .evaluate((el) => getComputedStyle(el).color);
     await expect(reset, mode).toHaveCSS("color", quiet);
   }
   // another mode puts the panel away; nothing is erased before a click on one of the two ways
@@ -3151,7 +3073,7 @@ test("while a reset is on its way no letter is typed and it cannot be asked agai
   await panel.getByRole("button", { name: "Reset Learn" }).click();
   await expect(panel).toHaveCount(0);
   await page.keyboard.type((await untyped(page)).slice(0, 3));
-  await foot(page, "Reset").click();
+  await foot(page).click();
   await page.waitForTimeout(700); // longer than the panel waits before it changes again
   await expect(panel).toHaveCount(0);
   await expect(page.locator("[data-text] > span:is([data-m='1'], [data-m='2'])")).toHaveCount(0);

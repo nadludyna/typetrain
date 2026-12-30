@@ -46,7 +46,7 @@
     else release();
   }
 
-  // a card is about data that is gone once the mode's data was replaced (a reset, an import). Before the page is drawn:
+  // a card is about data that is gone once the mode's data was replaced (a reset). Before the page is drawn:
   // the card would be drawn once more, with nothing to show
   let made = app.replaced[mode];
   $effect.pre(() => {

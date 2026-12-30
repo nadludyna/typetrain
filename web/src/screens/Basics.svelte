@@ -8,7 +8,7 @@
   import { LAST, OPEN, type Place, progressOf, rounds as fresh, STEPS } from "../core/basics";
   import { typed } from "../core/keys";
   import { app } from "../core/state.svelte";
-  import { keep, kept } from "../core/stored";
+  import { kept } from "../core/stored";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer, VIEW_MS } from "../typing/boardState.svelte";
@@ -75,7 +75,7 @@
     ticked = false;
   }
 
-  $effect(() => keep("basics", { step: stage, round: ticked && round + 1 < list.length ? round + 1 : round, done: [...done] }));
+  $effect(() => app.setBasics({ step: stage, round: ticked && round + 1 < list.length ? round + 1 : round, done: [...done] }));
   $effect(() => () => clearTimeout(pending));
   // everything was reset: no step is done, and the first one is open
   let begun = app.replaced.basics;
