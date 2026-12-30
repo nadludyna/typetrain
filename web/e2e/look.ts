@@ -142,7 +142,7 @@ const STATES: State[] = [
     kept: { screen: "learn", checkedIn: true },
     demo: true,
     act: async (p) => {
-      await typeRound(p, "[data-streak] [data-accuracy]");
+      await typeRound(p, "[data-tempo=last]");
       await p.waitForTimeout(600); // the keys have filled
     },
   },

@@ -482,45 +482,20 @@ test("a round of 15 words is 15 words long, and counts like one of 30", async ({
   await expect.poll(left).toBe(before - 1); // one round less to the next words
 });
 
-/** lineRuns notes how far these lines are, frame by frame, until the returned function is called. */
-async function lineRuns(page: Page, lines: string) {
-  await page.evaluate((lines) => {
-    const seen: { line: number; at: number }[] = [];
-    const known: Element[] = [];
-    const frame = () => {
-      for (const line of document.querySelectorAll<HTMLElement>(lines)) {
-        if (!line.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-        if (!known.includes(line)) known.push(line);
-        const [bar, track] = [line.getBoundingClientRect(), (line.parentElement ?? line).getBoundingClientRect()];
-        seen.push({ line: known.indexOf(line), at: ((bar.right - track.left) / track.width) * 100 });
-      }
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-    Object.assign(window, { seen });
-  }, lines);
-  return () =>
-    page.evaluate(() => {
-      const { seen } = window as unknown as { seen: { line: number; at: number }[] };
-      const last = new Map<number, number>();
-      const back = seen.filter(({ line, at }) => {
-        const before = last.get(line);
-        last.set(line, at);
-        // at the very start of its way at once is a new way, not a run back
-        return before !== undefined && at > 0.1 && at < before - 0.1;
-      });
-      return { ran: Math.max(...seen.map(({ at }) => at)), back };
-    });
-}
-
-test("the line of the streak in Learn never runs back in a round with no mistake", async ({ page }) => {
+test("the bars of the tempo in Learn change twice a second at most, however fast the keys are", async ({ page }) => {
   await open(page, "learn", {}, "");
-  const runs = await lineRuns(page, "[data-streak] .bar i");
-  await type(page, 40);
+  await page.evaluate(() => {
+    const times: number[] = [];
+    Object.assign(window, { times });
+    const bars = document.querySelector("[data-tempo] .bars");
+    if (!bars) return;
+    new MutationObserver(() => times.push(performance.now())).observe(bars, { subtree: true, childList: true });
+  });
+  await type(page, 60);
   await page.waitForTimeout(600);
-  const { ran, back } = await runs();
-  expect(ran).toBeGreaterThan(20);
-  expect(back).toEqual([]);
+  const times = await page.evaluate(() => (window as unknown as { times: number[] }).times);
+  expect(times.length).toBeGreaterThan(1);
+  expect(Math.min(...times.slice(1).map((t, i) => t - (times[i] ?? 0)))).toBeGreaterThan(450);
 });
 
 test("the letters of Learn fill twice a second at most, however fast the keys are", async ({ page }) => {
@@ -582,7 +557,7 @@ test("the keys have their fingers' colours in Learn, and none in Reinforce but t
   expect(fingers).toBeGreaterThanOrEqual(3); // the little finger has one key open, and it may be the lit one
   await expect.poll(faces).toBe(fingers);
   await page.keyboard.press("Alt+3");
-  await expect(page.locator("[data-streak]")).toHaveCount(0); // Learn has left
+  await expect(page.locator("[data-tempo]")).toHaveCount(0); // Learn has left
   await expect.poll(faces).toBe(1);
   await expect(page.locator(".board .cap.now")).toHaveCount(1);
 });

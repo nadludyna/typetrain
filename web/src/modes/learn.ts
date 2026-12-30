@@ -1,10 +1,12 @@
 // Learn: the letters, one by one. Every open letter has an accuracy of 0 to 100 %, which the presses of a round move while
-// it is typed (Path.svelte), twice as fast in a streak of right ones (Streak.svelte). A letter that got to 100 is mastered.
+// it is typed (Path.svelte): a right one only if it was in the typist's own tempo (Tempo.svelte). A letter that got to 100
+// is mastered.
 // Once all the open ones are, the next round is a check: a race with a second caret on a few lives, and it opens the next
 // letter (Opened.svelte).
 
 import { get } from "../core/api";
 import type { Check, LearnResult, LearnStats, Letter, Sample } from "../core/api-types";
+import { fingerOf } from "../core/keys";
 import { app } from "../core/state.svelte";
 import { keep } from "../core/stored";
 import { T } from "../core/texts.svelte";
@@ -24,7 +26,7 @@ export function slipsOf(char: string): string {
   return keys.length ? `${T.letter.instead(char)}: ${keys.join(", ")}.` : "";
 }
 
-type Rules = Pick<LearnStats, "letters" | "gain" | "loss" | "streak" | "slip">;
+type Rules = Pick<LearnStats, "letters" | "gain" | "loss" | "tempo" | "slip">;
 
 /** Mark is how a letter stands: its accuracy in %, and whether it is mastered. */
 export interface Mark {
@@ -32,21 +34,40 @@ export interface Mark {
   done: boolean;
 }
 
-/** marksAfter is each letter after these presses, and how many of the last ones were right in a row: counted as the server
- * does when the round is saved (engine.Apply, engine.Update). */
-export function marksAfter(s: Rules, presses: Sample[]): { marks: Record<string, Mark>; streak: number } {
+/** inkOf is the colour of a letter that counted: its finger's, dark or light enough to be read. */
+export const inkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerOf(char)]?.color} var(--lit-ink))`;
+
+const FIRST_MS = 400; // a press at 30 wpm
+
+/** Press is what one press did for its letter. */
+export interface Press {
+  char: string;
+  miss: boolean;
+  /** it filled the letter's key further */
+  counts: boolean;
+  /** the letter was still to master: only such presses are shown */
+  fills: boolean;
+  /** how fast it was: 1 at the slowest that counts (at FIRST_MS while any does), 2 twice as fast; 0 where nobody knows */
+  pace: number;
+}
+
+/** marksAfter is each letter after these presses, and what each of them did: counted as the server does when the round is
+ * saved (engine.Apply, engine.Update). A right press adds only in tempo: no slower than the server says. */
+export function marksAfter(s: Rules, presses: Sample[]): { marks: Record<string, Mark>; presses: Press[] } {
   const marks = Object.fromEntries(s.letters.map((l): [string, Mark] => [l.char, { level: l.level, done: l.done }]));
-  let streak = 0;
-  for (const { char, errors } of presses) {
+  const open = new Set(s.letters.filter((l) => l.open).map((l) => l.char));
+  const out = presses.map(({ char, errors, ms }, i): Press => {
+    const limit = s.tempo[char]?.[presses[i - 1]?.char === " " ? "start" : "inside"] ?? 0;
+    const miss = errors > 0;
+    const inTempo = i === 0 || !limit || (ms > 0 && ms <= limit); // nothing stands before the first press to time it from
+    const pace = i === 0 ? 1 : ms > 0 ? (limit || FIRST_MS) / ms : 0;
     const was = marks[char];
-    if (was) {
-      const gain = streak >= s.streak ? 2 * s.gain : s.gain;
-      const level = errors ? Math.max(0, was.level - s.loss) : Math.min(100, was.level + gain);
-      marks[char] = { level, done: level === 100 || (was.done && level >= s.slip) };
-    }
-    streak = errors ? 0 : streak + 1;
-  }
-  return { marks, streak };
+    if (!was) return { char, miss, counts: false, fills: false, pace };
+    const level = miss ? Math.max(0, was.level - s.loss) : Math.min(100, was.level + (inTempo ? s.gain : 0));
+    marks[char] = { level, done: level === 100 || (was.done && level >= s.slip) };
+    return { char, miss, counts: !miss && inTempo, fills: open.has(char) && !was.done, pace };
+  });
+  return { marks, presses: out };
 }
 
 type Aim = Pick<LearnStats, "letters">;
@@ -73,6 +94,8 @@ export function reached(s: Rules, pick: string, presses: Sample[], words: number
   const all = pick && isOpen(s, pick) ? aim : s.letters.filter((l) => l.open);
   return all.every((l) => marks[l.char]?.done);
 }
+
+const done = (s: LearnStats, char: string) => !!s.letters.find((l) => l.char === char)?.done;
 
 /** checkOf is the check that opens the next letter, when it is what comes next: a letter picked by hand comes before it. */
 export const checkOf = (s: LearnStats | null, pick: string): Check | null =>
@@ -112,6 +135,15 @@ export function learnSource(): Source {
       check
         ? r.misses() >= check.lives
         : word && !!app.learn && reached(app.learn, pick, r.typedSamples(), r.wordsTyped),
+    lit(r) {
+      if (check || !app.learn) return [];
+      const { presses } = marksAfter(app.learn, r.typedSamples());
+      let n = 0; // a place left out has no press
+      return r.samples.map((s) => {
+        const press = s && presses[n++];
+        return press?.counts && press.fills ? inkOf(press.char) : "";
+      });
+    },
     race() {
       const each = check?.wpm && msPerKey(check.wpm);
       return each ? { at: (ms) => ms / each } : null;
@@ -135,7 +167,13 @@ export function learnSource(): Source {
         app.offered = true;
         keep("offered", true);
       }
-      if (res.newLetter) app.setPick(""); // the next round is about the new letter
+      // the next round is about the new letter. A letter picked by hand is let go once it is mastered, or no check would come
+      // and Learn would stay with it for good; with every letter mastered there is nothing it holds back
+      if (
+        res.newLetter ||
+        (pick && app.learn && done(app.learn, pick) && (app.learn.check.ready || toMaster(app.learn, "").length))
+      )
+        app.setPick("");
       return {
         result: { round, changes, pairs: [] },
         next: res.finished

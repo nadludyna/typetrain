@@ -156,7 +156,7 @@ func TestLearnAccuracy(t *testing.T) {
 	if level, done := first(); level != 0.0 || done != false {
 		t.Fatalf("before the first press: %v, %v", level, done)
 	}
-	for range 19 { // short rounds: no streak
+	for range 19 { // short rounds, before the usual time is known
 		round(presses("saldfe", 1))
 	}
 	if level, done := first(); level != 95.0 || done != false || ready() != false {
@@ -197,19 +197,19 @@ func TestLearnCheck(t *testing.T) {
 		t.Fatalf("a check before its time opened %v", opened)
 	}
 	send(presses("saldfe", 30), "")
-	if ready, wpm, lives := check(); ready != true || wpm != 25.5 || lives != 3.0 {
+	if ready, wpm, lives := check(); ready != true || wpm != 30.0 || lives != 3.0 {
 		t.Fatalf("the first check: %v, %v wpm, %v lives", ready, wpm, lives)
 	}
 	if opened := send(presses("saldfe", 1), lost); opened != "" {
 		t.Fatalf("a check that was lost opened %v", opened)
 	}
-	if ready, wpm, lives := check(); ready != true || wpm != 23.4 || lives != 4.0 {
+	if ready, wpm, lives := check(); ready != true || wpm != 27.9 || lives != 4.0 {
 		t.Fatalf("after one lost: %v, %v wpm, %v lives", ready, wpm, lives)
 	}
 	if opened := send(presses("saldfe", 1), passed); opened != "t" {
 		t.Fatalf("a check that was passed opened %q", opened)
 	}
-	if ready, wpm, lives := check(); ready != false || wpm != 25.5 || lives != 3.0 {
+	if ready, wpm, lives := check(); ready != false || wpm != 30.0 || lives != 3.0 {
 		t.Fatalf("a new letter starts the checks over: %v, %v wpm, %v lives", ready, wpm, lives)
 	}
 	_, out := call(t, h, "POST", "/api/learn/portion", `{"start":true,"kind":"check"}`)
@@ -774,7 +774,7 @@ func TestExportImport(t *testing.T) {
 		strings.Replace(string(body), `"unlocked":6`, `"unlocked":60`, 1),
 		strings.Replace(string(body), `"length":"words-30"`, `"length":"words-7"`, 1),
 		// a letter's recent presses: only 1 and 2 (right) and 0 (wrong), never more than the accuracy looks at
-		strings.Replace(string(body), `"hits":"`, `"hits":"3`, 1),
+		strings.Replace(string(body), `"hits":"`, `"hits":"4`, 1),
 		strings.Replace(string(body), `"hits":"`, `"hits":"`+strings.Repeat("1", 5000), 1),
 	} {
 		if code, _ := call(t, other, "POST", "/api/import", bad); code != 400 {

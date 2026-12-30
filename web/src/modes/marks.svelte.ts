@@ -1,4 +1,4 @@
-// How Learn's letters stand while a round is typed. The line under the text knows the round (Streak.svelte) and sets it;
+// How Learn's letters stand while a round is typed. The line under the text knows the round (Tempo.svelte) and sets it;
 // the row over the text shows it (Path.svelte).
 
 import type { Mark } from "./learn";

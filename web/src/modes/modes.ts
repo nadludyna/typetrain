@@ -10,8 +10,8 @@ import Path from "./Path.svelte";
 import { practiceSource, roundNews } from "./practice";
 import RoundOptions from "./RoundOptions.svelte";
 import type { LineProps, News, RoundResult } from "./result";
-import Streak from "./Streak.svelte";
 import type { Source } from "./source";
+import Tempo from "./Tempo.svelte";
 
 export interface ModeView {
   /** where the text of a round comes from */
@@ -37,7 +37,7 @@ export const MODES: Record<Mode, ModeView> = {
     source: learnSource,
     choices: () => [app.learnPick, app.replaced.learn],
     top: Path,
-    line: Streak,
+    line: Tempo,
     caps: learnCaps,
     hands: true,
     news: checkNews,

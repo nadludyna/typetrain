@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"typetrain/internal/engine"
 	"typetrain/internal/history"
 	"typetrain/internal/storage"
 	"typetrain/internal/trainer"
@@ -119,7 +120,7 @@ func (m mode) skilled(user string) (bool, error) {
 
 // Check is the round that opens the next letter, once every open one is
 // mastered: everyday text to type ahead of a caret that goes at the typist's
-// own speed, with a few misses more than usual to spare. Each check lost makes the next one easier.
+// own speed, on a few lives. Each check lost makes the next one easier.
 type Check struct {
 	Ready bool    `json:"ready"` // the next round is the check
 	Words int     `json:"words"`
@@ -142,34 +143,32 @@ func (m mode) check(rounds []storage.Round, ready bool) Check {
 	}
 	whole := trainer.Whole(rounds)
 	whole = whole[:min(len(whole), c.Rounds)]
-	speed, wrong := 0.0, 0.0 // the means of the typist's own rounds
+	speed := 0.0 // the mean of the typist's own rounds
 	for _, r := range whole {
 		speed += r.WPM / float64(len(whole))
-		wrong += (100 - r.Accuracy) / 100 / float64(len(whole))
 	}
-	misses := int(math.Round(wrong * float64(c.Words*c.Presses))) // as many as usual in a round this long
-	share := max(c.LeastShare, c.Share-float64(lost)*c.ShareStep)
-	return Check{Ready: ready, Words: c.Words, Lives: min(c.MostLives, max(c.Lives, misses+c.Spare)+lost),
+	share := max(c.LeastShare, 1-float64(lost)*c.ShareStep)
+	return Check{Ready: ready, Words: c.Words, Lives: min(c.MostLives, c.Lives+lost),
 		WPM: math.Round(10*share*speed) / 10}
 }
 
 // Stats is Learn's stats and what the keys show of it.
 type Stats struct {
-	Letters    []trainer.Letter    `json:"letters"` // in the order they open
-	Unlocked   int                 `json:"unlocked"`
-	Start      int                 `json:"start"`  // how many letters Learn begins with
-	Focus      string              `json:"focus"`  // the letter the next round leans on
-	Gain       int                 `json:"gain"`   // what a right press adds to a letter's accuracy, in %
-	Loss       int                 `json:"loss"`   // what a miss takes from it
-	Streak     int                 `json:"streak"` // after this many right presses in a row each next one adds twice as much
-	Slip       int                 `json:"slip"`   // under this accuracy a mastered letter has to be mastered again
-	Check      Check               `json:"check"`
-	History    trainer.History     `json:"history"`
-	Confusions []history.Confusion `json:"confusions"` // the keys typed instead of others, in either mode
-	Tired      bool                `json:"tired"`
-	Days       int                 `json:"days"`     // how many days Learn has taken, from its first round to now
-	Finished   int                 `json:"finished"` // how many times every letter was mastered
-	Restarts   int                 `json:"restarts"` // how many times Learn was started over
+	Letters    []trainer.Letter        `json:"letters"` // in the order they open
+	Unlocked   int                     `json:"unlocked"`
+	Start      int                     `json:"start"` // how many letters Learn begins with
+	Focus      string                  `json:"focus"` // the letter the next round leans on
+	Gain       int                     `json:"gain"`  // what a right press in tempo adds to a letter's accuracy, in %
+	Loss       int                     `json:"loss"`  // what a miss takes from it
+	Tempo      map[string]engine.Tempo `json:"tempo"` // how long a press of each letter may take to add it
+	Slip       int                     `json:"slip"`  // under this accuracy a mastered letter has to be mastered again
+	Check      Check                   `json:"check"`
+	History    trainer.History         `json:"history"`
+	Confusions []history.Confusion     `json:"confusions"` // the keys typed instead of others, in either mode
+	Tired      bool                    `json:"tired"`
+	Days       int                     `json:"days"`     // how many days Learn has taken, from its first round to now
+	Finished   int                     `json:"finished"` // how many times every letter was mastered
+	Restarts   int                     `json:"restarts"` // how many times Learn was started over
 }
 
 func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
@@ -200,13 +199,15 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	open := gen.Clamp(p.Unlocked)
 	params := m.t.ParamsOf(p)
 	letters := m.t.Letters(p, open, params)
+	tempo, usual := map[string]engine.Tempo{}, engine.TempoOf(p.Letters, params)
 	for i, l := range letters {
+		tempo[l.Char] = usual.For(p.Letters[l.Char])
 		letters[i].Count = p.Letters[l.Char].Learnt()
 	}
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus: gen.RoundFocus(p.Letters, open, params),
-		Gain:  params.AccGain, Loss: params.AccLoss, Streak: params.AccStreak, Slip: params.AccSlip,
+		Gain:  params.AccGain, Loss: params.AccLoss, Tempo: tempo, Slip: params.AccSlip,
 		Check: m.check(rounds, gen.Ready(p.Letters, open, params)), History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
 		Confusions: history.Confusions(recent, p.Letters, c.ConfusionMin), Tired: m.t.Tired(trainer.Whole(rounds)),
 		Days: days(rounds), Finished: p.Finished, Restarts: p.Restarts,

@@ -15,7 +15,6 @@ import {
   GAMES,
   howTo,
   keep,
-  learnt,
   letters,
   open,
   opensLetter,
@@ -144,7 +143,7 @@ for (const size of SIZES) {
         }
       };
       await typeLearn(page);
-      await inAll("a round done", learnt(page), "result.accuracy");
+      await inAll("a round done", page.locator("[data-tempo=last] .unit"), "result.accuracy");
       await opensLetter(page);
       await typeLearn(page);
       await inAll("a new letter", page.getByRole("status").getByRole("heading"), "letter.newTitle");

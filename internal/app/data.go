@@ -107,8 +107,8 @@ func check(t *trainer.Trainer, f File) string {
 			k.ErrEMA < 0 || k.ErrEMA > 1 || k.TimeEMA < 0 || k.TimeEMA > t.Cfg.MaxKeyMs {
 			return "progress: impossible numbers for " + c
 		}
-		// the recent presses the accuracy reads: 1 and 2 right, 0 wrong, no more of them than it looks at
-		if len(k.Hits) > t.ParamsOf(p).AccWindow || strings.Trim(k.Hits, "012") != "" || k.From < 0 || k.From > 100 {
+		// the recent presses the accuracy reads: 1, 2 and 3 right, 0 wrong, no more of them than it looks at
+		if len(k.Hits) > t.ParamsOf(p).AccWindow || strings.Trim(k.Hits, "0123") != "" || k.From < 0 || k.From > 100 {
 			return "progress: impossible recent presses for " + c
 		}
 	}
