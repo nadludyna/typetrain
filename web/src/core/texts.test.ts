@@ -7,9 +7,10 @@ describe("texts", () => {
     expect(T.letter.by("lm")).toBe("Left middle finger");
     // a screen reader has the finger of a new letter by this line alone, so it says what "right middle" is
     useLang("pl");
-    expect(T.letter.by("rm")).toBe("Palec: prawy środkowy");
+    expect(T.letter.by("rm")).toBe("Prawy środkowy palec");
     useLang("ru");
-    expect(T.letter.by("rm")).toBe("Палец: правый средний");
+    expect(T.letter.by("rm")).toBe("Правый средний палец");
+    expect(T.letter.by("rp")).toBe("Правый мизинец");
     useLang("en");
   });
 

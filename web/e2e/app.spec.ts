@@ -795,6 +795,7 @@ test("Learn: a check hides the letters of the keyboard, and a lost one names tho
   const wrong = [...text].filter((c) => c === "e").length;
   expect(wrong).toBeGreaterThan(2);
   await page.keyboard.type(text.replaceAll("e", "x"), { delay: 70 });
+  await expect(count).toHaveText("15 / 15"); // its end is seen before the next round takes the line
   expect((await sent).postDataJSON()).toMatchObject({ kind: "check", struck: false, length: "words-15" });
   await expect(page.locator("[data-told]")).toHaveText("Once more: E");
   await expect(page.locator("section[aria-busy=false]")).toBeAttached();
@@ -810,7 +811,7 @@ test("Learn: six letters mastered bring a check, and the check opens the seventh
   for (let n = 0; n < 6 && !(await check.count()); n++) {
     await typeLearn(page);
     await expect(page.locator("section[aria-busy=false]")).toBeAttached();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(1600); // the end of the round has left the line
   }
   await expect(check).toBeVisible();
   await typeLearn(page);
@@ -839,6 +840,7 @@ test("Learn: a round that opens a letter shows it on the board, and its key or E
     await expect(card.getByRole("heading")).toHaveText("New letter t"); // drawn as a capital
     await expect(card).toContainText("Left index finger");
     await expect(card).not.toContainText("%");
+    await expect(card.locator(".words b").first()).toHaveText("t"); // the first words it brings, with the letter in its colour
     await expect(open).toHaveCount(7);
     await expect(page.locator("[data-key].now")).toHaveAttribute("data-key", "t");
     await expect(way(page)).toHaveAccessibleName("7 of 26 letters open");
@@ -1550,7 +1552,7 @@ for (const [name, title, comes] of [
     await expect(card.getByRole("heading")).toHaveText(title);
     // the key named on the button that is itself as a key: seen whole, not only by its lower edge
     const fill = (s: string) => card.locator(s).evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(await fill("button.chosen .kbd")).not.toBe(await fill("button.chosen"));
+    expect(await fill(".on kbd")).not.toBe(await fill(".on"));
     // no block of the card is too small for its words: they would spill over what stands under it. Polled: the
     // card may still be coming in
     const over = () =>
@@ -1573,11 +1575,13 @@ test("the board and a card's rows are in the same places on every card of Learn,
     page.getByRole("region", { name: "Keyboard" }).evaluate((el) => Math.round(el.getBoundingClientRect().top));
   await still(page);
   const typing = await top();
-  // a card's three rows: the headline, the note, the actions
+  // a card's three rows: the headline, the note, the way on
   const rows = () =>
     page
       .getByRole("status")
-      .evaluate((el) => [...el.children].map((row) => Math.round(row.getBoundingClientRect().top)));
+      .evaluate((el) =>
+        [...(el.querySelector(".on")?.children ?? [])].map((row) => Math.round(row.getBoundingClientRect().top)),
+      );
   await typeLearn(page);
   await expect(page.getByRole("status")).toBeVisible();
   await expect.poll(top, { message: "a card" }).toBe(typing);

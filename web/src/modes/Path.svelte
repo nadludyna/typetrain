@@ -8,11 +8,11 @@
   import { tip } from "../ui/tip";
   import { marks } from "./marks.svelte";
 
-  let { fresh }: { fresh: string } = $props();
+  let { fresh }: { /** the letter that has just opened; null when no letter is left to learn */ fresh: string | null } = $props();
 
   const letters = $derived(app.learn?.letters ?? []);
   const open = $derived(app.learn?.unlocked ?? 0);
-  const about = $derived(fresh || marks.aim?.letter || app.learn?.focus);
+  const about = $derived(fresh === null ? "" : fresh || marks.aim?.letter || app.learn?.focus);
 </script>
 
 <ol aria-label={T.letter.openOf(open, letters.length)} data-letters>
