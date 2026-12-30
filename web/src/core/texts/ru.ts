@@ -18,6 +18,8 @@ export const ru: Table = {
   "check.name": "проверка",
   "check.lost": "Не пройдено: {why}",
   "check.slow": "медленно",
+  "chase.name": "погоня",
+  "chase.held": "догнали через {n} с",
   "streak.name": "серия",
   "streak.twice": "каждое верное нажатие считается вдвое",
   "live.wpm": "сл/мин",

@@ -13,7 +13,7 @@ import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
 import { changeText } from "./look";
 import { refreshStats } from "./refresh";
-import type { Change, News, RoundResult } from "./result";
+import { type Change, msPerKey, type News, type RoundResult } from "./result";
 import { type Length, lengthId, type Source } from "./source";
 
 /** slipsOf says which keys are hit instead of a letter, the most frequent first; "" for none. */
@@ -110,9 +110,12 @@ export function learnSource(): Source {
     next: (k, r) => stream.next(k, r, length().n),
     enough: (r, word) =>
       check
-        ? missesOf(r.typedSamples()) >= check.lives
+        ? r.misses() >= check.lives
         : word && !!app.learn && reached(app.learn, pick, r.typedSamples(), r.wordsTyped),
-    pace: () => check?.wpm ?? 0,
+    race() {
+      const each = check?.wpm && msPerKey(check.wpm);
+      return each ? { at: (ms) => ms / each } : null;
+    },
     async finish(r) {
       const round = stream.result(r, lengthId(length()));
       const changes: Change[] = [];

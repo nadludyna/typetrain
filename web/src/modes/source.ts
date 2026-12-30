@@ -8,7 +8,8 @@ import type { Mode } from "../core/state.svelte";
 import type { RoundResult } from "./result";
 
 export interface Length {
-  kind: "words" | "time";
+  /** a chase has no length of its own: n is the seconds of the longest one so far, 0 for none */
+  kind: "words" | "time" | "chase";
   n: number;
 }
 
@@ -30,6 +31,15 @@ interface RoundEnd {
   next: Card | null;
 }
 
+/** Another caret goes along the text by itself from the first key on, and may end the round. */
+export interface Race {
+  /** at is the character it is at, so long into the round (ms), after so many misses; under 0 it is not there yet */
+  at(ms: number, misses: number): number;
+  /** it comes from behind and takes the text it has passed: the round is over when it catches the typist. Else it is over
+   * when that caret is at the end of the text */
+  chases?: boolean;
+}
+
 export interface Source {
   mode: Mode;
   length(): Length;
@@ -41,9 +51,10 @@ export interface Source {
   finish(r: Round, here: () => boolean): Promise<RoundEnd>;
   /** enough: the round is over before its last word. Asked after every press; `word`: it ended a word. */
   enough?(r: Round, word: boolean): boolean;
-  /** pace is the speed, in wpm, of a second caret that races the typist: the round is over when it gets to the end. 0 for
-   * none. */
-  pace?(): number;
+  /** goal is the speed, in wpm, that lights a word typed at it; none where words are not for speed. */
+  goal?(): number | undefined;
+  /** race is the other caret of the round, null for none. */
+  race?(): Race | null;
   /** holds: the round may end in the middle of typing (a sprint's time, Learn's letters mastered), so its last keys must
    * not put its numbers away unread: the next round begins with the first letter after a short pause, or with the first
    * three of its text, not with any letter. "cut": only where it ended before its text did, as whoever typed the last

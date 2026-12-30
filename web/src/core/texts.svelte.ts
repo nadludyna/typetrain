@@ -84,6 +84,7 @@ function build(lang: Lang) {
       practice: s("checkin.toPractice"),
     },
     check: { name: s("check.name"), lost: (why: string) => s("check.lost", { why }), slow: s("check.slow") },
+    chase: { name: s("chase.name"), held: (n: number) => s("chase.held", { n }) },
     streak: { name: s("streak.name"), twice: s("streak.twice") },
     live: {
       wpm: s("live.wpm"),

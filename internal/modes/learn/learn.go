@@ -34,7 +34,7 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if req.Kind == storage.KindSprint || req.Level != 0 {
+	if req.Kind == storage.KindSprint || req.Kind == storage.KindChase || req.Level != 0 {
 		trainer.Bad(w, "kind, level: Learn has the usual round and the check")
 		return
 	}
@@ -63,7 +63,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if res.Kind == storage.KindSprint || res.Level != 0 {
+	if res.Kind == storage.KindSprint || res.Kind == storage.KindChase || res.Level != 0 {
 		trainer.Bad(w, "kind, level: Learn has the usual round and the check")
 		return
 	}

@@ -10,8 +10,8 @@ export type Mode = "learn" | "practice";
 export type Screen = "basics" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
 export const SCREENS: Screen[] = ["basics", "learn", "practice"];
-export type Kind = "" | "sprint";
-const KINDS: Kind[] = ["", "sprint"];
+export type Kind = "" | "sprint" | "chase";
+const KINDS: Kind[] = ["", "sprint", "chase"];
 /** How many words a usual round of Practice may have; each is one of the Lengths in internal/config. */
 export const ROUNDS = [15, 30, 60];
 type Theme = "dark" | "light";

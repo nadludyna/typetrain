@@ -17,6 +17,8 @@ export const en = {
   "check.name": "check",
   "check.lost": "Not passed: {why}",
   "check.slow": "too slow",
+  "chase.name": "chase",
+  "chase.held": "caught after {n} s",
   "streak.name": "streak",
   "streak.twice": "each right press counts twice",
   "live.wpm": "wpm",

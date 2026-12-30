@@ -35,12 +35,12 @@ Median of 20 typists of each kind. Checks: the rounds that open a letter, those 
 
 | typist | words | half the letters | all 26 | checks | stuck | again | different |
 |---|---|--:|--:|--:|--:|--:|--:|
-| beginner | the app | 10 | 25 | 39 | 0 | 10 % | 822 |
-| beginner | random words | 19 | 200 | 25 | 0 | 9 % | 547 |
-| middle | the app | 8 | 21 | 27 | 0 | 7 % | 893 |
-| middle | random words | 13 | 165 | 22 | 0 | 6 % | 650 |
-| fast, steady | the app | 8 | 21 | 47 | 0 | 7 % | 872 |
-| fast, steady | random words | 13 | 157 | 31 | 0 | 7 % | 592 |
+| beginner | the app | 10 | 26 | 25 | 0 | 10 % | 749 |
+| beginner | random words | 18 | 196 | 23 | 0 | 8 % | 587 |
+| middle | the app | 8 | 21 | 23 | 0 | 5 % | 765 |
+| middle | random words | 13 | 162 | 22 | 0 | 6 % | 663 |
+| fast, steady | the app | 8 | 21 | 26 | 0 | 6 % | 750 |
+| fast, steady | random words | 14 | 162 | 28 | 0 | 6 % | 619 |
 
 <!-- /sim -->
 
@@ -54,7 +54,7 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 1.4 % | 3.1 % | 1.2 % |
+| the app | 1.4 % | 3.7 % | 1.3 % |
 | random words | 10.5 % | 10.1 % | 5.0 % |
 
 <!-- /sim -->
@@ -135,9 +135,9 @@ With the app the slow letters it saw come close to the rest, while those it neve
 
 | words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 26 | 8516 | 51 | 7631 | 128 ms |
-| without the hands | 25 | 7537 | 51 | 5996 | 209 ms |
-| random words | 198 | 38382 | 239 | 50521 | 194 ms |
+| the app | 26 | 5779 | 51 | 7631 | 128 ms |
+| without the hands | 26 | 5237 | 51 | 5996 | 209 ms |
+| random words | 203 | 38757 | 239 | 50521 | 194 ms |
 
 <!-- /sim -->
 

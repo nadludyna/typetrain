@@ -216,7 +216,7 @@ export class Round {
   }
 
   /** lasted is the round's time in ms: a time round's whole length once it is up, else up to the last letter or space. */
-  private lasted() {
+  lasted() {
     const end = this.timeUpAt ?? this.lastTime;
     return this.startTime === null || end === null ? 0 : end - this.startTime;
   }
@@ -353,6 +353,11 @@ export class Round {
   wpm(): number | null {
     const ms = this.lasted();
     return ms < 1000 ? null : this.rightChars / 5 / (ms / 60000);
+  }
+
+  /** misses is how many places of the text were typed wrong at first, corrected ones too. */
+  misses(): number {
+    return this.samples.filter((s) => s?.errors).length;
   }
 
   accuracy(): number {

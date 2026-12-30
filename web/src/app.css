@@ -118,6 +118,11 @@
   --accent-line: var(--ink); /* and as a drawing or a large number: the caret, a line, a chart */
   --progress: var(--ink); /* how far the exercises have come */
   --bad: #f8605e;
+  /* at the speed goal: a word of Reinforce, its bar and the key of a letter */
+  --speed: oklch(0.8 0.115 232);
+  --charge: 0.4 calc(c * 0.6) h;
+  --charge-side: 0.28 calc(c * 0.5) h;
+  --charge-ink: 0.93 calc(c * 0.4) h;
   --bad-soft: rgb(248 96 94 / 0.08);
 }
 /* A key's own colours, worked out where its colour (--c) is known: its finger's, or a grey where no finger has a say. An open key is dark and tinted in its finger's colour, with its letter in a light shade of it (--tint); where the
@@ -257,6 +262,10 @@
   --accent-side: #0c0c0e;
   --on-accent: #ffffff;
   --bad: #c92a2a;
+  --speed: oklch(0.52 0.125 242);
+  --charge: 0.87 calc(c * 0.5) h;
+  --charge-side: 0.73 calc(c * 0.62) h;
+  --charge-ink: 0.36 calc(c * 0.75) h;
   --bad-soft: rgb(201 42 42 / 0.12);
 }
 :root[data-theme="light"] :is(.case, .board, .floating, .tray) {
@@ -429,6 +438,17 @@
   & .missed {
     background: linear-gradient(var(--bad) 0 0) round(0.14em, var(--dot)) round(down, calc(50% + 0.61em), var(--dot)) /
       round(0.32em, var(--dot)) max(var(--dot), round(down, 1em / 18, var(--dot))) no-repeat;
+  }
+  /* a word typed at the speed goal */
+  & .quick {
+    color: var(--speed);
+  }
+  /* the letters another caret has taken on its way to the typist (a chase) */
+  & .taken {
+    color: var(--ghost);
+  }
+  & :is(.quick, .taken) {
+    transition: color 300ms var(--ease);
   }
   /* A wrong letter: a line under it, clear of the caret and of the letters' tails. An underline would
      show a seam between every two letters of a word; a background ends on whole pixels, and where a letter does not (at a

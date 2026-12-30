@@ -132,7 +132,7 @@ func check(t *trainer.Trainer, f File) string {
 			return "rounds: unlocked or lap out of range"
 		case !storage.ValidKind(r.Kind) || !trainer.ValidID(r.ID):
 			return "rounds: unknown kind or a bad id"
-		case !slices.Contains(t.Cfg.Lengths, r.Length):
+		case !t.Cfg.ValidLength(r.Kind, r.Length):
 			return "rounds: unknown length " + r.Length
 		case r.FinishedAt.After(future):
 			return "rounds: finished in the future"

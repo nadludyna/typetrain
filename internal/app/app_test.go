@@ -270,6 +270,9 @@ func TestPractice(t *testing.T) {
 	if code != 200 || len(out["words"].([]any)) != 4 {
 		t.Fatalf("portions: %d %v", code, out)
 	}
+	if code, _ := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1,"kind":"chase"}`); code != 200 {
+		t.Fatal("a chase")
+	}
 	pass := result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`)
 	for i := range 3 {
 		if code, out := call(t, h, "POST", "/api/practice/results", pass); code != 200 {

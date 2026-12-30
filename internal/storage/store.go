@@ -57,7 +57,15 @@ const KindSprint = "sprint"
 // typist's own speed on a few lives (trainer.Check). Lost, it is Struck.
 const KindCheck = "check"
 
-func ValidKind(k string) bool { return k == "" || k == KindSprint || k == KindCheck }
+// KindChase is the round of Practice that another caret ends: it comes from
+// behind, faster and faster, until it catches the typist. Its length is how
+// many seconds that took ("time-47"). It has the words of a usual round but, as
+// a sprint, moves no word level.
+const KindChase = "chase"
+
+func ValidKind(k string) bool {
+	return k == "" || k == KindSprint || k == KindCheck || k == KindChase
+}
 
 // Summary is the round without its presses, for the stats.
 func (r Round) Summary() Round {

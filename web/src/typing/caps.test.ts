@@ -62,6 +62,20 @@ describe("practiceCaps", () => {
     expect(practiceCaps().b).toMatchObject({ tip: undefined, name: "B" });
   });
 
+  it("fills a key as far as its letter is on the way to the goal, whole only at the goal", () => {
+    practice(60, [260, 210, 0]);
+    const [a, b, c] = app.practice?.letters ?? [];
+    if (a && b && c) {
+      Object.assign(a, { level: 99, done: false });
+      Object.assign(b, { level: 97, done: true });
+      c.count = 0;
+    }
+    const charges = () => ["a", "b", "c"].map((ch) => practiceCaps()[ch]?.charge);
+    expect(charges()).toEqual([0.9, 1, undefined]);
+    if (app.practice) app.practice.calibrate = 3; // the goal is not set yet
+    expect(charges()).toEqual([undefined, undefined, undefined]);
+  });
+
   it("puts a letter that no word of the level has out of play, until it is typed", () => {
     practice(60, [260, 0, 0]);
     if (app.practice) app.practice.absent = ["ab"];

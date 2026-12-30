@@ -1,6 +1,6 @@
 <script lang="ts">
   // The line under Reinforce's text: the speed and the accuracy of the round, and a bar for each word typed, as high as the
-  // word was fast. A word with a mistake is red. After the round the line stays, with what the round changed beside it,
+  // word was fast. A word at the speed goal has the colour of the goal, one with a mistake is red. After the round the line stays, with what the round changed beside it,
   // until the next one is begun. With no round there, the numbers are the newest day's, and the bars give way to the speed
   // day by day. Before the first round of all it is there too, with nothing in it yet: a low place for every word.
   import { quintOut } from "svelte/easing";
@@ -49,6 +49,7 @@
     const steps = Math.max(0, Math.ceil(Math.log(mean / mark) / Math.log(STEP)));
     return OVER * mark * STEP ** steps;
   });
+  const goal = $derived(speedGoal());
   const heightOf = (wpm: number) => Math.min(1, Math.max(LEAST, wpm / top));
 </script>
 
@@ -64,7 +65,7 @@
     {:else}
       <div class="bars" style:--n={live.slots} aria-hidden="true">
         {#each live.paces as pace, i (i)}
-          <span class={["slot", { slip: !pace.clean }]} data-word={pace.word} {@attach tip(() => [pace.word, whole(pace.wpm), T.live.wpm].filter(Boolean).join(" "))}
+          <span class={["slot", { slip: !pace.clean, quick: goal && pace.clean && pace.wpm >= goal }]} data-word={pace.word} {@attach tip(() => [pace.word, whole(pace.wpm), T.live.wpm].filter(Boolean).join(" "))}
             ><i style:--high={heightOf(pace.wpm)}></i></span
           >
         {/each}
@@ -164,6 +165,10 @@
     from {
       translate: 0 100%;
     }
+  }
+  /* at the speed goal, as the word in the text */
+  .quick i {
+    background: var(--speed);
   }
   .slip i {
     background: var(--bad);

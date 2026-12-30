@@ -794,7 +794,7 @@ test("Learn: six letters mastered bring a check, and the check opens the seventh
     await page.waitForTimeout(700);
   }
   await expect(lives).toBeVisible();
-  await typeLearn(page, { delay: 20 });
+  await typeLearn(page, { delay: 45 }); // the server takes no round over 400 wpm
   await expect(page.getByRole("status").getByRole("heading")).toHaveText("New letter t");
   await expect(way(page).getByRole("button")).toHaveCount(7);
 });
@@ -1947,7 +1947,9 @@ test("Practice: a round's length is one choice, words or a time, kept, and the r
   await toPractice(page);
   const lengths = options(page).getByRole("radiogroup", { name: "Round" }).getByRole("radio");
   const names = () => lengths.evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
-  await expect.poll(names).toEqual(["15 words", "30 words", "60 words", "15 seconds", "30 seconds", "60 seconds"]);
+  await expect
+    .poll(names)
+    .toEqual(["15 words", "30 words", "60 words", "15 seconds", "30 seconds", "60 seconds", "chase"]);
   await expect(lengths.and(page.locator(":checked"))).toHaveAccessibleName("30 words");
   const first = async () => page.keyboard.press((await untyped(page))[0] ?? "a");
   await first();
@@ -2019,6 +2021,23 @@ test("a sprint's clock runs through a still moment: it is a race against the tim
   for (let i = 0; i < 3; i++) await page.keyboard.press((await untyped(page))[0] ?? "a");
   await page.waitForTimeout(3500);
   expect(await secondsLeft(page)).toBeLessThanOrEqual(12);
+});
+
+test("Reinforce: a chase ends when the other caret catches the typist, and is as long as that took", async ({
+  page,
+}) => {
+  await open(page, "practice", { kind: "chase" }, "");
+  const rival = page.locator("[data-rival]");
+  await expect(rival).toHaveCount(0);
+  const sent = page.waitForRequest("**/api/practice/results");
+  for (let i = 0; i < 15; i++) await page.keyboard.press((await untyped(page))[0] ?? "a", { delay: 60 });
+  await expect(rival).toBeVisible();
+  // the letters it has passed are its own
+  await expect.poll(() => page.locator("[data-text] .taken").count()).toBeGreaterThan(2);
+  const { kind, length } = (await sent).postDataJSON();
+  expect(kind).toBe("chase");
+  expect(length).toMatch(/^time-\d+$/);
+  await expect(page.locator("[data-news]")).toHaveText(`caught after ${length.slice(5)} s`);
 });
 
 test("a sprint left for another window goes on from where it stood, not ended by the time away", async ({ page }) => {

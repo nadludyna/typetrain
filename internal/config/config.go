@@ -2,11 +2,15 @@
 package config
 
 import (
+	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"typetrain/internal/engine"
 	"typetrain/internal/levels"
 	"typetrain/internal/profile"
+	"typetrain/internal/storage"
 )
 
 type Config struct {
@@ -51,6 +55,17 @@ type Config struct {
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
 	SprintSeconds         []int        // how long a sprint may be, the first by default; each is a "time-n" of Lengths
 	NewWords              int          // how many of the words that a new word level brings the page names
+}
+
+// ValidLength is whether a round of the kind may have the length: one of
+// Lengths, and for a chase any whole seconds up to an hour.
+func (c Config) ValidLength(kind, length string) bool {
+	if kind != storage.KindChase {
+		return slices.Contains(c.Lengths, length)
+	}
+	digits, ok := strings.CutPrefix(length, "time-")
+	n, err := strconv.Atoi(digits)
+	return ok && err == nil && n >= 0 && n <= 3600 && strconv.Itoa(n) == digits
 }
 
 // Difficulty ends a round of Practice at a number of mistakes; the normal

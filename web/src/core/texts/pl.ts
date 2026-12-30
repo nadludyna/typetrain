@@ -18,6 +18,8 @@ export const pl: Table = {
   "check.name": "sprawdzian",
   "check.lost": "Niezaliczony: {why}",
   "check.slow": "za wolno",
+  "chase.name": "pościg",
+  "chase.held": "złapane po {n} s",
   "streak.name": "seria",
   "streak.twice": "każde trafienie liczy się podwójnie",
   "live.wpm": "sł./min",

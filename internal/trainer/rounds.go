@@ -45,7 +45,7 @@ func (t *Trainer) Check(res Result) string {
 		return "kind: unknown kind of round"
 	case !c.HasDifficulty(res.Difficulty) || (res.Struck && res.Difficulty == "" && res.Kind != storage.KindCheck):
 		return "difficulty: unknown, or a round struck with none"
-	case !slices.Contains(c.Lengths, res.Length):
+	case !c.ValidLength(res.Kind, res.Length):
 		return "length: unknown round length"
 	case !ValidID(res.ID):
 		return "id: at most 64 letters, digits and -"

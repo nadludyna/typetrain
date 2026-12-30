@@ -153,7 +153,7 @@ describe("a check", () => {
     vi.unstubAllGlobals();
     app.learn = null;
     return {
-      pace: source.pace?.(),
+      keys: source.race?.()?.at(60_000, 0), // in a minute
       over,
       news: checkNews(result)?.text,
       sent: sent.at(-1)?.body,
@@ -165,8 +165,8 @@ describe("a check", () => {
   };
 
   it("comes once every open letter is mastered, and races the typist", async () => {
-    const { pace, over, news, sent, asked } = await run(type("ss ss"));
-    expect([pace, over, news]).toEqual([40, false, undefined]);
+    const { keys, over, news, sent, asked } = await run(type("ss ss"));
+    expect([keys, over, news]).toEqual([200, false, undefined]);
     expect(asked).toMatchObject({ kind: "check" });
     expect(sent).toMatchObject({ kind: "check", struck: false, length: "words-15" });
   });
