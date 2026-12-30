@@ -6,7 +6,7 @@
   import { T } from "../core/texts.svelte";
   import { marks } from "./marks.svelte";
 
-  let { passed }: { fresh: string; /** the card of the next level stands under the row */ passed: boolean } = $props();
+  let { passed }: { fresh: string | null; /** the card of the next level stands under the row */ passed: boolean } = $props();
 
   const news = $derived(marks.news);
   const at = $derived(app.practice?.standing);

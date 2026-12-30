@@ -522,24 +522,6 @@
   font-weight: 500;
 }
 
-/* The one thing to press: a key whole in the accent. */
-@utility chosen {
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 0 3px 0 var(--accent-side);
-  & .kbd {
-    background: color-mix(in srgb, var(--on-accent) 14%, transparent);
-    box-shadow: none;
-    color: inherit;
-  }
-  /* forced colours drop the fill, which is all that marks the choice */
-  @media (forced-colors: active) {
-    forced-color-adjust: none;
-    background: Highlight;
-    color: HighlightText;
-  }
-}
-
 /* The switches of the header and the footer: plain words and signs, with nothing under or around them. What is open is in
    the ink, the rest as dim as a text may be (--off), and under the mouse in between, so it does not look open. The
    footer's are smaller (`quiet`). */

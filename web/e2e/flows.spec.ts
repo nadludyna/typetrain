@@ -44,7 +44,7 @@ test("a letter opened by a round that was sent later is said, as it had no card"
     await route.fulfill({ response, json: { ...s, unlocked: s.unlocked + 1 } });
   });
   await back();
-  const said = page.getByText(/^New letter: [A-Z]\. (Left|Right) \w+ finger\.$/);
+  const said = page.getByText(/^New letter: [A-Z]\. (Left|Right) (pinky|\w+ finger)\.$/);
   await expect(said).toBeVisible({ timeout: 8000 });
   await expect(said).toContainText(`: ${opened}.`);
 });
