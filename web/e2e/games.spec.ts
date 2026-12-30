@@ -244,11 +244,13 @@ test("Blindfold: the next two letters stand behind the one to find, and come up 
   await toChoice(page);
   await startGame(page, "blind");
   const line = async () =>
-    (await page.locator(".letter").evaluateAll((all) =>
-      all
-        .filter((el) => el.getAttribute("style")?.includes("--place: -1") === false)
-        .map((el) => el.textContent?.trim()[0]?.toLowerCase() ?? ""),
-    )) as string[];
+    (await page
+      .locator(".letter")
+      .evaluateAll((all) =>
+        all
+          .filter((el) => el.getAttribute("style")?.includes("--place: -1") === false)
+          .map((el) => el.textContent?.trim()[0]?.toLowerCase() ?? ""),
+      )) as string[];
   for (let n = 1; n <= 5; n++) {
     const [ask = "", ...after] = await line();
     expect(ask).toBe(await named(page));
@@ -312,10 +314,32 @@ test("Rain: a lost heart fills with every letter caught in a row, and is back af
     await expect.poll(() => falling(page)).not.toBe("");
     await page.keyboard.press(await falling(page));
     await expect(score(page)).toHaveText(`${n}`);
-    clips.add((await page.locator(".heal").getAttribute("style", { timeout: 500 }).catch(() => "")) ?? "");
+    clips.add(
+      (await page
+        .locator(".heal")
+        .getAttribute("style", { timeout: 500 })
+        .catch(() => "")) ?? "",
+    );
   }
   expect(clips.size).toBe(6);
   await expect(page.locator(".lives .lost")).toHaveCount(0);
+});
+
+test("Rain: the third letter to land ends the game with no key pressed, and wrong keys alone do not", async ({
+  page,
+}) => {
+  test.slow();
+  await toChoice(page);
+  await startGame(page, "rain");
+  // two wrong keys, each shown for a second, take no life and end nothing
+  for (let n = 0; n < 2; n++) {
+    await expect.poll(() => falling(page)).not.toBe("");
+    await page.keyboard.press(other(await falling(page)));
+    await page.waitForTimeout(1100);
+  }
+  await expect(page.locator(".field")).toBeVisible();
+  await expect(page.locator(".lives .lost")).toHaveCount(3, { timeout: 20_000 });
+  await expect(result(page)).toHaveText("0 letters caught", { timeout: 4000 });
 });
 
 test("Rain: a wrong key is written on the lowest letter of that moment, not on one that comes later", async ({

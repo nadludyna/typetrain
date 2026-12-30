@@ -137,7 +137,15 @@ export interface Rain {
   missed: string;
 }
 
-export const newRain = (): Rain => ({ drops: [], caught: 0, lives: LIVES, streak: 0, wait: FIRST_MS, made: 0, missed: "" });
+export const newRain = (): Rain => ({
+  drops: [],
+  caught: 0,
+  lives: LIVES,
+  streak: 0,
+  wait: FIRST_MS,
+  made: 0,
+  missed: "",
+});
 
 /** fallMs is how long a letter falls, and gapMs how long until the next one, after so many caught. In the end a letter
  * lands before a person can read it and press its key, so every game ends. No more than three come in a second: more
@@ -180,7 +188,13 @@ export function fall(rain: Rain, ms: number, rand: Rand = Math.random): Rain {
     const free = [...rainStage(rain.caught).letters].filter((ch) => !drops.some((d) => d.ch === ch));
     const clear = free.filter((ch) => !drops.some((d) => covers(d.ch, ch)));
     made++;
-    drops.push({ id: made, ch: pick(clear.length ? clear : free, rand), y: 0, ms: fallMs(rain.caught), gust: made % GUST === 0 });
+    drops.push({
+      id: made,
+      ch: pick(clear.length ? clear : free, rand),
+      y: 0,
+      ms: fallMs(rain.caught),
+      gust: made % GUST === 0,
+    });
     wait = gapMs(rain.caught);
   }
   return { drops, caught: rain.caught, lives, streak, wait, made, missed };

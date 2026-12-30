@@ -33,8 +33,8 @@
       if (!places.size) return; // the server has not sent the keyboard yet
       wrong.tick(ms);
       if (rain.lives) rain = fall(rain, ms);
+      else if ((since += ms) >= OVER_MS) return end(rain.caught, rain.missed);
       if (!wrong.now || rain.drops.some((d) => d.ch === red)) red = "";
-      else if ((since += ms) >= OVER_MS) end(rain.caught, rain.missed);
     },
     (ch) => {
       if (!rain.lives) return;
@@ -61,7 +61,7 @@
     for (const el of [field, document.querySelector("[data-board] .shell")]) if (el) seen.observe(el);
     return () => seen.disconnect();
   });
-  const [SHARE, LEAST_W] = [0.84, 34]; // a letter is a little smaller than its key, but never too small to read
+  const [SHARE, LEAST_W] = [0.84, 26]; // a letter is a little smaller than its key, but never too small to read
   const GROUND = 12; // px under a letter that has landed
   const OVER = 0.6; // how much of a letter is still over the upper edge when it comes in
   const tall = $derived(Math.max(28, Math.min(44, high * 0.3)));
