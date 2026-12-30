@@ -7,7 +7,7 @@ import type { Pace } from "../core/round";
 export type Change =
   | { kind: "back"; words: number } // Practice's word level went down; the next one up is a card (NewWords.svelte)
   | { kind: "lost"; misses?: number } // a check of Learn that opened no letter: out of lives, or too slow
-  | { kind: "aim"; letter: string; how: "done" | "better" | "same" } // what a round of Learn did for the letter it was about
+  | { kind: "mastered"; letter: string } // a round of Learn filled the key of the letter it was about
   | { kind: "held"; seconds: number } // a chase of Practice: how long the other caret took to catch the typist
   | { kind: "goal"; from?: number; to: number }; // without `from`: the one the first rounds have measured
 

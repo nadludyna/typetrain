@@ -132,14 +132,14 @@ function build(lang: Lang) {
     },
     /** the letter a round of Learn is about */
     aim: {
-      /** stands before the letter: the text has more of it */
-      more: s("aim.more"),
+      /** stands before the letter: why the text has so much of it, by the server's name for that (engine.Why) */
+      why: { new: s("aim.new"), misses: s("aim.misses"), slow: s("aim.slow") } as Record<string, string>,
+      /** the same, where it lost nothing lately */
+      keep: s("aim.keep"),
       /** the same, where the round is a check that opens the letter */
       check: s("aim.check"),
-      /** why the text has more of it, by the server's name for it (engine.Why) */
-      why: { new: s("aim.new"), misses: s("aim.misses"), slow: s("aim.slow") } as Record<string, string>,
-      /** what the last round did for it */
-      went: (l: string, how: "done" | "better" | "same") => s(`aim.${how}`, { L: up(l) }),
+      /** the last round filled its key */
+      done: (l: string) => s("aim.done", { L: up(l) }),
     },
     checkin: {
       title: s("checkin.title"),

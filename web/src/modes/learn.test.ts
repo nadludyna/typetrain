@@ -51,11 +51,6 @@ describe("marksAfter", () => {
     expect(marksAfter(free, [at("s", 1900), at("s", 0)]).marks.s?.level).toBe(10);
   });
 
-  it("shows only the presses of letters still to master", () => {
-    const { presses } = marksAfter(stats, [press("a"), press("a"), press("s"), press(" ")]);
-    expect(presses.map((p) => p.fills)).toEqual([true, false, true, false]);
-  });
-
   it("keeps a letter mastered until it falls under the slip", () => {
     const missed = (n: number) =>
       marksAfter(stats, [press("a"), ...Array.from({ length: n }, () => press("a", 1))]).marks.a;
@@ -158,11 +153,9 @@ describe("the letter a round is about", () => {
     expect(shown).toBe("s");
   });
 
-  it("is said to go better, no better, or to be mastered; nothing of one mastered before", async () => {
+  it("is named when the round has mastered it, and only then", async () => {
     const news = async (from: number, to: number) => (await round(letter("s", from), letter("s", to))).news;
-    expect(await news(40, 65)).toBe("S is getting better");
-    expect(await news(40, 40)).toBe("S is no better yet");
-    expect(await news(40, 30)).toBe("S is no better yet");
+    expect(await news(40, 65)).toBeUndefined();
     expect(await news(40, 100)).toBe("S mastered");
     expect(await news(100, 90)).toBeUndefined();
   });

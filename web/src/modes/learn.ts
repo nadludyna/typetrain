@@ -40,8 +40,6 @@ export interface Press {
   miss: boolean;
   /** it filled the letter's key further */
   counts: boolean;
-  /** the letter was still to master: only such presses are shown */
-  fills: boolean;
   /** how fast it was: 1 at the slowest that counts (at FIRST_MS while any does), 2 twice as fast; 0 where nobody knows */
   pace: number;
 }
@@ -50,17 +48,16 @@ export interface Press {
  * saved (engine.Apply, engine.Update). A right press adds only in tempo: no slower than the server says. */
 export function marksAfter(s: Rules, presses: Sample[]): { marks: Record<string, Mark>; presses: Press[] } {
   const marks = Object.fromEntries(s.letters.map((l): [string, Mark] => [l.char, { level: l.level, done: l.done }]));
-  const open = new Set(s.letters.filter((l) => l.open).map((l) => l.char));
   const out = presses.map(({ char, errors, ms }, i): Press => {
     const limit = s.tempo[char]?.[presses[i - 1]?.char === " " ? "start" : "inside"] ?? 0;
     const miss = errors > 0;
     const inTempo = i === 0 || !limit || (ms > 0 && ms <= limit); // nothing stands before the first press to time it from
     const pace = i === 0 ? 1 : ms > 0 ? (limit || FIRST_MS) / ms : 0;
     const was = marks[char];
-    if (!was) return { char, miss, counts: false, fills: false, pace };
+    if (!was) return { char, miss, counts: false, pace };
     const level = miss ? Math.max(0, was.level - s.loss) : Math.min(100, was.level + (inTempo ? s.gain : 0));
     marks[char] = { level, done: level === 100 || (was.done && level >= s.slip) };
-    return { char, miss, counts: !miss && inTempo, fills: open.has(char) && !was.done, pace };
+    return { char, miss, counts: !miss && inTempo, pace };
   });
   return { marks, presses: out };
 }
@@ -91,17 +88,11 @@ export const checkOf = (s: LearnStats | null): Check | null => (s?.check.ready ?
 /** missesOf is how many presses of a round were wrong at first, as its lives are counted. */
 export const missesOf = (presses: Sample[]) => presses.filter((p) => p.errors).length;
 
-/** learnNews is what the last round did for its letter, or why it, a check, opened none. */
+/** learnNews is the letter that the last round mastered, or why it, a check, opened none. That a letter only got better its
+ * key over the text shows. */
 export function learnNews(landed: RoundResult | null): News | null {
   const change = landed?.changes[0];
   return change ? { text: changeText(change) } : null;
-}
-
-/** went is what a round did for the letter it was about; none for one that was mastered before. */
-function went(before: Letter | undefined, after: Letter | undefined): Change[] {
-  if (!before || !after || before.done) return [];
-  const how = after.done ? "done" : after.level > before.level ? "better" : "same";
-  return [{ kind: "aim", letter: after.char, how }];
 }
 
 export function learnSource(): Source {
@@ -136,7 +127,7 @@ export function learnSource(): Source {
       let n = 0; // a place left out has no press
       return r.samples.map((s) => {
         const press = s && presses[n++];
-        return press?.counts && press.fills ? inkOf(press.char) : "";
+        return press?.counts && press.char === marks.aim?.letter ? inkOf(press.char) : "";
       });
     },
     aim() {
@@ -163,7 +154,7 @@ export function learnSource(): Source {
       const res = await stream.send<LearnResult>(round);
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
-      if (letter() !== before) changes.push(...went(before, letter()));
+      if (about && before && !before.done && letter()?.done) changes.push({ kind: "mastered", letter: about });
       // a typist who types already hears once that Learn starts from zero, and where their speed is trained
       const skilled = !!res.skilled && !app.offered && !res.finished;
       if (skilled) {

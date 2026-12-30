@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The line under Learn's text: how right the round is typed, and a bar for each of the last presses of the letters still to
-  // master, as high as it was fast. One in tempo counted for its letter and has its finger's colour, as in the text; a slow
-  // one has none, a miss is red. In a check, which opens the next letter, the lives left stand there instead.
+  // The line under Learn's text: how right the round is typed, and a bar for each press of the letter the round is
+  // about, as high as it was fast. One in tempo counted and has its finger's colour, as in the text; a slow one has none, a
+  // miss is red. In a check, which opens the next letter, the lives left stand there instead.
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
   import { ms } from "../core/motion";
@@ -11,7 +11,7 @@
   import Lives from "../ui/Lives.svelte";
   import Bars from "./Bars.svelte";
   import Line from "./Line.svelte";
-  import { checkOf, inkOf, marksAfter, missesOf, toMaster } from "./learn";
+  import { checkOf, inkOf, marksAfter, missesOf } from "./learn";
   import { whole } from "./look";
   import { marks } from "./marks.svelte";
   import type { LineProps } from "./result";
@@ -34,13 +34,11 @@
     marks.now = now().marks;
   });
   const check = $derived(checkOf(stats));
-  const why = $derived(T.aim.why[marks.aim?.why ?? ""]);
+  const why = $derived(marks.aim?.check ? T.aim.check : (T.aim.why[marks.aim?.why ?? ""] ?? T.aim.keep));
   const lives = $derived(check ? Math.max(0, check.lives - (live.typing ? missesOf(live.samples()) : 0)) : 0);
-  // a round with nothing to master is about one letter all the same
-  const drills = $derived(stats && !toMaster(stats).length ? stats.focus : "");
   const bars = $derived(
     now()
-      .presses.filter((p) => (drills ? p.char === drills : p.fills))
+      .presses.filter((p) => p.char === marks.aim?.letter)
       .slice(-MANY)
       .map((p) => ({ high: p.pace * IN_TEMPO, lit: p.counts ? inkOf(p.char) : "", miss: p.miss })),
   );
@@ -59,7 +57,7 @@
     <span class="big" data-accuracy>{whole(accuracy.current)}%</span><span class="unit">{T.result.accuracy}</span>
   {/snippet}
   {#snippet aim()}
-    {#if marks.aim}{marks.aim.check ? T.aim.check : T.aim.more} <b style:color={inkOf(marks.aim.letter)}>{marks.aim.letter.toUpperCase()}</b>{#if why}: {why}{/if}{/if}
+    {#if marks.aim}{why} <b style:color={inkOf(marks.aim.letter)}>{marks.aim.letter.toUpperCase()}</b>{/if}
   {/snippet}
   {#snippet beside()}
     {#if check}<Lives left={lives} of={check.lives} />{:else}<Bars {bars} slots={MANY} />{/if}

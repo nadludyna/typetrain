@@ -53,7 +53,7 @@ export interface Source {
   enough?(r: Round, word: boolean): boolean;
   /** goal is the speed, in wpm, that lights a word typed at it; none where words are not for speed. */
   goal?(): number | undefined;
-  /** lit is the colour of each letter typed so far that did its work, "" for none; for a mode that counts letters, not words. */
+  /** lit is the colour of each letter typed so far that did its work, "" for none; for a mode that counts letters, not words: there only the letter the round is about has one. */
   lit?(r: Round): string[];
   /** aim is the letter the words of the round were chosen for, and its colour in the text to come; null for none. */
   aim?(): { letter: string; ink: string } | null;

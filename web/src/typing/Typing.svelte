@@ -101,7 +101,7 @@
   let rival = $state(0);
   const rivalRow = $derived(Math.max(0, starts.findLastIndex((s) => s <= rival)));
 
-  /** the colour of each letter that did its work: those of a word at the speed goal, or those that counted (Learn) */
+  /** the colour of each letter that did its work: those of a word at the speed goal, or the presses that counted of the letter a round is about (Learn) */
   let lit = $state.raw<string[]>([]);
   /** the letter the words of the round were chosen for (Learn) */
   let aim = $state.raw<{ letter: string; ink: string } | null>(null);
