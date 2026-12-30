@@ -1031,7 +1031,11 @@ async function type(page: Page, most = Number.POSITIVE_INFINITY) {
 test("the browser's font size makes the whole page bigger", async ({ page }) => {
   await open(page, "practice");
   // the site's name is a drawing: the width of a word depends on how the machine draws its letters at each size
-  const height = () => page.locator("header a svg").first().evaluate((el) => el.getBoundingClientRect().height);
+  const height = () =>
+    page
+      .locator("header a svg")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().height);
   const usual = await height();
   const client = await page.context().newCDPSession(page);
   await client.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
