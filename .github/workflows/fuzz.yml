@@ -1,13 +1,18 @@
 # Any body sent to any route the server reads (internal/app's FuzzBodies):
-# a minute of fuzzing on every pull request and every Monday. go test runs
+# a minute of fuzzing on every pull request that changes Go code and every Monday. go test runs
 # only the seeds; this looks further. A failing input is printed in the log.
 name: Fuzz
 
 on:
   pull_request:
+    paths: ["**.go", go.mod, go.sum, .github/workflows/fuzz.yml]
   schedule:
     - cron: "41 6 * * 1"
   workflow_dispatch:
+
+concurrency:
+  group: fuzz-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

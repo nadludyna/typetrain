@@ -1,5 +1,5 @@
 # Known holes in the Go code's dependencies and standard library, with
-# govulncheck: on every pull request and every Monday, so a hole found after
+# govulncheck: on every pull request that changes them and every Monday, so a hole found after
 # a merge shows up without a new pull request. It needs vuln.go.dev, so it is
 # not part of go run ./tools/check. Pinned like staticcheck: a new version is
 # a pull request of its own.
@@ -7,6 +7,7 @@ name: Vulnerabilities
 
 on:
   pull_request:
+    paths: [go.mod, go.sum, .github/workflows/vulns.yml]
   schedule:
     - cron: "17 6 * * 1"
   workflow_dispatch:
