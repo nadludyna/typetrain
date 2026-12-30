@@ -111,7 +111,7 @@ export const en = {
   "games.step.echo.1": "The keys light up one by one",
   "games.step.echo.2": "Repeat them in the same order",
   "games.step.echo.3": "One key more each time",
-  "games.step.rain.1": "A letter falls onto its key",
+  "games.step.rain.1": "A letter falls over its key",
   "games.step.rain.2": "Press the key before it lands",
   "games.step.rain.3": "A mistake pushes every letter down",
   "games.step.blind.1": "Some keys lose their letters",

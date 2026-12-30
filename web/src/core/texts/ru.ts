@@ -112,7 +112,7 @@ export const ru: Table = {
   "games.step.echo.1": "Клавиши загораются по одной",
   "games.step.echo.2": "Повтори в том же порядке",
   "games.step.echo.3": "Каждый раз на одну больше",
-  "games.step.rain.1": "Буква падает на свою клавишу",
+  "games.step.rain.1": "Буква падает над своей клавишей",
   "games.step.rain.2": "Нажми, пока не упала",
   "games.step.rain.3": "Ошибка толкает все буквы вниз",
   "games.step.blind.1": "С части клавиш пропали буквы",

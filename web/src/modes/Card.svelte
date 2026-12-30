@@ -70,7 +70,9 @@
   .wide {
     display: grid;
     width: 100%;
+    height: 100%; /* of the place of a game */
     grid-template-columns: 1fr auto;
+    align-content: center;
     align-items: center;
     column-gap: 24px;
     padding: 34px 32px;
@@ -86,6 +88,16 @@
   @media (max-height: 32.99em) {
     .wide {
       padding: 6px 20px;
+    }
+  }
+  /* a narrow window: the actions under the words */
+  @media (max-width: 39.94em) {
+    .wide {
+      grid-template-columns: 1fr;
+    }
+    .wide .row {
+      grid-area: auto;
+      margin-top: 6px;
     }
   }
   /* a laptop at 200 % zoom has no room for three rows: the actions stand beside the headline */

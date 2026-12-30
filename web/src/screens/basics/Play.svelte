@@ -13,7 +13,7 @@
 </script>
 
 <script lang="ts">
-  // One mini-game: how to play it, the game, and its result, which offers the next try and shows on the board the keys that
+  // One mini-game: how to play it, the game, and in its place the result, which offers the next try and shows on the board the keys that
   // were missed. The record is kept in the browser.
   import { untrack } from "svelte";
   import { LETTERS } from "../../core/basics";
@@ -28,6 +28,7 @@
   import Echo from "./Echo.svelte";
   import Intro from "./Intro.svelte";
   import Rain from "./Rain.svelte";
+  import Scene from "./Scene.svelte";
 
   let { game, leave }: { game: Game; leave: () => void } = $props();
 
@@ -65,16 +66,22 @@
   });
 </script>
 
+{#snippet corner()}{/snippet}
+
 {#if !begun}
   <Intro {game} {best} start={() => (begun = true)} {leave} />
 {:else if score < 0}
   <Screen {best} {scored} {end} {leave} />
 {:else}
-  <Card
-    title={T.games.result[game](score)}
-    actions={[
-      { keys: ["Enter"], chip: "enter", label: T.games.again, go: () => (score = -1) },
-      { keys: ["Escape"], chip: "esc", label: T.games.back, go: leave },
-    ]}>{better ? T.games.newBest : best ? T.games.record(best) : ""}{#if hard}{" "}{T.games.hard(hard)}{/if}</Card
-  >
+  <!-- an empty line for what to do, so the tray stays where the game had it -->
+  <Scene title={T.games.name[game]} how={"\u00a0"} {corner}>
+    <Card
+      tray
+      title={T.games.result[game](score)}
+      actions={[
+        { keys: ["Enter"], chip: "enter", label: T.games.again, go: () => (score = -1) },
+        { keys: ["Escape"], chip: "esc", label: T.games.back, go: leave },
+      ]}>{better ? T.games.newBest : best ? T.games.record(best) : ""}{#if hard}{" "}{T.games.hard(hard)}{/if}</Card
+    >
+  </Scene>
 {/if}

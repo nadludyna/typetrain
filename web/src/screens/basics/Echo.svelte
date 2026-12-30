@@ -1,7 +1,8 @@
 <script lang="ts">
-  // Memory: the keys of a chain light one after another, on the board too, and the player repeats them. Each chain is the
-  // one before with one key more. A wrong key takes a life, shows the right one, and the chain is shown again.
-  import { echoStage, LIVES, longer, showMs } from "../../core/games";
+  // Memory: the keys of a chain light one after another, on the board too, and the player repeats them. Then only one more
+  // key lights, and the player repeats the chain with it. A wrong key takes a life, shows the right one, and the whole
+  // chain is shown again. Chains repeated without a slip give a life back.
+  import { ECHO_HEAL, echoStage, heals, LIVES, longer, showMs } from "../../core/games";
   import { fingerOf } from "../../core/keys";
   import { T } from "../../core/texts.svelte";
   import { board, Layer } from "../../typing/boardState.svelte";
@@ -14,7 +15,7 @@
 
   let { best, scored, end, leave }: Play = $props();
 
-  const CHEER_MS = 900; // the keys of a repeated chain hop before the next one comes
+  const CHEER_MS = 700; // the keys of a repeated chain hop before the next one comes
   const SLIP_MS = 1600; // the right key is shown before the chain is shown again
   const HIT_MS = 300; // a right key is lit on the board for this long
   const ROW = 10; // keys in a row of a long chain
@@ -22,20 +23,23 @@
   let chain = $state(longer(""));
   let repeated = $state(0); // keys in the longest chain repeated
   let lives = $state(LIVES);
+  let streak = $state(0); // chains repeated in a row, on the way to one more life
   let missed = ""; // the keys that were not remembered
   let phase = $state<"watch" | "repeat" | "right" | "slip">("watch");
   let since = 0; // ms since the phase began
   let showing = $state(-1); // the key of the chain that is lit
+  let from = 0; // the first one to be shown: all of a new chain, or only the key it has more
   let at = $state(0);
   let wrong = $state("");
   let along = false; // a key was pressed as it was shown: the player taps along with the chain
   const hit = new Brief<string>(); // the right key pressed last
 
-  function begin(next: typeof phase) {
+  function begin(next: typeof phase, first = 0) {
     phase = next;
     since = 0;
     if (next !== "watch") return;
-    showing = -1;
+    from = first;
+    showing = first - 1;
     at = 0;
     wrong = "";
     along = false;
@@ -46,11 +50,11 @@
       since += ms;
       hit.tick(ms);
       if (phase === "watch") {
-        showing = Math.floor(since / showMs(chain.length)) - 1;
+        showing = from + Math.floor(since / showMs(chain.length)) - 1;
         if (showing >= chain.length) begin("repeat");
       } else if (phase === "right" && since >= CHEER_MS) {
         chain = longer(chain);
-        begin("watch");
+        begin("watch", chain.length - 1);
       } else if (phase === "slip" && since >= SLIP_MS) {
         if (lives) begin("watch");
         else end(repeated, missed);
@@ -69,6 +73,7 @@
       if (ch !== want) {
         wrong = ch;
         lives--;
+        streak = 0;
         if (!missed.includes(want)) missed += want;
         begin("slip");
         return;
@@ -78,6 +83,7 @@
       if (at < chain.length) return;
       repeated = chain.length;
       scored(repeated);
+      ({ lives, streak } = heals(lives, streak, ECHO_HEAL));
       begin("right");
     },
   );
@@ -102,7 +108,7 @@
 </script>
 
 <Scene title={T.games.name.echo} {how} others={[T.games.do.watch, T.games.do.repeat, T.games.do.right, T.games.do.slip]} paused={clock.away} lit={fingerOf(next)}>
-  {#snippet corner()}<Score score={repeated} {best} {lives} />{/snippet}
+  {#snippet corner()}<Score score={repeated} {best} {lives} heal={streak / ECHO_HEAL} />{/snippet}
   <div class={["chain tray", { ticked: phase === "right" }]} role="img" aria-label={[...chain].join(" ")} style:--rows={rows} style:--row={Math.min(ROW, chain.length)}>
     {#each chain as ch, i (i)}
       {const known = $derived(phase !== "watch" && i < at)}

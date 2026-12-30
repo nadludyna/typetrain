@@ -2,11 +2,12 @@
   // One key of an exercise or a mini-game: it fills its parent. The key to press is whole in its finger's colour; one that
   // is behind steps back; one to fill from memory is a blank. In a game a key that is not to be pressed now is tinted
   // in it, as on the board. The wrong key pressed for it is written on its corner.
+  import { untrack } from "svelte";
   import { fingerOf } from "../../core/keys";
   import { app } from "../../core/state.svelte";
   import { paced } from "../../typing/boardState.svelte";
 
-  let { ch, past = false, lit = false, blank = false, here = false, sided = false, wrong = "" }: {
+  let { ch, past = false, lit = false, blank = false, here = false, sided = false, wrong = "", marks }: {
     ch: string;
     past?: boolean;
     lit?: boolean;
@@ -16,9 +17,12 @@
     /** it is tinted in its finger's colour */
     sided?: boolean;
     wrong?: string;
+    /** when the red mark was last lit, for keys that take each other's place: they share its limit */
+    marks?: Map<string, number>;
   } = $props();
 
-  const marked = paced(() => (wrong ? "wrong" : "")); // red on one spot, however fast right and wrong keys alternate
+  // red on one spot, however fast right and wrong keys alternate
+  const marked = paced(() => (wrong ? "wrong" : ""), untrack(() => marks));
   const color = $derived(ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
 </script>
 

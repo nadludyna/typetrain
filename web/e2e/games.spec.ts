@@ -110,6 +110,8 @@ test("Memory: a repeated chain comes back with one key more, a slip takes a life
   expect(first).toHaveLength(3);
   await expect(score(page)).toHaveText("3");
   await expect(asks(page)).toHaveText(en["games.do.watch"]);
+  // only the key that the chain has more is shown, not the ones just repeated
+  await expect(page.locator(".chain .key").nth(3)).toHaveClass(/\blit\b/, { timeout: 1500 });
   const second = await repeats(page);
   expect(second).toHaveLength(4);
   expect(second.startsWith(first)).toBe(true);
@@ -165,7 +167,7 @@ test("Memory: tapping along with a chain that ends with its first key begins no 
   await expect(page.locator(".lives .lost")).toHaveCount(0);
 });
 
-test("Rain: a letter falls onto its own key, a press before that catches it, and the third to land ends the game", async ({
+test("Rain: a letter falls over its own key, a press before that catches it, and the third to land ends the game", async ({
   page,
 }) => {
   test.slow();
@@ -188,20 +190,22 @@ test("Rain: a letter falls onto its own key, a press before that catches it, and
   await page.keyboard.press(wrong); // pushed down by a wrong key, which is written on it
   await expect(page.locator(".drop .wrong")).toHaveText(wrong.toUpperCase());
   await expect(page.locator(`[data-key="${wrong}"]`)).toHaveClass(/\bmiss\b/);
-  expect((await y()) - before).toBeGreaterThan(10);
-  // it lies on its key when it has landed
+  expect((await y()) - before).toBeGreaterThan(5);
+  // it lies at the bottom of the tray when it has landed, over its key
   while (!(await page.locator(".drop.lain").count())) await page.keyboard.press(wrong);
-  const [drop, key] = await Promise.all([
-    page.locator(".drop.lain").first().boundingBox(),
-    page
-      .locator(
-        `[data-key="${(await page.locator(".drop.lain .key").first().textContent())?.trim()[0]?.toLowerCase()}"]`,
-      )
-      .boundingBox(),
-  ]);
-  const middle = (b: typeof drop) => [(b?.x ?? 0) + (b?.width ?? 0) / 2, (b?.y ?? 0) + (b?.height ?? 0) / 2];
-  const [dx = 99, dy = 99] = middle(drop).map((v, i) => Math.abs(v - (middle(key)[i] ?? 0)));
-  expect(Math.max(dx, dy), "px between the middle of the letter and of its key").toBeLessThan(4);
+  const { drop, tray, key } = await page.evaluate(() => {
+    const box = (el?: Element | null) => el?.getBoundingClientRect().toJSON() ?? {};
+    const lain = document.querySelector(".drop.lain");
+    const ch = lain?.querySelector(".key")?.textContent?.trim().toLowerCase();
+    return {
+      drop: box(lain),
+      tray: box(document.querySelector(".field")),
+      key: box(document.querySelector(`[data-key="${ch}"]`)),
+    };
+  });
+  expect(Math.abs(drop.x + drop.width / 2 - key.x - key.width / 2), "px beside its key").toBeLessThan(1);
+  expect(tray.bottom - drop.bottom, "px over the bottom of the tray").toBeGreaterThan(6);
+  expect(tray.bottom - drop.bottom, "px over the bottom of the tray").toBeLessThan(18);
   await expect(page.getByRole("img", { name: "2 lives left" })).toBeVisible();
   await drown(page);
   await expect(result(page)).toHaveText("3 letters caught");
@@ -236,6 +240,25 @@ test("Blindfold: a found letter leaves the board and counts, a wrong key shows t
   expect(await records(page)).toMatchObject({ blind: 1 });
 });
 
+test("Blindfold: the next two letters stand behind the one to find, and come up in that order", async ({ page }) => {
+  await toChoice(page);
+  await startGame(page, "blind");
+  const line = async () =>
+    (await page.locator(".letter").evaluateAll((all) =>
+      all
+        .filter((el) => el.getAttribute("style")?.includes("--place: -1") === false)
+        .map((el) => el.textContent?.trim()[0]?.toLowerCase() ?? ""),
+    )) as string[];
+  for (let n = 1; n <= 5; n++) {
+    const [ask = "", ...after] = await line();
+    expect(ask).toBe(await named(page));
+    expect(after).toHaveLength(2);
+    await page.keyboard.press(ask);
+    await expect(score(page)).toHaveText(`${n}`);
+    expect((await line()).slice(0, 2)).toEqual(after);
+  }
+});
+
 test("Blindfold: a letter looked for too long is shown on the board, and does not count", async ({ page }) => {
   await toChoice(page);
   await startGame(page, "blind");
@@ -251,7 +274,7 @@ test("Blindfold: a letter looked for too long is shown on the board, and does no
   await expect(score(page)).toHaveText("0");
 });
 
-test("Rain: the letters fall onto their keys after the window, or the text over them, has changed its size", async ({
+test("Rain: the letters fall over their keys, inside the tray, after the window has changed its size", async ({
   page,
 }) => {
   await toChoice(page);
@@ -268,27 +291,31 @@ test("Rain: the letters fall onto their keys after the window, or the text over 
       return Math.abs(x(document.querySelector(".drop")) - x(document.querySelector(`[data-key="${key}"]`)));
     }, ch);
   await expect.poll(places).toBeLessThan(1);
-  // one more line of text, as a score of three digits makes in a narrow window: the field moves down, its size stays
-  const add = (css: string) =>
-    page.evaluate((css) => {
-      const sheet = new CSSStyleSheet();
-      sheet.replaceSync(css);
-      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-    }, css);
-  await add(".lesson .exercise { flex: none }");
-  await page.waitForTimeout(100);
-  await add(".lesson .how { padding-bottom: 24px }");
-  await page.locator(".drop.lain .key").first().waitFor({ timeout: 12_000 });
-  const off = await page.evaluate(() => {
-    const drop = document.querySelector(".drop.lain .key");
-    const key = document.querySelector(`[data-key="${drop?.textContent?.trim().toLowerCase()}"]`);
-    const y = (el?: Element | null) => {
-      const { top = 0, bottom = 0 } = el?.getBoundingClientRect() ?? {};
-      return (top + bottom) / 2;
-    };
-    return Math.abs(y(drop) - y(key));
+  // nothing of the game leaves its tray, in a low window too
+  await page.locator(".drop.lain").first().waitFor({ timeout: 12_000 });
+  const inside = await page.evaluate(() => {
+    const [tray, drop] = [".field", ".drop.lain"].map((of) => document.querySelector(of)?.getBoundingClientRect());
+    return !!tray && !!drop && drop.top >= tray.top && drop.bottom <= tray.bottom && tray.bottom <= innerHeight;
   });
-  expect(off, "a landed letter off its key").toBeLessThan(1);
+  expect(inside, "a landed letter in its tray").toBe(true);
+});
+
+test("Rain: a lost heart fills with every letter caught in a row, and is back after six", async ({ page }) => {
+  test.slow();
+  await toChoice(page);
+  await startGame(page, "rain");
+  await expect(page.locator(".lives .lost")).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator(".heal")).toHaveCSS("clip-path", "inset(100% 0px 0px)");
+  const clips = new Set<string>();
+  for (let n = 1; n <= 6; n++) {
+    await expect(page.locator(".lives .lost"), `before letter ${n}`).toHaveCount(1);
+    await expect.poll(() => falling(page)).not.toBe("");
+    await page.keyboard.press(await falling(page));
+    await expect(score(page)).toHaveText(`${n}`);
+    clips.add((await page.locator(".heal").getAttribute("style", { timeout: 500 }).catch(() => "")) ?? "");
+  }
+  expect(clips.size).toBe(6);
+  await expect(page.locator(".lives .lost")).toHaveCount(0);
 });
 
 test("Rain: a wrong key is written on the lowest letter of that moment, not on one that comes later", async ({

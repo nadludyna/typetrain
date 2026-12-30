@@ -112,7 +112,7 @@ export const pl: Table = {
   "games.step.echo.1": "Klawisze zapalają się po kolei",
   "games.step.echo.2": "Powtórz w tej samej kolejności",
   "games.step.echo.3": "Za każdym razem o jeden więcej",
-  "games.step.rain.1": "Litera spada na swój klawisz",
+  "games.step.rain.1": "Litera spada nad swoim klawiszem",
   "games.step.rain.2": "Naciśnij, zanim spadnie",
   "games.step.rain.3": "Pomyłka spycha wszystkie litery w dół",
   "games.step.blind.1": "Z części klawiszy znikają litery",

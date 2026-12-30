@@ -216,7 +216,7 @@
   .aside {
     --open-side: var(--key-side);
     --open-ink: var(--key-dim);
-    --open-top: var(--open-face);
+    --open-top: var(--key);
   }
   /* while the user types, the key that was to press is up at once, as the next one is down */
   .typing :global(.pick:not(:hover) > .face) {

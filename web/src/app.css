@@ -101,7 +101,6 @@
   --key-on: #dcdce1; /* and while it is open */
   --key-num: #b4b4bc; /* small words on a tile of the games */
   --key-dim: #a4a4ad; /* and on an open key that steps back behind another one */
-  --open-face: #3a3a42; /* an open key where no finger's colour is shown */
   --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
   --on-key: #141416; /* on a key lit whole */
   --ink: #f1f1f3;
@@ -123,7 +122,7 @@
   --bad-soft: rgb(248 96 94 / 0.08);
 }
 /* A key's own colours, worked out where its colour (--c) is known: its finger's, or a grey where no finger has a say. An open key is dark and tinted in its finger's colour, with its letter in a light shade of it (--tint); where the
-   fingers are not shown it is a neutral grey (--open-face). Whole in its colour is only the key to press now */
+   fingers are not shown it is grey as the others, with a brighter letter. Whole in its colour is only the key to press now */
 .hue {
   --c: var(--key-plain);
 }
@@ -249,7 +248,6 @@
   --key-off: #5f5f68;
   --key-on: #141417;
   --key-dim: #5f5f68;
-  --open-face: #e6e6eb;
   --key-plain: #b9b9bf;
   --ink: #141417;
   --sub: #54545d;
