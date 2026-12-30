@@ -1,4 +1,4 @@
-// The row over Reinforce's text, with the word level and the speed goal that the rounds move, and what a small window or
+// The row over Reinforce's text, with the level that the rounds move, and what a small window or
 // another language does to it.
 
 import { expect, type Page, test } from "@playwright/test";
@@ -7,31 +7,21 @@ import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
 import { full } from "./full.ts";
 import { layoutProblems } from "./layout.ts";
-import { atLevel, count, demo, lastRound, letters, options, settings, open as show, still, untyped } from "./page.ts";
+import { atLevel, count, lastRound, letters, options, settings, open as show, still, untyped } from "./page.ts";
 
 /** open opens Reinforce on the demo's rounds. */
 const open = (page: Page, kept: Record<string, unknown> = {}, data?: string) => show(page, "practice", kept, data);
 
 const typed = (page: Page) => page.locator("[data-text] > span:not([data-m='0'])");
 const text = async (page: Page) => (await letters(page).allTextContents()).join("");
-const goal = (page: Page) => options(page).locator("[data-goal]");
 const press = async (page: Page, ...keys: string[]) => {
   for (const key of keys) await page.keyboard.press(key);
 };
 
-/** firstRounds is the demo's first n rounds of Reinforce, at the last word level: the next round moves it no further. */
-function firstRounds(n: number) {
-  const data = JSON.parse(demo());
-  data.rounds = data.rounds.filter((r: { mode: string }) => r.mode === "practice").slice(0, n);
-  expect(data.rounds).toHaveLength(n);
-  for (const r of data.rounds) r.level = 10;
-  return JSON.stringify(data);
-}
-
 /** places is where the parts of the screen are: the parts of the row, the text, the line under it and the board. */
 const places = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll(".options > span, [data-text-window], [data-pace], [data-board]")].map((el) => {
+    [...document.querySelectorAll("[data-standing] > *, [data-text-window], [data-pace], [data-board]")].map((el) => {
       const { left, top, right, bottom } = el.getBoundingClientRect();
       return [left, top, right, bottom];
     }),
@@ -45,11 +35,17 @@ async function stays(page: Page, before: number[][], when?: string) {
   expect(moved, when).toEqual([]);
 }
 
-test("the row says the level and the goal, and has nothing to press", async ({ page }) => {
+test("the row says the level and the way to the next one, and has nothing to press", async ({ page }) => {
   await open(page, { level: 7, words: 60, kind: "chase" }); // as an older page kept them
-  expect(await settings(page)).toEqual(["top 500 words", "goal 30"]);
-  await expect(options(page)).toHaveText("top 500 words goal 30 wpm");
+  expect(await settings(page)).toEqual(["Level 2", "500 most common words · 96%+ accuracy"]);
+  await expect(options(page).getByRole("img", { name: /^\d of 3 rounds to level 3$/ })).toHaveText("Level 3");
   await expect(options(page).locator("button, input, a, [tabindex]")).toHaveCount(0);
+});
+
+test("the last level has no way on", async ({ page }) => {
+  await open(page, {}, atLevel(10));
+  expect(await settings(page)).toEqual(["Level 10", "25,000 most common words · 96%+ accuracy"]);
+  await expect(options(page).getByRole("img")).toHaveCount(0);
 });
 
 test("nothing of the row moves or fades while a round is typed", async ({ page }) => {
@@ -81,29 +77,6 @@ test("the space bar opens nothing: before a round it does nothing, and in a roun
   await press(page, "Space");
   await expect(typed(page)).toHaveCount(word.length + 1);
   await expect(count(page)).toHaveText("1 / 30");
-});
-
-test("the goal is there only when the first rounds have measured it, and nothing else on the page moves for it", async ({
-  page,
-}) => {
-  await open(page, {}, "");
-  await expect(goal(page)).toHaveCount(0);
-  await open(page, {}, firstRounds(2));
-  await expect(goal(page)).toHaveCount(0);
-  const parts = () =>
-    page
-      .locator("[data-text-window], [data-pace], [data-board]")
-      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
-  const before = await parts();
-  // the third round is the last one that measures
-  while (!(await lastRound(page).isVisible())) {
-    await page.keyboard.type(await untyped(page), { delay: 40 });
-    await page.waitForTimeout(100);
-  }
-  await expect(goal(page)).toBeVisible();
-  const { goal: set } = await page.request.get("/api/practice/stats").then((r) => r.json());
-  await expect(goal(page)).toHaveText(`${set}`);
-  expect(await parts()).toEqual(before);
 });
 
 test("Enter held on a button counts once, and hammered it changes no key and no word more than twice a second", async ({
@@ -147,11 +120,11 @@ test("Enter held on a button counts once, and hammered it changes no key and no 
  * do not run into each other. */
 const rowProblems = (page: Page) =>
   page.evaluate(() => {
-    const row = document.querySelector(".options");
+    const row = document.querySelector("[data-standing]");
     const box = (s: string) => document.querySelector(s)?.getBoundingClientRect() ?? new DOMRect();
     if (!row) return ["no row"];
     const out: string[] = [];
-    const words = [...row.querySelectorAll(":scope > span")].map((el) => {
+    const words = [...row.querySelectorAll(":scope > *")].map((el) => {
       const range = document.createRange();
       range.selectNodeContents(el);
       return { name: el.textContent, r: range.getBoundingClientRect() };
@@ -186,7 +159,7 @@ for (const [lang, table] of Object.entries({ en, pl, ru }))
     page,
   }) => {
     test.slow(); // many windows, one after another
-    await open(page, { lang }, atLevel(10)); // the longest words
+    await open(page, { lang }, atLevel(9)); // the longest words
     const said = async (state: string) => {
       await page.waitForTimeout(750); // the board has changed its size
       const row = await rowProblems(page);
@@ -213,7 +186,7 @@ for (const [lang, table] of Object.entries({ en, pl, ru }))
 
 for (const lang of ["en", "pl", "ru"])
   test(`the row has room in the narrowest windows (${lang})`, async ({ page }) => {
-    await open(page, { lang }, atLevel(10));
+    await open(page, { lang }, atLevel(9));
     // a window of 1280, 1366, 1536 and 1920 px at 400 %, and a tall one
     for (const [width, height] of [
       [320, 270],
@@ -230,7 +203,7 @@ for (const lang of ["en", "pl", "ru"])
 
 test("a round is of the level and the length the row says", async ({ page }) => {
   await open(page, {}, atLevel(4));
-  expect(await settings(page)).toEqual(["top 2k words", "goal 30"]);
+  expect(await settings(page)).toEqual(["Level 4", "2000 most common words · 96%+ accuracy"]);
   // the round ends where its first words do
   await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
   const sent = page.waitForRequest("**/api/practice/results");

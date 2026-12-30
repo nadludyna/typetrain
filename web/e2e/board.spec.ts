@@ -96,7 +96,7 @@ for (const theme of ["dark", "light"]) {
   test(`the letters of the tinted keys, the marks over the text and the line under it stand out, ${theme}`, async ({
     page,
   }) => {
-    await open(page, "learn", { theme }, ""); // no letter mastered: with all of them the next round is a check, with no bars
+    await open(page, "learn", { theme }, ""); // no letter mastered: with all of them the next round is a check
     // the key to press is whole in its finger's colour: with the focus on a button no key is lit
     await page.keyboard.press("Shift+Tab");
     await expect(page.locator(".board .cap.now")).toHaveCount(0);
@@ -111,12 +111,7 @@ for (const theme of ["dark", "light"]) {
     );
     expect(new Set(tints.map(([name]) => name)).size, "a colour for each finger").toBe(4);
     expect(new Set(tints.map(([, [, face]]) => face)).size, "a face for each finger").toBe(4);
-    // the line on the space bar
-    const bar = await page.locator(".board .cap.across").evaluate((el) => {
-      const line = getComputedStyle(el.querySelector(".way i") ?? el).backgroundColor;
-      return { line, face: getComputedStyle(el).getPropertyValue("--key") };
-    });
-    // a letter that counted for its key, in the text and as a bar: one of each finger
+    // a letter that counted for its key, in the text: one of each finger
     const inks = await page
       .locator(".board .cap.open")
       .evaluateAll((all) => [
@@ -124,7 +119,6 @@ for (const theme of ["dark", "light"]) {
       ]);
     const found = await contrast(page, {
       ...Object.fromEntries(tints),
-      "the line on the space bar": [bar.line, bar.face],
       "the mark of a letter in work": ["var(--progress)", "var(--paper)"],
       ...Object.fromEntries(
         inks.map((ink): [string, [string, string]] => [`the letter of ${ink} typed in tempo`, [ink, "var(--paper)"]]),
@@ -132,8 +126,7 @@ for (const theme of ["dark", "light"]) {
       "a slow press, and the line of the tempo": ["var(--off)", "var(--paper)"],
       "the text to type": ["var(--muted)", "var(--paper)"],
       "the caret": ["var(--accent-line)", "var(--paper)"],
-      "the bar of a word": ["var(--accent-line)", "var(--paper)"],
-      "the bar of a word with a mistake": ["var(--bad)", "var(--paper)"],
+      "a letter with a mistake": ["var(--bad)", "var(--paper)"],
     });
     for (const [name, ratio] of Object.entries(found))
       expect.soft(ratio, name).toBeGreaterThanOrEqual(name.startsWith("the letter of") ? 4.5 : 2.99);
@@ -216,41 +209,20 @@ test("one key lights at most twice a second and moves at most once, however fast
   }
 });
 
-test("every letter typed in Practice has its time on its key, one that only begins words too", async ({ page }) => {
-  await open(page, "practice", {}, "");
-  // just and quite are the common words with j and q: a letter there is timed with the reading of the word in it
-  const words = "just quite just the other five just";
-  const first = "very"; // the first press of a round has no time at all
-  const typed = `${first} ${words}`;
-  const keys = [...typed].map((char, i) => ({ char, errors: 0, ms: i ? (typed[i - 1] === " " ? 260 : 180) : 0 }));
-  const data = { id: "r-j", keys, wpm: 60, accuracy: 100, perSecond: [5, 5, 5, 5], length: "words-30", level: 1 };
-  expect((await page.request.post("/api/practice/results", { data })).ok()).toBe(true);
-  await page.reload();
-  const key = (k: string) => page.locator(`.board [data-key="${k}"]`);
-  for (const k of new Set(typed.replaceAll(" ", ""))) {
-    await expect(key(k), k).toHaveAccessibleName(new RegExp(`^${k.toUpperCase()}\\. [1-9]\\d* ms\\.`));
-    await expect(key(k), k).toHaveClass(/\bopen\b/);
-  }
-  // no word of the top 200 has a z: its key is not in play
-  await expect(key("z")).toHaveAccessibleName("Z");
-  await expect(key("z")).not.toHaveClass(/\bopen\b/);
-});
-
-test("a key of the board says its facts in its tip, and shows none of them itself", async ({ page }) => {
-  for (const [screen, says] of [
-    ["practice", /^\d+ ms\./],
-    ["learn", /^Instead of [A-Z]: [A-Z] \d+×/],
-  ] as const) {
+test("the keys show their letters and nothing else: no times, no mistakes, no tips", async ({ page }) => {
+  for (const screen of ["practice", "learn"] as const) {
     await open(page, screen);
-    const known = page
-      .locator(".board .cap.open")
-      .and(page.getByRole("img", { name: screen === "learn" ? "×" : "ms" }));
+    const known = page.locator(".board .cap.open");
     await expect(known.first()).toBeVisible();
-    await known.first().hover();
-    await expect(page.getByRole("tooltip")).toHaveText(says);
-    // on the keys stand their letters and nothing else
+    const names = await page
+      .locator(".board [data-key]")
+      .evaluateAll((all) => all.map((el) => el.getAttribute("aria-label") ?? ""));
+    expect(names.filter((name) => !/^([a-z;]?|space)$/.test(name))).toEqual([]);
     const written = await page.locator(".board [data-key]").allInnerTexts();
-    expect(written.filter((text) => !/^[a-z]?$/i.test(text.trim()))).toEqual([]);
+    expect(written.filter((text) => !/^[a-z;]?$/i.test(text.trim()))).toEqual([]);
+    await known.first().hover();
+    await page.waitForTimeout(600);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
   }
 });
 
@@ -282,22 +254,6 @@ test("one thing is marked at a time: with the focus on a control no key is lit u
   await page.keyboard.press((await untyped(page))[0] ?? "a");
   await expect(page.locator(":focus-visible")).toHaveCount(0);
   await expect(lit).toHaveCount(1);
-});
-
-test("a word with a mistake has a bar of its own form in forced colours", async ({ page }) => {
-  await open(page, "practice");
-  const [one = "", two = ""] = (await untyped(page)).split(" ");
-  await page.keyboard.type(`${one} ${two.slice(0, -1)}${two.endsWith("x") ? "z" : "x"} `, { delay: 60 });
-  await expect(page.locator("[data-word]")).toHaveCount(2);
-  await page.emulateMedia({ forcedColors: "active" });
-  const [right, wrong] = await page.locator("[data-word] i").evaluateAll((all) =>
-    all.map((el) => {
-      const { backgroundColor, borderTopStyle } = getComputedStyle(el);
-      return { backgroundColor, borderTopStyle };
-    }),
-  );
-  expect(right?.backgroundColor).not.toBe(wrong?.backgroundColor);
-  expect(wrong?.borderTopStyle).toBe("solid");
 });
 
 // --- the size of the window and the page's zoom ---

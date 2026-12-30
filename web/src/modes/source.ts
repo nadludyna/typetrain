@@ -12,13 +12,13 @@ export interface Length {
   n: number;
 }
 
-/** A card the mode screen shows between rounds: the letter a round of Learn opened; every letter mastered, a word level
- * just reached, or the advice, given once, to change from Learn to Practice (skilled) or from Practice to Learn
+/** A card the mode screen shows between rounds: the letter a round of Learn opened; every letter mastered, a level just
+ * reached, or the advice, given once, to change from Learn to Practice (skilled) or from Practice to Learn
  * (toLearn). */
 export type Card =
   | { show: "opened"; letter: string /** the advice to go on to Reinforce comes after it */; skilled: boolean }
   | { show: "finish" }
-  | { show: "words"; level: number }
+  | { show: "words" }
   | { show: "skilled" }
   | { show: "toLearn" };
 
@@ -30,12 +30,6 @@ interface RoundEnd {
   next: Card | null;
 }
 
-/** Another caret goes along the text by itself from the first key on: the round is over when it is at the end of it. */
-export interface Race {
-  /** at is the character it is at, so long into the round (ms) */
-  at(ms: number): number;
-}
-
 export interface Source {
   mode: Mode;
   length(): Length;
@@ -45,14 +39,12 @@ export interface Source {
   next(k: number, r: Round): Promise<string[][]>;
   /** finish saves the round. */
   finish(r: Round): Promise<RoundEnd>;
-  /** enough: the round is over before its last word. Asked after every press; `word`: it ended a word. */
-  enough?(r: Round, word: boolean): boolean;
-  /** goal is the speed, in wpm, that lights a word typed at it; none where words are not for speed. */
-  goal?(): number | undefined;
-  /** lit is the colour of each letter typed so far that did its work, "" for none; for a mode that counts letters, not words. */
+  /** enough: the round is over before its last word. Asked at the end of every word. */
+  enough?(r: Round): boolean;
+  /** lit is the colour of each letter typed so far that did its work, "" for none; for a mode that counts letters, not words: there only the letter the round is about has one. */
   lit?(r: Round): string[];
-  /** race is the other caret of the round, null for none. */
-  race?(): Race | null;
+  /** aim is the letter the words of the round were chosen for, and its colour in the text to come; null for none. */
+  aim?(): { letter: string; ink: string } | null;
   /** holds: the round may end in the middle of typing (Learn's letters mastered), so its last keys must
    * not put its numbers away unread: the next round begins with the first letter after a short pause, or with the first
    * three of its text, not with any letter. "cut": only where it ended before its text did, as whoever typed the last

@@ -3,6 +3,7 @@ import type { LearnStats, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { keep } from "../core/stored";
 import { statsOf } from "../core/today";
+import { marks } from "./marks.svelte";
 
 /** refreshStats reads the stats of both modes again, as a round of either trains the letters of both. The round on the
  * screen stays. When one of the two answers does not come it fails, with the other one on the page all the same. */
@@ -17,10 +18,12 @@ export async function refreshStats() {
 }
 
 /** refreshAll reads the stats again and replaces the round of each mode whose data a reset erased. `erased` is what is
- * gone: a reset of Learn alone leaves Practice's round, and one of all begins Basics again, which only the browser keeps. */
+ * gone: a reset of Learn alone leaves the round of Reinforce, and one of all begins Basics again, which only the browser
+ * keeps. */
 export async function refreshAll(erased: "learn" | "all") {
   try {
     await refreshStats();
+    marks.setHints([]);
     app.replaced.learn++;
     if (erased === "learn") return;
     app.replaced.practice++;

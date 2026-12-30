@@ -5,14 +5,15 @@ import (
 	"testing"
 )
 
-func TestPairCosts(t *testing.T) {
+func TestReadHands_Pairs(t *testing.T) {
 	keys := typed([]string{"when", "when", "then"}, "he")
 	keys[1].Errors = 1                        // h, in the first word
 	keys[3].Ms = 0                            // n, in the first word: not timed
 	keys[8].Ms = testParams.MaxIntervalMs + 1 // n, in the second one: the typist stood still before it
 	keys[11].Errors, keys[11].Ms = 1, 0       // h of then: not timed either
 	keys = slices.Delete(keys, 12, 14)        // e and n
-	got := PairCosts(keys, testParams)
+	costs := func(keys []Sample) map[string]Cost { return ReadHands([][]Sample{keys}, testParams).pairs }
+	got := costs(keys)
 	for pair, want := range map[string]Cost{"wh": {Ms: 200 + testParams.MissMs + 200, N: 2, Missed: 1}, "he": {Ms: 1800, N: 2}} {
 		if got[pair] != want {
 			t.Errorf("%s: %+v, want %+v", pair, got[pair], want)
@@ -21,7 +22,7 @@ func TestPairCosts(t *testing.T) {
 	if len(got) != 2 {
 		t.Errorf("only pairs inside a word: %v", got)
 	}
-	if got := PairCosts([]Sample{{Char: "T", Ms: 1}, {Char: "h", Ms: 1}, {Char: ",", Ms: 1}, {Char: "e", Ms: 1}}, testParams); len(got) != 0 {
+	if got := costs([]Sample{{Char: "T", Ms: 1}, {Char: "h", Ms: 1}, {Char: ",", Ms: 1}, {Char: "e", Ms: 1}}); len(got) != 0 {
 		t.Errorf("only lower-case letters: %v", got)
 	}
 }

@@ -1,20 +1,21 @@
 // What a finished round did. Its numbers stay under the text until the next round is begun.
 
-import type { Move, Round, Sample } from "../core/api-types";
+import type { Round, Sample } from "../core/api-types";
 import type { Pace } from "../core/round";
 
 /** What a round changed. */
 export type Change =
-  | { kind: "back"; words: number } // Practice's word level went down; the next one up is a card (NewWords.svelte)
-  | { kind: "lost"; misses?: number } // a check of Learn that opened no letter: out of lives, or too slow
-  | { kind: "goal"; from?: number; to: number }; // without `from`: the one the first rounds have measured
+  | { kind: "back"; level: number } // Practice's level went down to this one; the next one up is a card (NextLevel.svelte)
+  | { kind: "lost"; letters: string[] } // a check of Learn that opened no letter, as these have slipped
+  | { kind: "mastered"; letter: string }; // a round of Learn filled the key of the letter it was about
 
 /** What the line under the text shows of a round: the one being typed, or the last one until the next is begun. */
 export interface Live {
   /** null before the round has a word */
   numbers: { wpm: number; accuracy: number } | null;
+  /** how fast each word typed so far was */
   paces: Pace[];
-  /** how many paces the round will have */
+  /** how many words the round has */
   slots: number;
   /** false for the last round */
   typing: boolean;
@@ -48,7 +49,6 @@ export interface RoundResult {
   best?: boolean;
   /** the one that matters most first */
   changes: Change[];
-  pairs: Move[]; // the slow pairs a Practice round brought more of, with what each cost before it and in it
 }
 
 /** msPerKey is how long a key takes at a speed, on average: five keys a word, 60 000 ms a minute. */

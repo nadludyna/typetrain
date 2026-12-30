@@ -3,18 +3,10 @@
 export interface Check {
   ready: boolean;
   words: number;
-  wpm: number;
-  lives: number;
 }
 
 export interface Checkin {
   unlocked: number;
-}
-
-export interface Confusion {
-  want: string;
-  typed: string;
-  n: number;
 }
 
 export interface Difficulty {
@@ -82,11 +74,11 @@ export interface LearnStats {
   focus: string;
   gain: number;
   loss: number;
+  slowTo: number;
   tempo: Record<string, Tempo>;
   slip: number;
   check: Check;
   history: History;
-  confusions: Confusion[];
   tired: boolean;
   days: number;
   finished: number;
@@ -97,16 +89,8 @@ export interface Letter {
   char: string;
   count: number;
   level: number;
-  avgMs: number;
   open: boolean;
   done: boolean;
-}
-
-export interface Move {
-  pair: string;
-  was: number;
-  now: number;
-  misses?: boolean;
 }
 
 export interface Pair {
@@ -133,7 +117,6 @@ export interface PracticeResult {
   newGoal: number;
   toLearn: boolean;
   consistency: number | null;
-  pairs: Move[];
 }
 
 export interface PracticeStats {

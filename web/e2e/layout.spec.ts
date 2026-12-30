@@ -108,8 +108,8 @@ for (const size of SIZES) {
             await page.waitForTimeout(2600);
             await check(page, `${screen}: a pause`);
             await page.keyboard.press("Tab"); // the round starts again, as it was
-            // the options are part of the screen, with the goal once there is one
-            if (screen === "practice") await expect(options(page).locator("[data-goal]")).toBeVisible();
+            // the level is part of the screen
+            if (screen === "practice") await expect(options(page).locator("[data-level]")).toBeVisible();
             await page.keyboard.press("Alt+k");
             await expect(page.locator(".board")).toBeHidden();
             await check(page, `${screen}: the keyboard hidden`);
@@ -143,7 +143,7 @@ for (const size of SIZES) {
         }
       };
       await typeLearn(page);
-      await inAll("a round done", page.locator("[data-tempo=last] .unit"), "result.accuracy");
+      await inAll("a round done", page.getByRole("heading", { level: 1 }), "nav.learn");
       await opensLetter(page);
       await typeLearn(page);
       await inAll("a new letter", page.getByRole("status").getByRole("heading"), "letter.newTitle");

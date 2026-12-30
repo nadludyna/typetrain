@@ -202,10 +202,8 @@ func (f *family) shares(o *family) bool {
 	return f != nil && slices.ContainsFunc(f.pairs, func(pair string) bool { return slices.Contains(o.pairs, pair) })
 }
 
-// SlowPairs is the slow pairs a round brings more of: the slower one of each of its families, if it is SlowFrom slower
+// slowPairs is the slow pairs a round brings more of: the slower one of each of its families, if it is SlowFrom slower
 // than usual. A family may also be there for less: when the slow ones rest.
-func (g *Generator) SlowPairs(r Round, p Params) []Pair { return g.build(r, p).slowPairs() }
-
 func (b *builder) slowPairs() []Pair {
 	out := []Pair{}
 	for _, f := range b.runs {

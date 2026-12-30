@@ -56,15 +56,6 @@ func pairs(keys []Sample, p Params) iter.Seq2[string, Cost] {
 	}
 }
 
-// PairCosts is what each pair of letters cost in a round's presses.
-func PairCosts(keys []Sample, p Params) map[string]Cost {
-	out := map[string]Cost{}
-	for pair, cost := range pairs(keys, p) {
-		out[pair] = out[pair].and(cost)
-	}
-	return out
-}
-
 func isLetter(s string) bool { r := letterRune(s); return string(r) == s && unicode.IsLower(r) }
 
 // ReadHands reads the rounds, the newest first.

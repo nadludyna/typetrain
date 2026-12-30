@@ -75,7 +75,6 @@ function build(lang: Lang) {
       steps: s("page.steps"),
       github: s("page.github"),
       loading: s("page.loading"),
-      back: s("page.back"),
     },
     /** what each mode is, in a few words */
     what: {
@@ -83,28 +82,25 @@ function build(lang: Lang) {
       learn: s("checkin.toLearn"),
       practice: s("checkin.toPractice"),
     },
-    check: {
-      lost: (why: string) => s("check.lost", { why }),
-      slow: s("check.slow"),
-      lives: (n: number) => s("check.lives", { n }, n),
-    },
-    live: {
-      wpm: s("live.wpm"),
-      ms: s("live.ms"),
-    },
-    settings: {
-      goal: s("settings.goal"),
-    },
-    /** a number of words, short as it is in the row over the text; a sentence has it written out */
-    words: (n: number) => (n >= 1000 ? `${written(n / 1000)}k` : `${n}`),
+    /** a check of Learn that opened no letter, and the ones that slipped in it */
+    checkLost: (letters: string[]) => s("check.lost", { letters: letters.map(up).join(", ") }),
+    live: { wpm: s("live.wpm") },
     level: {
-      name: (n: string) => s("level.name", { n }),
+      at: (n: number) => s("level.at", { n }),
+      /** what a level is: its words, and the accuracy that a round of it takes to pass */
+      words: (n: number, p: number) => s("level.words", { n: written(n), p }),
+      /** how many rounds have passed of those the next level takes */
+      way: (n: number, of: number, to: number) => s("level.way", { n, of, to }),
+      done: (n: number) => s("level.done", { n }),
+      new: s("level.new"),
+      back: (n: number) => s("level.back", { n }),
     },
     keyboard: {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
     },
     hands: {
+      name: s("hands.name"),
       show: s("hands.show"),
       hide: s("hands.hide"),
     },
@@ -121,8 +117,11 @@ function build(lang: Lang) {
       start: s("letter.start"),
       by: (finger: string) => sentence(s("letter.by", { finger: fingers[finger] ?? "" })),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
-      instead: (l: string) => s("letter.instead", { L: up(l) }),
-      missed: (n: number) => s("letter.missed", { n }, n),
+    },
+    /** the letter a round of Learn is about */
+    aim: {
+      /** the last round filled its key */
+      done: (l: string) => s("aim.done", { L: up(l) }),
     },
     checkin: {
       title: s("checkin.title"),
@@ -142,7 +141,6 @@ function build(lang: Lang) {
       title: s("skilled.title"),
       why: (wpm: number, p: number) => s("skilled.why", { wpm, p }),
     },
-    newWords: { title: (n: number) => s("newWords.title", { n: written(n) }), some: s("newWords.some") },
     toLearn: {
       title: s("toLearn.title"),
       why: (wpm: number, p: number) => s("toLearn.why", { wpm, p }),
@@ -153,9 +151,6 @@ function build(lang: Lang) {
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
       best: s("result.best"),
-      goalUp: (from: number, to: number) => s("result.goalUp", { from, to }),
-      goalSet: (n: number) => s("result.goalSet", { n }),
-      levelDown: (n: number) => s("result.levelDown", { n: written(n) }),
     },
     data: {
       resetButton: s("data.resetButton"),

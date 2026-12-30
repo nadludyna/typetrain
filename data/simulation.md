@@ -16,7 +16,7 @@ A round has 30 words (`internal/engine/round.go`):
 
 ## How it works
 
-- **The app, not a copy of it.** Each typist gets their own app: `trainer.New` with `config.Default()`, a memory store and the HTTP handlers of Learn and Practice. A round is sent the way the page sends it: the first request brings four of its five portions, the second one, after the first portion is typed, the last, with the words typed with a mistake; then the result has every press. In Learn the check that opens a letter is typed and lost by the page's rules: out of lives, or slower than its caret. In Practice the word level follows the standing after each round, as the page does.
+- **The app, not a copy of it.** Each typist gets their own app: `trainer.New` with `config.Default()`, a memory store and the HTTP handlers of Learn and Practice. A round is sent the way the page sends it: the first request brings four of its five portions, the second one, after the first portion is typed, the last, with the words typed with a mistake; then the result has every press. In Learn the check that opens a letter is typed to its last word, and opens it if every open letter is still mastered then. On the page the letters are off the keyboard in a check; the simulated typists do not look at one, so the checks they lose are fewer than a person's may be. In Practice the word level follows the standing after each round, as the page does.
 - **Random words** are the baseline: words drawn from the open letters (Learn) or the word level (Practice), each as likely as any other. They are sent as the same result, so letters open, the goal steps and the level moves by the same rules.
 - **Everyday words** are the second baseline in Practice: words of the level drawn as often as they come in everyday text.
 - **The typist.** Each letter starts with a share of mistakes and a time per press drawn between two bounds, and every press of it moves both a little closer to a floor. Three kinds: a beginner and a middle typist, who learn, and a fast, steady one, who does not. Their numbers are in `sim.Default` and `sim.Kinds`.
@@ -35,12 +35,12 @@ Median of 20 typists of each kind. Checks: the rounds that open a letter, those 
 
 | typist | words | half the letters | all 26 | checks | stuck | again | different |
 |---|---|--:|--:|--:|--:|--:|--:|
-| beginner | the app | 17 | 48 | 24 | 0 | 13 % | 712 |
-| beginner | random words | 36 | 554 | 25 | 0 | 12 % | 405 |
-| middle | the app | 14 | 41 | 23 | 0 | 9 % | 762 |
-| middle | random words | 30 | 450 | 26 | 0 | 10 % | 440 |
-| fast, steady | the app | 10 | 27 | 34 | 0 | 8 % | 687 |
-| fast, steady | random words | 22 | 283 | 35 | 0 | 10 % | 490 |
+| beginner | the app | 15 | 42 | 20 | 0 | 12 % | 782 |
+| beginner | random words | 30 | 452 | 20 | 0 | 11 % | 467 |
+| middle | the app | 13 | 37 | 20 | 0 | 9 % | 788 |
+| middle | random words | 25 | 333 | 20 | 0 | 9 % | 526 |
+| fast, steady | the app | 10 | 25 | 20 | 0 | 9 % | 766 |
+| fast, steady | random words | 21 | 267 | 20 | 0 | 8 % | 578 |
 
 <!-- /sim -->
 
@@ -54,8 +54,8 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 1.6 % | 4.4 % | 1.4 % |
-| random words | 15.0 % | 14.7 % | 6.8 % |
+| the app | 1.5 % | 4.2 % | 1.3 % |
+| random words | 13.5 % | 13.2 % | 6.4 % |
 
 <!-- /sim -->
 
@@ -135,9 +135,9 @@ With the app the slow letters it saw come close to the rest, while those it neve
 
 | words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 47 | 9150 | 51 | 7631 | 128 ms |
-| without the hands | 47 | 7894 | 51 | 5996 | 209 ms |
-| random words | 545 | 101853 | 239 | 50521 | 194 ms |
+| the app | 43 | 8276 | 51 | 7631 | 128 ms |
+| without the hands | 43 | 7483 | 51 | 5996 | 209 ms |
+| random words | 421 | 78300 | 239 | 50521 | 194 ms |
 
 <!-- /sim -->
 

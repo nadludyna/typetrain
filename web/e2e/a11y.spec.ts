@@ -94,8 +94,8 @@ for (const size of SIZES) {
         await set(page, { checkedIn: true, screen });
         await page.reload();
         await scan(page, screen);
-        // the options are part of the screen, with the goal once there is one
-        if (screen === "practice") await expect(options(page).locator("[data-goal]")).toBeVisible();
+        // the level is part of the screen
+        if (screen === "practice") await expect(options(page).locator("[data-level]")).toBeVisible();
         if (screen !== "basics") {
           expect(await page.evaluate(lowContrast), `${screen}: the board`).toEqual([]);
           await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 }); // the line under the text has numbers
@@ -114,7 +114,7 @@ for (const theme of THEMES)
     test.slow(); // two rounds
     await open(page, "learn", { theme }, "");
     await typeLearn(page);
-    await expect(learnt(page)).toHaveText("100%");
+    await expect(learnt(page)).toBeVisible();
     await page.waitForTimeout(1000); // the keys have filled
     await scan(page, "a round done");
     await opensLetter(page);

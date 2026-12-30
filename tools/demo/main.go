@@ -70,6 +70,11 @@ func build(now time.Time, seed int64) (app.File, error) {
 	for _, r := range f.Rounds {
 		f.Progress.Letters = engine.Apply(f.Progress.Letters, r.Keys, cfg.Engine)
 	}
+	// the newest letter is on its way, so Learn opens on a round and not on a check
+	last := order[lastLetters-1]
+	st := f.Progress.Letters[last]
+	st.Hits, st.From, st.Slipped = "1111011111", 0, true
+	f.Progress.Letters[last] = st
 	return f, nil
 }
 

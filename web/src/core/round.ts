@@ -198,13 +198,6 @@ export class Round {
     return this.pausedAt !== null;
   }
 
-  /** elapsed is the round's time at now (ms), the time away left out: a paused round's clock stands where it
-   * stopped until the next key, which takes the pause out before it counts */
-  elapsed(now: number) {
-    if (this.startTime === null) return 0;
-    return Math.min(now, this.pausedAt ?? now) - this.startTime;
-  }
-
   /** lasted is the round's time in ms, up to the last letter or space. */
   private lasted() {
     return this.startTime === null || this.lastTime === null ? 0 : this.lastTime - this.startTime;
@@ -332,11 +325,6 @@ export class Round {
   wpm(): number | null {
     const ms = this.lasted();
     return ms < 1000 ? null : this.rightChars / 5 / (ms / 60000);
-  }
-
-  /** misses is how many places of the text were typed wrong at first, corrected ones too. */
-  misses(): number {
-    return this.samples.filter((s) => s?.errors).length;
   }
 
   accuracy(): number {

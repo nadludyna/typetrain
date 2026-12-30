@@ -84,22 +84,14 @@ test("the theme button turns the page light and back, and the choice stays after
   await expect(html).not.toHaveAttribute("data-theme", "light");
 });
 
-test("Reset Learn leaves Practice as it is: its keys, its numbers and the text in front of you", async ({ page }) => {
+test("Reset Learn leaves Practice as it is: its numbers and the text in front of you", async ({ page }) => {
   await open(page, "practice");
   const words = () => page.locator("[data-text] > span").allTextContents();
-  /** times is how long each letter takes, as its key says */
-  const times = () =>
-    page
-      .locator("[data-key]")
-      .evaluateAll((keys) =>
-        keys.map((k) => /^[A-Z]\. \d+ ms\./.exec(k.getAttribute("aria-label") ?? "")?.[0] ?? "").filter(Boolean),
-      );
-  /** numbers is what stands before a round: the newest day's speed and accuracy, and the goal */
-  const numbers = () => page.locator("[data-speed], [data-accuracy], [data-goal]").allTextContents();
+  /** numbers is what stands before a round: the last round's speed and accuracy, and the level */
+  const numbers = () => page.locator("[data-speed], [data-accuracy], [data-level]").allTextContents();
   await page.waitForTimeout(700); // the numbers have run up
-  const had = { words: await words(), times: await times(), numbers: await numbers() };
+  const had = { words: await words(), numbers: await numbers() };
   expect(had.words.length).toBeGreaterThan(50);
-  expect(had.times.length).toBeGreaterThan(20);
   expect(had.numbers).toHaveLength(3);
 
   const panel = await openReset(page);
@@ -112,7 +104,7 @@ test("Reset Learn leaves Practice as it is: its keys, its numbers and the text i
     .poll(async () => (await page.request.get("/api/learn/stats").then((r) => r.json())).history.count)
     .toBe(0);
   await page.waitForTimeout(700); // a new text or an empty key would have come by now
-  expect({ words: await words(), times: await times(), numbers: await numbers() }).toEqual(had);
+  expect({ words: await words(), numbers: await numbers() }).toEqual(had);
 
   // Learn itself is at its start: six letters open, none of them typed
   await page.getByRole("button", { name: "Learn", exact: true }).click();

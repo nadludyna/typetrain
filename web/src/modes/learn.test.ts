@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import type { LearnStats, Letter } from "../core/api-types";
 import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { checkNews, learnSource, marksAfter, reached } from "./learn";
+import { learnNews, learnSource, marksAfter, reached } from "./learn";
+import { marks } from "./marks.svelte";
 
 const letter = (char: string, level: number, more: Partial<Letter> = {}): Letter => ({
   char,
   count: level,
   level,
-  avgMs: 0,
   open: true,
   done: level === 100,
   ...more,
@@ -16,7 +16,7 @@ const letter = (char: string, level: number, more: Partial<Letter> = {}): Letter
 const press = (char: string, errors = 0) => ({ char, errors, ms: 100 });
 
 const tempo = (inside: number, start: number) => ({ s: { inside, start }, a: { inside, start }, l: { inside, start } });
-const rules = { gain: 5, loss: 10, tempo: tempo(200, 400), slip: 80 };
+const rules = { gain: 5, loss: 10, slowTo: 50, tempo: tempo(200, 400), slip: 80 };
 const levels = (stats: Parameters<typeof marksAfter>[0], presses: ReturnType<typeof press>[]) =>
   Object.fromEntries(Object.entries(marksAfter(stats, presses).marks).map(([char, m]) => [char, m.level]));
 
@@ -33,9 +33,19 @@ describe("marksAfter", () => {
     expect(levels(stats, [press("a"), press("a", 1), press(" ")])).toEqual({ s: 0, a: 90, l: 5 });
   });
 
-  it("adds only for a press in tempo, and gives the first press of a word its own", () => {
+  it("fills a letter halfway at any speed, and on from there only in tempo", () => {
+    const slow = (n: number) => Array.from({ length: n }, () => ({ char: "s", errors: 0, ms: 900 }));
+    const half = { ...stats, letters: [letter("s", 40)] };
+    expect(levels(half, [press(" "), ...slow(1)])).toEqual({ s: 45 });
+    const { marks, presses } = marksAfter(half, [press(" "), ...slow(4)]);
+    expect(marks.s).toEqual({ level: 50, done: false });
+    expect(presses.map((p) => p.counts)).toEqual([false, true, true, false, false]);
+    expect(levels({ ...stats, letters: [letter("s", 70)] }, [press(" "), ...slow(3)])).toEqual({ s: 70 });
+  });
+
+  it("adds in the upper half only for a press in tempo, and gives the first press of a word its own", () => {
     const at = (char: string, ms: number) => ({ char, errors: 0, ms });
-    const { marks, presses } = marksAfter(stats, [
+    const { marks, presses } = marksAfter({ ...stats, letters: [letter("s", 60)] }, [
       at("s", 0),
       at("s", 201),
       at("s", 200),
@@ -43,17 +53,11 @@ describe("marksAfter", () => {
       at(" ", 9),
       at("s", 401),
     ]);
-    expect(marks.s?.level).toBe(10);
+    expect(marks.s?.level).toBe(70);
     expect(presses.map((p) => p.counts)).toEqual([true, false, true, false, false, false]);
-    expect(presses.map((p) => p.pace.toFixed(2))).toEqual(["1.00", "1.00", "1.00", "0.00", "44.44", "1.00"]);
     // any right press counts until the typist's usual time is known
     const free = { ...stats, tempo: tempo(0, 0) };
     expect(marksAfter(free, [at("s", 1900), at("s", 0)]).marks.s?.level).toBe(10);
-  });
-
-  it("shows only the presses of letters still to master", () => {
-    const { presses } = marksAfter(stats, [press("a"), press("a"), press("s"), press(" ")]);
-    expect(presses.map((p) => p.fills)).toEqual([true, false, true, false]);
   });
 
   it("keeps a letter mastered until it falls under the slip", () => {
@@ -67,14 +71,14 @@ describe("marksAfter", () => {
 describe("reached", () => {
   const stats = { letters: [letter("s", 100), letter("a", 95), letter("l", 0, { open: false })], ...rules };
 
-  it("is when every open letter is mastered, after ten words or more", () => {
-    expect(reached(stats, [press("a")], 9)).toBe(false);
-    expect(reached(stats, [press("a")], 10)).toBe(true);
-    expect(reached(stats, [press("s")], 10)).toBe(false);
+  it("is when the letter it is about is mastered, after five words or more", () => {
+    expect(reached(stats, "a", [press("a")], 4)).toBe(false);
+    expect(reached(stats, "a", [press("a")], 5)).toBe(true);
+    expect(reached(stats, "a", [press("s")], 5)).toBe(false);
   });
 
   it("is never in a round with nothing to master, which has its own length", () => {
-    expect(reached({ ...stats, letters: [letter("s", 100)] }, [press("s")], 14)).toBe(false);
+    expect(reached(stats, "s", [press("s")], 14)).toBe(false);
   });
 });
 
@@ -85,7 +89,7 @@ describe("the end of a round", () => {
     unlocked: open ? 2 : 1,
     focus: "s",
     ...rules,
-    check: { ready: false, words: 15, wpm: 40, lives: 3 },
+    check: { ready: false, words: 15 },
   });
   const end = async (answer: { newLetter?: string; finished?: boolean; skilled?: boolean }) => {
     app.learn = stats(false) as unknown as LearnStats;
@@ -123,56 +127,89 @@ describe("the end of a round", () => {
   });
 });
 
-describe("a check", () => {
-  const letters = [letter("s", 100), letter("a", 0, { open: false })];
-  const check = { ready: true, words: 15, wpm: 40, lives: 2 };
-  const run = async (type: (r: Round) => void) => {
-    app.learn = {
-      letters,
+describe("the letter a round is about", () => {
+  /** round is a round whose words the server chose for s, which it had at one level and leaves at another. */
+  const round = async (before: Letter, after: Letter) => {
+    const stats = (l: Letter) => ({
+      letters: [l],
+      focus: "s",
+      unlocked: 1,
       ...rules,
-      check,
+      check: { ready: false },
+      history: { rounds: [], count: 1 },
+    });
+    app.learn = stats(before) as unknown as LearnStats;
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    vi.stubGlobal(
+      "fetch",
+      async (url: string) =>
+        new Response(JSON.stringify(url.endsWith("/portion") ? { words: [["as"]], focus: "s" } : stats(after))),
+    );
+    const source = learnSource();
+    await source.start();
+    const aim = marks.aim;
+    const { result } = await source.finish(new Round({ mark: () => {}, extras: () => {} }));
+    vi.unstubAllGlobals();
+    app.learn = null;
+    return { aim, letter: source.aim?.()?.letter, news: learnNews(result)?.text };
+  };
+
+  it("is the one the server names, and stands out in the text", async () => {
+    const { aim, letter: shown } = await round(letter("s", 40), letter("s", 40));
+    expect(aim).toEqual({ letter: "s", check: false });
+    expect(shown).toBe("s");
+  });
+
+  it("is named when the round has mastered it, and only then", async () => {
+    const news = async (from: number, to: number) => (await round(letter("s", from), letter("s", to))).news;
+    expect(await news(40, 65)).toBeUndefined();
+    expect(await news(40, 100)).toBe("S mastered");
+    expect(await news(100, 90)).toBeUndefined();
+  });
+});
+
+describe("a check", () => {
+  const run = async (keys: string, newLetter: string) => {
+    app.learn = {
+      letters: [letter("s", 100), letter("a", 0, { open: false })],
+      ...rules,
+      check: { ready: true, words: 15 },
       focus: "s",
       unlocked: 1,
       history: { rounds: [], count: 1 },
     } as unknown as LearnStats;
-    const sent: { url: string; body: { kind: string; struck: boolean; length: string } }[] = [];
+    const sent: { kind: string; length: string }[] = [];
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-      if (init?.body) sent.push({ url, body: JSON.parse(String(init.body)) });
-      return new Response(JSON.stringify(url.endsWith("/stats") ? app.learn : { words: [], newLetter: "" }));
+      if (init?.body) sent.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify(url.includes("/stats") ? app.learn : { words: [], newLetter }));
     });
     const source = learnSource();
     await source.start();
+    expect(marks.aim).toEqual({ letter: "a", check: true }); // the one it opens
+    expect(source.aim?.()).toBeNull(); // its words are not for one letter
     const r = new Round({ mark: () => {}, extras: () => {} }, 2);
     r.append([["ss", "ss"]]);
-    type(r);
-    const over = !!source.enough?.(r, false);
-    const { result } = await source.finish(r);
+    for (const [i, k] of [...keys].entries()) r.type(k, 1000 + i * 100);
+    const over = !!source.enough?.(r);
+    const { result, next } = await source.finish(r);
     vi.unstubAllGlobals();
     app.learn = null;
-    return {
-      keys: source.race?.()?.at(60_000), // in a minute
-      over,
-      news: checkNews(result)?.text,
-      sent: sent.at(-1)?.body,
-      asked: sent[0]?.body,
-    };
-  };
-  const type = (keys: string) => (r: Round) => {
-    for (const [i, k] of [...keys].entries()) r.type(k, 1000 + i * 100);
+    return { over, next, news: learnNews(result)?.text, asked: sent[0], sent: sent.at(-1) };
   };
 
-  it("comes once every open letter is mastered, and races the typist", async () => {
-    const { keys, over, news, sent, asked } = await run(type("ss ss"));
-    expect([keys, over, news]).toEqual([200, false, undefined]);
+  it("comes once every open letter is mastered, and opens the next one", async () => {
+    const { next, news, asked, sent } = await run("ss ss", "a");
+    expect([next, news]).toEqual([{ show: "opened", letter: "a", skilled: false }, undefined]);
     expect(asked).toMatchObject({ kind: "check" });
-    expect(sent).toMatchObject({ kind: "check", struck: false, length: "words-15" });
+    expect(sent).toMatchObject({ kind: "check", length: "words-15" });
   });
 
-  it("is lost with the last life, or when the other caret is first", async () => {
-    const missed = await run(type("xx"));
-    expect(missed).toMatchObject({ over: true, news: "Not passed: 2 mistakes", sent: { struck: true } });
-    const slow = await run(type("ss s"));
-    expect(slow).toMatchObject({ over: false, news: "Not passed: too slow", sent: { struck: true } });
+  it("goes on to its last word whatever the mistakes, and says that it opened nothing", async () => {
+    marks.setHints([]);
+    expect(await run("xx xx", "")).toMatchObject({ over: false, next: null, news: "Once more: S" });
+    expect(marks.hints).toEqual(["s"]); // the next one shows its key
+    await run("ss ss", "a");
+    expect(marks.hints).toEqual([]);
   });
 });

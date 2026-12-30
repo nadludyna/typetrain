@@ -100,7 +100,7 @@ func TestPractice_GoalStaysWithinReachOfTheTypist(t *testing.T) {
 		}
 		goal := cfg.Engine.TargetWPM + float64(r.Step)*cfg.Laps.StepWPM
 		t.Logf("typist %d after %d rounds: goal %.0f wpm, own %.0f wpm, word level %d", seed, q.PracticeRounds, goal, r.WPM, r.Level)
-		if cfg.Levels.FailSpeed*goal > r.WPM {
+		if cfg.LowerSpeed*goal > r.WPM {
 			t.Errorf("typist %d: the goal %.0f wpm ran away from the typist's %.0f wpm", seed, goal, r.WPM)
 		}
 		if r.Level == 1 {

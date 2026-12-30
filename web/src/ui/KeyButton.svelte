@@ -1,21 +1,18 @@
 <script lang="ts">
-  // A button of the page that is a key of the board: it stands in the board's corner, left of Q. It has the look of a closed key; while what it opens is on the screen it is pressed in, in
-  // the accent.
+  // A button of the page that is a key of the board, on its bottom row. It has the look of a closed key.
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
   import { type Tip, tip } from "./tip";
 
-  let { on, strong = false, hint, children, ...rest }: HTMLButtonAttributes & {
-    /** what it opens is on the screen; none for a button that opens nothing */
-    on?: boolean;
-    /** the way out of what is on the screen: its sign is in the ink, so it is found at once */
+  let { strong = false, hint, children, ...rest }: HTMLButtonAttributes & {
+    /** what it shows is on the screen: its sign is in the ink */
     strong?: boolean;
     hint?: Tip;
     children: Snippet;
   } = $props();
 </script>
 
-<button type="button" class={["key", { on, strong }]} aria-pressed={on} {@attach tip(() => hint)} {...rest}><span class="face"><span class="grid place-items-center gap-1.5">{@render children()}</span></span></button>
+<button type="button" class={["key", { strong }]} {@attach tip(() => hint)} {...rest}><span class="face"><span class="grid place-items-center gap-1.5">{@render children()}</span></span></button>
 
 <style>
   .key {
@@ -49,24 +46,10 @@
   .key:active .face {
     translate: 0 3px;
   }
-  .key.on {
-    color: var(--on-accent);
-    background: none;
-  }
-  .key.on .face {
-    background: var(--accent);
-    box-shadow: none;
-    translate: 0 calc(var(--lip) - 2px);
-  }
   @media (forced-colors: active) {
     .face {
       outline: 1px solid CanvasText;
       outline-offset: -1px;
-    }
-    .key.on .face {
-      forced-color-adjust: none;
-      background: CanvasText;
-      color: Canvas;
     }
   }
 </style>

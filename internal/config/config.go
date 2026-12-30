@@ -36,19 +36,18 @@ type Config struct {
 	Lengths  []string // the round lengths a round may have. The page makes only words-30 and a check's words-15 now: the others are for older rounds
 
 	ConsistencyMinSeconds int
-	ConfusionMin          int  // so many times one key typed instead of another is a habit, and shown
-	ConfusionRounds       int  // the last rounds, of any mode, that those are counted over
 	HistoryRounds         int  // so many of a mode's last rounds are sent to the page after every round, not all of them
 	Guests                bool // a guest cookie per browser; off on GitHub Pages, where one guest is all
 	GuestDays             int  // how long a guest cookie lasts
 	Engine                engine.Params
 	Laps                  engine.LapParams
-	Calibrate             int   // Practice's first rounds: after this many the speed goal starts where the typist is
-	WordLevels            []int // Practice's word levels: each takes the n most common words
+	Calibrate             int     // Practice's first rounds: after this many the speed goal starts where the typist is
+	LowerSpeed            float64 // rounds under this share of the speed goal take it down
+	WordLevels            []int   // Practice's word levels: each takes the n most common words
 	Levels                levels.Params
 	Time                  profile.TimeParams // warm-up, tiredness
 	Checkin               Checkin
-	Check                 Check
+	CheckWords            int // of the round of Learn that opens the next letter (learn.Check); one of Lengths
 	Skilled               Skilled
 	ToLearn               ToLearn
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
@@ -104,18 +103,6 @@ type Rate struct {
 // Checkin is Learn's first visit: one question sets the first letters.
 type Checkin struct {
 	SomeLetters int // Learn's start for "a little" and "yes"; SOME in web/src/modes/Checkin.svelte
-}
-
-// Check is Learn's round that opens the next letter (learn.Check). Its caret
-// goes at the mean speed of the last Rounds whole rounds, and it has Lives.
-// Each check lost since the last letter takes ShareStep from the speed, down to
-// LeastShare, and adds a life, up to MostLives: with three for ever a typist who
-// types fast and never cleaner would not get past it.
-type Check struct {
-	Words                 int // one of Lengths
-	Rounds                int
-	ShareStep, LeastShare float64
-	Lives, MostLives      int
 }
 
 // ToLearn is a typist Practice comes too early for: the middle of their
@@ -178,16 +165,15 @@ func Default() Config {
 		Lengths:  []string{"words-15", "words-30", "words-60", "time-15", "time-30", "time-60"},
 
 		ConsistencyMinSeconds: 5,
-		ConfusionMin:          3,
 		Laps:                  engine.LapParams{StepWPM: 10, MaxWPM: 200, Rounds: 3},
 		Calibrate:             3,
+		LowerSpeed:            0.9,
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		Checkin:               Checkin{SomeLetters: 10},
-		Check:                 Check{Words: 15, Rounds: 3, ShareStep: 0.07, LeastShare: 0.5, Lives: 3, MostLives: 10},
+		CheckWords:            15,
 		NewWords:              8,
 		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
 		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},
-		ConfusionRounds:       20,
 		HistoryRounds:         1000,
 		GuestDays:             365,
 		Engine: engine.Params{
@@ -224,6 +210,7 @@ func Default() Config {
 			AccWindow: 100,
 			AccGain:   5,
 			AccLoss:   10,
+			AccSlow:   50,
 			AccTempo:  1.4,
 			AccTimed:  30,
 			AccSlip:   80,
@@ -237,7 +224,6 @@ func Default() Config {
 			LevelStart:   1,
 			PassAccuracy: 96,
 			FailAccuracy: 92,
-			FailSpeed:    0.9,
 			PassesUp:     3,
 			FailsDown:    3, // as many as up: with two, an ordinary slow moment took a level away and the level kept jumping
 		},

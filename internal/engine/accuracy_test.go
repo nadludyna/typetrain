@@ -142,7 +142,7 @@ func TestReady_AccuracyRules(t *testing.T) {
 	}
 }
 
-// A right press over the tempo adds nothing; until the typist's usual time is known any right one counts.
+// A right press over the tempo adds nothing from AccSlow on; until the typist's usual time is known any right one counts.
 func TestApply_OnlyPressesInTempoCount(t *testing.T) {
 	p := accParams()
 	p.AccTempo, p.AccTimed = 1.25, 10
@@ -180,6 +180,17 @@ func TestApply_OnlyPressesInTempoCount(t *testing.T) {
 	}
 	if got := level(nil, "b", 1900, 0); got != 10 {
 		t.Errorf("with no usual time yet: %d %%, want 10", got)
+	}
+}
+
+// A new letter is slower than the others, and its first right presses show all the same: they fill it halfway.
+func TestAccuracy_SlowPressesFillALetterHalfway(t *testing.T) {
+	p := accParams()
+	p.AccSlow = 50
+	for hits, want := range map[string]int{"33": 10, strings.Repeat("3", 15): 50, strings.Repeat("1", 14) + "33": 70, strings.Repeat("3", 15) + "11": 60, "3330": 5} {
+		if got := Accuracy(KeyStat{Count: len(hits), Hits: hits}, p); got != want {
+			t.Errorf("%s: %d %%, want %d", hits, got, want)
+		}
 	}
 }
 

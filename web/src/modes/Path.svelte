@@ -6,15 +6,13 @@
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { tip } from "../ui/tip";
-  import { checkOf } from "./learn";
   import { marks } from "./marks.svelte";
 
   let { fresh }: { fresh: string } = $props();
 
   const letters = $derived(app.learn?.letters ?? []);
   const open = $derived(app.learn?.unlocked ?? 0);
-  // in a check: the letter it opens
-  const about = $derived(fresh || (checkOf(app.learn) ? letters[open]?.char : undefined) || app.learn?.focus);
+  const about = $derived(fresh || marks.aim?.letter || app.learn?.focus);
 </script>
 
 <ol aria-label={T.letter.openOf(open, letters.length)} data-letters>

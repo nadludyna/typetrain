@@ -174,8 +174,8 @@ func TestLearnAccuracy(t *testing.T) {
 	}
 }
 
-// The check opens the next letter. One that is lost opens none and makes the next one easier: a slower caret, one more
-// life. Before every letter is mastered a check opens nothing.
+// The check opens the next letter if every open one is still mastered at its end, whatever its speed. A letter that has
+// slipped goes back to the usual rounds first. Before every letter is mastered a check opens nothing.
 func TestLearnCheck(t *testing.T) {
 	h := newApp(t)
 	send := func(keys, more string) any {
@@ -185,32 +185,31 @@ func TestLearnCheck(t *testing.T) {
 		}
 		return out["newLetter"]
 	}
-	check := func() (ready, wpm, lives any) {
+	ready := func() any {
 		_, st := call(t, h, "GET", "/api/learn/stats", "")
-		return get(st, "check", "ready"), get(st, "check", "wpm"), get(st, "check", "lives")
+		return get(st, "check", "ready")
 	}
-	const passed, lost = `,"kind":"check"`, `,"kind":"check","struck":true`
-	if _, wpm, _ := check(); wpm != 0.0 {
-		t.Fatalf("no round yet, so no speed to race: %v", wpm)
+	misses := func(char string, n int) string {
+		return strings.ReplaceAll(presses(char, n), `"errors":0`, `"errors":1`)
 	}
-	if opened := send(presses("s", 2), passed); opened != "" {
+	const check = `,"kind":"check"`
+	if opened := send(presses("s", 2), check); opened != "" {
 		t.Fatalf("a check before its time opened %v", opened)
 	}
-	send(presses("saldfe", 30), "")
-	if ready, wpm, lives := check(); ready != true || wpm != 30.0 || lives != 3.0 {
-		t.Fatalf("the first check: %v, %v wpm, %v lives", ready, wpm, lives)
+	if send(presses("saldfe", 30), ""); ready() != true {
+		t.Fatal("every letter is mastered, and no check is next")
 	}
-	if opened := send(presses("saldfe", 1), lost); opened != "" {
-		t.Fatalf("a check that was lost opened %v", opened)
+	if opened := send(misses("s", 3), check); opened != "" || ready() != false {
+		t.Fatalf("a letter slipped in the check: %q opened, the next check is ready: %v", opened, ready())
 	}
-	if ready, wpm, lives := check(); ready != true || wpm != 27.9 || lives != 4.0 {
-		t.Fatalf("after one lost: %v, %v wpm, %v lives", ready, wpm, lives)
+	if send(presses("s", 10), ""); ready() != true {
+		t.Fatal("the letter is mastered again, and no check is next")
 	}
-	if opened := send(presses("saldfe", 1), passed); opened != "t" {
-		t.Fatalf("a check that was passed opened %q", opened)
+	if opened := send(misses("sal", 1), check); opened != "t" {
+		t.Fatalf("a few mistakes, and every letter still mastered: %q opened", opened)
 	}
-	if ready, wpm, lives := check(); ready != false || wpm != 30.0 || lives != 3.0 {
-		t.Fatalf("a new letter starts the checks over: %v, %v wpm, %v lives", ready, wpm, lives)
+	if ready() != false {
+		t.Fatal("the new letter is not mastered, and a check is next")
 	}
 	_, out := call(t, h, "POST", "/api/learn/portion", `{"start":true,"kind":"check"}`)
 	if out["focus"] != "t" {
@@ -288,7 +287,7 @@ func TestPractice(t *testing.T) {
 	}
 	// and, the typist's first three, set the goal where they are: 40, the step under 45 wpm
 	if get(st, "standing", "level") != 2.0 || get(st, "standing", "moved") != 1.0 || st["goal"] != 40.0 {
-		t.Fatalf("three rounds over the goal move the level up: %v, goal %v", st["standing"], st["goal"])
+		t.Fatalf("three accurate rounds move the level up: %v, goal %v", st["standing"], st["goal"])
 	}
 	if _, learn := call(t, h, "GET", "/api/learn/stats", ""); get(learn, "history", "count") != 0.0 {
 		t.Fatal("Practice's rounds are not Learn's")
@@ -306,7 +305,7 @@ func TestPracticeTakesEveryLengthInWords(t *testing.T) {
 			}
 		}
 		if _, st := call(t, h, "GET", "/api/practice/stats", ""); get(st, "standing", "level") != 2.0 {
-			t.Fatalf("three rounds of %s over the goal move the level up: %v", length, st["standing"])
+			t.Fatalf("three accurate rounds of %s move the level up: %v", length, st["standing"])
 		}
 	}
 }
@@ -334,65 +333,45 @@ func pairsOf(answer map[string]any) string {
 
 func TestPracticeRoundNamesTheSlowPairsItBringsMoreOf(t *testing.T) {
 	h := newApp(t)
-	next := func(kind string) string {
+	next := func() string {
 		t.Helper()
-		code, out := call(t, h, "POST", "/api/practice/portion", fmt.Sprintf(`{"start":true,"level":1,"kind":%q}`, kind))
+		code, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1}`)
 		if code != 200 {
 			t.Fatalf("a round: %d %v", code, out)
 		}
 		return pairsOf(out)
 	}
-	finish := func(more string) string {
-		t.Helper()
-		code, out := call(t, h, "POST", "/api/practice/results", result(slowPair("the", 20), `,"level":1`+more))
-		if code != 200 {
-			t.Fatalf("results: %d %v", code, out)
-		}
-		return pairsOf(out)
-	}
-	if got := next(""); got != "[]" {
+	if got := next(); got != "[]" {
 		t.Errorf("nothing is known yet: %s", got)
 	}
-	if got := finish(""); got != "[]" {
-		t.Errorf("the round had no slow pairs to bring more of: %s", got)
+	if code, out := call(t, h, "POST", "/api/practice/results", result(slowPair("the", 20), `,"level":1`)); code != 200 {
+		t.Fatalf("results: %d %v", code, out)
 	}
-	if got := next(""); got != `[{"cost":600,"pair":"th"}]` {
+	if got := next(); got != `[{"cost":600,"pair":"th"}]` {
 		t.Errorf("the next round brings more of th: %s", got)
-	}
-	if got := finish(""); got != `[{"now":600,"pair":"th","was":600}]` {
-		t.Errorf("what the round did with th: %s", got)
 	}
 }
 
-// A pair typed as fast as any other and often mistyped is a slow one by its mistakes: they are what the page is told, not a
+// A pair typed as fast as any other and often mistyped is a slow one by its mistakes: they are what is said of it, not a
 // time that nobody has typed.
 func TestPracticeRoundSaysThePairsMistakes(t *testing.T) {
 	h := newApp(t)
-	round := func(missed int) string {
-		t.Helper()
-		var keys []string
-		for i := range 20 {
-			for _, c := range "the" {
-				wrong := ""
-				if c == 'h' && i < missed {
-					wrong = `,"typed":"g"`
-				}
-				keys = append(keys, fmt.Sprintf(`{"char":%q,"errors":%d,"ms":200%s}`, string(c), min(1, len(wrong)), wrong))
+	var keys []string
+	for i := range 20 {
+		for _, c := range "the" {
+			wrong := ""
+			if c == 'h' && i < 5 {
+				wrong = `,"typed":"g"`
 			}
+			keys = append(keys, fmt.Sprintf(`{"char":%q,"errors":%d,"ms":200%s}`, string(c), min(1, len(wrong)), wrong))
 		}
-		code, out := call(t, h, "POST", "/api/practice/results", result("["+strings.Join(keys, ",")+"]", `,"level":1`))
-		if code != 200 {
-			t.Fatalf("results: %d %v", code, out)
-		}
-		return pairsOf(out)
 	}
-	round(5)
+	if code, out := call(t, h, "POST", "/api/practice/results", result("["+strings.Join(keys, ",")+"]", `,"level":1`)); code != 200 {
+		t.Fatalf("results: %d %v", code, out)
+	}
 	_, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1}`)
 	if got := pairsOf(out); got != `[{"cost":5,"misses":true,"pair":"th"}]` {
 		t.Errorf("the next round brings more of th for its mistakes: %s", got)
-	}
-	if got := round(2); got != `[{"misses":true,"now":2,"pair":"th","was":5}]` {
-		t.Errorf("what the round did with th: %s", got)
 	}
 }
 
@@ -688,7 +667,7 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		round(t, h, few, 35, 100, false)
 		round(t, h, few, 35, 100, false)
 		if got := place(); got != "1 2 0" {
-			t.Fatalf("two rounds at the goal: level, passes, fails %s, want 1 2 0", got)
+			t.Fatalf("two accurate rounds: level, passes, fails %s, want 1 2 0", got)
 		}
 		for _, r := range [][2]int{{300, 99}, {5, 50}, {5, 50}} { // it would pass, and these two would fail
 			round(t, h, few, r[0], r[1], true)
@@ -698,7 +677,7 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		}
 		round(t, h, few, 35, 100, false)
 		if got := place(); got != "2 0 0" {
-			t.Errorf("the third whole round at the goal: %s, want the next level, 2 0 0", got)
+			t.Errorf("the third whole round: %s, want the next level, 2 0 0", got)
 		}
 	})
 
@@ -714,23 +693,23 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		}
 	})
 
-	// The first round after a break is a warm-up, and a slow one is forgiven. Rounds cut off by the limit warm up too.
+	// The first round after a break is a warm-up, and one with many mistakes is forgiven. Rounds cut off by the limit warm up too.
 	t.Run("the warm-up after a break", func(t *testing.T) {
 		now := time.Now().UTC()
-		round := func(ago time.Duration, wpm int, struck bool) string {
-			return fmt.Sprintf(`{"mode":"practice","level":2,"length":"words-30","wpm":%d,"accuracy":100,"chars":3,"difficulty":"master","struck":%v,"finishedAt":%q,"keys":%s}`,
-				wpm, struck, now.Add(-ago).Format(time.RFC3339Nano), few)
+		round := func(ago time.Duration, accuracy int, struck bool) string {
+			return fmt.Sprintf(`{"mode":"practice","level":2,"length":"words-30","wpm":35,"accuracy":%d,"chars":3,"difficulty":"master","struck":%v,"finishedAt":%q,"keys":%s}`,
+				accuracy, struck, now.Add(-ago).Format(time.RFC3339Nano), few)
 		}
-		slow := round(10*time.Hour, 5, false)
+		poor := round(10*time.Hour, 80, false)
 		for name, c := range map[string]struct {
 			rounds []string
 			want   string // level and fails
 		}{
-			"the slow round is the first": {[]string{slow, round(time.Minute, 5, false)}, "2 0"},
-			"it comes after cut-off ones": {[]string{slow, round(20*time.Minute, 5, true), round(10*time.Minute, 5, true), round(time.Minute, 5, false)}, "2 2"},
+			"the poor round is the first": {[]string{poor, round(time.Minute, 80, false)}, "2 0"},
+			"it comes after cut-off ones": {[]string{poor, round(20*time.Minute, 80, true), round(10*time.Minute, 80, true), round(time.Minute, 80, false)}, "2 2"},
 		} {
 			h := newApp(t)
-			first := round(11*time.Hour, 5, false) // the first round ever is a warm-up of its own
+			first := round(11*time.Hour, 80, false) // the first round ever is a warm-up of its own
 			if code, out := call(t, h, "POST", "/api/import", `{"progress":{},"rounds":[`+first+","+strings.Join(c.rounds, ",")+`]}`); code != 200 {
 				t.Fatalf("import: %d %v", code, out)
 			}
@@ -1242,59 +1221,6 @@ func TestStatsReadNoWholeHistory(t *testing.T) {
 	}
 	if len(store.reads) > 0 {
 		t.Fatalf("the stats read every round with its presses: %q", store.reads)
-	}
-}
-
-// The keys typed instead of others are counted over the last rounds of every mode, as a letter's accuracy is: what the
-// typist slips on now, not what they stopped slipping on long ago.
-func TestConfusions_LastRoundsOfEveryMode(t *testing.T) {
-	h := newApp(t)
-	slips := func(char, typed string, n int) string {
-		slip := fmt.Sprintf(`{"char":%q,"errors":1,"ms":200,"typed":%q},`, char, typed)
-		return "[" + strings.Repeat(slip, n) + strings.TrimPrefix(presses("saldfe", 30), "[")
-	}
-	shown := func() string {
-		_, st := call(t, h, "GET", "/api/learn/stats", "")
-		var out []string
-		for _, c := range st["confusions"].([]any) {
-			c := c.(map[string]any)
-			out = append(out, fmt.Sprint(c["want"], c["typed"], c["n"]))
-		}
-		return strings.Join(out, " ")
-	}
-	call(t, h, "POST", "/api/learn/results", result(slips("s", "d", 2), ""))
-	if got := shown(); got != "" {
-		t.Fatalf("two slips are no habit: %s", got)
-	}
-	call(t, h, "POST", "/api/practice/results", result(slips("s", "d", 1), `,"level":1`))
-	if got := shown(); got != "sd3" {
-		t.Fatalf("a slip twice in Learn and once in Practice: got %q, want sd3", got)
-	}
-	for _, c := range "abcfhi" {
-		call(t, h, "POST", "/api/practice/results", result(slips(string(c), "e", 4), `,"level":1`))
-	}
-	if got := shown(); !strings.HasSuffix(got, " sd3") {
-		t.Fatalf("six others are more frequent, and the page shows them letter by letter: got %q, want sd3 too", got)
-	}
-	_, st := call(t, h, "GET", "/api/learn/stats", "")
-	if mode := st["history"].(map[string]any)["last"].(map[string]any)["mode"]; mode != "learn" {
-		t.Errorf("Learn's last round is one of %v", mode)
-	}
-	for range config.Default().ConfusionRounds {
-		call(t, h, "POST", "/api/practice/results", result(presses("saldfe", 30), `,"level":1`))
-	}
-	if got := shown(); got != "" {
-		t.Fatalf("slips of long ago are still shown: %s", got)
-	}
-
-	call(t, h, "POST", "/api/practice/results", result(slips("s", "d", 3), `,"level":1`))
-	call(t, h, "POST", "/api/learn/reset", "")
-	if got := shown(); got != "" {
-		t.Fatalf("Learn started over has 0 presses of s, and slips among them: %s", got)
-	}
-	call(t, h, "POST", "/api/practice/results", result(slips("s", "a", 3), `,"level":1`))
-	if got := shown(); got != "sa3" {
-		t.Fatalf("slips made since Learn was started over: got %q, want sa3", got)
 	}
 }
 

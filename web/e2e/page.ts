@@ -86,8 +86,7 @@ export const letters = (page: Page) => page.locator("[data-text] > span[data-m]"
 export const untyped = async (page: Page) =>
   (await page.locator("[data-text] > span[data-m='0']").allTextContents()).join("");
 
-/** still waits until no animation runs, but for the ones that repeat in place (the bumps of F and J) and the
- * other caret of a check, which goes on until the round is over. */
+/** still waits until no animation runs, but for the ones that repeat in place (the bumps of F and J). */
 export const still = (page: Page) =>
   expect
     .poll(() =>
@@ -95,8 +94,7 @@ export const still = (page: Page) =>
         () =>
           document
             .getAnimations()
-            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1)
-            .filter((a) => !(a.effect as KeyframeEffect).target?.matches("[data-rival]")).length,
+            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
       ),
     )
     .toBe(0);
@@ -138,8 +136,8 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
 /** lastRound is the line under Reinforce's text with the numbers of the last round, until the next one is begun. */
 export const lastRound = (page: Page) => page.locator("[data-pace=last]");
 
-/** learnt is the accuracy of the last round of Learn, in the line under its text. */
-export const learnt = (page: Page) => page.locator("[data-tempo=last] [data-accuracy]");
+/** learnt is the letter in focus, in the line under the text, once a round of Learn is over. */
+export const learnt = (page: Page) => page.locator("[data-tempo=last] [data-about]");
 
 /** typeLearn types a round of Learn to its end: until it is sent to the server. */
 export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
@@ -169,12 +167,8 @@ export async function openReset(page: Page) {
 /** count is how far the round being typed is, under its text: "3 / 30". */
 export const count = (page: Page) => page.locator("[data-count]");
 
-/** options is the row over Reinforce's text: the word level and the speed goal. */
-export const options = (page: Page) => page.locator(".options");
+/** options is the row over Reinforce's text: the level and the way to the next one. */
+export const options = (page: Page) => page.locator("[data-standing]");
 
-/** settings is what the row says: "top 200 words", and the goal once there is one. */
-export async function settings(page: Page) {
-  const said = [await options(page).locator("[data-level]").textContent()];
-  const goal = options(page).locator("[data-goal]");
-  return (await goal.count()) ? [...said, `goal ${await goal.textContent()}`] : said;
-}
+/** settings is what the row says of the level: "Level 1", "200 most common words · 96%+ accuracy". */
+export const settings = (page: Page) => options(page).locator(".here > :not([data-news])").allTextContents();

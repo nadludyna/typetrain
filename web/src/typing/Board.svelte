@@ -2,14 +2,11 @@
   // The board: a case with the keyboard. Mounted once in App.svelte; what the keys show comes from the screen that controls
   // them (typing/boardState.svelte.ts). The keys keep their DOM nodes for the life of the page, so a change
   // of screen is a transition of what they show. The key in the bottom right corner hides the keyboard and gives its place
-  // to the round; that key alone stays where it was, and brings the keyboard back. In the top left corner stands Esc where
-  // there is something to go back from.
-  import type { Snippet } from "svelte";
+  // to the round; that key alone stays where it was, and brings the keyboard back.
   import { app } from "../core/state.svelte";
   import { fit } from "../ui/fit";
   import { type BoardState, boardOwner, hideKeys, ownsBoard, paced, settled, VIEW_MS } from "./boardState.svelte";
   import { type Caps, unchanged } from "./caps";
-  import BackKey from "./BackKey.svelte";
   import HandsKey from "./HandsKey.svelte";
   import HideKey from "./HideKey.svelte";
   import Keyboard, { HANDS, HIDE, PITCH } from "./Keyboard.svelte";
@@ -41,11 +38,8 @@
     before = { owner: o, caps: o === before.owner ? unchanged(before.caps, said) : said };
     return before.caps;
   });
-  const space = $derived(now.space);
   const event = $derived(now.event);
-  const back = $derived(now.back);
   const pulse = $derived(now.pulse);
-  const only = $derived(now.only);
   const plain = $derived(!!now.plain);
   const fingers = $derived(!!now.fingers);
   const shown = settled(() => now.shown !== false, VIEW_MS);
@@ -59,12 +53,7 @@
   });
   const next = $derived(shown() && !held ? (now.next ?? "") : "");
 
-  // when each key was last lit, as the key to press or as the wrong one: both lights share the limit of twice a second
-  const lights = new Map<string, number>();
-  const lit = paced(() => next, lights);
-  // at least VIEW_MS on each key, so the red neither flickers nor runs over the board when keys are hammered. The key to
-  // press is never also the wrong key: it would turn red the moment its own light goes out
-  const missed = paced(() => (shown() && now.miss !== next ? (now.miss ?? "") : ""), lights, VIEW_MS);
+  const lit = paced(() => next);
 
   const played = new WeakSet<object>();
   let playing = $state(false);
@@ -108,8 +97,6 @@
   }}
 />
 
-{#snippet corner()}{#if back}<BackKey press={back} />{/if}{/snippet}
-
 <div class="case relative mt-(--kb-gap) flex min-h-(--board-least) w-full flex-[0_1_var(--board)] flex-col items-center" data-board>
   <div class={["whole relative flex min-h-0 w-full flex-1 flex-col items-center", { down, opening }]}>
   <span class={["shell", { gone, opening }]}></span>
@@ -118,7 +105,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div {@attach fit({ pitch: PITCH, zoomed: (z) => (zoom = z) })} class={["place w-fit flex-none", { gone, opening }]} inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} miss={missed()} {pulse} {space} {playing} {only} {plain} {fingers} corner={back && corner} />
+          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} {playing} {plain} {fingers} />
         </div>
       {/if}
     </div>

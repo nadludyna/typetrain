@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PracticeStats, Result } from "../core/api-types";
 import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { practiceSource, roundNews, speedGoal } from "./practice";
+import { practiceSource, roundNews } from "./practice";
 import type { RoundResult } from "./result";
 
 /** What the server says after a round: the place in the word levels that it has moved to. */
@@ -28,9 +28,6 @@ async function endAt(from: number, now: PracticeStats) {
   return practiceSource().finish(new Round({ mark: () => {}, extras: () => {} }));
 }
 
-/** roundAt is what such a round changed. */
-const roundAt = async (...round: Parameters<typeof endAt>) => (await endAt(...round)).result?.changes;
-
 describe("the word level after a round of Practice", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
@@ -41,9 +38,9 @@ describe("the word level after a round of Practice", () => {
   });
 
   it("goes up with a card or down with a word on the line under the text, as the server says", async () => {
-    expect(await endAt(1, stats(2, 1))).toMatchObject({ result: { changes: [] }, next: { show: "words", level: 2 } });
+    expect(await endAt(1, stats(2, 1))).toMatchObject({ result: { changes: [] }, next: { show: "words" } });
     expect(await endAt(2, stats(1, -1))).toMatchObject({
-      result: { changes: [{ kind: "back", words: 200 }] },
+      result: { changes: [{ kind: "back", level: 1 }] },
       next: null,
     });
     expect(await endAt(2, stats(2, 0))).toMatchObject({ result: { changes: [] }, next: null });
@@ -104,55 +101,20 @@ describe("the end of a round of Practice", () => {
   });
 });
 
-describe("the first rounds of Practice", () => {
-  beforeEach(() => {
-    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("name the goal that they set, once the last of them is typed", async () => {
-    const having = (n: number) => {
-      const rounds = Array(n).fill({ wpm: 50 });
-      return { ...stats(1, 0), calibrate: 3, history: { rounds, count: n, best: 50, today: 0, since: 0 } };
-    };
-    expect(await roundAt(1, having(2))).toEqual([]);
-    expect(await roundAt(1, having(3))).toEqual([{ kind: "goal", to: 40 }]);
-    expect(await roundAt(1, having(4))).toEqual([]);
-  });
-});
-
-describe("the speed goal in the stats", () => {
-  it("is there once the first rounds have set it", () => {
-    const having = (n: number) => {
-      const rounds = Array(n).fill({ wpm: 50 });
-      app.practice = { ...stats(1, 0), calibrate: 3, history: { rounds, count: n, best: 50, today: 0, since: 0 } };
-      return speedGoal();
-    };
-    expect(having(0)).toBeUndefined();
-    expect(having(2)).toBeUndefined();
-    expect(having(3)).toBe(40);
-    app.practice = null; // the stats have not come yet
-    expect(speedGoal()).toBeUndefined();
-  });
-});
-
 describe("roundNews", () => {
   const landed = (changes: RoundResult["changes"] = []): RoundResult => ({
     round: { wpm: 40, accuracy: 96 },
     changes,
-    pairs: [],
   });
   afterEach(() => {
     app.practice = null;
   });
 
-  it("is what the round changed first, else that the typist is getting tired", () => {
+  it("is a level lost, else that the typist is getting tired", () => {
+    app.practice = stats(1, 0);
+    expect(roundNews(landed())).toBeNull();
     app.practice = { ...stats(1, 0), tired: true };
-    expect(roundNews(landed([{ kind: "goal", from: 40, to: 50 }]))).toEqual({ text: "goal 40 → 50", good: true });
-    expect(roundNews(landed([{ kind: "goal", from: 50, to: 40 }]))).toEqual({ text: "goal 50 → 40", good: false });
-    expect(roundNews(landed([{ kind: "back", words: 200 }]))?.good).toBe(false);
+    expect(roundNews(landed([{ kind: "back", level: 1 }]))).toEqual({ text: "back to level 1" });
     expect(roundNews(landed())?.text).toMatch(/Take a break/);
     expect(roundNews(null)).toBeNull();
   });
