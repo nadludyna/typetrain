@@ -2,7 +2,6 @@
 // one before it: a round's speed wanders by itself from one to the next, so an arrow against one round mostly says that
 // wander.
 
-import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import type { Change } from "./result";
 
@@ -20,7 +19,5 @@ export function changeText(c: Change): string {
       return T.checkLost;
     case "mastered":
       return T.aim.done(c.letter);
-    case "round":
-      return c.passed ? T.level.passed : T.level.failed(app.practice?.standing.passAccuracy ?? 0);
   }
 }

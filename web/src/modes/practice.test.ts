@@ -43,12 +43,7 @@ describe("the word level after a round of Practice", () => {
       result: { changes: [{ kind: "back", level: 1 }] },
       next: null,
     });
-    // an empty round has no mistake; at the last level there is nothing left to pass
-    expect(await endAt(2, stats(2, 0))).toMatchObject({
-      result: { changes: [{ kind: "round", passed: true }] },
-      next: null,
-    });
-    expect(await endAt(3, stats(3, 0))).toMatchObject({ result: { changes: [] }, next: null });
+    expect(await endAt(2, stats(2, 0))).toMatchObject({ result: { changes: [] }, next: null });
   });
 
   it("is the server's when a round starts, whatever level an older page kept in the browser", async () => {
@@ -115,17 +110,12 @@ describe("roundNews", () => {
     app.practice = null;
   });
 
-  it("is a level lost, else that the typist is getting tired, else whether the round has passed", () => {
+  it("is a level lost, else that the typist is getting tired", () => {
     app.practice = stats(1, 0);
-    expect(roundNews(landed([{ kind: "round", passed: true }]))).toEqual({ text: "Round passed", good: true });
-    expect(roundNews(landed([{ kind: "round", passed: false }]))).toEqual({
-      text: "Not passed: accuracy under 96%",
-      good: false,
-    });
     expect(roundNews(landed())).toBeNull();
     app.practice = { ...stats(1, 0), tired: true };
-    expect(roundNews(landed([{ kind: "back", level: 1 }]))).toEqual({ text: "back to level 1", good: false });
-    expect(roundNews(landed([{ kind: "round", passed: true }]))?.text).toMatch(/Take a break/);
+    expect(roundNews(landed([{ kind: "back", level: 1 }]))).toEqual({ text: "back to level 1" });
+    expect(roundNews(landed())?.text).toMatch(/Take a break/);
     expect(roundNews(null)).toBeNull();
   });
 });

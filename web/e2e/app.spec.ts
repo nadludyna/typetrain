@@ -2560,26 +2560,6 @@ test("with only Basics typed there is something to erase, and it begins again", 
   await expect(foot(page)).toBeDisabled();
 });
 
-test("the count under the text keeps its size and its right edge while it runs", async ({ page }) => {
-  await toPractice(page);
-  const place = () =>
-    count(page).evaluate((el) => {
-      const { right, top, height } = el.getBoundingClientRect();
-      return [getComputedStyle(el).fontSize, right, top, height].join(" ");
-    });
-  const counts = async (first: RegExp, then: RegExp) => {
-    await expect(count(page)).toHaveText(first);
-    const before = await place();
-    for (let i = 0; i < 200 && !then.test((await count(page).textContent()) ?? ""); i++) {
-      await page.keyboard.press((await untyped(page))[0] === " " ? "Space" : ((await untyped(page))[0] ?? "a"));
-      await page.waitForTimeout(DELAY);
-    }
-    await expect(count(page)).toHaveText(then);
-    expect(await place()).toBe(before);
-  };
-  await counts(/^0 \/ 30$/, /^10 \/ 30$/);
-});
-
 test("the controls of the header look alike under the mouse, and so do the ones of the footer", async ({ page }) => {
   await open(page, "practice");
   const look = async (loc: ReturnType<Page["locator"]>) => {
@@ -2843,7 +2823,7 @@ test("a round stands still while the reset asks, and goes on after it", async ({
   await page.keyboard.type(text.slice(0, 4), { delay: 60 });
   const panel = await openReset(page);
   await expect(panel).toBeVisible();
-  await expect(page.locator("[data-news]")).toHaveText("Paused"); // in place of the count
+  await expect(page.locator("[data-news]")).toHaveText("Paused");
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await page.keyboard.press(text[4] === " " ? "Space" : (text[4] ?? "a"));
@@ -3026,7 +3006,8 @@ function textProblems(section: Element): string[] {
   while (texts.nextNode()) {
     const el = texts.currentNode.parentElement;
     const text = texts.currentNode.textContent?.trim();
-    if (!el || !text || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (!el || !text || el.closest(".sr-only")) continue;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const range = document.createRange();
     range.selectNodeContents(texts.currentNode);
     const box = range.getBoundingClientRect();

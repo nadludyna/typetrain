@@ -1,8 +1,8 @@
 <script lang="ts">
   // The line under Reinforce's text, as wide as the text and the board: the speed and the accuracy of the round, and a bar
   // for each word typed, as high as the word was fast, red with a mistake. After the round the line stays until the next one
-  // is begun. With no round there, the numbers are the last round's. What a round came to is said over the text, beside the
-  // level it moves (Level.svelte).
+  // is begun. With no round there, the numbers are the last round's. An accuracy that did not pass is red, and one that did
+  // fills a step over the text (Level.svelte).
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
   import { ms } from "../core/motion";
@@ -18,8 +18,7 @@
   let { live, news }: LineProps = $props();
 
   $effect.pre(() => {
-    const best = live.best && !news?.waits ? T.result.best : "";
-    marks.news = news && best ? { ...news, text: `${news.text}, ${best}` } : news;
+    marks.news = news ?? (live.best ? { text: T.result.best, good: true } : null);
   });
 
   const FROM = 3; // words from which on a round's speed says something
@@ -42,6 +41,11 @@
     void accuracy.set(to.accuracy, run);
   });
 
+  // the last round was not accurate enough for its level
+  const short = $derived(
+    !live.typing && !!live.numbers && whole(live.numbers.accuracy) < (app.practice?.standing.passAccuracy ?? 0),
+  );
+
   // The speed at the top of the bars. A fast typist gets more room, a whole step at a time, so the bars of a round are seldom
   // measured anew
   const top = $derived.by(() => {
@@ -59,7 +63,14 @@
 >
   {#snippet numbers()}
     <span class="big" data-speed>{shown() ? whole(speed.current) : "–"}</span><span class="unit">{T.live.wpm}</span>
-    <span class="accuracy" data-accuracy>{shown() ? `${whole(accuracy.current)}%` : ""}</span>
+    <span class={["accuracy", { short }]} data-accuracy>{shown() ? `${whole(accuracy.current)}%` : ""}</span>
   {/snippet}
-  {#snippet beside()}<Bars {bars} slots={live.slots} />{/snippet}
+  <!-- how far the round is: the bars say it to the eye -->
+  {#snippet beside()}<Bars {bars} slots={live.slots} /><span class="sr-only" data-count>{live.count}</span>{/snippet}
 </Line>
+
+<style>
+  .accuracy.short {
+    color: var(--bad);
+  }
+</style>
