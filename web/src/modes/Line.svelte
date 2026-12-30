@@ -10,19 +10,19 @@
     numbers: Snippet;
     /** they are not of the round being typed */
     idle: boolean;
+    /** what takes the rest of the line */
     beside?: Snippet;
-    best?: string;
-    count: string;
+    count?: string;
     /** what the round on the screen is about: it stays from its first word to its last */
     aim?: Snippet;
-    news: News | null;
+    news?: News | null;
   }
-  let { numbers, idle, beside, best = "", count, aim, news, ...rest }: Props = $props();
+  let { numbers, idle, beside, count = "", aim, news = null, ...rest }: Props = $props();
 </script>
 
 <div class="line" {...rest}>
   <!-- a screen reader has the numbers when the round is over (typing/Typing.svelte) -->
-  <div class="stats">
+  <div class={["stats", { wide: beside }]}>
     <div class={["numbers", { idle }]} aria-hidden="true">{@render numbers()}</div>
     {@render beside?.()}
   </div>
@@ -30,8 +30,7 @@
     <p class="aim" data-aim>{@render aim()}</p>
     {#if count && !news?.waits}{@render far()}{/if}
   {/if}
-  {#if best}<span class="best appear">{best}</span>{/if}
-  <p class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>
+  {#if !beside}<p class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>{/if}
   {#if count && !aim && !news}{@render far()}{/if}
 </div>
 
@@ -51,6 +50,10 @@
     display: flex;
     flex: none;
     align-items: baseline;
+  }
+  .wide {
+    flex: 1;
+    min-width: 0;
   }
   /* wide enough for a speed of three digits, so what stands beside it stays in place */
   .numbers {
@@ -82,11 +85,6 @@
   }
   .numbers.idle > :global(*) {
     color: var(--off);
-  }
-  .best {
-    color: var(--accent-text);
-    font-size: 15px;
-    font-weight: 600;
   }
   .news {
     min-width: 0;

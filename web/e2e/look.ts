@@ -160,7 +160,7 @@ const STATES: State[] = [
         body.standing = { ...body.standing, level: 3, moved: 1 };
         await route.fulfill({ response, json: body });
       });
-      await typeRound(p, "[role=status] h2");
+      await typeRound(p, "[role=status] .next");
       await p.waitForTimeout(1500); // the line comes to the new level
     },
   },

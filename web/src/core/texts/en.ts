@@ -70,7 +70,7 @@ export const en = {
   "result.again": "New round",
   "result.accuracy": "accuracy",
   "result.speed": "speed",
-  "result.best": "best",
+  "result.best": "best speed",
   "data.resetButton": "Reset progress",
   "data.restartLearn": "Reset Learn",
   "data.reset": "Reset all",

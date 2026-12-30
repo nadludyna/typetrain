@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The line under Reinforce's text: the speed and the accuracy of the round, and a bar for each word typed, as high as the
-  // word was fast, red with a mistake. After the round the line stays, with what the round changed beside it, until the next
-  // one is begun. With no round there, the numbers are the last round's.
+  // The line under Reinforce's text, as wide as the text and the board: the speed and the accuracy of the round, and a bar
+  // for each word typed, as high as the word was fast, red with a mistake. After the round the line stays until the next one
+  // is begun. With no round there, the numbers are the last round's. What a round came to is said over the text, beside the
+  // level it moves (Level.svelte).
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
   import { ms } from "../core/motion";
@@ -11,9 +12,15 @@
   import Bars from "./Bars.svelte";
   import Line from "./Line.svelte";
   import { whole } from "./look";
+  import { marks } from "./marks.svelte";
   import { LATELY, latest, type LineProps } from "./result";
 
   let { live, news }: LineProps = $props();
+
+  $effect.pre(() => {
+    const best = live.best && !news?.waits ? T.result.best : "";
+    marks.news = news && best ? { ...news, text: `${news.text}, ${best}` } : news;
+  });
 
   const FROM = 3; // words from which on a round's speed says something
   const TOP = 50; // the speed at the top of the bars, wpm
@@ -49,9 +56,6 @@
 <Line
   data-pace={live.typing ? "now" : live.numbers ? "last" : "rest"}
   idle={!shown() || rest}
-  best={live.best && !news?.waits ? T.result.best : ""}
-  count={live.count}
-  {news}
 >
   {#snippet numbers()}
     <span class="big" data-speed>{shown() ? whole(speed.current) : "–"}</span><span class="unit">{T.live.wpm}</span>

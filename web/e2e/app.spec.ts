@@ -1685,7 +1685,7 @@ test("in Russian a screen reader hears the page's parts named in Russian", async
   await bring(page);
   await page.reload();
   await page.keyboard.press("Alt+3");
-  await expect(options(page).locator("[data-goal]")).toBeVisible();
+  await expect(options(page).locator("[data-level]")).toBeVisible();
   expect(await english(), "what Reinforce's rounds are made of").toEqual([]);
   await page.keyboard.press("Alt+2");
   await expect(openLetters(page)).toBeVisible();
@@ -2934,25 +2934,27 @@ test("from the text Shift+Tab goes to the controls, and it says so", async ({ pa
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
 });
 
-test("before a round the line under the text has the speed day by day, up to the newest day's in the number", async ({
+test("before a round the line under the text has the last round's numbers, and a low place for every word", async ({
   page,
 }) => {
   await open(page, "practice");
+  const { history } = await page.request.get("/api/practice/stats").then((r) => r.json());
   const line = page.locator("[data-pace]");
-  const days = line.locator(".day");
-  await expect(days).toHaveCount(21); // the demo has a round on each
-  await days.last().hover();
-  await expect(page.locator("#tip")).toHaveText(/^\w+ \d+ \d\d wpm$/);
-  const speed = (await page.locator("#tip").textContent())?.split(" ").at(-2) ?? "";
-  await expect(line.locator("[data-speed]")).toHaveText(speed);
-  await days.first().hover();
-  await expect(page.locator("#tip")).not.toHaveText(new RegExp(` ${speed} wpm$`));
-  // the round takes its place, and a new text brings it back
-  await page.keyboard.type((await untyped(page)).slice(0, 3), { delay: DELAY });
-  await expect(days).toHaveCount(0);
-  await page.keyboard.press("Tab");
-  await expect(days).toHaveCount(21);
-  await expect(line.locator("[data-speed]")).toHaveText(speed);
+  await expect(line.locator("[data-speed]")).toHaveText(`${Math.floor(history.rounds[0].wpm)}`);
+  await expect(line.locator(".empty")).toHaveCount(30);
+});
+
+test("a bar comes with each word, red with a mistake, and says how fast the word was", async ({ page }) => {
+  await open(page, "practice", {}, "");
+  const words = page.locator("[data-pace] [data-word]");
+  const [one = "", two = ""] = (await untyped(page)).split(" ");
+  await page.keyboard.type(`${one} ${two.slice(0, -1)}${two.endsWith("x") ? "z" : "x"} `, { delay: DELAY });
+  await expect(words).toHaveCount(2);
+  await expect(page.locator("[data-pace] .empty")).toHaveCount(28);
+  await expect(words.nth(0)).not.toHaveClass(/miss/);
+  await expect(words.nth(1)).toHaveClass(/miss/);
+  await words.nth(0).hover();
+  await expect(page.locator("#tip")).toHaveText(new RegExp(`^${one} \\d+ wpm$`));
 });
 
 test("with no rounds the line under the text has no numbers; they come with the third word", async ({ page }) => {

@@ -1,20 +1,24 @@
 <script lang="ts">
   // The row over Reinforce's text: the level, and the way to the next one. On the left the level and how many of the most
   // common words it has. On the right a step for every round the next level takes, and that level's name at their end: a
-  // step fills when a round passes. The rounds move it (internal/levels), so there is nothing to press.
+  // step fills when a round passes. What the last round came to, or what the round waits for, takes the place of the words. The rounds move it (internal/levels), so there is nothing to press.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
+  import { marks } from "./marks.svelte";
 
-  let {}: { fresh: string } = $props(); // no letter opens here
+  let { passed }: { fresh: string; /** the card of the next level stands under the row */ passed: boolean } = $props();
 
+  const news = $derived(marks.news);
   const at = $derived(app.practice?.standing);
   const words = $derived(at && app.practice?.wordLevels[at.level - 1]);
   const last = $derived(at?.level === app.practice?.wordLevels.length);
 </script>
 
-{#if at}
+{#if at && passed}
+  <h2 class="headline" data-standing>{T.level.done(at.level - 1)}</h2>
+{:else if at}
   <div class="row" data-standing>
-    <p class="here"><b data-level>{T.level.at(at.level)}</b>{#if words}<span class="words">{T.level.words(words)}</span>{/if}</p>
+    <p class="here"><b data-level>{T.level.at(at.level)}</b>{#if words && !news}<span class="words">{T.level.words(words)}</span>{/if}<span class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</span></p>
     {#if !last}
       <div class="way" role="img" aria-label={T.level.way(at.passes, at.passesUp, at.level + 1)}>
         {#each { length: at.passesUp } as _, i (i)}<i class={{ done: i < at.passes }}></i>{/each}<span>{T.level.at(at.level + 1)}</span>
@@ -46,6 +50,12 @@
     color: var(--ink);
     font-size: 20px;
     font-weight: 600;
+  }
+  .news {
+    color: var(--ink);
+  }
+  .good {
+    color: var(--good-round);
   }
   .way {
     gap: 6px;

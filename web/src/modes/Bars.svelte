@@ -29,26 +29,24 @@
 </div>
 
 <style>
-  /* on the line the numbers stand on, and as high as they are. As wide as all the words of the round, so what stands after
-     the bars does not move */
+  /* on the line the numbers stand on, from them to the end of the text and the board: its places are the words of the
+     round, so how full it is says how far the round is */
   .bars {
-    --pitch: min(10px, 300px / var(--n));
     display: flex;
-    flex: none;
-    width: calc(var(--n) * var(--pitch));
-    height: calc(var(--digits) * 0.74);
+    flex: 1;
+    min-width: 0;
+    height: var(--digits);
   }
   /* as wide as its share, so the pointer finds one of them everywhere along the bars */
   .slot {
-    --air: min(2px, var(--pitch) / 6);
     position: relative;
-    flex: 0 0 var(--pitch);
+    flex: 1;
     overflow: hidden;
   }
   .slot i {
     position: absolute;
-    inset: 0 var(--air);
-    border-radius: min(3px, var(--pitch) / 4) min(3px, var(--pitch) / 4) 0 0;
+    inset: 0 24%;
+    border-radius: 3px 3px 0 0;
     background: var(--good-round);
     translate: 0 calc((1 - var(--high)) * 100%);
     transition:
@@ -68,16 +66,10 @@
   .empty::after {
     content: "";
     position: absolute;
-    inset: auto var(--air) 0;
+    inset: auto 24% 0;
     height: 3px;
     border-radius: 1px;
     background: var(--ghost);
-  }
-  /* the numbers and the news need the room */
-  @container (max-width: 43.75rem) {
-    .bars {
-      display: none;
-    }
   }
   @media (forced-colors: active) {
     .slot i {

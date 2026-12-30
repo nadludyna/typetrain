@@ -1,21 +1,10 @@
-<script module lang="ts">
-  export interface Action {
-    /** the keys that do it, as KeyboardEvent.key; a letter in lower case */
-    keys: string[];
-    /** the key the button names */
-    chip: string;
-    label: string;
-    go: () => void;
-  }
-</script>
-
 <script lang="ts">
   // A message above the board, on a tray as the board's and in the whole place of the text: a headline, a note under it, and
   // at the right end the actions, the first the one to take. They are always in the same places. It takes the keyboard
   // and stays until one of the actions is chosen by its key or with the mouse.
   import type { Snippet } from "svelte";
-  import { fingerColor, letterOf } from "../core/keys";
-  import { layer, Rank } from "../core/route.svelte";
+  import { fingerColor } from "../core/keys";
+  import { type Action, cardKeys } from "./cardKeys";
 
   let { title, letter, children, actions }: {
     title: string;
@@ -25,34 +14,8 @@
     actions: Action[];
   } = $props();
 
-  // The card opens while the user may still be typing the round before it. No key acts until the card has been open for
-  // this long, and as long after the last typed character that means nothing here.
-  const QUIET_MS = 500;
-  let actsFrom = performance.now() + QUIET_MS;
-
   let row = $state<HTMLElement>();
-
-  function onKey(e: KeyboardEvent) {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === "Tab") {
-      // into the card, wherever the focus was: Tab is also the key for a new round, so it comes here out of habit, and
-      // the Enter after it must not press what the page has next
-      e.preventDefault();
-      row?.querySelector("button")?.focus();
-      return;
-    }
-    const char = e.key.length === 1;
-    const key = char ? letterOf(e).toLowerCase() : e.key;
-    const action = actions.find((a) => a.keys.includes(key));
-    if (!action && !char) return; // the browser's own key
-    e.preventDefault();
-    if (!action) {
-      actsFrom = Math.max(actsFrom, e.timeStamp + QUIET_MS);
-      // typing goes on: the next Space must not press the button Tab came to
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    } else if (!e.repeat && e.timeStamp >= actsFrom) action.go();
-  }
-  layer(Rank.card, onKey);
+  cardKeys(() => actions, () => row);
 </script>
 
 <div class="card tray" role="status">

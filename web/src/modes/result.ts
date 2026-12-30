@@ -5,7 +5,7 @@ import type { Pace } from "../core/round";
 
 /** What a round changed. */
 export type Change =
-  | { kind: "back"; level: number } // Practice's level went down to this one; the next one up is a card (NewWords.svelte)
+  | { kind: "back"; level: number } // Practice's level went down to this one; the next one up is a card (NextLevel.svelte)
   | { kind: "lost" } // a check of Learn that opened no letter: one of the open ones has slipped
   | { kind: "mastered"; letter: string } // a round of Learn filled the key of the letter it was about
   | { kind: "round"; passed: boolean }; // whether a round of Practice counts for the next level

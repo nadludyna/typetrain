@@ -19,7 +19,10 @@ export interface ModeView {
   /** the choices the source depends on: a changed one makes a new source and a new round */
   choices: () => unknown[];
   /** the row over the text: where the typist is. It stays while cards come and go */
-  top: Component<{ /** the letter just opened, "" for none */ fresh: string }>;
+  top: Component<{
+    /** the letter just opened, "" for none */ fresh: string /** the card says that a level is passed */;
+    passed: boolean;
+  }>;
   /** the line under the text: how the round goes */
   line: Component<LineProps>;
   /** what the keys show */

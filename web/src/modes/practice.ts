@@ -16,12 +16,12 @@ import { type Length, lengthId, type Source } from "./source";
 /** How many words a usual round has: one of the Lengths in internal/config. */
 export const WORDS = 30;
 
-/** roundNews is what stands beside the numbers of the last round: what it changed, else that the typist is getting
- * tired. */
+/** roundNews is what stands beside the numbers of the last round: a level lost, else that the typist is getting tired,
+ * else whether the round has passed. */
 export function roundNews(landed: RoundResult | null): News | null {
   const change = landed?.changes[0];
-  if (change) return { text: changeText(change), good: change.kind === "round" && change.passed };
-  return landed && app.practice?.tired ? { text: T.tired } : null;
+  if (landed && app.practice?.tired && change?.kind !== "back") return { text: T.tired };
+  return change ? { text: changeText(change), good: change.kind === "round" && change.passed } : null;
 }
 
 export function practiceSource(): Source {

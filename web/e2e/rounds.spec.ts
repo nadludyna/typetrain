@@ -2,7 +2,7 @@
 // And what is shown of it when it is over.
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import type { LearnStats, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
+import type { LearnStats, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
 import {
   atLevel,
@@ -293,20 +293,17 @@ test("a line beside the numbers says what the last round changed, in the accent,
   page,
 }) => {
   await wordsEnd(page);
-  await page.route("**/api/practice/results", async (route) => {
-    const response = await route.fetch();
-    const body: PracticeResult = await response.json();
-    body.newGoal = 40;
-    await route.fulfill({ response, json: body });
-  });
-  await standsAt(page, { level: 2, moved: 0, passes: 2 }, { level: 2, passes: 1 });
+  await standsAt(page, { level: 2, moved: 0, passes: 2 }, { level: 2, moved: 0, passes: 1 });
   await open(page, "practice");
   const said = page.locator("[data-news]");
-  const row = ["500 most common words", "goal 30"];
+  const row = ["Level 2", "500 most common words"];
+  const way = (n: number) => options(page).getByRole("img", { name: `${n} of 3 rounds to level 3` });
+  await expect(way(1)).toBeVisible();
   expect(await settings(page)).toEqual(row);
   await type(page, 1000);
   await expect(result(page)).toBeVisible();
-  await expect(said).toHaveText("goal 30 → 40");
+  await expect(said).toHaveText("Round passed");
+  await expect(way(2)).toBeVisible();
   const color = (of: Locator) => of.evaluate((el) => getComputedStyle(el).color);
   const plain = page.locator("[data-pace] .unit");
   for (const theme of ["dark", "light"]) {
@@ -316,11 +313,11 @@ test("a line beside the numbers says what the last round changed, in the accent,
     }
     expect(await color(said), theme).not.toBe(await color(plain));
   }
-  // what the rounds are made of stands over the text as before, and a space begins no round
+  // the level stands over the text as before, and a space begins no round
   expect(await settings(page)).toEqual(row);
   await page.waitForTimeout(750);
   await page.keyboard.press("Space");
-  await expect(said).toHaveText("goal 30 → 40");
+  await expect(said).toHaveText("Round passed");
   await expect(count(page)).toHaveCount(0);
   await type(page, 1);
   await expect(said).toBeEmpty();
@@ -344,11 +341,11 @@ for (const size of [
     await open(page, "practice");
     await type(page, 1000);
     const card = page.getByRole("status").filter({ has: page.getByRole("heading") });
-    await expect(card.getByRole("heading", { name: "New words" })).toBeVisible();
+    await expect(card.getByRole("heading", { name: "Level 2 passed" })).toBeVisible();
     expect(await settings(page)).toContain("1000 most common words"); // the level is marked in one place
     await expect(card.getByRole("list")).toHaveCount(0);
     const some = card.locator("p");
-    await expect(some).toHaveText(/^Among them: [a-z]+( [a-z]+){7}$/);
+    await expect(some).toHaveText(/^New words [a-z]+( [a-z]+){5}$/);
     await still(page);
     // the words open nothing, so they have no side, which is the sign of a key of the page
     expect(
