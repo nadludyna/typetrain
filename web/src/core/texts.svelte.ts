@@ -82,11 +82,8 @@ function build(lang: Lang) {
       learn: s("checkin.toLearn"),
       practice: s("checkin.toPractice"),
     },
-    check: {
-      lost: (why: string) => s("check.lost", { why }),
-      slow: s("check.slow"),
-      lives: (n: number) => s("check.lives", { n }, n),
-    },
+    /** a check of Learn that opened no letter */
+    checkLost: s("check.lost"),
     chase: { name: s("chase.name"), held: (n: number) => s("chase.held", { n }) },
     live: {
       wpm: s("live.wpm"),

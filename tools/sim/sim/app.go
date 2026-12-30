@@ -98,7 +98,7 @@ func (a *App) Round(t *Typist, from Words, rng *rand.Rand) error {
 		return err
 	}
 	if a.check.Ready {
-		res.Kind, res.Struck = storage.KindCheck, lost(a.check, res)
+		res.Kind = storage.KindCheck
 	}
 	if err := a.post("/api/learn/results", res, &learn.Result{}); err != nil {
 		return err
@@ -109,17 +109,6 @@ func (a *App) Round(t *Typist, from Words, rng *rand.Rand) error {
 	}
 	a.open, a.check = st.Unlocked, st.Check
 	return nil
-}
-
-// lost is whether a check typed to its end has used up its lives or was slower than its caret.
-func lost(c learn.Check, res trainer.Result) bool {
-	misses := 0
-	for _, k := range res.Keys {
-		if k.Errors > 0 {
-			misses++
-		}
-	}
-	return misses >= c.Lives || res.WPM < c.WPM
 }
 
 // PracticeRound types one usual Practice round at the word level and sends
@@ -191,7 +180,7 @@ func (a *App) portions(t *Typist, mode string) ([]engine.Sample, error) {
 	}
 	portions := got.Words
 	loaded := slices.Concat(portions...)
-	if kind != "" { // a check is typed to its last word and no further: its lives and its speed are for so many
+	if kind != "" { // a check is typed to its last word and no further: the page ends it there
 		loaded = loaded[:min(len(loaded), a.words)]
 		portions = [][]string{loaded}
 	}

@@ -16,7 +16,7 @@ export function changeText(c: Change): string {
     case "back":
       return T.result.levelDown(c.words);
     case "lost":
-      return T.check.lost(c.misses ? T.letter.missed(c.misses) : T.check.slow);
+      return T.checkLost;
     case "mastered":
       return T.aim.done(c.letter);
     case "held":

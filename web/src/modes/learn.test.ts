@@ -161,22 +161,20 @@ describe("the letter a round is about", () => {
 });
 
 describe("a check", () => {
-  const letters = [letter("s", 100), letter("a", 0, { open: false })];
-  const check = { ready: true, words: 15, wpm: 40, lives: 2, extra: 0 };
-  const run = async (type: (r: Round) => void) => {
+  const run = async (keys: string, newLetter: string) => {
     app.learn = {
-      letters,
+      letters: [letter("s", 100), letter("a", 0, { open: false })],
       ...rules,
-      check,
+      check: { ready: true, words: 15 },
       focus: "s",
       unlocked: 1,
       history: { rounds: [], count: 1 },
     } as unknown as LearnStats;
-    const sent: { url: string; body: { kind: string; struck: boolean; length: string } }[] = [];
+    const sent: { kind: string; length: string }[] = [];
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-      if (init?.body) sent.push({ url, body: JSON.parse(String(init.body)) });
-      return new Response(JSON.stringify(url.includes("/stats") ? app.learn : { words: [], newLetter: "" }));
+      if (init?.body) sent.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify(url.includes("/stats") ? app.learn : { words: [], newLetter }));
     });
     const source = learnSource();
     await source.start();
@@ -184,34 +182,22 @@ describe("a check", () => {
     expect(source.aim?.()).toBeNull(); // its words are not for one letter
     const r = new Round({ mark: () => {}, extras: () => {} }, 2);
     r.append([["ss", "ss"]]);
-    type(r);
-    const over = !!source.enough?.(r, false);
-    const { result } = await source.finish(r, 1);
+    for (const [i, k] of [...keys].entries()) r.type(k, 1000 + i * 100);
+    const over = !!source.enough?.(r, true);
+    const { result, next } = await source.finish(r, 1);
     vi.unstubAllGlobals();
     app.learn = null;
-    return {
-      keys: source.race?.()?.at(60_000, 0), // in a minute
-      over,
-      news: learnNews(result)?.text,
-      sent: sent.at(-1)?.body,
-      asked: sent[0]?.body,
-    };
-  };
-  const type = (keys: string) => (r: Round) => {
-    for (const [i, k] of [...keys].entries()) r.type(k, 1000 + i * 100);
+    return { over, next, news: learnNews(result)?.text, asked: sent[0], sent: sent.at(-1) };
   };
 
-  it("comes once every open letter is mastered, and races the typist", async () => {
-    const { keys, over, news, sent, asked } = await run(type("ss ss"));
-    expect([keys, over, news]).toEqual([200, false, undefined]);
+  it("comes once every open letter is mastered, and opens the next one", async () => {
+    const { next, news, asked, sent } = await run("ss ss", "a");
+    expect([next, news]).toEqual([{ show: "opened", letter: "a", skilled: false }, undefined]);
     expect(asked).toMatchObject({ kind: "check" });
-    expect(sent).toMatchObject({ kind: "check", struck: false, length: "words-15" });
+    expect(sent).toMatchObject({ kind: "check", length: "words-15" });
   });
 
-  it("is lost with the last life, or when the other caret is first", async () => {
-    const missed = await run(type("xx"));
-    expect(missed).toMatchObject({ over: true, news: "Not passed: 2 mistakes", sent: { struck: true } });
-    const slow = await run(type("ss s"));
-    expect(slow).toMatchObject({ over: false, news: "Not passed: too slow", sent: { struck: true } });
+  it("goes on to its last word whatever the mistakes, and says that it opened nothing", async () => {
+    expect(await run("xxxxx", "")).toMatchObject({ over: false, next: null, news: "Check not passed" });
   });
 });

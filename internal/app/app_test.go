@@ -174,8 +174,8 @@ func TestLearnAccuracy(t *testing.T) {
 	}
 }
 
-// The check opens the next letter. One that is lost opens none and makes the next one easier: a slower caret, one more
-// life. Before every letter is mastered a check opens nothing.
+// The check opens the next letter if every open one is still mastered at its end, whatever its speed. A letter that has
+// slipped goes back to the usual rounds first. Before every letter is mastered a check opens nothing.
 func TestLearnCheck(t *testing.T) {
 	h := newApp(t)
 	send := func(keys, more string) any {
@@ -185,35 +185,31 @@ func TestLearnCheck(t *testing.T) {
 		}
 		return out["newLetter"]
 	}
-	check := func() (ready, wpm, lives any) {
+	ready := func() any {
 		_, st := call(t, h, "GET", "/api/learn/stats", "")
-		if lives, extra := get(st, "check", "lives").(float64), get(st, "check", "extra").(float64); lives-extra != 3 {
-			t.Fatalf("%v lives, %v of them added", lives, extra)
-		}
-		return get(st, "check", "ready"), get(st, "check", "wpm"), get(st, "check", "lives")
+		return get(st, "check", "ready")
 	}
-	const passed, lost = `,"kind":"check"`, `,"kind":"check","struck":true`
-	if _, wpm, _ := check(); wpm != 0.0 {
-		t.Fatalf("no round yet, so no speed to race: %v", wpm)
+	misses := func(char string, n int) string {
+		return strings.ReplaceAll(presses(char, n), `"errors":0`, `"errors":1`)
 	}
-	if opened := send(presses("s", 2), passed); opened != "" {
+	const check = `,"kind":"check"`
+	if opened := send(presses("s", 2), check); opened != "" {
 		t.Fatalf("a check before its time opened %v", opened)
 	}
-	send(presses("saldfe", 30), "")
-	if ready, wpm, lives := check(); ready != true || wpm != 30.0 || lives != 3.0 {
-		t.Fatalf("the first check: %v, %v wpm, %v lives", ready, wpm, lives)
+	if send(presses("saldfe", 30), ""); ready() != true {
+		t.Fatal("every letter is mastered, and no check is next")
 	}
-	if opened := send(presses("saldfe", 1), lost); opened != "" {
-		t.Fatalf("a check that was lost opened %v", opened)
+	if opened := send(misses("s", 3), check); opened != "" || ready() != false {
+		t.Fatalf("a letter slipped in the check: %q opened, the next check is ready: %v", opened, ready())
 	}
-	if ready, wpm, lives := check(); ready != true || wpm != 27.9 || lives != 4.0 {
-		t.Fatalf("after one lost: %v, %v wpm, %v lives", ready, wpm, lives)
+	if send(presses("s", 10), ""); ready() != true {
+		t.Fatal("the letter is mastered again, and no check is next")
 	}
-	if opened := send(presses("saldfe", 1), passed); opened != "t" {
-		t.Fatalf("a check that was passed opened %q", opened)
+	if opened := send(misses("sal", 1), check); opened != "t" {
+		t.Fatalf("a few mistakes, and every letter still mastered: %q opened", opened)
 	}
-	if ready, wpm, lives := check(); ready != false || wpm != 30.0 || lives != 3.0 {
-		t.Fatalf("a new letter starts the checks over: %v, %v wpm, %v lives", ready, wpm, lives)
+	if ready() != false {
+		t.Fatal("the new letter is not mastered, and a check is next")
 	}
 	_, out := call(t, h, "POST", "/api/learn/portion", `{"start":true,"kind":"check"}`)
 	if out["focus"] != "t" {

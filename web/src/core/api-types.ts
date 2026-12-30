@@ -3,9 +3,6 @@
 export interface Check {
   ready: boolean;
   words: number;
-  wpm: number;
-  lives: number;
-  extra: number;
 }
 
 export interface Checkin {
