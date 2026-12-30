@@ -28,16 +28,16 @@ export const OPEN: Record<Step, string> = {
   words: LETTERS,
 };
 
-/** One finger up and down from home and straight back, two or three fingers a round; the last round is the index fingers'
- * reach to the middle of the keyboard. */
-const LADDERS = ["frfvfdedcd", "jujmjkiklolp", "swsxsaqaza", "fgftfbjhjyjn"];
+/** One finger up and down from home and straight back, two or three fingers a round; then the index fingers' reach to
+ * the middle of the keyboard, and the keys that the other rounds ask for the least. */
+const LADDERS = ["frfvfdedcd", "jujmjkiklolp", "swsxsaqaza", "fgftfbjhjyjn", "fvfbjhjmsxdc"];
 
-/** One word of each group: together they use every finger. The last word is the longest. */
+/** One word of each group: together they use every finger. Three groups are for keys that the other steps ask for little:
+ * G and H, X, Z. The last word is the longest. */
 const WORDS = [
-  ["park", "plan", "apple", "paper"],
   ["wolf", "slow", "solo", "snow"],
-  ["dice", "like", "kind", "nice"],
-  ["jump", "jam", "just", "job"],
+  ["high", "light", "right", "night"],
+  ["next", "text", "box", "six"],
   ["maze", "zebra", "quiz", "pizza"],
   ["typetrain"],
 ];
@@ -54,7 +54,7 @@ export interface Progress {
 
 /** progressOf reads what the browser kept. A value that Basics cannot have, or one kept by an older page, which numbered
  * the steps, starts from the beginning. "games" is from a page that had mini-games after the steps: it is the end once
- * the last step is done, else the first step not done. */
+ * the last step is done, else the first step not done. A step that had more rounds then starts from its first. */
 export function progressOf(kept: unknown): Progress {
   const has = new Map<string, unknown>(typeof kept === "object" && kept ? Object.entries(kept) : []);
   const { step, round, done } = Object.fromEntries(has);
@@ -66,9 +66,8 @@ export function progressOf(kept: unknown): Progress {
       done: steps,
     };
   const id = STEPS.find((s) => s === step);
-  if (!id || !Number.isInteger(round) || Number(round) < 0 || Number(round) >= rounds(id).length)
-    return { step: "hands", round: 0, done: [] };
-  return { step: id, round: Number(round), done: steps };
+  if (!id || !Number.isInteger(round) || Number(round) < 0) return { step: "hands", round: 0, done: [] };
+  return { step: id, round: Number(round) < rounds(id).length ? Number(round) : 0, done: steps };
 }
 
 export type Rand = () => number;

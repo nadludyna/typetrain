@@ -31,6 +31,11 @@ describe("progressOf", () => {
     expect(at([])).toEqual({ step: "hands", round: 0, done: [] });
   });
 
+  it("keeps the finished steps when the open one has fewer rounds than on an older page", () => {
+    const done = ["hands", "wave", "ladder"];
+    expect(progressOf({ step: "words", round: 5, done })).toEqual({ step: "words", round: 0, done });
+  });
+
   it("starts from the beginning for what Basics cannot have, and for the numbered steps of an older page", () => {
     for (const bad of [
       null,
@@ -41,7 +46,6 @@ describe("progressOf", () => {
       { step: 2, round: 1, done: [0, 1] },
       { step: "mirror", round: 1, done: ["hands"] },
       { step: "wave", round: -1 },
-      { step: "wave", round: 40 },
       { step: "wave", round: "1" },
     ])
       expect(progressOf(bad), JSON.stringify(bad)).toEqual(start);
@@ -64,11 +68,12 @@ describe("the rounds of Basics", () => {
         for (const ch of round.trim()) expect(`${OPEN[step]} `, `${step}: ${round}`).toContain(ch);
   });
 
-  it("ask for every letter and the space, in the ladder alone for every letter", () => {
-    const letters = [...LETTERS];
-    const typed = (list: string[]) => [...new Set(list.join(""))].filter((ch) => ch !== " ").sort();
-    expect(typed(rounds("ladder"))).toEqual(letters);
-    expect(rounds("wave").join("")).toContain(" ");
+  it("ask for every letter at least twice, whatever words come", () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const rand = seeded(seed);
+      const text = STEPS.flatMap((step) => rounds(step, rand)).join("");
+      for (const ch of LETTERS) expect(text.split(ch).length - 1, `${ch}, seed ${seed}`).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it("use every finger in every step", () => {
