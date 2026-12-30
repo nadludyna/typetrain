@@ -1,11 +1,12 @@
 <script lang="ts">
-  // The line under the text of Reinforce and of free typing: the speed and the accuracy of the round, and a bar for each word typed (in a time round, for each
-  // stretch of it), as high as it was fast. A word at the speed goal has the colour of the goal, one with a mistake is red. After the
+  // The line under Reinforce's text: the speed and the accuracy of the round, and a bar for each word typed, as high as the
+  // word was fast. A word at the speed goal has the colour of the goal, one with a mistake is red. After the
   // round the line stays, with what the round changed beside it, until the next one is begun. With no round there, the numbers are the newest day's, and the bars give way to the speed
   // day by day. Before the first round of all it is there too, with nothing in it yet: a low place for every word.
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
   import { ms } from "../core/motion";
+  import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Bars from "./Bars.svelte";
@@ -13,6 +14,7 @@
   import { daysOf } from "./days";
   import Line from "./Line.svelte";
   import { whole } from "./look";
+  import { speedGoal } from "./practice";
   import { LATELY, latest, type LineProps } from "./result";
 
   let { live, news }: LineProps = $props();
@@ -23,7 +25,7 @@
   const USUAL = 40; // the speed the bars are measured by before there is a goal
   const RUN_MS = 420;
 
-  const days = $derived(daysOf(live.history));
+  const days = $derived(daysOf(app.practice?.history.rounds ?? []));
   const rest = $derived(!live.typing && !live.numbers);
   const charted = $derived(rest && days.length > 1); // one day is no line
   // the numbers follow the words, and change twice a second at most
@@ -42,15 +44,16 @@
   // The speed at the top of the bars. A typist much faster than the goal gets more room, a whole step at a time, so the bars
   // of a round are seldom measured anew
   const top = $derived.by(() => {
-    const mark = live.goal ?? USUAL;
-    const mean = Math.max(latest(live.history, LATELY, (r) => r.wpm), shown()?.wpm ?? 0);
+    const mark = speedGoal() ?? USUAL;
+    const mean = Math.max(latest(app.practice?.history.rounds ?? [], LATELY, (r) => r.wpm), shown()?.wpm ?? 0);
     const steps = Math.max(0, Math.ceil(Math.log(mean / mark) / Math.log(STEP)));
     return OVER * mark * STEP ** steps;
   });
+  const goal = $derived(speedGoal());
   const bars = $derived(
     live.paces.map(({ word, wpm, clean }) => ({
       high: wpm / top,
-      lit: live.goal && clean && wpm >= live.goal ? "var(--speed)" : "",
+      lit: goal && clean && wpm >= goal ? "var(--speed)" : "",
       miss: !clean,
       word,
       tip: [word, whole(wpm), T.live.wpm].filter(Boolean).join(" "),

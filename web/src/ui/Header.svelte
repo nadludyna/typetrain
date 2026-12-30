@@ -21,9 +21,9 @@
   const KEY = "tab flex max-sm:h-9";
 </script>
 
-<!-- a window under 640 px gives the modes a row of their own. From there to 832 px the gaps are smaller and
-     free typing has its short name: the Russian names need the room -->
-<header class="flex h-full w-full items-center gap-x-9 max-lg:gap-x-6 max-[52rem]:gap-x-4 max-[45rem]:gap-x-2 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2 max-sm:gap-x-3 max-sm:pt-1.5">
+<!-- a window under 640 px gives the modes a row of their own. From there to 680 px the gaps are smaller: the Russian names
+     of the modes need the room -->
+<header class="flex h-full w-full items-center gap-x-9 max-lg:gap-x-6 max-[42.5rem]:gap-x-2 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2 max-sm:gap-x-3 max-sm:pt-1.5">
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typetrain/. A click opens Basics
        without a reload -->
   <a
@@ -38,20 +38,19 @@
     <Name class="h-[28px]" />
   </a>
 
-  <nav aria-label={T.page.modes} class="modes flex max-sm:order-last max-sm:col-span-full">
+  <nav aria-label={T.page.modes} class="flex max-sm:order-last max-sm:col-span-full">
     {#each SCREENS as id, i (id)}
       {const on = $derived(screen === id)}
       <button
         type="button"
-        class="{KEY} max-sm:flex-auto {on ? 'on' : ''}"
+        class="{KEY} max-sm:flex-auto max-[22.4rem]:px-2 {on ? 'on' : ''}"
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}
         {@attach tip(() => ({ text: T.what[id], keys: `alt ${i + 1}` }))}
         onclick={() => app.choose(id)}
       >
-        <span class="full" aria-hidden="true">{T.nav[id]}</span>
-        <span class="short" aria-hidden="true">{id === "free" ? T.nav.freeShort : T.nav[id]}</span>
+        <span aria-hidden="true">{T.nav[id]}</span>
       </button>
     {/each}
   </nav>
@@ -64,29 +63,3 @@
     </button>
   </div>
 </header>
-
-<style>
-  .short {
-    display: none;
-  }
-  @media (max-width: 51.94em) {
-    .full {
-      display: none;
-    }
-    .short {
-      display: inline;
-    }
-  }
-  @media (min-width: 40em) and (max-width: 47.94em), (max-width: 29.94em) {
-    .modes button {
-      padding-inline: 6px;
-      font-size: 16px;
-    }
-  }
-  @media (max-width: 23.94em) {
-    .modes button {
-      padding-inline: 4px;
-      font-size: 13px;
-    }
-  }
-</style>

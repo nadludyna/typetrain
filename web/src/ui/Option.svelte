@@ -1,15 +1,13 @@
 <script lang="ts">
-  // One value of a choice on the row over the text (the kind of round, how many words, how long a round is): a radio button that shows its
+  // One value of a choice on the row over the text (the kind of round): a radio button that shows its
   // value alone. While a round is typed it takes no click.
   import { app } from "../core/state.svelte";
 
-  let { group, value, label, name = label, on, pick }: {
+  let { group, value, label, on, pick }: {
     /** the choice it is a value of */
     group: string;
     value: string;
     label: string;
-    /** the value in words, where the label alone says too little */
-    name?: string;
     on: boolean;
     pick: () => void;
   } = $props();
@@ -17,7 +15,7 @@
 
 <!-- a click with the mouse leaves no focus: the next key belongs to the text -->
 <label class={["option", { on }]}
-  ><input type="radio" name={group} {value} checked={on} disabled={app.calm} aria-label={name} onchange={pick} onpointerup={(e) => e.currentTarget.blur()} /><span aria-hidden="true">{label}</span></label
+  ><input type="radio" name={group} {value} checked={on} disabled={app.calm} aria-label={label} onchange={pick} onpointerup={(e) => e.currentTarget.blur()} /><span aria-hidden="true">{label}</span></label
 >
 
 <style>
@@ -25,12 +23,12 @@
     position: relative;
     display: grid;
     height: 30px;
-    padding-inline: var(--option-room, 8px); /* a row of many values has less */
+    padding-inline: 8px;
     place-items: center;
     border-radius: 7px;
     color: var(--sub);
     cursor: pointer;
-    font: 500 var(--option-size, 15px) / 20px var(--font-ui);
+    font: 500 15px/20px var(--font-ui);
     font-variant-numeric: tabular-nums;
     transition: color 120ms var(--ease);
   }

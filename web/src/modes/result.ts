@@ -23,10 +23,6 @@ export interface Live {
   count: string;
   /** the last round was faster than every one before it */
   best: boolean;
-  /** the speed goal, wpm; none in a mode without one, or before it is measured */
-  goal?: number;
-  /** the mode's last rounds, newest first */
-  history: Round[];
   /** the presses of the round so far */
   samples: () => Sample[];
 }

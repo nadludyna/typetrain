@@ -92,7 +92,6 @@
   });
 
   const length = $derived(source.length());
-  const left = $derived(length.kind === "time" ? Math.max(0, length.n - gone) : 0); // a time round's seconds
   const next = $derived(chars[pos] ?? "");
 
   // the other caret of a race: the character it is at, and the time it takes for one
@@ -275,10 +274,6 @@
   function press(ch: string, now: number) {
     if (busy || round.done) return;
     clearTimeout(waiting);
-    if (length.kind === "time" && round.elapsed(now) >= length.n * 1000) {
-      finish();
-      return;
-    }
     const at = pos;
     const want = chars[at] ?? "";
     const out = round.type(ch, now);
@@ -363,7 +358,6 @@
     const id = generation;
     const done = round;
     showClock(performance.now());
-    if (length.kind === "time" && left === 0) done.timeUp(length.n);
     numbers = { wpm: done.wpm() ?? 0, accuracy: done.accuracy() };
     // the save may take so long that another round is begun meanwhile (the data erased, a chase chosen): then nothing of
     // this one is shown over it
@@ -451,17 +445,14 @@
     for (const k of held) press(k.ch, k.at);
   }
 
-  /** showClock sets the seconds gone, the bars of a time round and the other caret of a race to the time at. */
+  /** showClock sets the seconds gone, and the other caret of a race, to the time at. */
   function showClock(at: number) {
     if (round.startTime === null) return;
     if (race) rival = Math.min(race.at(round.elapsed(at), round.misses()), chars.length);
-    const now = Math.floor(round.elapsed(at) / 1000);
-    if (now === gone) return;
-    gone = now;
-    if (length.kind === "time") paces = round.pacesOver(length.n / slots, Math.min(gone, length.n));
+    gone = Math.floor(round.elapsed(at) / 1000);
   }
 
-  // The clock: a time round ends when its time is up. A still moment stops the clock of a words round at its last key
+  // The clock. A still moment stops the clock of a words round at its last key
   // (core/pause.ts). That is not announced: whoever types slower than that would be told after every letter. Only a
   // typist who is away is.
   $effect(() => {
@@ -469,8 +460,8 @@
       const now = performance.now();
       if (round.startTime === null || round.lastKey === null || busy) return;
       late = round.done && now - round.lastKey >= SAVING_MS;
-      // the clock of a race runs through a still moment, against the time or another caret; leaving the page still stops it
-      const p = pause === "away" ? pause : length.kind === "time" || race ? "" : pauseAfter(now - Math.max(round.lastKey, woke));
+      // the clock of a race runs through a still moment; leaving the page still stops it
+      const p = pause === "away" ? pause : race ? "" : pauseAfter(now - Math.max(round.lastKey, woke));
       if (p) {
         if (!round.paused) {
           round.pause(round.lastKey);
@@ -484,7 +475,6 @@
         return;
       }
       showClock(now);
-      if (length.kind === "time" && left === 0) finish();
       if (race?.chases ? rival >= pos : race && round.endAt >= 0 && rival >= round.endAt) finish();
     }, RACE_MS);
     window.addEventListener("blur", away);
@@ -494,7 +484,7 @@
     };
   });
 
-  /** away stops the round, a time round and a race too: the typist has left for another window, or for a screen opened over the text. */
+  /** away stops the round, a race too: the typist has left for another window, or for a screen opened over the text. */
   function away() {
     if (round.startTime === null || busy) return;
     round.pause(performance.now());
@@ -558,9 +548,8 @@
   });
 
   const kbShown = $derived(app.keyboard[source.mode]);
-  // a time round has a bar for a stretch of its seconds, a chase for each of its last words
-  const MANY = 30;
-  const slots = $derived(length.kind === "time" ? Math.min(length.n, MANY) : length.kind === "chase" ? MANY : length.n);
+  const MANY = 30; // so many of a chase's last words have a bar
+  const slots = $derived(length.kind === "chase" ? MANY : length.n);
 
   // the slow pairs of the last round stay in the tips of their keys until the first key of the next one
   const last = $derived(started ? null : shown);
@@ -582,15 +571,11 @@
     paces,
     slots,
     typing: started,
-    // the words typed, the seconds of a time round that are left, or those of a chase and of the longest one so far
+    // the words typed, or the seconds of a chase and of the longest one so far
     count:
-      length.kind === "time"
-        ? `${left} ${T.live.seconds}`
-        : length.kind === "chase"
-          ? `${gone}${length.n ? ` / ${length.n}` : ""} ${T.live.seconds}`
-          : `${typed} / ${length.n}`,
-    goal: source.goal?.(),
-    history: app[source.mode]?.history.rounds ?? [],
+      length.kind === "chase"
+        ? `${gone}${length.n ? ` / ${length.n}` : ""} ${T.live.seconds}`
+        : `${typed} / ${length.n}`,
     best: !started && !!shown?.best,
     samples: () => {
       void presses;

@@ -2414,7 +2414,7 @@ test("a slow connection: a round's end says it is saving until its result comes"
   await expect(saving).toBeHidden();
 });
 
-test("alt+1 to alt+4 open the modes from anywhere, the typing screen too, with no mouse", async ({ page }) => {
+test("alt+1 to alt+3 open the modes from anywhere, the typing screen too, with no mouse", async ({ page }) => {
   await toLearn(page);
   const open = (name: string) =>
     expect(page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name, exact: true })).toHaveAttribute(
@@ -2424,15 +2424,14 @@ test("alt+1 to alt+4 open the modes from anywhere, the typing screen too, with n
   await page.keyboard.press("j"); // the round has started
   for (const [key, name] of [
     ["Alt+3", "Reinforce"],
-    ["Alt+4", "Free typing"],
-    ["Alt+5", "Free typing"], // no fifth mode: nothing changes
+    ["Alt+4", "Reinforce"], // no fourth mode: nothing changes
     ["Alt+1", "Basics"],
     ["Alt+2", "Learn"],
   ] as const) {
     await page.keyboard.press(key);
     await open(name);
   }
-  await expect(page.getByRole("navigation", { name: "Modes" }).getByRole("button")).toHaveCount(4);
+  await expect(page.getByRole("navigation", { name: "Modes" }).getByRole("button")).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-keyshortcuts", "Alt+2");
 });
 

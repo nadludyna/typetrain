@@ -1,6 +1,6 @@
 // What every mode gives the typing screen: where its words come from and what
 // happens at the end of a round. The typing screen knows no mode; a mode is
-// one of these (learn.ts, practice.ts, free.ts), named in the table of the modes (modes.ts).
+// one of these (learn.ts, practice.ts), named in the table of the modes (modes.ts).
 
 import type { Portions } from "../core/api-types";
 import type { Round } from "../core/round";
@@ -9,7 +9,7 @@ import type { RoundResult } from "./result";
 
 export interface Length {
   /** a chase has no length of its own: n is the seconds of the longest one so far, 0 for none */
-  kind: "words" | "time" | "chase";
+  kind: "words" | "chase";
   n: number;
 }
 
@@ -57,12 +57,12 @@ export interface Source {
   lit?(r: Round): string[];
   /** race is the other caret of the round, null for none. */
   race?(): Race | null;
-  /** holds: the round may end in the middle of typing (its time is up, a chase's catch, Learn's letters mastered), so its last keys must
+  /** holds: the round may end in the middle of typing (a chase's catch, Learn's letters mastered), so its last keys must
    * not put its numbers away unread: the next round begins with the first letter after a short pause, or with the first
    * three of its text, not with any letter. "cut": only where it ended before its text did, as whoever typed the last
    * word knows that it was the last. */
   holds?: "always" | "cut";
 }
 
-/** lengthId is a length as the server keeps it: "words-30", "time-60". */
+/** lengthId is a length as the server keeps it: "words-30". */
 export const lengthId = ({ kind, n }: Length) => `${kind}-${n}`;

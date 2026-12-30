@@ -34,7 +34,7 @@ describe("the numbers of a letter after a round", () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
-    app.learn = app.practice = app.free = null;
+    app.learn = app.practice = null;
   });
 
   it("are new after a round of Practice", async () => {

@@ -66,7 +66,7 @@ const median = (a: number[]) => {
 
 async function oneRun(browser: Browser, cpu: number) {
   const ctx = await browser.newContext({ baseURL: opt.url, viewport: { width: 1920, height: 1080 } });
-  const keyboard = { learn: !opt.bare, practice: !opt.bare, free: !opt.bare };
+  const keyboard = { learn: !opt.bare, practice: !opt.bare };
   await keep(ctx, { checkedIn: true, screen: opt.mode, keyboard, kind: opt.kind });
   const page = await ctx.newPage();
   await page.goto("/");

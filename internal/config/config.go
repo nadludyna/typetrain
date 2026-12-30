@@ -33,7 +33,7 @@ type Config struct {
 	Limits Limits
 
 	Alphabet string   // the letters of the language
-	Lengths  []string // the round lengths a round may have. The page offers them all in free typing; Practice has words-30 and a check words-15
+	Lengths  []string // the round lengths a round may have. The page makes only words-30 and a check's words-15 now: the others are for older rounds
 
 	ConsistencyMinSeconds int
 	ConfusionMin          int  // so many times one key typed instead of another is a habit, and shown

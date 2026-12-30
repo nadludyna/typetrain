@@ -65,9 +65,6 @@ function build(lang: Lang) {
       basics: s("nav.basics"),
       learn: s("nav.learn"),
       practice: s("nav.practice"),
-      free: s("nav.free"),
-      /** in a narrow window */
-      freeShort: s("nav.freeShort"),
       toLight: s("nav.toLight"),
       toDark: s("nav.toDark"),
       language: s("nav.language"),
@@ -85,7 +82,6 @@ function build(lang: Lang) {
       basics: s("checkin.toBasics"),
       learn: s("checkin.toLearn"),
       practice: s("checkin.toPractice"),
-      free: s("free.what"),
     },
     check: {
       lost: (why: string) => s("check.lost", { why }),
@@ -99,19 +95,15 @@ function build(lang: Lang) {
       ms: s("live.ms"),
     },
     settings: {
-      words: s("settings.words"),
       goal: s("settings.goal"),
       round: s("settings.round"),
     },
     round: {
       unit: (n: number) => s("round.unit", {}, n),
-      seconds: (n: number) => s("round.seconds", {}, n),
     },
     /** a number of words, short as it is in the row over the text; a sentence has it written out */
     words: (n: number) => (n >= 1000 ? `${written(n / 1000)}k` : `${n}`),
     level: {
-      /** stands before the number: top 200 */
-      top: s("level.top"),
       name: (n: string) => s("level.name", { n }),
     },
     keyboard: {

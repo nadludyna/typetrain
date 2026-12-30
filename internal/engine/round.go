@@ -19,7 +19,6 @@ type Round struct {
 	Focus   string // the letter Learn leans on, "" in Practice
 	Drill   bool   // every word has Focus: each round of Learn once it is finished
 	Check   bool   // everyday text with one of the newest letters in every word, and no short words (checkLetters)
-	Plain   bool   // everyday text and nothing else, for any typist: free typing
 	Hands   Hands
 	Recent  []string // the words of the round so far
 	Retry   []string // those just typed with a mistake
@@ -110,7 +109,7 @@ func (g *Generator) build(r Round, p Params) *builder {
 			b.rested[i] *= p.rested(ago)
 		}
 	}
-	if !r.Check && !r.Plain {
+	if !r.Check {
 		b.chooseRuns()
 	}
 	b.weight = slices.Clone(b.rested)
@@ -242,9 +241,6 @@ func (b *builder) next(part part) int {
 	word := -1
 	if b.Drill {
 		return b.drill(part)
-	}
-	if b.Plain {
-		part = plain
 	}
 	switch part {
 	case first, second:

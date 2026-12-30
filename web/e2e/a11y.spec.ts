@@ -25,7 +25,7 @@ const SIZES = [
   { width: 683, height: 384 },
 ];
 const THEMES = ["dark", "light"];
-const SCREENS: ("basics" | "learn" | "practice" | "free")[] = ["basics", "learn", "practice", "free"];
+const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
 
 /** scan lists what axe finds on the page as it is now, one line each. */
 async function scan(page: Page, state: string) {

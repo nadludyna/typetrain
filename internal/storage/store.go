@@ -28,11 +28,11 @@ func (p Progress) StartOver() Progress {
 // Round is one finished round of any mode, with every press it was typed with.
 type Round struct {
 	ID          string          `json:"id,omitempty"` // the browser's id: a round sent twice is kept once
-	Mode        string          `json:"mode"`         // ModeLearn, ModePractice or ModeFree
+	Mode        string          `json:"mode"`         // ModeLearn or ModePractice
 	Kind        string          `json:"kind,omitempty"`
 	Difficulty  string          `json:"difficulty,omitempty"` // Practice: "" for the normal one, else a name of config.Difficulties
 	Struck      bool            `json:"struck,omitempty"`     // ended at its difficulty's mistake limit, before its length
-	Level       int             `json:"level,omitempty"`      // the word level of Practice and free typing, 1..
+	Level       int             `json:"level,omitempty"`      // Practice's word level, 1..
 	Lap         int             `json:"lap,omitempty"`        // the speed goal step it was typed at
 	Length      string          `json:"length"`               // "words-30" or "time-60"
 	WPM         float64         `json:"wpm"`
@@ -47,11 +47,10 @@ type Round struct {
 const (
 	ModeLearn    = "learn"
 	ModePractice = "practice"
-	ModeFree     = "free"
 )
 
-// KindSprint is a round of so many seconds, in free typing. Practice had them
-// too: those typed before are kept and shown, and move no word level.
+// KindSprint is a round of Practice of a few seconds. The page no longer makes
+// them; those typed before are kept and shown, and move no word level.
 const KindSprint = "sprint"
 
 // KindCheck is the round of Learn that opens the next letter: a race with the
