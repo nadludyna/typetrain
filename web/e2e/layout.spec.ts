@@ -7,6 +7,7 @@ import type { Portions } from "../src/core/api-types.ts";
 import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
+import { full } from "./full.ts";
 import { layoutProblems } from "./layout.ts";
 import {
   AT_END,
@@ -88,7 +89,8 @@ for (const size of SIZES) {
     // the theme moves nothing, so the languages take the two in turn, and each language has both over the sizes
     for (const [n, lang] of Object.keys(LANGS).entries()) {
       const theme = THEMES[(SIZES.indexOf(size) + n) % THEMES.length] ?? "dark";
-      test(`layout at ${size.width}×${size.height}, ${theme}, ${lang}`, async ({ page }) => {
+      // Russian has the longest words
+      test(`layout at ${size.width}×${size.height}, ${theme}, ${lang}${full(lang !== "ru")}`, async ({ page }) => {
         await keep(page, { theme, lang });
         await page.goto("/");
         await check(page, "the first visit's question");
@@ -126,7 +128,7 @@ for (const size of SIZES) {
       });
     }
 
-    test(`the end of a round of Learn and a new letter are whole at ${size.width}×${size.height} in every language`, async ({
+    test(`the end of a round of Learn and a new letter are whole at ${size.width}×${size.height} in every language${full(size !== LAPTOP && size.width !== 500)}`, async ({
       page,
     }) => {
       test.slow(); // two rounds
@@ -156,7 +158,7 @@ for (const size of [
   { width: 333, height: 600 },
   { width: 640, height: 360 },
 ]) {
-  test(`the first question and Basics are whole at ${size.width}×${size.height} in every language`, async ({
+  test(`the first question and Basics are whole at ${size.width}×${size.height} in every language${full(size.width !== 333)}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
