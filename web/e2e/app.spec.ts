@@ -478,6 +478,52 @@ test("Basics: a look at another mode, or a reload, keeps the open step, its roun
   await expect.poll(() => closed(stepBar(page, "wave"))).toBeCloseTo(2 / 4, 2);
 });
 
+test("Basics says at its end what comes next and that a step can be done again, in every window", async ({ page }) => {
+  for (const [lang, table] of Object.entries({ en, pl, ru })) {
+    for (const [width, height] of [
+      [1920, 1080],
+      [1366, 650],
+      [1280, 600],
+      [1100, 520],
+      [900, 620],
+      [683, 325],
+      [620, 700],
+    ] as const) {
+      const size = `${lang} ${width}x${height}`;
+      await page.setViewportSize({ width, height });
+      await open(
+        page,
+        "basics",
+        { lang, basics: { step: "games", round: 0, done: ["hands", "wave", "ladder", "words"] } },
+        "",
+      );
+      await expect(page.getByRole("heading", { name: table["basics.end.title"] }), size).toBeVisible();
+      if (height >= 480) await expect(page.getByText(table["basics.end.next"]), size).toBeVisible();
+      if (height >= 480 && width >= 640) await expect(page.getByText(table["basics.end.again"]), size).toBeVisible();
+      await still(page);
+      const { top, tray, board, rows } = await page.evaluate(() => {
+        const box = (of: string) => document.querySelector(of)?.getBoundingClientRect().toJSON();
+        const how = document.querySelector<HTMLElement>(".lesson .how");
+        return {
+          top: box(".lesson .top"),
+          tray: box(".choice"),
+          board: box(".board"),
+          rows: (how?.offsetHeight ?? 0) / 24,
+        };
+      });
+      expect(rows, `${size}: rows of the message`).toBeLessThan(1.5);
+      expect(top.bottom, `${size}: the message over the games`).toBeLessThanOrEqual(tray.top);
+      expect(tray.bottom, `${size}: the games over the keyboard`).toBeLessThanOrEqual(board.top + 1);
+    }
+  }
+});
+
+test("Basics without a step done says nothing of its end", async ({ page }) => {
+  await open(page, "basics", { basics: { step: "games", round: 0, done: ["hands", "wave", "ladder"] } }, "");
+  await expect(choice(page)).toBeVisible();
+  await expect(page.getByText(en["basics.end.again"])).toHaveCount(0);
+});
+
 test("Basics opens at the games again after a reload and after Learn, and its steps are there from them", async ({
   page,
 }) => {

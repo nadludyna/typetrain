@@ -196,6 +196,11 @@ function build(lang: Lang) {
       },
       passed: s("basics.passed"),
       start: s("basics.start"),
+      end: {
+        title: s("basics.end.title"),
+        next: s("basics.end.next"),
+        again: s("basics.end.again"),
+      },
     },
     games: {
       tab: s("games.tab"),

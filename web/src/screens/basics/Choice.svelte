@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The end of Basics, open at any time: the mini-games to choose from and, outlined in the accent, the way on to Learn.
+  // The end of Basics, open at any time, which says what comes next once every step is done: the mini-games to choose from and, outlined in the accent, the way on to Learn.
   // The keys 1, 2 and 3 open the games, Enter opens Learn.
   import { type Snippet, untrack } from "svelte";
   import { GAMES, type Game, recordsOf } from "../../core/games";
@@ -13,7 +13,7 @@
   import Scene from "./Scene.svelte";
   import Sketch from "./Sketch.svelte";
 
-  let { corner, open }: { corner: Snippet; open: (game: Game) => void } = $props();
+  let { corner, ended, open }: { corner: Snippet; /** every step is done */ ended: boolean; open: (game: Game) => void } = $props();
 
   const records = recordsOf(kept("games", null));
   // the letters open in Learn, none while the server does not answer. Whoever has more of them than Learn starts with
@@ -40,8 +40,8 @@
   board(Layer.screen, () => ({ caps: fullCaps(letters) }));
 </script>
 
-<Scene title={T.games.title} how={n ? "" : T.server} {corner}>
-  <div class="choice tray">
+<Scene title={ended ? T.basics.end.title : T.games.title} how={!n ? T.server : ended ? T.basics.end.next : ""} {corner}>
+  <div class={["choice tray", { ended }]}>
     {#each GAMES as game, i (game)}
       {@render tile(game, T.games.name[game], records[game] ? T.games.best(records[game]) : T.games.what[game], `${i + 1}`, () => open(game))}
     {/each}
@@ -149,6 +149,18 @@
   /* a key here needs less height than a picture (Scene.svelte), and must not reach the board in a low window */
   :global(.exercise:has(.choice)) {
     min-height: 76px;
+  }
+  /* at the end of the steps there are two notes, one on each side: they keep a row of their own in a low window too */
+  @media (min-height: 30em) and (max-height: 39.99em) and (min-width: 40em) {
+    :global(.lesson:has(.choice.ended) .head) {
+      display: block;
+    }
+  }
+  /* a laptop at 200 % zoom has room for the name alone: the games and the way on to Learn stand right under it */
+  @media (max-height: 29.99em) and (min-width: 40em) {
+    :global(.lesson:has(.choice.ended) .how) {
+      display: none;
+    }
   }
   /* by the room there is for the keys: smaller words, then two rows, and no pictures where a key is too low for one */
   @container (max-width: 760px) {

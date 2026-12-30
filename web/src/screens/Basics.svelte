@@ -44,6 +44,7 @@
   let openedAt = Number.NEGATIVE_INFINITY;
 
   const step = $derived(STEPS.find((id) => id === stage));
+  const ended = $derived(STEPS.every((id) => done.has(id)));
   const game = $derived(GAMES.find((id) => id === stage));
   const line = $derived(list[round] ?? "");
   const next = $derived(ticked ? "" : (line[at] ?? ""));
@@ -163,6 +164,13 @@
   </ol>
 {/snippet}
 
+{#snippet again()}
+  <div class="again">
+    {@render way()}
+    <p>{T.basics.end.again}</p>
+  </div>
+{/snippet}
+
 {#if step}
   <Scene title={T.basics.name[step]} how={T.basics.how[step]} label={T.name.line} lit={fingerOf(next)} corner={way}>
     <div class="line tray" role="img" aria-label={[...line].map((ch) => (ch === " " ? T.name.space : ch)).join(" ")}>
@@ -172,7 +180,7 @@
 {:else if game}
   <Play {game} leave={() => go("games")} />
 {:else}
-  <Choice corner={way} open={go} />
+  <Choice corner={ended ? again : way} {ended} open={go} />
 {/if}
 
 <style>
@@ -180,6 +188,29 @@
     display: flex;
     flex: none;
     align-items: center;
+  }
+  .again {
+    display: grid;
+    flex: none;
+    justify-items: end;
+  }
+  .again p {
+    margin-top: 10px;
+    color: var(--sub);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 24px;
+  }
+  @media (max-height: 39.99em) {
+    .again p {
+      margin-top: 0;
+    }
+  }
+  /* no second row in a very low or a narrow window */
+  @media (max-height: 29.99em), (max-width: 39.94em) {
+    .again p {
+      display: none;
+    }
   }
   .stop {
     position: relative;
