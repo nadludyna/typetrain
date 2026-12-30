@@ -66,6 +66,8 @@ function build(lang: Lang) {
       learn: s("nav.learn"),
       practice: s("nav.practice"),
       free: s("nav.free"),
+      /** in a narrow window */
+      freeShort: s("nav.freeShort"),
       toLight: s("nav.toLight"),
       toDark: s("nav.toDark"),
       language: s("nav.language"),

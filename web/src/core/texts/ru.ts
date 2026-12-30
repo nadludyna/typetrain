@@ -7,6 +7,7 @@ export const ru: Table = {
   "nav.learn": "Обучение",
   "nav.practice": "Отработка",
   "nav.free": "Свободная печать",
+  "nav.freeShort": "Свободно",
   "nav.toLight": "Светлая тема",
   "nav.toDark": "Тёмная тема",
   "nav.language": "Язык",

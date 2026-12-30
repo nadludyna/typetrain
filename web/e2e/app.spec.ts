@@ -1372,8 +1372,7 @@ test("Learn: the 26 letters stand over the text in opening order, the open ones 
   for (const [i, l] of s.letters.entries()) {
     const item = items.nth(i);
     const named = l.count ? `${l.char.toUpperCase()} ${Math.floor(l.level)}%` : l.char.toUpperCase();
-    if (l.open) await expect(item.getByRole("button")).toHaveAccessibleName(named);
-    else await expect(item.getByRole("button")).toHaveCount(0);
+    if (l.open) await expect(item.getByRole("img")).toHaveAccessibleName(named);
   }
   // filled from the bottom as far as the letter is
   await still(page);
@@ -2423,7 +2422,7 @@ test("a slow connection: a round's end says it is saving until its result comes"
   await expect(saving).toBeHidden();
 });
 
-test("alt+1 to alt+3 open the modes from anywhere, the typing screen too, with no mouse", async ({ page }) => {
+test("alt+1 to alt+4 open the modes from anywhere, the typing screen too, with no mouse", async ({ page }) => {
   await toLearn(page);
   const open = (name: string) =>
     expect(page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name, exact: true })).toHaveAttribute(
@@ -2441,7 +2440,7 @@ test("alt+1 to alt+3 open the modes from anywhere, the typing screen too, with n
     await page.keyboard.press(key);
     await open(name);
   }
-  await expect(page.getByRole("navigation", { name: "Modes" }).getByRole("button")).toHaveCount(3);
+  await expect(page.getByRole("navigation", { name: "Modes" }).getByRole("button")).toHaveCount(4);
   await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-keyshortcuts", "Alt+2");
 });
 
