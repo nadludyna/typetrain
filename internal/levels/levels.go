@@ -1,12 +1,11 @@
 // Package levels moves a mode's level by its rounds: Practice's word level
-// judged by speed (Judge) over the last run at one level (Standing).
+// judged by accuracy (Judge) over the last run at one level (Standing).
 package levels
 
 type Params struct {
 	LevelStart   int
 	PassAccuracy float64
 	FailAccuracy float64
-	FailSpeed    float64 // a round slower than this share of its goal fails
 	PassesUp     int
 	FailsDown    int
 }
@@ -19,16 +18,13 @@ const (
 	Fail Verdict = "fail"
 )
 
-// Judge: a round passes at its goal speed or faster with PassAccuracy or
-// more, fails below FailAccuracy or below FailSpeed of its goal, and holds in
-// between. A round with no goal is judged by its accuracy alone.
+// Judge: a round passes with PassAccuracy or more, fails below FailAccuracy and
+// holds in between. Speed decides nothing: the page asks the typist for none.
 func Judge(r Round, p Params) Verdict {
-	fast := r.Goal <= 0 || r.WPM >= r.Goal
-	slow := r.Goal > 0 && r.WPM < p.FailSpeed*r.Goal
 	switch {
-	case r.Accuracy >= p.PassAccuracy && fast:
+	case r.Accuracy >= p.PassAccuracy:
 		return Pass
-	case r.Accuracy < p.FailAccuracy || slow:
+	case r.Accuracy < p.FailAccuracy:
 		return Fail
 	}
 	return Hold
@@ -37,9 +33,7 @@ func Judge(r Round, p Params) Verdict {
 type Round struct {
 	Level    int
 	Accuracy float64
-	WPM      float64
-	Goal     float64 // the speed goal the round was typed at, wpm
-	Cold     bool    // a warm-up round: it can pass, but a fail only holds
+	Cold     bool // a warm-up round: it can pass, but a fail only holds
 }
 
 type Place struct {
@@ -49,7 +43,8 @@ type Place struct {
 	Moved  int `json:"moved"`
 }
 
-// Standing is where the last run of rounds at one level of 1..top leaves it.
+// Standing is where the last run of rounds at one level of 1..top leaves it. A
+// fail takes no pass away: the way to the next level only grows.
 func Standing(rounds []Round, top int, p Params) Place {
 	top = max(top, 1)
 	if len(rounds) == 0 {
@@ -77,9 +72,9 @@ func Standing(rounds []Round, top int, p Params) Place {
 				}
 			}
 		case Fail:
-			at.Passes, at.Fails = 0, at.Fails+1
+			at.Fails++
 			if at.Fails >= p.FailsDown {
-				at.Fails = 0
+				at.Passes, at.Fails = 0, 0
 				if level > 1 {
 					at.Moved = -1
 				}

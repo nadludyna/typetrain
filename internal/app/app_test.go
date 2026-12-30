@@ -287,7 +287,7 @@ func TestPractice(t *testing.T) {
 	}
 	// and, the typist's first three, set the goal where they are: 40, the step under 45 wpm
 	if get(st, "standing", "level") != 2.0 || get(st, "standing", "moved") != 1.0 || st["goal"] != 40.0 {
-		t.Fatalf("three rounds over the goal move the level up: %v, goal %v", st["standing"], st["goal"])
+		t.Fatalf("three accurate rounds move the level up: %v, goal %v", st["standing"], st["goal"])
 	}
 	if _, learn := call(t, h, "GET", "/api/learn/stats", ""); get(learn, "history", "count") != 0.0 {
 		t.Fatal("Practice's rounds are not Learn's")
@@ -305,7 +305,7 @@ func TestPracticeTakesEveryLengthInWords(t *testing.T) {
 			}
 		}
 		if _, st := call(t, h, "GET", "/api/practice/stats", ""); get(st, "standing", "level") != 2.0 {
-			t.Fatalf("three rounds of %s over the goal move the level up: %v", length, st["standing"])
+			t.Fatalf("three accurate rounds of %s move the level up: %v", length, st["standing"])
 		}
 	}
 }
@@ -667,7 +667,7 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		round(t, h, few, 35, 100, false)
 		round(t, h, few, 35, 100, false)
 		if got := place(); got != "1 2 0" {
-			t.Fatalf("two rounds at the goal: level, passes, fails %s, want 1 2 0", got)
+			t.Fatalf("two accurate rounds: level, passes, fails %s, want 1 2 0", got)
 		}
 		for _, r := range [][2]int{{300, 99}, {5, 50}, {5, 50}} { // it would pass, and these two would fail
 			round(t, h, few, r[0], r[1], true)
@@ -677,7 +677,7 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		}
 		round(t, h, few, 35, 100, false)
 		if got := place(); got != "2 0 0" {
-			t.Errorf("the third whole round at the goal: %s, want the next level, 2 0 0", got)
+			t.Errorf("the third whole round: %s, want the next level, 2 0 0", got)
 		}
 	})
 
@@ -693,23 +693,23 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		}
 	})
 
-	// The first round after a break is a warm-up, and a slow one is forgiven. Rounds cut off by the limit warm up too.
+	// The first round after a break is a warm-up, and one with many mistakes is forgiven. Rounds cut off by the limit warm up too.
 	t.Run("the warm-up after a break", func(t *testing.T) {
 		now := time.Now().UTC()
-		round := func(ago time.Duration, wpm int, struck bool) string {
-			return fmt.Sprintf(`{"mode":"practice","level":2,"length":"words-30","wpm":%d,"accuracy":100,"chars":3,"difficulty":"master","struck":%v,"finishedAt":%q,"keys":%s}`,
-				wpm, struck, now.Add(-ago).Format(time.RFC3339Nano), few)
+		round := func(ago time.Duration, accuracy int, struck bool) string {
+			return fmt.Sprintf(`{"mode":"practice","level":2,"length":"words-30","wpm":35,"accuracy":%d,"chars":3,"difficulty":"master","struck":%v,"finishedAt":%q,"keys":%s}`,
+				accuracy, struck, now.Add(-ago).Format(time.RFC3339Nano), few)
 		}
-		slow := round(10*time.Hour, 5, false)
+		poor := round(10*time.Hour, 80, false)
 		for name, c := range map[string]struct {
 			rounds []string
 			want   string // level and fails
 		}{
-			"the slow round is the first": {[]string{slow, round(time.Minute, 5, false)}, "2 0"},
-			"it comes after cut-off ones": {[]string{slow, round(20*time.Minute, 5, true), round(10*time.Minute, 5, true), round(time.Minute, 5, false)}, "2 2"},
+			"the poor round is the first": {[]string{poor, round(time.Minute, 80, false)}, "2 0"},
+			"it comes after cut-off ones": {[]string{poor, round(20*time.Minute, 80, true), round(10*time.Minute, 80, true), round(time.Minute, 80, false)}, "2 2"},
 		} {
 			h := newApp(t)
-			first := round(11*time.Hour, 5, false) // the first round ever is a warm-up of its own
+			first := round(11*time.Hour, 80, false) // the first round ever is a warm-up of its own
 			if code, out := call(t, h, "POST", "/api/import", `{"progress":{},"rounds":[`+first+","+strings.Join(c.rounds, ",")+`]}`); code != 200 {
 				t.Fatalf("import: %d %v", code, out)
 			}

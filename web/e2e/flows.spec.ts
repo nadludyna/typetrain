@@ -87,8 +87,8 @@ test("the theme button turns the page light and back, and the choice stays after
 test("Reset Learn leaves Practice as it is: its numbers and the text in front of you", async ({ page }) => {
   await open(page, "practice");
   const words = () => page.locator("[data-text] > span").allTextContents();
-  /** numbers is what stands before a round: the newest day's speed and accuracy, and the goal */
-  const numbers = () => page.locator("[data-speed], [data-accuracy], [data-goal]").allTextContents();
+  /** numbers is what stands before a round: the last round's speed and accuracy, and the level */
+  const numbers = () => page.locator("[data-speed], [data-accuracy], [data-level]").allTextContents();
   await page.waitForTimeout(700); // the numbers have run up
   const had = { words: await words(), numbers: await numbers() };
   expect(had.words.length).toBeGreaterThan(50);

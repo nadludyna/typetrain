@@ -167,12 +167,8 @@ export async function openReset(page: Page) {
 /** count is how far the round being typed is, under its text: "3 / 30". */
 export const count = (page: Page) => page.locator("[data-count]");
 
-/** options is the row over Reinforce's text: the word level and the speed goal. */
-export const options = (page: Page) => page.locator(".options");
+/** options is the row over Reinforce's text: the level and the way to the next one. */
+export const options = (page: Page) => page.locator("[data-standing]");
 
-/** settings is what the row says: "top 200 words", and the goal once there is one. */
-export async function settings(page: Page) {
-  const said = [await options(page).locator("[data-level]").textContent()];
-  const goal = options(page).locator("[data-goal]");
-  return (await goal.count()) ? [...said, `goal ${await goal.textContent()}`] : said;
-}
+/** settings is what the row says of the level: "Level 1", "200 most common words". */
+export const settings = (page: Page) => options(page).locator(".here > *").allTextContents();

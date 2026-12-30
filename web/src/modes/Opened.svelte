@@ -25,8 +25,6 @@
   }));
 </script>
 
-<div class="relative">
-  <Card tray title={T.letter.newTitle} {letter} actions={[{ keys: [letter, "Enter", "Escape"], chip: letter.toUpperCase(), label: T.letter.start, go: done }]}>
-    {T.letter.by(finger)}
-  </Card>
-</div>
+<Card title={T.letter.newTitle} {letter} actions={[{ keys: [letter, "Enter", "Escape"], chip: letter.toUpperCase(), label: T.letter.start, go: done }]}>
+  {T.letter.by(finger)}
+</Card>

@@ -18,7 +18,8 @@ export async function refreshStats() {
 }
 
 /** refreshAll reads the stats again and replaces the round of each mode whose data a reset erased. `erased` is what is
- * gone: a reset of Learn alone leaves Practice's round, and one of all begins Basics again, which only the browser keeps. */
+ * gone: a reset of Learn alone leaves the round of Reinforce, and one of all begins Basics again, which only the browser
+ * keeps. */
 export async function refreshAll(erased: "learn" | "all") {
   try {
     await refreshStats();

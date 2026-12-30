@@ -4,12 +4,12 @@
 import type { Component } from "svelte";
 import { app, type Mode } from "../core/state.svelte";
 import { type Caps, checkCaps, learnCaps, practiceCaps } from "../typing/caps";
+import Level from "./Level.svelte";
 import { learnNews, learnSource } from "./learn";
 import { marks } from "./marks.svelte";
 import Pace from "./Pace.svelte";
 import Path from "./Path.svelte";
 import { practiceSource, roundNews } from "./practice";
-import RoundOptions from "./RoundOptions.svelte";
 import type { LineProps, News, RoundResult } from "./result";
 import type { Source } from "./source";
 import Tempo from "./Tempo.svelte";
@@ -20,7 +20,10 @@ export interface ModeView {
   /** the choices the source depends on: a changed one makes a new source and a new round */
   choices: () => unknown[];
   /** the row over the text: where the typist is. It stays while cards come and go */
-  top: Component<{ /** the letter just opened, "" for none */ fresh: string }>;
+  top: Component<{
+    /** the letter just opened, "" for none */ fresh: string /** the card says that a level is passed */;
+    passed: boolean;
+  }>;
   /** the line under the text: how the round goes */
   line: Component<LineProps>;
   /** what the keys show */
@@ -46,7 +49,7 @@ export const MODES: Record<Mode, ModeView> = {
   practice: {
     source: practiceSource,
     choices: () => [app.replaced.practice],
-    top: RoundOptions,
+    top: Level,
     line: Pace,
     caps: practiceCaps,
     plain: true,

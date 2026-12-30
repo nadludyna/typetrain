@@ -85,19 +85,23 @@ function build(lang: Lang) {
     /** a check of Learn that opened no letter, and the ones that slipped in it */
     checkLost: (letters: string[]) => s("check.lost", { letters: letters.map(up).join(", ") }),
     live: { wpm: s("live.wpm") },
-    settings: {
-      goal: s("settings.goal"),
-    },
-    /** a number of words, short as it is in the row over the text; a sentence has it written out */
-    words: (n: number) => (n >= 1000 ? `${written(n / 1000)}k` : `${n}`),
     level: {
-      name: (n: string) => s("level.name", { n }),
+      at: (n: number) => s("level.at", { n }),
+      words: (n: number) => s("level.words", { n: written(n) }),
+      /** how many rounds have passed of those the next level takes */
+      way: (n: number, of: number, to: number) => s("level.way", { n, of, to }),
+      done: (n: number) => s("level.done", { n }),
+      new: s("level.new"),
+      back: (n: number) => s("level.back", { n }),
+      passed: s("level.passed"),
+      failed: (p: number) => s("level.failed", { p }),
     },
     keyboard: {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
     },
     hands: {
+      name: s("hands.name"),
       show: s("hands.show"),
       hide: s("hands.hide"),
     },
@@ -138,7 +142,6 @@ function build(lang: Lang) {
       title: s("skilled.title"),
       why: (wpm: number, p: number) => s("skilled.why", { wpm, p }),
     },
-    newWords: { title: (n: number) => s("newWords.title", { n: written(n) }), some: s("newWords.some") },
     toLearn: {
       title: s("toLearn.title"),
       why: (wpm: number, p: number) => s("toLearn.why", { wpm, p }),
@@ -149,9 +152,6 @@ function build(lang: Lang) {
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
       best: s("result.best"),
-      goalUp: (from: number, to: number) => s("result.goalUp", { from, to }),
-      goalSet: (n: number) => s("result.goalSet", { n }),
-      levelDown: (n: number) => s("result.levelDown", { n: written(n) }),
     },
     data: {
       resetButton: s("data.resetButton"),

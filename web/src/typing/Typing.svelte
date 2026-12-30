@@ -54,7 +54,6 @@
   let woke = 0; // when a key that typed nothing last ended a pause
   // the round just finished, until the next one is begun: its numbers stay under that one's text
   let shown = $state.raw<RoundResult | null>(null);
-  let paces = $state.raw<Pace[]>([]); // how fast each word was, of the round typed or, until it is begun, of the last one
   let numbers = $state.raw<Live["numbers"]>(null); // of the round being typed, up to its last whole word
   let holds = false; // letters still typed on from that round begin no other one
   let held: { ch: string; at: number }[] = []; // the last MEANT of them
@@ -93,16 +92,14 @@
   const length = $derived(source.length());
   const next = $derived(chars[pos] ?? "");
 
-  /** the colour of each letter that did its work: those of a word at the speed goal, or the presses that counted of the letter a round is about (Learn) */
+  let paces = $state.raw<Pace[]>([]); // how fast each word was, of the round typed or, until it is begun, of the last one
+  /** the colour of each letter that did its work: the presses that counted of the letter a round is about (Learn) */
   let lit = $state.raw<string[]>([]);
   /** the letter the words of the round were chosen for (Learn) */
   let aim = $state.raw<{ letter: string; ink: string } | null>(null);
   /** measureWords is how fast each word was, once one more or one less of them is typed. */
   function measureWords() {
-    const words = round.paces();
-    paces = words;
-    const goal = source.goal?.();
-    if (goal) lit = words.flatMap(({ word, wpm, clean }) => Array<string>(word.length + 1).fill(clean && wpm >= goal ? "var(--speed)" : ""));
+    paces = round.paces();
   }
 
   // what the round marks is drawn here
@@ -251,8 +248,8 @@
   /** putAway takes the last round's numbers off the line under the text. */
   function putAway() {
     shown = null;
-    paces = [];
     numbers = null;
+    paces = [];
   }
 
   /** fadeIn fades in the letters from this one on: words that came while typing. Only those in sight: the text goes on

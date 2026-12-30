@@ -7,7 +7,7 @@
   import Finish from "../modes/Finish.svelte";
   import { sourceOf } from "../modes/kept";
   import { MODES } from "../modes/modes";
-  import NewWords from "../modes/NewWords.svelte";
+  import NextLevel from "../modes/NextLevel.svelte";
   import Opened from "../modes/Opened.svelte";
   import Skilled from "../modes/Skilled.svelte";
   import type { Card } from "../modes/source";
@@ -55,7 +55,7 @@
 
 <!-- the row over the text stays while a card stands in the text's place -->
 <div class="mode flex h-full flex-col">
-  <div class="flex h-(--top-row) flex-none flex-col justify-start"><view.top fresh={card?.show === "opened" ? card.letter : ""} /></div>
+  <div class="flex h-(--top-row) flex-none flex-col justify-start"><view.top fresh={card?.show === "opened" ? card.letter : ""} passed={card?.show === "words"} /></div>
   <div class="place stack min-h-0 flex-1" {@attach stack}>
     <div class={card ? "under" : ""}>
       <Typing {source} {view} {after} />
@@ -63,7 +63,7 @@
     {#if card}
       <div>
         {#if card.show === "opened"}<Opened letter={card.letter} done={closeLetter} />
-        {:else if card.show === "words"}<NewWords level={card.level} done={release} />
+        {:else if card.show === "words"}<NextLevel done={release} />
         {:else if card.show === "skilled"}<Skilled done={release} />
         {:else if card.show === "toLearn"}<ToLearn done={release} />
         {:else}<Finish done={release} />{/if}

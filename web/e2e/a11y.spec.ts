@@ -94,8 +94,8 @@ for (const size of SIZES) {
         await set(page, { checkedIn: true, screen });
         await page.reload();
         await scan(page, screen);
-        // the options are part of the screen, with the goal once there is one
-        if (screen === "practice") await expect(options(page).locator("[data-goal]")).toBeVisible();
+        // the level is part of the screen
+        if (screen === "practice") await expect(options(page).locator("[data-level]")).toBeVisible();
         if (screen !== "basics") {
           expect(await page.evaluate(lowContrast), `${screen}: the board`).toEqual([]);
           await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 }); // the line under the text has numbers

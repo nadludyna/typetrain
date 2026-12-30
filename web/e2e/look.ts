@@ -149,7 +149,7 @@ const STATES: State[] = [
   },
   { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },
   {
-    // the round opens a word level: its card
+    // the round passes a level: the card of the next one
     name: "practice-new-words",
     kept: { screen: "practice", checkedIn: true },
     demo: true,
@@ -157,14 +157,14 @@ const STATES: State[] = [
       await p.route("**/api/practice/stats?*", async (route) => {
         const response = await route.fetch();
         const body: PracticeStats = await response.json();
-        body.standing = { ...body.standing, level: 2, moved: 1 };
+        body.standing = { ...body.standing, level: 3, moved: 1 };
         await route.fulfill({ response, json: body });
       });
-      await typeRound(p, "[role=status] h2");
+      await typeRound(p, "[role=status] .next");
       await p.waitForTimeout(1500); // the line comes to the new level
     },
   },
-  { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, demo: true, act: typeRound },
+  { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, act: typeRound }, // a step to the next level,
   // the round alone, in the middle of the room the keyboard leaves
   { name: "practice-no-keys", kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS }, demo: true },
   {
@@ -179,7 +179,7 @@ const STATES: State[] = [
     demo: true,
     act: (p) => typeSome(p, 12),
   },
-  { name: "practice-first", kept: { screen: "practice", checkedIn: true } }, // no goal is measured yet
+  { name: "practice-first", kept: { screen: "practice", checkedIn: true } }, // no round yet
   // a typist some way in: its letters partly filled
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
   { name: "learn-no-keys", kept: { screen: "learn", checkedIn: true, keyboard: NO_KEYS }, demo: true },

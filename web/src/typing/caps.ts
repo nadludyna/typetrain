@@ -27,7 +27,9 @@ export const learnCaps = (): Caps =>
 
 /** checkCaps shows these letters only: in a check of Learn the fingers find the other keys alone. */
 export const checkCaps = (shown: string[]): Caps =>
-  Object.fromEntries((app.learn?.letters ?? []).map((l) => [l.char, { blank: !shown.includes(l.char) }]));
+  Object.fromEntries(
+    [...(app.learn?.letters ?? []).map((l) => l.char), ";"].map((c) => [c, { blank: !shown.includes(c) }]),
+  );
 
 /** practiceCaps shows every letter that the words of the level have. */
 export function practiceCaps(): Caps {

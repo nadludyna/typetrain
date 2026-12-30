@@ -96,7 +96,7 @@ for (const theme of ["dark", "light"]) {
   test(`the letters of the tinted keys, the marks over the text and the line under it stand out, ${theme}`, async ({
     page,
   }) => {
-    await open(page, "learn", { theme }, ""); // no letter mastered: with all of them the next round is a check, with no bars
+    await open(page, "learn", { theme }, ""); // no letter mastered: with all of them the next round is a check
     // the key to press is whole in its finger's colour: with the focus on a button no key is lit
     await page.keyboard.press("Shift+Tab");
     await expect(page.locator(".board .cap.now")).toHaveCount(0);
@@ -111,7 +111,7 @@ for (const theme of ["dark", "light"]) {
     );
     expect(new Set(tints.map(([name]) => name)).size, "a colour for each finger").toBe(4);
     expect(new Set(tints.map(([, [, face]]) => face)).size, "a face for each finger").toBe(4);
-    // a letter that counted for its key, in the text and as a bar: one of each finger
+    // a letter that counted for its key, in the text: one of each finger
     const inks = await page
       .locator(".board .cap.open")
       .evaluateAll((all) => [
@@ -126,8 +126,7 @@ for (const theme of ["dark", "light"]) {
       "a slow press, and the line of the tempo": ["var(--off)", "var(--paper)"],
       "the text to type": ["var(--muted)", "var(--paper)"],
       "the caret": ["var(--accent-line)", "var(--paper)"],
-      "the bar of a word": ["var(--accent-line)", "var(--paper)"],
-      "the bar of a word with a mistake": ["var(--bad)", "var(--paper)"],
+      "a letter with a mistake": ["var(--bad)", "var(--paper)"],
     });
     for (const [name, ratio] of Object.entries(found))
       expect.soft(ratio, name).toBeGreaterThanOrEqual(name.startsWith("the letter of") ? 4.5 : 2.99);
@@ -255,22 +254,6 @@ test("one thing is marked at a time: with the focus on a control no key is lit u
   await page.keyboard.press((await untyped(page))[0] ?? "a");
   await expect(page.locator(":focus-visible")).toHaveCount(0);
   await expect(lit).toHaveCount(1);
-});
-
-test("a word with a mistake has a bar of its own form in forced colours", async ({ page }) => {
-  await open(page, "practice");
-  const [one = "", two = ""] = (await untyped(page)).split(" ");
-  await page.keyboard.type(`${one} ${two.slice(0, -1)}${two.endsWith("x") ? "z" : "x"} `, { delay: 60 });
-  await expect(page.locator("[data-word]")).toHaveCount(2);
-  await page.emulateMedia({ forcedColors: "active" });
-  const [right, wrong] = await page.locator("[data-word] i").evaluateAll((all) =>
-    all.map((el) => {
-      const { backgroundColor, borderTopStyle } = getComputedStyle(el);
-      return { backgroundColor, borderTopStyle };
-    }),
-  );
-  expect(right?.backgroundColor).not.toBe(wrong?.backgroundColor);
-  expect(wrong?.borderTopStyle).toBe("solid");
 });
 
 // --- the size of the window and the page's zoom ---

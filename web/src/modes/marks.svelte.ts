@@ -1,8 +1,9 @@
-// How Learn's letters stand while a round is typed. The line under the text knows the round (Tempo.svelte) and sets it;
-// the row over the text shows it (Path.svelte).
+// What the line under the text knows of the round and the row over the text shows: how Learn's letters stand (Tempo.svelte,
+// Path.svelte), and what the last round of Reinforce came to (Pace.svelte, Level.svelte).
 
 import { keep, kept } from "../core/stored";
 import type { Mark } from "./learn";
+import type { News } from "./result";
 
 /** Aim is what the words of the round on the screen were chosen for. */
 export interface Aim {
@@ -23,6 +24,7 @@ class Marks {
     this.hints = letters;
     keep("hints", letters);
   }
+  news = $state.raw<News | null>(null);
 }
 
 export const marks = new Marks();

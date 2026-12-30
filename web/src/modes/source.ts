@@ -12,13 +12,13 @@ export interface Length {
   n: number;
 }
 
-/** A card the mode screen shows between rounds: the letter a round of Learn opened; every letter mastered, a word level
- * just reached, or the advice, given once, to change from Learn to Practice (skilled) or from Practice to Learn
+/** A card the mode screen shows between rounds: the letter a round of Learn opened; every letter mastered, a level just
+ * reached, or the advice, given once, to change from Learn to Practice (skilled) or from Practice to Learn
  * (toLearn). */
 export type Card =
   | { show: "opened"; letter: string /** the advice to go on to Reinforce comes after it */; skilled: boolean }
   | { show: "finish" }
-  | { show: "words"; level: number }
+  | { show: "words" }
   | { show: "skilled" }
   | { show: "toLearn" };
 
@@ -41,8 +41,6 @@ export interface Source {
   finish(r: Round): Promise<RoundEnd>;
   /** enough: the round is over before its last word. Asked at the end of every word. */
   enough?(r: Round): boolean;
-  /** goal is the speed, in wpm, that lights a word typed at it; none where words are not for speed. */
-  goal?(): number | undefined;
   /** lit is the colour of each letter typed so far that did its work, "" for none; for a mode that counts letters, not words: there only the letter the round is about has one. */
   lit?(r: Round): string[];
   /** aim is the letter the words of the round were chosen for, and its colour in the text to come; null for none. */

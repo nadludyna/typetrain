@@ -24,7 +24,7 @@
   // caps says what each key shows (typing/caps.ts). Every open key is tinted in its finger's colour and the next one is
   // whole in it; on a plain board the keys are grey and the next one is in the accent. A pressed key moves down, and the key of a letter that has just opened comes up out of the board.
   import type { Layout } from "../core/api-types";
-  import { letterOf } from "../core/keys";
+  import { homeKey, letterOf } from "../core/keys";
   import { EASE, reduced } from "../core/motion";
   import { T } from "../core/texts.svelte";
   import Cap from "../ui/Cap.svelte";
@@ -88,6 +88,9 @@
   );
   // no text has a sign in it, so its key is blank
   const sign = (ch: string) => !/^[a-z ]$/.test(ch);
+  // but for the home key of the right little finger, while the fingertips are on the board: the finger rests on a key with a
+  // name, as the others do
+  const named = (ch: string) => fingers && homeKey(layout.rows, ch) === ch;
 
   let section: HTMLElement | undefined = $state();
   const capOf = (ch: string) => [...(section?.querySelectorAll<HTMLElement>("[data-key]") ?? [])].find((k) => k.dataset.key === ch);
@@ -119,7 +122,7 @@
   {/each}
   {#each keys as k (k.char)}
     {const blank = $derived(k.char === " ")}
-    {const state = $derived(blank ? {} : (caps[k.char] ?? (sign(k.char) ? { blank: true } : undefined)))}
+    {const state = $derived(blank ? {} : (caps[k.char] ?? (sign(k.char) && !named(k.char) ? { blank: true } : undefined)))}
     {const now = $derived(k.char === next && next !== "")}
     <div
       class={["at sharp-layer", { arrived: state?.arrived }]}

@@ -1,8 +1,9 @@
 // Package practice is the Practice mode: it trains speed. Real words of a
 // word level (the 200 to the 25 000 most common): families of words that share
-// a slow move, and the letters behind the goal in turn. The speed goal grows in
-// steps and goes down when the rounds stay too slow for it, and the word level
-// moves with the rounds too: the typist sets neither.
+// a slow move, and the letters behind the speed goal in turn. The goal only
+// chooses the words, and the page does not show it: it grows in steps and goes
+// down when the rounds stay too slow for it. The word level is what the typist
+// climbs: accurate rounds move it up.
 package practice
 
 import (
@@ -176,12 +177,11 @@ func (m mode) newWords(level int) []string {
 // it up.
 type Standing struct {
 	levels.Place
-	PassAccuracy float64 `json:"passAccuracy"` // a round under it does not pass, however fast
+	PassAccuracy float64 `json:"passAccuracy"` // a round under it does not pass
 	PassesUp     int     `json:"passesUp"`
 }
 
-// standing judges each usual, whole round (newest first) at the speed goal of
-// its own step. A sprint and a round the mistake limit ended are not judged,
+// standing judges each usual, whole round (newest first) by its accuracy. A sprint and a round the mistake limit ended are not judged,
 // but the typist was warm after them.
 func (m mode) standing(rounds []storage.Round) Standing {
 	oldest := slices.Clone(rounds)
@@ -194,7 +194,7 @@ func (m mode) standing(rounds []storage.Round) Standing {
 	var judged []levels.Round
 	for i, r := range oldest {
 		if r.Kind == "" && !r.Struck {
-			judged = append(judged, levels.Round{Level: r.Level, Accuracy: r.Accuracy, WPM: r.WPM, Goal: m.t.Params(r.Lap).TargetWPM, Cold: cold[i]})
+			judged = append(judged, levels.Round{Level: r.Level, Accuracy: r.Accuracy, Cold: cold[i]})
 		}
 	}
 	p := m.t.Cfg.Levels
@@ -234,8 +234,7 @@ func (m mode) calibrate(user string, done *trainer.Learned, res trainer.Result) 
 
 // lower takes the speed goal down to where the typist is when their last
 // usual rounds at it, res among them, were each too slow for it
-// (Levels.FailSpeed), twice as many as take the word level down: easier words
-// come first, and only if they do not help an easier goal. Without it a goal out of reach would stay for good and
+// (LowerSpeed), twice as many as take the word level down. Without it a goal out of reach would stay for good and
 // fail every round: one picked by hand, as older versions of the page let the
 // typist do, or one reached before a long break.
 func (m mode) lower(user string, done *trainer.Learned, res trainer.Result) error {
@@ -257,7 +256,7 @@ func (m mode) lower(user string, done *trainer.Learned, res trainer.Result) erro
 		speeds = append(speeds, r.WPM)
 	}
 	n := 2 * m.t.Cfg.Levels.FailsDown
-	if engine.RoundsBelow(speeds, m.t.Cfg.Levels.FailSpeed*m.t.Params(done.Lap).TargetWPM, n) {
+	if engine.RoundsBelow(speeds, m.t.Cfg.LowerSpeed*m.t.Params(done.Lap).TargetWPM, n) {
 		m.setGoal(done, m.stepAt(profile.Median(speeds[:n])))
 	}
 	return nil

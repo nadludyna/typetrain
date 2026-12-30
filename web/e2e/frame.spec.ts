@@ -284,8 +284,8 @@ test("the site's controls have one place and are in sight, in every window and w
       await expect(page.locator(".board")).toBeVisible({ visible: !hidden });
       await page.waitForTimeout(600);
       const at = `${width}×${height}${hidden ? ", the keyboard hidden" : ""}`;
-      expect((await seen("header")).slice(-2), at).toEqual(["Language: en, English", "Light theme"]);
-      expect(await seen("footer"), at).toEqual([en["data.resetButton"], en["page.github"]]);
+      expect((await seen("header")).slice(-3), at).toEqual(["Language: en, English", "Light theme", en["page.github"]]);
+      expect(await seen("footer"), at).toEqual([en["data.resetButton"]]);
       expect(await seen("[data-board] .hide"), at).toEqual([hidden ? "Show the keyboard" : "Hide the keyboard"]);
     }
     await page.keyboard.press("Alt+k");
