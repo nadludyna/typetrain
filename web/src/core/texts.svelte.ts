@@ -87,14 +87,13 @@ function build(lang: Lang) {
     live: { wpm: s("live.wpm") },
     level: {
       at: (n: number) => s("level.at", { n }),
-      words: (n: number) => s("level.words", { n: written(n) }),
+      /** what a level is: its words, and the accuracy that a round of it takes to pass */
+      words: (n: number, p: number) => s("level.words", { n: written(n), p }),
       /** how many rounds have passed of those the next level takes */
       way: (n: number, of: number, to: number) => s("level.way", { n, of, to }),
       done: (n: number) => s("level.done", { n }),
       new: s("level.new"),
       back: (n: number) => s("level.back", { n }),
-      passed: s("level.passed"),
-      failed: (p: number) => s("level.failed", { p }),
     },
     keyboard: {
       show: s("keyboard.show"),

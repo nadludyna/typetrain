@@ -16,12 +16,12 @@ import { type Length, lengthId, type Source } from "./source";
 /** How many words a usual round has: one of the Lengths in internal/config. */
 export const WORDS = 30;
 
-/** roundNews is what stands beside the numbers of the last round: a level lost, else that the typist is getting tired,
- * else whether the round has passed. */
+/** roundNews is what the last round did beside its numbers: it took a level away, or the typist is getting tired. That it
+ * has passed shows on the way to the next level (Level.svelte). */
 export function roundNews(landed: RoundResult | null): News | null {
   const change = landed?.changes[0];
-  if (landed && app.practice?.tired && change?.kind !== "back") return { text: T.tired };
-  return change ? { text: changeText(change), good: change.kind === "round" && change.passed } : null;
+  if (change) return { text: changeText(change) };
+  return landed && app.practice?.tired ? { text: T.tired } : null;
 }
 
 export function practiceSource(): Source {
@@ -52,9 +52,6 @@ export function practiceSource(): Source {
       const at = s?.standing;
       const moved = (at?.level ?? level) - level;
       if (at && moved < 0) changes.push({ kind: "back", level: at.level });
-      // at the last level there is nothing left to pass
-      else if (at && !moved && level < s.wordLevels.length)
-        changes.push({ kind: "round", passed: whole(sent.accuracy) >= at.passAccuracy });
       return {
         result: {
           round: sent,

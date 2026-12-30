@@ -1,5 +1,5 @@
 // What the line under the text knows of the round and the row over the text shows: how Learn's letters stand (Tempo.svelte,
-// Path.svelte), and what the last round of Reinforce came to (Pace.svelte, Level.svelte).
+// Path.svelte), and the news of a round of Reinforce (Pace.svelte, Level.svelte).
 
 import { keep, kept } from "../core/stored";
 import type { Mark } from "./learn";

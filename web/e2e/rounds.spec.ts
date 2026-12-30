@@ -1,7 +1,7 @@
 // What a round in progress survives: another mode opened and left, a slow or missing server, a key pressed out of habit.
 // And what is shown of it when it is over.
 
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import type { LearnStats, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
 import {
@@ -289,46 +289,39 @@ const standsAt = (page: Page, standing: Standing, before: Standing = {}) =>
     await route.fulfill({ response, json: body });
   });
 
-test("a line beside the numbers says what the last round changed, in the accent, until the next one begins", async ({
+test("a round that passes fills a step of the way to the next level, and one that does not has its accuracy in red", async ({
   page,
 }) => {
   await wordsEnd(page);
   await standsAt(page, { level: 2, moved: 0, passes: 2 }, { level: 2, moved: 0, passes: 1 });
   await open(page, "practice");
-  const said = page.locator("[data-news]");
-  const row = ["Level 2", "500 most common words"];
+  const row = ["Level 2", "500 most common words · 96%+ accuracy"];
   const way = (n: number) => options(page).getByRole("img", { name: `${n} of 3 rounds to level 3` });
-  await expect(way(1)).toBeVisible();
+  const accuracy = page.locator("[data-pace] [data-accuracy]");
   expect(await settings(page)).toEqual(row);
+  await expect(way(1)).toBeVisible();
   await type(page, 1000);
   await expect(result(page)).toBeVisible();
-  await expect(said).toHaveText("Round passed");
   await expect(way(2)).toBeVisible();
-  const color = (of: Locator) => of.evaluate((el) => getComputedStyle(el).color);
-  const plain = page.locator("[data-pace] .unit");
-  for (const theme of ["dark", "light"]) {
-    if (theme === "light") {
-      await page.getByRole("button", { name: /theme$/ }).click();
-      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    }
-    expect(await color(said), theme).not.toBe(await color(plain));
+  await expect(accuracy).not.toHaveClass(/short/);
+  // the next one has more mistakes than 96% takes
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(700);
+  for (let i = 0; i < 12; i++) {
+    const c = (await untyped(page))[0];
+    await page.keyboard.press(c === " " ? "Space" : c === "x" ? "z" : "x");
+    await page.waitForTimeout(DELAY);
   }
-  // the level stands over the text as before, and a space begins no round
-  expect(await settings(page)).toEqual(row);
-  await page.waitForTimeout(750);
-  await page.keyboard.press("Space");
-  await expect(said).toHaveText("Round passed");
-  await expect(count(page)).toHaveCount(0);
-  await type(page, 1);
-  await expect(said).toBeEmpty();
-  await expect(count(page)).toHaveText("0 / 30");
+  await type(page, 1000);
+  await expect(result(page)).toBeVisible();
+  await expect(accuracy).toHaveClass(/short/);
 });
 
 for (const size of [
   { width: 1320, height: 660 },
   { width: 1920, height: 1080 },
 ])
-  test(`a new word level is a card of its own with some of its words, and the row over it marks the level, ${size.width}×${size.height}`, async ({
+  test(`a new word level is a card of its own with some of its words, and its place among the levels, ${size.width}×${size.height}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
@@ -340,23 +333,16 @@ for (const size of [
     });
     await open(page, "practice");
     await type(page, 1000);
-    const card = page.getByRole("status").filter({ has: page.getByRole("heading") });
-    await expect(card.getByRole("heading", { name: "Level 2 passed" })).toBeVisible();
-    expect(await settings(page)).toContain("1000 most common words"); // the level is marked in one place
-    await expect(card.getByRole("list")).toHaveCount(0);
-    const some = card.locator("p");
-    await expect(some).toHaveText(/^New words [a-z]+( [a-z]+){5}$/);
+    const card = page.getByRole("status");
+    await expect(page.getByRole("heading", { name: "Level 2 passed" })).toBeVisible();
+    const some = card.locator(".words");
+    await expect(some).toHaveText(/^New words:( [a-z]+){8}$/);
+    await expect(card.locator(".levels .passed")).toHaveText(["1", "2"]);
+    await expect(card.locator(".levels .at")).toHaveText("3");
     await still(page);
-    // the words open nothing, so they have no side, which is the sign of a key of the page
-    expect(
-      await some
-        .locator(".word")
-        .first()
-        .evaluate((el) => getComputedStyle(el).boxShadow),
-    ).toBe("none");
     // the words and the button have their own room, no wider than the board, which covers nothing
     const board = await page.locator("[data-board]").boundingBox();
-    const go = card.getByRole("button", { name: "Start" });
+    const go = card.getByRole("button", { name: /Level 3$/ });
     for (const part of [some, go]) {
       const box = await part.boundingBox();
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual((board?.x ?? 0) + (board?.width ?? 0) + 1);
@@ -366,7 +352,7 @@ for (const size of [
     await page.waitForTimeout(600);
     await page.keyboard.press("Enter");
     await expect(card).toHaveCount(0);
-    expect(await settings(page)).toContain("1000 most common words");
+    expect(await settings(page)).toContain("Level 3");
     expect(begun.at(-1)).toBe(3);
   });
 
@@ -464,7 +450,7 @@ test("Reinforce's line stands under the text before a round as in it, and nothin
   await open(page, "practice", {}, "");
   const line = page.locator("[data-pace]");
   await expect(line).toBeVisible();
-  await expect(line.locator("[data-speed]")).toHaveText("0");
+  await expect(line.locator("[data-speed]")).toHaveText("–");
   await expect(count(page)).toHaveText("0 / 30");
   const place = () =>
     line.evaluate((el) => {
@@ -522,12 +508,12 @@ test("a round better than every one before is called the best, and one no better
   test.slow(); // two whole rounds
   await open(page, "practice", {}, STEADY);
   await finish(page);
-  await expect(result(page)).toContainText("best");
+  await expect(page.locator("[data-news]")).toContainText("best speed");
   await page.keyboard.press("Tab");
   await expect(result(page)).toHaveCount(0);
   await expect(page.locator("section[aria-busy=false]")).toBeVisible();
   await finish(page, 2 * DELAY);
-  await expect(result(page)).not.toContainText("best");
+  await expect(page.locator("[data-news]")).not.toContainText("best speed");
 });
 
 test("whoever types slowly has longer gaps: a letter pressed on from the last round begins no new one", async ({

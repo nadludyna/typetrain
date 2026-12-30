@@ -35,7 +35,7 @@
     display: flex;
     flex: 1;
     min-width: 0;
-    height: var(--digits);
+    height: calc(var(--digits) * 0.74); /* the digits themselves, without the room over them */
   }
   /* as wide as its share, so the pointer finds one of them everywhere along the bars */
   .slot {

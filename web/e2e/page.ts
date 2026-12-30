@@ -170,5 +170,5 @@ export const count = (page: Page) => page.locator("[data-count]");
 /** options is the row over Reinforce's text: the level and the way to the next one. */
 export const options = (page: Page) => page.locator("[data-standing]");
 
-/** settings is what the row says of the level: "Level 1", "200 most common words". */
-export const settings = (page: Page) => options(page).locator(".here > *").allTextContents();
+/** settings is what the row says of the level: "Level 1", "200 most common words · 96%+ accuracy". */
+export const settings = (page: Page) => options(page).locator(".here > :not([data-news])").allTextContents();
