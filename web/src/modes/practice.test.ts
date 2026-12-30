@@ -32,7 +32,7 @@ async function endAt(from: number, now: PracticeStats, whileSaving = () => {}, h
     return new Response(JSON.stringify(url.includes("/stats") ? now : saved));
   });
   const source = practiceSource();
-  return source.finish(new Round({ mark: () => {}, extras: () => {} }), () => here);
+  return source.finish(new Round({ mark: () => {}, extras: () => {} }), () => here, 30);
 }
 
 /** roundAt is what such a round changed. */
@@ -100,7 +100,7 @@ describe("the end of a round of Practice", () => {
     r.append([["ab"]]);
     r.type("a", 0);
     r.type("x", ms);
-    const { result } = await practiceSource().finish(r, () => true);
+    const { result } = await practiceSource().finish(r, () => true, 1);
     return { ...result, sent: sent[0] };
   }
 
@@ -152,8 +152,8 @@ describe("a chase", () => {
       const r = new Round({ mark: () => {}, extras: () => {} });
       r.append([["ab"]]);
       r.type("a", 1000);
-      r.type("b", 13_400);
-      return (await practiceSource().finish(r, () => true)).result;
+      r.type("b", 2000); // and then no more keys until it is caught
+      return (await practiceSource().finish(r, () => true, 12)).result;
     };
     expect(await held("time-9")).toMatchObject({ best: true, changes: [{ kind: "held", seconds: 12 }] });
     expect(await held("time-12")).toMatchObject({ best: false });

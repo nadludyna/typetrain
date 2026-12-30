@@ -148,9 +148,8 @@ export function practiceSource(): Source {
     next: (k, r) => (kind ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, words)),
     goal: speedGoal,
     race: () => (chase ? chaser(latest(app.practice?.history.rounds ?? [], LATELY, (r) => r.wpm) || FIRST_WPM) : null),
-    async finish(r, here) {
+    async finish(r, here, seconds) {
       const record = longest();
-      const seconds = Math.floor(r.lasted() / 1000);
       const goal = app.practice?.goal;
       const best = whole(app.practice?.history.best ?? 0);
       const sent = stream.result(r, chase ? `time-${seconds}` : lengthId(length()));

@@ -47,8 +47,9 @@ export interface Source {
   start(): Promise<Portions>;
   /** next is the words after portion k is typed; none when the round has all it needs. */
   next(k: number, r: Round): Promise<string[][]>;
-  /** finish saves the round. `here`: it is still the one on the screen; the save may outlast a change of mode or text. */
-  finish(r: Round, here: () => boolean): Promise<RoundEnd>;
+  /** finish saves the round. `here`: it is still the one on the screen; the save may outlast a change of mode or text.
+   * `seconds`: how long its clock ran, also after its last key. */
+  finish(r: Round, here: () => boolean, seconds: number): Promise<RoundEnd>;
   /** enough: the round is over before its last word. Asked after every press; `word`: it ended a word. */
   enough?(r: Round, word: boolean): boolean;
   /** goal is the speed, in wpm, that lights a word typed at it; none where words are not for speed. */

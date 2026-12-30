@@ -89,7 +89,7 @@ describe("the end of a round", () => {
       return new Response(JSON.stringify({ newLetter: "", finished: false, skilled: false, ...answer }));
     });
     const r = new Round({ mark: () => {}, extras: () => {} });
-    const { next, result } = await learnSource().finish(r, () => true);
+    const { next, result } = await learnSource().finish(r, () => true, 1);
     vi.unstubAllGlobals();
     app.learn = null;
     return { next, result, length: sent[0]?.length };
@@ -149,7 +149,7 @@ describe("a check", () => {
     r.append([["ss", "ss"]]);
     type(r);
     const over = !!source.enough?.(r, false);
-    const { result } = await source.finish(r, () => true);
+    const { result } = await source.finish(r, () => true, 1);
     vi.unstubAllGlobals();
     app.learn = null;
     return {
