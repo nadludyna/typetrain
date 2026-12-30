@@ -98,6 +98,7 @@
     miss: red,
     space: { fill: stage.done, label: T.games.stages[stage.n] ?? "" },
     back: leave,
+    fingers: true,
   }));
 
   /** gone takes a letter off: a caught one grows a little as it fades. */
@@ -107,7 +108,7 @@
   }
 </script>
 
-<Scene title={T.games.name.rain} how={T.games.do.catch} paused={clock.away} lit={fingerOf(next)}>
+<Scene title={T.games.name.rain} how={T.games.do.catch} paused={clock.away}>
   {#snippet corner()}<Score score={rain.caught} {best} lives={rain.lives} heal={rain.streak / RAIN_HEAL} />{/snippet}
   <div bind:this={field} bind:clientHeight={high} class="field tray" role="img" aria-label={falling(rain).map((d) => d.ch).join(" ")}>
     {#each drops as { d, key, y } (d.id)}

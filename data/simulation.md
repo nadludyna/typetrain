@@ -16,7 +16,7 @@ A round has 30 words (`internal/engine/round.go`). One of 15 is the first half o
 
 ## How it works
 
-- **The app, not a copy of it.** Each typist gets their own app: `trainer.New` with `config.Default()`, a memory store and the HTTP handlers of Learn and Practice. A round is sent the way the page sends it: the first request brings four of its five portions, the second one, after the first portion is typed, the last, with the words typed with a mistake; then the result has every press. In Practice the word level follows the standing after each round, as the page does.
+- **The app, not a copy of it.** Each typist gets their own app: `trainer.New` with `config.Default()`, a memory store and the HTTP handlers of Learn and Practice. A round is sent the way the page sends it: the first request brings four of its five portions, the second one, after the first portion is typed, the last, with the words typed with a mistake; then the result has every press. In Learn the check that opens a letter is typed and lost by the page's rules: out of lives, or slower than its caret. In Practice the word level follows the standing after each round, as the page does.
 - **Random words** are the baseline: words drawn from the open letters (Learn) or the word level (Practice), each as likely as any other. They are sent as the same result, so letters open, the goal steps and the level moves by the same rules.
 - **Everyday words** are the second baseline in Practice: words of the level drawn as often as they come in everyday text.
 - **The typist.** Each letter starts with a share of mistakes and a time per press drawn between two bounds, and every press of it moves both a little closer to a floor. Three kinds: a beginner and a middle typist, who learn, and a fast, steady one, who does not. Their numbers are in `sim.Default` and `sim.Kinds`.
@@ -31,16 +31,16 @@ Every random source has a fixed seed, so a run repeats exactly. Every table has 
 
 <!-- sim:learn-open -->
 
-Median of 20 typists of each kind; stuck: did not open every letter in 1000 rounds. Again: the words of a round that the round before it had; different: words met in the first 40 rounds.
+Median of 20 typists of each kind. Checks: the rounds that open a letter, those lost too, on top of the others; stuck: did not open every letter in 1000 rounds. Again: the words of a round that the round before it had; different: words met in the first 40 rounds.
 
-| typist | words | half the letters | all 26 | stuck | again | different |
-|---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 13 | 34 | 0 | 16 % | 780 |
-| beginner | random words | 26 | 359 | 0 | 9 % | 650 |
-| middle | the app | 10 | 25 | 0 | 13 % | 595 |
-| middle | random words | 21 | 272 | 0 | 8 % | 725 |
-| fast, steady | the app | 9 | 24 | 0 | 14 % | 561 |
-| fast, steady | random words | 20 | 247 | 0 | 7 % | 759 |
+| typist | words | half the letters | all 26 | checks | stuck | again | different |
+|---|---|--:|--:|--:|--:|--:|--:|
+| beginner | the app | 10 | 25 | 39 | 0 | 10 % | 822 |
+| beginner | random words | 19 | 200 | 25 | 0 | 9 % | 547 |
+| middle | the app | 8 | 21 | 27 | 0 | 7 % | 893 |
+| middle | random words | 13 | 165 | 22 | 0 | 6 % | 650 |
+| fast, steady | the app | 8 | 21 | 47 | 0 | 7 % | 872 |
+| fast, steady | random words | 13 | 157 | 31 | 0 | 7 % | 592 |
 
 <!-- /sim -->
 
@@ -54,8 +54,8 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 1.6 % | 4.5 % | 1.3 % |
-| random words | 12.7 % | 12.1 % | 5.8 % |
+| the app | 1.4 % | 3.1 % | 1.2 % |
+| random words | 10.5 % | 10.1 % | 5.0 % |
 
 <!-- /sim -->
 
@@ -135,9 +135,9 @@ With the app the slow letters it saw come close to the rest, while those it neve
 
 | words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 33 | 5103 | 51 | 7631 | 128 ms |
-| without the hands | 32 | 4367 | 51 | 5996 | 209 ms |
-| random words | 378 | 68691 | 239 | 50521 | 194 ms |
+| the app | 26 | 8516 | 51 | 7631 | 128 ms |
+| without the hands | 25 | 7537 | 51 | 5996 | 209 ms |
+| random words | 198 | 38382 | 239 | 50521 | 194 ms |
 
 <!-- /sim -->
 

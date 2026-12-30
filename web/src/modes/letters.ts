@@ -10,7 +10,7 @@ import type { Kind } from "../core/state.svelte";
 export class LetterStream {
   constructor(
     private path: "learn" | "practice",
-    private kind: Kind,
+    private kind: Kind | "check",
     private level = 0,
     /** Learn: the letter the typist picked to practise, "" for Learn's own choice */
     private focus = "",

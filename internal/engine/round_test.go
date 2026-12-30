@@ -453,3 +453,20 @@ func TestPortions_APairHardlySlowerThanUsualIsNotNamed(t *testing.T) {
 		t.Errorf("named as slow: %v", got)
 	}
 }
+
+func TestPortions_EveryWordOfADrillHasTheLetter(t *testing.T) {
+	g := newTestGen(1)
+	r := Round{Open: len(g.Order()), Focus: "k", Drill: true}
+	last := ""
+	for range 8 {
+		for _, w := range g.Portions(1, r, accParams()).Words[0] {
+			if !strings.Contains(w, "k") {
+				t.Fatalf("%q has no k", w)
+			}
+			if w == last {
+				t.Fatalf("%q twice in a row", w)
+			}
+			last, r.Recent = w, append(r.Recent, w)
+		}
+	}
+}

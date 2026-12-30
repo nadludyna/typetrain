@@ -10,6 +10,7 @@ import {
   GAMES,
   howTo,
   keep,
+  learnt,
   open,
   openReset,
   opensLetter,
@@ -113,8 +114,8 @@ for (const theme of THEMES)
     test.slow(); // two rounds
     await open(page, "learn", { theme }, "");
     await typeLearn(page);
-    await expect(page.locator("[data-marks] [data-accuracy]")).toHaveText("accuracy 100%");
-    await page.waitForTimeout(1000); // the bars have grown
+    await expect(learnt(page)).toHaveText("accuracy 100%");
+    await page.waitForTimeout(1000); // the keys have filled
     await scan(page, "a round done");
     await opensLetter(page);
     await typeLearn(page);

@@ -3,7 +3,6 @@
   // key lights, and the player repeats the chain with it. A wrong key takes a life, shows the right one, and the whole
   // chain is shown again. Chains repeated without a slip give a life back.
   import { ECHO_HEAL, echoStage, heals, LIVES, longer, showMs } from "../../core/games";
-  import { fingerOf } from "../../core/keys";
   import { T } from "../../core/texts.svelte";
   import { board, Layer } from "../../typing/boardState.svelte";
   import { fullCaps } from "../../typing/caps";
@@ -104,10 +103,11 @@
     miss: wrong,
     space: { fill: (phase === "watch" ? Math.max(0, showing + 1) : at) / chain.length, label: "" },
     back: leave,
+    fingers: true,
   }));
 </script>
 
-<Scene title={T.games.name.echo} {how} others={[T.games.do.watch, T.games.do.repeat, T.games.do.right, T.games.do.slip]} paused={clock.away} lit={fingerOf(next)}>
+<Scene title={T.games.name.echo} {how} others={[T.games.do.watch, T.games.do.repeat, T.games.do.right, T.games.do.slip]} paused={clock.away}>
   {#snippet corner()}<Score score={repeated} {best} {lives} heal={streak / ECHO_HEAL} />{/snippet}
   <div class={["chain tray", { ticked: phase === "right" }]} role="img" aria-label={[...chain].join(" ")} style:--rows={rows} style:--row={Math.min(ROW, chain.length)}>
     {#each chain as ch, i (i)}

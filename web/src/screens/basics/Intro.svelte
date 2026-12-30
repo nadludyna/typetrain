@@ -3,7 +3,7 @@
   // that starts it, whole in the accent. The board is already as the game begins with it.
   import { LETTERS } from "../../core/basics";
   import { echoStage, type Game, LIVES, newBlind, rainStage } from "../../core/games";
-  import { fingerOf, typed } from "../../core/keys";
+  import { typed } from "../../core/keys";
   import { keys } from "../../core/route.svelte";
   import { T } from "../../core/texts.svelte";
   import { board, Layer } from "../../typing/boardState.svelte";
@@ -30,10 +30,11 @@
     caps: CAPS[game],
     space: { label: T.games.go, strong: true, pick: start },
     back: leave,
+    fingers: true,
   }));
 </script>
 
-<Scene title={T.games.name[game]} how={T.games.what[game]} lit={fingerOf(" ")}>
+<Scene title={T.games.name[game]} how={T.games.what[game]}>
   {#snippet corner()}<Score score={0} {best} lives={game === "blind" ? undefined : LIVES} />{/snippet}
   <ol class="steps tray">
     {#each T.games.steps[game] as text, i (i)}

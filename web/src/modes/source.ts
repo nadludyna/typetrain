@@ -39,10 +39,16 @@ export interface Source {
   next(k: number, r: Round): Promise<string[][]>;
   /** finish saves the round. `here`: it is still the one on the screen; the save may outlast a change of mode or text. */
   finish(r: Round, here: () => boolean): Promise<RoundEnd>;
-  /** holds: the round may end in the middle of typing (a sprint's time), so its last keys must not put its
-   * numbers away unread: the next round begins with the first letter after a short pause, or with the first three of its
-   * text, not with any letter. */
-  holds?: boolean;
+  /** enough: the round is over before its last word. Asked after every press; `word`: it ended a word. */
+  enough?(r: Round, word: boolean): boolean;
+  /** pace is the speed, in wpm, of a second caret that races the typist: the round is over when it gets to the end. 0 for
+   * none. */
+  pace?(): number;
+  /** holds: the round may end in the middle of typing (a sprint's time, Learn's letters mastered), so its last keys must
+   * not put its numbers away unread: the next round begins with the first letter after a short pause, or with the first
+   * three of its text, not with any letter. "cut": only where it ended before its text did, as whoever typed the last
+   * word knows that it was the last. */
+  holds?: "always" | "cut";
 }
 
 /** lengthId is a length as the server keeps it: "words-30", "time-60". */

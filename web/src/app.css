@@ -88,7 +88,6 @@
   --well: #202025;
   --board-shadow: none;
   --groove: #37373d; /* a line not run yet: the space bar's, and between the steps of Basics */
-  --palm: #2a2a2f; /* the hands in Basics, the same grey as a key on the board */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
@@ -239,7 +238,6 @@
   --well: #f1f1f4;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --groove: #cfcfd7;
-  --palm: #d6d6dd; /* the side of a key on the board: its cap would be lost on the page */
   --key-num: #54545d;
   --key: #ffffff;
   --key-edge: transparent;
@@ -280,7 +278,6 @@
     --key-dim: #e2e2e6;
     --ghost: #6a6a74;
     --groove: #6a6a74;
-    --palm: #56565f;
     --key-side: #4a4a52;
     --accent: #ffffff;
   }
@@ -301,7 +298,6 @@
     --key-dim: #26262b;
     --ghost: #85858e;
     --groove: #85858e;
-    --palm: #72727b;
     --accent: #000000;
   }
   :root[data-theme="light"],
@@ -710,12 +706,6 @@
     overflow: hidden auto;
     scrollbar-width: thin;
     scrollbar-color: var(--ghost) transparent;
-    /* the hands stand beside the frame (typing/Hands.svelte), where the box would cut them off */
-    @media (min-width: 74em) {
-      &:has(.beside) {
-        overflow: visible;
-      }
-    }
   }
 }
 

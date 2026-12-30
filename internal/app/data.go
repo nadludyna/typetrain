@@ -107,8 +107,8 @@ func check(t *trainer.Trainer, f File) string {
 			k.ErrEMA < 0 || k.ErrEMA > 1 || k.TimeEMA < 0 || k.TimeEMA > t.Cfg.MaxKeyMs {
 			return "progress: impossible numbers for " + c
 		}
-		// the recent presses the accuracy reads: 1 right, 0 wrong, no more of them than it looks at
-		if len(k.Hits) > t.ParamsOf(p).AccWindow || strings.Trim(k.Hits, "01") != "" || k.From < 0 || k.From > 100 {
+		// the recent presses the accuracy reads: 1 and 2 right, 0 wrong, no more of them than it looks at
+		if len(k.Hits) > t.ParamsOf(p).AccWindow || strings.Trim(k.Hits, "012") != "" || k.From < 0 || k.From > 100 {
 			return "progress: impossible recent presses for " + c
 		}
 	}
@@ -122,7 +122,7 @@ func check(t *trainer.Trainer, f File) string {
 			return "rounds: unknown mode " + r.Mode
 		case r.Mode == storage.ModePractice && (r.Level < 1 || r.Level > levels), r.Mode != storage.ModePractice && r.Level != 0:
 			return "rounds: a Practice round has a word level, no other one"
-		case !t.Cfg.HasDifficulty(r.Difficulty) || (r.Struck && r.Difficulty == ""):
+		case !t.Cfg.HasDifficulty(r.Difficulty) || (r.Struck && r.Difficulty == "" && r.Kind != storage.KindCheck):
 			return "rounds: unknown difficulty, or a round struck with none"
 		case r.WPM < 0 || r.WPM > 400 || r.Accuracy < 0 || r.Accuracy > 100 || r.Chars < 0 || r.Chars > t.Cfg.MaxRoundChars:
 			return "rounds: wpm, accuracy or chars out of range"

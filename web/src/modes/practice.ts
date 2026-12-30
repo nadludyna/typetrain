@@ -105,7 +105,7 @@ export function practiceSource(): Source {
   const stream = new LetterStream("practice", kind, level);
   return {
     mode: "practice",
-    holds: true,
+    holds: "always",
     length,
     start: () => stream.start(),
     next: (k, r) => (kind === "sprint" ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, words)),

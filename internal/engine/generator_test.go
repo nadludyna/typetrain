@@ -166,16 +166,17 @@ func TestSetHome_ALetterOpensOnceItHasWords(t *testing.T) {
 	}
 }
 
-func TestRoundFocus_EveryLetterOpenIsTheOneFurthestFromTheGoal(t *testing.T) {
+func TestRoundFocus_OnceFinishedIsTheLetterTypedWrongTheMost(t *testing.T) {
 	g := newTestGen(1)
-	all := len(g.Order())
-	letters := allMastered()
-	letters["w"] = KeyStat{Count: 200, TimeEMA: 700, TimedCount: 200}
-	if got := g.RoundFocus(letters, all, testParams); got != "w" {
-		t.Errorf("w is slow, the focus is %s", got)
+	p := accParams()
+	letters := map[string]KeyStat{}
+	for _, c := range g.Order() {
+		letters[c] = KeyStat{Count: 200, Hits: strings.Repeat("1", 100), TimeEMA: 200, TimedCount: 200}
 	}
-	letters["w"], letters["k"], letters["v"] = letters["a"], KeyStat{Count: 3}, KeyStat{Count: 1}
-	if got := g.RoundFocus(letters, all, testParams); got != "v" {
-		t.Errorf("k and v have no speed yet and v was typed less, the focus is %s", got)
+	slow, wrong := letters["w"], letters["k"]
+	slow.TimeEMA, wrong.ErrEMA = 700, 0.2
+	letters["w"], letters["k"] = slow, wrong
+	if got := g.RoundFocus(letters, len(g.Order()), p); got != "k" {
+		t.Errorf("k is typed wrong and w is slow, the focus is %s", got)
 	}
 }

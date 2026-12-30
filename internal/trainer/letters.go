@@ -33,11 +33,11 @@ func (t *Trainer) LastLap() int { return t.Cfg.Engine.LastLap(t.Cfg.Laps) }
 // Learn applies a round's presses to the typist's letters; wpm is the
 // round's speed, 0 for a round that is no measure of it (Whole), and level
 // the word level of a Practice round, 0 for a round of Learn. A Practice
-// round trains every letter as a Learn round would, but only a Learn round
-// opens the next letter or ends Learn. The speed goal steps up when the letters, in Practice
+// round trains every letter as a Learn round would, but only a round of Learn
+// ends Learn, and only one that passed the check opens the next letter. The speed goal steps up when the letters, in Practice
 // those its words time (Timed), open in Learn or not, are mastered at it and
 // the rounds reach the next goal (reachesNext). The caller holds Write.
-func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level int) (Learned, error) {
+func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level int, passed bool) (Learned, error) {
 	p, err := t.Store.Progress(user)
 	if err != nil {
 		return Learned{}, err
@@ -63,7 +63,10 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level
 			p.Letters[c] = s
 		}
 	case !practice:
-		p.Unlocked = gen.NextUnlocked(p.Letters, before, params)
+		// the few misses a passed check allows do not take the letter back
+		if passed && gen.Ready(was, before, params) {
+			p.Unlocked++
+		}
 	case gen.Finished(p.Letters, before, params): // the end of Learn is Learn's to say: one more right press there
 		for c, s := range p.Letters {
 			s.Slipped = s.Slipped || !engine.Mastered(was[c], params)

@@ -14,7 +14,7 @@
   /** The place of the key that hides the keyboard, at the right end of the bottom row: from the drawing's right edge and
    * from its top. Board.svelte puts the key there, so that it can stay when the keyboard is gone. */
   export const HIDE = { right: PAD, y: PAD + 3 * ROW, w: 1.5 * PITCH - GAP, h: FOOT };
-  /** The place of the key that toggles the hands in Learn: directly left of HIDE on the bottom row. */
+  /** The place of the key that toggles the fingertips in Learn: directly left of HIDE on the bottom row. */
   export const HANDS = { right: PAD + 1.5 * PITCH, y: PAD + 3 * ROW, w: 1.5 * PITCH - GAP, h: FOOT };
 </script>
 
@@ -33,6 +33,7 @@
   import Cap, { type CapState } from "../ui/Cap.svelte";
   import { type Space, spaceName } from "./boardState.svelte";
   import type { Caps } from "./caps";
+  import Fingers from "./Fingers.svelte";
 
   let {
     layout,
@@ -44,6 +45,7 @@
     playing = false,
     only = "",
     plain = false,
+    fingers = false,
     corner,
   }: {
     layout: Layout;
@@ -60,6 +62,8 @@
     only?: string;
     /** no fingers' colours */
     plain?: boolean;
+    /** the fingertips lie on the keys (Fingers.svelte) */
+    fingers?: boolean;
     /** the key left of Q */
     corner?: Snippet;
   } = $props();
@@ -183,6 +187,7 @@
       />
     </div>
   {/each}
+  {#if fingers}<Fingers {layout} {keys} {next} />{/if}
 </section>
 
 <style>

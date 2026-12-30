@@ -13,10 +13,10 @@ func accParams() Params {
 
 func presses(s KeyStat, p Params, ok, miss int) KeyStat {
 	for i := 0; i < miss; i++ {
-		s = Update(s, Sample{Char: "a", Errors: 1}, p)
+		s = Update(s, Sample{Char: "a", Errors: 1}, 0, p)
 	}
 	for i := 0; i < ok; i++ {
-		s = Update(s, Sample{Char: "a"}, p)
+		s = Update(s, Sample{Char: "a"}, 0, p)
 	}
 	return s
 }
@@ -116,28 +116,50 @@ func accGen(t *testing.T) (*Generator, Params) {
 
 func mastered(p Params) KeyStat { return presses(KeyStat{}, p, 100, 0) }
 
-func TestNextUnlocked_AccuracyRules(t *testing.T) {
+func TestReady_AccuracyRules(t *testing.T) {
 	g, p := accGen(t)
 	n := g.Start() + 1
 	open := g.Order()[:n]
 	st := map[string]KeyStat{}
-	if got := g.NextUnlocked(st, n, p); got != n {
-		t.Fatalf("no data: opened to %d", got)
+	if g.Ready(st, n, p) {
+		t.Fatal("ready with no data")
 	}
 	for _, c := range open {
 		st[c] = mastered(p)
 	}
-	if got := g.NextUnlocked(st, n, p); got != n+1 {
-		t.Fatalf("all mastered: %d, want %d", got, n+1)
+	if !g.Ready(st, n, p) {
+		t.Fatal("all mastered, and not ready")
 	}
 	for _, c := range []string{open[0], open[n-1]} {
 		st[c] = presses(KeyStat{}, p, 19, 0)
-		if got := g.NextUnlocked(st, n, p); got != n {
+		if g.Ready(st, n, p) {
 			t.Fatalf("%s at 95 %% did not hold the next letter back", c)
 		}
 		st[c] = presses(mastered(p), p, 0, 1)
-		if got := g.NextUnlocked(st, n, p); got != n+1 {
+		if !g.Ready(st, n, p) {
 			t.Fatalf("one miss in %s, which is mastered, held the next letter back", c)
+		}
+	}
+}
+
+// From the AccStreak-th right press in a row, of any letters, each next one adds twice as much; a miss ends it.
+func TestApply_AStreakCountsTwice(t *testing.T) {
+	p := accParams()
+	p.AccStreak = 4
+	level := func(presses string) int {
+		var samples []Sample
+		for _, c := range presses {
+			smp := Sample{Char: string(c)}
+			if c == 'x' {
+				smp = Sample{Char: "a", Errors: 1}
+			}
+			samples = append(samples, smp)
+		}
+		return Accuracy(Apply(nil, samples, p)["a"], p)
+	}
+	for presses, want := range map[string]int{"aaaa": 20, "aaaaa": 30, "bb ba": 10, "aaaaax": 20, "aaaaaxa": 25} {
+		if got := level(presses); got != want {
+			t.Errorf("%q: %d %%, want %d", presses, got, want)
 		}
 	}
 }

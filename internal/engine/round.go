@@ -17,6 +17,8 @@ type Round struct {
 	Letters map[string]KeyStat
 	Open    int    // how many letters are open
 	Focus   string // the letter Learn leans on, "" in Practice
+	Drill   bool   // every word has Focus: the letter picked by hand, and each round of Learn once it is finished
+	Check   bool   // everyday text with Focus, the newest letter, in every other word
 	Hands   Hands
 	Sprint  map[string]bool // in a sprint the words the typist owns: it has only these; nil in any other round
 	Recent  []string        // the words of the round so far
@@ -66,7 +68,7 @@ func (p Params) RoundWords() int { return p.RoundPortions * portionWords }
 // parts is what the words of a portion are for.
 func (b *builder) parts(portion int) [portionWords]part {
 	switch {
-	case b.Sprint != nil:
+	case b.Sprint != nil || b.Check:
 		return sprint
 	case portion == 0:
 		return opening
@@ -103,7 +105,7 @@ func (g *Generator) build(r Round, p Params) *builder {
 	}
 	if r.Sprint != nil {
 		b.keepOwned()
-	} else {
+	} else if !r.Check {
 		b.chooseRuns()
 	}
 	b.weight = slices.Clone(b.rested)
@@ -251,6 +253,9 @@ func (g *Generator) Portions(n int, r Round, p Params) Portions {
 // next is a word for a part of the round.
 func (b *builder) next(part part) int {
 	word := -1
+	if b.Drill {
+		return b.drill(part)
+	}
 	switch part {
 	case first, second:
 		word = b.pick(b.runs[part], 1)
@@ -284,6 +289,33 @@ func (b *builder) next(part part) int {
 				b.weight[b.last] = 0
 			}
 		}
+	}
+	return word
+}
+
+// drill is a word with the letter in focus: a short one where the round begins and ends, one missed lately when it is its
+// turn. When the round has had them all they start over.
+func (b *builder) drill(part part) int {
+	f := b.letters[b.Focus]
+	if part == missed {
+		if word := b.nextMissed(); word >= 0 && slices.Contains(f.words, word) {
+			return word
+		}
+	}
+	if part == short {
+		if word := b.pick(b.short[b.Focus], 1); word >= 0 {
+			return word
+		}
+	}
+	word := b.pick(f, 2)
+	if word < 0 {
+		clear(b.forms)
+		for _, w := range f.words {
+			if w != b.last || len(f.words) == 1 {
+				b.weight[w] = b.share[w]
+			}
+		}
+		word = b.pick(f, 1)
 	}
 	return word
 }

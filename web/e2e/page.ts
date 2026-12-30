@@ -103,7 +103,8 @@ export const letters = (page: Page) => page.locator("[data-text] > span[data-m]"
 export const untyped = async (page: Page) =>
   (await page.locator("[data-text] > span[data-m='0']").allTextContents()).join("");
 
-/** still waits until no animation runs, but for the ones that repeat in place (the bumps of F and J). */
+/** still waits until no animation runs, but for the ones that repeat in place (the bumps of F and J) and the
+ * other caret of a check, which goes on until the round is over. */
 export const still = (page: Page) =>
   expect
     .poll(() =>
@@ -111,7 +112,8 @@ export const still = (page: Page) =>
         () =>
           document
             .getAnimations()
-            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
+            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1)
+            .filter((a) => !(a.effect as KeyframeEffect).target?.matches("[data-rival]")).length,
       ),
     )
     .toBe(0);
@@ -153,6 +155,9 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
 /** lastRound is the line under Reinforce's text with the numbers of the last round, until the next one is begun. */
 export const lastRound = (page: Page) => page.locator("[data-pace=last]");
 
+/** learnt is the accuracy of the last round of Learn, in the line under its text. */
+export const learnt = (page: Page) => page.locator("[data-streak] [data-accuracy]");
+
 /** typeLearn types a round of Learn to its end: until it is sent to the server. */
 export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
   let sent = false;
@@ -185,7 +190,7 @@ export async function openReset(page: Page) {
   return page.getByRole("dialog", { name: "Reset" });
 }
 
-/** count is how far the round being typed is, under its text: "3 / 30", "12 s". Learn has it before the first key too. */
+/** count is how far the round being typed is, under its text: "3 / 30", "12 s". */
 export const count = (page: Page) => page.locator("[data-count]");
 
 /** options is the row over Reinforce's text with what its rounds are made of. */

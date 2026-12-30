@@ -151,13 +151,10 @@ func (g *Generator) Clamp(unlocked int) int {
 	return unlocked
 }
 
-// NextUnlocked is how many letters are open after a round: one more once each open one is mastered.
-func (g *Generator) NextUnlocked(stats map[string]KeyStat, unlocked int, p Params) int {
+// Ready is whether each open letter is mastered and there is one more to open.
+func (g *Generator) Ready(stats map[string]KeyStat, unlocked int, p Params) bool {
 	unlocked = g.Clamp(unlocked)
-	if !g.mastered(stats, unlocked, p) {
-		return unlocked
-	}
-	return g.Clamp(unlocked + 1)
+	return unlocked < len(g.order) && g.mastered(stats, unlocked, p)
 }
 
 func (g *Generator) mastered(stats map[string]KeyStat, open int, p Params) bool {
@@ -169,23 +166,15 @@ func (g *Generator) Finished(stats map[string]KeyStat, unlocked int, p Params) b
 	return g.Clamp(unlocked) == len(g.order) && g.mastered(stats, len(g.order), p)
 }
 
-// LearnParams is the model a round of Learn is made by: the accuracy rules, and once Learn is finished Practice's.
-func (g *Generator) LearnParams(stats map[string]KeyStat, unlocked int, p Params) Params {
-	if g.Finished(stats, unlocked, p) {
-		return p.Practice()
-	}
-	return p
-}
-
-// RoundFocus is the letter a round of Learn leans on: by the accuracy rules, and once Learn is finished the one
-// furthest from the speed goal, of equals the least typed.
+// RoundFocus is the letter a round of Learn leans on: by the accuracy rules, and once Learn is finished the one typed
+// wrong the most, of equals the least typed.
 func (g *Generator) RoundFocus(stats map[string]KeyStat, unlocked int, p Params) string {
-	if p = g.LearnParams(stats, unlocked, p); p.accuracyRules() {
+	if !g.Finished(stats, unlocked, p) {
 		return g.FocusLetter(stats, unlocked, p)
 	}
 	return slices.MinFunc(g.order, func(a, b string) int {
 		x, y := stats[a], stats[b]
-		return cmp.Or(cmp.Compare(Level(x, p), Level(y, p)), cmp.Compare(x.Count, y.Count))
+		return cmp.Or(cmp.Compare(Accuracy(x, p), Accuracy(y, p)), cmp.Compare(y.ErrEMA, x.ErrEMA), cmp.Compare(x.Count, y.Count))
 	})
 }
 

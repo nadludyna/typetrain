@@ -6,15 +6,15 @@ Learn touch typing from zero, in the browser. Free, no account, nothing to insta
 
 **[Open typetrain →](https://nadludyna.github.io/typetrain/)**
 
-<img src="data/screenshot.png" width="860" alt="Learn: the 26 letters with the ones already open, words to type, the accuracy of the newest letter and a keyboard with the next key lit">
+<img src="data/screenshot.png" width="860" alt="Learn: the 26 letters as keys that fill up, words to type, and a keyboard with the next key lit and a fingertip on it">
 
 ## How it works
 
 1. **Basics**: four short exercises that show which finger types which key, then three mini-games to play as long as you like: repeat a growing chain of keys, catch falling letters, find keys on a board that loses its letters.
-2. **Learn**: the letters open one by one. You type rounds of 15 or 30 words made of the letters you already have. Every right press takes a letter closer to 100 %, a mistake takes it back, and once every open letter has reached 100 % the next one opens. All 26 stand over the text, so you see how far you are.
+2. **Learn**: the letters open one by one. You type words made of the letters you already have. Every right press takes a letter closer to 100 %, a mistake takes it back, and after 15 right presses in a row each one counts twice. Once every open letter has reached 100 %, a check opens the next one: 15 words ahead of a second caret, which goes a little slower than you usually do, with a few lives. A check you lose costs nothing, and the next one is easier. To practise one letter, click it over the text.
 3. **Reinforce**: real words, from the 200 most common to 25 000, with a speed goal that rises as you get faster. If you can already type, start here.
 
-Letters and letter pairs that you type slowly or get wrong come up more often. In Reinforce your speed and accuracy change under the text as you type. Before a round your speed day by day is there. The keys have the colours of the fingers in Basics and Learn, and none here; you can hide the keyboard. Progress is kept in your browser; you can save it to a file.
+Letters and letter pairs that you type slowly or get wrong come up more often. In Reinforce your speed and accuracy change under the text as you type. Before a round your speed day by day is there. In Basics and Learn the keys have the colours of the fingers, and fingertips on the board show which finger goes where; you can hide them, and the keyboard too. Progress is kept in your browser; you can save it to a file.
 
 The words are English. The site itself is in English, Polish and Russian.
 

@@ -1,6 +1,6 @@
 // What the keys show in each mode. The keyboard is the map of the hands: which keys are in play, in their
-// fingers' colours (Keyboard.svelte) but for Reinforce. How well a letter goes in Learn is said under the text
-// (modes/Marks.svelte).
+// fingers' colours (Keyboard.svelte) but for Reinforce. How well a letter goes in Learn is said over the text
+// (modes/Path.svelte).
 
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";

@@ -47,6 +47,7 @@
   const pulse = $derived(now.pulse);
   const only = $derived(now.only);
   const plain = $derived(!!now.plain);
+  const fingers = $derived(!!now.fingers);
   const shown = settled(() => now.shown !== false, VIEW_MS);
   $effect.pre(() => hideKeys(!shown()));
   // a control with the keyboard's focus has the page's one ring: then no key is lit, and typing takes the focus back
@@ -117,13 +118,13 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div {@attach fit({ pitch: PITCH, zoomed: (z) => (zoom = z) })} class={["place w-fit flex-none", { gone, opening }]} inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} miss={missed()} {pulse} {space} {playing} {only} {plain} corner={back && corner} />
+          <Keyboard layout={app.layout} {caps} next={lit()} miss={missed()} {pulse} {space} {playing} {only} {plain} {fingers} corner={back && corner} />
         </div>
       {/if}
     </div>
   </div>
   {#if hands}
-    <div class={["hide hands-key", { opening }]} inert={off} aria-hidden={off || undefined} style:--x={HANDS.right} style:--y={HANDS.y} style:--w={HANDS.w} style:--h={HANDS.h}>
+    <div class={["hide", { opening }]} inert={off} aria-hidden={off || undefined} style:--x={HANDS.right} style:--y={HANDS.y} style:--w={HANDS.w} style:--h={HANDS.h}>
       <div style:zoom={zoom} style:width="{HANDS.w}px" style:height="{HANDS.h}px"><HandsKey shown={hands.shown} press={hands.toggle} /></div>
     </div>
   {/if}
@@ -165,12 +166,6 @@
     width: calc(var(--w) * var(--px));
     height: calc(var(--h) * var(--px));
     animation: hide-key 180ms var(--ease) backwards;
-  }
-  /* only where the window is wide enough to show the hands beside Learn */
-  @media (max-width: 73.99em) {
-    .hands-key {
-      display: none;
-    }
   }
   .hide.opening {
     animation: none;
