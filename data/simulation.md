@@ -73,15 +73,15 @@ Mean of 20 typists of each kind: wpm in everyday text, before Practice and after
 
 | typist | words | before | 1000 | 2000 | 4000 | 8000 | again | different |
 |---|---|--:|--:|--:|--:|--:|--:|--:|
-| beginner | the app | 17.6 | 28.8 | 37.4 | 47.5 | 53.6 | 13 % | 613 |
-| beginner | everyday words | 17.6 | 28.6 | 36.2 | 46.1 | 53.1 | 26 % | 401 |
-| beginner | random words | 17.6 | 29.0 | 37.3 | 47.1 | 53.0 | 6 % | 770 |
-| middle | the app | 30.0 | 39.8 | 45.4 | 50.7 | 54.6 | 8 % | 756 |
-| middle | everyday words | 30.0 | 39.9 | 45.4 | 50.9 | 54.6 | 19 % | 552 |
-| middle | random words | 30.0 | 39.8 | 45.4 | 50.3 | 53.7 | 3 % | 1042 |
-| quick | the app | 47.4 | 63.2 | 73.1 | 83.1 | 91.5 | 7 % | 778 |
-| quick | everyday words | 47.4 | 63.7 | 73.1 | 83.2 | 91.3 | 17 % | 579 |
-| quick | random words | 47.4 | 63.3 | 72.7 | 82.3 | 90.0 | 2 % | 1080 |
+| beginner | the app | 17.6 | 28.8 | 37.3 | 47.4 | 53.7 | 13 % | 549 |
+| beginner | everyday words | 17.6 | 28.6 | 36.2 | 45.8 | 53.0 | 29 % | 329 |
+| beginner | random words | 17.6 | 29.0 | 37.1 | 47.0 | 53.2 | 8 % | 638 |
+| middle | the app | 30.0 | 39.9 | 45.4 | 50.8 | 54.6 | 9 % | 735 |
+| middle | everyday words | 30.0 | 39.8 | 45.3 | 50.7 | 54.5 | 23 % | 459 |
+| middle | random words | 30.0 | 39.9 | 45.3 | 50.5 | 53.9 | 4 % | 895 |
+| quick | the app | 47.4 | 63.6 | 73.2 | 83.1 | 91.5 | 7 % | 761 |
+| quick | everyday words | 47.4 | 63.1 | 72.8 | 82.7 | 91.1 | 21 % | 483 |
+| quick | random words | 47.4 | 63.2 | 72.8 | 82.6 | 90.2 | 3 % | 951 |
 
 <!-- /sim -->
 
@@ -95,10 +95,10 @@ Mean of 20 typists of each kind: wpm in everyday text, before Practice and after
 
 | typist | words | first goal | stuck | goal then, wpm | word level then | own wpm then |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 51 | 0 | 50 | 10 (25000 words) | 59 |
-| beginner | random words | 222 | 0 | 50 | 10 (25000 words) | 59 |
-| middle | the app | 34 | 0 | 50 | 10 (25000 words) | 59 |
-| middle | random words | 135 | 0 | 50 | 10 (25000 words) | 60 |
+| beginner | the app | 52 | 0 | 50 | 10 (25000 words) | 59 |
+| beginner | random words | 228 | 2 | 50 | 10 (25000 words) | 58 |
+| middle | the app | 36 | 0 | 50 | 10 (25000 words) | 60 |
+| middle | random words | 155 | 0 | 50 | 10 (25000 words) | 59 |
 | fast, steady | the app | 3 | 0 | 60 | 10 (25000 words) | 64 |
 | fast, steady | random words | 3 | 0 | 60 | 10 (25000 words) | 64 |
 
@@ -106,7 +106,7 @@ Mean of 20 typists of each kind: wpm in everyday text, before Practice and after
 
 The first three rounds set the goal where the typist is, so the fast typist has theirs after them with any words. A slower typist reaches the first goal by typing, about four times sooner with the app. From then on the goal follows the typist and stops where their rounds are, and the word level climbs.
 
-**Why the goal needs both the letters and the rounds.** Mastered letters alone overestimate speed: a letter's time leaves out reading a word and the spaces, and its time part is scaled against a fixed `SlowMs`, so at a high goal a letter well slower than the goal still reads as mastered. On letters alone the goal runs away from the typist, every round fails, and the word level falls to the first one. The last three rounds must be at the *next* goal, not at the current one and not only near the next: a round under 90 % of its goal fails, so a typist who stopped improving would step up by chance and then fail half of the rounds. Three usual rounds in a row under 90 % take the goal down to where the typist is: that is for a goal out of reach, after a long break or picked by hand on an older version of the page.
+**Why the goal needs both the letters and the rounds.** Mastered letters alone overestimate speed: a letter's time leaves out reading a word and the spaces, and its time part is scaled against a fixed `SlowMs`, so at a high goal a letter well slower than the goal still reads as mastered. On letters alone the goal runs away from the typist, and every round is too slow for it. The last three rounds must be at the *next* goal, not at the current one and not only near the next: a round under 90 % of its goal fails, so a typist who stopped improving would step up by chance and then fail half of the rounds. Three usual rounds in a row under 90 % take the goal down to where the typist is: that is for a goal out of reach, after a long break or picked by hand on an older version of the page.
 
 The letters are those the word level times: a letter that begins a word is not timed, as its time has the reading in it. The 200 most common words have no q, x or z, and j only in *just*; the top 500 time no j and no q, the top 1000 no q. A goal that waited for them would not rise at these levels.
 
@@ -118,8 +118,8 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 291 ms | 345 ms | 270 ms |
-| random words | 331 ms | 341 ms | 289 ms |
+| the app | 310 ms | 363 ms | 278 ms |
+| random words | 341 ms | 355 ms | 294 ms |
 
 <!-- /sim -->
 
@@ -135,9 +135,9 @@ With the app the slow letters it saw come close to the rest, while those it neve
 
 | words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 43 | 8276 | 51 | 7631 | 128 ms |
-| without the hands | 43 | 7483 | 51 | 5996 | 209 ms |
-| random words | 421 | 78300 | 239 | 50521 | 194 ms |
+| the app | 43 | 8276 | 57 | 8351 | 129 ms |
+| without the hands | 43 | 7483 | 49 | 5824 | 213 ms |
+| random words | 421 | 78300 | 247 | 51885 | 188 ms |
 
 <!-- /sim -->
 
