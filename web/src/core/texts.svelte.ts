@@ -164,11 +164,6 @@ function build(lang: Lang) {
       levelDown: (n: number) => s("result.levelDown", { n: written(n) }),
     },
     data: {
-      progress: s("data.progress"),
-      save: s("data.save"),
-      load: s("data.load"),
-      export: s("data.export"),
-      import: s("data.import"),
       resetButton: s("data.resetButton"),
       restartLearn: s("data.restartLearn"),
       reset: s("data.reset"),
@@ -176,11 +171,7 @@ function build(lang: Lang) {
       confirmReset: s("data.confirmReset"),
       learnErased: s("data.learnErased"),
       allErased: s("data.allErased"),
-      confirmImport: (n: number) => s("data.confirmImport", { n }, n),
-      replace: s("data.replace"),
       cancel: s("data.cancel"),
-      imported: (n: number) => s("data.imported", { n }, n),
-      importFail: s("data.importFail"),
     },
     basics: {
       name: {

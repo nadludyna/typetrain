@@ -22,11 +22,6 @@ export interface Difficulty {
   mistakes: number;
 }
 
-export interface File {
-  progress: Progress;
-  rounds: Round[];
-}
-
 export interface History {
   last?: LastRound | null;
   rounds: Round[];
@@ -36,28 +31,10 @@ export interface History {
   since: number;
 }
 
-export interface Imported {
-  rounds: number;
-}
-
 export interface Key {
   char: string;
   finger: string;
   home?: boolean;
-}
-
-export interface KeyStat {
-  count: number;
-  errEma: number;
-  timeEma: number;
-  timedCount: number;
-  startEma?: number;
-  startCount?: number;
-  held?: boolean;
-  hits?: string;
-  from?: number;
-  slipped?: boolean;
-  before?: number;
 }
 
 export interface LastRound {
@@ -171,14 +148,6 @@ export interface PracticeStats {
   difficulties: Difficulty[];
   history: History;
   tired: boolean;
-}
-
-export interface Progress {
-  letters: Record<string, KeyStat>;
-  unlocked: number;
-  lap: number;
-  finished: number;
-  restarts: number;
 }
 
 export interface Result {

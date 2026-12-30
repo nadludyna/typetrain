@@ -1,6 +1,6 @@
-// The panel that a button of the footer opens over itself: the question of an import (ui/Data.svelte) and the reset
-// (ui/Reset.svelte). Esc, a click or the focus elsewhere, a key typed outside the panel or another mode closes it. It
-// changes twice a second at most, so a button hammered does not make a large area flash.
+// The panel that a button of the footer opens over itself: the reset (ui/Reset.svelte). Esc, a click or the focus
+// elsewhere, a key typed outside the panel or another mode closes it. It changes twice a second at most, so a button
+// hammered does not make a large area flash.
 
 import { untrack } from "svelte";
 import { deliver, layer, Rank } from "../core/route.svelte";
@@ -27,8 +27,7 @@ export class Panel<V extends string> {
   /** shown: what is on the screen. Closed, the panel stays there for a moment, inert */
   readonly shown: () => V | "";
 
-  /** onclose forgets what a question was about. */
-  constructor(private readonly onclose: () => void = () => {}) {
+  constructor() {
     this.shown = settled(() => this.view, VIEW_MS);
     $effect(() => this.no?.focus());
     layer(
@@ -75,7 +74,6 @@ export class Panel<V extends string> {
     if (!this.view) return;
     const at = document.activeElement;
     this.view = "";
-    this.onclose();
     if (!this.holds(at)) return;
     if (this.walked) this.opener?.focus();
     else if (at instanceof HTMLElement) at.blur();

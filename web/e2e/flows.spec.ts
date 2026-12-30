@@ -1,33 +1,10 @@
-// Flows walked start to finish that the other checks do not take: a backup
-// going round through the footer, what a reset forgets, a round that
-// waits for the server, and the theme kept across visits.
+// Flows walked start to finish that the other checks do not take: what a
+// reset forgets, a round that waits for the server, and the theme kept across visits.
 
 import { expect, type Page, test } from "@playwright/test";
 import type { LearnStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { foot, open, openReset, untyped } from "./page.ts";
-
-test("a backup goes round: export, reset everything, import it back, and every round is there again", async ({
-  page,
-}) => {
-  await open(page, "practice");
-  const before = await page.request.get("/api/export").then((r) => r.json());
-  expect(before.rounds.length).toBeGreaterThan(0);
-  const [download] = await Promise.all([page.waitForEvent("download"), foot(page, "Save progress").click()]);
-  const file = await download.path();
-
-  const panel = await openReset(page);
-  await panel.getByRole("button", { name: "Reset all" }).click();
-  await expect(panel).toHaveCount(0);
-  await expect.poll(async () => (await page.request.get("/api/export").then((r) => r.json())).rounds).toHaveLength(0);
-  // the page knows it before the backup goes back in
-  await expect(foot(page, "Save progress")).toBeDisabled();
-
-  await page.locator("[data-progress] input[type=file]").setInputFiles(file);
-  await expect(page.getByText(`Loaded ${before.rounds.length} rounds.`)).toBeVisible();
-  const after = await page.request.get("/api/export").then((r) => r.json());
-  expect(after.rounds).toEqual(before.rounds);
-});
+import { open, openReset, untyped } from "./page.ts";
 
 const rounds = async (page: Page) =>
   (await page.request.get("/api/export").then((r) => r.json())).rounds.length as number;
