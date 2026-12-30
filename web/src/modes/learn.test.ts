@@ -113,22 +113,16 @@ describe("the end of a round", () => {
     expect(await end({})).toMatchObject({ next: null, result: { round: { accuracy: 100 } }, length: "words-30" });
   });
 
-  it("is a card when the round opened a letter or mastered the last one", async () => {
-    expect((await end({ newLetter: "a" })).next).toEqual({
-      show: "opened",
-      letter: "a",
-      skilled: false,
-    });
+  it("is a card when the round mastered the last letter, and none when it opened one", async () => {
     expect((await end({ finished: true })).next).toEqual({ show: "finish" });
+    const { next, result } = await end({ newLetter: "a" });
+    expect(next).toBeNull();
+    expect(result?.changes[0]).toEqual({ kind: "opened", letter: "a" });
   });
 
-  it("advises a typist who types well once to go on to Reinforce, after the new letter if there is one", async () => {
+  it("advises a typist who types well once to go on to Reinforce", async () => {
     app.offered = false;
-    expect((await end({ newLetter: "a", skilled: true })).next).toEqual({
-      show: "opened",
-      letter: "a",
-      skilled: true,
-    });
+    expect((await end({ newLetter: "a", skilled: true })).next).toEqual({ show: "skilled" });
     expect(app.offered).toBe(true);
     expect((await end({ skilled: true })).next).toBeNull();
     app.offered = false;
@@ -209,7 +203,7 @@ describe("a check", () => {
 
   it("comes once every open letter is mastered, and opens the next one", async () => {
     const { next, news, asked, sent } = await run("ss ss", "a");
-    expect([next, news]).toEqual([{ show: "opened", letter: "a", skilled: false }, undefined]);
+    expect([next, news]).toEqual([null, expect.stringMatching(/^New letter: A\. /)]); // for a screen reader
     expect(asked).toMatchObject({ kind: "check" });
     expect(sent).toMatchObject({ kind: "check", length: "words-15" });
   });

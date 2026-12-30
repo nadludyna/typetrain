@@ -5,20 +5,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { full } from "./full.ts";
-import {
-  AT_END,
-  bring,
-  end,
-  keep,
-  learnt,
-  open,
-  openReset,
-  opensLetter,
-  options,
-  set,
-  typeLearn,
-  untyped,
-} from "./page.ts";
+import { AT_END, bring, end, keep, learnt, open, openReset, options, set, typeLearn, untyped } from "./page.ts";
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -117,10 +104,6 @@ for (const theme of THEMES)
     await expect(learnt(page)).toBeVisible();
     await page.waitForTimeout(1000); // the keys have filled
     await scan(page, "a round done");
-    await opensLetter(page);
-    await typeLearn(page);
-    await expect(page.getByRole("heading", { name: "New letter k" })).toBeVisible();
-    await scan(page, "a new letter");
   });
 
 for (const theme of THEMES)

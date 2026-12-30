@@ -9,21 +9,7 @@ import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
 import { full } from "./full.ts";
 import { layoutProblems } from "./layout.ts";
-import {
-  AT_END,
-  bring,
-  end,
-  keep,
-  letters,
-  open,
-  opensLetter,
-  options,
-  STEPS,
-  set,
-  still,
-  typeLearn,
-  untyped,
-} from "./page.ts";
+import { AT_END, bring, end, keep, letters, open, options, STEPS, set, still, typeLearn, untyped } from "./page.ts";
 
 // a laptop, a small laptop, a desktop, and the least room
 const LAPTOP = { width: 1366, height: 768 };
@@ -128,12 +114,11 @@ for (const size of SIZES) {
       });
     }
 
-    test(`the end of a round of Learn and a new letter are whole at ${size.width}×${size.height} in every language${full(size !== LAPTOP && size.width !== 500)}`, async ({
+    test(`the end of a round of Learn is whole at ${size.width}×${size.height} in every language${full(size !== LAPTOP && size.width !== 500)}`, async ({
       page,
     }) => {
-      test.slow(); // two rounds
+      test.slow(); // a whole round
       await open(page, "learn");
-      await opensLetter(page, ""); // the demo's newest letter may get to 100 % and bring a card at once
       /** through every language, by the header's button */
       const inAll = async (state: string, where: Locator, says: Key) => {
         for (const table of [pl, ru, en]) {
@@ -144,9 +129,6 @@ for (const size of SIZES) {
       };
       await typeLearn(page);
       await inAll("a round done", page.getByRole("heading", { level: 1 }), "nav.learn");
-      await opensLetter(page);
-      await typeLearn(page);
-      await inAll("a new letter", page.getByRole("status").getByRole("heading"), "letter.newTitle");
     });
   });
 }

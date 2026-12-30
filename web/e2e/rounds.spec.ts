@@ -197,8 +197,7 @@ test("a Learn round whose save is slow does not come over the next one, begun me
   release();
   await saved;
   await page.waitForTimeout(300);
-  await expect(page.locator(".arrived")).toHaveCount(0); // no key of a new letter
-  await expect(page.getByRole("status")).toHaveCount(0); // and no card
+  await expect(page.getByRole("status")).toHaveCount(0); // no card
   await type(page, 4);
   await expect(right(page)).toHaveCount(10);
 });
