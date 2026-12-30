@@ -1,24 +1,16 @@
 <script lang="ts">
-  // The place of an exercise or a mini-game above the board: its name and what to do on the left, a corner on the right,
-  // and under them the picture.
+  // The place of an exercise, or of the end of Basics, above the board: its name and what to do on the left, a corner on
+  // the right, and under them the picture.
   import type { Snippet } from "svelte";
-  import { T } from "../../core/texts.svelte";
 
-  let { title, how, others = [], paused, label = title, corner, children }: {
+  let { title, how, label = title, corner, children }: {
     title: string;
-    how: string;
-    /** what a game says at its other moments: they keep their room, so nothing moves when the text changes */
-    others?: string[];
-    /** the game waits, and says so in place of what to do; undefined: nothing here waits */
-    paused?: boolean;
+    how?: string;
     /** the accessible name of the whole place */
     label?: string;
     corner: Snippet;
     children: Snippet;
   } = $props();
-
-  const says = $derived(paused ? T.games.paused : how);
-  const texts = $derived([...new Set([how, ...others, ...(paused === undefined ? [] : [T.games.paused])])]);
 </script>
 
 <section class="lesson flex h-full flex-col" aria-label={label}>
@@ -26,7 +18,8 @@
     {#key title}
       <div class="head appear">
         <h2 class="title">{title}</h2>
-        <p class={["how", { live: paused !== undefined }]}>{#each texts as text (text)}<span class={{ off: text !== says }}>{text}</span>{/each}</p>
+        <!-- its row stays when there is nothing to say, so the picture keeps its place from one screen to the next -->
+        <p class="how">{how || "\u00a0"}</p>
       </div>
     {/key}
     {@render corner()}
@@ -54,22 +47,11 @@
     white-space: nowrap;
   }
   .how {
-    display: grid;
     margin-top: 4px;
     color: var(--sub);
     font-size: 17px;
     font-weight: 500;
     line-height: 24px;
-  }
-  /* what to do right now in a game: it changes, so it is read again and again */
-  .how.live {
-    color: var(--ink);
-  }
-  .how > span {
-    grid-area: 1 / 1;
-  }
-  .how > .off {
-    visibility: hidden;
   }
   /* shifted down by --lower, into the gap above the board, to keep the keys away from the instruction above them */
   .exercise {
@@ -112,6 +94,16 @@
     .how {
       grid-row: 2;
       grid-column: 1 / -1;
+    }
+  }
+  /* the narrowest: a long name takes two rows beside the corner */
+  @media (max-width: 22.4em) {
+    .top {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .title {
+      line-height: 30px;
+      white-space: normal;
     }
   }
   /* a low window: the name and what to do in one row, and the picture may reach over the gap above the board */
