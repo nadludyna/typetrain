@@ -42,7 +42,7 @@ export const learnCaps = (): Caps =>
  * keys are hit instead of it; after a round (`landed`), its slow pairs too. */
 export function practiceCaps(landed: RoundResult | null = null): Caps {
   const measured = speedGoal() !== undefined;
-  const absent = app.practice?.absent[app.level - 1] ?? "";
+  const absent = app.practice?.absent[app.practice.standing.level - 1] ?? "";
   return Object.fromEntries(
     (app.practice?.letters ?? []).map((l) => {
       const ms = Math.round(l.avgMs);

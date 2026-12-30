@@ -1,7 +1,6 @@
-// Typing latency: node e2e/perf.ts [--mode practice] [--kind sprint] [--runs 3]
+// Typing latency: node e2e/perf.ts [--mode practice] [--runs 3]
 // [--slow 6] [--bare] [--against main] [--goal 15] [--port 3000], from web/.
-// --kind sprint types a Practice sprint, which shows its whole text. Three
-// numbers: style recalc per key at full speed, key → caret start and the share
+// Three numbers: style recalc per key at full speed, key → caret start and the share
 // of slow frames with the CPU slowed down. Without --against it measures the
 // server on --port, and with --goal it fails when the slow frames are over that
 // many percent (the goal is 15; CI runs it so). With --against it
@@ -18,7 +17,6 @@ const port = Number(args.port ?? 3000);
 const opt = {
   url: `http://localhost:${port}`,
   mode: args.mode ?? "learn",
-  kind: args.kind ?? "",
   slow: Number(args.slow ?? 6),
   delay: 80,
   keys: 50,
@@ -67,7 +65,7 @@ const median = (a: number[]) => {
 async function oneRun(browser: Browser, cpu: number) {
   const ctx = await browser.newContext({ baseURL: opt.url, viewport: { width: 1920, height: 1080 } });
   const keyboard = { learn: !opt.bare, practice: !opt.bare };
-  await keep(ctx, { checkedIn: true, screen: opt.mode, keyboard, kind: opt.kind });
+  await keep(ctx, { checkedIn: true, screen: opt.mode, keyboard });
   const page = await ctx.newPage();
   await page.goto("/");
   await page.waitForFunction((n) => document.querySelectorAll("[data-text] > span[data-m]").length > n, opt.keys + 1);
@@ -123,7 +121,7 @@ const numbers = ({ fast, slow }: Runs) => ({
   slow: median(slow.map((r) => r.slow)) * 100,
 });
 const fmt = (x: number, d = 1) => x.toFixed(d);
-const title = `mode ${opt.mode}${opt.kind ? ` ${opt.kind}` : ""}${opt.bare ? " (bare: no keyboard)" : ""}, ${opt.keys} keys every ${opt.delay} ms`;
+const title = `mode ${opt.mode}${opt.bare ? " (bare: no keyboard)" : ""}, ${opt.keys} keys every ${opt.delay} ms`;
 
 if (!opt.against) {
   const n = numbers(await measure());

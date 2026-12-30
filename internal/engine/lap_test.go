@@ -65,3 +65,24 @@ func TestRoundsReach(t *testing.T) {
 		t.Error("with no rounds asked for, mastered letters are enough")
 	}
 }
+
+func TestRoundsBelow(t *testing.T) {
+	cases := []struct {
+		name string
+		wpms []float64
+		want bool
+	}{
+		{"the last three are under it", []float64{30, 35, 20}, true},
+		{"older rounds do not count", []float64{30, 35, 20, 50}, true},
+		{"one of the last three is at it", []float64{30, 36, 20}, false},
+		{"too few rounds at the step", []float64{30, 30}, false},
+	}
+	for _, c := range cases {
+		if got := RoundsBelow(c.wpms, 36, 3); got != c.want {
+			t.Errorf("%s: %v", c.name, got)
+		}
+	}
+	if RoundsBelow(nil, 36, 0) {
+		t.Error("with no rounds asked for, none is too slow")
+	}
+}

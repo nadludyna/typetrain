@@ -6,7 +6,7 @@ The tables are written by the simulator: `go run ./tools/sim -write data/simulat
 
 ## How the app chooses words
 
-A round has 30 words (`internal/engine/round.go`). One of 15 is the first half of it, so it has fewer missed words and no short ones at its end; the typists below type whole rounds:
+A round has 30 words (`internal/engine/round.go`):
 
 - **Two families** of words run through it. The words of a family share a move of three keys: *night, right, fought*. The app picks the families that cost this typist the most: how common the words are, times how much longer than usual the typist takes for the move, measured over the last 20 rounds. In Learn, every word of the families has the letter in focus.
 - **Short words** begin and end the round.
@@ -106,7 +106,7 @@ Mean of 20 typists of each kind: wpm in everyday text, before Practice and after
 
 The first three rounds set the goal where the typist is, so the fast typist has theirs after them with any words. A slower typist reaches the first goal by typing, about four times sooner with the app. From then on the goal follows the typist and stops where their rounds are, and the word level climbs.
 
-**Why the goal needs both the letters and the rounds.** Mastered letters alone overestimate speed: a letter's time leaves out reading a word and the spaces, and its time part is scaled against a fixed `SlowMs`, so at a high goal a letter well slower than the goal still reads as mastered. On letters alone the goal runs away from the typist, every round fails, and the word level falls to the first one. The last three rounds must be at the *next* goal, not at the current one and not only near the next: a round under 90 % of its goal fails and nothing takes the goal down again, so a typist who stopped improving would step up by chance once and then fail half of the rounds for good.
+**Why the goal needs both the letters and the rounds.** Mastered letters alone overestimate speed: a letter's time leaves out reading a word and the spaces, and its time part is scaled against a fixed `SlowMs`, so at a high goal a letter well slower than the goal still reads as mastered. On letters alone the goal runs away from the typist, every round fails, and the word level falls to the first one. The last three rounds must be at the *next* goal, not at the current one and not only near the next: a round under 90 % of its goal fails, so a typist who stopped improving would step up by chance and then fail half of the rounds. Three usual rounds in a row under 90 % take the goal down to where the typist is: that is for a goal out of reach, after a long break or picked by hand on an older version of the page.
 
 The letters are those the word level times: a letter that begins a word is not timed, as its time has the reading in it. The 200 most common words have no q, x or z, and j only in *just*; the top 500 time no j and no q, the top 1000 no q. A goal that waited for them would not rise at these levels.
 

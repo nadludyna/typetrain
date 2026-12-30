@@ -32,7 +32,7 @@ function browser(): { store: Store; lock: Lock } {
       put: async (f, r, rounds) => {
         await new Promise((resolve) => setTimeout(resolve, 5));
         const kept = rounds !== "all" && file ? JSON.parse(file) : [];
-        file = JSON.stringify([...kept, ...(rounds === "none" ? [] : JSON.parse(f))]);
+        file = JSON.stringify([...kept, ...JSON.parse(f)]);
         rev = r;
       },
     },
@@ -110,18 +110,16 @@ describe("tab", () => {
     expect(await b.store.file()).toBe('["one"]');
   });
 
-  it("writes only the new round at a round's end, none after a step, and everything after a reset", async () => {
+  it("writes only the new round at a round's end, and everything after a reset", async () => {
     const b = browser();
     const put = vi.spyOn(b.store, "put");
     const t = open(b);
     await t.call("POST", "/api/learn/results", "one");
     await t.call("POST", "/api/learn/results", "two");
     expect(put).toHaveBeenLastCalledWith('["two"]', 2, "new");
-    await t.call("POST", "/api/practice/step", "");
-    expect(put).toHaveBeenLastCalledWith('["two"]', 3, "none");
     expect(await history(open(b))).toEqual(["one", "two"]);
     await t.call("POST", "/api/learn/reset", "");
-    expect(put).toHaveBeenLastCalledWith('["one","two"]', 4, "all");
+    expect(put).toHaveBeenLastCalledWith('["one","two"]', 3, "all");
   });
 
   it("goes on with its own copy when the browser refuses to keep it, and says so once", async () => {

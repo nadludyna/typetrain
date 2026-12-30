@@ -2,10 +2,12 @@
 
 package engine
 
+import "slices"
+
 type LapParams struct {
 	StepWPM float64
 	MaxWPM  float64
-	Rounds  int // the last rounds that must reach the next goal before it steps up
+	Rounds  int // the last rounds that must reach the next goal before it steps up, or be too slow for theirs before it goes down
 }
 
 func (p Params) ForLap(n int, lp LapParams) Params {
@@ -51,4 +53,10 @@ func RoundsReach(wpms []float64, need float64, lp LapParams) bool {
 		}
 	}
 	return true
+}
+
+// RoundsBelow is whether the speeds of the rounds typed at a step, the newest
+// first, take the goal down: each of the last n under least wpm.
+func RoundsBelow(wpms []float64, least float64, n int) bool {
+	return n > 0 && len(wpms) >= n && !slices.ContainsFunc(wpms[:n], func(w float64) bool { return w >= least })
 }

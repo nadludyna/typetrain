@@ -49,18 +49,17 @@ const (
 	ModePractice = "practice"
 )
 
-// KindSprint is a round of Practice besides the usual one, "": a few seconds
-// of the words the typist owns. It is kept and shown but moves no word level.
+// KindSprint is a round of Practice of a few seconds. The page no longer makes
+// them; those typed before are kept and shown, and move no word level.
 const KindSprint = "sprint"
 
 // KindCheck is the round of Learn that opens the next letter: a race with the
 // typist's own speed on a few lives (trainer.Check). Lost, it is Struck.
 const KindCheck = "check"
 
-// KindChase is the round of Practice that another caret ends: it comes from
-// behind, faster and faster, until it catches the typist. Its length is how
-// many seconds that took ("time-47"). It has the words of a usual round but, as
-// a sprint, moves no word level.
+// KindChase is a round of Practice that another caret ended by catching the
+// typist. Its length is how many seconds that took ("time-47"). The page no
+// longer makes them; those typed before are kept, as the sprints are.
 const KindChase = "chase"
 
 func ValidKind(k string) bool {

@@ -5,8 +5,6 @@
 package trainer
 
 import (
-	"slices"
-
 	"typetrain/internal/engine"
 	"typetrain/internal/storage"
 )
@@ -18,7 +16,6 @@ type PortionRequest struct {
 	Retry  []string `json:"retry"`  // words typed with a mistake, to come back
 	Kind   string   `json:"kind"`
 	Level  int      `json:"level"` // Practice's word level, 1..
-	Focus  string   `json:"focus"` // Learn: the letter the typist picked to practise, "" for Learn's own choice
 }
 
 // CheckPortion is what is wrong with the request, "" when nothing is.
@@ -28,9 +25,7 @@ func (t *Trainer) CheckPortion(req PortionRequest) string {
 	case len(req.Recent) > n || len(req.Retry) > n:
 		return "recent or retry: too long"
 	case !storage.ValidKind(req.Kind):
-		return "kind: the usual round or a sprint"
-	case req.Focus != "" && !slices.Contains(t.Words.Gen.Order(), req.Focus):
-		return "focus: not a letter of the keyboard"
+		return "kind: unknown kind of round"
 	}
 	return ""
 }
@@ -50,7 +45,7 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	gen, order := t.Words.Gen, t.Words.Gen.Order()
 	round := engine.Round{Open: gen.Clamp(now.Unlocked), Hands: known.Hands}
 	if practice {
-		gen, round = t.practiceRound(req.Kind, req.Level, known)
+		gen, round = t.practiceRound(req.Level, known)
 	}
 	p := t.ParamsOf(now)
 	if practice {
@@ -58,12 +53,10 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	}
 	round.Letters, round.Recent, round.Retry = now.Letters, req.Recent, req.Retry
 	if !practice {
-		picked := slices.Contains(order[:round.Open], req.Focus)
-		round.Focus, round.Drill = req.Focus, picked || gen.Finished(now.Letters, round.Open, p)
 		if round.Check = req.Kind == storage.KindCheck; round.Check {
-			round.Focus, round.Drill = order[round.Open-1], false
-		} else if !picked {
-			round.Focus = gen.RoundFocus(now.Letters, round.Open, p)
+			round.Focus = order[round.Open-1]
+		} else {
+			round.Focus, round.Drill = gen.RoundFocus(now.Letters, round.Open, p), gen.Finished(now.Letters, round.Open, p)
 		}
 	}
 	count := 1
@@ -76,10 +69,6 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 }
 
 // practiceRound is where a Practice round takes its words from, and what they are chosen by whatever the letters' numbers.
-func (t *Trainer) practiceRound(kind string, level int, known Known) (*engine.Generator, engine.Round) {
-	round := engine.Round{Open: len(t.Words.Gen.Order()), Hands: known.Hands}
-	if kind == storage.KindSprint {
-		round.Sprint = known.Owned
-	}
-	return t.Words.Levels[level-1](), round
+func (t *Trainer) practiceRound(level int, known Known) (*engine.Generator, engine.Round) {
+	return t.Words.Levels[level-1](), engine.Round{Open: len(t.Words.Gen.Order()), Hands: known.Hands}
 }

@@ -29,7 +29,7 @@ func (t *Trainer) Moves(res Result, known Known) []Move {
 	out := []Move{}
 	t.gen.Lock()
 	defer t.gen.Unlock()
-	gen, round := t.practiceRound(res.Kind, res.Level, known)
+	gen, round := t.practiceRound(res.Level, known)
 	for _, p := range gen.SlowPairs(round, t.Cfg.Engine) {
 		if c := typed[p.Pair]; c.N > 0 {
 			now := c.Time(t.Cfg.Engine)
@@ -52,7 +52,7 @@ func (t *Trainer) Tired(rounds []storage.Round) bool {
 	return profile.Tired(stamps, t.Cfg.Time)
 }
 
-// ---------- the hands and the owned words ----------
+// ---------- the hands ----------
 
 type knownCache struct {
 	mu      sync.Mutex
@@ -67,7 +67,6 @@ type knownKey struct {
 // Known is what the last rounds of every mode say of the typist.
 type Known struct {
 	Hands engine.Hands
-	Owned map[string]bool // the words they own
 	at    time.Time
 }
 
@@ -102,15 +101,12 @@ func (t *Trainer) Known(user string, practice, start bool) (Known, error) {
 
 // ReadKnown reads the last rounds.
 func (t *Trainer) ReadKnown(user string) (Known, error) {
-	rounds, err := t.Store.Rounds(user, "", t.Cfg.Owned.Rounds)
+	rounds, err := t.Store.Rounds(user, "", t.Cfg.Engine.Rounds)
 	if err != nil {
 		return Known{}, err
 	}
-	keys := Keys(rounds)
-	now := Known{at: time.Now(), Hands: engine.ReadHands(keys[:min(len(keys), t.Cfg.Engine.Rounds)], t.Cfg.Engine)}
-	slices.Reverse(keys) // ReadWords wants the oldest first
-	now.Owned = profile.ReadWords(keys, t.Cfg.Owned)
-	return now, nil
+	keys := Keys(rounds) // all of them with Rounds 0, which reads none (tools/sim)
+	return Known{at: time.Now(), Hands: engine.ReadHands(keys[:min(len(keys), t.Cfg.Engine.Rounds)], t.Cfg.Engine)}, nil
 }
 
 // Absent is, for each n, the letters that none of the n most common words has.
@@ -135,22 +131,6 @@ func (t *Trainer) Timed(level int) []string {
 	for _, c := range t.Words.Gen.Order() {
 		if slices.ContainsFunc(words, func(w string) bool { return strings.LastIndex(w, c) > 0 }) {
 			out = append(out, c)
-		}
-	}
-	return out
-}
-
-// OwnedPerList is how many of the n most common words the typist owns, for each n.
-func (t *Trainer) OwnedPerList(owned map[string]bool, sizes []int) []int {
-	out := make([]int, len(sizes))
-	for at, w := range t.Words.Common {
-		if !owned[w] {
-			continue
-		}
-		for i, n := range sizes {
-			if at < n {
-				out[i]++
-			}
 		}
 	}
 	return out

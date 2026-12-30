@@ -10,7 +10,7 @@ import (
 	"typetrain/internal/storage"
 )
 
-// A round's start after 60 rounds: every word of the longest list, the hands and the owned words read again.
+// A round's start after a full window of rounds: every word of the longest list and the hands read again.
 func BenchmarkLetterPortions_Start(b *testing.B) {
 	cfg := config.Default()
 	words, err := LoadWords(cfg, 1)
@@ -18,7 +18,7 @@ func BenchmarkLetterPortions_Start(b *testing.B) {
 		b.Fatal(err)
 	}
 	store, rng := storage.NewMemoryStore(), rand.New(rand.NewSource(1))
-	for range cfg.Owned.Rounds {
+	for range cfg.Engine.Rounds {
 		var keys []engine.Sample
 		for range cfg.Engine.RoundWords() {
 			for _, c := range words.Common[rng.Intn(5000)] {

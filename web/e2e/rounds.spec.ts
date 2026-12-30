@@ -4,7 +4,19 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import { count, lastRound, letters, open, openReset, options, pick, picked, play, still, untyped } from "./page.ts";
+import {
+  atLevel,
+  count,
+  lastRound,
+  letters,
+  open,
+  openReset,
+  options,
+  play,
+  settings,
+  still,
+  untyped,
+} from "./page.ts";
 
 const DELAY = 40; // ms between presses: under the server's 400 wpm
 
@@ -13,9 +25,11 @@ const right = (page: Page) => page.locator("[data-text] > span[data-m='1']");
 const wrong = (page: Page) => page.locator("[data-text] > span[data-m='2']");
 const type = async (page: Page, n: number) => page.keyboard.type((await untyped(page)).slice(0, n), { delay: DELAY });
 const result = lastRound;
-/** onTheWay is a letter of the way over Learn's text: an open one is a button that picks it to practise. */
+/** onTheWay is an open letter of the way over Learn's text. */
 const onTheWay = (page: Page, letter: string) =>
-  page.locator("[data-letters]").getByRole("button", { name: new RegExp(`^${letter}\\b`, "i") });
+  page.locator("[data-letters]").getByRole("img", { name: new RegExp(`^${letter}\\b`, "i") });
+/** STEADY is rounds at the last word level: no round moves it up, so no card of new words comes after one. */
+const STEADY = atLevel(10);
 /** safe is what a round says that waited while something else was on the screen. */
 const safe = (page: Page) => page.getByText(en["pause.away"], { exact: true });
 
@@ -70,7 +84,7 @@ async function finish(page: Page, delay = DELAY) {
 }
 
 test("a space typed out of habit after the last word leaves the round's numbers", async ({ page }) => {
-  await open(page, "practice");
+  await open(page, "practice", {}, STEADY);
   await wordsEnd(page);
   await page.keyboard.press("Tab"); // a round of the first words only
   await type(page, 1000);
@@ -99,7 +113,7 @@ test("letters typed after a quick look at another mode go to the mode the header
   await page.waitForTimeout(500); // the next change comes at once
   await page.keyboard.press("Alt+2");
   await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(onTheWay(page, "e")).toBeEnabled();
+  await expect(onTheWay(page, "e")).toBeVisible();
   await expect(right(page)).toHaveCount(0);
   await expect(wrong(page)).toHaveCount(0);
 });
@@ -210,31 +224,6 @@ test("a Practice round whose save is slow leaves the keys to the next one, begun
   await expect(result(page)).toHaveCount(0);
 });
 
-test("the first key of a sprint starts its own time, though the text came before the stats", async ({ page }) => {
-  await open(page, "practice", { kind: "sprint", sprint: 60 });
-  await page.route("**/api/practice/stats?*", async (route) => {
-    await new Promise((done) => setTimeout(done, 500));
-    await route.continue();
-  });
-  await page.reload();
-  await expect(letters(page).first()).toBeVisible();
-  await page.evaluate(() => {
-    const said = new Set<string>();
-    const frame = () => {
-      const now = document.querySelector("[data-count]")?.textContent?.trim();
-      if (now) said.add(now);
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-    Object.assign(window, { said });
-  });
-  await type(page, 3);
-  await page.waitForTimeout(400);
-  const said = await page.evaluate(() => [...(window as unknown as { said: Set<string> }).said]);
-  expect(said).toContain("60 s");
-  expect(said.filter((s) => !/^(60|59)\ss$/.test(s))).toEqual([]);
-});
-
 test("Tab with no server leaves the round in progress to be typed on", async ({ page }) => {
   await open(page, "learn");
   await type(page, 5);
@@ -248,28 +237,18 @@ test("Tab with no server leaves the round in progress to be typed on", async ({ 
 test("stats that do not come after a saved round are said for long enough to read, over the next text", async ({
   page,
 }) => {
-  await open(page, "practice", { words: 15 });
+  test.slow(); // a whole round
+  await open(page, "practice", {}, STEADY);
   let saved = false;
   await page.route("**/results", async (route) => {
     await route.continue();
     saved = true;
   });
   await page.route("**/practice/stats?*", (route) => (saved ? route.abort() : route.continue()));
-  await type(page, 1000);
-  await expect(result(page)).toBeVisible();
+  await finish(page);
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.waitForTimeout(1000); // the text came at once, and says nothing of the numbers, which are still the old ones
   await expect(page.getByText(en.server)).toBeVisible();
-});
-
-test("a message about something else than the text stays while the next words come", async ({ page }) => {
-  await open(page, "practice", { words: 15 });
-  await page.route("**/api/**", (route) => route.abort());
-  await options(page).getByRole("button", { name: "+" }).click(); // the next goal
-  const message = page.getByText(en.server);
-  await expect(message).toBeVisible();
-  for (let n = 0; n < 35; n++) await type(page, 1); // the round has all its words: it asks for none
-  await expect(message).toBeVisible();
 });
 
 test("the server away for one portion of a round: the message about it goes once the next words are in", async ({
@@ -287,29 +266,14 @@ test("the server away for one portion of a round: the message about it goes once
   await expect(result(page)).toHaveCount(0);
 });
 
-test("a click on an open letter in the middle of a round of Learn leaves the round", async ({ page }) => {
+test("a click on the way of letters or on a key in the middle of a round of Learn leaves the round", async ({
+  page,
+}) => {
   await open(page, "learn");
-  const letter = onTheWay(page, "e");
-  await expect(letter).toBeEnabled();
   await type(page, 5);
-  await expect(letter).toBeDisabled();
-  await letter.click({ force: true });
+  await onTheWay(page, "e").click();
   await page.locator('[data-key="e"]').click({ force: true });
   await type(page, 1);
-  await expect(right(page)).toHaveCount(6);
-  await expect(letter).toHaveAttribute("aria-pressed", "false");
-});
-
-test("a sprint stops while another mode is open", async ({ page }) => {
-  await open(page, "practice", { kind: "sprint", sprint: 15 });
-  await type(page, 5);
-  await page.keyboard.press("Alt+2");
-  await page.waitForTimeout(2500);
-  await page.keyboard.press("Alt+3");
-  await expect(safe(page)).toBeVisible();
-  await type(page, 1);
-  await expect(safe(page)).toHaveCount(0);
-  expect(Number.parseInt((await count(page).textContent()) ?? "", 10)).toBeGreaterThanOrEqual(14);
   await expect(right(page)).toHaveCount(6);
 });
 
@@ -336,10 +300,10 @@ test("a line beside the numbers says what the last round changed, in the accent,
     await route.fulfill({ response, json: body });
   });
   await standsAt(page, { level: 2, moved: 0, passes: 2 }, { level: 2, passes: 1 });
-  await open(page, "practice", { level: 2 });
+  await open(page, "practice");
   const said = page.locator("[data-news]");
-  const settings = ["top 500 words", "30 words", "goal 30"];
-  expect(await picked(page)).toEqual(settings);
+  const row = ["top 500 words", "goal 30"];
+  expect(await settings(page)).toEqual(row);
   await type(page, 1000);
   await expect(result(page)).toBeVisible();
   await expect(said).toHaveText("goal 30 → 40");
@@ -353,7 +317,7 @@ test("a line beside the numbers says what the last round changed, in the accent,
     expect(await color(said), theme).not.toBe(await color(plain));
   }
   // what the rounds are made of stands over the text as before, and a space begins no round
-  expect(await picked(page)).toEqual(settings);
+  expect(await settings(page)).toEqual(row);
   await page.waitForTimeout(750);
   await page.keyboard.press("Space");
   await expect(said).toHaveText("goal 30 → 40");
@@ -372,16 +336,16 @@ for (const size of [
   }) => {
     await page.setViewportSize(size);
     await wordsEnd(page);
-    await standsAt(page, { level: 3, moved: 1 });
+    await standsAt(page, { level: 3, moved: 1 }, { level: 2, moved: 0 });
     const begun: number[] = []; // the word level of each round's first words
     page.on("request", (r) => {
       if (r.url().endsWith("/portion") && r.postDataJSON().start) begun.push(r.postDataJSON().level);
     });
-    await open(page, "practice", { level: 2 });
+    await open(page, "practice");
     await type(page, 1000);
     const card = page.getByRole("status").filter({ has: page.getByRole("heading") });
     await expect(card.getByRole("heading", { name: "New words: top 1000" })).toBeVisible();
-    expect(await picked(page)).toContain("top 1k words"); // the level is marked in one place
+    expect(await settings(page)).toContain("top 1k words"); // the level is marked in one place
     await expect(card.getByRole("list")).toHaveCount(0);
     const some = card.locator("p");
     await expect(some).toHaveText(/^Among them: [a-z]+( [a-z]+){7}$/);
@@ -405,7 +369,7 @@ for (const size of [
     await page.waitForTimeout(600);
     await page.keyboard.press("Enter");
     await expect(card).toHaveCount(0);
-    expect(await picked(page)).toContain("top 1k words");
+    expect(await settings(page)).toContain("top 1k words");
     expect(begun.at(-1)).toBe(3);
   });
 
@@ -425,23 +389,25 @@ test("Practice lights the key to press through the whole round, whatever an olde
 test("a round that ends in the middle of its text has no key to press until the next text is there", async ({
   page,
 }) => {
-  test.slow(); // a sprint of fifteen seconds
   let answer = () => {};
   const held = new Promise<void>((done) => {
     answer = done;
   });
-  await open(page, "practice");
-  await pick(page, "15 seconds");
-  await page.route("**/api/practice/results", async (route) => {
+  await page.route("**/api/learn/stats?*", async (route) => {
+    const response = await route.fetch();
+    const check = { ready: true, words: 15, wpm: 0, lives: 1 };
+    await route.fulfill({ response, json: { ...(await response.json()), check } });
+  });
+  await open(page, "learn");
+  await page.route("**/api/learn/results", async (route) => {
     await held;
     await route.continue();
   });
   const lit = page.locator(".board .cap.now");
   await expect(lit).toHaveCount(1);
   await type(page, 3);
-  await page.waitForTimeout(7000); // no longer still than that: the clock of whoever is away stops
-  await type(page, 1);
-  await expect(lit).toHaveCount(0, { timeout: 12_000 }); // the time is up
+  await page.keyboard.press((await untyped(page))[0] === "x" ? "q" : "x"); // the only life
+  await expect(lit).toHaveCount(0);
   answer();
   await expect(lit).toHaveCount(1);
   // a text asked for in the middle of a round leaves the key lit while it is on its way
@@ -450,12 +416,12 @@ test("a round that ends in the middle of its text has no key to press until the 
   const waits = new Promise<void>((done) => {
     send = done;
   });
-  await page.route("**/api/practice/portion", async (route) => {
+  await page.route("**/api/learn/portion", async (route) => {
     await waits;
     await route.continue();
   });
-  const asked = page.waitForRequest("**/api/practice/portion");
-  const came = page.waitForResponse("**/api/practice/portion");
+  const asked = page.waitForRequest("**/api/learn/portion");
+  const came = page.waitForResponse("**/api/learn/portion");
   await page.keyboard.press("Tab");
   await asked;
   await page.waitForTimeout(300);
@@ -464,22 +430,6 @@ test("a round that ends in the middle of its text has no key to press until the 
   await came;
   await expect(right(page)).toHaveCount(0);
   await expect(lit).toHaveCount(1);
-});
-
-test("a round of 15 words is 15 words long, and counts like one of 30", async ({ page }) => {
-  await open(page, "practice");
-  const left = async () =>
-    (await page.request.get("/api/practice/stats?since=0").then((r): Promise<PracticeStats> => r.json())).standing
-      .passes;
-  const before = await left();
-  const sent = page.waitForRequest("**/api/practice/results");
-  await pick(page, "15 words");
-  expect(await picked(page)).toEqual(["top 200 words", "15 words", "goal 30"]);
-  await type(page, 1);
-  await expect(count(page)).toHaveText("0 / 15");
-  await finish(page);
-  expect((await sent).postDataJSON()).toMatchObject({ length: "words-15" });
-  await expect.poll(left).toBe(before - 1); // one round less to the next words
 });
 
 test("the bars of the tempo in Learn change twice a second at most, however fast the keys are", async ({ page }) => {
@@ -585,7 +535,7 @@ test("each step of Basics has its own ring: the one just typed through is ticked
 
 test("a round better than every one before is called the best, and one no better is not", async ({ page }) => {
   test.slow(); // two whole rounds
-  await open(page, "practice");
+  await open(page, "practice", {}, STEADY);
   await finish(page);
   await expect(result(page)).toContainText("best");
   await page.keyboard.press("Tab");
@@ -598,8 +548,14 @@ test("a round better than every one before is called the best, and one no better
 test("whoever types slowly has longer gaps: a letter pressed on from the last round begins no new one", async ({
   page,
 }) => {
-  test.slow(); // a sprint of fifteen seconds
-  await open(page, "practice", { kind: "sprint", sprint: 15 });
+  // a round of a few words, as it is typed slowly
+  await page.route("**/portion", async (route) => {
+    if (!route.request().postDataJSON().start) return route.abort();
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, words: body.words.slice(0, 1) } });
+  });
+  await open(page, "practice", {}, STEADY);
   while (!(await result(page).isVisible())) {
     await type(page, 1);
     await page.waitForTimeout(720);
@@ -615,7 +571,7 @@ test("whoever types slowly has longer gaps: a letter pressed on from the last ro
 
 test("whoever types the next text without a pause loses no letter of it", async ({ page }) => {
   test.slow(); // a whole round
-  await open(page, "practice");
+  await open(page, "practice", {}, STEADY);
   await finish(page);
   const next = (await untyped(page)).slice(0, 20);
   await page.keyboard.type(`qz ${next}`, { delay: 120 }); // first what the hand types on from the last round
@@ -644,7 +600,7 @@ test("a hand that corrects as the round ends leaves its numbers", async ({ page 
 
 test("after a pause a key that types nothing does not hold the next round back", async ({ page }) => {
   test.slow(); // a whole round
-  await open(page, "practice");
+  await open(page, "practice", {}, STEADY);
   await finish(page);
   await page.waitForTimeout(800); // the hands were still
   for (const key of ["Shift", "Escape", "Backspace"]) await page.keyboard.press(key);

@@ -27,6 +27,7 @@ const practice = (goal: number, ms: number[], calibrate = 0) => {
     calibrate,
     absent: [""],
     wordLevels: [200],
+    standing: { level: 1 },
     history: { rounds: [] as Round[] },
     letters: ms.map((avgMs, i) => letter(String.fromCharCode(97 + i), { avgMs, count: avgMs ? 50 : 0 })),
   } as PracticeStats;

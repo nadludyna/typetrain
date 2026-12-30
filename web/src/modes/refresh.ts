@@ -17,8 +17,7 @@ export async function refreshStats() {
 }
 
 /** refreshAll reads the stats again and replaces the round of each mode whose data a reset erased. `erased` is what is
- * gone: with Learn's progress the letter picked in it goes too, in the same step as `replaced`, so the text changes once;
- * a reset of Learn alone leaves Practice's round, and one of all begins Basics again, which only the browser keeps. */
+ * gone: a reset of Learn alone leaves Practice's round, and one of all begins Basics again, which only the browser keeps. */
 export async function refreshAll(erased: "learn" | "all") {
   try {
     await refreshStats();
@@ -26,7 +25,6 @@ export async function refreshAll(erased: "learn" | "all") {
     if (erased === "learn") return;
     app.replaced.practice++;
   } finally {
-    app.setPick("");
     if (erased === "all") {
       app.setBasics(null);
       keep("games", null); // the records of the mini-games that older versions had

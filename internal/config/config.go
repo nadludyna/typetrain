@@ -33,7 +33,7 @@ type Config struct {
 	Limits Limits
 
 	Alphabet string   // the letters of the language
-	Lengths  []string // the round lengths a round may have; the words are those of ROUNDS in web/src/core/state.svelte.ts
+	Lengths  []string // the round lengths a round may have. The page makes only words-30 and a check's words-15 now: the others are for older rounds
 
 	ConsistencyMinSeconds int
 	ConfusionMin          int  // so many times one key typed instead of another is a habit, and shown
@@ -46,14 +46,12 @@ type Config struct {
 	Calibrate             int   // Practice's first rounds: after this many the speed goal starts where the typist is
 	WordLevels            []int // Practice's word levels: each takes the n most common words
 	Levels                levels.Params
-	Owned                 profile.WordParams // the words a typist owns
 	Time                  profile.TimeParams // warm-up, tiredness
 	Checkin               Checkin
 	Check                 Check
 	Skilled               Skilled
 	ToLearn               ToLearn
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
-	SprintSeconds         []int        // how long a sprint may be, the first by default; each is a "time-n" of Lengths
 	NewWords              int          // how many of the words that a new word level brings the page names
 }
 
@@ -184,7 +182,6 @@ func Default() Config {
 		Laps:                  engine.LapParams{StepWPM: 10, MaxWPM: 200, Rounds: 3},
 		Calibrate:             3,
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
-		SprintSeconds:         []int{15, 30, 60},
 		Checkin:               Checkin{SomeLetters: 10},
 		Check:                 Check{Words: 15, Rounds: 3, ShareStep: 0.07, LeastShare: 0.5, Lives: 3, MostLives: 10},
 		NewWords:              8,
@@ -231,7 +228,6 @@ func Default() Config {
 			AccTimed:  30,
 			AccSlip:   80,
 		},
-		Owned: profile.WordParams{Rounds: 60, OwnHits: 3, Slack: 1.1},
 		Time: profile.TimeParams{
 			Sitting: 30 * time.Minute, TiredRuns: 3, TiredDrop: 3,
 			ColdAfter: 6 * time.Hour,
@@ -243,7 +239,7 @@ func Default() Config {
 			FailAccuracy: 92,
 			FailSpeed:    0.9,
 			PassesUp:     3,
-			FailsDown:    2,
+			FailsDown:    3, // as many as up: with two, an ordinary slow moment took a level away and the level kept jumping
 		},
 	}
 }

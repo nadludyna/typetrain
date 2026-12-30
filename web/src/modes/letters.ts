@@ -4,20 +4,17 @@
 import { post, roundId, save } from "../core/api";
 import type { PortionRequest, Portions, Result } from "../core/api-types";
 import type { Round } from "../core/round";
-import type { Kind } from "../core/state.svelte";
 
 // One stream gives every round of a source; each is saved under an id of its own.
 export class LetterStream {
   constructor(
     private path: "learn" | "practice",
-    private kind: Kind | "check",
+    private kind: "" | "check",
     private level = 0,
-    /** Learn: the letter the typist picked to practise, "" for Learn's own choice */
-    private focus = "",
   ) {}
 
   private async ask(req: Pick<PortionRequest, "start" | "recent" | "retry">): Promise<Portions> {
-    const body: PortionRequest = { ...req, kind: this.kind, level: this.level, focus: this.focus };
+    const body: PortionRequest = { ...req, kind: this.kind, level: this.level };
     return post<Portions>(`/api/${this.path}/portion`, body);
   }
 

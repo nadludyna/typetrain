@@ -18,7 +18,7 @@ export interface ModeView {
   source: () => Source;
   /** the choices the source depends on: a changed one makes a new source and a new round */
   choices: () => unknown[];
-  /** the row over the text: where the typist is, or what the rounds are made of. It stays while cards come and go */
+  /** the row over the text: where the typist is. It stays while cards come and go */
   top: Component<{ /** the letter just opened, "" for none */ fresh: string }>;
   /** the line under the text: how the round goes */
   line: Component<LineProps>;
@@ -35,7 +35,7 @@ export interface ModeView {
 export const MODES: Record<Mode, ModeView> = {
   learn: {
     source: learnSource,
-    choices: () => [app.learnPick, app.replaced.learn],
+    choices: () => [app.replaced.learn],
     top: Path,
     line: Tempo,
     caps: learnCaps,
@@ -44,7 +44,7 @@ export const MODES: Record<Mode, ModeView> = {
   },
   practice: {
     source: practiceSource,
-    choices: () => [app.kind, app.level, app.sprint, app.words, app.replaced.practice],
+    choices: () => [app.replaced.practice],
     top: RoundOptions,
     line: Pace,
     caps: practiceCaps,

@@ -15,6 +15,13 @@ export function demo() {
   return rounds;
 }
 
+/** atLevel is the demo's rounds with the last of Reinforce typed at this word level, so the next one is too. */
+export function atLevel(level: number) {
+  const data = JSON.parse(demo());
+  data.rounds.findLast((r: { mode: string }) => r.mode === "practice").level = level;
+  return JSON.stringify(data);
+}
+
 /** bring imports rounds, the demo's if none are given. An open page shows them after a reload. */
 export async function bring(page: Page, data: unknown = demo()) {
   expect((await page.request.post("/api/import", { data })).ok()).toBe(true);
@@ -159,35 +166,15 @@ export async function openReset(page: Page) {
   return page.getByRole("dialog", { name: "Reset" });
 }
 
-/** count is how far the round being typed is, under its text: "3 / 30", "12 s". */
+/** count is how far the round being typed is, under its text: "3 / 30". */
 export const count = (page: Page) => page.locator("[data-count]");
 
-/** options is the row over Reinforce's text with what its rounds are made of. */
+/** options is the row over Reinforce's text: the word level and the speed goal. */
 export const options = (page: Page) => page.locator(".options");
 
-/** picked is the options in use: "top 200 words", "30 words", and the goal once there is one. */
-export async function picked(page: Page) {
-  const names = await options(page)
-    .getByRole("radio", { checked: true })
-    .evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
+/** settings is what the row says: "top 200 words", and the goal once there is one. */
+export async function settings(page: Page) {
+  const said = [await options(page).locator("[data-level]").textContent()];
   const goal = options(page).locator("[data-goal]");
-  return (await goal.count()) ? [...names, `goal ${await goal.textContent()}`] : names;
-}
-
-/** pick puts these options in use: "top 500 words", "15 seconds", "goal 40". */
-export async function pick(page: Page, ...names: string[]) {
-  for (const name of names) {
-    const goal = /^goal (\d+)$/.exec(name)?.[1];
-    if (!goal) {
-      await options(page).getByRole("radio", { name, exact: true }).click();
-      await expect(options(page).getByRole("radio", { name, exact: true })).toBeChecked();
-      continue;
-    }
-    const now = async () => Number(await options(page).locator("[data-goal]").textContent());
-    for (let i = 0; i < 20 && (await now()) !== Number(goal); i++)
-      await options(page)
-        .getByRole("button", { name: (await now()) < Number(goal) ? "+" : "−", exact: true })
-        .click();
-    expect(await now()).toBe(Number(goal));
-  }
+  return (await goal.count()) ? [...said, `goal ${await goal.textContent()}`] : said;
 }

@@ -1,9 +1,7 @@
 <script lang="ts">
   // The row over Learn's text: the 26 letters in the order they open, each a key. While a round is typed the key of a
   // letter fills up with its finger's colour as its accuracy grows, and is whole in it once the letter is mastered. The one
-  // the round is about stands out of the row, in a check the one it opens. A click on an open one makes the rounds about it,
-  // and a second click gives the choice back to Learn. While a round is typed nothing can be picked: a pick begins a new
-  // round, so a stray click would lose this one.
+  // the round is about stands out of the row, in a check the one it opens. Learn chooses it: there is nothing to press here.
   import { fingerOf } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
@@ -16,32 +14,17 @@
   const letters = $derived(app.learn?.letters ?? []);
   const open = $derived(app.learn?.unlocked ?? 0);
   // in a check: the letter it opens
-  const about = $derived(fresh || (checkOf(app.learn, app.learnPick) ? letters[open]?.char : undefined) || (letters.some((l) => l.open && l.char === app.learnPick) ? app.learnPick : (app.learn?.focus ?? "")));
-
-  // the row is one stop of the Tab key, and the arrow keys walk it
-  let list = $state<HTMLOListElement>();
-  let stop = $state("");
-  const tabStop = $derived(letters.find((l) => l.open && l.char === (stop || app.learnPick))?.char ?? letters[open - 1]?.char);
-  const buttons = () => [...(list?.querySelectorAll("button") ?? [])];
-  function walk(e: KeyboardEvent) {
-    const all = buttons();
-    const from = all.findIndex((b) => b === e.target);
-    const to = { ArrowLeft: from - 1, ArrowRight: from + 1, Home: 0, End: all.length - 1 }[e.key];
-    if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
-    e.preventDefault();
-    all[to]?.focus();
-  }
+  const about = $derived(fresh || (checkOf(app.learn) ? letters[open]?.char : undefined) || app.learn?.focus);
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions (the letters inside take the focus; the handler only moves it) -->
-<ol bind:this={list} aria-label={T.letter.openOf(open, letters.length)} onkeydown={walk} data-letters>
+<ol aria-label={T.letter.openOf(open, letters.length)} data-letters>
   {#each letters as l (l.char)}
     {const mark = $derived(marks.now[l.char] ?? l)}
     {const level = $derived(`${Math.floor(mark.level)}%`)}
     <li class={["hue", { open: l.open, done: l.open && mark.done, about: l.char === about }]} style:--c={app.layout?.fingers[fingerOf(l.char)]?.color}>
       {#if l.open}
-        <button type="button" aria-label="{l.char.toUpperCase()} {level}" aria-pressed={l.char === app.learnPick} disabled={app.calm} tabindex={l.char === tabStop ? 0 : -1} {@attach tip(() => level)} onfocus={() => (stop = l.char)} onclick={() => app.pickLetter(l.char)}
-          ><i class="fill" style:clip-path="inset({100 - mark.level}% 0 0)"></i><span>{l.char}</span></button
+        <span class="key" role="img" aria-label="{l.char.toUpperCase()} {level}" {@attach tip(() => level)}
+          ><i class="fill" style:clip-path="inset({100 - mark.level}% 0 0)"></i><span>{l.char}</span></span
         >
       {:else}<span class="closed">{l.char}</span>{/if}
     </li>
@@ -58,7 +41,7 @@
   li {
     transition: translate 180ms var(--ease);
   }
-  button,
+  .key,
   .closed {
     position: relative;
     display: grid;
@@ -71,17 +54,16 @@
     font: 600 15px/1 var(--font-ui);
     text-transform: uppercase;
   }
-  button {
+  .key {
     background: var(--key);
     box-shadow: inset 0 0 0 1px var(--ghost);
     color: var(--ink);
     overflow: hidden;
-    transition: translate 120ms var(--ease);
   }
-  button > span {
+  .key > span {
     position: relative;
   }
-  .done button {
+  .done .key {
     color: var(--tint);
   }
   .fill {
@@ -89,9 +71,6 @@
     inset: 0;
     background: var(--tint-face);
     transition: clip-path 260ms var(--ease);
-  }
-  button:hover:not(:disabled) {
-    translate: 0 -2px;
   }
   /* what the round is about: out of the row, on a line of its finger's colour */
   .about {
@@ -111,14 +90,14 @@
     background: var(--lit-face);
   }
   @media (max-width: 59.94em) {
-    button,
+    .key,
     .closed {
       border-radius: 6px;
       font-size: 13px;
     }
   }
   @media (forced-colors: active) {
-    button {
+    .key {
       outline: 1px solid CanvasText;
       outline-offset: -1px;
     }

@@ -11,10 +11,6 @@ export type Mode = "learn" | "practice";
 export type Screen = "basics" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
 export const SCREENS: Screen[] = ["basics", "learn", "practice"];
-export type Kind = "" | "sprint" | "chase";
-const KINDS: Kind[] = ["", "sprint", "chase"];
-/** How many words a usual round of Practice may have; each is one of the Lengths in internal/config. */
-export const ROUNDS = [15, 30, 60];
 type Theme = "dark" | "light";
 
 class State {
@@ -24,9 +20,6 @@ class State {
   layout = $state.raw<Layout | null>(null);
   learn = $state.raw<LearnStats | null>(null);
   practice = $state.raw<PracticeStats | null>(null);
-
-  /** learnPick: the open letter the typist picked on the way of letters to practise, "" while Learn chooses */
-  learnPick = $state<string>(kept("learnPick", ""));
 
   /** basics: how far Basics has come, as the browser keeps it: progressOf (core/basics.ts) reads it */
   basics = $state.raw<unknown>(kept("basics", null));
@@ -38,13 +31,6 @@ class State {
   keyboard = $state<Record<Mode, boolean>>({ learn: true, practice: true, ...kept("keyboard", {}) });
   /** hands: the fingertips lie on the keys in Learn */
   hands = $state<boolean>(kept("hands", true));
-  /** kind: Practice's kind of round; Learn has only the usual one */
-  kind = $state<Kind>(keptOneOf("kind", KINDS, ""));
-  level = $state<number>(kept("level", 1)); // Practice's word level, 1..
-  /** sprint: how many seconds a sprint is; 0 until picked: the first the server offers */
-  sprint = $state<number>(kept("sprint", 0));
-  /** words: how many words a usual round of Practice has */
-  words = $state<number>(keptOneOf("words", ROUNDS, 30));
 
   checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
   offered = $state<boolean>(kept("offered", false)); // Learn has said once that the typist types already
@@ -101,17 +87,6 @@ class State {
   toggleHands() {
     this.hands = !this.hands;
     keep("hands", this.hands);
-  }
-
-  /** pickLetter makes Learn's rounds lean on a letter; the same letter again gives the choice back to Learn. */
-  pickLetter(letter: string) {
-    this.setPick(this.learnPick === letter ? "" : letter);
-  }
-
-  /** setPick sets the letter picked, "" for none. */
-  setPick(letter: string) {
-    this.learnPick = letter;
-    keep("learnPick", letter);
   }
 
   /** setBasics keeps how far Basics has come, null for nothing done. */

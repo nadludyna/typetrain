@@ -33,10 +33,10 @@
   $effect.pre(() => {
     marks.now = now().marks;
   });
-  const check = $derived(checkOf(stats, app.learnPick));
+  const check = $derived(checkOf(stats));
   const lives = $derived(check ? Math.max(0, check.lives - (live.typing ? missesOf(live.samples()) : 0)) : 0);
   // a round with nothing to master is about one letter all the same
-  const drills = $derived(stats && !toMaster(stats, app.learnPick).length ? app.learnPick || stats.focus : "");
+  const drills = $derived(stats && !toMaster(stats).length ? stats.focus : "");
   const bars = $derived(
     now()
       .presses.filter((p) => (drills ? p.char === drills : p.fills))

@@ -80,28 +80,6 @@ func TestLetterPortions_GoesOnFromTheRoundSoFar(t *testing.T) {
 			t.Errorf("%s was missed, and is not in %v", so[4], last)
 		}
 	}
-	owned := map[string]bool{}
-	for _, w := range words.Common[500 : 500+cfg.Engine.MinWords] {
-		if len(w) > 1 {
-			owned[w] = true
-		}
-	}
-	for range cfg.Owned.OwnHits {
-		var keys []engine.Sample
-		for w := range owned {
-			for _, r := range w + " " {
-				keys = append(keys, engine.Sample{Char: string(r), Ms: 200})
-			}
-		}
-		if err := tr.Store.Save("g1", nil, &storage.Round{Mode: storage.ModePractice, Length: "words-30", Keys: keys, FinishedAt: time.Now()}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, w := range ask(PortionRequest{Start: true, Kind: storage.KindSprint}) {
-		if !owned[w] {
-			t.Errorf("%s in a sprint, and not owned", w)
-		}
-	}
 }
 
 // A round goes on by what it started with, though a round of the other mode was typed in between.

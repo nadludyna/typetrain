@@ -60,17 +60,14 @@ test("Reset all erases a round that waits for the server too", async ({ page }) 
   expect(await rounds(page)).toBe(0);
 });
 
-test("Reset all forgets the letter picked in Learn, with one new text", async ({ page }) => {
-  await open(page, "learn", { learnPick: "e" });
-  const key = page.getByRole("button", { name: /^E\b/ }); // on the way of letters
-  await expect(key).toHaveAttribute("aria-pressed", "true");
+test("Reset all gives Learn one new text", async ({ page }) => {
+  await open(page, "learn");
   let texts = 0;
   page.on("request", (r) => {
     if (r.url().endsWith("/portion") && r.postDataJSON().start) texts++;
   });
   await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
-  await expect(key).toHaveAttribute("aria-pressed", "false");
-  expect(await page.evaluate(() => localStorage.getItem("tt.learnPick"))).toBe('""');
+  await expect.poll(() => rounds(page)).toBe(0);
   await page.waitForTimeout(800);
   expect(texts).toBe(1);
 });
@@ -120,7 +117,7 @@ test("Reset Learn leaves Practice as it is: its keys, its numbers and the text i
   // Learn itself is at its start: six letters open, none of them typed
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.locator(".board .cap.open")).toHaveCount(6);
-  const way = page.getByRole("list", { name: "6 of 26 letters open" }).getByRole("button");
+  const way = page.getByRole("list", { name: "6 of 26 letters open" }).getByRole("img");
   await expect(way).toHaveCount(6);
   for (const name of await way.evaluateAll((all) => all.map((el) => el.getAttribute("aria-label"))))
     expect(name, "a letter not typed yet").toMatch(/^[A-Z] 0%$/);

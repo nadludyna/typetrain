@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import type { LearnResult, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import { bring, finishes, keep, openReset, opensLetter, pick, untyped } from "./page.ts";
+import { bring, finishes, keep, openReset, opensLetter, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -109,7 +109,6 @@ const STATES: State[] = [
       await p.waitForTimeout(1000);
     },
   },
-  { name: "learn-picked", kept: { screen: "learn", checkedIn: true, learnPick: "e" }, demo: true }, // a letter picked by hand
   {
     // the round masters the last letter: Learn's end
     name: "learn-finish",
@@ -181,17 +180,6 @@ const STATES: State[] = [
     act: (p) => typeSome(p, 12),
   },
   { name: "practice-first", kept: { screen: "practice", checkedIn: true } }, // no goal is measured yet
-  {
-    name: "practice-options", // other ones than the usual, and a goal further up
-    kept: { screen: "practice", checkedIn: true, level: 3 },
-    demo: true,
-    act: (p) => pick(p, "60 seconds", "goal 60"),
-  },
-  {
-    name: "practice-sprint",
-    kept: { screen: "practice", checkedIn: true, kind: "sprint" },
-    demo: true,
-  },
   // a typist some way in: its letters partly filled
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
   { name: "learn-no-keys", kept: { screen: "learn", checkedIn: true, keyboard: NO_KEYS }, demo: true },
