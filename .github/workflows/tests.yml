@@ -1,6 +1,8 @@
-# Every check of go run ./tools/check, on every pull request that changes more
-# than Markdown, with a PostgreSQL for the store's tests. The browser checks take
-# the longest, so six machines share them.
+# A pull request that changes more than Markdown gets the quick checks, with a
+# PostgreSQL for the store's tests, and the browser checks that are not tagged @full.
+# main gets everything after each merge: also @full (the same checks again in more
+# windows, themes and languages), the typing speed and docker compose. To run
+# everything on a branch: gh workflow run tests.yml --ref <branch>
 # `check` is required to merge, so it must report on every pull request: it always runs
 # and reads what the other jobs came to (a workflow that never starts leaves the pull
 # request waiting forever, and a skipped job counts as passed).
@@ -8,7 +10,15 @@ name: Tests
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
+
+# a new push makes the run of the one before useless: it only holds machines the
+# other pull requests wait for
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -18,18 +28,17 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       run: ${{ steps.diff.outputs.run }}
+      docker: ${{ steps.diff.outputs.docker }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - id: diff
         run: |
-          if [ "${{ github.event_name }}" != pull_request ] \
-            || git diff --name-only HEAD^1 HEAD | grep -qvE '\.md$|^LICENSE$'; then
-            echo run=true >> "$GITHUB_OUTPUT"
-          else
-            echo run=false >> "$GITHUB_OUTPUT"
-          fi
+          changed() { [ "${{ github.event_name }}" != pull_request ] || git diff --name-only HEAD^1 HEAD | grep -q "$@"; }
+          changed -vE '\.md$|^LICENSE$' && run=true || run=false
+          changed -E '^(Dockerfile|compose\.yaml|\.dockerignore)$' && docker=true || docker=false
+          printf 'run=%s\ndocker=%s\n' "$run" "$docker" >> "$GITHUB_OUTPUT"
 
   quick:
     needs: changes
@@ -71,7 +80,7 @@ jobs:
     strategy:
       fail-fast: false # one run shows every failure
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -86,10 +95,10 @@ jobs:
         working-directory: web
         run: |
           npm ci
-          npx playwright install --with-deps chromium
-      - name: Browser checks, part ${{ matrix.part }} of 6
+          npx playwright install --with-deps --only-shell chromium
+      - name: Browser checks, part ${{ matrix.part }} of ${{ strategy.job-total }}
         working-directory: web
-        run: npx playwright test --shard=${{ matrix.part }}/6
+        run: npx playwright test --shard=${{ matrix.part }}/${{ strategy.job-total }} ${{ github.event_name == 'pull_request' && '--grep-invert @full' || '' }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -119,7 +128,7 @@ jobs:
   # numbers go to the run's summary.
   speed:
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -155,7 +164,7 @@ jobs:
   # README's docker compose up --build: the site answers, and the progress is still there after a restart.
   docker:
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
