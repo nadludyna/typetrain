@@ -58,7 +58,7 @@ class State {
   /** resetting: the reset's question is open or being carried out (ui/Reset.svelte), so the round on the screen stops */
   resetting = $state(false);
 
-  /** replaced: counts the times each mode's data was replaced (import, reset), so its round is made again from it, and
+  /** replaced: counts the times each mode's data was replaced (a reset), so its round is made again from it, and
    * Basics begins again */
   replaced = $state({ basics: 0, learn: 0, practice: 0 });
   /** focus: a round is being typed, until a pause, the end of the round or a mouse move */

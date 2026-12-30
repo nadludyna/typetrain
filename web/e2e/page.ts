@@ -175,14 +175,8 @@ export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
 }
 
 /** foot is a button of the footer. */
-export const foot = (page: Page, name: "Save progress" | "Load progress" | "Reset") =>
+export const foot = (page: Page, name: "Reset") =>
   page.getByRole("contentinfo").getByRole("button", { name, exact: true });
-
-/** loadFile gives the page a file as "Load progress" does. */
-export const loadFile = (page: Page, content: string, name = "backup.json") =>
-  page
-    .locator("[data-progress] input[type=file]")
-    .setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(content) });
 
 /** openReset opens the reset in the footer: its ways and what each erases. */
 export async function openReset(page: Page) {

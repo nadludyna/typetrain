@@ -3,7 +3,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
-import { demo, foot, keep, lastRound, letters, loadFile, options, picked, open as show, untyped } from "./page.ts";
+import { foot, keep, lastRound, letters, openReset, options, picked, open as show, untyped } from "./page.ts";
 
 /** open opens a mode on the demo's rounds and waits until the next change may come at once. */
 async function open(page: Page, screen: "basics" | "learn" | "practice", kept: Record<string, unknown> = {}) {
@@ -284,7 +284,7 @@ test("the site's controls have one place and are in sight, in every window and w
       await page.waitForTimeout(600);
       const at = `${width}×${height}${hidden ? ", the keyboard hidden" : ""}`;
       expect((await seen("header")).slice(-2), at).toEqual(["Language: en, English", "Light theme"]);
-      expect(await seen("footer"), at).toEqual(["Save progress", "Load progress", "Reset", en["page.github"]]);
+      expect(await seen("footer"), at).toEqual(["Reset", en["page.github"]]);
       expect(await seen("[data-board] .hide"), at).toEqual([hidden ? "Show the keyboard" : "Hide the keyboard"]);
     }
     await page.keyboard.press("Alt+k");
@@ -751,7 +751,8 @@ test("a message moves no more often than the screen changes, with the keyboard's
 }) => {
   // the message has a place of its own with the keyboard shown and with it hidden
   await open(page, "practice");
-  await loadFile(page, "{}");
+  await page.route("**/api/reset", (route) => route.abort());
+  await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
   await expect(page.locator("[data-toasts] > *")).toHaveCount(1);
   await page.waitForTimeout(600);
   const moves = await watch(
@@ -1077,7 +1078,7 @@ test("a tip comes from the keyboard too, stays inside the window and goes with E
   await expect(tip).toHaveCount(0);
 });
 
-test("the panels of the data and the reset are inside every window, whatever they show", async ({ page }) => {
+test("the panel of the reset is inside every window", async ({ page }) => {
   await open(page, "practice", { lang: "ru" });
   for (const [width, height] of [
     [333, 640], // a narrow window at 150 % zoom
@@ -1085,24 +1086,17 @@ test("the panels of the data and the reset are inside every window, whatever the
     [1366, 768],
   ] as const) {
     await page.setViewportSize({ width, height });
-    const inside = async (role: string) => {
-      const shown = page.getByRole(role as "dialog");
-      await expect(shown).toBeVisible();
-      await page.waitForTimeout(600); // it has come in, and may change again
-      const box = await shown.boundingBox();
-      expect(box?.x, `${role} at ${width} px`).toBeGreaterThanOrEqual(0);
-      expect(box?.y, `${role} at ${width} px`).toBeGreaterThanOrEqual(0);
-      expect((box?.x ?? 0) + (box?.width ?? 0), `${role} at ${width} px`).toBeLessThanOrEqual(width);
-      expect((box?.y ?? 0) + (box?.height ?? 0), `${role} at ${width} px`).toBeLessThanOrEqual(height);
-    };
     await page.locator("[data-reset] button").first().click();
-    await inside("dialog");
+    const shown = page.getByRole("dialog");
+    await expect(shown).toBeVisible();
+    await page.waitForTimeout(600); // it has come in, and may change again
+    const box = await shown.boundingBox();
+    expect(box?.x, `at ${width} px`).toBeGreaterThanOrEqual(0);
+    expect(box?.y, `at ${width} px`).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0), `at ${width} px`).toBeLessThanOrEqual(width);
+    expect((box?.y ?? 0) + (box?.height ?? 0), `at ${width} px`).toBeLessThanOrEqual(height);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await loadFile(page, demo());
-    await inside("alertdialog");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("alertdialog")).toHaveCount(0);
   }
 });
 
