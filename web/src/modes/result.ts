@@ -1,20 +1,23 @@
 // What a finished round did. Its numbers stay under the text until the next round is begun.
 
 import type { Round, Sample } from "../core/api-types";
+import type { Pace } from "../core/round";
 
 /** What a round changed. */
 export type Change =
-  | { kind: "back"; words: number } // Practice's word level went down; the next one up is a card (NewWords.svelte)
+  | { kind: "back"; level: number } // Practice's level went down to this one; the next one up is a card (NewWords.svelte)
   | { kind: "lost" } // a check of Learn that opened no letter: one of the open ones has slipped
   | { kind: "mastered"; letter: string } // a round of Learn filled the key of the letter it was about
-  | { kind: "goal"; from?: number; to: number }; // without `from`: the one the first rounds have measured
+  | { kind: "round"; passed: boolean }; // whether a round of Practice counts for the next level
 
 /** What the line under the text shows of a round: the one being typed, or the last one until the next is begun. */
 export interface Live {
   /** null before the round has a word */
   numbers: { wpm: number; accuracy: number } | null;
-  /** the words typed so far */
-  words: number;
+  /** how fast each word typed so far was */
+  paces: Pace[];
+  /** how many words the round has */
+  slots: number;
   /** false for the last round */
   typing: boolean;
   /** how far the round is: words typed of all, or the seconds left */

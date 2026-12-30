@@ -41,8 +41,9 @@ type Config struct {
 	GuestDays             int  // how long a guest cookie lasts
 	Engine                engine.Params
 	Laps                  engine.LapParams
-	Calibrate             int   // Practice's first rounds: after this many the speed goal starts where the typist is
-	WordLevels            []int // Practice's word levels: each takes the n most common words
+	Calibrate             int     // Practice's first rounds: after this many the speed goal starts where the typist is
+	LowerSpeed            float64 // rounds under this share of the speed goal take it down
+	WordLevels            []int   // Practice's word levels: each takes the n most common words
 	Levels                levels.Params
 	Time                  profile.TimeParams // warm-up, tiredness
 	Checkin               Checkin
@@ -166,6 +167,7 @@ func Default() Config {
 		ConsistencyMinSeconds: 5,
 		Laps:                  engine.LapParams{StepWPM: 10, MaxWPM: 200, Rounds: 3},
 		Calibrate:             3,
+		LowerSpeed:            0.9,
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		Checkin:               Checkin{SomeLetters: 10},
 		CheckWords:            15,
@@ -221,7 +223,6 @@ func Default() Config {
 			LevelStart:   1,
 			PassAccuracy: 96,
 			FailAccuracy: 92,
-			FailSpeed:    0.9,
 			PassesUp:     3,
 			FailsDown:    3, // as many as up: with two, an ordinary slow moment took a level away and the level kept jumping
 		},

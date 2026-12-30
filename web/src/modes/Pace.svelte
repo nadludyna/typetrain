@@ -1,29 +1,29 @@
 <script lang="ts">
-  // The line under Reinforce's text: the speed and the accuracy of the round. After the round the line stays, with what the
-  // round changed beside it, until the next one is begun. With no round there, the numbers are the newest day's, with the
-  // speed day by day beside them. How fast each word was is said by the word itself: at the speed goal it has its colour.
+  // The line under Reinforce's text: the speed and the accuracy of the round, and a bar for each word typed, as high as the
+  // word was fast, red with a mistake. After the round the line stays, with what the round changed beside it, until the next
+  // one is begun. With no round there, the numbers are the last round's.
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
   import { ms } from "../core/motion";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
-  import Days from "./Days.svelte";
-  import { daysOf } from "./days";
+  import Bars from "./Bars.svelte";
   import Line from "./Line.svelte";
   import { whole } from "./look";
-  import type { LineProps } from "./result";
+  import { LATELY, latest, type LineProps } from "./result";
 
   let { live, news }: LineProps = $props();
 
   const FROM = 3; // words from which on a round's speed says something
+  const TOP = 50; // the speed at the top of the bars, wpm
+  const STEP = 1.2;
   const RUN_MS = 420;
 
-  const days = $derived(daysOf(app.practice?.history.rounds ?? []));
+  const rounds = $derived(app.practice?.history.rounds ?? []);
   const rest = $derived(!live.typing && !live.numbers);
-  const charted = $derived(rest && days.length > 1); // one day is no line
   // the numbers follow the words, and change twice a second at most
-  const shown = settled(() => (rest ? (days.at(-1) ?? null) : live.typing && live.words < FROM ? null : live.numbers), VIEW_MS);
+  const shown = settled(() => (rest ? (rounds[0] ?? null) : live.typing && live.paces.length < FROM ? null : live.numbers), VIEW_MS);
   const speed = new Tween(0);
   const accuracy = new Tween(100);
   let opened = false;
@@ -34,36 +34,28 @@
     void speed.set(to.wpm, run);
     void accuracy.set(to.accuracy, run);
   });
+
+  // The speed at the top of the bars. A fast typist gets more room, a whole step at a time, so the bars of a round are seldom
+  // measured anew
+  const top = $derived.by(() => {
+    const mean = Math.max(latest(rounds, LATELY, (r) => r.wpm), shown()?.wpm ?? 0);
+    return TOP * STEP ** Math.max(0, Math.ceil(Math.log((mean * 1.25) / TOP) / Math.log(STEP)));
+  });
+  const bars = $derived(
+    live.paces.map(({ word, wpm, clean }) => ({ high: wpm / top, miss: !clean, word, tip: `${word} ${whole(wpm)} ${T.live.wpm}` })),
+  );
 </script>
 
 <Line
   data-pace={live.typing ? "now" : live.numbers ? "last" : "rest"}
-  idle={!shown()}
-  wide={charted}
+  idle={!shown() || rest}
   best={live.best && !news?.waits ? T.result.best : ""}
-  count={live.typing || (!charted && !live.numbers) ? live.count : ""}
+  count={live.count}
   {news}
 >
   {#snippet numbers()}
     <span class="big" data-speed>{shown() ? whole(speed.current) : "–"}</span><span class="unit">{T.live.wpm}</span>
     <span class="accuracy" data-accuracy>{shown() ? `${whole(accuracy.current)}%` : ""}</span>
   {/snippet}
-  {#snippet beside()}
-    {#if charted}<div class="past appear"><Days {days} /></div>{/if}
-  {/snippet}
+  {#snippet beside()}<Bars {bars} slots={live.slots} />{/snippet}
 </Line>
-
-<style>
-  .past {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    align-items: baseline;
-    gap: 12px;
-  }
-  @container (max-width: 43.75rem) {
-    .past {
-      margin-left: 18px;
-    }
-  }
-</style>

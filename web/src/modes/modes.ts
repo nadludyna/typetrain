@@ -4,11 +4,11 @@
 import type { Component } from "svelte";
 import { app, type Mode } from "../core/state.svelte";
 import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
+import Level from "./Level.svelte";
 import { learnNews, learnSource } from "./learn";
 import Pace from "./Pace.svelte";
 import Path from "./Path.svelte";
 import { practiceSource, roundNews } from "./practice";
-import RoundOptions from "./RoundOptions.svelte";
 import type { LineProps, News, RoundResult } from "./result";
 import type { Source } from "./source";
 import Tempo from "./Tempo.svelte";
@@ -45,7 +45,7 @@ export const MODES: Record<Mode, ModeView> = {
   practice: {
     source: practiceSource,
     choices: () => [app.replaced.practice],
-    top: RoundOptions,
+    top: Level,
     line: Pace,
     caps: practiceCaps,
     plain: true,

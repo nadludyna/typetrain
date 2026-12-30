@@ -11,20 +11,18 @@
     /** they are not of the round being typed */
     idle: boolean;
     beside?: Snippet;
-    /** what stands beside the numbers takes the whole line */
-    wide?: boolean;
     best?: string;
     count: string;
     /** what the round on the screen is about: it stays from its first word to its last */
     aim?: Snippet;
     news: News | null;
   }
-  let { numbers, idle, beside, wide = false, best = "", count, aim, news, ...rest }: Props = $props();
+  let { numbers, idle, beside, best = "", count, aim, news, ...rest }: Props = $props();
 </script>
 
 <div class="line" {...rest}>
   <!-- a screen reader has the numbers when the round is over (typing/Typing.svelte) -->
-  <div class={["stats", { wide }]}>
+  <div class="stats">
     <div class={["numbers", { idle }]} aria-hidden="true">{@render numbers()}</div>
     {@render beside?.()}
   </div>
@@ -53,10 +51,6 @@
     display: flex;
     flex: none;
     align-items: baseline;
-  }
-  .wide {
-    flex: 1;
-    min-width: 0;
   }
   /* wide enough for a speed of three digits, so what stands beside it stays in place */
   .numbers {

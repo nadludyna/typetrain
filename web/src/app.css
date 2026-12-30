@@ -117,8 +117,8 @@
   --accent-line: var(--ink); /* and as a drawing or a large number: the caret, a line, a chart */
   --progress: var(--ink); /* how far the exercises have come */
   --bad: #f8605e;
-  /* at the speed goal: a word of Reinforce */
-  --speed: oklch(0.8 0.115 232);
+  /* what counts for the level in Reinforce: a word with no mistake, a round that has passed */
+  --good-round: oklch(0.8 0.115 232);
   --aim-ink: 0.63 calc(c * 0.95) h; /* and as the ink of one still to type, as quiet as --muted */
   --lit-ink: 0.8 calc(c * 1.05) h; /* a finger's colour as the ink of a letter */
   --bad-soft: rgb(248 96 94 / 0.08);
@@ -259,7 +259,7 @@
   --accent-side: #0c0c0e;
   --on-accent: #ffffff;
   --bad: #c92a2a;
-  --speed: oklch(0.52 0.125 242);
+  --good-round: oklch(0.52 0.125 242);
   --aim-ink: 0.55 calc(c * 0.7) h;
   --lit-ink: 0.5 calc(c * 1.1) h;
   --bad-soft: rgb(201 42 42 / 0.12);
@@ -433,7 +433,7 @@
     background: linear-gradient(var(--bad) 0 0) round(0.14em, var(--dot)) round(down, calc(50% + 0.61em), var(--dot)) /
       round(0.32em, var(--dot)) max(var(--dot), round(down, 1em / 18, var(--dot))) no-repeat;
   }
-  /* a word typed at the speed goal, a letter of Learn typed in tempo */
+  /* a letter of Learn typed in tempo */
   & .lit {
     color: var(--lit);
     transition: color 300ms var(--ease);

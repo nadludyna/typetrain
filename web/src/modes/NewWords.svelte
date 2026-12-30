@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The rounds have opened a new word level: the first of the words it brings. The level itself is marked in the row over
-  // the card (RoundOptions.svelte). A letter does not start the round here, as after a new letter: no one letter is new.
+  // The rounds have passed a level: its name, and the first of the words that the next one brings. The next one itself is
+  // in the row over the card (Level.svelte). A letter does not start the round here, as after a new letter: no one letter is new.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/boardState.svelte";
@@ -14,10 +14,10 @@
   board(Layer.card, () => ({ caps, plain: true }));
 </script>
 
-<Card title={T.newWords.title} actions={[{ keys: ["Enter", "Escape"], chip: "enter", label: T.letter.start, go: done }]}>
+<Card title={T.level.done((app.practice?.standing.level ?? 2) - 1)} actions={[{ keys: ["Enter", "Escape"], chip: "enter", label: T.letter.start, go: done }]}>
   {#if app.practice?.newWords.length}
     <p class="words"
-      ><span class="sr-only">{T.newWords.some}:</span>{#each app.practice.newWords.slice(0, SOME) as word (word)}{" "}<span class="word">{word}</span>{/each}</p
+      ><span class="new">{T.level.new}</span>{#each app.practice.newWords.slice(0, SOME) as word (word)}{" "}<span class="word">{word}</span>{/each}</p
     >
   {/if}
 </Card>
@@ -33,6 +33,10 @@
     gap: 14px 8px;
     overflow: hidden;
   }
+  .new {
+    margin-right: 6px;
+    line-height: 36px;
+  }
   .word {
     height: 36px;
     padding: 0 13px;
@@ -46,6 +50,9 @@
       height: 36px;
       padding-top: 8px;
       gap: 8px 6px;
+    }
+    .new {
+      line-height: 27px;
     }
     .word {
       height: 27px;

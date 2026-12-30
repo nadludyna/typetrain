@@ -13,7 +13,7 @@
   import { EASE, reduced } from "../core/motion";
   import { type Pause, pauseAfter, QUIET_AFTER_MS } from "../core/pause";
   import { canRetry, Erased, RETRY_MS } from "../core/api";
-  import { type Draw, Mark, Round } from "../core/round";
+  import { type Draw, Mark, type Pace, Round } from "../core/round";
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
@@ -92,15 +92,14 @@
   const length = $derived(source.length());
   const next = $derived(chars[pos] ?? "");
 
-  /** the colour of each letter that did its work: those of a word at the speed goal, or the presses that counted of the letter a round is about (Learn) */
+  let paces = $state.raw<Pace[]>([]); // how fast each word was, of the round typed or, until it is begun, of the last one
+  /** the colour of each letter that did its work: the presses that counted of the letter a round is about (Learn) */
   let lit = $state.raw<string[]>([]);
   /** the letter the words of the round were chosen for (Learn) */
   let aim = $state.raw<{ letter: string; ink: string } | null>(null);
   /** measureWords is how fast each word was, once one more or one less of them is typed. */
   function measureWords() {
-    const words = round.paces();
-    const goal = source.goal?.();
-    if (goal) lit = words.flatMap(({ word, wpm, clean }) => Array<string>(word.length + 1).fill(clean && wpm >= goal ? "var(--speed)" : ""));
+    paces = round.paces();
   }
 
   // what the round marks is drawn here
@@ -250,6 +249,7 @@
   function putAway() {
     shown = null;
     numbers = null;
+    paces = [];
   }
 
   /** fadeIn fades in the letters from this one on: words that came while typing. Only those in sight: the text goes on
@@ -539,7 +539,8 @@
   // the line under the text: the numbers of the round, and what it waits for or what the last one changed
   const live = $derived<Live>({
     numbers: shown && !started ? shown.round : numbers,
-    words: typed,
+    paces,
+    slots: length.n,
     typing: started,
     count: `${typed} / ${length.n}`,
     best: !started && !!shown?.best,

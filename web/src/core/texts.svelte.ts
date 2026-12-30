@@ -89,11 +89,16 @@ function build(lang: Lang) {
       /** how far a round is, "0 / 15", with what is counted */
       of: (count: string) => s("live.of", { count }),
     },
-    settings: {
-      goal: s("settings.goal"),
-    },
     level: {
-      name: (n: number) => s("level.name", { n: written(n) }),
+      at: (n: number) => s("level.at", { n }),
+      words: (n: number) => s("level.words", { n: written(n) }),
+      /** how many rounds have passed of those the next level takes */
+      way: (n: number, of: number, to: number) => s("level.way", { n, of, to }),
+      done: (n: number) => s("level.done", { n }),
+      new: s("level.new"),
+      back: (n: number) => s("level.back", { n }),
+      passed: s("level.passed"),
+      failed: (p: number) => s("level.failed", { p }),
     },
     keyboard: {
       show: s("keyboard.show"),
@@ -147,7 +152,6 @@ function build(lang: Lang) {
       title: s("skilled.title"),
       why: (wpm: number, p: number) => s("skilled.why", { wpm, p }),
     },
-    newWords: { title: s("newWords.title"), some: s("newWords.some") },
     toLearn: {
       title: s("toLearn.title"),
       why: (wpm: number, p: number) => s("toLearn.why", { wpm, p }),
@@ -158,9 +162,6 @@ function build(lang: Lang) {
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
       best: s("result.best"),
-      goalUp: (from: number, to: number) => s("result.goalUp", { from, to }),
-      goalSet: (n: number) => s("result.goalSet", { n }),
-      levelDown: (n: number) => s("result.levelDown", { n: written(n) }),
     },
     data: {
       resetButton: s("data.resetButton"),
