@@ -800,7 +800,7 @@ test("Learn: six letters mastered bring a check, and the check opens the seventh
     await page.waitForTimeout(700);
   }
   await expect(lives).toBeVisible();
-  await typeLearn(page, { delay: 45 }); // the server takes no round over 400 wpm
+  await typeLearn(page);
   await expect(page.getByRole("status").getByRole("heading")).toHaveText("New letter t");
   await expect(way(page).getByRole("button")).toHaveCount(7);
 });

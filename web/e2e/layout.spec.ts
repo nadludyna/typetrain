@@ -87,45 +87,45 @@ async function check(page: Page, state: string) {
 for (const size of SIZES) {
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
-    for (const theme of THEMES) {
-      for (const lang of Object.keys(LANGS)) {
-        test(`layout at ${size.width}×${size.height}, ${theme}, ${lang}`, async ({ page }) => {
-          await keep(page, { theme, lang });
-          await page.goto("/");
-          await check(page, "the first visit's question");
+    // the theme moves nothing, so the languages take the two in turn, and each language has both over the sizes
+    for (const [n, lang] of Object.keys(LANGS).entries()) {
+      const theme = THEMES[(SIZES.indexOf(size) + n) % THEMES.length] ?? "dark";
+      test(`layout at ${size.width}×${size.height}, ${theme}, ${lang}`, async ({ page }) => {
+        await keep(page, { theme, lang });
+        await page.goto("/");
+        await check(page, "the first visit's question");
 
-          await bring(page);
-          for (const screen of SCREENS) {
-            await set(page, { checkedIn: true, screen });
-            await page.reload();
-            await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
-            await check(page, screen);
-            if (screen !== "basics") {
-              // mid-round and in a pause, where the row under the text changes its words
-              await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 });
-              await check(page, `${screen}: typing`);
-              await page.waitForTimeout(2600);
-              await check(page, `${screen}: a pause`);
-              await page.keyboard.press("Tab"); // the round starts again, as it was
-              // the options are part of the screen, with the goal once there is one
-              if (screen === "practice") await expect(options(page).locator("[data-goal]")).toBeVisible();
-              await page.keyboard.press("Alt+k");
-              await expect(page.locator(".board")).toBeHidden();
-              await check(page, `${screen}: the keyboard hidden`);
-              await page.keyboard.press("Alt+k");
-              await expect(page.locator(".board")).toBeVisible();
-              if (size.width >= 1280 && size.height >= 720) {
-                // on a laptop, a small one too, the page does not scroll. Read until the keyboard is scaled to its place
-                const hidden = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-                await expect.poll(hidden, { message: `${screen}: the page scrolls by` }).toBeLessThanOrEqual(1);
-              }
+        await bring(page);
+        for (const screen of SCREENS) {
+          await set(page, { checkedIn: true, screen });
+          await page.reload();
+          await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
+          await check(page, screen);
+          if (screen !== "basics") {
+            // mid-round and in a pause, where the row under the text changes its words
+            await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 });
+            await check(page, `${screen}: typing`);
+            await page.waitForTimeout(2600);
+            await check(page, `${screen}: a pause`);
+            await page.keyboard.press("Tab"); // the round starts again, as it was
+            // the options are part of the screen, with the goal once there is one
+            if (screen === "practice") await expect(options(page).locator("[data-goal]")).toBeVisible();
+            await page.keyboard.press("Alt+k");
+            await expect(page.locator(".board")).toBeHidden();
+            await check(page, `${screen}: the keyboard hidden`);
+            await page.keyboard.press("Alt+k");
+            await expect(page.locator(".board")).toBeVisible();
+            if (size.width >= 1280 && size.height >= 720) {
+              // on a laptop, a small one too, the page does not scroll. Read until the keyboard is scaled to its place
+              const hidden = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+              await expect.poll(hidden, { message: `${screen}: the page scrolls by` }).toBeLessThanOrEqual(1);
             }
           }
-          await page.locator("[data-reset] button").click();
-          await expect(page.locator("#reset")).toBeVisible();
-          await check(page, "the reset");
-        });
-      }
+        }
+        await page.locator("[data-reset] button").click();
+        await expect(page.locator("#reset")).toBeVisible();
+        await check(page, "the reset");
+      });
     }
 
     test(`the end of a round of Learn and a new letter are whole at ${size.width}×${size.height} in every language`, async ({
