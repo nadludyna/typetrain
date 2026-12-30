@@ -1,6 +1,6 @@
 <script lang="ts">
   // The rounds have passed a level: the next one, outlined in the accent as the way on, with what it has, as the
-  // row over its rounds will say, and the first of its new words as they will stand in the text. That the level before is
+  // row over its rounds will say, and what makes it harder: how many rarer words, and a few of them from all over them. That the level before is
   // passed is said in the row over it (Level.svelte). A letter does not start the round here, as after a new letter: no one
   // letter is new.
   import { app } from "../core/state.svelte";
@@ -14,6 +14,7 @@
   let card = $state<HTMLElement>();
   const at = $derived(app.practice?.standing);
   const words = $derived(app.practice?.wordLevels[(at?.level ?? 1) - 1] ?? 0);
+  const before = $derived(app.practice?.wordLevels[(at?.level ?? 1) - 2] ?? 0);
   const caps = practiceCaps();
   board(Layer.card, () => ({ caps, plain: true }));
   // svelte-ignore state_referenced_locally
@@ -24,7 +25,7 @@
   <button type="button" class="next" aria-keyshortcuts="Enter" onclick={done}>
     <span class="what"><b>{T.level.at(at?.level ?? 1)}</b>{" "}<span>{T.level.words(words)}</span></span>
     <span class="new">
-      <span class="label">{T.level.new}</span>
+      <span class="label">{T.level.more(words - before)}</span>
       <span class="words">{#each app.practice?.newWords ?? [] as word (word)}{" "}<span>{word}</span>{/each}</span>
     </span>
     <span class="enter" aria-hidden="true">enter</span>

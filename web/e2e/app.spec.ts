@@ -2794,14 +2794,16 @@ test("from the text Shift+Tab goes to the controls, and it says so", async ({ pa
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
 });
 
-test("before a round the line under the text has the last round's numbers, and a low place for every word", async ({
+test("before a round the line under the text says how many words it has, with a place for each, the first one marked", async ({
   page,
 }) => {
   await open(page, "practice");
-  const { history } = await page.request.get("/api/practice/stats").then((r) => r.json());
   const line = page.locator("[data-pace]");
-  await expect(line.locator("[data-speed]")).toHaveText(`${Math.floor(history.rounds[0].wpm)}`);
+  await expect(line.locator("[data-speed]")).toHaveText("30");
+  await expect(line.locator(".unit > span:not(.off)")).toHaveText("words");
   await expect(line.locator(".empty")).toHaveCount(30);
+  await expect(line.locator(".now")).toHaveCount(1);
+  await expect(line.locator(".empty").first()).toHaveClass(/now/);
 });
 
 test("a bar comes with each word, red with a mistake, and says how fast the word was", async ({ page }) => {
@@ -2817,15 +2819,18 @@ test("a bar comes with each word, red with a mistake, and says how fast the word
   await expect(page.locator("#tip")).toHaveText(new RegExp(`^${one} \\d+ wpm$`));
 });
 
-test("with no rounds the line under the text has no numbers; they come with the third word", async ({ page }) => {
+test("the speed comes under the text with the third word, and the bars stay in place", async ({ page }) => {
   await open(page, "practice", {}, "");
   const line = page.locator("[data-pace]");
-  await expect(line.locator("[data-speed]")).toHaveText("–");
+  const left = () => line.locator(".bars").evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  const before = await left();
   const words = (await untyped(page)).split(" ");
-  await page.keyboard.type(`${words.slice(0, 2).join(" ")} `, { delay: DELAY });
-  await expect(line.locator("[data-speed]")).toHaveText("–");
-  await page.keyboard.type(`${words.slice(2, 7).join(" ")} `, { delay: DELAY });
+  await page.keyboard.type(`${words.slice(0, 2).join(" ")} `, { delay: 160 });
+  await expect(line.locator("[data-speed]")).toHaveText("30");
+  await page.keyboard.type(`${words.slice(2, 7).join(" ")} `, { delay: 160 });
+  await expect(line.locator(".unit > span:not(.off)")).toHaveText("wpm");
   await expect.poll(async () => Number(await line.locator("[data-speed]").textContent())).toBeGreaterThan(20);
+  expect(await left()).toBe(before);
 });
 
 for (const [width, height] of [

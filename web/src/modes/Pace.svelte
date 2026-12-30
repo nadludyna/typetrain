@@ -1,8 +1,8 @@
 <script lang="ts">
-  // The line under Reinforce's text, as wide as the text and the board: the speed of the round, and a bar for each word
-  // typed, as high as the word was fast. A blue one fills the level over the text (Level.svelte), a red one had a mistake,
-  // a grey one was right but slow, and neither changes the level. After the round the line stays until the next
-  // one is begun. With no round there, the speed is the last round's.
+  // The line under Reinforce's text, as wide as the text and the board: how many words the round has, and a place for each of
+  // them, the one to type now lighter. A word typed is a bar there, as high as the word was fast: a blue one fills the level
+  // over the text (Level.svelte), a red one had a mistake, a grey one was right but slow, and neither changes the level. The
+  // speed takes the place of the number of words once there is one, and the line stays until the next round is begun.
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
   import { ms } from "../core/motion";
@@ -28,9 +28,8 @@
   const RUN_MS = 420;
 
   const rounds = $derived(app.practice?.history.rounds ?? []);
-  const rest = $derived(!live.typing && !live.numbers);
   // the numbers follow the words, and change twice a second at most
-  const shown = settled(() => (rest ? (rounds[0] ?? null) : live.typing && live.paces.length < FROM ? null : live.numbers), VIEW_MS);
+  const shown = settled(() => (live.typing && live.paces.length < FROM ? null : live.numbers), VIEW_MS);
   const speed = new Tween(0);
   let opened = false;
   $effect.pre(() => {
@@ -53,10 +52,8 @@
 
   // The speed at the top of the bars. A fast typist gets more room, a whole step at a time, so the bars of a round are seldom
   // measured anew
-  const top = $derived.by(() => {
-    const mean = Math.max(latest(rounds, LATELY, (r) => r.wpm), shown()?.wpm ?? 0);
-    return TOP * STEP ** Math.max(0, Math.ceil(Math.log((mean * 1.25) / TOP) / Math.log(STEP)));
-  });
+  const mean = $derived(Math.max(latest(rounds, LATELY, (r) => r.wpm), shown()?.wpm ?? 0));
+  const top = $derived(TOP * STEP ** Math.max(0, Math.ceil(Math.log((mean * 1.25) / TOP) / Math.log(STEP))));
   // the bars of a round keep the tempo it was begun with, also when the stats after it have a new one
   let tempo = $state.raw(app.practice?.tempo);
   $effect.pre(() => {
@@ -75,11 +72,24 @@
 
 <Line
   data-pace={live.typing ? "now" : live.numbers ? "last" : "rest"}
-  idle={!shown() || rest}
+  idle={!shown()}
 >
   {#snippet numbers()}
-    <span class="big" data-speed>{shown() ? whole(speed.current) : "–"}</span><span class="unit">{T.live.wpm}</span>
+    <span class="big" style:--chars={mean < 100 ? 2 : 3} data-speed>{shown() ? whole(speed.current) : live.slots}</span><span class="unit"><span class={{ off: !shown() }}>{T.live.wpm}</span><span class={{ off: shown() }}>{T.live.words}</span></span>
   {/snippet}
   <!-- how far the round is: the bars say it to the eye -->
-  {#snippet beside()}<Bars {bars} slots={live.slots} /><span class="sr-only" data-count>{live.count}</span>{/snippet}
+  {#snippet beside()}<Bars {bars} slots={live.slots} now={live.typing || !live.numbers} /><span class="sr-only" data-count>{live.count}</span>{/snippet}
 </Line>
+
+<style>
+  /* the two units share one place, as wide as the longer one, so the bars after them never move */
+  .unit {
+    display: inline-grid;
+  }
+  .unit > span {
+    grid-area: 1 / 1;
+  }
+  .off {
+    visibility: hidden;
+  }
+</style>

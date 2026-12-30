@@ -84,13 +84,18 @@ function build(lang: Lang) {
     },
     /** a check of Learn that opened no letter, and the ones that slipped in it */
     checkLost: (letters: string[]) => s("check.lost", { letters: letters.map(up).join(", ") }),
-    live: { wpm: s("live.wpm"), /** after the words typed of a check of Learn, "3 / 15" */ memory: s("live.memory") },
+    live: {
+      wpm: s("live.wpm"),
+      /** after the number of words of a round, 30 */ words: s("live.words"),
+      /** after the words typed of a check of Learn, "3 / 15" */ memory: s("live.memory"),
+    },
     level: {
       at: (n: number) => s("level.at", { n }),
       /** what a level is */
       words: (n: number) => s("level.words", { n: written(n) }),
       done: (n: number) => s("level.done", { n }),
-      new: s("level.new"),
+      /** what a level has over the one before it; a few of the words follow */
+      more: (n: number) => s("level.more", { n: written(n) }),
     },
     keyboard: {
       show: s("keyboard.show"),

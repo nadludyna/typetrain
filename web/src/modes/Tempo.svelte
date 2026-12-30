@@ -109,7 +109,6 @@
 <style>
   .memory {
     margin-left: 0;
-    margin-right: 28px;
     white-space: nowrap;
   }
 </style>

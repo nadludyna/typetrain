@@ -10,7 +10,7 @@
     numbers: Snippet;
     /** no numbers: what stands beside them has the whole line */
     bare?: boolean;
-    /** they are not of the round being typed */
+    /** they say what the round will be, not how it goes */
     idle?: boolean;
     /** what takes the rest of the line */
     beside?: Snippet;
@@ -47,17 +47,18 @@
     flex: 1;
     min-width: 0;
   }
-  /* wide enough for a speed of three digits, so what stands beside it stays in place */
   .numbers {
     display: flex;
     flex: none;
-    min-width: 208px;
+    margin-right: 28px;
     align-items: baseline;
   }
   .numbers > :global(*) {
     transition: color 260ms var(--ease);
   }
+  /* as wide as the typist's speed, so what stands beside it stays in place */
   .numbers :global(.big) {
+    min-width: calc(var(--chars, 0) * 0.96ch);
     color: var(--accent-line);
     font: 500 var(--digits) / 1 var(--font-mono);
     letter-spacing: -0.04em;
@@ -76,7 +77,7 @@
     letter-spacing: -0.03em;
   }
   .numbers.idle > :global(*) {
-    color: var(--off);
+    color: var(--sub);
   }
   .news {
     min-width: 0;
@@ -101,11 +102,8 @@
   }
   /* the numbers and the news need the room */
   @container (max-width: 43.75rem) {
-    .stats {
-      gap: 16px;
-    }
     .numbers {
-      min-width: 0;
+      margin-right: 18px;
     }
   }
   @media (max-height: 39.99em) {

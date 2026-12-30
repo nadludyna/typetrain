@@ -13,13 +13,13 @@
 
 <script lang="ts">
   // The bars in the line under the text: as high as a word was fast, red with a
-  // mistake, grey when it was right but too slow to count. Each one still to come has its low place, or, where a bar has a
-  // height to reach, a place as high as that.
+  // mistake, grey when it was right but too slow to count. Each one still to come has its place, low, or, where a bar has a
+  // height to reach, as high as that; the one to come now has a lighter one.
   import { tip } from "../ui/tip";
 
   const LEAST = 0.14; // the slowest has a bar too
 
-  let { bars, slots, goal, ink }: { bars: Bar[]; slots: number; /** how high the bar in place i has to get, 0 to 1 */ goal?: (i: number) => number; /** the colour of those with no mistake */ ink?: string } = $props();
+  let { bars, slots, now = false, goal, ink }: { bars: Bar[]; slots: number; /** the next place is marked */ now?: boolean; /** how high the bar in place i has to get, 0 to 1 */ goal?: (i: number) => number; /** the colour of those with no mistake */ ink?: string } = $props();
 </script>
 
 <div class="bars" style:--ink-bar={ink} aria-hidden="true">
@@ -28,7 +28,7 @@
       ><i style:--high={Math.min(1, Math.max(LEAST, bar.high))}></i></span
     >
   {/each}
-  {#each { length: slots - bars.length } as _, i (i)}<span class={["slot empty", { goal }]} style:--goal={goal?.(bars.length + i)}></span>{/each}
+  {#each { length: slots - bars.length } as _, i (i)}<span class={["slot empty", { goal, now: now && !i }]} style:--goal={goal?.(bars.length + i)}></span>{/each}
 </div>
 
 <style>
@@ -80,10 +80,12 @@
   .empty:not(.goal)::after {
     content: "";
     position: absolute;
-    inset: auto 24% 0;
-    height: 3px;
-    border-radius: 1px;
-    background: var(--ghost);
+    inset: 55% 24% 0;
+    border-radius: 3px 3px 0 0;
+    background: color-mix(in srgb, var(--ghost) 55%, transparent);
+  }
+  .now:not(.goal)::after {
+    background: var(--off);
   }
   @media (forced-colors: active) {
     .slot i {

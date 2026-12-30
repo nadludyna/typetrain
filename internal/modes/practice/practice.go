@@ -149,7 +149,7 @@ type Stats struct {
 	Absent       []string                `json:"absent"`       // the letters that none of a level's words has
 	Standing     Standing                `json:"standing"`     // where the rounds leave the word level
 	Tempo        map[string]engine.Tempo `json:"tempo"`        // how long a press of each letter may take in a word that counts
-	NewWords     []string                `json:"newWords"`     // the first of the words that level has over the one below it
+	NewWords     []string                `json:"newWords"`     // a few of the words that level has over the one below it
 	Difficulties []config.Difficulty     `json:"difficulties"` // above the normal one: each ends a round at its mistakes
 	History      trainer.History         `json:"history"`
 }
@@ -182,15 +182,21 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	})
 }
 
-// newWords is the most common words of a level that the level below it does
-// not have; none for the first level.
+// newWords is a few of the words that a level has over the one below it, from
+// the most common of them to the rarest, so that they show how hard the level
+// is; none for the first level.
 func (m mode) newWords(level int) []string {
 	if level < 2 {
 		return []string{}
 	}
 	sizes, common := m.t.Cfg.WordLevels, m.t.Words.Common
-	from := min(sizes[level-2], len(common))
-	return common[from:min(from+m.t.Cfg.NewWords, sizes[level-1], len(common))]
+	from, to := min(sizes[level-2], len(common)), min(sizes[level-1], len(common))
+	n := min(m.t.Cfg.NewWords, to-from)
+	out := make([]string, n)
+	for i := range out {
+		out[i] = common[from+(to-from)*(2*i+1)/(2*n)] // the middle of each of n equal parts
+	}
+	return out
 }
 
 // Standing is where the rounds leave the word level, and what a word does to it.

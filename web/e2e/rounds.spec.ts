@@ -427,7 +427,7 @@ test("Reinforce's line stands under the text before a round as in it, and nothin
   await open(page, "practice", {}, "");
   const line = page.locator("[data-pace]");
   await expect(line).toBeVisible();
-  await expect(line.locator("[data-speed]")).toHaveText("–");
+  await expect(line.locator("[data-speed]")).toHaveText("30");
   await expect(count(page)).toHaveText("0 / 30");
   const place = () =>
     line.evaluate((el) => {
