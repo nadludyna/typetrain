@@ -165,17 +165,17 @@ func (p Params) accuracyAfter(from int, hits string) (now, top int) {
 	return now, top
 }
 
-// Why is what keeps a letter from mastered, for the page to say: "new" until it was typed often enough to be, then what its
-// last presses lost the most by, "misses" or "slow". "" for a letter that lost nothing.
+// Why is what keeps a letter from mastered, for the page to say: "new" before its first press, then what its last presses
+// lost the most by, "misses" or "slow". "" for a letter that lost nothing: it only needs more of them.
 func Why(s KeyStat, p Params) string {
 	if !p.accuracyRules() {
 		return ""
 	}
 	last, full := s.hits(p), (100+p.AccGain-1)/p.AccGain
-	if len(last) < full {
+	if last == "" {
 		return "new"
 	}
-	last = last[len(last)-full:]
+	last = last[max(0, len(last)-full):]
 	missed, slow := strings.Count(last, "0")*(p.AccGain+p.AccLoss), strings.Count(last, "3")*p.AccGain
 	switch {
 	case missed == 0 && slow == 0:

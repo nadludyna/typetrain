@@ -8,7 +8,7 @@
   interface Props extends HTMLAttributes<HTMLDivElement> {
     /** the numbers: .big and .unit, and .accuracy after them */
     numbers: Snippet;
-    /** there is nothing to count yet */
+    /** they are not of the round being typed */
     idle: boolean;
     beside: Snippet;
     /** what stands beside the numbers takes the whole line */
@@ -26,12 +26,15 @@
   <!-- a screen reader has the numbers when the round is over (typing/Typing.svelte) -->
   <div class={["stats", { wide }]}>
     <div class={["numbers", { idle }]} aria-hidden="true">{@render numbers()}</div>
-    {@render beside()}
+    {#if !aim}{@render beside()}{/if}
   </div>
+  {#if aim}
+    <p class="aim" data-aim>{@render aim()}</p>
+    {@render beside()}
+  {/if}
   {#if best}<span class="best appear">{best}</span>{/if}
-  {#if aim}<p class="aim" data-aim>{@render aim()}</p>{/if}
   <p class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>
-  {#if count && !news}<span class="count" data-count>{count}</span>{/if}
+  {#if count && !(aim ? news?.waits : news)}<span class="count" data-count>{count}</span>{/if}
 </div>
 
 <style>
@@ -63,10 +66,6 @@
   .numbers > :global(*) {
     transition: color 260ms var(--ease);
   }
-  /* no speed to show yet */
-  .numbers.idle > :global(*) {
-    color: var(--off);
-  }
   .numbers :global(.big) {
     color: var(--accent-line);
     font: 500 var(--digits) / 1 var(--font-mono);
@@ -84,6 +83,9 @@
     color: var(--ink);
     font: 500 20px/1 var(--font-mono);
     letter-spacing: -0.03em;
+  }
+  .numbers.idle > :global(*) {
+    color: var(--off);
   }
   .best {
     color: var(--accent-text);

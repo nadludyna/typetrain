@@ -45,7 +45,6 @@ describe("marksAfter", () => {
     ]);
     expect(marks.s?.level).toBe(10);
     expect(presses.map((p) => p.counts)).toEqual([true, false, true, false, false, false]);
-    expect(presses.map((p) => p.pace.toFixed(2))).toEqual(["1.00", "1.00", "1.00", "0.00", "44.44", "1.00"]);
     // any right press counts until the typist's usual time is known
     const free = { ...stats, tempo: tempo(0, 0) };
     expect(marksAfter(free, [at("s", 1900), at("s", 0)]).marks.s?.level).toBe(10);

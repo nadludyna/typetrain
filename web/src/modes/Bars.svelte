@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  /** Bar is one word of Reinforce or one press of Learn. */
+  /** Bar is one word, or one stretch of a time round. */
   export interface Bar {
     /** of the whole height, 0 to 1 */
     high: number;
@@ -12,7 +12,7 @@
 </script>
 
 <script lang="ts">
-  // The bars in the line under the text: as high as a word or a press was fast, in colour where that was enough, red for a
+  // The bars in the line under the text: as high as a word was fast, in colour where that was enough, red for a
   // mistake. Each one still to come has its low place.
   import { tip } from "../ui/tip";
 

@@ -32,16 +32,12 @@ export const inkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerO
 /** aimInkOf is the same colour as quiet as the text to come. */
 const aimInkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerOf(char)]?.color} var(--aim-ink))`;
 
-const FIRST_MS = 400; // a press at 30 wpm
-
 /** Press is what one press did for its letter. */
 export interface Press {
   char: string;
   miss: boolean;
   /** it filled the letter's key further */
   counts: boolean;
-  /** how fast it was: 1 at the slowest that counts (at FIRST_MS while any does), 2 twice as fast; 0 where nobody knows */
-  pace: number;
 }
 
 /** marksAfter is each letter after these presses, and what each of them did: counted as the server does when the round is
@@ -52,12 +48,11 @@ export function marksAfter(s: Rules, presses: Sample[]): { marks: Record<string,
     const limit = s.tempo[char]?.[presses[i - 1]?.char === " " ? "start" : "inside"] ?? 0;
     const miss = errors > 0;
     const inTempo = i === 0 || !limit || (ms > 0 && ms <= limit); // nothing stands before the first press to time it from
-    const pace = i === 0 ? 1 : ms > 0 ? (limit || FIRST_MS) / ms : 0;
     const was = marks[char];
-    if (!was) return { char, miss, counts: false, pace };
+    if (!was) return { char, miss, counts: false };
     const level = miss ? Math.max(0, was.level - s.loss) : Math.min(100, was.level + (inTempo ? s.gain : 0));
     marks[char] = { level, done: level === 100 || (was.done && level >= s.slip) };
-    return { char, miss, counts: !miss && inTempo, pace };
+    return { char, miss, counts: !miss && inTempo };
   });
   return { marks, presses: out };
 }
@@ -92,7 +87,7 @@ export const missesOf = (presses: Sample[]) => presses.filter((p) => p.errors).l
  * key over the text shows. */
 export function learnNews(landed: RoundResult | null): News | null {
   const change = landed?.changes[0];
-  return change ? { text: changeText(change) } : null;
+  return change ? { text: changeText(change), good: change.kind === "mastered" } : null;
 }
 
 export function learnSource(): Source {

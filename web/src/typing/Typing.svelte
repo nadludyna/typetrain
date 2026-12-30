@@ -598,6 +598,10 @@
       void presses;
       return round.typedSamples();
     },
+    accuracy: () => {
+      void presses;
+      return round.accuracy();
+    },
   });
   const waits = $derived(saving ? T.save.saving : late ? T.pause.words : pause === "away" ? (app[source.mode]?.tired ? T.tired : T.pause.away) : "");
   const news = $derived<News | null>(waits ? { text: waits, waits: true } : started ? null : (view.news?.(shown) ?? null));

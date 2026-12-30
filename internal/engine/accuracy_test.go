@@ -244,8 +244,9 @@ func TestWhy(t *testing.T) {
 	p := accParams()
 	for hits, want := range map[string]string{
 		"":                                "new",
-		"0101010101":                      "new",
-		"1111111110111111133":             "new", // nineteen, one short of a full letter
+		"1111111111":                      "", // half a letter, and nothing lost
+		"0101010101":                      "misses",
+		"1133":                            "slow",
 		"11111111111111111333":            "slow",
 		"11111111111111110333":            "misses", // a miss costs as much as three slow ones
 		"11111111111111103333":            "slow",

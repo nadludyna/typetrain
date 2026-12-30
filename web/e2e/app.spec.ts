@@ -711,7 +711,7 @@ test("Learn: a round moves the accuracy of its letters as it is typed, and the n
   await expect(page.locator("[data-text-block] [data-speed]")).toHaveCount(0); // Learn is about accuracy
 });
 
-test("Learn: a right press fills its letter only in the typist's tempo, and the line under the text shows how fast those of the round's letter were", async ({
+test("Learn: a right press fills its letter only in the typist's tempo, and has its colour in the text only then", async ({
   page,
 }) => {
   await page.route("**/api/learn/stats?*", async (route) => {
@@ -723,10 +723,9 @@ test("Learn: a right press fills its letter only in the typist's tempo, and the 
     });
   });
   await toLearn(page);
-  const line = page.locator("[data-tempo]");
   const level = async (char: string) =>
     Number((await marks(page)).find((m) => m?.startsWith(`${char} `))?.match(/\d+/)?.[0]);
-  /** upTo types what stands before the next s: the round is about it, and the other letters have no colour and no bar. */
+  /** upTo types what stands before the next s: the round is about it, and the other letters have no colour. */
   const upTo = async () => {
     const text = await untyped(page);
     await page.keyboard.type(text.slice(0, text.indexOf("s")), { delay: DELAY });
@@ -734,18 +733,13 @@ test("Learn: a right press fills its letter only in the typist's tempo, and the 
   await upTo();
   await page.keyboard.press("s");
   await expect.poll(() => level("s")).toBe(5);
-  await expect(line.locator(".lit")).toHaveCount(1);
   await expect(page.locator("[data-text] .lit")).toHaveText(["s"]);
   await upTo();
   await page.waitForTimeout(900);
   await page.keyboard.press("s"); // right, and slow
-  await expect(line.locator(".slot i")).toHaveCount(2);
-  await expect(line.locator(".lit")).toHaveCount(1);
+  await page.waitForTimeout(600); // the row changes twice a second at most
   expect(await level("s")).toBe(5);
   await expect(page.locator("[data-text] .lit")).toHaveCount(1);
-  await upTo();
-  await page.keyboard.press("x");
-  await expect(page.locator("[data-tempo] .miss")).toHaveCount(1);
 });
 
 /** checks makes Learn's next rounds checks, with a second caret at the speed given. */
@@ -1419,14 +1413,11 @@ test("Learn: a round given up counts nothing, and the space bar says nothing", a
   await toLearn(page);
   const before = await marks(page);
   const text = await untyped(page);
-  const some = Math.max(text.indexOf(" "), text.indexOf("s")); // the round is about s, and only its presses have bars
-  await page.keyboard.type(text.slice(0, some + 1), { delay: DELAY });
-  const bars = page.locator("[data-tempo] .slot i");
-  await expect(bars).not.toHaveCount(0);
+  await page.keyboard.type(text.slice(0, text.indexOf(" ") + 1), { delay: DELAY });
+  await expect.poll(() => marks(page)).not.toEqual(before);
   await expect(space(page)).toHaveText("");
   await expect(space(page)).toHaveRole("img"); // it opens nothing: a space is a letter of the text
   await page.keyboard.press("Tab");
-  await expect(bars).toHaveCount(0);
   await expect.poll(() => marks(page), "a round given up counts nothing").toEqual(before);
 });
 

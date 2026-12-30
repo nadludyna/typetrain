@@ -441,22 +441,6 @@ test("a round that ends in the middle of its text has no key to press until the 
   await expect(lit).toHaveCount(1);
 });
 
-test("the bars of the tempo in Learn change twice a second at most, however fast the keys are", async ({ page }) => {
-  await open(page, "learn", {}, "");
-  await page.evaluate(() => {
-    const times: number[] = [];
-    Object.assign(window, { times });
-    const bars = document.querySelector("[data-tempo] .bars");
-    if (!bars) return;
-    new MutationObserver(() => times.push(performance.now())).observe(bars, { subtree: true, childList: true });
-  });
-  await type(page, 60);
-  await page.waitForTimeout(600);
-  const times = await page.evaluate(() => (window as unknown as { times: number[] }).times);
-  expect(times.length).toBeGreaterThan(1);
-  expect(Math.min(...times.slice(1).map((t, i) => t - (times[i] ?? 0)))).toBeGreaterThan(450);
-});
-
 test("the letters of Learn fill twice a second at most, however fast the keys are", async ({ page }) => {
   await open(page, "learn", {}, ""); // six letters at 0 %, so every press moves one
   await page.evaluate(() => {

@@ -30,6 +30,8 @@ export interface Live {
   history: Round[];
   /** the presses of the round so far */
   samples: () => Sample[];
+  /** the accuracy of the round so far, with the word being typed */
+  accuracy: () => number;
 }
 
 /** What every mode's line under the text gets. */
