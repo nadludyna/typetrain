@@ -316,7 +316,7 @@ test("a line beside the numbers says what the last round changed, in the accent,
   await standsAt(page, { level: 2, moved: 0, passes: 2 }, { level: 2, passes: 1 });
   await open(page, "practice");
   const said = page.locator("[data-news]");
-  const row = ["30 words", "top 500 words", "goal 30"];
+  const row = ["30 words", "500 most common words", "goal 30"];
   expect(await settings(page)).toEqual(row);
   await type(page, 1000);
   await expect(result(page)).toBeVisible();
@@ -359,7 +359,7 @@ for (const size of [
     await type(page, 1000);
     const card = page.getByRole("status").filter({ has: page.getByRole("heading") });
     await expect(card.getByRole("heading", { name: "New words: top 1000" })).toBeVisible();
-    expect(await settings(page)).toContain("top 1k words"); // the level is marked in one place
+    expect(await settings(page)).toContain("1000 most common words"); // the level is marked in one place
     await expect(card.getByRole("list")).toHaveCount(0);
     const some = card.locator("p");
     await expect(some).toHaveText(/^Among them: [a-z]+( [a-z]+){7}$/);
@@ -383,7 +383,7 @@ for (const size of [
     await page.waitForTimeout(600);
     await page.keyboard.press("Enter");
     await expect(card).toHaveCount(0);
-    expect(await settings(page)).toContain("top 1k words");
+    expect(await settings(page)).toContain("1000 most common words");
     expect(begun.at(-1)).toBe(3);
   });
 

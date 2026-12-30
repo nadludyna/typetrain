@@ -175,7 +175,7 @@ export const options = (page: Page) => page.locator(".options");
 /** kinds is the choice on it. While a round is typed it steps back. */
 export const kinds = (page: Page) => options(page).getByRole("radiogroup");
 
-/** settings is what the row says: "30 words" or "chase", "top 200 words", and the goal once there is one. */
+/** settings is what the row says: "30 words" or "chase", "200 most common words", and the goal once there is one. */
 export async function settings(page: Page) {
   const kind = options(page).getByRole("radio", { checked: true });
   const said = [await kind.getAttribute("aria-label"), await options(page).locator("[data-level]").textContent()];

@@ -99,16 +99,15 @@ function build(lang: Lang) {
     round: {
       unit: (n: number) => s("round.unit", {}, n),
     },
-    /** a number of words, short as it is in the row over the text; a sentence has it written out */
-    words: (n: number) => (n >= 1000 ? `${written(n / 1000)}k` : `${n}`),
     level: {
-      name: (n: string) => s("level.name", { n }),
+      name: (n: number) => s("level.name", { n: written(n) }),
     },
     keyboard: {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
     },
     hands: {
+      name: s("hands.name"),
       show: s("hands.show"),
       hide: s("hands.hide"),
     },

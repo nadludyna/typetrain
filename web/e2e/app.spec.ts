@@ -957,13 +957,10 @@ test("Practice: what is typed on from a round leaves its numbers, and a letter a
   for (const key of [first, "Space", "Enter", "Escape", first]) await page.keyboard.press(key);
   await expect(lastRound(page)).toBeVisible();
   await expect(typed).toHaveCount(0);
-  // a bar for each of its words, and what it changed
-  await expect(lastRound(page).locator("[data-word]")).toHaveCount(30);
   await page.waitForTimeout(750); // the hands were still
   await page.keyboard.press(first);
   await expect(typed).toHaveCount(1);
   await expect(lastRound(page)).toHaveCount(0);
-  await expect(page.locator("[data-word]")).toHaveCount(0);
   await expect.poll(() => counter(page)).toBe("0 / 30");
 });
 
@@ -2056,15 +2053,15 @@ test("a key of the board hides the fingertips in Learn, as alt+h does, and the p
   await page.setViewportSize({ width: 1366, height: 700 });
   await toLearn(page);
   const fingers = page.locator(".board [data-finger]");
-  const key = page.getByRole("button", { name: /the hands$/ });
+  const key = page.getByRole("button", { name: /the fingers$/ });
   await expect(fingers).toHaveCount(8);
   await expect(page.locator(".board [data-finger].lit")).toHaveCount(1);
-  await expect(key).toHaveAccessibleName("Hide the hands");
+  await expect(key).toHaveAccessibleName("Hide the fingers");
   await page.keyboard.press("Alt+h");
   await expect(fingers).toHaveCount(0);
-  await expect(key).toHaveAccessibleName("Show the hands");
+  await expect(key).toHaveAccessibleName("Show the fingers");
   await page.reload();
-  await expect(key).toHaveAccessibleName("Show the hands");
+  await expect(key).toHaveAccessibleName("Show the fingers");
   await expect(fingers).toHaveCount(0);
   await key.click();
   await expect(fingers).toHaveCount(8);
@@ -2701,7 +2698,6 @@ test("the controls of the header look alike under the mouse, and so do the ones 
       return [color, backgroundColor, translate].join(" / ");
     });
   };
-  const footer = page.getByRole("contentinfo");
   const same = async (all: ReturnType<Page["locator"]>[]) => {
     const seen: string[] = [];
     for (const one of all) seen.push(await look(one));
@@ -2712,10 +2708,10 @@ test("the controls of the header look alike under the mouse, and so do the ones 
     page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: "Learn", exact: true }),
     page.getByRole("banner").getByRole("button", { name: /^Language/ }),
     page.getByRole("banner").getByRole("button", { name: /theme$/ }),
+    page.getByRole("banner").getByRole("link", { name: en["page.github"] }),
   ]);
-  const all = [footer.getByRole("link"), foot(page)];
-  const rest = await all[0]?.evaluate((el) => getComputedStyle(el).color);
-  expect(await same(all)).not.toContain(rest);
+  const rest = await foot(page).evaluate((el) => getComputedStyle(el).color);
+  expect(await look(foot(page))).not.toContain(rest);
 });
 
 test("switching modes fades the new screen in where the old one stood: the keyboard does not move", async ({
@@ -2896,11 +2892,9 @@ test("the reset is a quiet word in the footer of every mode once there are round
   for (const mode of ["Learn", "Reinforce", "Basics"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
     await expect(reset, mode).toBeEnabled();
-    // as quiet as the link across the footer: only the ways in its panel are red
-    const quiet = await page
-      .getByRole("contentinfo")
-      .getByRole("link")
-      .evaluate((el) => getComputedStyle(el).color);
+    // as quiet as a mode that is not open: only the ways in its panel are red
+    const other = page.getByRole("button", { name: mode === "Learn" ? "Basics" : "Learn", exact: true });
+    const quiet = await other.evaluate((el) => getComputedStyle(el).color);
     await expect(reset, mode).toHaveCSS("color", quiet);
   }
   // another mode puts the panel away; nothing is erased before a click on one of the two ways
@@ -3072,31 +3066,17 @@ test("before a round the line under the text has the speed day by day, up to the
   await expect(line.locator("[data-speed]")).toHaveText(speed);
 });
 
-test("with no rounds the line under the text has a place for every word; then a bar comes with each, red with a mistake", async ({
-  page,
-}) => {
+test("with no rounds the line under the text has no numbers; they come with the third word", async ({ page }) => {
   await open(page, "practice", {}, "");
   const line = page.locator("[data-pace]");
-  await expect(line.locator("[data-speed]")).toHaveText("0");
-  const words = line.locator("[data-word]");
-  const text = await untyped(page);
-  await expect(line.locator(".empty")).toHaveCount(30);
-  await expect(words).toHaveCount(0);
-  const [one = "", two = "", ...rest] = text.split(" ");
-  await page.keyboard.type(`${one} `, { delay: DELAY });
-  await expect(words).toHaveCount(1);
-  await page.keyboard.type(`${two.slice(0, -1)}${two.endsWith("x") ? "z" : "x"} `, { delay: DELAY });
-  await expect(words).toHaveCount(2);
-  await expect(line.locator(".empty")).toHaveCount(28);
-  await expect(words.nth(0)).not.toHaveClass(/miss/);
-  await expect(words.nth(1)).toHaveClass(/miss/);
-  // the numbers come once there are three words, and a second, to tell from
-  await page.keyboard.type(`${rest.slice(0, 5).join(" ")} `, { delay: DELAY });
+  await expect(line.locator("[data-speed]")).toHaveText("–");
+  await expect(line.locator("[data-accuracy]")).toHaveText("");
+  const words = (await untyped(page)).split(" ");
+  await page.keyboard.type(`${words.slice(0, 2).join(" ")} `, { delay: DELAY });
+  await expect(line.locator("[data-speed]")).toHaveText("–");
+  await page.keyboard.type(`${words.slice(2, 7).join(" ")} `, { delay: DELAY });
   await expect.poll(async () => Number(await line.locator("[data-speed]").textContent())).toBeGreaterThan(20);
-  await expect(line.locator("[data-accuracy]")).toHaveText(/^\d\d%$/);
-  // the speed of a word is told where it is pointed at
-  await words.nth(0).hover();
-  await expect(page.locator("#tip")).toHaveText(new RegExp(`^${one} \\d+ wpm$`));
+  await expect(line.locator("[data-accuracy]")).toHaveText("100%");
 });
 
 for (const [width, height] of [
@@ -3111,7 +3091,6 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await open(page, "practice");
     await page.keyboard.type((await untyped(page)).slice(0, 20), { delay: DELAY });
-    await expect(page.locator("[data-word]").nth(2)).toBeVisible();
     await still(page);
     const { over, under } = await page.evaluate(() => {
       const box = (q: string) => document.querySelector(q)?.getBoundingClientRect() ?? new DOMRect();

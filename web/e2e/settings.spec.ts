@@ -72,12 +72,12 @@ test("the row has two kinds of round to choose from, and says the level and the 
   page,
 }) => {
   await open(page, { level: 7, words: 60, sprint: 60, kind: "sprint" }); // as an older page kept them
-  expect(await settings(page)).toEqual(["30 words", "top 500 words", "goal 30"]);
+  expect(await settings(page)).toEqual(["30 words", "500 most common words", "goal 30"]);
   await expect(options(page)).toMatchAriaSnapshot(`
     - radiogroup "Round":
       - radio "30 words" [checked]
       - radio "chase"
-    - text: top 500 words Goal 30
+    - text: 500 most common words Goal 30 wpm
   `);
   await expect(options(page).getByRole("button")).toHaveCount(0);
   const before = await text(page);
@@ -85,7 +85,7 @@ test("the row has two kinds of round to choose from, and says the level and the 
   await expect.poll(() => text(page)).not.toBe(before);
   await expect(typed(page)).toHaveCount(0);
   await page.reload();
-  await expect.poll(() => settings(page)).toEqual(["chase", "top 500 words", "goal 30"]);
+  await expect.poll(() => settings(page)).toEqual(["chase", "500 most common words", "goal 30"]);
 });
 
 test("Shift+Tab goes to the row, and the arrow keys change the kind of round and keep the focus", async ({ page }) => {
