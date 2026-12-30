@@ -157,19 +157,12 @@ export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
   expect(sent, "a round of Learn is over").toBe(true);
 }
 
-/** foot is a button of the footer. */
-export const foot = (page: Page, name: "Save progress" | "Load progress" | "Reset") =>
-  page.getByRole("contentinfo").getByRole("button", { name, exact: true });
-
-/** loadFile gives the page a file as "Load progress" does. */
-export const loadFile = (page: Page, content: string, name = "backup.json") =>
-  page
-    .locator("[data-progress] input[type=file]")
-    .setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(content) });
+/** foot is the button of the footer: the reset. */
+export const foot = (page: Page) => page.locator("[data-reset] > button");
 
 /** openReset opens the reset in the footer: its ways and what each erases. */
 export async function openReset(page: Page) {
-  await foot(page, "Reset").click();
+  await foot(page).click();
   return page.getByRole("dialog", { name: "Reset" });
 }
 
