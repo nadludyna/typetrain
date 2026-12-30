@@ -5,6 +5,8 @@
   export interface CapState {
     /** on the space bar: how much of what it counts is behind, 0 to 1; none where it counts nothing */
     fill?: number;
+    /** how much of the way to the speed goal its letter has behind it, 0 to 1: the key is filled so high */
+    charge?: number;
     /** what stands on the key in place of its letter */
     label?: string;
     /** the key has nothing on it */
@@ -98,7 +100,7 @@
   bind:this={cap}
   role={pick ? "button" : key && !s?.blank ? "img" : undefined}
   tabindex={pick || key ? tabindex : undefined}
-  class={["cap", { blank: s?.blank, open: open && !across, pick, now, miss, across, strong: s?.strong }]}
+  class={["cap", { charged: s?.charge === 1, blank: s?.blank, open: open && !across, pick, now, miss, across, strong: s?.strong }]}
   data-key={key}
   data-lit={(open && key !== " ") || undefined}
   aria-label={s?.blank ? undefined : (s?.name ?? (key ? label || key : undefined))}
@@ -111,6 +113,7 @@
     {#if across}
       <span class={["way", { none: !label || s?.fill === undefined }]} aria-hidden="true">{#key trip}<i style:translate="{(behind - 1) * 100}% 0"></i>{/key}</span>
     {/if}
+    {#if s?.charge !== undefined}<i class="charge" style:clip-path="inset({(1 - s.charge) * 100}% 0 0)"></i>{/if}
     {#if label}<span class="legend">{label}</span>{/if}
     {#if bump}<i class={["bump", { pulse }]} aria-hidden="true"></i>{/if}
     {@render children?.()}
@@ -160,6 +163,22 @@
   }
   .open > .face::after {
     box-shadow: inset 0 1px 0 var(--open-edge);
+  }
+  /* a letter on its way to the speed goal fills its key, all in one colour; at the goal the whole key has it */
+  .charge {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--round);
+    background: oklch(from var(--speed) var(--charge));
+    transition: clip-path 700ms var(--ease);
+  }
+  .now .charge,
+  .miss .charge {
+    visibility: hidden;
+  }
+  .charged:not(.now, .miss) {
+    --side: oklch(from var(--speed) var(--charge-side));
+    color: oklch(from var(--speed) var(--charge-ink));
   }
   .pick {
     cursor: pointer;

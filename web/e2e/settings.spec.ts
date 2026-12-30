@@ -64,7 +64,7 @@ test("every value is in sight with the ones in use marked, and a click puts anot
   const levels = options(page).getByRole("radiogroup", { name: "Words" }).getByRole("radio");
   const lengths = options(page).getByRole("radiogroup", { name: "Round" }).getByRole("radio");
   await expect(levels).toHaveCount(10);
-  await expect(lengths).toHaveCount(6);
+  await expect(lengths).toHaveCount(7);
   expect(await picked(page)).toEqual(["top 200 words", "30 words", "goal 30"]);
   /** marked is the values that look like no other one. */
   const marked = () =>

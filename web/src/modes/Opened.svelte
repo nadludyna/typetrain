@@ -7,7 +7,6 @@
   import { T } from "../core/texts.svelte";
   import { board, Layer } from "../typing/boardState.svelte";
   import { learnCaps, quiet } from "../typing/caps";
-  import Hands from "../typing/Hands.svelte";
   import Card from "./Card.svelte";
 
   let { letter, done }: { letter: string; done: () => void } = $props();
@@ -21,6 +20,7 @@
     event,
     shown: app.keyboard.learn,
     toggle: () => app.toggleKeyboard("learn"),
+    fingers: app.hands,
     hands: { shown: app.hands, toggle: () => app.toggleHands() },
   }));
 </script>
@@ -29,5 +29,4 @@
   <Card tray title={T.letter.newTitle} {letter} actions={[{ keys: [letter, "Enter", "Escape"], chip: letter.toUpperCase(), label: T.letter.start, go: done }]}>
     {T.letter.by(finger)}
   </Card>
-  {#if app.hands && app.keyboard.learn}<Hands lit={finger} />{/if}
 </div>

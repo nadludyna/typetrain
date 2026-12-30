@@ -1,10 +1,11 @@
 // What the keys show in each mode. The keyboard is the map of the hands: which keys are in play, in their
-// fingers' colours (Keyboard.svelte) but for Reinforce. How well a letter goes in Learn is said under the text
-// (modes/Marks.svelte).
+// fingers' colours (Keyboard.svelte) but for Reinforce. How well a letter goes in Learn is said over the text
+// (modes/Path.svelte).
 
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { slipsOf } from "../modes/learn";
+import { speedGoal } from "../modes/practice";
 import type { RoundResult } from "../modes/result";
 import type { CapState } from "../ui/Cap.svelte";
 
@@ -36,9 +37,11 @@ export const learnCaps = (): Caps =>
     }),
   );
 
-/** practiceCaps shows every letter that the words of the level have. Pointing at one tells how long it takes and which
+/** practiceCaps shows every letter that the words of the level have, and how far each is to the speed goal: once all of
+ * them are there and the rounds are fast enough, the goal goes up. Pointing at one tells how long it takes and which
  * keys are hit instead of it; after a round (`landed`), its slow pairs too. */
 export function practiceCaps(landed: RoundResult | null = null): Caps {
+  const measured = speedGoal() !== undefined;
   const absent = app.practice?.absent[app.level - 1] ?? "";
   return Object.fromEntries(
     (app.practice?.letters ?? []).map((l) => {
@@ -54,7 +57,9 @@ export function practiceCaps(landed: RoundResult | null = null): Caps {
         ]
           .filter(Boolean)
           .join(" ") || undefined;
-      return [l.char, { closed: !l.count && absent.includes(l.char), tip, name: named(l.char, tip) }];
+      // short of the goal the key is never whole: it is close at most
+      const charge = !measured || !l.count ? undefined : l.done ? 1 : Math.min(l.level / 100, 0.9);
+      return [l.char, { closed: !l.count && absent.includes(l.char), charge, tip, name: named(l.char, tip) }];
     }),
   );
 }

@@ -30,7 +30,9 @@ export interface BoardState {
   shown?: boolean;
   /** Hides the keyboard or shows it again: the key in the bottom right corner does it. Without it there is no such key. */
   toggle?: () => void;
-  /** Hides or shows the hands beside Learn: stands next to the hide-keyboard key on the bottom row. */
+  /** The fingertips lie on the keys (typing/Fingers.svelte). */
+  fingers?: boolean;
+  /** Hides or shows them: stands next to the hide-keyboard key on the bottom row. */
   hands?: { shown: boolean; toggle: () => void };
   /** Pulses the bumps on F and J. */
   pulse?: boolean;

@@ -1,12 +1,12 @@
 <script lang="ts">
   // What Reinforce's rounds are made of, on one row over the text: how many of the most common words, and how long a round
-  // is, in words or in seconds. Every value is in sight, and a click takes it. At the end of the row stands the speed goal,
+  // is, in words or in seconds, or a chase, which lasts until another caret catches the typist. Every value is in sight, and a click takes it. At the end of the row stands the speed goal,
   // once the first rounds have measured it. While a round is typed the row steps back and takes no click: a pick begins a
   // new round, so a stray one would lose this one.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Option from "../ui/Option.svelte";
-  import { lengths, roundLength, setLevel, setRound, setStep, speedGoal } from "./practice";
+  import { lengths, roundLength, setChase, setLevel, setRound, setStep, speedGoal } from "./practice";
   import { type Length, lengthId } from "./source";
 
   let {}: { fresh: string } = $props(); // no letter opens here
@@ -25,7 +25,7 @@
       (n, i): Choice => ({ id: `${n}`, label: T.words(n), name: T.level.name(T.words(n)), on: i + 1 === app.level, pick: () => setLevel(i + 1) }),
     ),
   );
-  const now = $derived(lengthId(roundLength()));
+  const now = $derived(app.kind === "chase" ? "" : lengthId(roundLength()));
   const unit = ({ kind, n }: Length) => (kind === "time" ? T.round.seconds(n) : T.round.unit(n));
   const rounds = $derived(
     (app.practice ? lengths(app.practice) : []).map((length) => ({
@@ -49,7 +49,7 @@
 
 <div class={["options", { away: app.calm }]}>
   <div class="group" role="radiogroup" aria-label={T.settings.words} aria-disabled={app.calm}>
-    <span class="unit" aria-hidden="true">{T.level.top}</span>
+    <span class="unit" aria-hidden="true" data-top>{T.level.top}</span>
     {#each levels as o (o.id)}<Option group="level" value={o.id} label={o.label} name={o.name} on={o.on} pick={o.pick} />{/each}
   </div>
   <div class="group lengths" role="radiogroup" aria-label={T.settings.round} aria-disabled={app.calm}>
@@ -59,6 +59,7 @@
         <span class="unit" aria-hidden="true">{kind === "time" ? T.live.seconds : unit({ kind, n: 60 })}</span>
       </span>
     {/each}
+    <span class="kind"><Option group="round" value="chase" label={T.chase.name} name={T.chase.name} on={app.kind === "chase"} pick={setChase} /></span>
   </div>
   {#if goal !== undefined}
     <div class="group goal" role="group" aria-label={T.settings.goal} aria-disabled={app.calm} onfocusin={() => (touched = true)} onfocusout={() => (touched = false)}>
@@ -89,10 +90,10 @@
     align-items: center;
   }
   .kind + .kind {
-    margin-left: 10px;
+    margin-left: 6px;
   }
   .lengths {
-    margin-left: 26px;
+    margin-left: 12px;
   }
   .goal {
     margin-left: auto;
@@ -155,6 +156,15 @@
     }
     .goal button {
       width: 16px;
+    }
+  }
+  /* no room for every word: the numbers of the first group say enough without theirs */
+  @media (min-width: 40em) and (max-width: 41.94em) {
+    [data-top] {
+      display: none;
+    }
+    .lengths {
+      margin-left: 4px;
     }
   }
   @media (max-width: 39.94em) {

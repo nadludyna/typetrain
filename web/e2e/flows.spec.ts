@@ -146,5 +146,5 @@ test("Reset Learn leaves Practice as it is: its keys, its numbers and the text i
   const way = page.getByRole("list", { name: "6 of 26 letters open" }).getByRole("button");
   await expect(way).toHaveCount(6);
   for (const name of await way.evaluateAll((all) => all.map((el) => el.getAttribute("aria-label"))))
-    expect(name, "a letter with no level yet").toMatch(/^[A-Z]$/);
+    expect(name, "a letter not typed yet").toMatch(/^[A-Z] 0%$/);
 });

@@ -92,10 +92,10 @@ for (const theme of ["dark", "light"]) {
     }
   });
 
-  test(`the letters of the tinted keys, the marks over the text and the bars under it stand out, ${theme}`, async ({
+  test(`the letters of the tinted keys, the marks over the text and the line under it stand out, ${theme}`, async ({
     page,
   }) => {
-    await open(page, "learn", { theme });
+    await open(page, "learn", { theme }, ""); // no letter mastered: with all of them the next round is a check, with no streak
     // the key to press is whole in its finger's colour: with the focus on a button no key is lit
     await page.keyboard.press("Shift+Tab");
     await expect(page.locator(".board .cap.now")).toHaveCount(0);
@@ -115,7 +115,7 @@ for (const theme of ["dark", "light"]) {
       const line = getComputedStyle(el.querySelector(".way i") ?? el).backgroundColor;
       return { line, face: getComputedStyle(el).getPropertyValue("--key") };
     });
-    // the bar of a letter in work on the rest of its way
+    // the line of the streak on the rest of its way
     const run = (of: string) =>
       page
         .locator(of)
@@ -128,7 +128,7 @@ for (const theme of ["dark", "light"]) {
       ...Object.fromEntries(tints),
       "the line on the space bar": [bar.line, bar.face],
       "the mark of a letter in work": ["var(--progress)", "var(--paper)"],
-      "the bar of a letter in work": await run("[data-marks] .bar i"),
+      "the line of the streak": await run("[data-streak] .bar i"),
       "the text to type": ["var(--muted)", "var(--paper)"],
       "the caret": ["var(--accent-line)", "var(--paper)"],
       "the bar of a word": ["var(--accent-line)", "var(--paper)"],

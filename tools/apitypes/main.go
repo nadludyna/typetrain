@@ -32,6 +32,7 @@ var types = []struct {
 	{"Result", trainer.Result{}},
 	{"LearnResult", learn.Result{}},
 	{"LearnStats", learn.Stats{}},
+	{"Check", learn.Check{}},
 	{"Checkin", learn.Checkin{}},
 	{"PracticeResult", practice.Result{}},
 	{"PracticeStats", practice.Stats{}},

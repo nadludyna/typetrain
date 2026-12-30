@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PracticeStats, Result } from "../core/api-types";
 import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { lengths, practiceSource, roundNews, setStep, speedGoal } from "./practice";
+import { chaser, lengths, practiceSource, roundNews, setStep, speedGoal } from "./practice";
 import type { RoundResult } from "./result";
 
 /** What the server says after a round: the place in the word levels that it has moved to. */
@@ -114,6 +114,53 @@ describe("the end of a round of Practice", () => {
     const { round, sent } = await end(8);
     expect(round).toMatchObject({ wpm: 0, accuracy: 50 });
     expect(sent?.wpm).toBe(0); // the server refuses 1500 wpm, and the round with it
+  });
+});
+
+describe("a chase", () => {
+  const each = 200; // ms for a key at 60 wpm
+  /** caught is when the caret catches whoever types at this share of their usual speed, in seconds. */
+  const caught = (share: number, missesEach = Number.POSITIVE_INFINITY) => {
+    const race = chaser(60);
+    for (let s = 1; ; s++) {
+      const typed = (s * 1000 * share) / each;
+      if (race.at(s * 1000, Math.floor(typed / missesEach)) >= typed) return s;
+    }
+  };
+
+  it("lasts under a minute at the usual speed, longer for a faster typist, and mistakes cost time", () => {
+    expect(chaser(60).at(0, 0)).toBeLessThan(0);
+    expect(caught(1)).toBeGreaterThan(40);
+    expect(caught(1)).toBeLessThan(55);
+    expect(caught(1.2)).toBeGreaterThan(caught(1) + 10);
+    expect(caught(1, 20)).toBeLessThan(caught(1) - 5);
+  });
+
+  it("is as long as the typist held out, and the longest one is the record", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    app.kind = "chase";
+    const sent: { kind: string; length: string }[] = [];
+    const held = async (before: string) => {
+      const now = stats(1, 0);
+      now.history.rounds = [{ kind: "chase", length: before, wpm: 60 }] as PracticeStats["history"]["rounds"];
+      app.practice = now;
+      vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+        if (url.includes("/stats")) return new Response(JSON.stringify(now));
+        sent.push(JSON.parse(String(init?.body)));
+        return new Response(JSON.stringify({ newGoal: 0, toLearn: false, consistency: null, pairs: [] }));
+      });
+      const r = new Round({ mark: () => {}, extras: () => {} });
+      r.append([["ab"]]);
+      r.type("a", 1000);
+      r.type("b", 13_400);
+      return (await practiceSource().finish(r, () => true)).result;
+    };
+    expect(await held("time-9")).toMatchObject({ best: true, changes: [{ kind: "held", seconds: 12 }] });
+    expect(await held("time-12")).toMatchObject({ best: false });
+    expect(sent[0]).toMatchObject({ kind: "chase", length: "time-12" });
+    app.kind = "";
+    app.practice = null;
+    vi.unstubAllGlobals();
   });
 });
 

@@ -27,7 +27,7 @@ type Result struct {
 	Length     string          `json:"length"`
 	Kind       string          `json:"kind"`
 	Difficulty string          `json:"difficulty"` // Practice's, "" for the normal one
-	Struck     bool            `json:"struck"`     // the difficulty's mistake limit ended the round
+	Struck     bool            `json:"struck"`     // the difficulty's mistake limit ended the round, or it is a check that was lost
 	Level      int             `json:"level"`      // Practice's word level
 }
 
@@ -43,9 +43,9 @@ func (t *Trainer) Check(res Result) string {
 		return "perSecond: out of range"
 	case !storage.ValidKind(res.Kind):
 		return "kind: unknown kind of round"
-	case !c.HasDifficulty(res.Difficulty) || (res.Struck && res.Difficulty == ""):
+	case !c.HasDifficulty(res.Difficulty) || (res.Struck && res.Difficulty == "" && res.Kind != storage.KindCheck):
 		return "difficulty: unknown, or a round struck with none"
-	case !slices.Contains(c.Lengths, res.Length):
+	case !c.ValidLength(res.Kind, res.Length):
 		return "length: unknown round length"
 	case !ValidID(res.ID):
 		return "id: at most 64 letters, digits and -"

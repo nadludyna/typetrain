@@ -321,7 +321,7 @@ test("the header and the footer have one place, with the keyboard shown or hidde
 const roundAt = (page: Page) =>
   page.evaluate(() => {
     const box = (query: string) => document.querySelector(query)?.getBoundingClientRect() ?? new DOMRect();
-    const row = box(".mode > :has(.options, .way)");
+    const row = box(".mode > :has(> .options, > [data-letters])");
     const over = row.top - box("header").bottom;
     const under = Math.min(box("footer").top, innerHeight) - box("[data-text-block]").bottom;
     return { over, under, row: row.top, text: box("[data-text-window]").top };
@@ -484,7 +484,7 @@ test("the row over the text has one place and never touches the text, in every w
         await page.waitForTimeout(150);
         // the room from the end of what is on the row to the text's first line
         const at = await page.evaluate(() => {
-          const row = document.querySelector(".options, .way");
+          const row = document.querySelector(".options, [data-letters]");
           const text = document.querySelector("[data-text]")?.getBoundingClientRect();
           const parts = [...(row?.querySelectorAll("*") ?? [])].map((el) => el.getBoundingClientRect());
           const last = Math.max(...parts.map((r) => r.bottom));
@@ -976,7 +976,7 @@ test("a message stands over the board and covers no letter, no option, no key an
       const lines = document.querySelector("[data-text-window]")?.getBoundingClientRect().bottom ?? 0;
       return [
         ...document.querySelectorAll(
-          "[data-text] > span[data-m], .options > *, .way li, .path .key, .board :is(.cap, .plate), :is(header, footer) :is(a, button)",
+          "[data-text] > span[data-m], .options > *, [data-letters] li, .path .key, .board :is(.cap, .plate), :is(header, footer) :is(a, button)",
         ),
       ]
         .filter((part) => part.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
@@ -1018,7 +1018,7 @@ test("a message stands over the board and covers no letter, no option, no key an
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.keyboard.press("Alt+2");
-    await expect(page.locator(".way li")).toHaveCount(26);
+    await expect(page.locator("[data-letters] li")).toHaveCount(26);
     await page.keyboard.press("Tab");
     await expect(message).toBeVisible();
     await page.waitForTimeout(600);

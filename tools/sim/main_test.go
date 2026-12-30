@@ -44,19 +44,20 @@ func TestLearn_AppBeatsRandom(t *testing.T) {
 func TestLearn_ControlLettersStayWeaker(t *testing.T) {
 	t.Parallel()
 	cfg, p := config.Default(), sim.Default()
+	res, err := each(p.Runs, func(seed int64) (sim.Control, error) { return sim.RunControl(cfg, p, seed, sim.AppWords) })
+	if err != nil {
+		t.Fatal(err)
+	}
 	seen, hidden := 0.0, 0.0
-	for seed := int64(1); seed <= typists; seed++ {
-		c, err := sim.RunControl(cfg, p, seed, sim.AppWords)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Logf("typist %d: seen %.3f, hidden %.3f", seed, c.Seen, c.Hidden)
+	for i, c := range res {
+		t.Logf("typist %d: seen %.3f, hidden %.3f", i+1, c.Seen, c.Hidden)
 		seen, hidden = seen+c.Seen, hidden+c.Hidden
 	}
 	// One typist can have a common letter hidden, practised enough without
-	// targeting; the claim is about the mean.
+	// targeting; the claim is about the mean, of as many typists as in
+	// data/simulation.md.
 	if hidden < 2*seen {
-		t.Errorf("the letters the trainer never saw (%.3f) are not twice as weak as those it saw (%.3f)", hidden/typists, seen/typists)
+		t.Errorf("the letters the trainer never saw (%.3f) are not twice as weak as those it saw (%.3f)", hidden/float64(p.Runs), seen/float64(p.Runs))
 	}
 }
 

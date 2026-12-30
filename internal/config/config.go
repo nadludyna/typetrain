@@ -2,11 +2,15 @@
 package config
 
 import (
+	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"typetrain/internal/engine"
 	"typetrain/internal/levels"
 	"typetrain/internal/profile"
+	"typetrain/internal/storage"
 )
 
 type Config struct {
@@ -45,11 +49,23 @@ type Config struct {
 	Owned                 profile.WordParams // the words a typist owns
 	Time                  profile.TimeParams // warm-up, tiredness
 	Checkin               Checkin
+	Check                 Check
 	Skilled               Skilled
 	ToLearn               ToLearn
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
 	SprintSeconds         []int        // how long a sprint may be, the first by default; each is a "time-n" of Lengths
 	NewWords              int          // how many of the words that a new word level brings the page names
+}
+
+// ValidLength is whether a round of the kind may have the length: one of
+// Lengths, and for a chase any whole seconds up to an hour.
+func (c Config) ValidLength(kind, length string) bool {
+	if kind != storage.KindChase {
+		return slices.Contains(c.Lengths, length)
+	}
+	digits, ok := strings.CutPrefix(length, "time-")
+	n, err := strconv.Atoi(digits)
+	return ok && err == nil && n >= 0 && n <= 3600 && strconv.Itoa(n) == digits
 }
 
 // Difficulty ends a round of Practice at a number of mistakes; the normal
@@ -90,6 +106,19 @@ type Rate struct {
 // Checkin is Learn's first visit: one question sets the first letters.
 type Checkin struct {
 	SomeLetters int // Learn's start for "a little" and "yes"; SOME in web/src/modes/Checkin.svelte
+}
+
+// Check is Learn's round that opens the next letter (learn.Check). Its caret
+// goes at Share of the mean speed of the last Rounds whole rounds. It has Spare
+// lives over the misses usual in those rounds, and at least Lives. Each check
+// lost since the last letter takes ShareStep from the speed, down to
+// LeastShare, and adds a life, up to MostLives.
+type Check struct {
+	Words                        int // one of Lengths
+	Presses                      int // in a word, with its space
+	Rounds                       int
+	Share, ShareStep, LeastShare float64
+	Lives, Spare, MostLives      int
 }
 
 // ToLearn is a typist Practice comes too early for: the middle of their
@@ -158,6 +187,7 @@ func Default() Config {
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		SprintSeconds:         []int{15, 30, 60},
 		Checkin:               Checkin{SomeLetters: 10},
+		Check:                 Check{Words: 15, Presses: 5, Rounds: 5, Share: 0.85, ShareStep: 0.07, LeastShare: 0.5, Lives: 3, Spare: 2, MostLives: 10},
 		NewWords:              8,
 		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
 		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},
@@ -198,6 +228,7 @@ func Default() Config {
 			AccWindow: 100,
 			AccGain:   5,
 			AccLoss:   10,
+			AccStreak: 15,
 			AccSlip:   80,
 		},
 		Owned: profile.WordParams{Rounds: 60, OwnHits: 3, Slack: 1.1},

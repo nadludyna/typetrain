@@ -4,20 +4,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
-import {
-  count,
-  lastRound,
-  letters,
-  open,
-  openReset,
-  options,
-  pick,
-  picked,
-  play,
-  still,
-  typeLearn,
-  untyped,
-} from "./page.ts";
+import { count, lastRound, letters, open, openReset, options, pick, picked, play, still, untyped } from "./page.ts";
 
 const DELAY = 40; // ms between presses: under the server's 400 wpm
 
@@ -28,7 +15,7 @@ const type = async (page: Page, n: number) => page.keyboard.type((await untyped(
 const result = lastRound;
 /** onTheWay is a letter of the way over Learn's text: an open one is a button that picks it to practise. */
 const onTheWay = (page: Page, letter: string) =>
-  page.locator(".way").getByRole("button", { name: new RegExp(`^${letter}\\b`, "i") });
+  page.locator("[data-letters]").getByRole("button", { name: new RegExp(`^${letter}\\b`, "i") });
 /** safe is what a round says that waited while something else was on the screen. */
 const safe = (page: Page) => page.getByText(en["pause.away"], { exact: true });
 
@@ -112,7 +99,6 @@ test("letters typed after a quick look at another mode go to the mode the header
   await page.waitForTimeout(500); // the next change comes at once
   await page.keyboard.press("Alt+2");
   await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(count(page)).toHaveText("0 / 15"); // no round begun
   await expect(onTheWay(page, "e")).toBeEnabled();
   await expect(right(page)).toHaveCount(0);
   await expect(wrong(page)).toHaveCount(0);
@@ -130,7 +116,7 @@ for (const all of [false, true])
     expect(typed).toBeGreaterThan(3);
     await page.keyboard.press("Alt+2");
     await expect(options(page)).toHaveCount(0);
-    await expect(count(page)).toHaveText("0 / 15");
+    await expect(page.locator("[data-letters]")).toBeVisible();
     await page.keyboard.press("Alt+3");
     await expect(safe(page).or(page.getByText(en["pause.words"]))).toBeVisible();
     await expect(right(page)).toHaveCount(typed);
@@ -527,34 +513,31 @@ async function lineRuns(page: Page, lines: string) {
     });
 }
 
-test("the bar of a letter in Learn never runs back in a round with no mistake, nor when it is saved", async ({
-  page,
-}) => {
-  await open(page, "learn");
-  const runs = await lineRuns(page, "[data-marks] .bar i");
-  await typeLearn(page, { delay: DELAY });
-  await expect(page.locator("[data-marks] [data-accuracy]")).toBeVisible();
+test("the line of the streak in Learn never runs back in a round with no mistake", async ({ page }) => {
+  await open(page, "learn", {}, "");
+  const runs = await lineRuns(page, "[data-streak] .bar i");
+  await type(page, 40);
   await page.waitForTimeout(600);
   const { ran, back } = await runs();
   expect(ran).toBeGreaterThan(20);
   expect(back).toEqual([]);
 });
 
-test("the bars of Learn move twice a second at most, however fast the keys are", async ({ page }) => {
+test("the letters of Learn fill twice a second at most, however fast the keys are", async ({ page }) => {
   await open(page, "learn", {}, ""); // six letters at 0 %, so every press moves one
   await page.evaluate(() => {
     const times: Record<string, number[]> = {};
     Object.assign(window, { times });
-    const line = document.querySelector("[data-marks]");
+    const line = document.querySelector("[data-letters]");
     if (!line) return;
     new MutationObserver((all) => {
       for (const { target } of all) {
-        const name = (target as Element).getAttribute("aria-label") ?? "";
+        const name = (target as Element).getAttribute("aria-label")?.[0] ?? "";
         times[name] = [...(times[name] ?? []), performance.now()];
       }
-    }).observe(line, { subtree: true, attributeFilter: ["aria-valuenow"] });
+    }).observe(line, { subtree: true, attributeFilter: ["aria-label"] });
   });
-  // right and wrong in turn: every press would move a bar, one way and back
+  // right and wrong in turn: every press would move a letter, one way and back
   for (let n = 0; n < 60; n++) {
     await page.keyboard.press(n % 2 ? "Backspace" : ((await untyped(page))[0] ?? "a").replace(" ", "Space"));
     await page.waitForTimeout(20);
@@ -599,7 +582,7 @@ test("the keys have their fingers' colours in Learn, and none in Reinforce but t
   expect(fingers).toBeGreaterThanOrEqual(3); // the little finger has one key open, and it may be the lit one
   await expect.poll(faces).toBe(fingers);
   await page.keyboard.press("Alt+3");
-  await expect(page.locator("[data-marks]")).toHaveCount(0); // Learn has left
+  await expect(page.locator("[data-streak]")).toHaveCount(0); // Learn has left
   await expect.poll(faces).toBe(1);
   await expect(page.locator(".board .cap.now")).toHaveCount(1);
 });

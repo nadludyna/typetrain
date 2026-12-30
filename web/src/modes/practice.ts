@@ -11,8 +11,8 @@ import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
 import { changeText, whole } from "./look";
 import { refreshStats } from "./refresh";
-import type { Change, News, RoundResult } from "./result";
-import { type Length, lengthId, type Source } from "./source";
+import { type Change, LATELY, latest, msPerKey, type News, type RoundResult } from "./result";
+import { type Length, lengthId, type Race, type Source } from "./source";
 
 const SPRINT = 15; // a sprint's seconds until the server says which it offers
 
@@ -20,6 +20,33 @@ const SPRINT = 15; // a sprint's seconds until the server says which it offers
 function offered(picked: number): number {
   const sprints = app.practice?.sprints ?? [];
   return sprints.includes(picked) ? picked : (sprints[0] ?? SPRINT);
+}
+
+// The caret of a chase begins so many letters behind the typist, at this share of their usual speed, and gets faster by so
+// much of it every second. A miss brings it so many letters closer. Whoever keeps their usual speed and makes no mistake is
+// caught after some 45 seconds.
+const LEAD = 10;
+const SLOW = 0.7;
+const FASTER = 0.015;
+const CLOSER = 3;
+const FIRST_WPM = 30; // the usual speed before the first round
+
+/** chaser is the other caret of a chase, for a typist whose usual speed is wpm. */
+export const chaser = (wpm: number): Race => ({
+  at: (ms, misses) => (SLOW * ms + (FASTER * ms * ms) / 2000) / msPerKey(wpm) + CLOSER * misses - LEAD,
+  chases: true,
+});
+
+/** longest is how many seconds the best chase so far lasted; 0 with none. */
+export const longest = (): number =>
+  Math.max(
+    0,
+    ...(app.practice?.history.rounds ?? []).flatMap((r) => (r.kind === "chase" ? [Number(r.length.slice(5))] : [])),
+  );
+
+export function setChase() {
+  app.kind = "chase";
+  keep("kind", app.kind);
 }
 
 /** roundLength is the length of the round chosen: the words of a usual one, or the seconds of a sprint. */
@@ -101,18 +128,32 @@ export function practiceSource(): Source {
   const level = app.level;
   const { sprint, words } = app;
   // a sprint's seconds are read when asked: they come with the stats, which may arrive after the round's first words
-  const length = (): Length => (kind === "sprint" ? { kind: "time", n: offered(sprint) } : { kind: "words", n: words });
+  const chase = kind === "chase";
+  const length = (): Length =>
+    chase
+      ? { kind: "chase", n: longest() }
+      : kind === "sprint"
+        ? { kind: "time", n: offered(sprint) }
+        : { kind: "words", n: words };
   const stream = new LetterStream("practice", kind, level);
   return {
     mode: "practice",
-    holds: true,
+    holds: "always",
     length,
-    start: () => stream.start(),
-    next: (k, r) => (kind === "sprint" ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, words)),
+    async start() {
+      // on a fresh page the first text may be asked for before the stats have come, and a chase is as fast as they say
+      if (chase) app.practice ??= await get<PracticeStats>(statsOf("practice"));
+      return stream.start();
+    },
+    next: (k, r) => (kind ? stream.next(k, r, Number.MAX_SAFE_INTEGER) : stream.next(k, r, words)),
+    goal: speedGoal,
+    race: () => (chase ? chaser(latest(app.practice?.history.rounds ?? [], LATELY, (r) => r.wpm) || FIRST_WPM) : null),
     async finish(r, here) {
+      const record = longest();
+      const seconds = Math.floor(r.lasted() / 1000);
       const goal = app.practice?.goal;
       const best = whole(app.practice?.history.best ?? 0);
-      const sent = stream.result(r, lengthId(length()));
+      const sent = stream.result(r, chase ? `time-${seconds}` : lengthId(length()));
       const res = await stream.send<PracticeResult>(sent);
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
@@ -131,10 +172,11 @@ export function practiceSource(): Source {
       const words = s?.wordLevels[app.level - 1];
       if (moved < 0 && words) changes.push({ kind: "back", words });
       if (res.newGoal && !set) changes.push({ kind: "goal", from: goal, to: res.newGoal });
+      if (chase) changes.push({ kind: "held", seconds });
       return {
         result: {
           round: sent,
-          best: best > 0 && whole(s?.history.best ?? 0) > best,
+          best: chase ? record > 0 && seconds > record : best > 0 && whole(s?.history.best ?? 0) > best,
           changes,
           pairs: res.pairs,
         },

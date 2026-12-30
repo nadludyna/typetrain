@@ -30,6 +30,7 @@ func FuzzBodies(f *testing.F) {
 		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"words-30","perSecond":[5,5,5,5,5,5]}`,
 		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"words-30","level":1}`,
 		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"time-15","kind":"sprint","perSecond":[5,0,9]}`,
+		`{"keys":` + keys + `,"wpm":30,"accuracy":90,"length":"time-47","kind":"chase"}`,
 		`{"answer":"yes"}`, `{"step":2}`, `{"step":-1}`,
 		`{"progress":{"unlocked":6,"letters":{"a":{"count":3}}},"rounds":[{"mode":"learn","length":"words-30","keys":` + keys + `}]}`,
 		`{"progress":{},"rounds":[{"mode":"learn","length":"time-15","consistency":-1}]}`,

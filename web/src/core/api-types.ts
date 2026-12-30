@@ -1,5 +1,12 @@
 // Written by go run ./tools/apitypes from the Go types: do not edit.
 
+export interface Check {
+  ready: boolean;
+  words: number;
+  wpm: number;
+  lives: number;
+}
+
 export interface Checkin {
   unlocked: number;
 }
@@ -98,6 +105,9 @@ export interface LearnStats {
   focus: string;
   gain: number;
   loss: number;
+  streak: number;
+  slip: number;
+  check: Check;
   history: History;
   confusions: Confusion[];
   tired: boolean;

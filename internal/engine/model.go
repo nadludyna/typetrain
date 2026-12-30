@@ -41,6 +41,7 @@ type Params struct {
 	AccWindow int // presses of a letter that are kept
 	AccGain   int // what a right press adds to the letter's accuracy, in %
 	AccLoss   int // what a miss takes from it
+	AccStreak int // after this many right presses in a row in a round each next one adds twice as much, until a miss
 	AccSlip   int // a mastered letter whose accuracy falls under this has to be mastered again
 }
 
@@ -64,7 +65,7 @@ type KeyStat struct {
 	StartEMA   float64 `json:"startEma,omitempty"`   // the time of presses that begin a word, with the reading of the word in it: for Paces alone
 	StartCount int     `json:"startCount,omitempty"` // those presses
 	Held       bool    `json:"held,omitempty"`       // met the speed goal: mastered in Practice until the goal changes
-	Hits       string  `json:"hits,omitempty"`       // last AccWindow presses, 1 = correct
+	Hits       string  `json:"hits,omitempty"`       // last AccWindow presses: 0 a miss, 1 a right one, 2 a right one in a streak (AccStreak)
 	From       int     `json:"from,omitempty"`       // the accuracy before the presses in Hits, in %
 	Slipped    bool    `json:"slipped,omitempty"`    // not mastered: not at 100 % yet, or under AccSlip since
 	Before     int     `json:"before,omitempty"`     // presses made before Learn was last started over: Practice's, not Learn's
@@ -93,7 +94,8 @@ func (p Params) timed(smp Sample) bool {
 	return smp.Errors == 0 && smp.Ms > 0 && smp.Ms <= p.MaxIntervalMs
 }
 
-func Update(s KeyStat, smp Sample, p Params) KeyStat {
+// Update learns from one press; streak is how many right presses stand before it in its round.
+func Update(s KeyStat, smp Sample, streak int, p Params) KeyStat {
 	hits := s.hits(p)
 	s.Count++
 	miss := 0.0
@@ -110,6 +112,8 @@ func Update(s KeyStat, smp Sample, p Params) KeyStat {
 		hit := "1"
 		if smp.Errors > 0 {
 			hit = "0"
+		} else if p.AccStreak > 0 && streak >= p.AccStreak {
+			hit = "2"
 		}
 		s.Hits = hits + hit
 		if over := len(s.Hits) - p.AccWindow; over > 0 {
@@ -135,7 +139,7 @@ func (s KeyStat) hits(p Params) string {
 	return s.Hits
 }
 
-// Accuracy is the letter's way to mastered, 0 to 100 %: a right press adds AccGain, a miss takes AccLoss. The page
+// Accuracy is the letter's way to mastered, 0 to 100 %: a right press adds AccGain, twice that in a streak, a miss takes AccLoss. The page
 // counts it the same way while a round is typed (web/src/modes/learn.ts).
 func Accuracy(s KeyStat, p Params) int {
 	a, _ := p.accuracyAfter(s.From, s.hits(p))
@@ -146,9 +150,12 @@ func Accuracy(s KeyStat, p Params) int {
 func (p Params) accuracyAfter(from int, hits string) (now, top int) {
 	now, top = from, from
 	for _, hit := range hits {
-		if hit == '1' {
+		switch hit {
+		case '2':
+			now = min(100, now+2*p.AccGain)
+		case '1':
 			now = min(100, now+p.AccGain)
-		} else {
+		default:
 			now = max(0, now-p.AccLoss)
 		}
 		top = max(top, now)
@@ -172,6 +179,7 @@ func Apply(stats map[string]KeyStat, samples []Sample, p Params) map[string]KeyS
 		out[k] = v
 	}
 	touched := map[string]bool{}
+	streak := 0
 	for i, smp := range samples {
 		s := out[smp.Char]
 		if i == 0 || samples[i-1].Char == " " {
@@ -181,7 +189,10 @@ func Apply(stats map[string]KeyStat, samples []Sample, p Params) map[string]KeyS
 			}
 			smp.Ms = 0
 		}
-		out[smp.Char] = Update(s, smp, p)
+		out[smp.Char] = Update(s, smp, streak, p)
+		if streak++; smp.Errors > 0 {
+			streak = 0
+		}
 		touched[smp.Char] = true
 	}
 	for c := range touched {

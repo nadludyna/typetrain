@@ -24,7 +24,7 @@ func Variants() []Variant {
 // Levels is what one typist with weak letters and stumble pairs got from
 // Learn and, separately, from Practice.
 type Levels struct {
-	LearnRounds  int     // rounds to open every letter; 0 for not in MaxRounds
+	LearnRounds  int     // rounds to open every letter, the checks aside; 0 for not in MaxRounds
 	LearnLetters int     // the letters typed in them
 	FirstGoal    int     // Practice rounds to the first speed goal; 0 for not in PracticeRounds
 	GoalLetters  int     // the letters typed in them
@@ -38,12 +38,16 @@ func RunLevels(cfg config.Config, p Params, seed int64, v Variant) (Levels, erro
 	if err != nil {
 		return out, err
 	}
+	checks := 0
 	for r := 1; r <= p.MaxRounds && out.LearnRounds == 0; r++ {
+		if app.Checking() {
+			checks++
+		}
 		if err := app.Round(t, v.From, rng); err != nil {
 			return out, err
 		}
 		if app.Open() == len(app.Letters()) {
-			out.LearnRounds, out.LearnLetters = r, t.Typed()
+			out.LearnRounds, out.LearnLetters = r-checks, t.Typed()
 		}
 	}
 

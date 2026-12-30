@@ -52,13 +52,17 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	if practice {
 		gen, round = t.practiceRound(req.Kind, req.Level, known)
 	}
-	p := t.ParamsOf(now).Practice()
-	if !practice {
-		p = gen.LearnParams(now.Letters, round.Open, t.ParamsOf(now))
+	p := t.ParamsOf(now)
+	if practice {
+		p = p.Practice()
 	}
 	round.Letters, round.Recent, round.Retry = now.Letters, req.Recent, req.Retry
 	if !practice {
-		if round.Focus = req.Focus; !slices.Contains(order[:round.Open], req.Focus) {
+		picked := slices.Contains(order[:round.Open], req.Focus)
+		round.Focus, round.Drill = req.Focus, picked || gen.Finished(now.Letters, round.Open, p)
+		if round.Check = req.Kind == storage.KindCheck; round.Check {
+			round.Focus, round.Drill = order[round.Open-1], false
+		} else if !picked {
 			round.Focus = gen.RoundFocus(now.Letters, round.Open, p)
 		}
 	}

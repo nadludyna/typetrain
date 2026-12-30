@@ -4,13 +4,13 @@
 import type { Component } from "svelte";
 import { app, type Mode } from "../core/state.svelte";
 import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
-import { learnSource } from "./learn";
-import Marks from "./Marks.svelte";
+import { checkNews, learnSource } from "./learn";
 import Pace from "./Pace.svelte";
 import Path from "./Path.svelte";
 import { practiceSource, roundNews } from "./practice";
 import RoundOptions from "./RoundOptions.svelte";
 import type { LineProps, News, RoundResult } from "./result";
+import Streak from "./Streak.svelte";
 import type { Source } from "./source";
 
 export interface ModeView {
@@ -26,7 +26,7 @@ export interface ModeView {
   caps: (landed: RoundResult | null) => Caps;
   /** the board has no fingers' colours */
   plain?: boolean;
-  /** show toggleable hands beside the text */
+  /** the fingertips lie on the keys, and a key of the board hides them */
   hands?: boolean;
   /** what the last round changed, on the line under the text */
   news?: (landed: RoundResult | null) => News | null;
@@ -35,11 +35,12 @@ export interface ModeView {
 export const MODES: Record<Mode, ModeView> = {
   learn: {
     source: learnSource,
-    choices: () => [app.learnPick, app.run, app.replaced.learn],
+    choices: () => [app.learnPick, app.replaced.learn],
     top: Path,
-    line: Marks,
+    line: Streak,
     caps: learnCaps,
     hands: true,
+    news: checkNews,
   },
   practice: {
     source: practiceSource,

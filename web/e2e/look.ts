@@ -142,8 +142,8 @@ const STATES: State[] = [
     kept: { screen: "learn", checkedIn: true },
     demo: true,
     act: async (p) => {
-      await typeRound(p, "[data-marks] [data-accuracy]");
-      await p.waitForTimeout(600); // the bars have grown
+      await typeRound(p, "[data-streak] [data-accuracy]");
+      await p.waitForTimeout(600); // the keys have filled
     },
   },
   {
@@ -238,7 +238,7 @@ const STATES: State[] = [
     kept: { screen: "practice", checkedIn: true, kind: "sprint" },
     demo: true,
   },
-  // a typist some way in: the letter in work partly there, its line partly run
+  // a typist some way in: its letters partly filled
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
   { name: "learn-no-keys", kept: { screen: "learn", checkedIn: true, keyboard: NO_KEYS }, demo: true },
   // the questions of the footer: what to erase, and whether a file may replace the rounds there are

@@ -1,12 +1,10 @@
 <script lang="ts">
   // The place of an exercise or a mini-game above the board: its name and what to do on the left, a corner on the right,
-  // and under them the picture, with a hand on either side that shows the finger to press with.
+  // and under them the picture.
   import type { Snippet } from "svelte";
   import { T } from "../../core/texts.svelte";
-  import { paced } from "../../typing/boardState.svelte";
-  import Hand from "../../ui/Hand.svelte";
 
-  let { title, how, others = [], paused, label = title, lit, corner, children }: {
+  let { title, how, others = [], paused, label = title, corner, children }: {
     title: string;
     how: string;
     /** what a game says at its other moments: they keep their room, so nothing moves when the text changes */
@@ -15,15 +13,12 @@
     paused?: boolean;
     /** the accessible name of the whole place */
     label?: string;
-    /** the finger to press with, by its code, "" for none; undefined: no hands */
-    lit?: string;
     corner: Snippet;
     children: Snippet;
   } = $props();
 
   const says = $derived(paused ? T.games.paused : how);
   const texts = $derived([...new Set([how, ...others, ...(paused === undefined ? [] : [T.games.paused])])]);
-  const finger = paced(() => lit ?? ""); // as the lit key on the board
 </script>
 
 <section class="lesson flex h-full flex-col" aria-label={label}>
@@ -37,9 +32,7 @@
     {@render corner()}
   </div>
   <div class="exercise">
-    {#if lit !== undefined}<span class="side"><Hand lit={finger()} /></span>{/if}
     <div class="picture">{@render children()}</div>
-    {#if lit !== undefined}<span class="side"><Hand right lit={finger()} /></span>{/if}
   </div>
 </section>
 
@@ -88,31 +81,8 @@
     margin-top: calc(10px + var(--lower));
     margin-bottom: calc(-1 * var(--lower));
     align-items: center;
-    gap: 44px;
   }
-  .side {
-    flex: none;
-  }
-  /* beside the column where the window has the room, so the exercise is as wide as the keyboard */
-  @media (min-width: 77em) {
-    .side {
-      position: absolute;
-      top: 50%;
-      right: calc(100% + 44px);
-      translate: 0 -50%;
-    }
-    .picture + .side {
-      right: auto;
-      left: calc(100% + 44px);
-    }
-  }
-  /* the keyboard says the same: in a narrow window the exercise has the whole width. No shift down there: the container
-     scrolls and would cut it off */
-  @media (max-width: 53.94em) {
-    .side {
-      display: none;
-    }
-  }
+  /* no shift down in a narrow window: the container scrolls and would cut it off */
   @media (max-width: 47.94em) {
     .exercise {
       --lower: 0px;

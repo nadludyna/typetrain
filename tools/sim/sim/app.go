@@ -42,6 +42,7 @@ type App struct {
 	typed []string // the words of the last round
 	pairs []string // the slow pairs it brought more of
 	sent  int
+	check learn.Check // the round that opens the next letter
 }
 
 func NewApp(cfg config.Config, seed int64) (*App, error) {
@@ -75,24 +76,50 @@ func (a *App) Letters() []string { return a.t.Words.Gen.Order() }
 // Open is how many letters Learn has open.
 func (a *App) Open() int { return a.open }
 
+// Checking is whether the next Learn round is a check, which opens a letter.
+func (a *App) Checking() bool { return a.check.Ready }
+
 // Level is Practice's word level, 1..
 func (a *App) Level() int { return a.level }
 
 // Step is Practice's speed goal step, 0..
 func (a *App) Step() int { return a.step }
 
-// Round types one Learn round and sends it, as the page does.
+// Round types one Learn round and sends it, as the page does, but for one thing: it types on to the round's last word
+// when its letters are mastered before.
 func (a *App) Round(t *Typist, from Words, rng *rand.Rand) error {
+	if a.check.Ready {
+		usual := a.words
+		a.words = a.check.Words
+		defer func() { a.words = usual }()
+	}
 	res, err := a.typeRound(t, from, rng, "learn", a.t.Words.Gen.Words(a.open))
 	if err != nil {
 		return err
 	}
-	var out learn.Result
-	if err := a.post("/api/learn/results", res, &out); err != nil {
+	if a.check.Ready {
+		res.Kind, res.Struck = storage.KindCheck, lost(a.check, res)
+	}
+	if err := a.post("/api/learn/results", res, &learn.Result{}); err != nil {
 		return err
 	}
-	a.open = out.Unlocked
+	var st learn.Stats
+	if err := a.get("/api/learn/stats", &st); err != nil {
+		return err
+	}
+	a.open, a.check = st.Unlocked, st.Check
 	return nil
+}
+
+// lost is whether a check typed to its end has used up its lives or was slower than its caret.
+func lost(c learn.Check, res trainer.Result) bool {
+	misses := 0
+	for _, k := range res.Keys {
+		if k.Errors > 0 {
+			misses++
+		}
+	}
+	return misses >= c.Lives || res.WPM < c.WPM
 }
 
 // PracticeRound types one usual Practice round at the word level and sends
@@ -148,12 +175,14 @@ func (a *App) typeRound(t *Typist, from Words, rng *rand.Rand, mode string, cand
 // first answer has most of them, that is once.
 func (a *App) portions(t *Typist, mode string) ([]engine.Sample, error) {
 	path := "/api/" + mode + "/portion"
-	level := 0
+	level, kind := 0, ""
 	if mode == "practice" {
 		level = a.level
+	} else if a.check.Ready {
+		kind = storage.KindCheck
 	}
 	var got engine.Portions
-	if err := a.post(path, trainer.PortionRequest{Start: true, Level: level}, &got); err != nil {
+	if err := a.post(path, trainer.PortionRequest{Start: true, Level: level, Kind: kind}, &got); err != nil {
 		return nil, err
 	}
 	a.pairs = nil
@@ -162,6 +191,10 @@ func (a *App) portions(t *Typist, mode string) ([]engine.Sample, error) {
 	}
 	portions := got.Words
 	loaded := slices.Concat(portions...)
+	if kind != "" { // a check is typed to its last word and no further: its lives and its speed are for so many
+		loaded = loaded[:min(len(loaded), a.words)]
+		portions = [][]string{loaded}
+	}
 	var keys []engine.Sample
 	for i := 0; i < len(portions); i++ {
 		text := strings.Join(portions[i], " ")
@@ -173,7 +206,7 @@ func (a *App) portions(t *Typist, mode string) ([]engine.Sample, error) {
 		if len(loaded) >= a.words {
 			continue
 		}
-		req := trainer.PortionRequest{Level: level, Recent: loaded, Retry: mistyped(portions[i], t.Seen(typed))}
+		req := trainer.PortionRequest{Level: level, Kind: kind, Recent: loaded, Retry: mistyped(portions[i], t.Seen(typed))}
 		got = engine.Portions{}
 		if err := a.post(path, req, &got); err != nil {
 			return nil, err

@@ -19,7 +19,7 @@ func near(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
 
 func repeat(s KeyStat, smp Sample, n int) KeyStat {
 	for i := 0; i < n; i++ {
-		s = Update(s, smp, testParams)
+		s = Update(s, smp, 0, testParams)
 	}
 	return s
 }
@@ -31,8 +31,8 @@ func TestTargetMs(t *testing.T) {
 }
 
 func TestUpdate_FirstSamplesAreAPlainAverage(t *testing.T) {
-	s := Update(KeyStat{}, Sample{Char: "a", Ms: 200}, testParams)
-	s = Update(s, Sample{Char: "a", Ms: 400}, testParams)
+	s := Update(KeyStat{}, Sample{Char: "a", Ms: 200}, 0, testParams)
+	s = Update(s, Sample{Char: "a", Ms: 400}, 0, testParams)
 	if !near(s.TimeEMA, 300) {
 		t.Fatalf("TimeEMA = %v, want 300", s.TimeEMA)
 	}
@@ -50,9 +50,9 @@ func TestUpdate_RecentDataWins(t *testing.T) {
 }
 
 func TestUpdate_IgnoresPausesAndRetries(t *testing.T) {
-	s := Update(KeyStat{}, Sample{Ms: 5000}, testParams)
-	s = Update(s, Sample{Errors: 2, Ms: 300}, testParams)
-	s = Update(s, Sample{Ms: 0}, testParams)
+	s := Update(KeyStat{}, Sample{Ms: 5000}, 0, testParams)
+	s = Update(s, Sample{Errors: 2, Ms: 300}, 0, testParams)
+	s = Update(s, Sample{Ms: 0}, 0, testParams)
 	if s.TimedCount != 0 || s.Count != 3 {
 		t.Fatalf("no sample should be timed: %+v", s)
 	}
@@ -65,7 +65,7 @@ func TestDifficulty_UnknownLetterEqualsPrior(t *testing.T) {
 }
 
 func TestDifficulty_ShrinkageNeedsEvidence(t *testing.T) {
-	one := Update(KeyStat{}, Sample{Ms: 200}, testParams)
+	one := Update(KeyStat{}, Sample{Ms: 200}, 0, testParams)
 	if d := Difficulty(one, testParams); d < 0.5 {
 		t.Fatalf("after 1 sample difficulty = %v, should still be close to the prior", d)
 	}
@@ -152,7 +152,7 @@ func TestLevel_OneSlipMovesItALittle(t *testing.T) {
 	p.ErrAlpha = 0.05
 	s := repeat(KeyStat{}, Sample{Char: "a", Ms: 300}, 60)
 	before := Level(s, p)
-	s = Update(s, Sample{Char: "a", Errors: 1}, p)
+	s = Update(s, Sample{Char: "a", Errors: 1}, 0, p)
 	if d := before - Level(s, p); d <= 0 || d > 15 {
 		t.Errorf("one slip after 60 clean presses moved the level by %.1f, want a little", d)
 	}

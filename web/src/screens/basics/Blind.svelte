@@ -4,7 +4,6 @@
   // game lasts a minute.
   import { LETTERS } from "../../core/basics";
   import { BLIND_MS, find, HINT_MS, newBlind, show } from "../../core/games";
-  import { fingerOf } from "../../core/keys";
   import { T } from "../../core/texts.svelte";
   import { board, Layer } from "../../typing/boardState.svelte";
   import { fullCaps, unlabelled } from "../../typing/caps";
@@ -61,10 +60,11 @@
     miss: wrong,
     space: { fill: 1 - left / ALL_S, label: T.games.left(left) },
     back: leave,
+    fingers: true,
   }));
 </script>
 
-<Scene title={T.games.name.blind} how={blind.shown ? T.games.do.shown : T.games.do.find} others={[T.games.do.find, T.games.do.shown]} paused={clock.away} lit={fingerOf(next)}>
+<Scene title={T.games.name.blind} how={blind.shown ? T.games.do.shown : T.games.do.find} others={[T.games.do.find, T.games.do.shown]} paused={clock.away}>
   {#snippet corner()}<Score score={blind.found} {best} />{/snippet}
   <div class="arena tray">
     {#each line as { ch, place, id } (id)}

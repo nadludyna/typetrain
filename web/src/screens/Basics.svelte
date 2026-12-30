@@ -7,7 +7,7 @@
   import { untrack } from "svelte";
   import { OPEN, progressOf, rounds as fresh, STEPS, type Step } from "../core/basics";
   import { GAMES, type Game } from "../core/games";
-  import { fingerOf, typed } from "../core/keys";
+  import { typed } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { keep, kept } from "../core/stored";
   import { keys } from "../core/route.svelte";
@@ -101,6 +101,7 @@
     // the keys of the step, each tinted in its finger's colour
     caps: step ? fullCaps(OPEN[step]) : {},
     next,
+    fingers: true,
     pulse: step === "hands" && round === 0 && at === 0,
   }));
 
@@ -172,7 +173,7 @@
 {/snippet}
 
 {#if step}
-  <Scene title={T.basics.name[step]} how={T.basics.how[step]} label={T.name.line} lit={fingerOf(next)} corner={way}>
+  <Scene title={T.basics.name[step]} how={T.basics.how[step]} label={T.name.line} corner={way}>
     <div class="line tray" role="img" aria-label={[...line].map((ch) => (ch === " " ? T.name.space : ch)).join(" ")}>
       {#key shown}<Path {step} {line} {at} {ticked} {wrong} />{/key}
     </div>

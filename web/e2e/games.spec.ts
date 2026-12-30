@@ -476,7 +476,7 @@ test("right and wrong keys hammered in turn in Blindfold light the red mark, a f
     let before = new Set<string>();
     const look = () => {
       const now = new Set(
-        [...document.querySelectorAll(".hand .finger")].flatMap((el, i) => (el.matches(".lit") ? [`${i}`] : [])),
+        [...document.querySelectorAll(".board [data-finger]")].flatMap((el, i) => (el.matches(".lit") ? [`${i}`] : [])),
       );
       if (document.querySelector(".ask .wrong")) now.add("mark");
       for (const key of document.querySelectorAll<HTMLElement>(".board .cap:is(.now, .miss)"))

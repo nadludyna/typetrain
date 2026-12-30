@@ -1,10 +1,12 @@
 // Package learn is the Learn mode: it trains accuracy. Letters open one at
 // a time from the home row; the words lean on the letter in focus and the
-// weak spots.
+// weak spots. Once every open letter is mastered a check opens the next one.
 package learn
 
 import (
+	"math"
 	"net/http"
+	"slices"
 	"time"
 
 	"typetrain/internal/history"
@@ -32,8 +34,8 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if req.Kind != "" || req.Level != 0 {
-		trainer.Bad(w, "kind, level: Learn has only the usual round")
+	if req.Kind == storage.KindSprint || req.Kind == storage.KindChase || req.Level != 0 {
+		trainer.Bad(w, "kind, level: Learn has the usual round and the check")
 		return
 	}
 	out, err := m.t.LetterPortions(user, req, false)
@@ -61,8 +63,8 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if res.Kind != "" || res.Level != 0 {
-		trainer.Bad(w, "kind, level: Learn has only the usual round")
+	if res.Kind == storage.KindSprint || res.Kind == storage.KindChase || res.Level != 0 {
+		trainer.Bad(w, "kind, level: Learn has the usual round and the check")
 		return
 	}
 	m.t.Write.Lock()
@@ -76,7 +78,11 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if again {
 		learnt = nil
 	}
-	done, err := m.t.Learn(user, learnt, res.WPM, 0)
+	speed := res.WPM
+	if res.Struck {
+		speed = 0
+	}
+	done, err := m.t.Learn(user, learnt, speed, 0, res.Kind == storage.KindCheck && !res.Struck)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -111,14 +117,53 @@ func (m mode) skilled(user string) (bool, error) {
 	return true, nil
 }
 
+// Check is the round that opens the next letter, once every open one is
+// mastered: everyday text to type ahead of a caret that goes at the typist's
+// own speed, with a few misses more than usual to spare. Each check lost makes the next one easier.
+type Check struct {
+	Ready bool    `json:"ready"` // the next round is the check
+	Words int     `json:"words"`
+	WPM   float64 `json:"wpm"`   // the speed of the caret to stay ahead of; 0 for none, before the first whole round
+	Lives int     `json:"lives"` // the miss that ends it
+}
+
+// check is the check these rounds, newest first, lead to.
+func (m mode) check(rounds []storage.Round, ready bool) Check {
+	c := m.t.Cfg.Check
+	// the checks lost since a letter was opened
+	lost, open := 0, 0
+	for _, r := range slices.Backward(rounds) {
+		switch {
+		case r.Unlocked > open:
+			lost, open = 0, r.Unlocked
+		case r.Kind == storage.KindCheck && r.Struck:
+			lost++
+		}
+	}
+	whole := trainer.Whole(rounds)
+	whole = whole[:min(len(whole), c.Rounds)]
+	speed, wrong := 0.0, 0.0 // the means of the typist's own rounds
+	for _, r := range whole {
+		speed += r.WPM / float64(len(whole))
+		wrong += (100 - r.Accuracy) / 100 / float64(len(whole))
+	}
+	misses := int(math.Round(wrong * float64(c.Words*c.Presses))) // as many as usual in a round this long
+	share := max(c.LeastShare, c.Share-float64(lost)*c.ShareStep)
+	return Check{Ready: ready, Words: c.Words, Lives: min(c.MostLives, max(c.Lives, misses+c.Spare)+lost),
+		WPM: math.Round(10*share*speed) / 10}
+}
+
 // Stats is Learn's stats and what the keys show of it.
 type Stats struct {
 	Letters    []trainer.Letter    `json:"letters"` // in the order they open
 	Unlocked   int                 `json:"unlocked"`
-	Start      int                 `json:"start"` // how many letters Learn begins with
-	Focus      string              `json:"focus"` // the letter the next round leans on
-	Gain       int                 `json:"gain"`  // what a right press adds to a letter's accuracy, in %
-	Loss       int                 `json:"loss"`  // what a miss takes from it
+	Start      int                 `json:"start"`  // how many letters Learn begins with
+	Focus      string              `json:"focus"`  // the letter the next round leans on
+	Gain       int                 `json:"gain"`   // what a right press adds to a letter's accuracy, in %
+	Loss       int                 `json:"loss"`   // what a miss takes from it
+	Streak     int                 `json:"streak"` // after this many right presses in a row each next one adds twice as much
+	Slip       int                 `json:"slip"`   // under this accuracy a mastered letter has to be mastered again
+	Check      Check               `json:"check"`
 	History    trainer.History     `json:"history"`
 	Confusions []history.Confusion `json:"confusions"` // the keys typed instead of others, in either mode
 	Tired      bool                `json:"tired"`
@@ -161,8 +206,9 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus: gen.RoundFocus(p.Letters, open, params),
-		Gain:  params.AccGain, Loss: params.AccLoss, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
-		Confusions: history.Confusions(recent, p.Letters, c.ConfusionMin), Tired: m.t.Tired(rounds),
+		Gain:  params.AccGain, Loss: params.AccLoss, Streak: params.AccStreak, Slip: params.AccSlip,
+		Check: m.check(rounds, gen.Ready(p.Letters, open, params)), History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
+		Confusions: history.Confusions(recent, p.Letters, c.ConfusionMin), Tired: m.t.Tired(trainer.Whole(rounds)),
 		Days: days(rounds), Finished: p.Finished, Restarts: p.Restarts,
 	})
 }

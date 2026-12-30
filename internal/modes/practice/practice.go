@@ -38,6 +38,10 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
+	if req.Kind == storage.KindCheck {
+		trainer.Bad(w, "kind: only Learn has checks")
+		return
+	}
 	if !m.validLevel(req.Level) {
 		trainer.Bad(w, "level: a word level, 1 to the number of levels")
 		return
@@ -67,6 +71,10 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
+	if res.Kind == storage.KindCheck {
+		trainer.Bad(w, "kind: only Learn has checks")
+		return
+	}
 	if !m.validLevel(res.Level) {
 		trainer.Bad(w, "level: a word level, 1 to the number of levels")
 		return
@@ -91,7 +99,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if res.Struck {
 		speed = 0
 	}
-	done, err := m.t.Learn(user, learnt, speed, res.Level)
+	done, err := m.t.Learn(user, learnt, speed, res.Level, false)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
