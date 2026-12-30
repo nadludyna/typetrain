@@ -1,5 +1,6 @@
 // Command check runs every check a pull request needs, in order, and says
-// which failed: go run ./tools/check [-quick]. The same command runs in CI.
+// which failed: go run ./tools/check [-quick]. CI runs it with -quick, and the
+// browser checks beside it (.github/workflows/tests.yml).
 // -quick leaves out the browser checks. Run it from the repository.
 package main
 

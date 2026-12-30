@@ -4,6 +4,7 @@
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { full } from "./full.ts";
 import {
   AT_END,
   bring,
@@ -83,7 +84,7 @@ function lowContrast(): string[] {
 
 for (const size of SIZES) {
   for (const theme of THEMES) {
-    test(`accessibility at ${size.width}×${size.height}, ${theme}`, async ({ page }) => {
+    test(`accessibility at ${size.width}×${size.height}, ${theme}${full(size !== SIZES[0])}`, async ({ page }) => {
       await page.setViewportSize(size);
       await keep(page, { theme });
       await page.goto("/");
@@ -109,7 +110,7 @@ for (const size of SIZES) {
 }
 
 for (const theme of THEMES)
-  test(`accessibility of Learn after a round, ${theme}`, async ({ page }) => {
+  test(`accessibility of Learn after a round, ${theme}${full(theme !== "dark")}`, async ({ page }) => {
     test.slow(); // two rounds
     await open(page, "learn", { theme }, "");
     await typeLearn(page);
