@@ -43,7 +43,7 @@ func (t *Trainer) Check(res Result) string {
 		return "perSecond: out of range"
 	case !storage.ValidKind(res.Kind):
 		return "kind: unknown kind of round"
-	case !c.HasDifficulty(res.Difficulty) || (res.Struck && res.Difficulty == "" && res.Kind != storage.KindCheck):
+	case !c.HasDifficulty(res.Difficulty) || (res.Struck && res.Difficulty == ""):
 		return "difficulty: unknown, or a round struck with none"
 	case !c.ValidLength(res.Kind, res.Length):
 		return "length: unknown round length"

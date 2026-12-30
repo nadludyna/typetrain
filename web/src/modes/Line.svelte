@@ -10,7 +10,7 @@
     numbers: Snippet;
     /** they are not of the round being typed */
     idle: boolean;
-    beside: Snippet;
+    beside?: Snippet;
     /** what stands beside the numbers takes the whole line */
     wide?: boolean;
     best?: string;
@@ -26,16 +26,18 @@
   <!-- a screen reader has the numbers when the round is over (typing/Typing.svelte) -->
   <div class={["stats", { wide }]}>
     <div class={["numbers", { idle }]} aria-hidden="true">{@render numbers()}</div>
-    {#if !aim}{@render beside()}{/if}
+    {@render beside?.()}
   </div>
   {#if aim}
     <p class="aim" data-aim>{@render aim()}</p>
-    {@render beside()}
+    {#if count && !news?.waits}{@render far()}{/if}
   {/if}
   {#if best}<span class="best appear">{best}</span>{/if}
   <p class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>
-  {#if count && !(aim ? news?.waits : news)}<span class="count" data-count>{count}</span>{/if}
+  {#if count && !aim && !news}{@render far()}{/if}
 </div>
+
+{#snippet far()}<span class="count" data-count>{count}</span>{/snippet}
 
 <style>
   .line {
@@ -122,6 +124,12 @@
     font-size: 16px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+  }
+  /* said of what the round is about, so it stands beside it; the news come after it and never move it */
+  .aim ~ .count {
+    flex: none;
+    margin-left: 0;
+    font-size: 15px;
   }
   .good {
     color: var(--accent-text);

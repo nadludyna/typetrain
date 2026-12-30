@@ -6,21 +6,18 @@
     col,
     row = 0,
     line,
-    rival = 0,
   }: {
     col: number;
     row?: number;
     /** changes with the line of text: on another line the caret appears at once, along one it glides */
     line: unknown;
-    /** the other caret of a race: it goes evenly, and this is how often it is moved, in ms */
-    rival?: number;
   } = $props();
 
   // rounded to whole pixels of the screen: between two pixels the bar would be soft, and differently at each letter
   const cells = (n: number) => `round(${n * 100}%, 1px / var(--zoom))`;
 </script>
 
-{#key line}<i aria-hidden="true" class={{ rival }} data-caret={rival ? undefined : ""} data-rival={rival ? "" : undefined} style:translate="{cells(col)} {cells(row)}" style:--each="{rival}ms"></i>{/key}
+{#key line}<i aria-hidden="true" data-caret style:translate="{cells(col)} {cells(row)}"></i>{/key}
 
 <style>
   i {
@@ -35,9 +32,6 @@
         0.736, 0.7898, 0.8409, 0.889, 0.9331, 0.9719, 1);
     will-change: translate;
     pointer-events: none;
-  }
-  .rival {
-    transition: translate var(--each) linear;
   }
   /* a hidden character gives the cell the width the browser gives the letters */
   i::after {
@@ -57,10 +51,6 @@
     height: 1em;
     border-radius: 0.04em;
     background: var(--accent-line);
-  }
-  i.rival::before {
-    background: var(--sub);
-    opacity: 0.55;
   }
   @media (forced-colors: active) {
     /* the browser paints a plate under every text: the caret stands over the letters' one, and its own cell has none, as

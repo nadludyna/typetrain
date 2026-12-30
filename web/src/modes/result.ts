@@ -5,7 +5,7 @@ import type { Round, Sample } from "../core/api-types";
 /** What a round changed. */
 export type Change =
   | { kind: "back"; words: number } // Practice's word level went down; the next one up is a card (NewWords.svelte)
-  | { kind: "lost"; misses?: number } // a check of Learn that opened no letter: out of lives, or too slow
+  | { kind: "lost" } // a check of Learn that opened no letter: one of the open ones has slipped
   | { kind: "mastered"; letter: string } // a round of Learn filled the key of the letter it was about
   | { kind: "goal"; from?: number; to: number }; // without `from`: the one the first rounds have measured
 

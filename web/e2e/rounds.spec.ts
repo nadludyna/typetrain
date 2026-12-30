@@ -2,7 +2,7 @@
 // And what is shown of it when it is over.
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import type { PracticeResult, PracticeStats } from "../src/core/api-types.ts";
+import type { LearnStats, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
 import {
   atLevel,
@@ -302,7 +302,7 @@ test("a line beside the numbers says what the last round changed, in the accent,
   await standsAt(page, { level: 2, moved: 0, passes: 2 }, { level: 2, passes: 1 });
   await open(page, "practice");
   const said = page.locator("[data-news]");
-  const row = ["30 words", "500 most common words", "goal 30"];
+  const row = ["500 most common words", "goal 30"];
   expect(await settings(page)).toEqual(row);
   await type(page, 1000);
   await expect(result(page)).toBeVisible();
@@ -395,8 +395,12 @@ test("a round that ends in the middle of its text has no key to press until the 
   });
   await page.route("**/api/learn/stats?*", async (route) => {
     const response = await route.fetch();
-    const check = { ready: true, words: 15, wpm: 0, lives: 1 };
-    await route.fulfill({ response, json: { ...(await response.json()), check } });
+    const body: LearnStats = await response.json();
+    // one right press of the letter the round is about is all it needs, however slow
+    for (const l of body.letters) if (l.open) [l.level, l.done] = [100, l.char !== body.focus];
+    body.tempo = {};
+    body.check.ready = false; // a check goes on to its last word
+    await route.fulfill({ response, json: body });
   });
   await open(page, "learn");
   await page.route("**/api/learn/results", async (route) => {
@@ -405,8 +409,8 @@ test("a round that ends in the middle of its text has no key to press until the 
   });
   const lit = page.locator(".board .cap.now");
   await expect(lit).toHaveCount(1);
-  await type(page, 3);
-  await page.keyboard.press((await untyped(page))[0] === "x" ? "q" : "x"); // the only life
+  const words = (await untyped(page)).split(" ").slice(0, 10);
+  await type(page, words.join(" ").length + 1); // the shortest round that masters its letters
   await expect(lit).toHaveCount(0);
   answer();
   await expect(lit).toHaveCount(1);
@@ -532,8 +536,13 @@ test("a round better than every one before is called the best, and one no better
 test("whoever types slowly has longer gaps: a letter pressed on from the last round begins no new one", async ({
   page,
 }) => {
-  test.slow(); // a round, slowly
-  await wordsEnd(page);
+  // a round of a few words, as it is typed slowly
+  await page.route("**/portion", async (route) => {
+    if (!route.request().postDataJSON().start) return route.abort();
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, words: body.words.slice(0, 1) } });
+  });
   await open(page, "practice", {}, STEADY);
   while (!(await result(page).isVisible())) {
     await type(page, 1);

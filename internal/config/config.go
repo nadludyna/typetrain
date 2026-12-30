@@ -46,7 +46,7 @@ type Config struct {
 	Levels                levels.Params
 	Time                  profile.TimeParams // warm-up, tiredness
 	Checkin               Checkin
-	Check                 Check
+	CheckWords            int // of the round of Learn that opens the next letter (learn.Check); one of Lengths
 	Skilled               Skilled
 	ToLearn               ToLearn
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
@@ -102,18 +102,6 @@ type Rate struct {
 // Checkin is Learn's first visit: one question sets the first letters.
 type Checkin struct {
 	SomeLetters int // Learn's start for "a little" and "yes"; SOME in web/src/modes/Checkin.svelte
-}
-
-// Check is Learn's round that opens the next letter (learn.Check). Its caret
-// goes at the mean speed of the last Rounds whole rounds, and it has Lives.
-// Each check lost since the last letter takes ShareStep from the speed, down to
-// LeastShare, and adds a life, up to MostLives: with three for ever a typist who
-// types fast and never cleaner would not get past it.
-type Check struct {
-	Words                 int // one of Lengths
-	Rounds                int
-	ShareStep, LeastShare float64
-	Lives, MostLives      int
 }
 
 // ToLearn is a typist Practice comes too early for: the middle of their
@@ -180,7 +168,7 @@ func Default() Config {
 		Calibrate:             3,
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		Checkin:               Checkin{SomeLetters: 10},
-		Check:                 Check{Words: 15, Rounds: 3, ShareStep: 0.07, LeastShare: 0.5, Lives: 3, MostLives: 10},
+		CheckWords:            15,
 		NewWords:              8,
 		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
 		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},

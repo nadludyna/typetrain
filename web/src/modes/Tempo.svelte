@@ -1,15 +1,15 @@
 <script lang="ts">
-  // The line under Learn's text: how right the round is typed, and the letter it is about. In a check, which opens the next
-  // letter, the lives left stand beside it. The numbers of a round that is over are quiet: the text over them is another one.
+  // The line under Learn's text: how right the round is typed, and the letter it is about: in a check the one it opens,
+  // with the words typed of all beside it. The numbers of a round that is over are quiet: the text over them
+  // is another one.
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
   import { ms } from "../core/motion";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
-  import Lives from "../ui/Lives.svelte";
   import Line from "./Line.svelte";
-  import { checkOf, inkOf, marksAfter, missesOf } from "./learn";
+  import { inkOf, marksAfter } from "./learn";
   import { whole } from "./look";
   import { marks } from "./marks.svelte";
   import type { LineProps } from "./result";
@@ -29,9 +29,7 @@
   $effect.pre(() => {
     marks.now = now().marks;
   });
-  const check = $derived(checkOf(stats));
   const why = $derived(marks.aim?.check ? T.aim.check : (T.aim.why[marks.aim?.why ?? ""] ?? T.aim.keep));
-  const lives = $derived(check ? Math.max(0, check.lives - (live.typing ? missesOf(live.samples()) : 0)) : 0);
   // the last round's until the next one has a word, the newest of all on a fresh page; null before the first round
   const counts = $derived(live.typing && !!live.numbers);
   const last = () => live.numbers?.accuracy ?? app.learn?.history.last?.accuracy ?? null;
@@ -44,14 +42,11 @@
   });
 </script>
 
-<Line data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} idle={!counts} count={check ? live.count : ""} {news}>
+<Line data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} idle={!counts} count={marks.aim?.check ? T.live.of(live.count) : ""} {news}>
   {#snippet numbers()}
     <span class="big" data-accuracy>{typeof right() === "number" ? `${whole(accuracy.current)}%` : "–"}</span><span class="unit">{T.result.accuracy}</span>
   {/snippet}
   {#snippet aim()}
     {#if marks.aim}{why} <b style:color={inkOf(marks.aim.letter)}>{marks.aim.letter.toUpperCase()}</b>{/if}
-  {/snippet}
-  {#snippet beside()}
-    {#if check}<Lives left={lives} of={check.lives} extra={check.extra} />{/if}
   {/snippet}
 </Line>

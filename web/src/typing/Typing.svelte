@@ -21,7 +21,7 @@
   import { whole as rounded } from "../modes/look";
   import type { ModeView } from "../modes/modes";
   import { type Live, msPerKey, type News, type RoundResult } from "../modes/result";
-  import type { Card, Race, Source } from "../modes/source";
+  import type { Card, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
   import { board, Layer, VIEW_MS } from "./boardState.svelte";
   import Caret from "./Caret.svelte";
@@ -91,12 +91,6 @@
 
   const length = $derived(source.length());
   const next = $derived(chars[pos] ?? "");
-
-  // the other caret of a race: the character it is at, and the time it takes for one
-  const RACE_MS = 250;
-  let race = $state.raw<Race | null>(null);
-  let rival = $state(0);
-  const rivalRow = $derived(Math.max(0, starts.findLastIndex((s) => s <= rival)));
 
   /** the colour of each letter that did its work: those of a word at the speed goal, or the presses that counted of the letter a round is about (Learn) */
   let lit = $state.raw<string[]>([]);
@@ -183,7 +177,6 @@
       clear();
       round = new Round(draw, l.n);
       texts++;
-      race = source.race?.() ?? null;
       aim = source.aim?.() ?? null;
       add(words);
     } catch {
@@ -221,8 +214,11 @@
     slips = [];
     extras = {};
     starts = [];
-    pos = typed = presses = rival = 0;
-    if (!shown) numbers = null;
+    pos = typed = presses = 0;
+    if (!shown) {
+      paces = [];
+      numbers = null;
+    }
     started = ended = saving = whole = false;
     pause = "";
     app.focus = false;
@@ -298,7 +294,7 @@
       const wpm = round.wpm();
       if (wpm !== null) numbers = { wpm, accuracy: round.accuracy() };
     }
-    if (!out.roundDone && source.enough?.(round, word)) {
+    if (!out.roundDone && word && source.enough?.(round)) {
       finish();
       return;
     }
@@ -352,7 +348,6 @@
     late = skipped = false;
     const id = generation;
     const done = round;
-    showClock(performance.now());
     numbers = { wpm: done.wpm() ?? 0, accuracy: done.accuracy() };
     // the save may take so long that another round is begun meanwhile (the data erased): then nothing of
     // this one is shown over it
@@ -440,11 +435,6 @@
     for (const k of held) press(k.ch, k.at);
   }
 
-  /** showClock sets the other caret of a race to the time at. */
-  function showClock(at: number) {
-    if (race && round.startTime !== null) rival = Math.min(race.at(round.elapsed(at)), chars.length);
-  }
-
   // The clock. A still moment stops the clock of a words round at its last key
   // (core/pause.ts). That is not announced: whoever types slower than that would be told after every letter. Only a
   // typist who is away is.
@@ -453,23 +443,16 @@
       const now = performance.now();
       if (round.startTime === null || round.lastKey === null || busy) return;
       late = round.done && now - round.lastKey >= SAVING_MS;
-      // the clock of a race runs through a still moment; leaving the page still stops it
-      const p = pause === "away" ? pause : race ? "" : pauseAfter(now - Math.max(round.lastKey, woke));
+      const p = pause === "away" ? pause : pauseAfter(now - Math.max(round.lastKey, woke));
       if (p) {
-        if (!round.paused) {
-          round.pause(round.lastKey);
-          showClock(round.lastKey);
-        }
+        if (!round.paused) round.pause(round.lastKey);
         // at the end of the text no key goes on until the next words come
         if (p !== pause && !round.done) {
           pause = p;
         }
         if (p === "away") app.focus = false;
-        return;
       }
-      showClock(now);
-      if (race && round.endAt >= 0 && rival >= round.endAt) finish();
-    }, RACE_MS);
+    }, 250);
     window.addEventListener("blur", away);
     return () => {
       clearInterval(timer);
@@ -477,7 +460,7 @@
     };
   });
 
-  /** away stops the round, a race too: the typist has left for another window, or for a screen opened over the text. */
+  /** away stops the round: the typist has left for another window, or for a screen opened over the text. */
   function away() {
     if (round.startTime === null || busy) return;
     round.pause(performance.now());
@@ -506,7 +489,6 @@
     if (!k) return false;
     generation++;
     clear();
-    race = source.race?.() ?? null;
     aim = source.aim?.() ?? null;
     round = k.round;
     round.draw = draw;
@@ -519,7 +501,6 @@
     numbers = typed ? { wpm: round.wpm() ?? 0, accuracy: round.accuracy() } : null;
     started = true;
     pause = "away"; // the next letter or space goes on
-    if (round.lastKey !== null) showClock(round.lastKey);
     if (missed >= 0) more(missed); // words that were on their way when the screen closed
     return true;
   }
@@ -618,7 +599,6 @@
         <div bind:this={slide} class={["slide relative h-[1lh]", { glides: shownLines > 1 }]} style:--scroll={scroll}>
           <!-- before the letters in the page, so under their ink. None without a text (the server did not answer): there is
                nothing to type -->
-          {#if race && started}<Caret rival={RACE_MS} col={rival - (starts[rivalRow] ?? 0)} row={rivalRow} line="{cols} {rivalRow}" />{/if}
           {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
           <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" style:--aim={aim?.ink} data-text>
             {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span class="extra {firsts.has(i + 1) || i === chars.length - 1 ? 'last' : ''}">{extras[i].join("")}</span

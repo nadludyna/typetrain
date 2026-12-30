@@ -82,13 +82,12 @@ function build(lang: Lang) {
       learn: s("checkin.toLearn"),
       practice: s("checkin.toPractice"),
     },
-    check: {
-      lost: (why: string) => s("check.lost", { why }),
-      slow: s("check.slow"),
-      lives: (n: number) => s("check.lives", { n }, n),
-    },
+    /** a check of Learn that opened no letter */
+    checkLost: s("check.lost"),
     live: {
       wpm: s("live.wpm"),
+      /** how far a round is, "0 / 15", with what is counted */
+      of: (count: string) => s("live.of", { count }),
     },
     settings: {
       goal: s("settings.goal"),
@@ -118,7 +117,6 @@ function build(lang: Lang) {
       start: s("letter.start"),
       by: (finger: string) => sentence(s("letter.by", { finger: fingers[finger] ?? "" })),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
-      missed: (n: number) => s("letter.missed", { n }, n),
     },
     /** the letter a round of Learn is about */
     aim: {

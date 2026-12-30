@@ -4,9 +4,7 @@
 package learn
 
 import (
-	"math"
 	"net/http"
-	"slices"
 	"time"
 
 	"typetrain/internal/engine"
@@ -78,11 +76,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if again {
 		learnt = nil
 	}
-	speed := res.WPM
-	if res.Struck {
-		speed = 0
-	}
-	done, err := m.t.Learn(user, learnt, speed, 0, res.Kind == storage.KindCheck && !res.Struck)
+	done, err := m.t.Learn(user, learnt, res.WPM, 0, res.Kind == storage.KindCheck)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -118,39 +112,11 @@ func (m mode) skilled(user string) (bool, error) {
 }
 
 // Check is the round that opens the next letter, once every open one is
-// mastered: everyday text to type ahead of a caret that goes at the typist's
-// own speed, on a few lives. Each check lost makes the next one easier.
+// mastered: a few words of everyday text. It has no limit of time or of
+// mistakes, and opens the letter if every one is still mastered at its end.
 type Check struct {
-	Ready bool    `json:"ready"` // the next round is the check
-	Words int     `json:"words"`
-	WPM   float64 `json:"wpm"`   // the speed of the caret to stay ahead of; 0 for none, before the first whole round
-	Lives int     `json:"lives"` // the miss that ends it
-	Extra int     `json:"extra"` // how many of them the checks lost before it have added
-}
-
-// check is the check these rounds, newest first, lead to.
-func (m mode) check(rounds []storage.Round, ready bool) Check {
-	c := m.t.Cfg.Check
-	// the checks lost since a letter was opened
-	lost, open := 0, 0
-	for _, r := range slices.Backward(rounds) {
-		switch {
-		case r.Unlocked > open:
-			lost, open = 0, r.Unlocked
-		case r.Kind == storage.KindCheck && r.Struck:
-			lost++
-		}
-	}
-	whole := trainer.Whole(rounds)
-	whole = whole[:min(len(whole), c.Rounds)]
-	speed := 0.0 // the mean of the typist's own rounds
-	for _, r := range whole {
-		speed += r.WPM / float64(len(whole))
-	}
-	share := max(c.LeastShare, 1-float64(lost)*c.ShareStep)
-	extra := min(lost, c.MostLives-c.Lives)
-	return Check{Ready: ready, Words: c.Words, Lives: c.Lives + extra, Extra: extra,
-		WPM: math.Round(10*share*speed) / 10}
+	Ready bool `json:"ready"` // the next round is the check
+	Words int  `json:"words"`
 }
 
 // Stats is Learn's stats and what the keys show of it.
@@ -201,7 +167,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus: gen.RoundFocus(p.Letters, open, params),
 		Gain:  params.AccGain, Loss: params.AccLoss, Tempo: tempo, Slip: params.AccSlip,
-		Check: m.check(rounds, gen.Ready(p.Letters, open, params)), History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
+		Check: Check{Ready: gen.Ready(p.Letters, open, params), Words: m.t.Cfg.CheckWords}, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
 		Tired: m.t.Tired(trainer.Whole(rounds)),
 		Days:  days(rounds), Finished: p.Finished, Restarts: p.Restarts,
 	})

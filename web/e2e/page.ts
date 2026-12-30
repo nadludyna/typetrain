@@ -86,8 +86,7 @@ export const letters = (page: Page) => page.locator("[data-text] > span[data-m]"
 export const untyped = async (page: Page) =>
   (await page.locator("[data-text] > span[data-m='0']").allTextContents()).join("");
 
-/** still waits until no animation runs, but for the ones that repeat in place (the bumps of F and J) and the
- * other caret of a check, which goes on until the round is over. */
+/** still waits until no animation runs, but for the ones that repeat in place (the bumps of F and J). */
 export const still = (page: Page) =>
   expect
     .poll(() =>
@@ -95,8 +94,7 @@ export const still = (page: Page) =>
         () =>
           document
             .getAnimations()
-            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1)
-            .filter((a) => !(a.effect as KeyframeEffect).target?.matches("[data-rival]")).length,
+            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
       ),
     )
     .toBe(0);
