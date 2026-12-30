@@ -13,7 +13,7 @@
   import { EASE, reduced } from "../core/motion";
   import { type Pause, pauseAfter, QUIET_AFTER_MS } from "../core/pause";
   import { canRetry, Erased, RETRY_MS } from "../core/api";
-  import { type Draw, Mark, type Pace, Round } from "../core/round";
+  import { type Draw, Mark, Round } from "../core/round";
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
@@ -54,7 +54,6 @@
   let woke = 0; // when a key that typed nothing last ended a pause
   // the round just finished, until the next one is begun: its numbers stay under that one's text
   let shown = $state.raw<RoundResult | null>(null);
-  let paces = $state.raw<Pace[]>([]); // how fast each word was, of the round typed or, until it is begun, of the last one
   let numbers = $state.raw<Live["numbers"]>(null); // of the round being typed, up to its last whole word
   let holds = false; // letters still typed on from that round begin no other one
   let held: { ch: string; at: number }[] = []; // the last MEANT of them
@@ -107,8 +106,6 @@
   /** measureWords is how fast each word was, once one more or one less of them is typed. */
   function measureWords() {
     const words = round.paces();
-    if (length.kind === "words") paces = words;
-    if (length.kind === "chase") paces = words.slice(-MANY);
     const goal = source.goal?.();
     if (goal) lit = words.flatMap(({ word, wpm, clean }) => Array<string>(word.length + 1).fill(clean && wpm >= goal ? "var(--speed)" : ""));
   }
@@ -226,10 +223,7 @@
     extras = {};
     starts = [];
     pos = typed = presses = gone = rival = 0;
-    if (!shown) {
-      paces = [];
-      numbers = null;
-    }
+    if (!shown) numbers = null;
     started = ended = saving = whole = false;
     pause = "";
     app.focus = false;
@@ -260,7 +254,6 @@
   /** putAway takes the last round's numbers off the line under the text. */
   function putAway() {
     shown = null;
-    paces = [];
     numbers = null;
   }
 
@@ -552,8 +545,6 @@
   });
 
   const kbShown = $derived(app.keyboard[source.mode]);
-  const MANY = 30; // so many of a chase's last words have a bar
-  const slots = $derived(length.kind === "chase" ? MANY : length.n);
 
   const keysNow = $derived(view.caps());
 
@@ -570,8 +561,7 @@
   // the line under the text: the numbers of the round, and what it waits for or what the last one changed
   const live = $derived<Live>({
     numbers: shown && !started ? shown.round : numbers,
-    paces,
-    slots,
+    words: typed,
     typing: started,
     // the words typed, or the seconds of a chase and of the longest one so far
     count:

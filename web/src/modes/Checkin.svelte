@@ -57,7 +57,7 @@
   board(Layer.screen, () => ({ caps }));
 </script>
 
-<section class="flex flex-col pt-(--line-room) short:pt-2 tiny:pt-1 max-sm:pt-4">
+<section class="flex min-h-full flex-col justify-end">
   <h2 class="headline">{T.checkin.title}</h2>
   <div class="answers tray mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title} onpointerleave={() => (pointed = "")}>
     {#each ANSWERS as a, i (a)}

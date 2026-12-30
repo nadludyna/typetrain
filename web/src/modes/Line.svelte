@@ -56,7 +56,7 @@
     flex: 1;
     min-width: 0;
   }
-  /* wide enough for a speed of three digits, so the bars stay in place */
+  /* wide enough for a speed of three digits, so what stands beside it stays in place */
   .numbers {
     display: flex;
     flex: none;

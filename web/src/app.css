@@ -117,7 +117,7 @@
   --accent-line: var(--ink); /* and as a drawing or a large number: the caret, a line, a chart */
   --progress: var(--ink); /* how far the exercises have come */
   --bad: #f8605e;
-  /* at the speed goal: a word of Reinforce and its bar */
+  /* at the speed goal: a word of Reinforce */
   --speed: oklch(0.8 0.115 232);
   --aim-ink: 0.63 calc(c * 0.95) h; /* and as the ink of one still to type, as quiet as --muted */
   --lit-ink: 0.8 calc(c * 1.05) h; /* a finger's colour as the ink of a letter */

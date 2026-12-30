@@ -25,7 +25,7 @@
   </div>
   <div class="now">
     {#if level !== undefined}<span data-level>{T.level.name(T.words(level))}</span>{/if}
-    {#if goal !== undefined}<span>{T.settings.goal} <b data-goal>{goal}</b></span>{/if}
+    {#if goal !== undefined}<span><span class="lowercase">{T.settings.goal}</span> <b data-goal>{goal}</b> {T.live.wpm}</span>{/if}
   </div>
 </div>
 

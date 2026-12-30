@@ -1,7 +1,6 @@
 // What a finished round did. Its numbers stay under the text until the next round is begun.
 
 import type { Round, Sample } from "../core/api-types";
-import type { Pace } from "../core/round";
 
 /** What a round changed. */
 export type Change =
@@ -15,9 +14,8 @@ export type Change =
 export interface Live {
   /** null before the round has a word */
   numbers: { wpm: number; accuracy: number } | null;
-  paces: Pace[];
-  /** how many paces the round will have */
-  slots: number;
+  /** the words typed so far */
+  words: number;
   /** false for the last round */
   typing: boolean;
   /** how far the round is: words typed of all, or the seconds left */
