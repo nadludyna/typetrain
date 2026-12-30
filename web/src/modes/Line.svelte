@@ -56,9 +56,7 @@
   .numbers > :global(*) {
     transition: color 260ms var(--ease);
   }
-  /* as wide as the typist's speed, so what stands beside it stays in place */
   .numbers :global(.big) {
-    min-width: calc(var(--chars, 0) * 0.96ch);
     color: var(--accent-line);
     font: 500 var(--digits) / 1 var(--font-mono);
     letter-spacing: -0.04em;

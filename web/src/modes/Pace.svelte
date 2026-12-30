@@ -39,6 +39,8 @@
     void speed.set(to.wpm, run);
   });
 
+  const big = $derived(`${shown() ? whole(speed.current) : live.slots}`);
+
   // The words count from the level the round was begun at: the stats after it have them already, and come while its text is
   // still there. Stats that come late, into a round already begun, are still those from before it
   let stats = $state.raw(app.practice);
@@ -75,14 +77,15 @@
   idle={!shown()}
 >
   {#snippet numbers()}
-    <span class="big" style:--chars={mean < 100 ? 2 : 3} data-speed>{shown() ? whole(speed.current) : live.slots}</span><span class="unit"><span class={{ off: !shown() }}>{T.live.wpm}</span><span class={{ off: shown() }}>{T.live.words}</span></span>
+    <span class="big" data-speed>{big}</span><span class="unit"><span class={{ off: !shown() }}>{T.live.wpm}</span><span class={{ off: shown() }}>{T.live.words}</span></span><span class="big off">{"0".repeat(Math.max(0, (mean < 100 ? 2 : 3) - big.length))}</span>
   {/snippet}
   <!-- how far the round is: the bars say it to the eye -->
   {#snippet beside()}<Bars {bars} slots={live.slots} now={live.typing || !live.numbers} /><span class="sr-only" data-count>{live.count}</span>{/snippet}
 </Line>
 
 <style>
-  /* the two units share one place, as wide as the longer one, so the bars after them never move */
+  /* the bars after the number stay in place: the two units share one, as wide as the longer one, and the digits that the
+     typist's speed has more than the number leave room after them */
   .unit {
     display: inline-grid;
   }
