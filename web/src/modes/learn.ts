@@ -4,7 +4,8 @@
 // Once all the open ones are mastered comes a check: a few mixed words, with nothing on the keyboard of the page to lean
 // on. A round that leans on one letter makes it look better learnt than it is (Simon and Bjork, 2001), and with the keys
 // in sight nobody knows if the fingers find them alone. It has no limit of time or mistakes: if every letter is still
-// mastered at its end, it opens the next one (Opened.svelte).
+// mastered at its end, it opens the next one, and the next round is about
+// that: the row over the text, the text, the line under it and the board all show it, so no card stops the typist to say so.
 
 import { get } from "../core/api";
 import type { LearnResult, LearnStats, Sample } from "../core/api-types";
@@ -40,6 +41,8 @@ export interface Press {
   miss: boolean;
   /** it filled the letter's key further */
   counts: boolean;
+  /** for one that was right but too slow to count, how near it came to the tempo, 0 to 1; else 0 */
+  short: number;
 }
 
 /** marksAfter is each letter after these presses, and what each of them did: counted as the server does when the round is
@@ -52,12 +55,13 @@ export function marksAfter(s: Rules, presses: Sample[]): { marks: Record<string,
     const miss = errors > 0;
     const inTempo = i === 0 || !limit || (ms > 0 && ms <= limit); // nothing stands before the first press to time it from
     const was = marks[char];
-    if (!was) return { char, miss, counts: false };
+    if (!was) return { char, miss, counts: false, short: 0 };
     const level = miss
       ? Math.max(0, was.level - s.loss)
       : Math.max(was.level, Math.min(inTempo ? 100 : s.slowTo, was.level + s.gain));
     marks[char] = { level, done: level === 100 || (was.done && level >= s.slip) };
-    return { char, miss, counts: !miss && (inTempo || level > was.level) };
+    const counts = !miss && (inTempo || level > was.level);
+    return { char, miss, counts, short: miss || counts || ms <= 0 ? 0 : limit / ms };
   });
   return { marks, presses: out };
 }
@@ -75,7 +79,7 @@ const drills = (s: Pick<LearnStats, "letters">, letter: string) => !!s.letters.f
 export const reached = (s: Rules, letter: string, presses: Sample[], words: number): boolean =>
   words >= LEAST && !drills(s, letter) && !!marksAfter(s, presses).marks[letter]?.done;
 
-/** learnNews is the letter that the last round mastered, or which ones slipped in a check. That one only got better its number shows. */
+/** learnNews is the letter that the last round opened or mastered, or which ones slipped in a check. That one only got better its number shows. */
 export function learnNews(landed: RoundResult | null): News | null {
   const change = landed?.changes[0];
   return change ? { text: changeText(change) } : null;
@@ -138,6 +142,7 @@ export function learnSource(): Source {
         // nobody is held up for long: the next check shows where these are, the one after it hides nothing
         marks.setHints(marks.hints.length ? open.map((l) => l.char) : slipped);
       } else if (check) marks.setHints([]);
+      if (res.newLetter) changes.push({ kind: "opened", letter: res.newLetter });
       if (before && !before.done && letter()?.done) changes.push({ kind: "mastered", letter: char });
       // a typist who types already hears once that Learn starts from zero, and where their speed is trained
       const skilled = !!res.skilled && !app.offered && !res.finished;
@@ -147,13 +152,7 @@ export function learnSource(): Source {
       }
       return {
         result: { round, changes },
-        next: res.finished
-          ? { show: "finish" }
-          : res.newLetter
-            ? { show: "opened", letter: res.newLetter, words: res.newWords, skilled }
-            : skilled
-              ? { show: "skilled" }
-              : null,
+        next: res.finished ? { show: "finish" } : skilled ? { show: "skilled" } : null,
       };
     },
   };

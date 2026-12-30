@@ -111,7 +111,6 @@ function build(lang: Lang) {
     },
     letter: {
       newTitle: s("letter.newTitle"),
-      start: s("letter.start"),
       by: (finger: string) =>
         sentence(s(finger.endsWith("p") ? "letter.byPinky" : "letter.by", { finger: fingers[finger] ?? "" })),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),

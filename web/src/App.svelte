@@ -6,7 +6,6 @@
   import { onMount, tick, untrack } from "svelte";
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
-  import { fingerOf } from "./core/keys";
   import { noKeys } from "./core/phone.svelte";
   import { EASE, reduced } from "./core/motion";
   import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
@@ -125,11 +124,7 @@
       if (refused) toast(T.save.refused);
       if (sent) {
         toast(T.save.done);
-        const open = app.learn?.unlocked ?? 0;
         await refreshStats();
-        // a letter that such a round has opened did not come up on the board
-        for (const { char } of app.learn?.letters.slice(open, app.learn.unlocked) ?? [])
-          toast(`${T.letter.newTitle}: ${char.toUpperCase()}. ${T.letter.by(fingerOf(char))}.`);
       }
     } catch {
       toast(T.server);

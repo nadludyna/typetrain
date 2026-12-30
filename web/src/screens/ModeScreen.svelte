@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (a new letter,
-  // new words). What belongs to the mode is its entry in MODES (modes/modes.ts). Replaced data
+  // The screen of a mode with rounds: the typing screen and, between two rounds, a card over it (new words,
+  // the end of Learn). What belongs to the mode is its entry in MODES (modes/modes.ts). Replaced data
   // (a reset) makes a new source, which starts a new round.
   import { untrack } from "svelte";
   import { app, type Mode } from "../core/state.svelte";
@@ -8,7 +8,6 @@
   import { sourceOf } from "../modes/kept";
   import { MODES } from "../modes/modes";
   import NextLevel from "../modes/NextLevel.svelte";
-  import Opened from "../modes/Opened.svelte";
   import Skilled from "../modes/Skilled.svelte";
   import type { Card } from "../modes/source";
   import ToLearn from "../modes/ToLearn.svelte";
@@ -38,11 +37,6 @@
     });
   }
 
-  function closeLetter() {
-    if (card?.show === "opened" && card.skilled) card = { show: "skilled" };
-    else release();
-  }
-
   // a card is about data that is gone once the mode's data was replaced (a reset). Before the page is drawn:
   // the card would be drawn once more, with nothing to show
   let made = app.replaced[mode];
@@ -55,15 +49,14 @@
 
 <!-- the row over the text stays while a card stands in the text's place -->
 <div class="mode flex h-full flex-col">
-  <div class="flex h-(--top-row) flex-none flex-col justify-start"><view.top fresh={card?.show === "opened" ? card.letter : card?.show === "finish" ? null : ""} passed={card?.show === "words"} /></div>
+  <div class="flex h-(--top-row) flex-none flex-col justify-start"><view.top finished={card?.show === "finish"} passed={card?.show === "words"} /></div>
   <div class="place stack min-h-0 flex-1" {@attach stack}>
     <div class={card ? "under" : ""}>
       <Typing {source} {view} {after} />
     </div>
     {#if card}
       <div>
-        {#if card.show === "opened"}<Opened letter={card.letter} words={card.words} done={closeLetter} />
-        {:else if card.show === "words"}<NextLevel done={release} />
+        {#if card.show === "words"}<NextLevel done={release} />
         {:else if card.show === "skilled"}<Skilled done={release} />
         {:else if card.show === "toLearn"}<ToLearn done={release} />
         {:else}<Finish done={release} />{/if}

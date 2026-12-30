@@ -6,7 +6,6 @@ package trainer
 
 import (
 	"math"
-	"strings"
 
 	"typetrain/internal/engine"
 	"typetrain/internal/storage"
@@ -141,24 +140,6 @@ func (t *Trainer) Letters(p storage.Progress, open int, params engine.Params) []
 		st := p.Letters[c]
 		out = append(out, Letter{Char: c, Count: st.Count,
 			Level: math.Round(10*engine.Level(st, params)) / 10, Open: i < open, Done: engine.Mastered(st, params)})
-	}
-	return out
-}
-
-// WordsWith is the first words a letter brings once so many are open: the most common that have it, Config.NewWords of
-// them. None for no letter; never nil.
-func (t *Trainer) WordsWith(letter string, open int) []string {
-	out := []string{}
-	if letter == "" {
-		return out
-	}
-	for _, w := range t.Words.Gen.Words(open) {
-		if len(out) == t.Cfg.NewWords {
-			break
-		}
-		if len(w) > 2 && strings.Contains(w, letter) {
-			out = append(out, w)
-		}
 	}
 	return out
 }

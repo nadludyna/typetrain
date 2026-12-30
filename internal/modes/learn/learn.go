@@ -46,11 +46,10 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 
 // Result is what a finished round changed.
 type Result struct {
-	Unlocked  int      `json:"unlocked"`
-	NewLetter string   `json:"newLetter"` // the letter the round opened, "" for none
-	NewWords  []string `json:"newWords"`  // the most common words it brings. Never nil: the page gets []
-	Finished  bool     `json:"finished"`  // the round mastered the last of the letters
-	Skilled   bool     `json:"skilled"`   // the typist types already: Learn has nothing to teach them (config.Skilled)
+	Unlocked  int    `json:"unlocked"`
+	NewLetter string `json:"newLetter"` // the letter the round opened, "" for none
+	Finished  bool   `json:"finished"`  // the round mastered the last of the letters
+	Skilled   bool   `json:"skilled"`   // the typist types already: Learn has nothing to teach them (config.Skilled)
 }
 
 func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
@@ -93,7 +92,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	trainer.JSON(w, Result{Unlocked: done.Progress.Unlocked, NewLetter: done.NewLetter, NewWords: m.t.WordsWith(done.NewLetter, done.Progress.Unlocked), Finished: done.Finished, Skilled: skilled})
+	trainer.JSON(w, Result{Unlocked: done.Progress.Unlocked, NewLetter: done.NewLetter, Finished: done.Finished, Skilled: skilled})
 }
 
 // skilled is whether the typist's last Learn rounds, the one just saved

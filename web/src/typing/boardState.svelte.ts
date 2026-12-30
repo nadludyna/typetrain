@@ -22,8 +22,6 @@ export interface BoardState {
   pulse?: boolean;
   /** No fingers' colours: for a typist who knows the fingers (Reinforce). */
   plain?: boolean;
-  /** The one-time animation of a letter that has opened plays once per event object, not each time a screen is opened again. */
-  event?: object;
 }
 
 export const Layer = { screen: 0, card: 1 } as const;

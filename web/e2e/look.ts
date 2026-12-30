@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import type { LearnResult, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import { bring, finishes, keep, openReset, opensLetter, untyped } from "./page.ts";
+import { bring, finishes, keep, openReset, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -98,15 +98,6 @@ const STATES: State[] = [
     act: async (p) => {
       await typeRound(p, "[data-tempo=last]");
       await p.waitForTimeout(600); // the keys have filled
-    },
-  },
-  {
-    name: "learn-new-letter", // the round opened a letter: its card, and its key on the board
-    kept: { screen: "learn", checkedIn: true },
-    act: async (p) => {
-      await opensLetter(p);
-      await typeRound(p, "[role=status] h2");
-      await p.waitForTimeout(1000);
     },
   },
   {

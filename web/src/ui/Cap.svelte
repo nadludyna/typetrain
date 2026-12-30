@@ -3,8 +3,6 @@
   export interface CapState {
     /** the key has nothing on it */
     blank?: boolean;
-    /** its letter has just opened: it comes up out of the board once (typing/Keyboard.svelte) */
-    arrived?: boolean;
     /** locked */
     closed?: boolean;
   }

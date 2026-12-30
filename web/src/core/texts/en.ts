@@ -33,7 +33,6 @@ export const en = {
   "hands.hide": "Hide the fingers",
   "hands.show": "Show the fingers",
   "letter.newTitle": "New letter",
-  "letter.start": "Start",
   "letter.by": "{finger} finger",
   "letter.byPinky": "{finger}",
   "letter.openOf": "{n} of {all} letters open",
