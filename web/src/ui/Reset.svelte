@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The reset: a button of the footer, once there are rounds, and the panel it opens over itself. The panel says what
+  // The reset: a button of the footer, once there is something to erase, and the panel it opens over itself. The panel says what
   // each way erases, so a click on one is the yes; the focus is on the cancel.
   import { dropUnsaved, post } from "../core/api";
+  import { progressOf } from "../core/basics";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { refreshAll } from "../modes/refresh";
@@ -13,6 +14,9 @@
 
   const learnRounds = $derived(app.learn?.history.count ?? 0);
   const rounds = $derived(learnRounds + (app.practice?.history.count ?? 0));
+  // the rounds of Basics are in no stats: only the browser knows of them
+  const basics = $derived(progressOf(app.basics));
+  const begun = $derived(rounds > 0 || basics.round > 0 || basics.done.length > 0);
   // the round on the screen stops while the question is open and until the answer to it is there
   $effect(() => {
     app.resetting = panel.view !== "" || panel.busy;
@@ -39,7 +43,7 @@
 
 <!-- the panel hangs from the footer's left end (App.svelte), so it is as wide as it needs in a narrow window too -->
 <div bind:this={panel.root} class="contents" data-reset>
-  <button bind:this={panel.opener} type="button" class="tab quiet -ml-2.5 flex gap-1.5 px-2.5 max-[24rem]:-ml-0.75" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!rounds} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={RESET} /></svg><span>{T.data.resetButton}</span></button>
+  <button bind:this={panel.opener} type="button" class="tab quiet -ml-2.5 flex gap-1.5 px-2.5 max-[24rem]:-ml-0.75" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!begun} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={RESET} /></svg><span>{T.data.resetButton}</span></button>
   {#if panel.shown()}
     {#if learnRounds}
       <div id="reset" class="{PANEL} bottom-[calc(50%+26px)] left-0 w-[400px] gap-1.5" role="dialog" aria-label={T.data.resetButton} inert={!panel.view}>

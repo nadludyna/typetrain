@@ -28,7 +28,7 @@ export async function refreshAll(erased: "learn" | "all") {
   } finally {
     app.setPick("");
     if (erased === "all") {
-      keep("basics", null);
+      app.setBasics(null);
       keep("games", null);
       app.replaced.basics++;
     }

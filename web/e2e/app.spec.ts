@@ -2734,6 +2734,28 @@ test("before any round there is nothing to erase", async ({ page }) => {
   await expect(foot(page)).toBeEnabled();
 });
 
+test("with only Basics typed there is something to erase, and it begins again", async ({ page }) => {
+  await open(page, "basics", {}, "");
+  await page.keyboard.press("ArrowRight"); // a look at the next step is nothing done
+  await expect(lesson(page, "wave")).toBeVisible();
+  await expect(foot(page)).toBeDisabled();
+  await page.keyboard.press("ArrowLeft");
+  await expect(lesson(page)).toBeVisible();
+  await play(page);
+  await expect(foot(page)).toBeEnabled();
+  await set(page, { basics: { step: "wave", round: 0, done: ["hands"] } });
+  await page.reload();
+  await expect(stepBar(page, "hands")).toHaveAccessibleName("Fingers. done");
+  await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
+  await expect(page.getByText("Everything has been reset.")).toBeVisible();
+  await expect(lesson(page)).toBeVisible();
+  await expect(stepBar(page, "hands")).toHaveAccessibleName("Fingers. 1 / 3");
+  await expect(foot(page)).toBeDisabled();
+  await page.reload();
+  await expect(lesson(page)).toBeVisible();
+  await expect(foot(page)).toBeDisabled();
+});
+
 test("the count under the text keeps its size and its right edge while it runs", async ({ page }) => {
   await toPractice(page);
   const place = () =>

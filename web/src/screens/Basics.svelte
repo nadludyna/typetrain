@@ -9,7 +9,7 @@
   import { GAMES, type Game } from "../core/games";
   import { typed } from "../core/keys";
   import { app } from "../core/state.svelte";
-  import { keep, kept } from "../core/stored";
+  import { kept } from "../core/stored";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts.svelte";
   import { board, Layer, VIEW_MS } from "../typing/boardState.svelte";
@@ -83,7 +83,7 @@
   }
 
   // a game is not come back to: the choice of games is
-  $effect(() => keep("basics", { step: step ?? "games", round: ticked && round + 1 < list.length ? round + 1 : round, done: [...done] }));
+  $effect(() => app.setBasics({ step: step ?? "games", round: ticked && round + 1 < list.length ? round + 1 : round, done: [...done] }));
   $effect(() => () => clearTimeout(pending));
   // everything was reset: no step is done, and the first one is open
   let begun = app.replaced.basics;
