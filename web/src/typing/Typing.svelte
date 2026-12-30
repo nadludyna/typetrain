@@ -22,10 +22,10 @@
   import type { ModeView } from "../modes/modes";
   import { type Live, msPerKey, type News, type RoundResult } from "../modes/result";
   import type { Card, Source } from "../modes/source";
-  import Hand from "../ui/Hand.svelte";
   import { dismiss, toast } from "../ui/messages.svelte";
   import { board, Layer, paced, VIEW_MS } from "./boardState.svelte";
   import Caret from "./Caret.svelte";
+  import Hands from "./Hands.svelte";
 
   let { source, view, after }: {
     source: Source;
@@ -599,8 +599,7 @@
 <section class="round @container relative flex w-full flex-none flex-col" aria-label={T.name.text} aria-describedby="controls" aria-busy={busy} data-text-block>
   <span id="controls" class="sr-only">Tab: {T.result.again}. {T.name.controls}</span>
   <span class="sr-only" aria-live="polite">{said}</span>
-  <div class="text-wrap relative">
-    {#if handsShown}<span class="side learn-hands"><Hand lit={finger()} /></span>{/if}
+  <div class="relative">
     <!-- a little wider than the text, so the caret is whole before its first letter -->
     <div
       bind:this={box}
@@ -623,7 +622,7 @@
         </div>
       {/key}
     </div>
-    {#if handsShown}<span class="side right learn-hands"><Hand right lit={finger()} /></span>{/if}
+    {#if handsShown}<Hands lit={finger()} />{/if}
   </div>
   <Line {live} {news} />
 </section>
@@ -635,26 +634,5 @@
   /* where only one line is shown the next one is there at once: else the caret would be out of sight on its way in */
   .glides {
     transition: translate 140ms var(--ease);
-  }
-  .side {
-    position: absolute;
-    top: 50%;
-    right: calc(100% + 44px);
-    translate: 0 -50%;
-    pointer-events: none;
-  }
-  .side.right {
-    right: auto;
-    left: calc(100% + 44px);
-  }
-  @media (max-width: 73.99em) {
-    .side {
-      display: none;
-    }
-  }
-  @media (min-width: 74em) {
-    :global(.scrolls:has(.learn-hands)) {
-      overflow: visible;
-    }
   }
 </style>

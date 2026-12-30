@@ -1959,6 +1959,42 @@ test("a key of the board hides the keyboard, as alt+k does, and stays in its pla
   await expect(region).toBeHidden();
 });
 
+test("a key of the board hides the hands beside Learn, as alt+h does, and the page remembers it", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 700 });
+  await toLearn(page);
+  const hands = page.locator(".beside");
+  const key = page.getByRole("button", { name: /the hands$/ });
+  await expect(hands).toHaveCount(2);
+  for (const hand of await hands.all()) await expect(hand).toBeInViewport({ ratio: 1 });
+  // the finger of the next letter is lit, on one hand only
+  await expect(page.locator(".beside .finger.lit")).toHaveCount(1);
+  await expect(key).toHaveAccessibleName("Hide the hands");
+  await page.keyboard.press("Alt+h");
+  await expect(hands).toHaveCount(0);
+  await expect(key).toHaveAccessibleName("Show the hands");
+  await page.reload();
+  await expect(key).toHaveAccessibleName("Show the hands");
+  await expect(hands).toHaveCount(0);
+  await key.click();
+  await expect(hands).toHaveCount(2);
+  // they show the finger for a key of the board, so they go with it, and their key too
+  await page.keyboard.press("Alt+k");
+  await expect(hands).toHaveCount(0);
+  await expect(key).toBeHidden();
+  await page.keyboard.press("Alt+k");
+  await expect(hands).toHaveCount(2);
+  // no room beside the text: no hands, and no key for them
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await expect(hands.first()).toBeHidden();
+  await expect(key).toBeHidden();
+  // only Learn has them
+  await page.setViewportSize({ width: 1366, height: 700 });
+  await page.getByRole("button", { name: "Reinforce", exact: true }).click();
+  await expect(page.locator("[data-text]")).toBeVisible();
+  await expect(hands).toHaveCount(0);
+  await expect(key).toHaveCount(0);
+});
+
 test("the caret glides along its line, appears at once on a new one, and moves with it as the text scrolls", async ({
   page,
 }) => {

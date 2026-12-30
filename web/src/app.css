@@ -26,10 +26,10 @@
   --color-faint: var(--faint); /* quiet labels, the modes not open */
   --color-ghost: var(--ghost); /* a track, a chosen segment */
   --color-muted: var(--muted); /* text not typed yet */
-  --color-accent: #49ccb6;
+  --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
   --color-accent-line: var(--accent-line);
-  --color-on-accent: #0e1413;
+  --color-on-accent: var(--on-accent);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
 
@@ -111,26 +111,27 @@
   --ghost: #3a3a41;
   /* text not typed yet: it is what the typist reads, so 5.5:1 on the page; the typed ink is three times brighter still */
   --muted: #85858e;
-  /* no finger's colour: whole in it, a key is in the accent */
-  --yellow: oklch(from var(--color-accent) calc(l / 0.94) c h);
-  --accent-text: var(--color-accent); /* the accent as small text */
-  --accent-line: var(--color-accent); /* and as a drawing or a large number: the caret, a line, a chart */
-  --progress: var(--color-accent); /* how far a letter has come */
+  /* the accent is neutral, as every other colour of the page is a finger's or a mistake's: whole in it is the next thing to
+     press, a button or a key of a board without fingers */
+  --accent: #e6e6eb;
+  --accent-side: #8f8f99;
+  --on-accent: #141416;
+  --accent-text: var(--ink); /* the accent as small text */
+  --accent-line: var(--ink); /* and as a drawing or a large number: the caret, a line, a chart */
+  --progress: var(--ink); /* how far the exercises have come */
   --bad: #f8605e;
   --bad-soft: rgb(248 96 94 / 0.08);
 }
-/* A key's own colours, worked out where its colour (--c) is known: its finger's, or the accent on a key of the page
-   (.hue). An open key is dark and tinted in its finger's colour, with its letter in a light shade of it (--tint); where the
+/* A key's own colours, worked out where its colour (--c) is known: its finger's, or a grey where no finger has a say. An open key is dark and tinted in its finger's colour, with its letter in a light shade of it (--tint); where the
    fingers are not shown it is a neutral grey (--open-face). Whole in its colour is only the key to press now */
 .hue {
-  --c: var(--yellow);
+  --c: var(--key-plain);
 }
 .cap,
 .hue {
   --tint-face: oklch(from var(--c) 0.41 calc(c * 0.82) h);
   --tint-side: oklch(from var(--c) 0.28 calc(c * 0.68) h);
   --tint: oklch(from var(--c) 0.92 calc(c * 0.78) h);
-  --whole: oklch(from var(--c) calc(l * 0.94) calc(c * 0.97) h);
   --lit: oklch(from var(--c) calc(l + 0.03) c h);
   --lit-face: oklch(from var(--c) 0.76 calc(c * 1.1) h);
   --lit-side: oklch(from var(--c) 0.55 c h);
@@ -230,8 +231,7 @@
 }
 
 /* The light page: a white board on soft grey. A key is white on the page and grey on the board, so a closed one stays
-   quiet and the fingers' colours lead. Text, lines and large numbers use the ink: yellow is too pale for them, and a
-   darker yellow is brown. The accent itself stays as a fill and on the dark chips */
+   quiet and the fingers' colours lead */
 :root[data-theme="light"] {
   color-scheme: light;
   --paper: #f3f3f5;
@@ -240,7 +240,7 @@
   --well: #f1f1f4;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --groove: #cfcfd7;
-  --palm: #cfcfd8;
+  --palm: #d6d6dd; /* the side of a key on the board: its cap would be lost on the page */
   --key-num: #54545d;
   --key: #ffffff;
   --key-edge: transparent;
@@ -257,9 +257,9 @@
   --off: #6e6e77;
   --ghost: #d6d6dc;
   --muted: #6c6c76;
-  --accent-text: #006d64;
-  --accent-line: #006d64;
-  --progress: #006d64;
+  --accent: #2b2b31;
+  --accent-side: #0c0c0e;
+  --on-accent: #ffffff;
   --bad: #c92a2a;
   --bad-soft: rgb(201 42 42 / 0.12);
 }
@@ -284,9 +284,7 @@
     --groove: #6a6a74;
     --palm: #56565f;
     --key-side: #4a4a52;
-    --accent-text: #7ff0dc;
-    --accent-line: #7ff0dc;
-    --progress: #7ff0dc;
+    --accent: #ffffff;
   }
   :is(.cap, .hue) {
     --tint: oklch(from var(--c) 0.96 calc(c * 0.3) h);
@@ -306,9 +304,7 @@
     --ghost: #85858e;
     --groove: #85858e;
     --palm: #72727b;
-    --accent-text: #004640;
-    --accent-line: #004640;
-    --progress: #004640;
+    --accent: #000000;
   }
   :root[data-theme="light"],
   :root[data-theme="light"] :is(.case, .board, .floating, .tray) {
@@ -522,11 +518,11 @@
 
 /* The one thing to press: a key whole in the accent. */
 @utility chosen {
-  background: var(--whole);
-  color: var(--on-key);
-  box-shadow: 0 3px 0 oklch(from var(--c) 0.5 calc(c * 0.8) h);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 3px 0 var(--accent-side);
   & .kbd {
-    background: color-mix(in srgb, var(--on-key) 14%, transparent);
+    background: color-mix(in srgb, var(--on-accent) 14%, transparent);
     box-shadow: none;
     color: inherit;
   }
@@ -670,6 +666,17 @@
   }
 }
 
+/* What stands above the board on a tray of its own has the board's greys: the same tray, and on it the same --key, with the
+   same --key-side, and --well for a place with nothing to press */
+@utility tray {
+  border-radius: var(--corner);
+  background: var(--tray);
+  box-shadow: var(--board-shadow);
+  @media (forced-colors: active) {
+    outline: 1px solid GrayText;
+  }
+}
+
 /* The round corners of the board (typing/Board.svelte) */
 [data-frame] {
   --corner: calc(24px * max(var(--fit), 0.6));
@@ -705,6 +712,12 @@
     overflow: hidden auto;
     scrollbar-width: thin;
     scrollbar-color: var(--ghost) transparent;
+    /* the hands stand beside the frame (typing/Hands.svelte), where the box would cut them off */
+    @media (min-width: 74em) {
+      &:has(.beside) {
+        overflow: visible;
+      }
+    }
   }
 }
 

@@ -88,7 +88,7 @@
           char: k.char,
           r,
           home: !!k.home,
-          color: plain ? "var(--yellow)" : (layout.fingers[k.finger]?.color ?? ""),
+          color: plain ? "var(--key-plain)" : (layout.fingers[k.finger]?.color ?? ""),
           x: PAD + at * PITCH,
           y: PAD + r * ROW,
           w: wide * PITCH - GAP,
@@ -204,11 +204,13 @@
   .plain {
     --open-side: var(--key-side);
     --open-ink: var(--key-on);
-    --open-top: var(--open-face);
+    --open-top: var(--key);
   }
-  /* the light theme keeps its darker yellow: the plain one is as light as the keys around it */
-  :global(:root:not([data-theme="light"])) .board.plain :global(.cap.open.now) {
-    --lit-face: var(--yellow);
+  /* no finger has a colour here, so the key to press is whole in the accent */
+  .board.plain :global(.cap.open.now) {
+    --lit-face: var(--accent);
+    --lit-side: var(--accent-side);
+    --on-key: var(--on-accent);
   }
   /* a key that steps back behind the one the screen is about: it goes grey, its letter stays readable */
   .aside {

@@ -43,7 +43,7 @@
   }
   .key.past {
     background: var(--well);
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.22);
+    box-shadow: none;
     color: var(--faint);
     animation: land 180ms var(--ease);
   }
@@ -65,14 +65,9 @@
     --lit-face: var(--key-plain);
     --lit-side: color-mix(in srgb, var(--key-plain) 65%, #141417);
   }
-  /* light theme: a pressed key is grey, because --well is almost the page's own colour there */
-  :global(:root[data-theme="light"]) .key.past {
-    background: var(--open-face);
-    box-shadow: none;
-  }
   .key.blank {
-    background: none;
-    box-shadow: inset 0 0 0 2px var(--ghost);
+    background: var(--well);
+    box-shadow: none;
     color: var(--faint);
   }
   .key.here {

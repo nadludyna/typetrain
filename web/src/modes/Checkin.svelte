@@ -59,7 +59,7 @@
 
 <section class="flex flex-col pt-(--line-room) short:pt-2 tiny:pt-1 max-sm:pt-4">
   <h2 class="headline">{T.checkin.title}</h2>
-  <div class="answers mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title} onpointerleave={() => (pointed = "")}>
+  <div class="answers tray mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title} onpointerleave={() => (pointed = "")}>
     {#each ANSWERS as a, i (a)}
       <button
         type="button"
@@ -70,7 +70,7 @@
         onfocus={() => (pointed = a)}
         onblur={() => (pointed = "")}
       >
-        <Cap label="" color="var(--yellow)" now={shown() === a}>
+        <Cap label="" now={shown() === a}>
           <span class="said absolute inset-0 z-[2] flex flex-col justify-center pl-4 text-left max-lg:pl-3">
             <span class="own flex items-baseline justify-between pr-3.5 text-[20px] leading-7 font-semibold short:leading-6"
               >{T.checkin[a]}<span class="number font-mono text-[14px]" aria-hidden="true">{i + 1}</span></span
@@ -87,7 +87,8 @@
   .answers {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
+    gap: 10px;
+    padding: 12px;
   }
   /* a narrow window: the answers under each other, or, where it is low too, side by side without the mode's name, which is
      in the header as well */
@@ -99,6 +100,7 @@
   @media (max-width: 47.94em) and (max-height: 39.99em) {
     .answers {
       gap: 8px;
+      padding: 8px;
     }
     .mode {
       display: none;
@@ -145,10 +147,11 @@
   }
   .answer :global(.cap) {
     color: var(--ink);
-    --lit: var(--whole);
+    --lit: var(--accent);
+    --lit-side: var(--accent-side);
   }
   .answer :global(.cap.now) {
-    color: var(--on-key);
+    color: var(--on-accent);
   }
   .answer:active :global(.face) {
     translate: 0 4px;

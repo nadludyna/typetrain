@@ -107,7 +107,7 @@
 
 <Scene title={T.games.name.rain} how={T.games.do.catch} paused={clock.away} lit={fingerOf(next)} free>
   {#snippet corner()}<Score score={rain.caught} {best} lives={rain.lives} />{/snippet}
-  <div bind:this={field} class="field" role="img" aria-label={falling(rain).map((d) => d.ch).join(" ")}>
+  <div bind:this={field} class="field tray" role="img" aria-label={falling(rain).map((d) => d.ch).join(" ")}>
     {#each drops as { d, key } (d.id)}
       {#if d.lain === undefined}
         <span
@@ -129,8 +129,6 @@
   .field {
     position: absolute;
     inset: 0;
-    border-radius: 20px 20px 0 0;
-    background: linear-gradient(180deg, var(--tray) 0%, transparent 100%);
     pointer-events: none;
   }
   .lane {

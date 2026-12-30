@@ -50,11 +50,11 @@
     translate: 0 3px;
   }
   .key.on {
-    color: var(--on-key);
+    color: var(--on-accent);
     background: none;
   }
   .key.on .face {
-    background: var(--color-accent);
+    background: var(--accent);
     box-shadow: none;
     translate: 0 calc(var(--lip) - 2px);
   }

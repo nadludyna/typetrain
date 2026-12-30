@@ -126,9 +126,6 @@
     align-content: center;
     justify-content: center;
     padding: 12px 20px;
-    border-radius: 20px;
-    background: var(--tray);
-    box-shadow: var(--board-shadow);
     gap: var(--gap) min(28px, (100cqw - 40px - var(--row) * var(--w)) / var(--row));
   }
   .place {

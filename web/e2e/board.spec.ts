@@ -2,7 +2,7 @@
 // changes its brightness.
 
 import { expect, type Page, test } from "@playwright/test";
-import { choice, demo, exercise, letters, open, STEPS, still, untyped } from "./page.ts";
+import { AT_GAMES, choice, demo, exercise, howTo, letters, open, STEPS, still, untyped } from "./page.ts";
 
 /** contrast gives the contrast of colours written as CSS, each a colour and what is under it, from the top down. */
 const contrast = (page: Page, pairs: Record<string, [string, string]>) =>
@@ -170,7 +170,7 @@ for (const theme of ["dark", "light"]) {
     await page.emulateMedia({ contrast: "more" });
     const more = await read();
     for (const [name, ratio] of Object.entries(more)) {
-      if (theme === "light" || name !== "line") expect.soft(ratio, name).toBeGreaterThan(usual[name] ?? 0); // the yellow is as light as it can be
+      expect.soft(ratio, name).toBeGreaterThan(usual[name] ?? 0);
       expect.soft(ratio, name).toBeGreaterThanOrEqual(name === "ghost" ? 3 : 7);
     }
   });
@@ -381,3 +381,22 @@ test("at 200 % zoom what a screen says is in sight", async ({ page }) => {
     .poll(() => whole("[data-text-window], [data-speed]"), "the text and the numbers of the round")
     .toBe(true);
 });
+
+for (const theme of ["dark", "light"])
+  test(`what stands above the board has the greys of the board, ${theme}`, async ({ page }) => {
+    const face = (of: string) =>
+      page
+        .locator(of)
+        .first()
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+    const same = async (key: string, at: string) => {
+      expect.soft(await face(".tray"), `the tray, ${at}`).toBe(await face(".board"));
+      expect.soft(await face(key), `a key, ${at}`).toBe(await face(".board .cap:not(.open, .across) > .face"));
+    };
+    await open(page, "basics", { theme }, "");
+    await same(".tray .key:not(.lit)", "an exercise");
+    await open(page, "basics", { theme, ...AT_GAMES }, "");
+    await same(".tray .tile", "the choice of games");
+    await howTo(page, "rain");
+    await same(".tray li", "how to play");
+  });

@@ -211,9 +211,6 @@
   .line {
     position: absolute;
     inset: 0;
-    border-radius: 20px;
-    background: var(--tray);
-    box-shadow: var(--board-shadow);
   }
   /* a ring for each exercise, with room around it for the pointer. One that is done is a full disc with a tick */
   .step {
@@ -294,9 +291,6 @@
     }
   }
   @media (forced-colors: active) {
-    .line {
-      outline: 1px solid GrayText;
-    }
     .done .disc {
       forced-color-adjust: none;
       background: Highlight;

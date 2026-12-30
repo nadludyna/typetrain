@@ -56,9 +56,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
     padding: 12px;
-    border-radius: 20px;
-    background: var(--tray);
-    box-shadow: var(--board-shadow);
   }
   li {
     display: flex;
@@ -138,9 +135,6 @@
     }
   }
   @media (forced-colors: active) {
-    .steps {
-      outline: 1px solid GrayText;
-    }
     li {
       outline: 1px solid CanvasText;
     }

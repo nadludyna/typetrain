@@ -72,9 +72,6 @@
     inset: 0;
     display: grid;
     place-items: center;
-    border-radius: 20px;
-    background: var(--tray);
-    box-shadow: var(--board-shadow);
   }
   .ask {
     --size: min(88px, 100cqh - 32px);

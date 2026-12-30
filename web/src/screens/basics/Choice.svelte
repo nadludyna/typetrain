@@ -55,7 +55,7 @@
 </Scene>
 
 {#snippet tile(picture: Game | "learn", name: string, what: string, key: string, press: () => void)}
-  <button type="button" class={["tile hue", { learn: picture === "learn" }]} aria-keyshortcuts={key === "enter" ? "Enter" : key} onclick={once(press)}>
+  <button type="button" class={["tile", { learn: picture === "learn" }]} aria-keyshortcuts={key === "enter" ? "Enter" : key} onclick={once(press)}>
     <span class="sketch"><Sketch {picture} /></span>
     <span class="name">{name}</span>
     <span class="what">{what}</span>
@@ -73,9 +73,6 @@
     grid-auto-rows: 1fr;
     gap: 10px;
     padding: 12px 12px 16px;
-    border-radius: 20px;
-    background: var(--tray);
-    box-shadow: var(--board-shadow);
   }
   .sep {
     margin: 10px 2px;
@@ -221,9 +218,6 @@
     }
   }
   @media (forced-colors: active) {
-    .choice {
-      outline: 1px solid GrayText;
-    }
     .tile {
       outline: 1px solid CanvasText;
     }
