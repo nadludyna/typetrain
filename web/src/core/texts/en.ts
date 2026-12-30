@@ -15,6 +15,7 @@ export const en = {
   "page.loading": "Loading…",
   "check.lost": "Check not passed",
   "live.wpm": "wpm",
+  "live.of": "{count} words",
   "pause.words": "Loading words…",
   "pause.away": "Paused",
   tired: "You're slowing down. Take a break.",

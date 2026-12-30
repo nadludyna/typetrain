@@ -764,7 +764,7 @@ test("Learn: a check is typed to its last word, with nothing beside its text but
   await expect(way(page).locator(".about")).toHaveText("t");
   const [aim, count] = [page.locator("[data-aim]"), page.locator("[data-count]")];
   await expect(aim).toHaveText("Check, then letter T");
-  await expect(count).toHaveText("0 / 15");
+  await expect(count).toHaveText("0 / 15 words");
   const sent = page.waitForRequest("**/api/learn/results");
   await page.keyboard.type("xxxxx", { delay: DELAY }); // mistakes do not end it
   left = 0;

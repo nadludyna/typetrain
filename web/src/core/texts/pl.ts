@@ -16,6 +16,7 @@ export const pl: Table = {
   "page.loading": "Wczytuję…",
   "check.lost": "Sprawdzian niezaliczony",
   "live.wpm": "sł./min",
+  "live.of": "{count} słów",
   "pause.words": "Wczytuję słowa…",
   "pause.away": "Pauza",
   tired: "Tempo spada. Zrób przerwę.",

@@ -84,7 +84,11 @@ function build(lang: Lang) {
     },
     /** a check of Learn that opened no letter */
     checkLost: s("check.lost"),
-    live: { wpm: s("live.wpm") },
+    live: {
+      wpm: s("live.wpm"),
+      /** how far a round is, "0 / 15", with what is counted */
+      of: (count: string) => s("live.of", { count }),
+    },
     settings: {
       goal: s("settings.goal"),
     },

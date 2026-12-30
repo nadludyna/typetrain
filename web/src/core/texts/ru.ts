@@ -16,6 +16,7 @@ export const ru: Table = {
   "page.loading": "Загружаю…",
   "check.lost": "Проверка не пройдена",
   "live.wpm": "сл/мин",
+  "live.of": "{count} слов",
   "pause.words": "Загружаю слова…",
   "pause.away": "Пауза",
   tired: "Темп падает. Сделай перерыв.",

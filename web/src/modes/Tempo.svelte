@@ -1,6 +1,6 @@
 <script lang="ts">
   // The line under Learn's text: how right the round is typed, and the letter it is about: in a check the one it opens,
-  // with the words typed of all at the end of the line. The numbers of a round that is over are quiet: the text over them
+  // with the words typed of all beside it. The numbers of a round that is over are quiet: the text over them
   // is another one.
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
@@ -42,7 +42,7 @@
   });
 </script>
 
-<Line data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} idle={!counts} count={marks.aim?.check ? live.count : ""} {news}>
+<Line data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} idle={!counts} count={marks.aim?.check ? T.live.of(live.count) : ""} {news}>
   {#snippet numbers()}
     <span class="big" data-accuracy>{typeof right() === "number" ? `${whole(accuracy.current)}%` : "–"}</span><span class="unit">{T.result.accuracy}</span>
   {/snippet}

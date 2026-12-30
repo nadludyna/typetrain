@@ -28,11 +28,16 @@
     <div class={["numbers", { idle }]} aria-hidden="true">{@render numbers()}</div>
     {@render beside?.()}
   </div>
-  {#if aim}<p class="aim" data-aim>{@render aim()}</p>{/if}
+  {#if aim}
+    <p class="aim" data-aim>{@render aim()}</p>
+    {#if count && !news?.waits}{@render far()}{/if}
+  {/if}
   {#if best}<span class="best appear">{best}</span>{/if}
   <p class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</p>
-  {#if count && !(aim ? news?.waits : news)}<span class="count" data-count>{count}</span>{/if}
+  {#if count && !aim && !news}{@render far()}{/if}
 </div>
+
+{#snippet far()}<span class="count" data-count>{count}</span>{/snippet}
 
 <style>
   .line {
@@ -119,6 +124,12 @@
     font-size: 16px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+  }
+  /* said of what the round is about, so it stands beside it; the news come after it and never move it */
+  .aim ~ .count {
+    flex: none;
+    margin-left: 0;
+    font-size: 15px;
   }
   .good {
     color: var(--accent-text);
