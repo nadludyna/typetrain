@@ -1257,7 +1257,7 @@ test("Learn chooses the letters itself: a click on one changes nothing, and neit
   await page.reload();
   expect((await asked).postDataJSON()).not.toHaveProperty("focus");
   await expect(letters(page).first()).toBeVisible();
-  await expect(way(page).getByRole("img")).toHaveCount(0);
+  await expect(way(page).getByRole("button")).toHaveCount(0);
   const text = await untyped(page);
   await way(page).getByRole("listitem").nth(1).click();
   await page.waitForTimeout(600); // a new round would have its text by now
