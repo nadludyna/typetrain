@@ -161,15 +161,13 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	open := gen.Clamp(p.Unlocked)
 	params := m.t.ParamsOf(p)
 	letters := m.t.Letters(p, open, params)
-	tempo, usual := map[string]engine.Tempo{}, engine.TempoOf(p.Letters, params)
 	for i, l := range letters {
-		tempo[l.Char] = usual.For(p.Letters[l.Char])
 		letters[i].Count = p.Letters[l.Char].Learnt()
 	}
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus: gen.RoundFocus(p.Letters, open, params),
-		Gain:  params.AccGain, Loss: params.AccLoss, SlowTo: params.AccSlow, Tempo: tempo, Slip: params.AccSlip,
+		Gain:  params.AccGain, Loss: params.AccLoss, SlowTo: params.AccSlow, Tempo: engine.Tempos(p.Letters, gen.Order()[:open], params), Slip: params.AccSlip,
 		Check: Check{Ready: gen.Ready(p.Letters, open, params), Words: m.t.Cfg.CheckWords}, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
 		Tired: m.t.Tired(trainer.Whole(rounds)),
 		Days:  days(rounds), Finished: p.Finished, Restarts: p.Restarts,

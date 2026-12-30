@@ -2975,13 +2975,11 @@ test("with no rounds the line under the text has no numbers; they come with the 
   await open(page, "practice", {}, "");
   const line = page.locator("[data-pace]");
   await expect(line.locator("[data-speed]")).toHaveText("–");
-  await expect(line.locator("[data-accuracy]")).toHaveText("");
   const words = (await untyped(page)).split(" ");
   await page.keyboard.type(`${words.slice(0, 2).join(" ")} `, { delay: DELAY });
   await expect(line.locator("[data-speed]")).toHaveText("–");
   await page.keyboard.type(`${words.slice(2, 7).join(" ")} `, { delay: DELAY });
   await expect.poll(async () => Number(await line.locator("[data-speed]").textContent())).toBeGreaterThan(20);
-  await expect(line.locator("[data-accuracy]")).toHaveText("100%");
 });
 
 for (const [width, height] of [

@@ -222,9 +222,9 @@ func Default() Config {
 		},
 		WordLevels: []int{200, 500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000},
 		Levels: levels.Params{
-			LevelStart:   1,
-			PassAccuracy: 96,
-			PassesUp:     5,
+			LevelStart: 1,
+			Gain:       1,
+			Loss:       1, // Learn takes twice what it adds, but for a press: a word is five of them
 		},
 	}
 }

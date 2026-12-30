@@ -4,6 +4,8 @@
     /** of the whole height, 0 to 1 */
     high: number;
     miss: boolean;
+    /** right, but it does not count */
+    slow?: boolean;
     word?: string;
     tip?: string;
   }
@@ -11,7 +13,7 @@
 
 <script lang="ts">
   // The bars in the line under the text: as high as a word was fast, red with a
-  // mistake. Each one still to come has its low place.
+  // mistake, grey when it was right but does not count. Each one still to come has its low place.
   import { tip } from "../ui/tip";
 
   const LEAST = 0.14; // the slowest has a bar too
@@ -21,7 +23,7 @@
 
 <div class="bars" style:--ink-bar={ink} aria-hidden="true">
   {#each bars as bar, i (i)}
-    <span class={["slot", { miss: bar.miss }]} data-word={bar.word} {@attach tip(() => bar.tip ?? "")}
+    <span class={["slot", { miss: bar.miss, slow: bar.slow }]} data-word={bar.word} {@attach tip(() => bar.tip ?? "")}
       ><i style:--high={Math.min(1, Math.max(LEAST, bar.high))}></i></span
     >
   {/each}
@@ -61,6 +63,9 @@
   }
   .miss i {
     background: var(--bad);
+  }
+  .slow i {
+    background: var(--off);
   }
   /* the place of a word still to come */
   .empty::after {

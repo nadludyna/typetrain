@@ -1,8 +1,9 @@
-// Practice: speed. Real words of a level: so many of the most common ones. Accurate rounds move the level up, so there
-// is nothing to choose.
+// Practice: real words of a level, so many of the most common ones. Each word typed right and in the typist's own tempo
+// fills the level, and a full one opens the next, so there is nothing to choose.
 
 import { get } from "../core/api";
 import type { PracticeResult, PracticeStats } from "../core/api-types";
+import type { Pace } from "../core/round";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
@@ -16,8 +17,32 @@ import { type Length, lengthId, type Source } from "./source";
 /** How many words a usual round has: one of the Lengths in internal/config. */
 export const WORDS = 30;
 
-/** roundNews is what the last round did beside its numbers: it took a level away, or the typist is getting tired. That it
- * has passed shows on the way to the next level (Level.svelte). */
+/** inTempo is whether a word took no longer than its letters may in the typist's own tempo, as the server judges it
+ * (engine.Word.InTempo). */
+export function inTempo({ presses }: Pick<Pace, "presses">, tempo: PracticeStats["tempo"]): boolean {
+  let [took, may] = [0, 0];
+  presses.forEach(({ char, ms }, i) => {
+    const limit = tempo[char]?.[i ? "inside" : "start"] ?? 0;
+    if (ms > 0 && limit > 0) [took, may] = [took + ms, may + limit];
+  });
+  return took <= may;
+}
+
+/** fillAfter is how full the level is after these words, in % (levels.Fill): a full one stays so. */
+export function fillAfter(
+  { standing: { fill, gain, loss }, tempo }: Pick<PracticeStats, "standing" | "tempo">,
+  words: Pace[],
+): number {
+  let now = fill;
+  for (const word of words) {
+    if (now >= 100) return 100;
+    now = !word.clean ? Math.max(0, now - loss) : inTempo(word, tempo) ? Math.min(100, now + gain) : now;
+  }
+  return now;
+}
+
+/** roundNews is what the last round says beside its numbers: that the typist is getting tired. How far it filled the level
+ * shows over the text (Level.svelte). */
 export function roundNews(landed: RoundResult | null): News | null {
   const change = landed?.changes[0];
   if (change) return { text: changeText(change) };

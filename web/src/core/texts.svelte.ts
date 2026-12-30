@@ -87,10 +87,8 @@ function build(lang: Lang) {
     live: { wpm: s("live.wpm"), /** after the words typed of a check of Learn, "3 / 15" */ memory: s("live.memory") },
     level: {
       at: (n: number) => s("level.at", { n }),
-      /** what a level is: its words, and the accuracy that a round of it takes to pass */
-      words: (n: number, p: number) => s("level.words", { n: written(n), p }),
-      /** how many rounds have passed of those the next level takes */
-      way: (n: number, of: number, to: number) => s("level.way", { n, of, to }),
+      /** what a level is */
+      words: (n: number) => s("level.words", { n: written(n) }),
       done: (n: number) => s("level.done", { n }),
       new: s("level.new"),
     },

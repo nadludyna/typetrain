@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PracticeStats, Result } from "../core/api-types";
-import { Round } from "../core/round";
+import { type Pace, Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { practiceSource, roundNews } from "./practice";
+import { fillAfter, inTempo, practiceSource, roundNews } from "./practice";
 import type { RoundResult } from "./result";
 
 /** What the server says after a round: the place in the word levels that it has moved to. */
@@ -13,7 +13,8 @@ const stats = (level: number): PracticeStats => ({
   step: 5,
   wordLevels: [200, 500, 1000],
   absent: ["qxz", "", ""],
-  standing: { level, passes: 0, passAccuracy: 96, passesUp: 2 },
+  standing: { level, fill: 0, gain: 1, loss: 1 },
+  tempo: {},
   newWords: [],
   difficulties: [],
   history: { rounds: [], count: 5, best: 0, today: 0, since: 0 },
@@ -27,6 +28,33 @@ async function endAt(from: number, now: PracticeStats) {
   vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(url.includes("/stats") ? now : saved)));
   return practiceSource().finish(new Round({ mark: () => {}, extras: () => {} }));
 }
+
+describe("how a level fills", () => {
+  const tempo = { a: { inside: 100, start: 300 }, b: { inside: 100, start: 300 } };
+  const word = (clean: boolean, ...ms: number[]): Pace => ({
+    word: "abab".slice(0, ms.length),
+    wpm: 60,
+    clean,
+    presses: ms.map((ms, i) => ({ char: "abab".charAt(i), ms })),
+  });
+  const filled = (fill: number, ...words: Pace[]) =>
+    fillAfter({ standing: { level: 1, fill, gain: 1, loss: 1 }, tempo }, words);
+
+  it("counts a word that took no longer than its letters may, all together, as the server does", () => {
+    expect(inTempo(word(true, 300, 100, 100), tempo)).toBe(true);
+    expect(inTempo(word(true, 200, 180, 100), tempo)).toBe(true);
+    expect(inTempo(word(true, 300, 150, 100), tempo)).toBe(false);
+    expect(inTempo(word(true, 0, 150, 100), tempo)).toBe(false); // the first press of a round has no time
+    expect(inTempo(word(true, 5000, 5000), {})).toBe(true); // no tempo is known yet
+  });
+
+  it("goes up with a right word, down with a mistake, and stays with a slow one", () => {
+    const [right, slow, miss] = [word(true, 200, 90), word(true, 900, 90), word(false, 200, 90)];
+    expect(filled(40, right, right, slow, right, miss)).toBe(42);
+    expect(filled(0, miss, right)).toBe(1);
+    expect(filled(99, right, miss, miss)).toBe(100);
+  });
+});
 
 describe("the word level after a round of Practice", () => {
   beforeEach(() => {

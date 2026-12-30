@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The rounds have passed a level: the next one, outlined in the accent as the way on, with what it has and takes, as the
+  // The rounds have passed a level: the next one, outlined in the accent as the way on, with what it has, as the
   // row over its rounds will say, and the first of its new words as they will stand in the text. That the level before is
   // passed is said in the row over it (Level.svelte). A letter does not start the round here, as after a new letter: no one
   // letter is new.
@@ -22,7 +22,7 @@
 
 <div bind:this={card} class="card tray" role="status">
   <button type="button" class="next" aria-keyshortcuts="Enter" onclick={done}>
-    <span class="what"><b>{T.level.at(at?.level ?? 1)}</b>{" "}<span>{T.level.words(words, at?.passAccuracy ?? 0)}</span></span>
+    <span class="what"><b>{T.level.at(at?.level ?? 1)}</b>{" "}<span>{T.level.words(words)}</span></span>
     <span class="new">
       <span class="label">{T.level.new}</span>
       <span class="words">{#each app.practice?.newWords ?? [] as word (word)}{" "}<span>{word}</span>{/each}</span>

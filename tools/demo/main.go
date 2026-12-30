@@ -69,6 +69,9 @@ func build(now time.Time, seed int64) (app.File, error) {
 		}
 		r := round(rng, words[:cfg.WordLevels[level-1]], acc, wpm, at(learnRounds+i, all), storage.ModePractice)
 		r.Unlocked, r.Level = lastLetters, level
+		if level == 2 {
+			r.Fill = 16 * (i - (practiceRounds - atLevel) + 1)
+		}
 		f.Rounds = append(f.Rounds, r)
 	}
 	for _, r := range f.Rounds {

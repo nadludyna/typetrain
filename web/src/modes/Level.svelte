@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The row over Reinforce's text: the level, and the way to the next one. On the left the level, how many of the most
-  // common words it has and the accuracy it takes. On the right a step for every round the next level takes, and that level's name at their end: a
-  // step fills when a round passes. What the round waits for, or what the last one changed, takes the place of the words. The rounds move it (internal/levels), so there is nothing to press.
+  // The row over Reinforce's text: on the left the level and how many of the most common words it has, on the right how full
+  // it is, as a letter of Learn is on the way to 100 %. The words typed fill it (practice.ts, internal/levels), so there is
+  // nothing to press. What the round waits for, or what the last one changed, takes the place of the words. Once the level
+  // is passed: that, and its place among all of them.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { marks } from "./marks.svelte";
@@ -11,7 +12,7 @@
   const news = $derived(marks.news);
   const at = $derived(app.practice?.standing);
   const words = $derived(at && app.practice?.wordLevels[at.level - 1]);
-  const last = $derived(at?.level === app.practice?.wordLevels.length);
+  const fill = $derived(marks.fill ?? at?.fill ?? 0);
 </script>
 
 {#if at && passed}
@@ -23,12 +24,10 @@
   </div>
 {:else if at}
   <div class="row" data-standing>
-    <p class="here"><b data-level>{T.level.at(at.level)}</b>{#if words && !news}<span class="words">{T.level.words(words, at.passAccuracy)}</span>{/if}<span class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</span></p>
-    {#if !last}
-      <div class="way" role="img" aria-label={T.level.way(at.passes, at.passesUp, at.level + 1)}>
-        {#each { length: at.passesUp } as _, i (i)}<i class={{ done: i < at.passes }}></i>{/each}<span>{T.level.at(at.level + 1)}</span>
-      </div>
-    {/if}
+    <p class="here"><b data-level>{T.level.at(at.level)}</b>{#if words && !news}<span class="words">{T.level.words(words)}</span>{/if}<span class={["news", { good: news?.good }]} aria-live="polite" data-news>{#if news}{#key news.text}<span class="appear">{news.text}</span>{/key}{/if}</span></p>
+    <div class="way" role="progressbar" aria-label={T.level.at(at.level)} aria-valuenow={fill}>
+      <i class="fill" style:--fill="{fill}%"></i><span class="percent">{fill}%</span>
+    </div>
   </div>
 {/if}
 
@@ -79,18 +78,24 @@
   .way span {
     margin-left: 8px;
   }
+  .way .percent {
+    min-width: 4ch;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
   i {
     position: relative;
-    width: 32px;
+    width: 18px;
     height: 6px;
     border-radius: 3px;
     background: var(--ghost);
     overflow: hidden;
   }
-  .all i {
-    width: 18px;
+  .fill {
+    width: 200px;
   }
-  /* the step fills from its left end */
+  /* it fills from its left end */
   i::after {
     content: "";
     position: absolute;
@@ -103,15 +108,18 @@
   .done::after {
     translate: 0 0;
   }
+  .fill::after {
+    translate: calc(var(--fill) - 100%) 0;
+  }
   @media (max-width: 47.94em) {
     .words {
       display: none;
     }
     i {
-      width: 18px;
-    }
-    .all i {
       width: 10px;
+    }
+    .fill {
+      width: 120px;
     }
   }
   @media (max-width: 39.94em) {
@@ -135,8 +143,8 @@
       font-size: 13px;
       line-height: 15px;
     }
-    i {
-      width: 9px;
+    .fill {
+      width: 56px;
     }
     .all {
       display: none;

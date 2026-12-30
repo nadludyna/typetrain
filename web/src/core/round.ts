@@ -36,6 +36,8 @@ export interface Pace {
   wpm: number;
   /** typed without a mistake */
   clean: boolean;
+  /** its presses, the space after it left out */
+  presses: Pick<Sample, "char" | "ms">[];
 }
 
 const MAX_EXTRA = 10;
@@ -315,7 +317,8 @@ export class Round {
       const timed = typed.filter((s) => s && s.ms > 0);
       const ms = timed.reduce((sum, s) => sum + (s?.ms ?? 0), 0);
       const clean = typed.every((s, i) => (s ? s.errors === 0 : from + i === end));
-      out.push({ word: this.text.slice(from, end), wpm: ms ? timed.length / 5 / (ms / 60000) : 0, clean });
+      const presses = typed.slice(0, end - from).filter((s) => !!s);
+      out.push({ word: this.text.slice(from, end), wpm: ms ? timed.length / 5 / (ms / 60000) : 0, clean, presses });
       from = end + 1;
     }
     return out;

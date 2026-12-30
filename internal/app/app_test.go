@@ -276,8 +276,8 @@ func TestPractice(t *testing.T) {
 	if code != 200 || len(out["words"].([]any)) != 4 {
 		t.Fatalf("portions: %d %v", code, out)
 	}
-	pass := result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`)
-	for i := range 5 {
+	pass := result(presses("the ", 34), `,"level":1,"wpm":45,"accuracy":99`)
+	for i := range 3 {
 		if code, out := call(t, h, "POST", "/api/practice/results", pass); code != 200 {
 			t.Fatalf("round %d: %d %v", i, code, out)
 		}
@@ -289,7 +289,7 @@ func TestPractice(t *testing.T) {
 	}
 	// and, the typist's first three, set the goal where they are: 40, the step under 45 wpm
 	if get(st, "standing", "level") != 2.0 || st["goal"] != 40.0 {
-		t.Fatalf("five accurate rounds move the level up: %v, goal %v", st["standing"], st["goal"])
+		t.Fatalf("a hundred right words move the level up: %v, goal %v", st["standing"], st["goal"])
 	}
 	if _, learn := call(t, h, "GET", "/api/learn/stats", ""); get(learn, "history", "count") != 0.0 {
 		t.Fatal("Practice's rounds are not Learn's")
@@ -300,14 +300,14 @@ func TestPractice(t *testing.T) {
 func TestPracticeTakesEveryLengthInWords(t *testing.T) {
 	for _, length := range []string{"words-15", "words-60"} {
 		h := newApp(t)
-		round := strings.Replace(result(presses("the", 3), `,"level":1,"wpm":45,"accuracy":99`), "words-30", length, 1)
-		for i := range 5 {
+		round := strings.Replace(result(presses("the ", 34), `,"level":1,"wpm":45,"accuracy":99`), "words-30", length, 1)
+		for i := range 3 {
 			if code, out := call(t, h, "POST", "/api/practice/results", round); code != 200 {
 				t.Fatalf("%s, round %d: %d %v", length, i, code, out)
 			}
 		}
 		if _, st := call(t, h, "GET", "/api/practice/stats", ""); get(st, "standing", "level") != 2.0 {
-			t.Fatalf("five accurate rounds of %s move the level up: %v", length, st["standing"])
+			t.Fatalf("a hundred right words in rounds of %s move the level up: %v", length, st["standing"])
 		}
 	}
 }
@@ -664,21 +664,24 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		h := newApp(t)
 		place := func() string {
 			p := stats(t, h)["standing"].(map[string]any)
-			return fmt.Sprint(p["level"], p["passes"])
+			return fmt.Sprint(p["level"], p["fill"])
 		}
-		for range 4 {
-			round(t, h, few, 35, 100, false)
+		round(t, h, presses("sad ", 60), 35, 100, false)
+		if got := place(); got != "1 60" {
+			t.Fatalf("60 right words: level, fill %s, want 1 60", got)
 		}
-		if got := place(); got != "1 4" {
-			t.Fatalf("four accurate rounds: level, passes %s, want 1 4", got)
+		round(t, h, presses("sad ", 60), 300, 99, true) // they would fill it
+		if got := place(); got != "1 60" {
+			t.Errorf("after a round cut off by the limit: %s, want 1 60", got)
 		}
-		round(t, h, few, 300, 99, true) // it would pass
-		if got := place(); got != "1 4" {
-			t.Errorf("after a round cut off by the limit: %s, want 1 4", got)
+		slow := strings.ReplaceAll(presses("sad ", 5), `"ms":200`, `"ms":900`)
+		round(t, h, slow, 35, 100, false)
+		if got := place(); got != "1 60" {
+			t.Errorf("after five slow words: %s, want 1 60", got)
 		}
-		round(t, h, few, 35, 100, false)
+		round(t, h, presses("sad ", 60), 35, 100, false)
 		if got := place(); got != "2 0" {
-			t.Errorf("the fifth whole round: %s, want the next level, 2 0", got)
+			t.Errorf("60 more: %s, want the next level, 2 0", got)
 		}
 	})
 

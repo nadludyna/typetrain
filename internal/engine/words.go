@@ -32,3 +32,21 @@ func Words(keys []Sample) []Word {
 	end(len(keys), nil, len(keys) > 0 && keys[len(keys)-1].Skipped != "")
 	return out
 }
+
+// InTempo is whether the word took no longer than its letters may in the
+// typist's tempo, all together: one slow press is made good by the others. A
+// press that was not timed, as the first of a round, is left out, and so is one
+// whose tempo is not known yet.
+func (w Word) InTempo(tempo map[string]Tempo) bool {
+	took, may := 0.0, 0.0
+	for i, k := range w.Letters {
+		limit := tempo[k.Char].Inside
+		if i == 0 {
+			limit = tempo[k.Char].Start
+		}
+		if k.Ms > 0 && limit > 0 {
+			took, may = took+k.Ms, may+limit
+		}
+	}
+	return took <= may
+}

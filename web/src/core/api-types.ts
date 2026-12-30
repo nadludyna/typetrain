@@ -36,6 +36,7 @@ export interface LastRound {
   difficulty?: string;
   struck?: boolean;
   level?: number;
+  fill?: number;
   lap?: number;
   length: string;
   wpm: number;
@@ -128,6 +129,7 @@ export interface PracticeStats {
   wordLevels: number[];
   absent: string[];
   standing: Standing;
+  tempo: Record<string, Tempo>;
   newWords: string[];
   difficulties: Difficulty[];
   history: History;
@@ -154,6 +156,7 @@ export interface Round {
   difficulty?: string;
   struck?: boolean;
   level?: number;
+  fill?: number;
   lap?: number;
   length: string;
   wpm: number;
@@ -175,9 +178,9 @@ export interface Sample {
 
 export interface Standing {
   level: number;
-  passes: number;
-  passAccuracy: number;
-  passesUp: number;
+  fill: number;
+  gain: number;
+  loss: number;
 }
 
 export interface Tempo {

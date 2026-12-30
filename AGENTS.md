@@ -4,13 +4,14 @@ A site that teaches touch typing from zero, on a computer, and then lets go: a r
 
 - Basics: a short pass over all the keys, which finger types what. The typist decides when to go on.
 - Learn: teaches the letters one by one, adapts to the typist, and shows what happens and why.
-- Reinforce: ten levels of real words, a light challenge. A level is passed by accuracy, never by speed, and is never taken away. Also for those who already type.
+- Reinforce: ten levels of real words, a light challenge. A level fills to 100% as a letter of Learn does: by words typed right and in the typist's own tempo, never by a speed asked of everyone. It is never taken away. Also for those who already type.
 
 - Run: `cd web && npm ci && npm run build`, then `go run ./cmd/typetrain` from the root → http://localhost:3000.
 - Check before a PR: `go run ./tools/check -quick` and the browser tests of what you changed, by name: `cd web && npx playwright test -g "<part of a title>"`. Leave the rest to CI: do not run all of them here.
 - CI runs the main browser tests on a PR, and all of them on `main` after a merge. A test that says a thing again in one more window, theme or language has `@full` in its title (`web/e2e/full.ts`) and runs on `main` only. To run them all on a branch: `gh workflow run tests.yml --ref <branch>`.
 - Work on a branch, open a PR, never push to `main`: a merge puts the site online, so the owner says yes first.
 - UI text exists in en, pl and ru (`web/src/core/texts/`): change all three together.
+- Function first, then the look. Settle what a thing is for, then how it works, then draw it: the look follows from the mechanics and shows them. Nothing is there for its looks alone, and a thing whose reason nobody can name is not thought through: find the reason or take it out.
 - Everything on the screen has one role and one logical place. Show nothing twice: what the keyboard already shows is not repeated elsewhere. Don't add an element unless it is clear what the typist does with it; if in doubt, leave it out.
 - Judge every change by the whole screen, not by the part you changed: look at pictures of the full page before and after, at laptop window sizes too. Each screen has one main thing, and the parts around it have air.
 - The three modes stand on one frame: the row on top, the text, the line under it and the keyboard share their left and right edges. On top is where the typist is, under the text how the round goes. One colour has one meaning.

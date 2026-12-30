@@ -289,32 +289,28 @@ const standsAt = (page: Page, standing: Standing, before: Standing = {}) =>
     await route.fulfill({ response, json: body });
   });
 
-test("a round that passes fills a step of the way to the next level, and one that does not has its accuracy in red", async ({
+test("each right word fills the level by a percent, a mistake takes one back, and the round keeps what it came to", async ({
   page,
 }) => {
   await wordsEnd(page);
-  await standsAt(page, { level: 2, passes: 2 }, { level: 2, passes: 1 });
-  await open(page, "practice");
-  const row = ["Level 2", "500 most common words · 96%+ accuracy"];
-  const way = (n: number) => options(page).getByRole("img", { name: `${n} of 5 rounds to level 3` });
-  const accuracy = page.locator("[data-pace] [data-accuracy]");
-  expect(await settings(page)).toEqual(row);
-  await expect(way(1)).toBeVisible();
+  await open(page, "practice", {}, "");
+  const level = options(page).getByRole("progressbar", { name: "Level 1" });
+  expect(await settings(page)).toEqual(["Level 1", "200 most common words"]);
+  await expect(level).toHaveText("0%");
+  const [one = "", two = "", three = "", four = ""] = (await untyped(page)).split(" ");
+  await page.keyboard.type(`${one} ${two} ${three} `, { delay: DELAY });
+  await expect(level).toHaveText("3%");
+  await page.keyboard.type(`${four.slice(0, -1)}${four.endsWith("x") ? "z" : "x"} `, { delay: DELAY });
+  await expect(level).toHaveText("2%");
   await type(page, 1000);
   await expect(result(page)).toBeVisible();
-  await expect(way(2)).toBeVisible();
-  await expect(accuracy).not.toHaveClass(/short/);
-  // the next one has more mistakes than 96% takes
-  await page.keyboard.press("Tab");
-  await page.waitForTimeout(700);
-  for (let i = 0; i < 12; i++) {
-    const c = (await untyped(page))[0];
-    await page.keyboard.press(c === " " ? "Space" : c === "x" ? "z" : "x");
-    await page.waitForTimeout(DELAY);
-  }
-  await type(page, 1000);
-  await expect(result(page)).toBeVisible();
-  await expect(accuracy).toHaveClass(/short/);
+  // the page counts as the server does: what the round showed is what a fresh page says
+  await still(page);
+  await page.waitForTimeout(600); // the number changes twice a second at most
+  const counted = (await level.textContent()) ?? "";
+  expect(Number.parseInt(counted, 10)).toBeGreaterThan(2);
+  await page.reload();
+  await expect(level).toHaveText(counted);
 });
 
 for (const size of [
@@ -557,13 +553,12 @@ test("a hand that corrects as the round ends leaves its numbers", async ({ page 
   await expect(result(page)).toBeVisible();
   // read out at once, while on the screen they still run up
   const said = page.locator("#controls + [aria-live]");
-  const [speed = "", accuracy = ""] = ((await said.textContent()) ?? "").match(/\d+/g) ?? [];
+  const [speed = ""] = ((await said.textContent()) ?? "").match(/\d+/g) ?? [];
   for (const key of ["x", "j", "Backspace", "Backspace", "Backspace", "Backspace", "d", "g"]) {
     await page.keyboard.press(key);
     await page.waitForTimeout(190);
   }
   await expect(result(page).locator("[data-speed]")).toHaveText(speed);
-  await expect(result(page).locator("[data-accuracy]")).toHaveText(`${accuracy}%`);
   await expect(right(page)).toHaveCount(0);
   await expect(wrong(page)).toHaveCount(0);
 });

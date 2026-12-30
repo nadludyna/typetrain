@@ -25,6 +25,8 @@ class Marks {
     keep("hints", letters);
   }
   news = $state.raw<News | null>(null);
+  /** how full the level of Reinforce is, in %; null before its line has come */
+  fill = $state.raw<number | null>(null);
 }
 
 export const marks = new Marks();

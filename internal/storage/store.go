@@ -33,6 +33,7 @@ type Round struct {
 	Difficulty  string          `json:"difficulty,omitempty"` // Practice: "" for the normal one, else a name of config.Difficulties
 	Struck      bool            `json:"struck,omitempty"`     // ended at its difficulty's mistake limit, before its length
 	Level       int             `json:"level,omitempty"`      // Practice's word level, 1..
+	Fill        int             `json:"fill,omitempty"`       // that level's fill after it, in %
 	Lap         int             `json:"lap,omitempty"`        // the speed goal step it was typed at
 	Length      string          `json:"length"`               // "words-30" or "time-60"
 	WPM         float64         `json:"wpm"`
