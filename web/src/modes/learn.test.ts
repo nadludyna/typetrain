@@ -89,7 +89,7 @@ describe("the end of a round", () => {
     unlocked: open ? 2 : 1,
     focus: "s",
     ...rules,
-    check: { ready: false, words: 15, wpm: 40, lives: 3, extra: 0 },
+    check: { ready: false, words: 15 },
   });
   const end = async (answer: { newLetter?: string; finished?: boolean; skilled?: boolean }) => {
     app.learn = stats(false) as unknown as LearnStats;
