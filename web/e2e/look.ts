@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
-import type { LearnResult, PracticeResult, PracticeStats } from "../src/core/api-types.ts";
+import type { PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
 import { bring, finishes, keep, openReset, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
@@ -69,7 +69,7 @@ const STATES: State[] = [
   },
   {
     name: "basics-end", // kept as before the mini-games went, so --against an older ref shows its last page too
-    kept: { checkedIn: true, basics: { step: "games", round: 0, done: ["hands", "wave", "ladder", "words"] } },
+    kept: { checkedIn: true, basics: { step: "games", round: 0, done: ["hands", "ladder", "words"] } },
   },
   { name: "learn", kept: { screen: "learn", checkedIn: true } },
   { name: "learn-typing", kept: { screen: "learn", checkedIn: true }, act: (p) => typeSome(p, 8) },
@@ -81,14 +81,6 @@ const STATES: State[] = [
       const [first = ""] = text.split(" ");
       const next = text[first.length + 1] === "x" ? "z" : "x";
       for (const k of [...first, "n", "t", "Space", next, "Space"]) await p.keyboard.press(k);
-    },
-  },
-  {
-    name: "learn-pause",
-    kept: { screen: "learn", checkedIn: true },
-    act: async (p) => {
-      await typeSome(p, 6);
-      await p.evaluate(() => window.dispatchEvent(new Event("blur"))); // away in another window
     },
   },
   {
@@ -110,34 +102,6 @@ const STATES: State[] = [
       await p.getByRole("heading", { name: "All 26 letters are yours" }).waitFor();
     },
   },
-  {
-    // a typist who types already: the server says so after the round, and Learn points them to Practice, once
-    name: "learn-skilled",
-    kept: { screen: "learn", checkedIn: true },
-    act: async (p) => {
-      await p.route("**/api/learn/results", async (route) => {
-        const response = await route.fetch();
-        const body: LearnResult = await response.json();
-        body.skilled = true;
-        await route.fulfill({ response, json: body });
-      });
-      await typeRound(p, "h2");
-    },
-  },
-  {
-    // a slow start in Practice: the server says so after the round, and Practice points to Learn, once
-    name: "practice-to-learn",
-    kept: { screen: "practice", checkedIn: true },
-    act: async (p) => {
-      await p.route("**/api/practice/results", async (route) => {
-        const response = await route.fetch();
-        const body: PracticeResult = await response.json();
-        body.toLearn = true;
-        await route.fulfill({ response, json: body });
-      });
-      await typeRound(p, "h2");
-    },
-  },
   { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },
   {
     // the round passes a level: the card of the next one
@@ -148,7 +112,7 @@ const STATES: State[] = [
       await p.route("**/api/practice/stats?*", async (route) => {
         const response = await route.fetch();
         const body: PracticeStats = await response.json();
-        body.standing = { ...body.standing, level: 3, moved: 1 };
+        body.standing = { ...body.standing, level: 3 };
         await route.fulfill({ response, json: body });
       });
       await typeRound(p, "[role=status] .next");

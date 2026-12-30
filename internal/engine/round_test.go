@@ -349,6 +349,24 @@ func TestPortions_LettersBehindTakeTurns(t *testing.T) {
 	}
 }
 
+// A level is its new words: without this one of 25 000 would hardly show any, as the common ones crowd them out.
+func TestPortions_ALevelHasItsNewWordsInEveryRound(t *testing.T) {
+	g := realGen(6)
+	level := g.WithWords(g.words, len(g.words)/2, testParams)
+	fresh := level.words[level.fresh:]
+	for range 20 {
+		n := 0
+		for _, w := range level.play(everything(level), testParams) {
+			if slices.Contains(fresh, w) {
+				n++
+			}
+		}
+		if n < 6 {
+			t.Errorf("%d new words in a round, want 6 or more", n)
+		}
+	}
+}
+
 func TestRested(t *testing.T) {
 	before := 0.0
 	for ago := 1; ago <= testParams.Rounds; ago++ {

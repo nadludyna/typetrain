@@ -18,6 +18,7 @@ var storeTests = map[string]func(*testing.T, Store){
 	"RoundsByMode":   testRoundsByMode,
 	"Reset":          testReset,
 	"ResetLearn":     testResetLearn,
+	"ResetPractice":  testResetPractice,
 	"Import":         testImport,
 	"ImportKeepsOld": testImportKeepsOld,
 	"TypistsApart":   testTypistsApart,
@@ -163,6 +164,21 @@ func testResetLearn(t *testing.T, s Store) {
 	s.ResetLearn("someone new")
 	if p, _ := s.Progress("someone new"); p.Restarts != 1 {
 		t.Fatalf("a typist with no progress yet starts over once: %+v", p)
+	}
+}
+
+func testResetPractice(t *testing.T, s Store) {
+	for _, mode := range []string{ModeLearn, ModePractice} {
+		r := round(mode, 30)
+		s.Save(u, &Progress{Unlocked: 9}, &r)
+	}
+	if err := s.ResetPractice(u); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := s.Progress(u)
+	rs, _ := s.Rounds(u, "", 0)
+	if p.Unlocked != 9 || len(rs) != 1 || rs[0].Mode != ModeLearn {
+		t.Fatalf("Practice's rounds go, Learn stays: %+v, %+v", p, rs)
 	}
 }
 

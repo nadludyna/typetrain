@@ -17,23 +17,27 @@ describe("progressOf", () => {
 
   it("reads back what was kept", () => {
     for (const kept of [
-      { step: "wave", round: 3, done: ["hands", "ladder"] },
+      { step: "ladder", round: 3, done: ["hands"] },
       { step: "end", round: 0, done: [...STEPS] },
     ])
       expect(progressOf(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
   });
 
-  it("puts whoever was at the mini-games of an older page at the end, or at the first step not done", () => {
-    const at = (done: string[]) => progressOf({ step: "games", round: 0, done });
-    expect(at([...STEPS])).toEqual({ step: "end", round: 0, done: [...STEPS] });
-    expect(at(["hands", "words"])).toEqual({ step: "end", round: 0, done: ["hands", "words"] });
-    expect(at(["hands", "ladder"])).toEqual({ step: "wave", round: 0, done: ["hands", "ladder"] });
-    expect(at([])).toEqual({ step: "hands", round: 0, done: [] });
+  it("puts whoever was at a step of an older page at the end, or at the first step not done", () => {
+    for (const step of ["games", "wave", "words"]) {
+      const at = (done: string[]) => progressOf({ step, round: 2, done });
+      expect(at(["hands", "wave", "ladder"])).toEqual({ step: "end", round: 0, done: ["hands", "ladder"] });
+      expect(at(["hands", "words"])).toEqual({ step: "ladder", round: 0, done: ["hands"] });
+      expect(at([])).toEqual({ step: "hands", round: 0, done: [] });
+    }
   });
 
-  it("keeps the finished steps when the open one has fewer rounds than on an older page", () => {
-    const done = ["hands", "wave", "ladder"];
-    expect(progressOf({ step: "words", round: 5, done })).toEqual({ step: "words", round: 0, done });
+  it("begins the open step again when it has fewer rounds than on an older page", () => {
+    expect(progressOf({ step: "hands", round: 5, done: ["ladder"] })).toEqual({
+      step: "hands",
+      round: 0,
+      done: ["ladder"],
+    });
   });
 
   it("starts from the beginning for what Basics cannot have, and for the numbered steps of an older page", () => {
@@ -45,14 +49,14 @@ describe("progressOf", () => {
       {},
       { step: 2, round: 1, done: [0, 1] },
       { step: "mirror", round: 1, done: ["hands"] },
-      { step: "wave", round: -1 },
-      { step: "wave", round: "1" },
+      { step: "hands", round: -1 },
+      { step: "hands", round: "1" },
     ])
       expect(progressOf(bad), JSON.stringify(bad)).toEqual(start);
-    expect(progressOf({ step: "ladder", round: 0, done: [1, "echo", "words"] })).toEqual({
+    expect(progressOf({ step: "ladder", round: 0, done: [1, "echo", "hands"] })).toEqual({
       step: "ladder",
       round: 0,
-      done: ["words"],
+      done: ["hands"],
     });
   });
 });

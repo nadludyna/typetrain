@@ -5,7 +5,6 @@ package learn
 
 import (
 	"net/http"
-	"time"
 
 	"typetrain/internal/engine"
 	"typetrain/internal/storage"
@@ -49,7 +48,6 @@ type Result struct {
 	Unlocked  int    `json:"unlocked"`
 	NewLetter string `json:"newLetter"` // the letter the round opened, "" for none
 	Finished  bool   `json:"finished"`  // the round mastered the last of the letters
-	Skilled   bool   `json:"skilled"`   // the typist types already: Learn has nothing to teach them (config.Skilled)
 }
 
 func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
@@ -87,28 +85,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	skilled, err := m.skilled(user)
-	if err != nil {
-		trainer.Fail(w, err)
-		return
-	}
-	trainer.JSON(w, Result{Unlocked: done.Progress.Unlocked, NewLetter: done.NewLetter, Finished: done.Finished, Skilled: skilled})
-}
-
-// skilled is whether the typist's last Learn rounds, the one just saved
-// among them, are each fast and right enough to say they type already.
-func (m mode) skilled(user string) (bool, error) {
-	c := m.t.Cfg.Skilled
-	rounds, err := m.t.Store.Rounds(user, storage.ModeLearn, c.Rounds)
-	if err != nil || len(rounds) < c.Rounds {
-		return false, err
-	}
-	for _, r := range rounds {
-		if r.WPM < c.WPM || r.Accuracy < c.Accuracy {
-			return false, nil
-		}
-	}
-	return true, nil
+	trainer.JSON(w, Result{Unlocked: done.Progress.Unlocked, NewLetter: done.NewLetter, Finished: done.Finished})
 }
 
 // Check is the round that opens the next letter, once every open one is
@@ -133,8 +110,6 @@ type Stats struct {
 	Slip     int                     `json:"slip"`   // under this accuracy a mastered letter has to be mastered again
 	Check    Check                   `json:"check"`
 	History  trainer.History         `json:"history"`
-	Tired    bool                    `json:"tired"`
-	Days     int                     `json:"days"`     // how many days Learn has taken, from its first round to now
 	Finished int                     `json:"finished"` // how many times every letter was mastered
 	Restarts int                     `json:"restarts"` // how many times Learn was started over
 }
@@ -160,27 +135,16 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	open := gen.Clamp(p.Unlocked)
 	params := m.t.ParamsOf(p)
 	letters := m.t.Letters(p, open, params)
-	tempo, usual := map[string]engine.Tempo{}, engine.TempoOf(p.Letters, params)
 	for i, l := range letters {
-		tempo[l.Char] = usual.For(p.Letters[l.Char])
 		letters[i].Count = p.Letters[l.Char].Learnt()
 	}
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus: gen.RoundFocus(p.Letters, open, params),
-		Gain:  params.AccGain, Loss: params.AccLoss, SlowTo: params.AccSlow, Tempo: tempo, Slip: params.AccSlip,
-		Check: Check{Ready: gen.Ready(p.Letters, open, params), Words: m.t.Cfg.CheckWords}, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r), func(r storage.Round) float64 { return r.Accuracy }),
-		Tired: m.t.Tired(trainer.Whole(rounds)),
-		Days:  days(rounds), Finished: p.Finished, Restarts: p.Restarts,
+		Gain:  params.AccGain, Loss: params.AccLoss, SlowTo: params.AccSlow, Tempo: engine.Tempos(p.Letters, gen.Order()[:open], params), Slip: params.AccSlip,
+		Check: Check{Ready: gen.Ready(p.Letters, open, params), Words: m.t.Cfg.CheckWords}, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r)),
+		Finished: p.Finished, Restarts: p.Restarts,
 	})
-}
-
-// days is how many days the rounds, newest first, have taken: from the first of them to now, a day begun counted whole.
-func days(rounds []storage.Round) int {
-	if len(rounds) == 0 {
-		return 0
-	}
-	return int(time.Since(rounds[len(rounds)-1].FinishedAt)/(24*time.Hour)) + 1
 }
 
 // Checkin is the letters open after the answer.

@@ -12,13 +12,9 @@ export interface BoardState {
   next?: string;
   /** False hides the board: the keyboard is off by the setting. */
   shown?: boolean;
-  /** Hides the keyboard or shows it again: the key in the bottom right corner does it. Without it there is no such key. */
-  toggle?: () => void;
   /** The fingertips lie on the keys (typing/Fingers.svelte). */
   fingers?: boolean;
-  /** Hides or shows them: stands next to the hide-keyboard key on the bottom row. */
-  hands?: { shown: boolean; toggle: () => void };
-  /** Pulses the bumps on F and J. */
+  /** The bumps on F and J, and whether they pulse. Without it the keys have none. */
   pulse?: boolean;
   /** No fingers' colours: for a typist who knows the fingers (Reinforce). */
   plain?: boolean;

@@ -34,7 +34,7 @@ const (
 	practiceRounds = 21
 	firstLetters   = 6
 	lastLetters    = 13
-	practiceLevel  = 2 // the 500 most common words
+	atLevel        = 4 // so many of the last rounds of Practice are at the 500 most common words, the rest at the 200
 	days           = 60
 	roundWords     = 30
 )
@@ -63,8 +63,15 @@ func build(now time.Time, seed int64) (app.File, error) {
 	for i := range practiceRounds {
 		acc := 0.95 + rng.Float64()*0.03
 		wpm := 38 + 16*float64(i)/practiceRounds + (rng.Float64()-0.5)*8
-		r := round(rng, words[:500], acc, wpm, at(learnRounds+i, all), storage.ModePractice)
-		r.Unlocked, r.Level = lastLetters, practiceLevel
+		level := 1
+		if i >= practiceRounds-atLevel {
+			level = 2
+		}
+		r := round(rng, words[:cfg.WordLevels[level-1]], acc, wpm, at(learnRounds+i, all), storage.ModePractice)
+		r.Unlocked, r.Level = lastLetters, level
+		if level == 2 {
+			r.Fill = 16 * (i - (practiceRounds - atLevel) + 1)
+		}
 		f.Rounds = append(f.Rounds, r)
 	}
 	for _, r := range f.Rounds {

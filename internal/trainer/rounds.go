@@ -113,15 +113,13 @@ type History struct {
 	Last   *LastRound      `json:"last,omitempty"` // also one its mistake limit ended; none before the first
 	Rounds []storage.Round `json:"rounds"`         // the whole ones (Whole), newest first, without their presses
 	Count  int             `json:"count"`
-	Best   float64         `json:"best"`  // the highest of the mode's main measure in a whole round, 0 with none
 	Today  int             `json:"today"` // the rounds finished since Since
 	Since  int64           `json:"since"` // when the typist's day began, in ms, as the page asked (Since)
 }
 
 // HistoryOf is the history of these rounds, newest first; recent is the newest of them with their presses. It lists `most`
-// of them at most. since is when the typist's day began; main is the mode's main measure: Learn's accuracy, Practice's
-// speed.
-func HistoryOf(rounds, recent []storage.Round, most int, since int64, main func(storage.Round) float64) History {
+// of them at most. since is when the typist's day began.
+func HistoryOf(rounds, recent []storage.Round, most int, since int64) History {
 	h := History{Rounds: []storage.Round{}, Count: len(rounds), Since: since}
 	if len(recent) > 0 {
 		h.Last = &LastRound{Round: recent[0].Summary(), Words: profile.Words(recent[0].Keys)}
@@ -131,11 +129,9 @@ func HistoryOf(rounds, recent []storage.Round, most int, since int64, main func(
 			h.Today++
 		}
 	}
-	for i, r := range Whole(rounds) {
-		if i < most {
-			h.Rounds = append(h.Rounds, r.Summary())
-		}
-		h.Best = max(h.Best, main(r))
+	whole := Whole(rounds)
+	for _, r := range whole[:min(most, len(whole))] {
+		h.Rounds = append(h.Rounds, r.Summary())
 	}
 	return h
 }

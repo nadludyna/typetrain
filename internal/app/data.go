@@ -122,6 +122,8 @@ func check(t *trainer.Trainer, f File) string {
 			return "rounds: unknown mode " + r.Mode
 		case r.Mode == storage.ModePractice && (r.Level < 1 || r.Level > levels), r.Mode != storage.ModePractice && r.Level != 0:
 			return "rounds: a Practice round has a word level, no other one"
+		case r.Fill < 0 || r.Fill > 100 || r.Mode != storage.ModePractice && r.Fill != 0:
+			return "rounds: a word level fills from 0 to 100"
 		case !t.Cfg.HasDifficulty(r.Difficulty) || (r.Struck && r.Difficulty == "" && r.Kind != storage.KindCheck):
 			return "rounds: unknown difficulty, or a round struck with none"
 		case r.WPM < 0 || r.WPM > 400 || r.Accuracy < 0 || r.Accuracy > 100 || r.Chars < 0 || r.Chars > t.Cfg.MaxRoundChars:

@@ -33,6 +33,7 @@ type Round struct {
 	Difficulty  string          `json:"difficulty,omitempty"` // Practice: "" for the normal one, else a name of config.Difficulties
 	Struck      bool            `json:"struck,omitempty"`     // ended at its difficulty's mistake limit, before its length
 	Level       int             `json:"level,omitempty"`      // Practice's word level, 1..
+	Fill        int             `json:"fill,omitempty"`       // that level's fill after it, in %
 	Lap         int             `json:"lap,omitempty"`        // the speed goal step it was typed at
 	Length      string          `json:"length"`               // "words-30" or "time-60"
 	WPM         float64         `json:"wpm"`
@@ -95,9 +96,11 @@ type Store interface {
 	Heads(user, mode string) ([]Round, error)
 	// Reset deletes everything of the typist; ResetLearn deletes Learn's
 	// rounds (those an import marked deleted too) and starts its progress
-	// over (Progress.StartOver). Practice's rounds stay.
+	// over (Progress.StartOver), and Practice's rounds stay; ResetPractice
+	// deletes Practice's rounds, and with them its level, and Learn stays.
 	Reset(user string) error
 	ResetLearn(user string) error
+	ResetPractice(user string) error
 	// Import replaces everything of the typist, all or nothing. rounds are
 	// oldest first, each id once. The rounds it replaces stay in the database
 	// marked deleted, so an import by mistake loses nothing for good; no read

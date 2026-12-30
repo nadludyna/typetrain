@@ -103,7 +103,7 @@ func TestLetterRune(t *testing.T) {
 
 func TestWithWords_ALevelDrawsOnlyItsWords(t *testing.T) {
 	g := newTestGen(1)
-	level := g.WithWords([]string{"then", "the", "a", "when", "the"}, testParams)
+	level := g.WithWords([]string{"then", "the", "a", "when", "the"}, 0, testParams)
 	if len(level.words) != 4 || len(g.words) == 4 {
 		t.Fatalf("level size %d (want then, the, when, the: no 1-letter word), base %d", len(level.words), len(g.words))
 	}

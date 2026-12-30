@@ -13,7 +13,7 @@ import (
 
 // routes is every route that reads a body.
 var routes = []string{
-	"/api/learn/portion", "/api/learn/results", "/api/learn/checkin", "/api/learn/reset",
+	"/api/learn/portion", "/api/learn/results", "/api/learn/checkin", "/api/learn/reset", "/api/practice/reset",
 	"/api/practice/portion", "/api/practice/results",
 	"/api/import", "/api/reset",
 }

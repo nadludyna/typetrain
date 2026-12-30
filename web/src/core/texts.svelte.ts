@@ -84,25 +84,22 @@ function build(lang: Lang) {
     },
     /** a check of Learn that opened no letter, and the ones that slipped in it */
     checkLost: (letters: string[]) => s("check.lost", { letters: letters.map(up).join(", ") }),
-    live: { wpm: s("live.wpm"), /** after the words typed of a check of Learn, "3 / 15" */ memory: s("live.memory") },
+    live: {
+      wpm: s("live.wpm"),
+      /** after the number of words of a round, 30 */ words: s("live.words"),
+      /** after the words typed of a check of Learn, "3 / 15" */ memory: s("live.memory"),
+    },
     level: {
       at: (n: number) => s("level.at", { n }),
-      /** what a level is: its words, and the accuracy that a round of it takes to pass */
-      words: (n: number, p: number) => s("level.words", { n: written(n), p }),
-      /** how many rounds have passed of those the next level takes */
-      way: (n: number, of: number, to: number) => s("level.way", { n, of, to }),
+      /** what a level is */
+      words: (n: number) => s("level.words", { n: written(n) }),
       done: (n: number) => s("level.done", { n }),
-      new: s("level.new"),
-      back: (n: number) => s("level.back", { n }),
+      /** what a level has over the one before it; a few of the words follow */
+      more: (n: number) => s("level.more", { n: written(n) }),
     },
     keyboard: {
       show: s("keyboard.show"),
       hide: s("keyboard.hide"),
-    },
-    hands: {
-      name: s("hands.name"),
-      show: s("hands.show"),
-      hide: s("hands.hide"),
     },
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
@@ -131,58 +128,39 @@ function build(lang: Lang) {
     },
     finish: {
       title: (n: number) => s("finish.title", { n }),
-      /** each count in its own form for the number */
-      took: (days: number, rounds: number, wpm: number) =>
-        `${s("finish.took", { days }, days)} · ${rounds} ${s("finish.rounds", {}, rounds)} · ${wpm} ${s("live.wpm")}`,
       start: s("finish.start"),
       stay: s("finish.stay"),
-    },
-    skilled: {
-      title: s("skilled.title"),
-      why: (wpm: number, p: number) => s("skilled.why", { wpm, p }),
-    },
-    toLearn: {
-      title: s("toLearn.title"),
-      why: (wpm: number, p: number) => s("toLearn.why", { wpm, p }),
-      go: s("toLearn.go"),
     },
     result: {
       again: s("result.again"),
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
-      best: s("result.best"),
     },
     data: {
       resetButton: s("data.resetButton"),
-      restartLearn: s("data.restartLearn"),
-      reset: s("data.reset"),
-      confirmLearn: s("data.confirmLearn"),
-      confirmReset: s("data.confirmReset"),
-      learnErased: s("data.learnErased"),
-      allErased: s("data.allErased"),
+      forGood: s("data.forGood"),
+      reset: { learn: s("data.reset.learn"), practice: s("data.reset.practice"), all: s("data.reset.all") },
+      erases: { learn: s("data.erases.learn"), practice: s("data.erases.practice"), all: s("data.erases.all") },
+      erased: { learn: s("data.erased.learn"), practice: s("data.erased.practice"), all: s("data.erased.all") },
       cancel: s("data.cancel"),
     },
     basics: {
       name: {
         hands: s("basics.name.hands"),
-        wave: s("basics.name.wave"),
         ladder: s("basics.name.ladder"),
-        words: s("basics.name.words"),
       },
       how: {
         hands: s("basics.how.hands"),
-        wave: s("basics.how.wave"),
         ladder: s("basics.how.ladder"),
-        words: s("basics.how.words"),
       },
       passed: s("basics.passed"),
       end: {
         title: s("basics.end.title"),
+        go: s("basics.end.go"),
       },
     },
     warn: { caps: s("warn.caps") },
-    pause: { words: s("pause.words"), away: s("pause.away") },
-    tired: s("tired"),
+    pause: { words: s("pause.words") },
     save: {
       failed: s("save.failed"),
       refused: s("save.refused"),

@@ -89,6 +89,9 @@ describe("dropUnsaved", () => {
     items.set("tt.unsaved", JSON.stringify(waiting));
     dropUnsaved("learn");
     expect(unsaved()).toEqual([waiting[1]]);
+    items.set("tt.unsaved", JSON.stringify(waiting));
+    dropUnsaved("practice");
+    expect(unsaved()).toEqual([waiting[0]]);
     dropUnsaved("all");
     expect(unsaved()).toEqual([]);
   });

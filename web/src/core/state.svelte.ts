@@ -29,11 +29,8 @@ class State {
 
   /** keyboard: shown in each mode */
   keyboard = $state<Record<Mode, boolean>>({ learn: true, practice: true, ...kept("keyboard", {}) });
-  /** hands: the fingertips lie on the keys in Learn */
-  hands = $state<boolean>(kept("hands", true));
 
   checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
-  offered = $state<boolean>(kept("offered", false)); // Learn has said once that the typist types already
   theme = $state<Theme>(kept("theme", "dark"));
   /** lang: the language of the site */
   lang = $state<Lang>(storedLang());
@@ -84,18 +81,19 @@ class State {
     keep("keyboard", this.keyboard);
   }
 
-  toggleHands() {
-    this.hands = !this.hands;
-    keep("hands", this.hands);
-  }
-
   /** setBasics keeps how far Basics has come, null for nothing done. */
   setBasics(progress: Progress | null) {
     this.basics = progress;
     keep("basics", progress);
   }
 
+  /** go opens a screen. The browser's way back leads to the one before (App.svelte). */
   go(screen: Screen) {
+    if (screen !== this.screen && typeof history !== "undefined") history.pushState({ screen }, "");
+    this.show(screen);
+  }
+
+  show(screen: Screen) {
     this.screen = screen;
     keep("screen", screen);
   }

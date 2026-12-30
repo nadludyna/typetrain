@@ -1,4 +1,4 @@
-import { get } from "../core/api";
+import { type Erase, get } from "../core/api";
 import type { LearnStats, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { keep } from "../core/stored";
@@ -18,15 +18,16 @@ export async function refreshStats() {
 }
 
 /** refreshAll reads the stats again and replaces the round of each mode whose data a reset erased. `erased` is what is
- * gone: a reset of Learn alone leaves the round of Reinforce, and one of all begins Basics again, which only the browser
+ * gone: a reset of one mode leaves the round of the other, and one of all begins Basics again, which only the browser
  * keeps. */
-export async function refreshAll(erased: "learn" | "all") {
+export async function refreshAll(erased: Erase) {
   try {
     await refreshStats();
-    marks.setHints([]);
-    app.replaced.learn++;
-    if (erased === "learn") return;
-    app.replaced.practice++;
+    if (erased !== "practice") {
+      marks.setHints([]);
+      app.replaced.learn++;
+    }
+    if (erased !== "learn") app.replaced.practice++;
   } finally {
     if (erased === "all") {
       app.setBasics(null);

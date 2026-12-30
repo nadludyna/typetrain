@@ -11,7 +11,6 @@ import { get } from "../core/api";
 import type { LearnResult, LearnStats, Sample } from "../core/api-types";
 import { fingerOf } from "../core/keys";
 import { app } from "../core/state.svelte";
-import { keep } from "../core/stored";
 import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
@@ -144,15 +143,9 @@ export function learnSource(): Source {
       } else if (check) marks.setHints([]);
       if (res.newLetter) changes.push({ kind: "opened", letter: res.newLetter });
       if (before && !before.done && letter()?.done) changes.push({ kind: "mastered", letter: char });
-      // a typist who types already hears once that Learn starts from zero, and where their speed is trained
-      const skilled = !!res.skilled && !app.offered && !res.finished;
-      if (skilled) {
-        app.offered = true;
-        keep("offered", true);
-      }
       return {
         result: { round, changes },
-        next: res.finished ? { show: "finish" } : skilled ? { show: "skilled" } : null,
+        next: res.finished ? { show: "finish" } : null,
       };
     },
   };

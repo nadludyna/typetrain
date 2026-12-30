@@ -17,6 +17,7 @@ type Generator struct {
 	start int
 	rng   *rand.Rand
 	pools map[int]*pool // by how many letters are open
+	fresh int           // the words from this one on are what a Practice level is for (WithWords), 0 for none
 }
 
 // NewGenerator is a generator over the words, most frequent first, whose
@@ -130,10 +131,11 @@ func (g *Generator) firstLessonSize(p Params) int {
 }
 
 // WithWords is this generator over some of its words, most frequent first: a
-// Practice word level. The letter order stays.
-func (g *Generator) WithWords(words []string, p Params) *Generator {
+// Practice word level. The ones after the first known are new at that level, and
+// every round has some of them. The letter order stays.
+func (g *Generator) WithWords(words []string, known int, p Params) *Generator {
 	out := *g
-	out.words, out.pools = longWords(words, p), map[int]*pool{}
+	out.words, out.pools, out.fresh = longWords(words, p), map[int]*pool{}, len(longWords(words[:known], p))
 	return &out
 }
 

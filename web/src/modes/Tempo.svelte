@@ -93,15 +93,14 @@
     const { most, gain, level, short } = view;
     const out = Array.from({ length: Math.ceil(most / gain) }, (_, i): Bar => ({ high: goal(i), miss: (i + 1) * gain > level }));
     const next = Math.floor(level / gain);
-    if (short && next < steps) out[next] = { high: Math.min(short, 0.9), miss: false, short: true };
+    if (short && next < steps) out[next] = { high: Math.min(short, 0.9), miss: false, slow: true };
     return out;
   });
 </script>
 
-<Line data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} news={news?.waits ? news : null} beside={news?.waits ? undefined : way}>
+<Line bare={!view?.about.check} data-tempo={live.typing ? "now" : live.numbers ? "last" : "rest"} news={news?.waits ? news : null} beside={news?.waits ? undefined : way}>
   {#snippet numbers()}
-    {#if view?.about.check}<span class="big" data-count>{view.words.length} / {view.of}</span><span class="unit memory">{T.live.memory}</span>
-    {:else if view}<span class="big" style:color={inkOf(view.about.letter)} data-about>{view.about.letter.toUpperCase()}</span><span class="accuracy" data-level>{whole(view.level)}%</span>{/if}
+    {#if view?.about.check}<span class="unit memory">{T.live.memory}</span><span class="sr-only" data-count>{view.words.length} / {view.of}</span>{/if}
   {/snippet}
 </Line>
 {#snippet way()}{#if view}<Bars {bars} slots={steps} {goal} ink={view.about.check ? undefined : inkOf(view.about.letter)} />{/if}{/snippet}
@@ -109,7 +108,7 @@
 
 <style>
   .memory {
-    margin-right: 28px;
+    margin-left: 0;
     white-space: nowrap;
   }
 </style>

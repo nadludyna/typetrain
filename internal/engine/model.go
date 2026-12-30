@@ -213,6 +213,15 @@ func (t Tempo) Slow(ms float64, begins bool) bool {
 	return limit > 0 && (ms <= 0 || ms > limit)
 }
 
+// Tempos is the tempo of each of these letters (For).
+func Tempos(stats map[string]KeyStat, letters []string, p Params) map[string]Tempo {
+	out, usual := make(map[string]Tempo, len(letters)), TempoOf(stats, p)
+	for _, c := range letters {
+		out[c] = usual.For(stats[c])
+	}
+	return out
+}
+
 // mean is a mean of n times.
 type mean struct{ sum, n float64 }
 

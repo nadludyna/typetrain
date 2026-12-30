@@ -14,7 +14,7 @@ describe("the numbers of a letter after a round", () => {
     difficulties: [],
     wordLevels: [],
     history: { rounds: [], count: saved, best: 0, today: 0, since: 0 },
-    standing: { level: 1, passes: 0, fails: 0, moved: 0, passesUp: 2 },
+    standing: { level: 1, fill: 0, gain: 1, loss: 1 },
   });
   /** what each mode shows of the letter */
   const both = () => [app.learn, app.practice].map((s) => s?.letters[0]);

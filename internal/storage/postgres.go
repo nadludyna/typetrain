@@ -162,10 +162,10 @@ func addRound(tx *sql.Tx, user string, r Round) error {
 		id = r.ID
 	}
 	_, err := tx.Exec(`INSERT INTO rounds
-		(user_id, round_id, mode, kind, level, lap, length, wpm, accuracy, chars, consistency, unlocked, finished_at, keys, difficulty, struck)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+		(user_id, round_id, mode, kind, level, lap, length, wpm, accuracy, chars, consistency, unlocked, finished_at, keys, difficulty, struck, fill)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 		ON CONFLICT (user_id, round_id) WHERE deleted_at IS NULL DO NOTHING`,
-		user, id, r.Mode, r.Kind, r.Level, r.Lap, r.Length, r.WPM, r.Accuracy, r.Chars, r.Consistency, r.Unlocked, r.FinishedAt, keys, r.Difficulty, r.Struck)
+		user, id, r.Mode, r.Kind, r.Level, r.Lap, r.Length, r.WPM, r.Accuracy, r.Chars, r.Consistency, r.Unlocked, r.FinishedAt, keys, r.Difficulty, r.Struck, r.Fill)
 	return err
 }
 
@@ -188,7 +188,7 @@ func (p *PostgresStore) Heads(user, mode string) ([]Round, error) {
 
 // read is the typist's rounds, newest first; keys is the presses' column, or NULL to leave them out.
 func (p *PostgresStore) read(user, mode string, limit int, keys string) ([]Round, error) {
-	query := `SELECT COALESCE(round_id, ''), mode, kind, level, lap, length, wpm, accuracy, chars, consistency, unlocked, finished_at, difficulty, struck, ` + keys + `
+	query := `SELECT COALESCE(round_id, ''), mode, kind, level, lap, length, wpm, accuracy, chars, consistency, unlocked, finished_at, difficulty, struck, fill, ` + keys + `
 		FROM rounds WHERE user_id = $1 AND deleted_at IS NULL AND ($2 = '' OR mode = $2) ORDER BY id DESC`
 	args := []any{user, mode}
 	if limit > 0 {
@@ -205,7 +205,7 @@ func (p *PostgresStore) read(user, mode string, limit int, keys string) ([]Round
 		var r Round
 		var keys []byte
 		if err := rows.Scan(&r.ID, &r.Mode, &r.Kind, &r.Level, &r.Lap, &r.Length, &r.WPM, &r.Accuracy, &r.Chars,
-			&r.Consistency, &r.Unlocked, &r.FinishedAt, &r.Difficulty, &r.Struck, &keys); err != nil {
+			&r.Consistency, &r.Unlocked, &r.FinishedAt, &r.Difficulty, &r.Struck, &r.Fill, &keys); err != nil {
 			return nil, err
 		}
 		if keys != nil {
@@ -241,6 +241,11 @@ func (p *PostgresStore) ResetLearn(user string) error {
 		_, err = tx.Exec(`DELETE FROM rounds WHERE user_id = $1 AND mode = $2`, user, ModeLearn)
 		return err
 	})
+}
+
+func (p *PostgresStore) ResetPractice(user string) error {
+	_, err := p.db.Exec(`DELETE FROM rounds WHERE user_id = $1 AND mode = $2`, user, ModePractice)
+	return err
 }
 
 func (p *PostgresStore) Import(user string, pr Progress, rounds []Round) error {

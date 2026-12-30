@@ -53,7 +53,7 @@ export async function open(
 }
 
 /** STEPS are the exercises of Basics, in order. */
-export const STEPS: Step[] = ["hands", "wave", "ladder", "words"];
+export const STEPS: Step[] = ["hands", "ladder"];
 
 /** AT_END is what the browser keeps of a Basics typed through to its end. */
 export const AT_END = { basics: { step: "end", round: 0, done: STEPS } };
@@ -127,8 +127,8 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
 /** lastRound is the line under Reinforce's text with the numbers of the last round, until the next one is begun. */
 export const lastRound = (page: Page) => page.locator("[data-pace=last]");
 
-/** learnt is the letter in focus, in the line under the text, once a round of Learn is over. */
-export const learnt = (page: Page) => page.locator("[data-tempo=last] [data-about]");
+/** learnt is the way of the letter in focus, in the line under the text, once a round of Learn is over. */
+export const learnt = (page: Page) => page.locator("[data-tempo=last] .bars");
 
 /** typeLearn types a round of Learn to its end: until it is sent to the server. */
 export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
@@ -161,5 +161,6 @@ export const count = (page: Page) => page.locator("[data-count]");
 /** options is the row over Reinforce's text: the level and the way to the next one. */
 export const options = (page: Page) => page.locator("[data-standing]");
 
-/** settings is what the row says of the level: "Level 1", "200 most common words · 96%+ accuracy". */
-export const settings = (page: Page) => options(page).locator(".here > :not([data-news])").allTextContents();
+/** settings is what the row says of the level: "Level 1", "200 most common words". */
+export const settings = (page: Page) =>
+  options(page).locator(".here > :not([data-news], [role=progressbar])").allTextContents();

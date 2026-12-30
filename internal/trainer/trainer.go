@@ -50,9 +50,12 @@ func LoadWords(cfg config.Config, seed int64) (*Words, error) {
 	words := strings.Fields(string(data.Words))
 	gen := engine.NewGenerator(words[:min(cfg.Engine.CommonWords, len(words))], lay.RestingKeys(), rand.New(rand.NewSource(seed)), cfg.Engine)
 	w := &Words{Gen: gen, Common: words, Layout: data.Layout}
+	known := 0 // the words of the level below
 	for _, n := range cfg.WordLevels {
+		below := known
+		known = min(n, len(words))
 		w.Levels = append(w.Levels, sync.OnceValue(func() *engine.Generator {
-			return gen.WithWords(words[:min(n, len(words))], cfg.Engine)
+			return gen.WithWords(words[:min(n, len(words))], below, cfg.Engine)
 		}))
 	}
 	return w, nil

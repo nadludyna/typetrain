@@ -9,7 +9,6 @@ import (
 
 	"typetrain/internal/engine"
 	"typetrain/internal/levels"
-	"typetrain/internal/profile"
 	"typetrain/internal/storage"
 )
 
@@ -43,13 +42,11 @@ type Config struct {
 	Laps                  engine.LapParams
 	Calibrate             int     // Practice's first rounds: after this many the speed goal starts where the typist is
 	LowerSpeed            float64 // rounds under this share of the speed goal take it down
+	LowerRounds           int     // so many in a row
 	WordLevels            []int   // Practice's word levels: each takes the n most common words
 	Levels                levels.Params
-	Time                  profile.TimeParams // warm-up, tiredness
 	Checkin               Checkin
-	CheckWords            int // of the round of Learn that opens the next letter (learn.Check); one of Lengths
-	Skilled               Skilled
-	ToLearn               ToLearn
+	CheckWords            int          // of the round of Learn that opens the next letter (learn.Check); one of Lengths
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
 	NewWords              int          // how many of the words that a new word level brings the page names
 }
@@ -102,24 +99,7 @@ type Rate struct {
 
 // Checkin is Learn's first visit: one question sets the first letters.
 type Checkin struct {
-	SomeLetters int // Learn's start for "a little" and "yes"; SOME in web/src/modes/Checkin.svelte
-}
-
-// ToLearn is a typist Practice comes too early for: the middle of their
-// first Calibrate Practice rounds under WPM or under Accuracy %. The page
-// offers them Learn, once; Skilled the other way.
-type ToLearn struct {
-	WPM      float64
-	Accuracy float64
-}
-
-// Skilled is a typist Learn has nothing to teach: their last Rounds Learn
-// rounds each at WPM or faster and Accuracy % or more. The page offers them
-// Practice.
-type Skilled struct {
-	Rounds   int // LAST in web/src/modes/Skilled.svelte
-	WPM      float64
-	Accuracy float64
+	SomeLetters int // Learn's start for "a little" and "yes"
 }
 
 type Server struct {
@@ -168,12 +148,11 @@ func Default() Config {
 		Laps:                  engine.LapParams{StepWPM: 10, MaxWPM: 200, Rounds: 3},
 		Calibrate:             3,
 		LowerSpeed:            0.9,
+		LowerRounds:           6,
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		Checkin:               Checkin{SomeLetters: 10},
 		CheckWords:            15,
 		NewWords:              8,
-		Skilled:               Skilled{Rounds: 3, WPM: 45, Accuracy: 95},
-		ToLearn:               ToLearn{WPM: 20, Accuracy: 90},
 		HistoryRounds:         1000,
 		GuestDays:             365,
 		Engine: engine.Params{
@@ -215,17 +194,10 @@ func Default() Config {
 			AccTimed:  30,
 			AccSlip:   80,
 		},
-		Time: profile.TimeParams{
-			Sitting: 30 * time.Minute, TiredRuns: 3, TiredDrop: 3,
-			ColdAfter: 6 * time.Hour,
-		},
 		WordLevels: []int{200, 500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000},
 		Levels: levels.Params{
-			LevelStart:   1,
-			PassAccuracy: 96,
-			FailAccuracy: 92,
-			PassesUp:     3,
-			FailsDown:    3, // as many as up: with two, an ordinary slow moment took a level away and the level kept jumping
+			LevelStart: 1,
+			Gain:       1,
 		},
 	}
 }

@@ -7,7 +7,7 @@
 
   let { of }: { of: Step | "learn" } = $props();
 
-  const KEYS: Record<Step, string> = { hands: HOME.replace(" ", ""), wave: HOME, ladder: "frfvfdedcd", words: "learn" };
+  const KEYS: Record<Step, string> = { hands: HOME.replace(" ", ""), ladder: "frfvfdedcd" };
   const LETTERS = [..."saldfe"]; // those that Learn begins with
   const [W, H] = [112, 40]; // from the middle of the first key to the middle of the last one
   const color = (ch: string) => (ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
@@ -15,17 +15,16 @@
     of === "learn"
       ? []
       : spots(of, KEYS[of]).map(({ x, y }, i) => ({
-          // a word stands closer together than its picture is wide: here it fills it
-          x: (of === "words" ? i / (KEYS[of].length - 1) : x) * W,
+          x: x * W,
           y: y * H,
           color: color(KEYS[of][i] ?? ""),
         })),
   );
-  const size = $derived(of === "words" ? 18 : 10);
+  const size = 10;
 </script>
 
-<svg viewBox={of === "learn" ? "-5 6 192 28" : `${of === "words" ? -9 : -5} -9 ${W + 18} ${H + 18}`} preserveAspectRatio="xMinYMid meet" fill="none" aria-hidden="true">
-  {#if of !== "words"}<polyline points={keys.map(({ x, y }) => `${x},${y}`).join(" ")} />{/if}
+<svg viewBox={of === "learn" ? "-5 6 192 28" : `-5 -9 ${W + 18} ${H + 18}`} preserveAspectRatio="xMinYMid meet" fill="none" aria-hidden="true">
+  <polyline points={keys.map(({ x, y }) => `${x},${y}`).join(" ")} />
   {#each keys as { x, y, color }, i (i)}
     <rect class="hue" style:--c={color} x={x - size / 2} y={y - size / 2} width={size} height={size} rx={size * 0.28} />
   {/each}

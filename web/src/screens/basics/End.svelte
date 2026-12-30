@@ -26,7 +26,7 @@
 <div class="end tray">
   <button type="button" class="learn" aria-keyshortcuts="Enter" onclick={once(learn)}>
     <span class="shape"><Shape of="learn" /></span>
-    <span class="name">{T.toLearn.go}</span>
+    <span class="name">{T.basics.end.go}</span>
     <span class="enter" aria-hidden="true">enter</span>
   </button>
   <div class="steps">
@@ -99,13 +99,14 @@
     display: grid;
     min-height: 0;
     margin-bottom: -4px;
-    grid-template-columns: 1fr 1fr;
     grid-auto-rows: minmax(0, 1fr);
     gap: 8px;
   }
+  /* the name, and its picture beside it */
   .step {
-    gap: 4px;
-    padding: 10px 14px;
+    flex-direction: row-reverse;
+    align-items: center;
+    padding: 6px 18px;
     background: color-mix(in srgb, var(--key) 45%, transparent);
     color: var(--sub);
     transition:
@@ -113,6 +114,8 @@
       color 120ms var(--ease);
   }
   .step .shape {
+    height: 100%;
+    flex: 0 1 46%;
     opacity: 0.7;
     transition: opacity 120ms var(--ease);
   }
@@ -128,22 +131,19 @@
     font-weight: 600;
     line-height: 20px;
   }
-  /* lower: a step's picture stands beside its name */
+  /* lower: the names of the steps say enough, their pictures would be specks */
   @container (max-height: 190px) {
+    .step .shape {
+      display: none;
+    }
+    .step {
+      justify-content: flex-end;
+    }
     .learn {
       padding: 14px 20px 12px;
     }
     .enter {
       bottom: 16px;
-    }
-    .step {
-      flex-direction: row-reverse;
-      align-items: center;
-      padding-block: 6px;
-    }
-    .step .shape {
-      height: 100%;
-      flex: 0 1 46%;
     }
   }
   @container (max-width: 700px) {
@@ -168,17 +168,17 @@
     }
     .learn,
     .step {
-      justify-content: center;
+      justify-content: flex-end;
       padding-block: 0;
     }
     .step {
-      flex-direction: column;
-      align-items: flex-start;
+      justify-content: flex-end;
     }
     .enter {
       bottom: calc(50% - 11px);
     }
     .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
     }
   }
@@ -195,7 +195,7 @@
       display: none;
     }
     .step {
-      justify-content: center;
+      justify-content: flex-end;
       padding-block: 0;
     }
   }

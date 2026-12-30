@@ -5,7 +5,6 @@ import type { Pace } from "../core/round";
 
 /** What a round changed. */
 export type Change =
-  | { kind: "back"; level: number } // Practice's level went down to this one; the next one up is a card (NextLevel.svelte)
   | { kind: "lost"; letters: string[] } // a check of Learn that opened no letter, as these have slipped
   | { kind: "opened"; letter: string } // a check of Learn that opened this letter
   | { kind: "mastered"; letter: string }; // a round of Learn filled the key of the letter it was about
@@ -22,8 +21,6 @@ export interface Live {
   typing: boolean;
   /** how far the round is: words typed of all, or the seconds left */
   count: string;
-  /** the last round was faster than every one before it */
-  best: boolean;
   /** the presses of the round so far */
   samples: () => Sample[];
 }
@@ -46,8 +43,6 @@ export interface News {
 
 export interface RoundResult {
   round: Pick<Round, "wpm" | "accuracy">;
-  /** it was faster than every round before it */
-  best?: boolean;
   /** the one that matters most first */
   changes: Change[];
 }

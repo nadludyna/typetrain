@@ -2,22 +2,19 @@
   // The first visit: one question picks where to start. "Not yet" opens Basics, "a little" opens Learn with its first
   // letters unlocked, "yes" opens Practice. It is asked, not measured: speed cannot tell touch typing from fast
   // hunting. The keys 1, 2 and 3 answer too.
-  import { HOME } from "../core/basics";
   import { keys } from "../core/route.svelte";
   import { post } from "../core/api";
   import type { Checkin } from "../core/api-types";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { toast } from "../ui/messages.svelte";
-  import { board, Layer, settled, VIEW_MS } from "../typing/boardState.svelte";
-  import { fullCaps } from "../typing/caps";
+  import { board, Layer } from "../typing/boardState.svelte";
   import Cap from "../ui/Cap.svelte";
   import { refreshStats } from "./refresh";
 
   const ANSWERS = ["no", "little", "yes"] as const;
   type Answer = (typeof ANSWERS)[number];
   const MODE = { no: "basics", little: "learn", yes: "practice" } as const; // the mode each answer opens
-  const SOME = 10; // Checkin.SomeLetters in internal/config
 
   // the answer on its way to the server: a second one would open its own mode a moment after the first
   let sent = $state<Answer | "">("");
@@ -47,30 +44,21 @@
     }
   });
 
-  // While an answer is hovered, focused or on its way to the server it is lit, and the board shows the letters it starts
-  // with; before that, every letter in its finger's colour. The answers have gaps between them: only leaving the whole
-  // group resets the board.
-  let pointed = $state<Answer | "">("");
-  const all = $derived((app.learn?.letters ?? []).map((l) => l.char));
-  const shown = settled(() => sent || pointed, VIEW_MS); // the pointer may cross the answers fast
-  const caps = $derived(fullCaps(shown() === "no" ? HOME.replace(" ", "") : shown() === "little" ? all.slice(0, SOME) : all));
-  board(Layer.screen, () => ({ caps }));
+  // the board comes with the mode: here there is nothing to press on it
+  board(Layer.screen, () => ({ caps: {}, shown: false }));
 </script>
 
-<section class="flex min-h-full flex-col justify-end">
+<section class="flex min-h-full flex-col justify-center">
   <h2 class="headline">{T.checkin.title}</h2>
-  <div class="answers tray mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title} onpointerleave={() => (pointed = "")}>
+  <div class="answers tray mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title}>
     {#each ANSWERS as a, i (a)}
       <button
         type="button"
         class="answer h-[74px] rounded-xl snug:h-[64px]"
         aria-keyshortcuts={`${i + 1}`}
         onclick={() => answer(a)}
-        onpointerenter={() => (pointed = a)}
-        onfocus={() => (pointed = a)}
-        onblur={() => (pointed = "")}
       >
-        <Cap label="" now={shown() === a}>
+        <Cap label="" now={sent === a}>
           <span class="said absolute inset-0 z-[2] flex flex-col justify-center pl-4 text-left max-lg:pl-3">
             <span class="own flex items-baseline justify-between pr-3.5 text-[20px] leading-7 font-semibold short:leading-6"
               >{T.checkin[a]}<span class="number font-mono text-[14px]" aria-hidden="true">{i + 1}</span></span

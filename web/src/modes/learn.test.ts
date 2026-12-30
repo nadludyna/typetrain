@@ -92,15 +92,14 @@ describe("the end of a round", () => {
     ...rules,
     check: { ready: false, words: 15 },
   });
-  const end = async (answer: { newLetter?: string; finished?: boolean; skilled?: boolean }) => {
+  const end = async (answer: { newLetter?: string; finished?: boolean }) => {
     app.learn = stats(false) as unknown as LearnStats;
-    if (!answer.skilled) app.offered = true;
     const sent: { length?: string }[] = [];
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       if (!url.endsWith("/results")) return new Response(JSON.stringify(stats(!!answer.newLetter)));
       sent.push(JSON.parse(String(init?.body)));
-      return new Response(JSON.stringify({ newLetter: "", finished: false, skilled: false, ...answer }));
+      return new Response(JSON.stringify({ newLetter: "", finished: false, ...answer }));
     });
     const r = new Round({ mark: () => {}, extras: () => {} });
     const { next, result } = await learnSource().finish(r);
@@ -118,15 +117,6 @@ describe("the end of a round", () => {
     const { next, result } = await end({ newLetter: "a" });
     expect(next).toBeNull();
     expect(result?.changes[0]).toEqual({ kind: "opened", letter: "a" });
-  });
-
-  it("advises a typist who types well once to go on to Reinforce", async () => {
-    app.offered = false;
-    expect((await end({ newLetter: "a", skilled: true })).next).toEqual({ show: "skilled" });
-    expect(app.offered).toBe(true);
-    expect((await end({ skilled: true })).next).toBeNull();
-    app.offered = false;
-    expect((await end({ skilled: true })).next).toEqual({ show: "skilled" });
   });
 });
 

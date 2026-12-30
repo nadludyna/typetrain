@@ -127,9 +127,7 @@ func (a *App) PracticeRound(t *Typist, from Words, rng *rand.Rand) error {
 		return err
 	}
 	a.step = st.Step
-	if st.Standing.Moved != 0 {
-		a.level = st.Standing.Level
-	}
+	a.level = st.Standing.Level
 	return nil
 }
 

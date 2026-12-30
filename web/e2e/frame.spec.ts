@@ -140,24 +140,20 @@ test("the panel of the reset hammered comes and goes twice a second at most, and
   twiceASecond(await changes());
 });
 
-for (const [from, checkedIn, key] of [
-  ["Basics", true, "Alt+2"],
-  ["the first visit's question", false, "3"],
-] as const)
-  test(`the board stays in sight and in place from ${from} to a mode whose first text is slow`, async ({ page }) => {
-    await page.route("**/portion", async (route) => {
-      await new Promise((done) => setTimeout(done, 400));
-      await route.continue();
-    });
-    await keep(page, { checkedIn });
-    await page.goto("/");
-    await ready(page);
-    const seen = await boardSeen(page);
-    await page.keyboard.press(key);
-    await expect(letters(page).first()).toBeVisible();
-    await page.waitForTimeout(300);
-    expect(await seen()).toEqual({ opacity: 1, tops: 1 });
+test("the board stays in sight and in place from Basics to a mode whose first text is slow", async ({ page }) => {
+  await page.route("**/portion", async (route) => {
+    await new Promise((done) => setTimeout(done, 400));
+    await route.continue();
   });
+  await keep(page, { checkedIn: true });
+  await page.goto("/");
+  await ready(page);
+  const seen = await boardSeen(page);
+  await page.keyboard.press("Alt+2");
+  await expect(letters(page).first()).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await seen()).toEqual({ opacity: 1, tops: 1 });
+});
 
 test("the theme and the language hammered: every click counts, and the theme changes twice a second at most", async ({
   page,
@@ -233,9 +229,10 @@ for (const [width, lang] of [
   }) => {
     await page.setViewportSize({ width, height: 768 });
     await open(page, "practice", { lang });
+    // Basics has no keyboard to hide, so the button of the footer's right end is not there
     const slots = () =>
       page.evaluate(() =>
-        [...document.querySelectorAll(":is(header, footer) :is(a, button)")]
+        [...document.querySelectorAll(":is(header, footer) :is(a, button):not([aria-keyshortcuts='Alt+K'])")]
           .map((el) => el.getBoundingClientRect())
           .map((r) => `${Math.round(r.left)},${Math.round(r.top)}`)
           .join(" "),
@@ -285,8 +282,8 @@ test("the site's controls have one place and are in sight, in every window and w
       await page.waitForTimeout(600);
       const at = `${width}×${height}${hidden ? ", the keyboard hidden" : ""}`;
       expect((await seen("header")).slice(-3), at).toEqual(["Language: en, English", "Light theme", en["page.github"]]);
-      expect(await seen("footer"), at).toEqual([en["data.resetButton"]]);
-      expect(await seen("[data-board] .hide"), at).toEqual([hidden ? "Show the keyboard" : "Hide the keyboard"]);
+      const button = hidden ? "Show the keyboard" : "Hide the keyboard";
+      expect(await seen("footer"), at).toEqual([en["data.resetButton"], button]);
     }
     await page.keyboard.press("Alt+k");
   }
@@ -386,6 +383,7 @@ test("in a window zoomed in far the round with the keyboard hidden starts under 
 });
 
 test("a message in a narrow window stays off the text over it, with the keyboard shown or hidden", async ({ page }) => {
+  await page.route("**/results", () => {}); // the round's end is never saved, so the line says that it is being saved
   for (const [lang, keyboard] of [
     ["en", false],
     ["pl", false],
@@ -393,8 +391,7 @@ test("a message in a narrow window stays off the text over it, with the keyboard
     ["en", true],
   ] as const) {
     await show(page, "learn", { lang, keyboard: { learn: keyboard } });
-    await page.keyboard.type((await untyped(page)).slice(0, 8), { delay: 40 });
-    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await page.keyboard.type(await untyped(page));
     const message = page.locator("[data-news] span");
     await expect(message).toBeVisible();
     for (const [width, height] of [
@@ -1073,7 +1070,7 @@ test("a server that was away is asked again: the page and the next text come by 
 test("the key to press stays lit while the user types and brushes the mouse, and not while a control has the focus", async ({
   page,
 }) => {
-  await open(page, "practice");
+  await open(page, "learn", {}, ""); // its letters are new, so the key is lit all the time
   const lit = page.locator(".cap.now");
   await expect(lit).toHaveCount(1);
   for (let i = 0; i < 4; i++) {

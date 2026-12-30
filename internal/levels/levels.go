@@ -1,90 +1,44 @@
-// Package levels moves a mode's level by its rounds: Practice's word level
-// judged by accuracy (Judge) over the last run at one level (Standing).
+// Package levels says how far a typist is on a ladder of levels: Practice's word
+// levels. A level fills to 100 % word by word, and nothing is taken back.
 package levels
 
+// Full is the fill of a level that is passed.
+const Full = 100
+
 type Params struct {
-	LevelStart   int
-	PassAccuracy float64
-	FailAccuracy float64
-	PassesUp     int
-	FailsDown    int
+	LevelStart int
+	Gain       int // what a word that counts adds to the level, in %
 }
 
-type Verdict string
-
-const (
-	Pass Verdict = "pass"
-	Hold Verdict = "hold"
-	Fail Verdict = "fail"
-)
-
-// Judge: a round passes with PassAccuracy or more, fails below FailAccuracy and
-// holds in between. Speed decides nothing: the page asks the typist for none.
-func Judge(r Round, p Params) Verdict {
-	switch {
-	case r.Accuracy >= p.PassAccuracy:
-		return Pass
-	case r.Accuracy < p.FailAccuracy:
-		return Fail
-	}
-	return Hold
+// Fill is the level after so many words that count: right, and in the typist's own
+// tempo. No other word changes it.
+func Fill(from, counted int, p Params) int {
+	return min(Full, from+counted*p.Gain)
 }
 
+// Round is the level a round was typed at, and that level's fill after it.
 type Round struct {
-	Level    int
-	Accuracy float64
-	Cold     bool // a warm-up round: it can pass, but a fail only holds
+	Level int
+	Fill  int
 }
 
 type Place struct {
-	Level  int `json:"level"`
-	Passes int `json:"passes"`
-	Fails  int `json:"fails"`
-	Moved  int `json:"moved"`
+	Level int `json:"level"`
+	Fill  int `json:"fill"` // of the level, in %
 }
 
-// Standing is where the last run of rounds at one level of 1..top leaves it. A
-// fail takes no pass away: the way to the next level only grows.
+// Standing is where the rounds, the oldest first, leave the level, 1 to top: at
+// the highest one typed, or the next one once that is full.
 func Standing(rounds []Round, top int, p Params) Place {
-	top = max(top, 1)
-	if len(rounds) == 0 {
-		return Place{Level: clampLevel(p.LevelStart, top)}
-	}
-	level := clampLevel(rounds[len(rounds)-1].Level, top)
-	first := len(rounds) - 1
-	for first > 0 && clampLevel(rounds[first-1].Level, top) == level {
-		first--
-	}
-	var at Place
-	for _, r := range rounds[first:] {
-		at.Moved = 0
-		verdict := Judge(r, p)
-		if r.Cold && verdict == Fail {
-			verdict = Hold
+	clamp := func(level int) int { return max(1, min(top, level)) }
+	at := Place{Level: clamp(p.LevelStart)}
+	for _, r := range rounds {
+		if level := clamp(r.Level); level >= at.Level {
+			at = Place{Level: level, Fill: r.Fill}
 		}
-		switch verdict {
-		case Pass:
-			at.Passes, at.Fails = at.Passes+1, 0
-			if at.Passes >= p.PassesUp {
-				at.Passes = 0
-				if level < top {
-					at.Moved = 1
-				}
-			}
-		case Fail:
-			at.Fails++
-			if at.Fails >= p.FailsDown {
-				at.Passes, at.Fails = 0, 0
-				if level > 1 {
-					at.Moved = -1
-				}
-			}
-		default:
-			at.Fails = 0
+		if at.Fill >= Full && at.Level < top {
+			at = Place{Level: at.Level + 1}
 		}
 	}
-	at.Level = level + at.Moved
 	return at
 }
-
-func clampLevel(level, top int) int { return max(1, min(top, level)) }

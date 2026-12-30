@@ -1,7 +1,7 @@
 <script lang="ts">
   // The row over Learn's text: the 26 letters in the order they open, each a key. While a round is typed the key of a
   // letter fills up with its finger's colour as its accuracy grows, and is whole in it once the letter is mastered. The one
-  // the round is about stands out of the row, in a check the one it opens. Learn chooses it: there is nothing to press here.
+  // the round is about glows, in a check the one it opens. Learn chooses it: there is nothing to press here.
   import { fingerOf } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
@@ -36,12 +36,10 @@
     grid-template-columns: repeat(26, minmax(0, 1fr));
     gap: clamp(3px, 0.4vw, 6px);
   }
-  li {
-    transition: translate 180ms var(--ease);
-  }
   .key,
   .closed {
     position: relative;
+    transition: box-shadow 260ms var(--ease);
     display: grid;
     width: 100%;
     height: var(--tall);
@@ -70,22 +68,12 @@
     background: var(--tint-face);
     transition: clip-path 260ms var(--ease);
   }
-  /* what the round is about: out of the row, on a line of its finger's colour */
-  .about {
-    position: relative;
-    translate: 0 -4px;
-  }
-  .about .closed {
-    box-shadow: inset 0 0 0 2px var(--lit-face);
+  /* what the round is about: it glows in its finger's colour */
+  .about :is(.key, .closed) {
+    box-shadow:
+      0 0 0 1.5px var(--lit-face),
+      0 0 16px 1px color-mix(in oklab, var(--lit-face) 55%, transparent);
     color: var(--ink);
-  }
-  .about::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 -7px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--lit-face);
   }
   @media (max-width: 59.94em) {
     .key,
@@ -104,9 +92,8 @@
       background: Highlight;
       opacity: 0.4;
     }
-    .about::after {
-      forced-color-adjust: none;
-      background: Highlight;
+    .about :is(.key, .closed) {
+      outline: 3px solid Highlight;
     }
     .closed {
       color: GrayText;

@@ -1,27 +1,37 @@
-// Practice: speed. Real words of a level: so many of the most common ones. Accurate rounds move the level up, so there
-// is nothing to choose.
+// Practice: real words of a level, so many of the most common ones. Each word typed right and in the typist's own tempo
+// fills the level, and a full one opens the next, so there is nothing to choose.
 
 import { get } from "../core/api";
 import type { PracticeResult, PracticeStats } from "../core/api-types";
+import type { Pace } from "../core/round";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
-import { changeText, whole } from "./look";
 import { refreshStats } from "./refresh";
-import type { Change, News, RoundResult } from "./result";
 import { type Length, lengthId, type Source } from "./source";
 
 /** How many words a usual round has: one of the Lengths in internal/config. */
 export const WORDS = 30;
 
-/** roundNews is what the last round did beside its numbers: it took a level away, or the typist is getting tired. That it
- * has passed shows on the way to the next level (Level.svelte). */
-export function roundNews(landed: RoundResult | null): News | null {
-  const change = landed?.changes[0];
-  if (change) return { text: changeText(change) };
-  return landed && app.practice?.tired ? { text: T.tired } : null;
+/** inTempo is whether a word took no longer than its letters may in the typist's own tempo, as the server judges it
+ * (engine.Word.InTempo). */
+export function inTempo({ presses }: Pick<Pace, "presses">, tempo: PracticeStats["tempo"]): boolean {
+  let [took, may] = [0, 0];
+  presses.forEach(({ char, ms }, i) => {
+    const limit = tempo[char]?.[i ? "inside" : "start"] ?? 0;
+    if (ms > 0 && limit > 0) [took, may] = [took + ms, may + limit];
+  });
+  return took <= may;
+}
+
+/** fillAfter is how full the level is after these words, in % (levels.Fill): a full one stays so. */
+export function fillAfter(
+  { standing: { fill, gain }, tempo }: Pick<PracticeStats, "standing" | "tempo">,
+  words: Pace[],
+): number {
+  return Math.min(100, fill + gain * words.filter((word) => word.clean && inTempo(word, tempo)).length);
 }
 
 export function practiceSource(): Source {
@@ -42,24 +52,14 @@ export function practiceSource(): Source {
     },
     next: (k, r) => stream.next(k, r, WORDS),
     async finish(r) {
-      const best = whole(app.practice?.history.best ?? 0);
       const sent = stream.result(r, lengthId(length()));
-      const res = await stream.send<PracticeResult>(sent);
+      await stream.send<PracticeResult>(sent);
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
-      const s = app.practice;
-      const changes: Change[] = [];
-      const at = s?.standing;
-      const moved = (at?.level ?? level) - level;
-      if (at && moved < 0) changes.push({ kind: "back", level: at.level });
+      const moved = (app.practice?.standing.level ?? level) - level;
       return {
-        result: {
-          round: sent,
-          best: best > 0 && whole(s?.history.best ?? 0) > best,
-          changes,
-        },
-        // first rounds that came hard: Learn may suit the typist better, said once, as the server says it once
-        next: res.toLearn ? { show: "toLearn" } : moved > 0 ? { show: "words" } : null,
+        result: { round: sent, changes: [] },
+        next: moved > 0 ? { show: "words" } : null,
       };
     },
   };
