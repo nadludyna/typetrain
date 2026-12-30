@@ -12,7 +12,6 @@ import {
   open,
   openReset,
   options,
-  pick,
   play,
   settings,
   still,
@@ -278,19 +277,6 @@ test("a click on the way of letters or on a key in the middle of a round of Lear
   await expect(right(page)).toHaveCount(6);
 });
 
-test("a chase stops while another mode is open", async ({ page }) => {
-  await open(page, "practice", { kind: "chase" });
-  await type(page, 5);
-  await page.keyboard.press("Alt+2");
-  await page.waitForTimeout(2500);
-  await page.keyboard.press("Alt+3");
-  await expect(safe(page)).toBeVisible();
-  await type(page, 1);
-  await expect(safe(page)).toHaveCount(0);
-  expect(Number.parseInt((await count(page).textContent()) ?? "", 10)).toBeLessThanOrEqual(1);
-  await expect(right(page)).toHaveCount(6);
-});
-
 type Standing = Partial<PracticeStats["standing"]>;
 /** standsAt gives the stats of Practice this standing once a round is typed, as the server says it then, and another one
  * until then. */
@@ -407,16 +393,21 @@ test("a round that ends in the middle of its text has no key to press until the 
   const held = new Promise<void>((done) => {
     answer = done;
   });
-  await open(page, "practice");
-  await pick(page, "chase");
-  await page.route("**/api/practice/results", async (route) => {
+  await page.route("**/api/learn/stats?*", async (route) => {
+    const response = await route.fetch();
+    const check = { ready: true, words: 15, wpm: 0, lives: 1 };
+    await route.fulfill({ response, json: { ...(await response.json()), check } });
+  });
+  await open(page, "learn");
+  await page.route("**/api/learn/results", async (route) => {
     await held;
     await route.continue();
   });
   const lit = page.locator(".board .cap.now");
   await expect(lit).toHaveCount(1);
   await type(page, 3);
-  await expect(lit).toHaveCount(0, { timeout: 12_000 }); // caught
+  await page.keyboard.press((await untyped(page))[0] === "x" ? "q" : "x"); // the only life
+  await expect(lit).toHaveCount(0);
   answer();
   await expect(lit).toHaveCount(1);
   // a text asked for in the middle of a round leaves the key lit while it is on its way
@@ -425,12 +416,12 @@ test("a round that ends in the middle of its text has no key to press until the 
   const waits = new Promise<void>((done) => {
     send = done;
   });
-  await page.route("**/api/practice/portion", async (route) => {
+  await page.route("**/api/learn/portion", async (route) => {
     await waits;
     await route.continue();
   });
-  const asked = page.waitForRequest("**/api/practice/portion");
-  const came = page.waitForResponse("**/api/practice/portion");
+  const asked = page.waitForRequest("**/api/learn/portion");
+  const came = page.waitForResponse("**/api/learn/portion");
   await page.keyboard.press("Tab");
   await asked;
   await page.waitForTimeout(300);
@@ -541,8 +532,9 @@ test("a round better than every one before is called the best, and one no better
 test("whoever types slowly has longer gaps: a letter pressed on from the last round begins no new one", async ({
   page,
 }) => {
-  test.slow(); // a chase, slowly
-  await open(page, "practice", { kind: "chase" }, "");
+  test.slow(); // a round, slowly
+  await wordsEnd(page);
+  await open(page, "practice", {}, STEADY);
   while (!(await result(page).isVisible())) {
     await type(page, 1);
     await page.waitForTimeout(720);

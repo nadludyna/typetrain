@@ -4,13 +4,12 @@
 import { post, roundId, save } from "../core/api";
 import type { PortionRequest, Portions, Result } from "../core/api-types";
 import type { Round } from "../core/round";
-import type { Kind } from "../core/state.svelte";
 
 // One stream gives every round of a source; each is saved under an id of its own.
 export class LetterStream {
   constructor(
     private path: "learn" | "practice",
-    private kind: Kind | "check",
+    private kind: "" | "check",
     private level = 0,
   ) {}
 

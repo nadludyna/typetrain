@@ -180,7 +180,6 @@ const STATES: State[] = [
     act: (p) => typeSome(p, 12),
   },
   { name: "practice-first", kept: { screen: "practice", checkedIn: true } }, // no goal is measured yet
-  { name: "practice-chase", kept: { screen: "practice", checkedIn: true, kind: "chase" }, demo: true },
   // a typist some way in: its letters partly filled
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
   { name: "learn-no-keys", kept: { screen: "learn", checkedIn: true, keyboard: NO_KEYS }, demo: true },

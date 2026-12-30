@@ -4,12 +4,12 @@ import { T, useLang } from "./texts.svelte";
 describe("texts", () => {
   it("picks the form for a number by the language's rules", () => {
     useLang("en");
-    const word = (n: number) => T.round.unit(n);
-    expect([1, 2, 5].map(word)).toEqual(["word", "words", "words"]);
+    const word = (n: number) => T.letter.missed(n);
+    expect([1, 2, 5].map(word)).toEqual(["1 mistake", "2 mistakes", "5 mistakes"]);
     useLang("pl");
-    expect([1, 2, 5, 22].map(word)).toEqual(["słowo", "słowa", "słów", "słowa"]);
+    expect([1, 2, 5, 22].map(word)).toEqual(["1 błąd", "2 błędy", "5 błędów", "22 błędy"]);
     useLang("ru");
-    expect([1, 3, 5, 21].map(word)).toEqual(["слово", "слова", "слов", "слово"]);
+    expect([1, 3, 5, 21].map(word)).toEqual(["1 ошибка", "3 ошибки", "5 ошибок", "21 ошибка"]);
     useLang("en");
   });
 

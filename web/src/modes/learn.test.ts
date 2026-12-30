@@ -92,7 +92,7 @@ describe("the end of a round", () => {
       return new Response(JSON.stringify({ newLetter: "", finished: false, skilled: false, ...answer }));
     });
     const r = new Round({ mark: () => {}, extras: () => {} });
-    const { next, result } = await learnSource().finish(r, 1);
+    const { next, result } = await learnSource().finish(r);
     vi.unstubAllGlobals();
     app.learn = null;
     return { next, result, length: sent[0]?.length };
@@ -140,7 +140,7 @@ describe("the letter a round is about", () => {
     const source = learnSource();
     await source.start();
     const aim = marks.aim;
-    const { result } = await source.finish(new Round({ mark: () => {}, extras: () => {} }), 1);
+    const { result } = await source.finish(new Round({ mark: () => {}, extras: () => {} }));
     vi.unstubAllGlobals();
     app.learn = null;
     return { aim, letter: source.aim?.()?.letter, news: learnNews(result)?.text };
@@ -186,11 +186,11 @@ describe("a check", () => {
     r.append([["ss", "ss"]]);
     type(r);
     const over = !!source.enough?.(r, false);
-    const { result } = await source.finish(r, 1);
+    const { result } = await source.finish(r);
     vi.unstubAllGlobals();
     app.learn = null;
     return {
-      keys: source.race?.()?.at(60_000, 0), // in a minute
+      keys: source.race?.()?.at(60_000), // in a minute
       over,
       news: learnNews(result)?.text,
       sent: sent.at(-1)?.body,

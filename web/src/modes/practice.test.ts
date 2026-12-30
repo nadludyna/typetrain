@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PracticeStats, Result } from "../core/api-types";
 import { Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { chaser, practiceSource, roundNews, speedGoal } from "./practice";
+import { practiceSource, roundNews, speedGoal } from "./practice";
 import type { RoundResult } from "./result";
 
 /** What the server says after a round: the place in the word levels that it has moved to. */
@@ -25,7 +25,7 @@ async function endAt(from: number, now: PracticeStats) {
   app.practice = stats(from, 0);
   const saved = { newGoal: 0, toLearn: false, consistency: null, pairs: [] };
   vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(url.includes("/stats") ? now : saved)));
-  return practiceSource().finish(new Round({ mark: () => {}, extras: () => {} }), 30);
+  return practiceSource().finish(new Round({ mark: () => {}, extras: () => {} }));
 }
 
 /** roundAt is what such a round changed. */
@@ -34,7 +34,6 @@ const roundAt = async (...round: Parameters<typeof endAt>) => (await endAt(...ro
 describe("the word level after a round of Practice", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-    app.kind = "";
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -70,7 +69,6 @@ describe("the word level after a round of Practice", () => {
 describe("the end of a round of Practice", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-    app.kind = "";
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -89,7 +87,7 @@ describe("the end of a round of Practice", () => {
     r.append([["ab"]]);
     r.type("a", 0);
     r.type("x", ms);
-    const { result } = await practiceSource().finish(r, 1);
+    const { result } = await practiceSource().finish(r);
     return { ...result, sent: sent[0] };
   }
 
@@ -106,57 +104,9 @@ describe("the end of a round of Practice", () => {
   });
 });
 
-describe("a chase", () => {
-  const each = 200; // ms for a key at 60 wpm
-  /** caught is when the caret catches whoever types at this share of their usual speed, in seconds. */
-  const caught = (share: number, missesEach = Number.POSITIVE_INFINITY) => {
-    const race = chaser(60);
-    for (let s = 1; ; s++) {
-      const typed = (s * 1000 * share) / each;
-      if (race.at(s * 1000, Math.floor(typed / missesEach)) >= typed) return s;
-    }
-  };
-
-  it("lasts under a minute at the usual speed, longer for a faster typist, and mistakes cost time", () => {
-    expect(chaser(60).at(0, 0)).toBeLessThan(0);
-    expect(caught(1)).toBeGreaterThan(40);
-    expect(caught(1)).toBeLessThan(55);
-    expect(caught(1.2)).toBeGreaterThan(caught(1) + 10);
-    expect(caught(1, 20)).toBeLessThan(caught(1) - 5);
-  });
-
-  it("is as long as the typist held out, and the longest one is the record", async () => {
-    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-    app.kind = "chase";
-    const sent: { kind: string; length: string }[] = [];
-    const held = async (before: string) => {
-      const now = stats(1, 0);
-      now.history.rounds = [{ kind: "chase", length: before, wpm: 60 }] as PracticeStats["history"]["rounds"];
-      app.practice = now;
-      vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-        if (url.includes("/stats")) return new Response(JSON.stringify(now));
-        sent.push(JSON.parse(String(init?.body)));
-        return new Response(JSON.stringify({ newGoal: 0, toLearn: false, consistency: null, pairs: [] }));
-      });
-      const r = new Round({ mark: () => {}, extras: () => {} });
-      r.append([["ab"]]);
-      r.type("a", 1000);
-      r.type("b", 2000); // and then no more keys until it is caught
-      return (await practiceSource().finish(r, 12)).result;
-    };
-    expect(await held("time-9")).toMatchObject({ best: true, changes: [{ kind: "held", seconds: 12 }] });
-    expect(await held("time-12")).toMatchObject({ best: false });
-    expect(sent[0]).toMatchObject({ kind: "chase", length: "time-12" });
-    app.kind = "";
-    app.practice = null;
-    vi.unstubAllGlobals();
-  });
-});
-
 describe("the first rounds of Practice", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-    app.kind = "";
   });
   afterEach(() => {
     vi.unstubAllGlobals();

@@ -44,7 +44,7 @@ export const MODES: Record<Mode, ModeView> = {
   },
   practice: {
     source: practiceSource,
-    choices: () => [app.kind, app.replaced.practice],
+    choices: () => [app.replaced.practice],
     top: RoundOptions,
     line: Pace,
     caps: practiceCaps,

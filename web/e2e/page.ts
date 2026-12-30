@@ -166,26 +166,15 @@ export async function openReset(page: Page) {
   return page.getByRole("dialog", { name: "Reset" });
 }
 
-/** count is how far the round being typed is, under its text: "3 / 30", "12 s". */
+/** count is how far the round being typed is, under its text: "3 / 30". */
 export const count = (page: Page) => page.locator("[data-count]");
 
-/** options is the row over Reinforce's text: the kind of round, the word level and the speed goal. */
+/** options is the row over Reinforce's text: the word level and the speed goal. */
 export const options = (page: Page) => page.locator(".options");
 
-/** kinds is the choice on it. While a round is typed it steps back. */
-export const kinds = (page: Page) => options(page).getByRole("radiogroup");
-
-/** settings is what the row says: "30 words" or "chase", "200 most common words", and the goal once there is one. */
+/** settings is what the row says: "200 most common words", and the goal once there is one. */
 export async function settings(page: Page) {
-  const kind = options(page).getByRole("radio", { checked: true });
-  const said = [await kind.getAttribute("aria-label"), await options(page).locator("[data-level]").textContent()];
+  const said = [await options(page).locator("[data-level]").textContent()];
   const goal = options(page).locator("[data-goal]");
   return (await goal.count()) ? [...said, `goal ${await goal.textContent()}`] : said;
-}
-
-/** pick makes the next rounds of this kind. */
-export async function pick(page: Page, name: "30 words" | "chase") {
-  const kind = options(page).getByRole("radio", { name, exact: true });
-  await kind.click();
-  await expect(kind).toBeChecked();
 }

@@ -178,7 +178,7 @@ describe("Round", () => {
     expect(r.wpm()).toBeCloseTo(3 / 5 / (1 / 60));
   });
 
-  it("stands its clock still through a pause: a chase's caret is asked for before the next key resumes it", () => {
+  it("stands its clock still through a pause: the other caret of a race is asked for before the next key resumes it", () => {
     const { r } = newRound();
     r.append([["abcd"]]);
     expect(r.elapsed(5000)).toBe(0);

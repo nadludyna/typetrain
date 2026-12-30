@@ -8,8 +8,7 @@ import type { Mode } from "../core/state.svelte";
 import type { RoundResult } from "./result";
 
 export interface Length {
-  /** a chase has no length of its own: n is the seconds of the longest one so far, 0 for none */
-  kind: "words" | "chase";
+  kind: "words";
   n: number;
 }
 
@@ -31,13 +30,10 @@ interface RoundEnd {
   next: Card | null;
 }
 
-/** Another caret goes along the text by itself from the first key on, and may end the round. */
+/** Another caret goes along the text by itself from the first key on: the round is over when it is at the end of it. */
 export interface Race {
-  /** at is the character it is at, so long into the round (ms), after so many misses; under 0 it is not there yet */
-  at(ms: number, misses: number): number;
-  /** it comes from behind and takes the text it has passed: the round is over when it catches the typist. Else it is over
-   * when that caret is at the end of the text */
-  chases?: boolean;
+  /** at is the character it is at, so long into the round (ms) */
+  at(ms: number): number;
 }
 
 export interface Source {
@@ -47,8 +43,8 @@ export interface Source {
   start(): Promise<Portions>;
   /** next is the words after portion k is typed; none when the round has all it needs. */
   next(k: number, r: Round): Promise<string[][]>;
-  /** finish saves the round. `seconds`: how long its clock ran, also after its last key. */
-  finish(r: Round, seconds: number): Promise<RoundEnd>;
+  /** finish saves the round. */
+  finish(r: Round): Promise<RoundEnd>;
   /** enough: the round is over before its last word. Asked after every press; `word`: it ended a word. */
   enough?(r: Round, word: boolean): boolean;
   /** goal is the speed, in wpm, that lights a word typed at it; none where words are not for speed. */
@@ -59,7 +55,7 @@ export interface Source {
   aim?(): { letter: string; ink: string } | null;
   /** race is the other caret of the round, null for none. */
   race?(): Race | null;
-  /** holds: the round may end in the middle of typing (a chase's catch, Learn's letters mastered), so its last keys must
+  /** holds: the round may end in the middle of typing (Learn's letters mastered), so its last keys must
    * not put its numbers away unread: the next round begins with the first letter after a short pause, or with the first
    * three of its text, not with any letter. "cut": only where it ended before its text did, as whoever typed the last
    * word knows that it was the last. */

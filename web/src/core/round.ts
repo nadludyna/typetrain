@@ -75,7 +75,7 @@ export class Round {
 
   constructor(
     public draw: Draw, // another one once a round kept while its mode was away is shown again
-    private words = 0, // how many words it has; 0 for a chase, which has no end of its own
+    private words = 0, // how many words it has; 0 while there is no text yet
   ) {}
 
   /** append adds portions of words to the text, each followed by a space. */

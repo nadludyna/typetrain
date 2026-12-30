@@ -11,8 +11,6 @@ export type Mode = "learn" | "practice";
 export type Screen = "basics" | Mode;
 /** SCREENS is the modes in the header's order: alt+1 opens the first. */
 export const SCREENS: Screen[] = ["basics", "learn", "practice"];
-export type Kind = "" | "chase";
-const KINDS: Kind[] = ["", "chase"];
 type Theme = "dark" | "light";
 
 class State {
@@ -33,8 +31,6 @@ class State {
   keyboard = $state<Record<Mode, boolean>>({ learn: true, practice: true, ...kept("keyboard", {}) });
   /** hands: the fingertips lie on the keys in Learn */
   hands = $state<boolean>(kept("hands", true));
-  /** kind: Practice's kind of round; Learn has only the usual one */
-  kind = $state<Kind>(keptOneOf("kind", KINDS, ""));
 
   checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
   offered = $state<boolean>(kept("offered", false)); // Learn has said once that the typist types already

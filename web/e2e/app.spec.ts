@@ -18,7 +18,6 @@ import {
   finishes,
   foot,
   keep,
-  kinds,
   lastRound,
   learnt,
   letters,
@@ -26,7 +25,6 @@ import {
   openReset,
   opensLetter,
   options,
-  pick,
   play,
   STEPS,
   set,
@@ -1257,17 +1255,14 @@ test("while you type only the text and the board stay: the settings step back, t
       parts,
     );
   const before = await boxes();
-  await expect(kinds(page)).toHaveCSS("opacity", "1");
   await expect(count(page)).toHaveText("0 / 30"); // the line under the text is there from the start
   await page.mouse.move(1, 1);
   for (const c of (await untyped(page)).slice(0, 4)) await page.keyboard.press(c === " " ? "Space" : c);
   await expect(count(page)).toHaveText(/^[01] \/ 30$/);
-  await expect(kinds(page)).toHaveCSS("opacity", "0.3");
   await expect(page.locator("[data-board]")).toHaveCSS("opacity", "1");
   expect(await boxes()).toEqual(before);
-  // Tab: a new round, and the settings are back
+  // Tab: a new round
   await page.keyboard.press("Tab");
-  await expect(kinds(page)).toHaveCSS("opacity", "1");
   await expect(count(page)).toHaveText("0 / 30");
   expect(await boxes()).toEqual(before);
 });
@@ -1878,51 +1873,13 @@ test("Practice: a word level is picked, and no number of mistakes ends a round",
   await expect(lastRound(page)).toHaveCount(0);
 });
 
-/** repick changes the kind of Reinforce's rounds, and waits for the new round it makes. */
-async function repick(page: Page, name: Parameters<typeof pick>[1]) {
-  const text = page.waitForResponse(
-    (r) => r.url().endsWith("/api/practice/portion") && r.request().postDataJSON()?.start === true,
-  );
-  await pick(page, name);
-  await text;
-  await expect(page.locator("section[aria-busy=false]")).toHaveCount(1);
-}
-
-/** secondsGone is how long a chase has lasted, under its text. */
-const secondsGone = async (page: Page) => {
-  const gone = (await count(page).textContent()) ?? "";
-  expect(gone).toMatch(/^\d+\ss$/);
-  return Number.parseInt(gone, 10);
-};
-
-test("Practice: a round is 30 words or a chase, kept, whatever length an older page kept", async ({ page }) => {
-  await toPractice(page);
-  await set(page, { kind: "sprint", sprint: 15, words: 60, level: 5 });
-  await page.reload();
-  const radios = kinds(page).getByRole("radio");
-  const names = () => radios.evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
-  await expect.poll(names).toEqual(["30 words", "chase"]);
-  await expect(radios.and(page.locator(":checked"))).toHaveAccessibleName("30 words");
-  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
-  const first = async () => page.keyboard.press((await untyped(page))[0] ?? "a");
-  await first();
-  await expect(count(page)).toHaveText("0 / 30");
-  await page.keyboard.press("Tab");
-  await repick(page, "chase");
-  await page.reload();
-  await expect(radios.and(page.locator(":checked"))).toHaveAccessibleName("chase");
-  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
-  await first();
-  await expect(count(page)).toHaveText(/^[01]\ss$/);
-});
-
-test("Practice: a chase's seconds are written in the page's language", async ({ page }) => {
-  await keep(page, { checkedIn: true, lang: "ru", kind: "chase" });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Отработка", exact: true }).click();
-  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
+test("Practice: a round is 30 words, whatever kind and length an older page kept", async ({ page }) => {
+  const asked = page.waitForRequest((r) => r.url().endsWith("/api/practice/portion") && r.postDataJSON().start);
+  await open(page, "practice", { kind: "chase", sprint: 15, words: 60, level: 5 }, "");
+  expect((await asked).postDataJSON().kind).toBe("");
   await page.keyboard.press((await untyped(page))[0] ?? "a");
-  await expect(count(page)).toHaveText(/^[01]\sс$/);
+  await expect(count(page)).toHaveText("0 / 30");
+  await expect(page.locator("[data-rival]")).toHaveCount(0);
 });
 
 test("a mode's screen comes in whole: nothing of it shows before its text is there", async ({ page }) => {
@@ -1958,46 +1915,6 @@ test("a still moment is not announced, only that the typist is away is, and typi
   await expect(said).toHaveText("Paused", { timeout: 11000 });
   await page.keyboard.press((await untyped(page))[0] ?? "a");
   await expect(said).toHaveText("");
-});
-
-test("a chase's clock runs through a still moment", async ({ page }) => {
-  await open(page, "practice", { kind: "chase" }, "");
-  // far enough ahead not to be caught meanwhile
-  await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 20 });
-  await page.waitForTimeout(3500);
-  expect(await secondsGone(page)).toBeGreaterThanOrEqual(3);
-});
-
-test("Reinforce: a chase ends when the other caret catches the typist, and is as long as that took", async ({
-  page,
-}) => {
-  await open(page, "practice", { kind: "chase" }, "");
-  const rival = page.locator("[data-rival]");
-  await expect(rival).toHaveCount(0);
-  const sent = page.waitForRequest("**/api/practice/results");
-  for (let i = 0; i < 15; i++) await page.keyboard.press((await untyped(page))[0] ?? "a", { delay: 60 });
-  await expect(rival).toBeVisible();
-  // the letters it has passed are its own
-  await expect.poll(() => page.locator("[data-text] .taken").count()).toBeGreaterThan(2);
-  const { kind, length } = (await sent).postDataJSON();
-  expect(kind).toBe("chase");
-  expect(length).toMatch(/^time-\d+$/);
-  // up to the moment it caught the typist, not to the last key, a second and a half in
-  expect(Number(length.slice(5))).toBeGreaterThan(4);
-  await expect(page.locator("[data-news]")).toHaveText(`caught after ${length.slice(5)} s`);
-});
-
-test("a chase left for another window goes on from where it stood, not lost by the time away", async ({ page }) => {
-  await open(page, "practice", { kind: "chase" }, "");
-  for (let i = 0; i < 3; i++) await page.keyboard.press((await untyped(page))[0] ?? "a");
-  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
-  await page.waitForTimeout(9000); // longer than it takes to be caught
-  for (let i = 0; i < 2; i++) await page.keyboard.press((await untyped(page))[0] ?? "a");
-  // the same round goes on: its five letters typed, not a new round with the last two
-  const typed = () => page.locator("[data-text] > span:not([data-m='0'])").count();
-  await expect.poll(typed).toBeGreaterThanOrEqual(5);
-  await expect(lastRound(page)).toHaveCount(0);
-  expect(await secondsGone(page)).toBeLessThanOrEqual(2);
 });
 
 test("with reduced motion the keyboard and a new round change at once", async ({ page }) => {
@@ -2682,10 +2599,6 @@ test("the count under the text keeps its size and its right edge while it runs",
     expect(await place()).toBe(before);
   };
   await counts(/^0 \/ 30$/, /^10 \/ 30$/);
-  await page.keyboard.press("Tab");
-  await repick(page, "chase");
-  await page.keyboard.press((await untyped(page))[0] ?? "a");
-  await counts(/^[01]\ss$/, /^3\ss$/);
 });
 
 test("the controls of the header look alike under the mouse, and so do the ones of the footer", async ({ page }) => {
@@ -2945,21 +2858,18 @@ test("the reset opened with the mouse in the middle of a round gives the round b
   await expect(panel).toHaveCount(0);
 });
 
-test("a chase stands still while the reset asks", async ({ page }) => {
-  await open(page, "practice", { kind: "chase" });
+test("a round stands still while the reset asks, and goes on after it", async ({ page }) => {
+  await open(page, "practice");
   const text = await untyped(page);
   await page.keyboard.type(text.slice(0, 4), { delay: 60 });
-  const gone = await secondsGone(page);
   const panel = await openReset(page);
   await expect(panel).toBeVisible();
   await expect(page.locator("[data-news]")).toHaveText("Paused"); // in place of the count
-  await page.waitForTimeout(3500);
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await page.keyboard.press(text[4] === " " ? "Space" : (text[4] ?? "a"));
-  // the same round goes on, at most the second that had begun before the question later
+  // the same round goes on
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(5);
-  expect(await secondsGone(page)).toBeLessThanOrEqual(gone + 1);
 });
 
 test("while a reset is on its way no letter is typed and it cannot be asked again, but the page can be reloaded", async ({

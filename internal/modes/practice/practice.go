@@ -38,8 +38,8 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if req.Kind != "" && req.Kind != storage.KindChase {
-		trainer.Bad(w, "kind: Practice makes the usual round and the chase")
+	if req.Kind != "" {
+		trainer.Bad(w, "kind: Practice makes only the usual round")
 		return
 	}
 	if !m.validLevel(req.Level) {
