@@ -143,7 +143,7 @@ for (const size of SIZES) {
         }
       };
       await typeLearn(page);
-      await inAll("a round done", page.locator("[data-tempo=last] .unit"), "result.accuracy");
+      await inAll("a round done", page.getByRole("heading", { level: 1 }), "nav.learn");
       await opensLetter(page);
       await typeLearn(page);
       await inAll("a new letter", page.getByRole("status").getByRole("heading"), "letter.newTitle");

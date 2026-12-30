@@ -108,6 +108,7 @@
   }
   /* beside what the round is about, what became of the last one is no footnote */
   .aim ~ .news {
+    min-width: min-content; /* the phrase beside it takes more lines first */
     color: var(--ink);
   }
   .count {
@@ -122,6 +123,12 @@
   }
   /* the numbers and the news need the room */
   @container (max-width: 43.75rem) {
+    .line {
+      gap: 14px;
+    }
+    .news:empty {
+      margin-left: -14px;
+    }
     .stats {
       gap: 16px;
     }

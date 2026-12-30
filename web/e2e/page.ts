@@ -136,8 +136,8 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
 /** lastRound is the line under Reinforce's text with the numbers of the last round, until the next one is begun. */
 export const lastRound = (page: Page) => page.locator("[data-pace=last]");
 
-/** learnt is the accuracy of the last round of Learn, in the line under its text. */
-export const learnt = (page: Page) => page.locator("[data-tempo=last] [data-accuracy]");
+/** learnt is how far the letter in focus is, in the line under the text, once a round of Learn is over. */
+export const learnt = (page: Page) => page.locator("[data-tempo=last] [data-level]");
 
 /** typeLearn types a round of Learn to its end: until it is sent to the server. */
 export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
