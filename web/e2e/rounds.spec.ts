@@ -396,8 +396,11 @@ test("a round that ends in the middle of its text has no key to press until the 
   await page.route("**/api/learn/stats?*", async (route) => {
     const response = await route.fetch();
     const body: LearnStats = await response.json();
-    for (const l of body.letters) if (l.open) l.level = 100;
-    await route.fulfill({ response, json: body }); // a right press of each letter masters it
+    // one right press of the letter the round is about is all it needs, however slow
+    for (const l of body.letters) if (l.open) [l.level, l.done] = [100, l.char !== body.focus];
+    body.tempo = {};
+    body.check.ready = false; // a check goes on to its last word
+    await route.fulfill({ response, json: body });
   });
   await open(page, "learn");
   await page.route("**/api/learn/results", async (route) => {
