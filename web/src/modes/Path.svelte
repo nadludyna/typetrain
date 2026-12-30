@@ -3,6 +3,7 @@
   // letter's accuracy is in its tip, and under the text while it is not mastered (Marks.svelte). A click on an open one makes the rounds lean on it, and a second click gives the choice back to Learn. At the end of the row, how many
   // words a round has. While one is typed nothing can be picked: a pick begins a new round, so a stray click would lose
   // this one.
+  import { fingerOf } from "../core/keys";
   import { app, RUNS } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import Option from "../ui/Option.svelte";
@@ -33,7 +34,7 @@
   <ol bind:this={list} aria-label={T.letter.openOf(open, letters.length)} onkeydown={walk}>
     {#each letters as l (l.char)}
       {const level = $derived(l.open && l.count ? `${Math.floor(l.level)}%` : "")}
-      <li class={{ open: l.open, fresh: l.char === fresh }}>
+      <li class={["hue", { open: l.open, fresh: l.char === fresh }]} style:--c={app.layout?.fingers[fingerOf(l.char)]?.color}>
         {#if l.open}
           <button type="button" aria-label={[l.char.toUpperCase(), level].filter(Boolean).join(" ")} aria-pressed={l.char === app.learnPick} disabled={app.calm} tabindex={l.char === tabStop ? 0 : -1} {@attach tip(() => level || undefined)} onfocus={() => (stop = l.char)} onclick={() => app.pickLetter(l.char)}>{l.char}</button>
         {:else}<span class="closed">{l.char}</span>{/if}
@@ -91,11 +92,12 @@
   .open button {
     color: var(--ink);
   }
-  /* it has just opened */
+  /* it has just opened: wears its own finger's colour */
   .fresh button {
-    background: var(--progress);
-    color: var(--paper);
-    font-weight: 600;
+    background: var(--lit-face);
+    color: var(--on-key);
+    font-weight: 700;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--lit-face) 20%, transparent);
   }
   li:not(.fresh) button:hover:not(:disabled),
   /* picked by hand */

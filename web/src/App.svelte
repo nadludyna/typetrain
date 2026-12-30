@@ -182,6 +182,9 @@
     } else if (mode && e.altKey && e.code === "KeyK") {
       e.preventDefault();
       if (!e.repeat) app.toggleKeyboard(mode);
+    } else if (mode === "learn" && e.altKey && e.code === "KeyH") {
+      e.preventDefault();
+      if (!e.repeat) app.toggleHands();
     }
   }
   keys(shortcut);

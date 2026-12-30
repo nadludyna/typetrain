@@ -26,6 +26,8 @@ export interface ModeView {
   caps: (landed: RoundResult | null) => Caps;
   /** the board has no fingers' colours */
   plain?: boolean;
+  /** show toggleable hands beside the text */
+  hands?: boolean;
   /** what the last round changed, on the line under the text */
   news?: (landed: RoundResult | null) => News | null;
 }
@@ -37,6 +39,7 @@ export const MODES: Record<Mode, ModeView> = {
     top: Path,
     line: Marks,
     caps: learnCaps,
+    hands: true,
   },
   practice: {
     source: practiceSource,

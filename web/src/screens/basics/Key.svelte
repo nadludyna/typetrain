@@ -2,11 +2,12 @@
   // One key of an exercise or a mini-game: it fills its parent. The key to press is whole in its finger's colour; one that
   // is behind steps back; one to fill from memory is a blank. In a game a key that is not to be pressed now is tinted
   // in it, as on the board. The wrong key pressed for it is written on its corner.
+  import { untrack } from "svelte";
   import { fingerOf } from "../../core/keys";
   import { app } from "../../core/state.svelte";
   import { paced } from "../../typing/boardState.svelte";
 
-  let { ch, past = false, lit = false, blank = false, here = false, sided = false, wrong = "" }: {
+  let { ch, past = false, lit = false, blank = false, here = false, sided = false, wrong = "", marks }: {
     ch: string;
     past?: boolean;
     lit?: boolean;
@@ -16,9 +17,12 @@
     /** it is tinted in its finger's colour */
     sided?: boolean;
     wrong?: string;
+    /** when the red mark was last lit, for keys that take each other's place: they share its limit */
+    marks?: Map<string, number>;
   } = $props();
 
-  const marked = paced(() => (wrong ? "wrong" : "")); // red on one spot, however fast right and wrong keys alternate
+  // red on one spot, however fast right and wrong keys alternate
+  const marked = paced(() => (wrong ? "wrong" : ""), untrack(() => marks));
   const color = $derived(ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
 </script>
 
@@ -37,7 +41,7 @@
     background: var(--key);
     box-shadow:
       inset 0 1px 0 var(--key-edge),
-      0 5px 0 var(--key-side);
+      0 4px 0 var(--key-side);
     color: var(--ink);
     font: 600 var(--letter, 20px) var(--font-mono);
   }
@@ -45,18 +49,19 @@
     background: var(--well);
     box-shadow: none;
     color: var(--faint);
-    translate: 0 4px;
-    animation: land 200ms var(--ease);
+    animation: land 180ms var(--ease);
   }
   .key.sided {
     background: var(--tint-face);
-    box-shadow: 0 5px 0 var(--tint-side);
+    box-shadow: 0 4px 0 var(--tint-side);
     color: var(--tint);
   }
   /* the same colour as the lit key on the board and the lit finger (ui/Hand.svelte) */
   .key.lit {
     background: var(--lit-face);
-    box-shadow: 0 5px 0 var(--lit-side);
+    box-shadow:
+      0 4px 0 var(--lit-side),
+      0 0 0 4px color-mix(in srgb, var(--lit-face) 18%, transparent);
     color: var(--on-key);
   }
   /* the grey of the space bar: the formulas of .hue would tint it pink */
@@ -64,13 +69,9 @@
     --lit-face: var(--key-plain);
     --lit-side: color-mix(in srgb, var(--key-plain) 65%, #141417);
   }
-  /* light theme: a pressed key is grey, because --well is almost the page's own colour there */
-  :global(:root[data-theme="light"]) .key.past {
-    background: var(--open-face);
-  }
   .key.blank {
-    background: none;
-    box-shadow: inset 0 0 0 2px var(--ghost);
+    background: var(--well);
+    box-shadow: none;
     color: var(--faint);
   }
   .key.here {
@@ -78,11 +79,8 @@
     color: var(--ink);
   }
   @keyframes land {
-    from {
-      translate: 0 0;
-    }
     35% {
-      translate: 0 8px;
+      translate: 0 4px;
     }
   }
   .wrong {

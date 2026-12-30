@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Blindfold: the page names a letter, and the player finds its key on a board that has lost some of its letters. Every
-  // letter found leaves the board too. After a wrong key, or a few seconds without one, the board shows the right key. The
+  // Blindfold: the page names a letter, with the next ones behind it, and the player finds its key on a board that has
+  // lost some of its letters. Every letter found leaves the board too. After a wrong key, or a few seconds without one, the board shows the right key. The
   // game lasts a minute.
   import { LETTERS } from "../../core/basics";
   import { BLIND_MS, find, HINT_MS, newBlind, show } from "../../core/games";
@@ -48,6 +48,11 @@
     },
   );
 
+  const marks = new Map<string, number>();
+  // the letter found last goes out on the left, so the line moves on as one: each letter keeps its element
+  const line = $derived(
+    [blind.before.at(-1) ?? "", blind.ask, ...blind.next].map((ch, i) => ({ ch, place: i - 1, id: blind.asked + i })),
+  );
   const next = $derived(blind.shown ? blind.ask : (hit.now ?? ""));
   const blank = $derived(blind.blank.replace(next || " ", ""));
   board(Layer.screen, () => ({
@@ -61,18 +66,41 @@
 
 <Scene title={T.games.name.blind} how={blind.shown ? T.games.do.shown : T.games.do.find} others={[T.games.do.find, T.games.do.shown]} paused={clock.away} lit={fingerOf(next)}>
   {#snippet corner()}<Score score={blind.found} {best} />{/snippet}
-  <div class="ask" role="img" aria-label={blind.ask}><Key ch={blind.ask} {wrong} /></div>
+  <div class="arena tray">
+    {#each line as { ch, place, id } (id)}
+      {#if ch}
+        <div class={["letter", { ask: !place }]} role={place ? undefined : "img"} aria-label={place ? undefined : ch} aria-hidden={place ? true : undefined} style:--place={place} style:--far={Math.abs(place)}>
+          <Key {ch} {marks} wrong={place ? "" : wrong} />
+        </div>
+      {/if}
+    {/each}
+  </div>
 </Scene>
 
 <style>
-  .ask {
-    --size: min(96px, 100cqh - 24px);
-    --letter: calc(var(--size) * 0.5);
+  .arena {
     position: absolute;
-    top: 50%;
-    left: 50%;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+  /* the letter to find in the middle; the next ones to its right, smaller and quieter */
+  .letter {
+    --size: min(88px, 100cqh - 32px);
+    --letter: calc(var(--size) * 0.48);
+    grid-area: 1 / 1;
+    position: relative;
     width: calc(var(--size) * 1.1);
     height: var(--size);
-    translate: -50% -50%;
+    translate: calc(var(--place) * var(--size) * 1.12) 0;
+    scale: calc(1 - min(var(--far), 1) * 0.42);
+    opacity: calc(1 - var(--far) * 0.36);
+    transition:
+      translate 200ms var(--ease),
+      scale 200ms var(--ease),
+      opacity 200ms var(--ease);
+  }
+  .letter:first-child:not(.ask) {
+    opacity: 0;
   }
 </style>

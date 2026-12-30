@@ -102,7 +102,7 @@
   data-key={key}
   data-lit={(open && key !== " ") || undefined}
   aria-label={s?.blank ? undefined : (s?.name ?? (key ? label || key : undefined))}
-  style:--c={s?.strong ? "var(--yellow)" : color}
+  style:--c={color}
   onclick={pick && clicked}
   onkeydown={act}
   {@attach hint(() => s?.tip)}
@@ -244,11 +244,11 @@
     color: var(--ink);
   }
   .strong {
-    --side: oklch(from var(--c) 0.5 calc(c * 0.8) h);
-    color: var(--on-key);
+    --side: var(--accent-side);
+    color: var(--on-accent);
   }
   .strong > .face {
-    background: var(--whole);
+    background: var(--accent);
   }
   .across.strong .legend {
     font-weight: 600;

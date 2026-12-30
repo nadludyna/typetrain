@@ -18,7 +18,7 @@
   {#if step !== "words"}
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">
       {#each places.slice(1) as to, i (i)}
-        <line x1={(places[i]?.x ?? 0) * 100} y1={(places[i]?.y ?? 0) * 100} x2={to.x * 100} y2={to.y * 100} />
+        <line class={{ done: i < at }} x1={(places[i]?.x ?? 0) * 100} y1={(places[i]?.y ?? 0) * 100} x2={to.x * 100} y2={to.y * 100} />
       {/each}
     </svg>
   {/if}
@@ -32,15 +32,18 @@
 <style>
   /* its size is the way from the middle of the first key to the middle of the last one, so a place is a share of it */
   .path {
-    --w: min(58px, 7cqw);
+    --w: min(56px, 6.8cqw);
     --h: 46px;
+    --pad-x: min(26px, 3.2cqw);
+    --pad-y: min(14px, 10cqh);
     position: absolute;
-    inset: calc(var(--h) / 2) calc(var(--w) / 2) calc(var(--h) / 2 + 5px);
+    inset: calc(var(--h) / 2 + var(--pad-y)) calc(var(--w) / 2 + var(--pad-x)) calc(var(--h) / 2 + var(--pad-y) + 4px);
     container-type: size;
   }
   @media (max-height: 39.99em) {
     .path {
       --h: 40px;
+      --pad-y: 8px;
     }
   }
   svg {
@@ -54,6 +57,10 @@
     stroke: var(--groove);
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
+    transition: stroke 160ms var(--ease);
+  }
+  line.done {
+    stroke: color-mix(in srgb, var(--ink) 42%, var(--groove));
   }
   .place {
     position: absolute;

@@ -44,6 +44,7 @@
   let openedAt = Number.NEGATIVE_INFINITY;
 
   const step = $derived(STEPS.find((id) => id === stage));
+  const ended = $derived(STEPS.every((id) => done.has(id)));
   const game = $derived(GAMES.find((id) => id === stage));
   const line = $derived(list[round] ?? "");
   const next = $derived(ticked ? "" : (line[at] ?? ""));
@@ -145,8 +146,8 @@
 
 {#snippet way()}
   <ol class="way" aria-label={T.page.steps}>
-    {#each STEPS as id (id)}
-      <li>
+    {#each STEPS as id, i (id)}
+      <li class={["stop", { linked: i < STEPS.length - 1, passed: done.has(id) && i < STEPS.length - 1 && done.has(STEPS[i + 1] ?? id) }]}>
         <button
           type="button"
           class={["step", { here: id === stage, done: done.has(id) && id !== stage }]}
@@ -157,22 +158,29 @@
         >
       </li>
     {/each}
-    <li>
+    <li class="games-item">
       <button type="button" class={["games", { here: stage === "games" }]} aria-current={stage === "games" ? "step" : undefined} onclick={once(() => go("games"))}>{T.games.tab}</button>
     </li>
   </ol>
 {/snippet}
 
+{#snippet again()}
+  <div class="again">
+    {@render way()}
+    <p>{T.basics.end.again}</p>
+  </div>
+{/snippet}
+
 {#if step}
   <Scene title={T.basics.name[step]} how={T.basics.how[step]} label={T.name.line} lit={fingerOf(next)} corner={way}>
-    <div class="line" role="img" aria-label={[...line].map((ch) => (ch === " " ? T.name.space : ch)).join(" ")}>
+    <div class="line tray" role="img" aria-label={[...line].map((ch) => (ch === " " ? T.name.space : ch)).join(" ")}>
       {#key shown}<Path {step} {line} {at} {ticked} {wrong} />{/key}
     </div>
   </Scene>
 {:else if game}
   <Play {game} leave={() => go("games")} />
 {:else}
-  <Choice corner={way} open={go} />
+  <Choice corner={ended ? again : way} {ended} open={go} />
 {/if}
 
 <style>
@@ -181,6 +189,56 @@
     flex: none;
     align-items: center;
   }
+  .again {
+    display: grid;
+    flex: none;
+    justify-items: end;
+  }
+  .again p {
+    margin-top: 10px;
+    color: var(--sub);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 24px;
+  }
+  @media (max-height: 39.99em) {
+    .again p {
+      margin-top: 0;
+    }
+  }
+  /* no second row in a very low or a narrow window */
+  @media (max-height: 29.99em), (max-width: 39.94em) {
+    .again p {
+      display: none;
+    }
+  }
+  .stop {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .stop.linked::after {
+    content: "";
+    width: 12px;
+    height: 2px;
+    margin-inline: -6px;
+    background: var(--ghost);
+    pointer-events: none;
+  }
+  .stop.passed::after {
+    background: color-mix(in srgb, var(--progress) 55%, var(--ghost));
+  }
+  .games-item {
+    display: flex;
+    align-items: center;
+  }
+  .games-item::before {
+    content: "";
+    width: 1px;
+    height: 16px;
+    margin-left: 6px;
+    background: var(--ghost);
+  }
   .line {
     position: absolute;
     inset: 0;
@@ -188,8 +246,10 @@
   /* a ring for each exercise, with room around it for the pointer. One that is done is a full disc with a tick */
   .step {
     --ring: var(--ghost);
+    position: relative;
+    z-index: 1;
     display: grid;
-    width: 34px;
+    width: 32px;
     height: 32px;
     place-items: center;
     border-radius: 9px;
@@ -207,6 +267,7 @@
     height: 20px;
     place-items: center;
     border-radius: 50%;
+    background: var(--paper);
   }
   .done .disc {
     background: var(--progress);
@@ -240,10 +301,21 @@
     .step {
       width: 26px;
     }
+    .stop.linked::after {
+      width: 6px;
+      margin-inline: -3px;
+    }
+    .games-item::before {
+      margin-left: 4px;
+    }
   }
   @media (max-width: 22.4em) {
     .step {
       width: 23px;
+    }
+    .stop.linked::after,
+    .games-item::before {
+      display: none;
     }
     .games {
       margin-left: 0;

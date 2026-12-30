@@ -35,11 +35,14 @@
 
 <Scene title={T.games.name[game]} how={T.games.what[game]} lit={fingerOf(" ")}>
   {#snippet corner()}<Score score={0} {best} lives={game === "blind" ? undefined : LIVES} />{/snippet}
-  <ol class="steps">
+  <ol class="steps tray">
     {#each T.games.steps[game] as text, i (i)}
       <li>
-        <span class="sketch"><Sketch picture="{game}{i as 0 | 1 | 2}" /></span>
-        <span class="text"><b aria-hidden="true">{i + 1}</b>{text}</span>
+        <div class="head">
+          <span class="sketch"><Sketch picture="{game}{i as 0 | 1 | 2}" /></span>
+          <b aria-hidden="true">0{i + 1}</b>
+        </div>
+        <span class="text">{text}</span>
       </li>
     {/each}
   </ol>
@@ -50,47 +53,69 @@
     position: absolute;
     inset: 0;
     display: grid;
-    align-content: center;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 28px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
   }
   li {
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 14px;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--round);
+    background: var(--key);
+    box-shadow: inset 0 1px 0 var(--key-edge);
+  }
+  .head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
   }
   .text {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 10px;
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 500;
-    line-height: 23px;
+    line-height: 20px;
     text-wrap: pretty;
   }
   b {
-    color: var(--accent-line);
-    font: 600 17px/23px var(--font-mono);
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    color: var(--sub);
+    font: 600 12px/1 var(--font-mono);
   }
   /* by the room there is: no pictures in a low place, smaller words in a narrow one */
-  @container (max-height: 125px) {
+  @container (max-height: 132px) {
+    .steps {
+      padding: 8px;
+      gap: 8px;
+    }
+    li {
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+    }
     .sketch {
       display: none;
     }
   }
   @container (max-width: 700px) {
     .steps {
-      gap: 16px;
+      gap: 8px;
+      padding: 8px;
+    }
+    li {
+      padding: 10px;
     }
     .text {
-      gap: 7px;
-      font-size: 15px;
-      line-height: 19px;
-    }
-    b {
-      font-size: 15px;
-      line-height: 19px;
+      font-size: 14px;
+      line-height: 18px;
     }
   }
   @container (max-width: 480px) {
@@ -100,6 +125,18 @@
     .steps {
       grid-template-columns: 1fr;
       gap: 6px;
+      padding: 8px;
+    }
+    li {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 6px 10px;
+    }
+  }
+  @media (forced-colors: active) {
+    li {
+      outline: 1px solid CanvasText;
     }
   }
 </style>

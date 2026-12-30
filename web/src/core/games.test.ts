@@ -12,6 +12,7 @@ import {
   newBlind,
   newRain,
   press,
+  RAIN_HEAL,
   type Rain,
   rainStage,
   recordsOf,
@@ -177,6 +178,44 @@ describe("Rain", () => {
     expect(rain.lives).toBe(0);
   });
 
+  it("sends a gust now and then: caught, it blows the other letters up, and they fall on from there", () => {
+    const rand = seeded(8);
+    let rain = newRain();
+    while (!rain.drops.some((d) => d.gust)) {
+      rain = fall(rain, FRAME, rand);
+      const low = falling(rain)[0];
+      if (low && !low.gust && low.y > 0.9) rain = press(rain, low.ch).rain;
+    }
+    const gust = rain.drops.find((d) => d.gust);
+    const others = falling(rain).filter((d) => d !== gust);
+    expect(others.length).toBeGreaterThan(0);
+    const low = { ...others[0], y: 0.8 } as (typeof others)[number];
+    rain = press({ ...rain, drops: [low, ...(gust ? [gust] : [])] }, gust?.ch ?? "").rain;
+    const at = () => rain.drops.find((d) => d.id === low.id)?.y ?? 1;
+    for (let ms = 0; ms < 500; ms += FRAME) rain = fall(rain, FRAME, rand);
+    expect(at()).toBeLessThan(0.45);
+    const blown = at();
+    for (let ms = 0; ms < 500; ms += FRAME) rain = fall(rain, FRAME, rand);
+    expect(at()).toBeGreaterThan(blown);
+  });
+
+  it("gives a life back for letters caught in a row, and a wrong key begins the row again", () => {
+    const drop = (ch: string) => ({ id: 1, ch, y: 0.1, ms: 5000 });
+    let rain: Rain = { ...newRain(), lives: LIVES - 1 };
+    const caught = (n: number) => {
+      for (let i = 0; i < n; i++) rain = press({ ...rain, drops: [drop("a")] }, "a").rain;
+    };
+    caught(RAIN_HEAL - 1);
+    expect(rain.lives).toBe(LIVES - 1);
+    rain = press({ ...rain, drops: [drop("a")] }, "q").rain;
+    caught(RAIN_HEAL - 1);
+    expect(rain.lives).toBe(LIVES - 1);
+    caught(1);
+    expect(rain).toMatchObject({ lives: LIVES, streak: 0 });
+    caught(RAIN_HEAL * 2);
+    expect(rain.lives).toBe(LIVES); // never more than at the start
+  });
+
   it("leaves a letter on its key for a moment: its key comes too late there, but is not wrong", () => {
     const rand = seeded(5);
     let rain = newRain();
@@ -190,6 +229,20 @@ describe("Rain", () => {
 });
 
 describe("Blindfold", () => {
+  it("shows two letters ahead, never one of the last three again", () => {
+    const rand = seeded(11);
+    let blind = newBlind(rand);
+    let all = blind.ask;
+    for (let n = 0; n < 200; n++) {
+      expect(blind.next).toHaveLength(2);
+      const [soon] = blind.next;
+      blind = find(blind, blind.ask, rand);
+      expect(blind.ask).toBe(soon);
+      expect(all.slice(-3)).not.toContain(blind.ask);
+      all += blind.ask;
+    }
+  });
+
   const right = (blind: Blind, rand: () => number) => find(blind, blind.ask, rand);
 
   it("takes every letter found off the board, until none is left", () => {

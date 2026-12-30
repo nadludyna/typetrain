@@ -14,6 +14,8 @@
   /** The place of the key that hides the keyboard, at the right end of the bottom row: from the drawing's right edge and
    * from its top. Board.svelte puts the key there, so that it can stay when the keyboard is gone. */
   export const HIDE = { right: PAD, y: PAD + 3 * ROW, w: 1.5 * PITCH - GAP, h: FOOT };
+  /** The place of the key that toggles the hands in Learn: directly left of HIDE on the bottom row. */
+  export const HANDS = { right: PAD + 1.5 * PITCH, y: PAD + 3 * ROW, w: 1.5 * PITCH - GAP, h: FOOT };
 </script>
 
 <script lang="ts">
@@ -86,7 +88,7 @@
           char: k.char,
           r,
           home: !!k.home,
-          color: plain ? "var(--yellow)" : (layout.fingers[k.finger]?.color ?? ""),
+          color: plain ? "var(--key-plain)" : (layout.fingers[k.finger]?.color ?? ""),
           x: PAD + at * PITCH,
           y: PAD + r * ROW,
           w: wide * PITCH - GAP,
@@ -202,17 +204,19 @@
   .plain {
     --open-side: var(--key-side);
     --open-ink: var(--key-on);
-    --open-top: var(--open-face);
+    --open-top: var(--key);
   }
-  /* the light theme keeps its darker yellow: the plain one is as light as the keys around it */
-  :global(:root:not([data-theme="light"])) .board.plain :global(.cap.open.now) {
-    --lit-face: var(--yellow);
+  /* no finger has a colour here, so the key to press is whole in the accent */
+  .board.plain :global(.cap.open.now) {
+    --lit-face: var(--accent);
+    --lit-side: var(--accent-side);
+    --on-key: var(--on-accent);
   }
   /* a key that steps back behind the one the screen is about: it goes grey, its letter stays readable */
   .aside {
     --open-side: var(--key-side);
     --open-ink: var(--key-dim);
-    --open-top: var(--open-face);
+    --open-top: var(--key);
   }
   /* while the user types, the key that was to press is up at once, as the next one is down */
   .typing :global(.pick:not(:hover) > .face) {

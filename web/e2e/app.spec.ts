@@ -478,6 +478,52 @@ test("Basics: a look at another mode, or a reload, keeps the open step, its roun
   await expect.poll(() => closed(stepBar(page, "wave"))).toBeCloseTo(2 / 4, 2);
 });
 
+test("Basics says at its end what comes next and that a step can be done again, in every window", async ({ page }) => {
+  for (const [lang, table] of Object.entries({ en, pl, ru })) {
+    for (const [width, height] of [
+      [1920, 1080],
+      [1366, 650],
+      [1280, 600],
+      [1100, 520],
+      [900, 620],
+      [683, 325],
+      [620, 700],
+    ] as const) {
+      const size = `${lang} ${width}x${height}`;
+      await page.setViewportSize({ width, height });
+      await open(
+        page,
+        "basics",
+        { lang, basics: { step: "games", round: 0, done: ["hands", "wave", "ladder", "words"] } },
+        "",
+      );
+      await expect(page.getByRole("heading", { name: table["basics.end.title"] }), size).toBeVisible();
+      if (height >= 480) await expect(page.getByText(table["basics.end.next"]), size).toBeVisible();
+      if (height >= 480 && width >= 640) await expect(page.getByText(table["basics.end.again"]), size).toBeVisible();
+      await still(page);
+      const { top, tray, board, rows } = await page.evaluate(() => {
+        const box = (of: string) => document.querySelector(of)?.getBoundingClientRect().toJSON();
+        const how = document.querySelector<HTMLElement>(".lesson .how");
+        return {
+          top: box(".lesson .top"),
+          tray: box(".choice"),
+          board: box(".board"),
+          rows: (how?.offsetHeight ?? 0) / 24,
+        };
+      });
+      expect(rows, `${size}: rows of the message`).toBeLessThan(1.5);
+      expect(top.bottom, `${size}: the message over the games`).toBeLessThanOrEqual(tray.top);
+      expect(tray.bottom, `${size}: the games over the keyboard`).toBeLessThanOrEqual(board.top + 1);
+    }
+  }
+});
+
+test("Basics without a step done says nothing of its end", async ({ page }) => {
+  await open(page, "basics", { basics: { step: "games", round: 0, done: ["hands", "wave", "ladder"] } }, "");
+  await expect(choice(page)).toBeVisible();
+  await expect(page.getByText(en["basics.end.again"])).toHaveCount(0);
+});
+
 test("Basics opens at the games again after a reload and after Learn, and its steps are there from them", async ({
   page,
 }) => {
@@ -591,9 +637,12 @@ test("Basics: the finger, the key to press and its key on the board have one col
     const key = await drawn(".path .key.lit", "background-color");
     expect(await drawn(".board .now > .face", "background-color"), `${theme}: on the board`).toEqual(key);
     expect(await drawn(".hand .finger.lit path", "fill"), `${theme}: the finger`).toEqual(key);
-    const [paper, past] = [await drawn("html", "background-color"), await drawn(".path .key.past", "background-color")];
-    const apart = Math.max(...paper.map((c, i) => Math.abs(c - (past[i] ?? 0))));
-    expect(apart, `${theme}: a pressed key on the page`).toBeGreaterThanOrEqual(12);
+    const [tray, past] = [
+      await drawn(".line.tray", "background-color"),
+      await drawn(".path .key.past", "background-color"),
+    ];
+    const apart = Math.max(...tray.map((c, i) => Math.abs(c - (past[i] ?? 0))));
+    expect(apart, `${theme}: a pressed key on its tray`).toBeGreaterThanOrEqual(12);
   }
 });
 
@@ -1957,6 +2006,42 @@ test("a key of the board hides the keyboard, as alt+k does, and stays in its pla
   expect(await key.boundingBox()).toEqual(place);
   await key.click();
   await expect(region).toBeHidden();
+});
+
+test("a key of the board hides the hands beside Learn, as alt+h does, and the page remembers it", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 700 });
+  await toLearn(page);
+  const hands = page.locator(".beside");
+  const key = page.getByRole("button", { name: /the hands$/ });
+  await expect(hands).toHaveCount(2);
+  for (const hand of await hands.all()) await expect(hand).toBeInViewport({ ratio: 1 });
+  // the finger of the next letter is lit, on one hand only
+  await expect(page.locator(".beside .finger.lit")).toHaveCount(1);
+  await expect(key).toHaveAccessibleName("Hide the hands");
+  await page.keyboard.press("Alt+h");
+  await expect(hands).toHaveCount(0);
+  await expect(key).toHaveAccessibleName("Show the hands");
+  await page.reload();
+  await expect(key).toHaveAccessibleName("Show the hands");
+  await expect(hands).toHaveCount(0);
+  await key.click();
+  await expect(hands).toHaveCount(2);
+  // they show the finger for a key of the board, so they go with it, and their key too
+  await page.keyboard.press("Alt+k");
+  await expect(hands).toHaveCount(0);
+  await expect(key).toBeHidden();
+  await page.keyboard.press("Alt+k");
+  await expect(hands).toHaveCount(2);
+  // no room beside the text: no hands, and no key for them
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await expect(hands.first()).toBeHidden();
+  await expect(key).toBeHidden();
+  // only Learn has them
+  await page.setViewportSize({ width: 1366, height: 700 });
+  await page.getByRole("button", { name: "Reinforce", exact: true }).click();
+  await expect(page.locator("[data-text]")).toBeVisible();
+  await expect(hands).toHaveCount(0);
+  await expect(key).toHaveCount(0);
 });
 
 test("the caret glides along its line, appears at once on a new one, and moves with it as the text scrolls", async ({

@@ -6,7 +6,7 @@
   import { paced } from "../../typing/boardState.svelte";
   import Hand from "../../ui/Hand.svelte";
 
-  let { title, how, others = [], paused, label = title, lit, free = false, corner, children }: {
+  let { title, how, others = [], paused, label = title, lit, corner, children }: {
     title: string;
     how: string;
     /** what a game says at its other moments: they keep their room, so nothing moves when the text changes */
@@ -17,8 +17,6 @@
     label?: string;
     /** the finger to press with, by its code, "" for none; undefined: no hands */
     lit?: string;
-    /** the picture may be drawn over the board */
-    free?: boolean;
     corner: Snippet;
     children: Snippet;
   } = $props();
@@ -28,7 +26,7 @@
   const finger = paced(() => lit ?? ""); // as the lit key on the board
 </script>
 
-<section class={["lesson flex h-full flex-col", { free }]} aria-label={label}>
+<section class="lesson flex h-full flex-col" aria-label={label}>
   <div class="top">
     {#key title}
       <div class="head appear">
@@ -127,10 +125,6 @@
     min-width: 0;
     container-type: size;
   }
-  /* containment would keep what is drawn over the board under it */
-  .free .picture {
-    container-type: normal;
-  }
   /* a narrow window: what to do has the whole width, under the name and the corner */
   @media (max-width: 39.94em) {
     .top {
@@ -171,8 +165,5 @@
     :global(.scrolls:has(> .lesson)) {
       overflow: visible;
     }
-  }
-  :global(.scrolls:has(> .lesson.free)) {
-    overflow: visible;
   }
 </style>

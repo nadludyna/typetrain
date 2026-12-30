@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The end of Basics, open at any time: the mini-games to choose from and, whole in the accent, the way on to Learn. The
-  // keys 1, 2 and 3 open the games, Enter opens Learn.
+  // The end of Basics, open at any time, which says what comes next once every step is done: the mini-games to choose from and, outlined in the accent, the way on to Learn.
+  // The keys 1, 2 and 3 open the games, Enter opens Learn.
   import { type Snippet, untrack } from "svelte";
   import { GAMES, type Game, recordsOf } from "../../core/games";
   import { keys } from "../../core/route.svelte";
@@ -13,7 +13,7 @@
   import Scene from "./Scene.svelte";
   import Sketch from "./Sketch.svelte";
 
-  let { corner, open }: { corner: Snippet; open: (game: Game) => void } = $props();
+  let { corner, ended, open }: { corner: Snippet; /** every step is done */ ended: boolean; open: (game: Game) => void } = $props();
 
   const records = recordsOf(kept("games", null));
   // the letters open in Learn, none while the server does not answer. Whoever has more of them than Learn starts with
@@ -40,11 +40,12 @@
   board(Layer.screen, () => ({ caps: fullCaps(letters) }));
 </script>
 
-<Scene title={T.games.title} how={n ? "" : T.server} {corner}>
-  <div class="choice">
+<Scene title={ended ? T.basics.end.title : T.games.title} how={!n ? T.server : ended ? T.basics.end.next : ""} {corner}>
+  <div class={["choice tray", { ended }]}>
     {#each GAMES as game, i (game)}
       {@render tile(game, T.games.name[game], records[game] ? T.games.best(records[game]) : T.games.what[game], `${i + 1}`, () => open(game))}
     {/each}
+    <span class="sep" aria-hidden="true"></span>
     {#if begun}
       {@render tile("learn", T.toLearn.go, T.letter.openOf(n, app.learn?.letters.length ?? n), "enter", learn)}
     {:else}
@@ -54,7 +55,7 @@
 </Scene>
 
 {#snippet tile(picture: Game | "learn", name: string, what: string, key: string, press: () => void)}
-  <button type="button" class={["tile hue", { learn: picture === "learn" }]} aria-keyshortcuts={key === "enter" ? "Enter" : key} onclick={once(press)}>
+  <button type="button" class={["tile", { learn: picture === "learn" }]} aria-keyshortcuts={key === "enter" ? "Enter" : key} onclick={once(press)}>
     <span class="sketch"><Sketch {picture} /></span>
     <span class="name">{name}</span>
     <span class="what">{what}</span>
@@ -67,23 +68,28 @@
     position: absolute;
     inset: 0;
     display: grid;
-    max-height: 136px;
-    grid-template-columns: repeat(3, 1fr) calc(25% + 12px);
+    max-height: 152px;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 1px minmax(0, 1.06fr);
     grid-auto-rows: 1fr;
-    gap: 12px;
-    padding-bottom: 5px;
+    gap: 10px;
+    padding: 12px 12px 16px;
+  }
+  .sep {
+    margin: 10px 2px;
+    background: var(--ghost);
+    opacity: 0.65;
   }
   .tile {
     position: relative;
     display: flex;
     min-width: 0;
     flex-direction: column;
-    padding: 12px 14px 9px;
+    padding: 11px 14px 9px;
     border-radius: var(--round);
     background: var(--key);
     box-shadow:
       inset 0 1px 0 var(--key-edge),
-      0 5px 0 var(--key-side);
+      0 4px 0 var(--key-side);
     text-align: left;
     transition:
       translate 120ms var(--ease),
@@ -93,46 +99,75 @@
     translate: 0 -2px;
   }
   .sketch {
-    margin: 0 18px auto 0; /* beside it stands the key's number */
+    margin: 0 28px auto 0; /* beside it stands the key's shortcut chip */
   }
   .name {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 600;
-    line-height: 26px;
+    line-height: 24px;
   }
   .what,
   .number {
     color: var(--key-num);
   }
   .what {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 19px;
   }
   .number {
     position: absolute;
-    top: 12px;
-    right: 14px;
-    font: 500 14px/1 var(--font-mono);
+    top: 10px;
+    right: 12px;
+    display: inline-flex;
+    min-width: 22px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 6px;
+    border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    font: 500 12px/1 var(--font-mono);
   }
-  /* the way on: whole in the accent, as every button that is the next thing to do */
+  /* the way on: same keycap surface as its neighbours, singled out by an accent outline */
   .learn {
-    margin-left: 24px; /* it is no game */
-    background: var(--whole);
-    box-shadow: 0 5px 0 oklch(from var(--c) 0.5 calc(c * 0.8) h);
-    --sketch: var(--on-key);
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in srgb, var(--accent-line) 78%, transparent),
+      0 4px 0 var(--key-side);
   }
-  .learn,
-  .learn .what,
+  .learn:hover {
+    box-shadow:
+      inset 0 0 0 1.5px var(--accent-line),
+      0 4px 0 var(--key-side);
+  }
   .learn .number {
-    color: var(--on-key);
+    border-color: color-mix(in srgb, var(--accent-line) 42%, transparent);
+    background: color-mix(in srgb, var(--accent-line) 12%, transparent);
+    color: var(--accent-text);
   }
   /* a key here needs less height than a picture (Scene.svelte), and must not reach the board in a low window */
   :global(.exercise:has(.choice)) {
-    min-height: 72px;
+    min-height: 76px;
+  }
+  /* at the end of the steps there are two notes, one on each side: they keep a row of their own in a low window too */
+  @media (min-height: 30em) and (max-height: 39.99em) and (min-width: 40em) {
+    :global(.lesson:has(.choice.ended) .head) {
+      display: block;
+    }
+  }
+  /* a laptop at 200 % zoom has room for the name alone: the games and the way on to Learn stand right under it */
+  @media (max-height: 29.99em) and (min-width: 40em) {
+    :global(.lesson:has(.choice.ended) .how) {
+      display: none;
+    }
   }
   /* by the room there is for the keys: smaller words, then two rows, and no pictures where a key is too low for one */
   @container (max-width: 760px) {
+    .choice {
+      gap: 8px;
+      padding: 8px 8px 12px;
+    }
     .name {
       font-size: 17px;
       line-height: 22px;
@@ -141,21 +176,24 @@
       display: none; /* it would stand on the picture */
     }
   }
-  @container (max-height: 117px) {
+  @container (max-height: 132px) {
     .sketch {
       display: none;
+    }
+    .choice {
+      padding: 8px 8px 12px;
     }
     .tile {
       justify-content: center;
       padding-block: 4px;
     }
   }
-  @container (max-height: 90px) {
+  @container (max-height: 98px) {
     .learn .number {
       display: none; /* it would stand on the name */
     }
   }
-  @container (min-width: 560.01px) and (max-width: 760px) and (max-height: 117px) {
+  @container (min-width: 560.01px) and (max-width: 760px) and (max-height: 132px) {
     .learn .what {
       display: none;
     }
@@ -164,10 +202,11 @@
     .choice {
       max-height: 272px;
       grid-template-columns: 1fr 1fr;
-      gap: 15px 10px;
+      gap: 12px 10px;
+      padding: 10px 10px 14px;
     }
-    .learn {
-      margin-left: 0;
+    .sep {
+      display: none;
     }
   }
   @container (max-width: 320px) {
@@ -175,7 +214,7 @@
       padding-inline: 10px; /* the Russian words of the way on to Learn keep to its height */
     }
   }
-  @container (max-width: 560px) and (max-height: 239px) {
+  @container (max-width: 560px) and (max-height: 248px) {
     .sketch,
     .number {
       display: none;
@@ -185,7 +224,7 @@
       padding-block: 4px;
     }
   }
-  @container (max-width: 320px) and (max-height: 239px) {
+  @container (max-width: 320px) and (max-height: 248px) {
     .learn .what {
       display: none;
     }
