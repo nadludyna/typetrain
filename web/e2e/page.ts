@@ -158,8 +158,8 @@ export const lastRound = (page: Page) => page.locator("[data-pace=last]");
 /** learnt is the accuracy of the last round of Learn, in the line under its text. */
 export const learnt = (page: Page) => page.locator("[data-tempo=last] [data-accuracy]");
 
-/** typeLearn types a round of Learn to its end: until it is sent to the server, which takes none over 400 wpm. */
-export async function typeLearn(page: Page, { delay = 45, wrongAt = -1 } = {}) {
+/** typeLearn types a round of Learn to its end: until it is sent to the server. */
+export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
   let sent = false;
   const watch = (r: Request) => {
     sent ||= r.url().endsWith("/api/learn/results");
