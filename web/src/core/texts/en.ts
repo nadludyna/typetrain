@@ -69,7 +69,7 @@ export const en = {
   "result.best": "best",
   "result.goalUp": "goal {from} → {to}",
   "result.goalSet": "goal {n} wpm",
-  "newWords.title": "New words: top {n}",
+  "newWords.title": "New words",
   "newWords.some": "Among them",
   "result.levelDown": "back to the top {n} words",
   "data.resetButton": "Reset progress",

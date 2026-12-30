@@ -344,7 +344,7 @@ for (const size of [
     await open(page, "practice");
     await type(page, 1000);
     const card = page.getByRole("status").filter({ has: page.getByRole("heading") });
-    await expect(card.getByRole("heading", { name: "New words: top 1000" })).toBeVisible();
+    await expect(card.getByRole("heading", { name: "New words" })).toBeVisible();
     expect(await settings(page)).toContain("1000 most common words"); // the level is marked in one place
     await expect(card.getByRole("list")).toHaveCount(0);
     const some = card.locator("p");

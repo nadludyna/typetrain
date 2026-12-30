@@ -70,7 +70,7 @@ export const ru: Table = {
   "result.best": "рекорд",
   "result.goalUp": "цель {from} → {to}",
   "result.goalSet": "цель {n} сл/мин",
-  "newWords.title": "Новые слова: топ-{n}",
+  "newWords.title": "Новые слова",
   "newWords.some": "Среди них",
   "result.levelDown": "снова топ-{n} слов",
   "data.resetButton": "Сбросить прогресс",

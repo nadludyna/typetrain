@@ -1,7 +1,8 @@
 <script lang="ts">
   // The header, from one end of the window to the other. Left: the site's name, which opens Basics, and the modes. Right:
-  // what is about the site and not about typing, in one row and one size: the language, the theme and the source code. It shows the screen that is on the page, not what was asked for last, so with a key hammered
-  // it changes with the page, twice a second at most.
+  // what is about the site and not about typing, in one row and one size: the language, the theme and the source code. It
+  // shows the screen that is on the page, not what was asked for last, so with a key hammered it changes with the page,
+  // twice a second at most.
   import { app, SCREENS, type Screen } from "../core/state.svelte";
   import { LANGS, T } from "../core/texts.svelte";
   import Name, { NAME } from "./Name.svelte";

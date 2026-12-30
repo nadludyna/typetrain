@@ -70,7 +70,7 @@ export const pl: Table = {
   "result.best": "rekord",
   "result.goalUp": "cel {from} → {to}",
   "result.goalSet": "cel {n} sł./min",
-  "newWords.title": "Nowe słowa: top {n}",
+  "newWords.title": "Nowe słowa",
   "newWords.some": "Wśród nich",
   "result.levelDown": "znów top {n} słów",
   "data.resetButton": "Zresetuj postępy",

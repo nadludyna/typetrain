@@ -77,7 +77,7 @@ export function practiceSource(): Source {
           changes,
         },
         // first rounds that came hard: Learn may suit the typist better, said once, as the server says it once
-        next: res.toLearn ? { show: "toLearn" } : moved > 0 ? { show: "words", level: to } : null,
+        next: res.toLearn ? { show: "toLearn" } : moved > 0 ? { show: "words" } : null,
       };
     },
   };

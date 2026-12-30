@@ -41,7 +41,7 @@ describe("the word level after a round of Practice", () => {
   });
 
   it("goes up with a card or down with a word on the line under the text, as the server says", async () => {
-    expect(await endAt(1, stats(2, 1))).toMatchObject({ result: { changes: [] }, next: { show: "words", level: 2 } });
+    expect(await endAt(1, stats(2, 1))).toMatchObject({ result: { changes: [] }, next: { show: "words" } });
     expect(await endAt(2, stats(1, -1))).toMatchObject({
       result: { changes: [{ kind: "back", words: 200 }] },
       next: null,

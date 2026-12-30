@@ -18,7 +18,7 @@ export interface Length {
 export type Card =
   | { show: "opened"; letter: string /** the advice to go on to Reinforce comes after it */; skilled: boolean }
   | { show: "finish" }
-  | { show: "words"; level: number }
+  | { show: "words" }
   | { show: "skilled" }
   | { show: "toLearn" };
 

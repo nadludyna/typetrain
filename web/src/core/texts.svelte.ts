@@ -149,7 +149,7 @@ function build(lang: Lang) {
       title: s("skilled.title"),
       why: (wpm: number, p: number) => s("skilled.why", { wpm, p }),
     },
-    newWords: { title: (n: number) => s("newWords.title", { n: written(n) }), some: s("newWords.some") },
+    newWords: { title: s("newWords.title"), some: s("newWords.some") },
     toLearn: {
       title: s("toLearn.title"),
       why: (wpm: number, p: number) => s("toLearn.why", { wpm, p }),

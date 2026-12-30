@@ -7,14 +7,14 @@
   import { practiceCaps } from "../typing/caps";
   import Card from "./Card.svelte";
 
-  let { level, done }: { level: number; done: () => void } = $props();
+  let { done }: { done: () => void } = $props();
 
   const SOME = 6; // they stand in one line, beside the button
   const caps = practiceCaps();
   board(Layer.card, () => ({ caps, plain: true }));
 </script>
 
-<Card title={T.newWords.title(app.practice?.wordLevels[level - 1] ?? 0)} actions={[{ keys: ["Enter", "Escape"], chip: "enter", label: T.letter.start, go: done }]}>
+<Card title={T.newWords.title} actions={[{ keys: ["Enter", "Escape"], chip: "enter", label: T.letter.start, go: done }]}>
   {#if app.practice?.newWords.length}
     <p class="words"
       ><span class="sr-only">{T.newWords.some}:</span>{#each app.practice.newWords.slice(0, SOME) as word (word)}{" "}<span class="word">{word}</span>{/each}</p
