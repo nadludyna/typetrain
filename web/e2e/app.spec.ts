@@ -8,12 +8,13 @@ import { en, type Key } from "../src/core/texts/en.ts";
 import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
 import {
-  AT_GAMES,
+  AT_END,
   asked,
   bring,
-  choice,
   count,
   demo,
+  end,
+  exercise,
   finishes,
   foot,
   keep,
@@ -316,13 +317,21 @@ test("Basics: a step is a few rounds, then the next opens by itself; arrows and 
   await page.keyboard.press("Enter");
   await page.waitForTimeout(600);
   await expect(lesson(page, "words")).toBeVisible();
+  // there is no end to go to before the last word is typed
   await page.keyboard.press("ArrowRight");
-  await expect(choice(page)).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(lesson(page, "words")).toBeVisible();
+  while (!(await end(page).count())) {
+    if (await exercise(page).count()) await play(page);
+    await page.waitForTimeout(550);
+  }
   await page.keyboard.press("ArrowLeft"); // back to the last step, and on again
   await expect(lesson(page, "words")).toBeVisible();
   await page.keyboard.press("ArrowRight");
-  await expect(choice(page)).toBeVisible();
-  await page.waitForTimeout(600); // the choice takes no Enter in its first half second
+  await expect(end(page)).toBeVisible();
+  await page.keyboard.press("Enter"); // too early: it may belong to the last word
+  await page.waitForTimeout(600);
+  await expect(end(page)).toBeVisible();
   await page.keyboard.press("Enter");
   // Learn, with no question: it was asked on the first visit
   await expect(
@@ -367,7 +376,6 @@ for (const [lang, table] of [
         expect(off, at).toEqual([]);
         await page.keyboard.press("ArrowRight");
       }
-      await expect(choice(page, table)).toBeVisible();
       for (const _ of STEPS) await page.keyboard.press("ArrowLeft");
     }
   });
@@ -481,7 +489,7 @@ test("Basics: a look at another mode, or a reload, keeps the open step, its roun
   await expect.poll(() => closed(stepBar(page, "wave"))).toBeCloseTo(2 / 4, 2);
 });
 
-test("Basics says at its end what comes next and that a step can be done again, in every window", async ({ page }) => {
+test("the end of Basics has room between its name and the keyboard, in every window", async ({ page }) => {
   for (const [lang, table] of Object.entries({ en, pl, ru })) {
     for (const [width, height] of [
       [1920, 1080],
@@ -494,57 +502,59 @@ test("Basics says at its end what comes next and that a step can be done again, 
     ] as const) {
       const size = `${lang} ${width}x${height}`;
       await page.setViewportSize({ width, height });
-      await open(
-        page,
-        "basics",
-        { lang, basics: { step: "games", round: 0, done: ["hands", "wave", "ladder", "words"] } },
-        "",
-      );
-      await expect(page.getByRole("heading", { name: table["basics.end.title"] }), size).toBeVisible();
-      if (height >= 480) await expect(page.getByText(table["basics.end.next"]), size).toBeVisible();
-      if (height >= 480 && width >= 640) await expect(page.getByText(table["basics.end.again"]), size).toBeVisible();
+      await open(page, "basics", { lang, ...AT_END }, "");
+      await expect(end(page, table), size).toBeVisible();
       await still(page);
-      const { top, tray, board, rows } = await page.evaluate(() => {
-        const box = (of: string) => document.querySelector(of)?.getBoundingClientRect().toJSON();
-        const how = document.querySelector<HTMLElement>(".lesson .how");
+      const { top, tray, tiles, board } = await page.evaluate(() => {
+        const box = (el: Element | null) => el?.getBoundingClientRect().toJSON();
         return {
-          top: box(".lesson .top"),
-          tray: box(".choice"),
-          board: box(".board"),
-          rows: (how?.offsetHeight ?? 0) / 24,
+          top: box(document.querySelector(".lesson .top")),
+          tray: box(document.querySelector(".end")),
+          tiles: [...document.querySelectorAll(".end button")].map(box),
+          board: box(document.querySelector(".board")),
         };
       });
-      expect(rows, `${size}: rows of the message`).toBeLessThan(1.5);
-      expect(top.bottom, `${size}: the message over the games`).toBeLessThanOrEqual(tray.top);
-      expect(tray.bottom, `${size}: the games over the keyboard`).toBeLessThanOrEqual(board.top + 1);
+      expect(top.bottom, `${size}: the name over the tray`).toBeLessThanOrEqual(tray.top);
+      expect(tray.bottom, `${size}: the tray over the keyboard`).toBeLessThanOrEqual(board.top + 1);
+      expect(tiles, `${size}: the steps and Learn`).toHaveLength(5);
+      for (const tile of tiles) {
+        expect(tile.top, `${size}: a button in the tray`).toBeGreaterThan(tray.top);
+        expect(tile.bottom, `${size}: a button in the tray`).toBeLessThan(tray.bottom);
+      }
     }
   }
 });
 
-test("Basics without a step done says nothing of its end", async ({ page }) => {
-  await open(page, "basics", { basics: { step: "games", round: 0, done: ["hands", "wave", "ladder"] } }, "");
-  await expect(choice(page)).toBeVisible();
-  await expect(page.getByText(en["basics.end.again"])).toHaveCount(0);
-});
-
-test("Basics opens at the games again after a reload and after Learn, and its steps are there from them", async ({
+test("Basics left at the mini-games of an older version opens at its end, or at the first step not done", async ({
   page,
 }) => {
-  await answered(page);
-  await page.goto("/");
-  await stepBar(page, "words").click();
-  await expect(lesson(page, "words")).toBeVisible();
-  await page.keyboard.press("ArrowRight");
-  await expect(choice(page)).toBeVisible();
+  await open(page, "basics", { basics: { step: "games", round: 0, done: STEPS }, games: { rain: 40 } }, "");
+  await expect(end(page)).toBeVisible();
+  await set(page, { basics: { step: "games", round: 0, done: ["hands"] } });
   await page.reload();
-  await expect(choice(page)).toBeVisible();
-  await page.waitForTimeout(600); // the choice takes no Enter in its first half second
+  await expect(lesson(page, "wave")).toBeVisible();
+});
+
+test("Basics opens at its end again after a reload and after Learn, and any step can be done again from there", async ({
+  page,
+}) => {
+  await open(page, "basics", AT_END, "");
+  await expect(end(page)).toBeVisible();
+  await expect(page.locator("[data-key][data-lit]")).toHaveCount(26);
+  await page.waitForTimeout(600); // the end takes no Enter in its first half second
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-text]")).toBeVisible();
   await page.keyboard.press("Alt+1");
-  await expect(choice(page)).toBeVisible();
-  await stepBar(page, "hands").click();
-  await expect(lesson(page)).toBeVisible();
+  await expect(end(page)).toBeVisible();
+  for (const step of ["hands", "ladder"] as const) {
+    await page.getByRole("button", { name: en[`basics.name.${step}`], exact: true }).click();
+    await expect(lesson(page, step)).toBeVisible();
+    await set(page, AT_END);
+    await page.reload();
+    await expect(end(page)).toBeVisible();
+  }
+  await page.keyboard.press("ArrowLeft");
+  await expect(lesson(page, "words")).toBeVisible();
 });
 
 test("Basics kept by the version with six numbered steps begins from the first one", async ({ page }) => {
@@ -1449,24 +1459,6 @@ test("Learn: a round given up counts nothing, and the space bar says nothing", a
   await page.keyboard.press("Tab");
   await expect(bars).toHaveCount(0);
   await expect.poll(() => marks(page), "a round given up counts nothing").toEqual(before);
-});
-
-test("Basics ends with the way on to Learn, with how many letters are open for whoever has begun", async ({ page }) => {
-  await answered(page);
-  await keep(page, AT_GAMES);
-  await page.goto("/");
-  await expect(choice(page)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start Learn letter by letter" })).toBeVisible();
-  await expect(page.locator("[data-key][data-lit]")).toHaveCount(6); // as Learn shows them a moment later
-  await bring(page);
-  await page.reload();
-  const { unlocked } = await page.request.get("/api/learn/stats").then((r) => r.json());
-  expect(unlocked).toBeGreaterThan(6);
-  await expect(page.getByRole("button", { name: `Go to Learn ${unlocked} of 26 letters open` })).toBeVisible();
-  await expect(page.locator("[data-key][data-lit]")).toHaveCount(unlocked);
-  // the digits open games here, but with alt still a mode
-  await page.keyboard.press("Alt+3");
-  await expect(page.getByRole("button", { name: "Reinforce", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
 test("the open mode is told by the colour of its word alone, by click and by key", async ({ page }) => {

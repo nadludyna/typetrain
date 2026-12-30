@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OPEN, progressOf, rounds, STEPS, spots } from "./basics";
+import { LETTERS, OPEN, progressOf, rounds, STEPS, spots } from "./basics";
 
 /** seeded is a small repeatable random, so a failing round can be seen again. */
 function seeded(seed: number) {
@@ -18,9 +18,22 @@ describe("progressOf", () => {
   it("reads back what was kept", () => {
     for (const kept of [
       { step: "wave", round: 3, done: ["hands", "ladder"] },
-      { step: "games", round: 0, done: [...STEPS] },
+      { step: "end", round: 0, done: [...STEPS] },
     ])
       expect(progressOf(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
+  });
+
+  it("puts whoever was at the mini-games of an older page at the end, or at the first step not done", () => {
+    const at = (done: string[]) => progressOf({ step: "games", round: 0, done });
+    expect(at([...STEPS])).toEqual({ step: "end", round: 0, done: [...STEPS] });
+    expect(at(["hands", "words"])).toEqual({ step: "end", round: 0, done: ["hands", "words"] });
+    expect(at(["hands", "ladder"])).toEqual({ step: "wave", round: 0, done: ["hands", "ladder"] });
+    expect(at([])).toEqual({ step: "hands", round: 0, done: [] });
+  });
+
+  it("keeps the finished steps when the open one has fewer rounds than on an older page", () => {
+    const done = ["hands", "wave", "ladder"];
+    expect(progressOf({ step: "words", round: 5, done })).toEqual({ step: "words", round: 0, done });
   });
 
   it("starts from the beginning for what Basics cannot have, and for the numbered steps of an older page", () => {
@@ -33,7 +46,6 @@ describe("progressOf", () => {
       { step: 2, round: 1, done: [0, 1] },
       { step: "mirror", round: 1, done: ["hands"] },
       { step: "wave", round: -1 },
-      { step: "wave", round: 40 },
       { step: "wave", round: "1" },
     ])
       expect(progressOf(bad), JSON.stringify(bad)).toEqual(start);
@@ -54,6 +66,14 @@ describe("the rounds of Basics", () => {
     for (const { step, list } of all)
       for (const round of list)
         for (const ch of round.trim()) expect(`${OPEN[step]} `, `${step}: ${round}`).toContain(ch);
+  });
+
+  it("ask for every letter at least twice, whatever words come", () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const rand = seeded(seed);
+      const text = STEPS.flatMap((step) => rounds(step, rand)).join("");
+      for (const ch of LETTERS) expect(text.split(ch).length - 1, `${ch}, seed ${seed}`).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it("use every finger in every step", () => {

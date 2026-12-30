@@ -1,35 +1,28 @@
 <script lang="ts">
-  // The place of an exercise or a mini-game above the board: its name and what to do on the left, a corner on the right,
-  // and under them the picture.
+  // The place of an exercise, or of the end of Basics, above the board: its name and what to do on the left, a corner on
+  // the right, and under them the picture.
   import type { Snippet } from "svelte";
-  import { T } from "../../core/texts.svelte";
 
-  let { title, how, others = [], paused, label = title, corner, children }: {
+  let { title, how, label = title, corner, children }: {
     title: string;
-    how: string;
-    /** what a game says at its other moments: they keep their room, so nothing moves when the text changes */
-    others?: string[];
-    /** the game waits, and says so in place of what to do; undefined: nothing here waits */
-    paused?: boolean;
+    how?: string;
     /** the accessible name of the whole place */
     label?: string;
-    corner: Snippet;
+    /** what else opens from here; the end of Basics has it all in its picture */
+    corner?: Snippet;
     children: Snippet;
   } = $props();
-
-  const says = $derived(paused ? T.games.paused : how);
-  const texts = $derived([...new Set([how, ...others, ...(paused === undefined ? [] : [T.games.paused])])]);
 </script>
 
 <section class="lesson flex h-full flex-col" aria-label={label}>
   <div class="top">
     {#key title}
-      <div class="head appear">
+      <div class={["head appear", { alone: !how }]}>
         <h2 class="title">{title}</h2>
-        <p class={["how", { live: paused !== undefined }]}>{#each texts as text (text)}<span class={{ off: text !== says }}>{text}</span>{/each}</p>
+        {#if how}<p class="how">{how}</p>{/if}
       </div>
     {/key}
-    {@render corner()}
+    {@render corner?.()}
   </div>
   <div class="exercise">
     <div class="picture">{@render children()}</div>
@@ -53,23 +46,16 @@
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
+  /* with nothing under it the name stands right over the picture, which keeps its place from one screen to the next */
+  .alone .title {
+    margin-top: 28px;
+  }
   .how {
-    display: grid;
     margin-top: 4px;
     color: var(--sub);
     font-size: 17px;
     font-weight: 500;
     line-height: 24px;
-  }
-  /* what to do right now in a game: it changes, so it is read again and again */
-  .how.live {
-    color: var(--ink);
-  }
-  .how > span {
-    grid-area: 1 / 1;
-  }
-  .how > .off {
-    visibility: hidden;
   }
   /* shifted down by --lower, into the gap above the board, to keep the keys away from the instruction above them */
   .exercise {
@@ -114,8 +100,21 @@
       grid-column: 1 / -1;
     }
   }
+  /* the narrowest: a long name takes two rows beside the corner */
+  @media (max-width: 22.4em) {
+    .top {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .title {
+      line-height: 30px;
+      white-space: normal;
+    }
+  }
   /* a low window: the name and what to do in one row, and the picture may reach over the gap above the board */
   @media (max-height: 39.99em) and (min-width: 40em) {
+    .alone .title {
+      margin-top: 0;
+    }
     .head {
       display: flex;
       align-items: baseline;
