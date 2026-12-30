@@ -46,9 +46,9 @@
   $effect.pre(() => {
     if (!live.typing || !stats) stats = app.practice;
   });
-  const fill = $derived(stats ? fillAfter(stats, live.typing ? live.paces : []) : null);
+  const fill = settled(() => (stats ? fillAfter(stats, live.typing ? live.paces : []) : null), VIEW_MS);
   $effect.pre(() => {
-    marks.fill = fill;
+    marks.fill = fill();
   });
 
   // The speed at the top of the bars. A fast typist gets more room, a whole step at a time, so the bars of a round are seldom

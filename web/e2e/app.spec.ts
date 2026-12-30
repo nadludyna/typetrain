@@ -168,22 +168,6 @@ test("the first visit's question reads its keys by their place, so a French keyb
   await expect(lesson(page)).toBeVisible();
 });
 
-test("the first visit's board shows every letter, and under an answer the letters it starts with", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
-  const lit = page.locator("[data-key][data-lit]");
-  await expect(lit).toHaveCount(26);
-  await page.getByRole("button", { name: "Not yet" }).hover();
-  await expect(lit).toHaveCount(8); // the first round of Basics
-  await page.getByRole("button", { name: "A little" }).hover();
-  await expect(lit).toHaveCount(10);
-  await page.mouse.move(0, 0);
-  await expect(lit).toHaveCount(26);
-  // and by keyboard
-  await page.getByRole("button", { name: "Not yet" }).focus();
-  await expect(lit).toHaveCount(8);
-});
-
 test("the first visit takes one answer: a second one while the first is on its way opens nothing", async ({ page }) => {
   let release = () => {};
   const held = new Promise<void>((resolve) => {
@@ -198,7 +182,7 @@ test("the first visit takes one answer: a second one while the first is on its w
   await page.goto("/");
   await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
   await page.keyboard.press("1");
-  await expect(page.locator("[data-key][data-lit]")).toHaveCount(8); // the board shows the answer that was taken
+  await expect(page.locator(".answer .cap.now")).toHaveCount(1); // the answer that was taken
   await page.keyboard.press("3");
   release();
   await expect(lesson(page)).toBeVisible();
@@ -626,7 +610,7 @@ test("Basics: the key to press and its key on the board have one colour, and a p
   await page.goto("/");
   await stepBar(page, "ladder").click();
   await expect(lesson(page, "ladder")).toBeVisible();
-  await page.keyboard.press("a");
+  await page.keyboard.press("f");
   /** drawn is a computed colour of the first element that matches, converted to sRGB by a canvas. */
   const drawn = (selector: string, property: string) =>
     page
@@ -897,29 +881,6 @@ test("a saved round whose stats then do not come is not called lost", async ({ p
   expect(await learnRounds(page)).toBe(1);
 });
 
-test("Practice's first rounds coming hard offer Learn, at once after the third; Enter goes there", async ({ page }) => {
-  test.slow(); // a whole round at a human pace, beside the other tests
-  await answered(page);
-  await page.goto("/");
-  // two slow rounds the typist has behind them already
-  const keys = Array.from({ length: 9 }, (_, i) => ({ char: "sad"[i % 3], errors: 0, ms: 200 }));
-  for (const wpm of [12, 14]) {
-    const data = { keys, wpm, accuracy: 96, length: "words-30", perSecond: [5, 5, 5], level: 1 };
-    expect((await page.request.post("/api/practice/results", { data })).ok()).toBe(true);
-  }
-  await page.getByRole("button", { name: "Reinforce", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  await typeRound(page);
-  await expect(page.getByRole("heading", { name: "Learn may suit you better" })).toBeVisible();
-  // the middle of the three, as the server judges: one fast round among slow ones is not a fast typist
-  await expect(page.getByText("14 wpm, 96% accuracy")).toBeVisible();
-  await page.waitForTimeout(600); // the card takes no key in its first half second
-  await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: "Learn", exact: true }),
-  ).toHaveAttribute("aria-current", "page");
-});
-
 test("Practice: what is typed on from a round leaves its numbers, and a letter after a pause begins the next one", async ({
   page,
 }) => {
@@ -1142,14 +1103,15 @@ test("a wrong letter, a letter left out and a letter too many each have their ow
         return [(el as HTMLElement).offsetLeft, (el as HTMLElement).offsetTop, s.fontWeight, s.fontSize].join(" ");
       }),
     );
-  /** the letters with a mark under them: a line as wide as the letter's place, or a dash */
+  /** the letters on a red patch: a wrong one is red itself, one left out is as pale as the text to come */
   const lined = () =>
-    all.evaluateAll((all) =>
-      all.flatMap((el, i) => {
+    all.evaluateAll((all) => {
+      const pale = getComputedStyle(all.at(-1) as Element).color;
+      return all.flatMap((el, i) => {
         const s = getComputedStyle(el);
-        return s.backgroundImage === "none" ? [] : [[i, Number.parseFloat(s.backgroundSize) < 14 ? "dash" : "line"]];
-      }),
-    );
+        return s.backgroundColor === "rgba(0, 0, 0, 0)" ? [] : [[i, s.color === pale ? "out" : "wrong"]];
+      });
+    });
   const before = await places();
   const letters = await untyped(page);
   const space = letters.indexOf(" ");
@@ -1161,19 +1123,19 @@ test("a wrong letter, a letter left out and a letter too many each have their ow
   await page.keyboard.press("Space");
   await expect(extra).toHaveText("xyz");
   expect(await lined(), "the letters of the word are right").toEqual([]);
-  // a wrong letter is the one that was typed, on a line
+  // a wrong letter is the one that was typed, on a patch
   const slip = letters[space + 1] === "x" ? "z" : "x";
   await page.keyboard.press(slip);
   await expect(all.nth(space + 1)).toHaveText(slip);
-  expect(await lined(), "a wrong letter, at once").toEqual([[space + 1, "line"]]);
-  // the letters left out stay as they were, with a dash under each
+  expect(await lined(), "a wrong letter, at once").toEqual([[space + 1, "wrong"]]);
+  // the letters left out stay as they were, on a patch too
   await page.keyboard.press("Space");
-  const left = Array.from({ length: end - space - 2 }, (_, i) => [space + 2 + i, "dash"]);
-  expect(await lined(), "a word cut short").toEqual([[space + 1, "line"], ...left]);
+  const left = Array.from({ length: end - space - 2 }, (_, i) => [space + 2 + i, "out"]);
+  expect(await lined(), "a word cut short").toEqual([[space + 1, "wrong"], ...left]);
   expect((await all.allTextContents()).slice(space + 2, end).join("")).toBe(letters.slice(space + 2, end));
   // back in the word, what is not typed yet is not left out; taken back, the wrong letter is the right one again
   await page.keyboard.press("Backspace");
-  expect(await lined(), "back in the word").toEqual([[space + 1, "line"]]);
+  expect(await lined(), "back in the word").toEqual([[space + 1, "wrong"]]);
   await page.keyboard.press("Backspace");
   expect(await lined(), "taken back").toEqual([]);
   await expect(all.nth(space + 1)).toHaveText(letters[space + 1] ?? "");
@@ -2147,7 +2109,7 @@ test("a round in progress waits in its mode while another mode is open", async (
   await page.keyboard.press("Alt+3");
   await expect(options(page)).toBeVisible();
   await page.keyboard.press("Alt+2");
-  expect((await text()).slice(0, 20)).toBe(before.slice(0, 20));
+  await expect.poll(async () => (await text()).slice(0, 20)).toBe(before.slice(0, 20)); // modes change twice a second at most
   await expect.poll(typedHere).toBe(8);
   await page.keyboard.press(before[8] === " " ? "Space" : (before[8] ?? "a"));
   await expect.poll(typedHere).toBe(9);

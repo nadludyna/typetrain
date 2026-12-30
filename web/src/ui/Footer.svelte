@@ -3,12 +3,13 @@
   // keyboard or shows it again. It stays in its place whether the keyboard is there or not; its arrow says which way it goes.
   import { app, type Mode } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
+  import { keysHidden } from "../typing/boardState.svelte";
   import { once } from "./once";
   import Reset from "./Reset.svelte";
   import { tip } from "./tip";
 
   let { mode }: { /** the mode on the screen; null where the keyboard is not the typist's to hide */ mode: Mode | null } = $props();
-  const shown = $derived(!!mode && app.keyboard[mode]);
+  const shown = $derived(!keysHidden()); // as the page shows it, which changes twice a second at most
   const does = $derived(shown ? T.keyboard.hide : T.keyboard.show);
 </script>
 

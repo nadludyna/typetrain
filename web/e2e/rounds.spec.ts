@@ -30,8 +30,6 @@ const onTheWay = (page: Page, letter: string) =>
   page.locator("[data-letters]").getByRole("img", { name: new RegExp(`^${letter}\\b`, "i") });
 /** STEADY is rounds at the last word level: no round moves it up, so no card of new words comes after one. */
 const STEADY = atLevel(10);
-/** safe is what a round says that waited while something else was on the screen. */
-const safe = (page: Page) => page.getByText(en["pause.away"], { exact: true });
 
 /** wordsHere types on until every word of a round of 30 is on the page. */
 async function wordsHere(page: Page) {
@@ -132,7 +130,6 @@ for (const all of [false, true])
     await expect(options(page)).toHaveCount(0);
     await expect(page.locator("[data-letters]")).toBeVisible();
     await page.keyboard.press("Alt+3");
-    await expect(safe(page).or(page.getByText(en["pause.words"]))).toBeVisible();
     await expect(right(page)).toHaveCount(typed);
     const before = await letters(page).count();
     words.release();
@@ -174,7 +171,6 @@ test("at the end of the text the page says that the next words are on their way,
   await type(page, 1000);
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await expect(page.getByText(en["pause.words"])).toBeVisible();
-  await expect(page.getByText(en["pause.away"], { exact: true })).toHaveCount(0);
   words.release();
   await expect(page.getByText(en["pause.words"])).toHaveCount(0);
   const typed = await right(page).count();

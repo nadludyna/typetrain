@@ -5,6 +5,7 @@
   import { untrack } from "svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
+  import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Bars, { type Bar } from "./Bars.svelte";
   import Line from "./Line.svelte";
   import { inkOf, marksAfter, type Press } from "./learn";
@@ -20,9 +21,10 @@
   $effect.pre(() => {
     if (!live.typing || !stats) stats = app.learn;
   });
-  const now = $derived(stats ? marksAfter(stats, live.typing ? live.samples() : []) : { marks: {}, presses: [] });
+  // twice a second at most, however fast the keys are
+  const now = settled(() => (stats ? marksAfter(stats, live.typing ? live.samples() : []) : { marks: {}, presses: [] }), VIEW_MS);
   $effect.pre(() => {
-    marks.now = now.marks;
+    marks.now = now().marks;
   });
   const about = $derived(marks.aim);
   const level = $derived(marks.now[about?.letter ?? ""]?.level ?? 0);
@@ -46,7 +48,7 @@
     of: number;
   }
   const current = $derived<View | null>(
-    about && { about, level, most, gain: stats?.gain ?? 5, short: shortOf(now.presses, about.letter), words: live.typing ? live.paces : [], of: live.slots },
+    about && { about, level, most, gain: stats?.gain ?? 5, short: shortOf(now().presses, about.letter), words: live.typing ? live.paces : [], of: live.slots },
   );
 
   // The end of a round is seen: its last press and the full row stay a moment, while the next text is there already. The
