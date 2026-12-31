@@ -58,6 +58,9 @@
 >
   <span class="face">
     {#if label}<span class="legend">{label}</span>{/if}
+    {#if across}
+      <svg class="space" width="30" height="12" viewBox="0 0 24 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v5h20V2" /></svg>
+    {/if}
     {#if bump}<i class={["bump", { pulse }]} aria-hidden="true"></i>{/if}
     {@render children?.()}
   </span>
@@ -118,6 +121,11 @@
     font-weight: 600;
     line-height: 1;
     text-transform: uppercase;
+  }
+  .space {
+    position: absolute;
+    inset: 0;
+    margin: auto;
   }
   .bump {
     position: absolute;

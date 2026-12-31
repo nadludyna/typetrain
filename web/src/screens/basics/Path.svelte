@@ -1,6 +1,7 @@
 <script lang="ts">
   // The keys of a round in the shape of the exercise: a ladder or a row.
   import { spots, type Step } from "../../core/basics";
+  import Hands from "./Hands.svelte";
   import Key from "./Key.svelte";
 
   let { step, line, at, ticked, wrong }: {
@@ -14,12 +15,21 @@
   const places = $derived(spots(step, line));
 </script>
 
-<div class={["path appear", step, { ticked }]} aria-hidden="true">
+{#if step === "hands"}
+  <div class="guide"><Hands next={line[at] ?? ""} /></div>
+{/if}
+<div class={["path appear", step, { ticked }]} style:--count={line.length} aria-hidden="true">
+  {#if step === "ladder"}
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">
       {#each places.slice(1) as to, i (i)}
-        <line class={{ done: i < at }} x1={(places[i]?.x ?? 0) * 100} y1={(places[i]?.y ?? 0) * 100} x2={to.x * 100} y2={to.y * 100} />
+        {const from = $derived(places[i])}
+        {#if from}
+          {const mid = $derived((from.x + to.x) * 50)}
+          <path class={{ done: i < at }} d={`M${from.x * 100} ${from.y * 100} C${mid} ${from.y * 100} ${mid} ${to.y * 100} ${to.x * 100} ${to.y * 100}`} />
+        {/if}
       {/each}
     </svg>
+  {/if}
   {#each line as ch, i (i)}
     <span class="place" style:--x={places[i]?.x} style:--y={places[i]?.y} style:--i={i}>
       <Key {ch} past={i < at} lit={i === at && !ticked} wrong={i === at ? wrong : ""} />
@@ -44,6 +54,56 @@
       --pad-y: 8px;
     }
   }
+  .guide {
+    position: absolute;
+    inset: 12% auto 12% 0;
+    width: 23%;
+    display: grid;
+    place-items: center;
+    padding: 0 2.4%;
+    border-right: 1px solid var(--groove);
+  }
+  .hands {
+    inset: 0 2% 4px 25%;
+    display: grid;
+    grid-template-columns: repeat(var(--count), 1fr);
+    place-items: center;
+  }
+  .hands .place {
+    position: relative;
+    inset: auto;
+    translate: none;
+    width: min(58px, 74%);
+    height: min(58px, 10cqw, 58cqh);
+  }
+  @container (min-width: 555px) {
+    .hands .place:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: calc(50% + 50cqw / var(--count));
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      border-top: 2px solid var(--groove);
+      border-right: 2px solid var(--groove);
+      transform: translate(-65%, -50%) rotate(45deg);
+    }
+  }
+  @container (max-width: 470px) {
+    .guide { display: none; }
+    .hands { left: 2%; }
+  }
+  @container (max-width: 650px) and (min-height: 185px) {
+    .guide {
+      display: grid;
+      inset: 9% 0 46%;
+      width: min(52%, 80cqh);
+      margin: auto;
+      padding: 0;
+      border: 0;
+    }
+    .hands { inset: 54% 2% 5%; }
+  }
   svg {
     position: absolute;
     inset: 0;
@@ -51,13 +111,14 @@
     height: 100%;
     overflow: visible;
   }
-  line {
+  path {
+    fill: none;
     stroke: var(--groove);
-    stroke-width: 2;
+    stroke-width: 2.5;
     vector-effect: non-scaling-stroke;
     transition: stroke 160ms var(--ease);
   }
-  line.done {
+  path.done {
     stroke: color-mix(in srgb, var(--ink) 42%, var(--groove));
   }
   .place {

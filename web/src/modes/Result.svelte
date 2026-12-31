@@ -4,6 +4,7 @@
   // goes on by itself: Enter does, or the button.
   import { T } from "../core/texts.svelte";
   import { cardKeys } from "./cardKeys";
+  import { whole } from "./look";
   import type { RoundResult } from "./result";
 
   let { result, go }: { result: RoundResult; go: () => void } = $props();
@@ -11,12 +12,20 @@
   cardKeys(() => [{ key: "Enter", go }], () => card);
 </script>
 
+{#snippet accuracy()}
+  <span class="score" aria-hidden="true">{T.result.accuracy} <b>{whole(result.round.accuracy)}%</b></span>
+{/snippet}
+
 <div bind:this={card} class="place appear" role="status" data-result><div class="result">
   <div class="got">
     <h2>{result.title || T.result.done}</h2>
     {#if result.flaws.length}
-      <p class="words">{#each result.flaws as word, i (i)}<span>{#each word as { char, bad }, j (j)}<i class={{ bad }}>{char}</i>{/each}</span>{" "}{/each}</p>
-    {:else}<p class="clean">{T.result.clean}</p>{/if}
+      <p class="words">
+        {#if result.showAccuracy}{@render accuracy()}{/if}
+        <strong>{T.result.review}</strong>{#each result.flaws as word, i (i)}<span>{#each word as { char, bad }, j (j)}<i class={{ bad }}>{char}</i>{/each}</span>{" "}{/each}</p>
+    {:else}
+      <p class="clean">{#if result.showAccuracy}{@render accuracy()}{:else}{T.result.clean}{/if}</p>
+    {/if}
   </div>
   <button type="button" aria-keyshortcuts="Enter" onclick={go}><span>{result.next}</span><kbd class="go-key">enter</kbd></button>
 </div></div>
@@ -40,7 +49,22 @@
     letter-spacing: -0.015em;
     line-height: calc(38px * var(--label));
   }
-  /* one line of them: what goes past it is on the red bars under it too */
+  .score {
+    display: inline-block;
+    color: var(--sub);
+    font: 500 calc(17px * var(--label))/1 var(--font-ui);
+  }
+  .score::first-letter { text-transform: uppercase; }
+  .score b {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .words .score {
+    padding-right: 14px;
+    margin-right: 14px;
+    border-right: 1px solid var(--groove);
+  }
+  /* A single line fits above the next-round button. */
   .words {
     height: calc(32px * var(--label));
     margin-top: 6px;
@@ -48,7 +72,17 @@
     color: var(--sub);
     font: 500 calc(21px * var(--label))/calc(32px * var(--label)) var(--font-mono);
   }
-  .words span {
+  .words strong {
+    margin-right: 14px;
+    font: 500 calc(16px * var(--label))/1 var(--font-ui);
+  }
+  @container (max-width: 35rem) {
+    .words strong { display: none; }
+  }
+  @container (max-width: 24rem) {
+    .words .score { display: none; }
+  }
+  .words > span:not(.score) {
     display: inline-block;
     margin-right: 1ch;
   }

@@ -69,9 +69,20 @@
       </button>
     {/each}
   </div>
+  <p class="course">{T.checkin.course}</p>
 </section>
 
 <style>
+  .course {
+    margin-top: 12px;
+    color: var(--sub);
+    font-size: calc(16px * var(--label));
+  }
+  @media (max-height: 27em) {
+    .course {
+      display: none;
+    }
+  }
   .answers {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

@@ -29,6 +29,8 @@ In Reinforce:
 
 Every random source has a fixed seed, so a run repeats exactly. Every table has the same typists; some give them weak letters or slow pairs, so the same measure differs a little between tables.
 
+For an even number of profiles the simulator reports the upper median (the 11th ordered value for 20 profiles). The pair delays are arithmetic means measured at the end of the first round that reaches or exceeds the letter threshold.
+
 ## Learn
 
 ### Rounds to open the letters
@@ -110,7 +112,7 @@ Mean of 20 typists of each kind: wpm in everyday text, before Practice and after
 
 The first three rounds set the goal where the typist is, so the fast typist has theirs after them with any words. A slower typist reaches the first goal by typing, about five times sooner with the app. From then on the goal follows the typist and stops where their rounds are, and the word level climbs.
 
-**Why the goal needs both the letters and the rounds.** Mastered letters alone overestimate speed: a letter's time leaves out reading a word and the spaces, and its time part is scaled against a fixed `SlowMs`, so at a high goal a letter well slower than the goal still reads as mastered. On letters alone the goal runs away from the typist, and every round is too slow for it. The last three rounds must be at the *next* goal, not at the current one and not only near the next: a round under 90 % of its goal fails, so a typist who stopped improving would step up by chance and then fail half of the rounds. Three usual rounds in a row under 90 % take the goal down to where the typist is: that is for a goal out of reach, after a long break or picked by hand on an older version of the page.
+**Why the goal needs both the letters and the rounds.** Mastered letters alone overestimate speed: a letter's time leaves out reading a word and the spaces, and its time part is scaled against a fixed `SlowMs`, so at a high goal a letter well slower than the goal still reads as mastered. On letters alone the goal runs away from the typist, and every round is too slow for it. The last three rounds must be at the *next* goal, not at the current one and not only near the next: a round under 90 % of its goal fails, so a typist who stopped improving would step up by chance and then fail half of the rounds. Six consecutive regular rounds below 90 % of the same goal trigger recalibration based on their median speed (`LowerRounds` and `LowerSpeed` in `internal/config/config.go`): that is for a goal out of reach, after a long break or picked by hand on an older version of the page.
 
 The letters are those the word level times: a letter that begins a word is not timed, as its time has the reading in it. The 200 most common words have no q, x or z, and j only in *just*; the top 500 time no j and no q, the top 1000 no q. A goal that waited for them would not rise at these levels.
 

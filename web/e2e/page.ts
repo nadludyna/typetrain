@@ -116,12 +116,12 @@ export async function finishes(page: Page) {
 }
 
 /** namePairs makes each new round of Practice bring more of these slow pairs, as the server says it. */
-export const namePairs = (page: Page, pairs: () => Pair[]) =>
+export const namePairs = (page: Page, pairs: (words: string[]) => Pair[]) =>
   page.route("**/api/practice/portion", async (route) => {
     if (!route.request().postDataJSON().start) return route.fallback();
     const response = await route.fetch();
     const body: Portions = await response.json();
-    await route.fulfill({ response, json: { ...body, pairs: pairs() } });
+    await route.fulfill({ response, json: { ...body, pairs: pairs(body.words.flat()) } });
   });
 
 /** result is the end of a round, in the place of its text until the typist goes on. */

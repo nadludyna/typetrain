@@ -81,7 +81,7 @@ describe("a round of Learn", () => {
 
   it("names the letter learnt, and the next one with its finger", async () => {
     const got = await play(stats("s", letter("s", 50)), stats("a", letter("s", 100), letter("a", 0)));
-    expect(got).toMatchObject({ title: "S is yours", card: null });
+    expect(got).toMatchObject({ title: "S complete", card: null });
     expect(got.next).toMatch(/^Next: A, .*(finger|pinky)/);
   });
 

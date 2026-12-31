@@ -9,6 +9,7 @@ import {
   count,
   goOn,
   letters,
+  namePairs,
   open,
   openReset,
   options,
@@ -111,6 +112,7 @@ test("a word with a mistake comes back at the end of the text until it is right,
   await expect(page.locator("[data-way] .miss")).toHaveCount(1);
   await type(page, 100);
   await expect(result(page)).toBeVisible();
+  await expect(result(page).locator(".words strong")).toHaveText(en["result.review"]);
   await expect(result(page).locator(".words > span")).toHaveText([first]);
   await expect(result(page).locator(".bad")).toHaveText([first.slice(-1)]);
   await expect(page.locator("[data-way] .miss")).toHaveCount(0); // right in the end, so its place is filled
@@ -294,9 +296,11 @@ test("each right word fills the level by a percent, a mistake takes nothing back
   const [one = "", two = "", three = "", four = ""] = (await untyped(page)).split(" ");
   await page.keyboard.type(`${one} ${two} ${three} `, { delay: DELAY });
   await expect(level).toHaveText("3%");
+  await expect(options(page)).toContainText(en["level.save"]);
   await page.keyboard.type(`${four.slice(0, -1)}${four.endsWith("x") ? "z" : "x"} `, { delay: DELAY });
   await expect(level).toHaveText("3%");
   await typeRound(page);
+  await expect(result(page).locator(".score b")).toHaveText(/^\d{1,2}%$/);
   // the page counts as the server does: what the round showed is what a fresh page says
   await still(page);
   await page.waitForTimeout(600); // the number changes twice a second at most
@@ -304,6 +308,7 @@ test("each right word fills the level by a percent, a mistake takes nothing back
   expect(Number.parseInt(counted, 10)).toBeGreaterThan(3);
   await page.reload();
   await expect(level).toHaveText(counted);
+  await expect(options(page)).not.toContainText(en["level.save"]);
 });
 
 /** begun is the word level of each round's first words, as the page asks for them. */
@@ -433,4 +438,23 @@ test("each step of Basics has its own ring: the one just typed through is ticked
   await expect(steps.first()).toHaveAccessibleName("Fingers. done");
   await expect.poll(left).toEqual([0, 100]);
   expect(await ticks()).toEqual([true, false]);
+});
+
+test("Reinforce names only the target pairs in this round and forgets them on the next", async ({ page }) => {
+  test.slow(); // two full rounds
+  let target = "";
+  await namePairs(page, (words) => {
+    if (target) return [];
+    target = words.find((word) => word.length >= 2)?.slice(0, 2) ?? "";
+    return [target, target, "zz"].map((pair) => ({ pair, cost: 450 }));
+  });
+  await open(page, "practice", {}, ""); // start at 0% so neither round completes the level
+  await typeRound(page);
+  expect(target).toHaveLength(2);
+  const title = result(page).getByRole("heading");
+  await expect(title).toHaveText(`You practised ${target}`);
+  await expect(result(page).locator(".score b")).toHaveText("100%");
+  await goOn(page);
+  await typeRound(page);
+  await expect(title).toHaveText(en["result.done"]);
 });
