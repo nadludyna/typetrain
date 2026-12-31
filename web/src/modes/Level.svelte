@@ -34,6 +34,7 @@
     white-space: nowrap;
   }
   .here {
+    width: 100%;
     align-items: baseline;
     gap: 14px;
   }
