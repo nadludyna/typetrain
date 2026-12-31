@@ -40,17 +40,17 @@
     align-items: center;
   }
   .row {
-    height: 30px;
+    height: calc(30px * var(--label));
     color: var(--sub);
-    font: 500 15px/20px var(--font-ui);
+    font: 500 calc(15px * var(--label))/calc(20px * var(--label)) var(--font-ui);
     white-space: nowrap;
   }
   /* on the line of the level it was, larger */
   .over {
-    height: 30px;
+    height: calc(30px * var(--label));
     gap: 32px;
     color: var(--sub);
-    font: 500 15px/20px var(--font-ui);
+    font: 500 calc(15px * var(--label))/calc(20px * var(--label)) var(--font-ui);
     white-space: nowrap;
   }
   h2 {
@@ -65,7 +65,7 @@
   }
   b {
     color: var(--ink);
-    font-size: 20px;
+    font-size: calc(20px * var(--label));
     font-weight: 600;
   }
   .news {
@@ -86,7 +86,7 @@
   .percent {
     min-width: 3.1ch;
     color: var(--good-round);
-    font-size: 20px;
+    font-size: calc(20px * var(--label));
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }

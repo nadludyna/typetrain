@@ -16,7 +16,8 @@ try {
 // picture that keeps its proportions.
 // - A window with more room than the page needs draws it bigger, more slowly than the window grows: so a wide screen has no
 //   small island in the middle, and the browser's zoom still makes everything bigger at each step.
-// - A window too small for it draws it smaller, whole: nothing in it is left out, moved or cut off.
+// - A window too small for it draws it smaller, whole: nothing in it is left out, moved or cut off. What is there to read
+//   gets bigger inside it (--ask), so that zooming in still gives larger letters.
 // - In between, and in a narrow upright window, which has a layout of its own, it has its own size.
 // The font size chosen in the browser counts as a zoom.
 {
@@ -35,7 +36,12 @@ try {
     const zoom = Math.max(1, Math.floor(size * step + 0.02)) / step;
     const pixels = zoom * devicePixelRatio; // of the screen in one of the page
     root.style.setProperty("--zoom", String(zoom));
-    root.style.setProperty("--dot", `${Math.max(1, Math.floor(pixels + 0.02)) / pixels}px`);
+    // how much bigger the letters should be to have the size the browser asks for
+    const ask = small.matches ? Math.max(1, font / zoom) : 1;
+    root.style.setProperty("--ask", String(ask));
+    // and how much of that the round can have as a whole, where the keyboard leaves it the window (app.css, low)
+    root.style.setProperty("--grow", String(Math.max(1, Math.min(ask, 1.6, (innerWidth / zoom - 64) / 858))));
+    root.style.setProperty("--pixel", `${Math.max(1, Math.floor(pixels + 0.02)) / pixels}px`);
     root.style.setProperty("--font-scale", String(font));
   };
   draw();

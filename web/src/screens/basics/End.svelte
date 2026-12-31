@@ -82,9 +82,9 @@
     translate: 0 -2px;
   }
   .learn .name {
-    font-size: 24px;
+    font-size: calc(24px * var(--label));
     font-weight: 600;
-    line-height: 30px;
+    line-height: calc(30px * var(--label));
   }
   .enter {
     position: absolute;
@@ -118,9 +118,9 @@
     opacity: 1;
   }
   .step .name {
-    font-size: 16px;
+    font-size: calc(16px * var(--label));
     font-weight: 600;
-    line-height: 20px;
+    line-height: calc(20px * var(--label));
   }
   /* lower: less room around the pictures, which stay */
   @container (max-height: 190px) {

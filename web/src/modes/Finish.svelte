@@ -62,15 +62,15 @@
     gap: 14px;
     border-radius: 8px;
     color: var(--sub);
-    font-size: 17px;
+    font-size: calc(17px * var(--label));
     font-weight: 600;
-    line-height: 28px;
+    line-height: calc(28px * var(--label));
     text-align: left;
     transition: color 120ms var(--ease);
   }
   .on {
     color: var(--ink);
-    font-size: 20px;
+    font-size: calc(20px * var(--label));
   }
   .stay:hover {
     color: var(--ink);
@@ -89,8 +89,8 @@
       padding: 20px 28px 22px;
     }
     h2 {
-      font-size: 24px;
-      line-height: 30px;
+      font-size: calc(24px * var(--label));
+      line-height: calc(30px * var(--label));
     }
   }
   @container (max-width: 520px) {

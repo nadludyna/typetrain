@@ -28,6 +28,7 @@
 
 <style>
   .places {
+    --label: 1; /* the gap over the board has no room for larger words */
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }

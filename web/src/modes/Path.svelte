@@ -47,7 +47,7 @@
     border-radius: 8px;
     background: color-mix(in srgb, var(--ghost) 42%, transparent);
     color: var(--key-off);
-    font: 600 15px/1 var(--font-ui);
+    font: 600 calc(15px * var(--label))/1 var(--font-ui);
     text-transform: uppercase;
   }
   .key {

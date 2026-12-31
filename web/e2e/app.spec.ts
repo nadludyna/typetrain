@@ -2152,11 +2152,11 @@ test("a round in progress waits in its mode while another mode is open", async (
   await expect.poll(typedHere).toBe(9);
 });
 
-test("browser zoom makes the text bigger on the screen until the page fills the window, and the keyboard stays", async ({
+test("browser zoom makes the text bigger on the screen, and the page stays whole with its keyboard", async ({
   browser,
 }) => {
   // a window at 100 %, then the same window zoomed: fewer CSS pixels, each drawn bigger. A letter's size on the glass is
-  // its CSS size times the zoom; it grows as long as the whole page has room, and does not get smaller after that
+  // its CSS size times the zoom. First the whole page grows, and then the letters in it
   const glass = async (zoom: number) => {
     const context = await browser.newContext({
       viewport: { width: Math.round(1920 / zoom), height: Math.round(950 / zoom) },
@@ -2185,15 +2185,15 @@ test("browser zoom makes the text bigger on the screen until the page fills the 
     return { letter: size.letter * zoom, nav: size.nav * zoom };
   };
   const full = await glass(1);
-  for (const [zoom, least] of [
-    [1.25, 1.05],
-    [1.5, 1.25],
-    [2, 1.25],
-    [4, 1.25],
+  for (const [zoom, least, words] of [
+    [1.25, 1.05, 1.05],
+    [1.5, 1.25, 1.25],
+    [2, 1.7, 1.6],
+    [4, 1.9, 1.6],
   ] as const) {
     const zoomed = await glass(zoom);
     expect(zoomed.letter / full.letter, `a letter of the text at ${zoom * 100} %`).toBeGreaterThanOrEqual(least);
-    expect(zoomed.nav / full.nav, `a mode's button at ${zoom * 100} %`).toBeGreaterThanOrEqual(least);
+    expect(zoomed.nav / full.nav, `a mode's button at ${zoom * 100} %`).toBeGreaterThanOrEqual(words);
   }
 });
 
