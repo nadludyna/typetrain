@@ -69,7 +69,7 @@
     align-items: center;
   }
   /* no shift down in a narrow window: the container scrolls and would cut it off */
-  @media (max-width: 47.94em) {
+  @media (max-width: 47.94em) and (min-height: 41em), (max-width: 47.94em) and (orientation: portrait) {
     .exercise {
       --lower: 0px;
     }
@@ -82,7 +82,7 @@
     container-type: size;
   }
   /* a narrow window: what to do has the whole width, under the name and the corner */
-  @media (max-width: 39.94em) {
+  @media (max-width: 39.94em) and (orientation: portrait) {
     .top {
       display: grid;
       grid-template-columns: 1fr auto;
@@ -101,38 +101,13 @@
     }
   }
   /* the narrowest: a long name takes two rows beside the corner */
-  @media (max-width: 22.4em) {
+  @media (max-width: 22.4em) and (orientation: portrait) {
     .top {
       grid-template-columns: minmax(0, 1fr) auto;
     }
     .title {
       line-height: 30px;
       white-space: normal;
-    }
-  }
-  /* a low window: the name and what to do in one row, and the picture may reach over the gap above the board */
-  @media (max-height: 39.99em) and (min-width: 40em) {
-    .alone .title {
-      margin-top: 0;
-    }
-    .head {
-      display: flex;
-      align-items: baseline;
-      gap: 14px;
-    }
-    .title {
-      font-size: 26px;
-      line-height: 32px;
-    }
-    .how {
-      margin-top: 0;
-      font-size: 16px;
-    }
-    .exercise {
-      margin-top: calc(6px + var(--lower));
-    }
-    :global(.scrolls:has(> .lesson)) {
-      overflow: visible;
     }
   }
 </style>

@@ -11,7 +11,7 @@
   const letters = $derived((app.layout?.rows ?? []).flat().map((k) => k.char).filter((c) => /[a-z]/.test(c)));
 </script>
 
-<section class="tier flex w-full max-w-[420px] flex-col items-center gap-9 py-6 text-center short:gap-5 short:py-3">
+<section class="flex w-full max-w-[420px] flex-col items-center gap-9 py-6 text-center [zoom:var(--font-scale)] [@media(max-height:39.99em)]:gap-5 [@media(max-height:39.99em)]:py-3">
   <h1><Name class="h-[42px]" /></h1>
   <!-- absolute: the keyboard must not size the place it is scaled to -->
   <div class="relative aspect-[var(--board-w)/var(--board-h)] w-full" inert aria-hidden="true"><div class="absolute inset-0 flex justify-center">

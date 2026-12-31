@@ -24,9 +24,9 @@
   const KEY = "tab flex max-sm:h-9";
 </script>
 
-<!-- a window under 640 px gives the modes a row of their own. From there to 680 px the gaps are smaller: the Russian names
+<!-- a narrow window (app.css) gives the modes a row of their own. In one a little wider the gaps are smaller: the Russian names
      of the modes need the room -->
-<header class="flex h-full w-full items-center gap-x-9 max-lg:gap-x-6 max-[42.5rem]:gap-x-2 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2 max-sm:gap-x-3 max-sm:pt-1.5">
+<header class="flex h-full w-full items-center gap-x-9 max-lg:gap-x-6 max-md:gap-x-2 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:grid-rows-2 max-sm:gap-x-3 max-sm:pt-1.5">
   <!-- the site's own address, not the host's root: on GitHub Pages the site lives under /typetrain/. A click opens Basics
        without a reload -->
   <a
@@ -46,7 +46,7 @@
       {const on = $derived(screen === id)}
       <button
         type="button"
-        class="{KEY} max-sm:flex-auto max-[22.4rem]:px-2 {on ? 'on' : ''}"
+        class="{KEY} max-sm:flex-auto portrait:max-[22.4rem]:px-2 {on ? 'on' : ''}"
         aria-current={on ? "page" : undefined}
         aria-keyshortcuts="Alt+{i + 1}"
         aria-label={T.nav[id]}
@@ -58,13 +58,13 @@
     {/each}
   </nav>
 
-  <div class="-mr-3 ml-auto flex max-[42.5rem]:-mr-2">
+  <div class="-mr-3 ml-auto flex max-md:-mr-2">
     <!-- one key for the language: a click goes on to the next one -->
-    <button type="button" class="{KEY} px-3 max-[42.5rem]:px-2 font-mono text-[16px] font-medium" aria-label="{T.nav.language}: {app.lang}, {NAMES[app.lang]}" {@attach tip(() => NAMES[next])} onclick={() => app.setLang(next)}>{app.lang}</button>
-    <button type="button" class="{KEY} px-3 max-[42.5rem]:px-2" aria-label={theme} {@attach tip(() => theme)} onclick={nextTheme}>
+    <button type="button" class="{KEY} px-3 max-md:px-2 font-mono text-[16px] font-medium" aria-label="{T.nav.language}: {app.lang}, {NAMES[app.lang]}" {@attach tip(() => NAMES[next])} onclick={() => app.setLang(next)}>{app.lang}</button>
+    <button type="button" class="{KEY} px-3 max-md:px-2" aria-label={theme} {@attach tip(() => theme)} onclick={nextTheme}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={app.theme === "dark" ? SUN : MOON} /></svg>
     </button>
-    <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" class="{KEY} px-3 max-[42.5rem]:px-2" aria-label={T.page.github} {@attach tip(() => T.page.github)}>
+    <a href="https://github.com/nadludyna/typetrain" target="_blank" rel="noreferrer" class="{KEY} px-3 max-md:px-2" aria-label={T.page.github} {@attach tip(() => T.page.github)}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={GITHUB} /></svg>
     </a>
   </div>

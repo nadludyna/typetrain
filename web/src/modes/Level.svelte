@@ -114,7 +114,7 @@
       translate: -101% 0;
     }
   }
-  @media (max-width: 47.94em) {
+  @media (max-width: 47.94em) and (min-height: 41em), (max-width: 47.94em) and (orientation: portrait) {
     .words {
       display: none;
     }
@@ -128,12 +128,12 @@
       gap: 4px;
     }
   }
-  @media (max-width: 39.94em) {
+  @media (max-width: 39.94em) and (orientation: portrait) {
     .news {
       white-space: normal;
     }
   }
-  @media (max-width: 24.99em) {
+  @media (max-width: 24.99em) and (orientation: portrait) {
     .here {
       align-items: center;
       gap: 10px;

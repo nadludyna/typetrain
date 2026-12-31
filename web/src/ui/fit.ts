@@ -1,5 +1,5 @@
-// fit scales the keyboard to the box of its parent, which is smaller in a small or zoomed window. Only the keyboard is
-// scaled: the text keeps its size, so the browser's zoom makes it bigger.
+// fit scales the keyboard to the box of its parent, which is as wide as the frame. The page around it has a size of its own
+// (public/theme.js).
 
 import type { Attachment } from "svelte/attachments";
 
@@ -31,8 +31,8 @@ export function fit({ pitch, zoomed }: { pitch: number; zoomed?: (zoom: number) 
     const update = () => {
       frame = 0;
       if (!drawing.offsetWidth) return; // not on the screen
-      // both by their layout size: a board that is turning over is drawn lower than it is (typing/Board.svelte), and in a
-      // big window the page has a zoom of its own (app.css, tier)
+      // both by their layout size: a board that is turning over is drawn lower than it is (typing/Board.svelte), and the
+      // page has a zoom of its own (app.css, tier)
       const room = getComputedStyle(parent);
       const page =
         parent.currentCSSZoom || (parent.offsetWidth ? parent.getBoundingClientRect().width / parent.offsetWidth : 1);

@@ -12,11 +12,32 @@ try {
   }
 } catch {}
 
-// The font size chosen in the browser: the page is drawn that much bigger (app.css, --font-scale). Its sizes are in
-// pixels, so without this they would stay small while the lengths of the media queries, in em, grew.
+// How big the page is drawn (app.css, --zoom). One rule for every window and every zoom of the browser: the page is one
+// picture that keeps its proportions.
+// - A window with more room than the page needs draws it bigger, more slowly than the window grows: so a wide screen has no
+//   small island in the middle, and the browser's zoom still makes everything bigger at each step.
+// - A window too small for it draws it smaller, whole: nothing in it is left out, moved or cut off.
+// - In between, and in a narrow upright window, which has a layout of its own, it has its own size.
+// The font size chosen in the browser counts as a zoom.
 {
   const root = document.documentElement;
   root.style.fontSize = "medium";
-  root.style.setProperty("--font-scale", String(Number.parseFloat(getComputedStyle(root).fontSize) / 16 || 1));
+  const font = Number.parseFloat(getComputedStyle(root).fontSize) / 16 || 1;
   root.style.fontSize = "";
+  const ROOM = [1366, 760]; // from here it grows
+  const LEAST = [922, 656]; // what the page needs, as in app.css: the board with 32px beside it, the sizes under 43.74em
+  const KEY = 70; // from a key of the board to the next one, a whole number of the screen's pixels
+  const small = matchMedia("(orientation: landscape) and (max-height: 40.99em)"); // `whole` in app.css
+  const draw = () => {
+    const fills = ([w, h]) => Math.min(innerWidth / font / w, innerHeight / font / h);
+    const size = font * (small.matches ? Math.min(1, fills(LEAST)) : Math.max(1, fills(ROOM) ** 0.6));
+    const step = KEY * devicePixelRatio;
+    const zoom = Math.max(1, Math.floor(size * step + 0.02)) / step;
+    const pixels = zoom * devicePixelRatio; // of the screen in one of the page
+    root.style.setProperty("--zoom", String(zoom));
+    root.style.setProperty("--dot", `${Math.max(1, Math.floor(pixels + 0.02)) / pixels}px`);
+    root.style.setProperty("--font-scale", String(font));
+  };
+  draw();
+  addEventListener("resize", draw);
 }
