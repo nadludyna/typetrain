@@ -83,7 +83,8 @@ function build(lang: Lang) {
     live: {
       wpm: s("live.wpm"),
       /** after the number of words of a round, 30 */ words: s("live.words"),
-      /** the second half of a letter of Learn */ memory: s("live.memory"),
+      check: s("live.check"),
+      memory: s("live.memory"),
     },
     level: {
       save: s("level.save"),
@@ -95,6 +96,7 @@ function build(lang: Lang) {
     },
     keyboard: {
       show: s("keyboard.show"),
+      hints: s("keyboard.hints"),
       hide: s("keyboard.hide"),
     },
     /** name: what a screen reader calls a part of the page that has no words of its own */
@@ -109,9 +111,12 @@ function build(lang: Lang) {
     },
     /** the letter a round of Learn is about */
     aim: {
-      /** the last round filled the first half of its key, or all of it */
-      half: (l: string) => s("aim.half", { L: up(l) }),
-      done: (l: string) => s("aim.done", { L: up(l) }),
+      guided: s("aim.guided"),
+      recall: s("aim.recall"),
+      check: (l: string) => s("aim.check", { L: up(l) }),
+      retry: s("aim.retry"),
+      repeat: (l: string) => s("aim.repeat", { L: up(l) }),
+      done: s("aim.done"),
       /** the next round is about its second half, or its first one */
       memory: (l: string) => s("aim.memory", { L: up(l) }),
       by: (l: string, finger: string) =>
@@ -130,6 +135,8 @@ function build(lang: Lang) {
       stay: s("finish.stay"),
     },
     result: {
+      first: s("result.first"),
+      goal: s("result.goal"),
       pairs: (pairs: string) => s("result.pairs", { pairs }),
       done: s("result.done"),
       review: s("result.review"),

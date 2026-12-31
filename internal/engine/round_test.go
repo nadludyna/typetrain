@@ -446,3 +446,29 @@ func TestPortions_EveryWordOfLearnHasTheLetter(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckPrefersOtherWordsAndWeakCompanions(t *testing.T) {
+	g := realGen(7)
+	r := everything(g)
+	r.Focus = "s"
+	r.Letters["s"] = KeyStat{ErrEMA: 0.6}
+	r.Letters["a"] = KeyStat{ErrEMA: 0.1}
+	r.Previous = []string{"this", "said", "some"}
+	b := g.build(r, testParams)
+	for _, w := range r.Previous {
+		if b.weight[b.place[w]] != 0 {
+			t.Fatalf("reused %q", w)
+		}
+	}
+	for word, mult := range map[string]float64{"as": 2, "is": 1} {
+		i, ok := b.place[word]
+		if !ok || b.weight[i] != mult*b.rested[i] {
+			t.Fatalf("unexpected weight for %s", word)
+		}
+	}
+	for _, w := range g.play(r, testParams)[:10] {
+		if slices.Contains(r.Previous, w) {
+			t.Fatalf("repeated %q", w)
+		}
+	}
+}

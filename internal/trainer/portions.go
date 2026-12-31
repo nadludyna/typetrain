@@ -53,6 +53,17 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	round.Letters, round.Recent = now.Letters, req.Recent
 	if !practice {
 		round.Focus = gen.RoundFocus(now.Letters, round.Open, p)
+		if fill := now.Letters[round.Focus].Fill; fill >= p.LearnCheck && fill < 100 {
+			last, err := t.Store.Rounds(user, storage.ModeLearn, 1)
+			if err != nil {
+				return engine.Portions{}, err
+			}
+			if len(last) > 0 {
+				for _, w := range engine.Words(last[0].Keys) {
+					round.Previous = append(round.Previous, w.Text)
+				}
+			}
+		}
 	}
 	count := 1
 	if req.Start {

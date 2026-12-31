@@ -1,9 +1,4 @@
-// Learn: the letters, one by one, from the left. A round is a few words, each with the letter it is about, and every word
-// typed right fills the letter by a step; one with a mistake comes back at the end of the text until it is right
-// (core/round.ts). So a round is always half of a letter: the first with the letter on the page's keyboard, the second
-// without it, as with the key in sight nobody knows if the finger finds it alone. A full letter opens the next one and
-// stays full. The server counts the same when the round is saved (engine.Filled).
-
+// Learn keeps completed stages. Only the server can pass a check, from first attempts.
 import { get } from "../core/api";
 import type { LearnResult, LearnStats } from "../core/api-types";
 import { fingerOf } from "../core/keys";
@@ -23,14 +18,22 @@ export const inkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerO
 const aimInkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerOf(char)]?.color} var(--aim-ink))`;
 
 /** aimOf is what the next round is about. */
-export function aimOf({ focus, letters, half }: Pick<LearnStats, "focus" | "letters" | "half">): Aim {
+export function aimOf({ focus, letters, half, check }: Pick<LearnStats, "focus" | "letters" | "half" | "check">): Aim {
   const level = letters.find((l) => l.char === focus)?.level ?? 0;
-  return { letter: focus, step: level >= 100 ? "again" : level >= half ? "memory" : "new" };
+  return { letter: focus, step: level >= 100 ? "again" : level >= check ? "check" : level >= half ? "memory" : "new" };
 }
 
-/** fillAfter is how full the letter is after these words of its round, in %: no further than the half it began in. */
-export function fillAfter({ gain, half }: Pick<LearnStats, "gain" | "half">, from: number, words: Pace[]): number {
-  return Math.min(from < half ? half : 100, from + gain * words.filter((w) => w.clean).length);
+/** Show practice progress live. The check is scored once, after the round. */
+export function fillAfter(
+  { gain, half, check, words }: Pick<LearnStats, "gain" | "half" | "check" | "words">,
+  from: number,
+  paces: Pace[],
+): number {
+  const clean = paces.filter((w) => w.clean).length;
+  if (from >= check) return from;
+  return from < half
+    ? Math.min(half, from + gain * clean)
+    : Math.min(check, from + Math.floor((clean * (check - half)) / words));
 }
 
 export function learnSource(): Source {
@@ -59,17 +62,37 @@ export function learnSource(): Source {
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
       const next = app.learn && aimOf(app.learn);
-      return {
-        round,
-        flaws: r.flaws(),
-        title: !was || was.step === "again" ? "" : was.step === "new" ? T.aim.half(was.letter) : T.aim.done(was.letter),
-        next: T.result.nextIs(
-          next?.step === "memory"
+      const letter = was?.letter ?? "";
+      const passed = app.learn?.letters.find((l) => l.char === letter)?.done;
+      const flaws = r.flaws();
+      const total = r.wordsLoaded;
+      const first = total - flaws.length;
+      const checking = was?.step === "check";
+      const title = checking
+        ? passed
+          ? T.aim.done
+          : T.aim.retry
+        : was?.step === "memory"
+          ? T.aim.recall
+          : was?.step === "new"
+            ? T.aim.guided
+            : T.result.done;
+      const action =
+        next?.step === "check"
+          ? checking
+            ? T.aim.repeat(next.letter)
+            : T.aim.check(next.letter)
+          : next?.step === "memory"
             ? T.aim.memory(next.letter)
             : next
               ? T.aim.by(next.letter, fingerOf(next.letter))
-              : "",
-        ),
+              : "";
+      return {
+        round,
+        flaws,
+        title,
+        study: { letter, first, total, goal: checking ? app.learn?.required : undefined },
+        next: next?.step === "check" ? action : T.result.nextIs(action),
         card: res.finished ? "finish" : null,
       };
     },

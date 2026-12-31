@@ -68,6 +68,8 @@ export interface LearnStats {
   focus: string;
   gain: number;
   half: number;
+  check: number;
+  required: number;
   words: number;
   history: History;
   finished: number;

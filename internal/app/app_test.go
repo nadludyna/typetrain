@@ -52,11 +52,11 @@ func get(m map[string]any, path ...string) any {
 // words is n words of this letter alone, typed right.
 func words(letter string, n int) string { return presses(letter+" ", n) }
 
-// fillLetter types the two rounds that fill a letter, and is the letter they opened.
+// fillLetter types the three rounds that fill a letter, and is the letter they opened.
 func fillLetter(t *testing.T, h http.Handler, letter string) any {
 	t.Helper()
 	var out map[string]any
-	for range 2 {
+	for range 3 {
 		if _, out = call(t, h, "POST", "/api/learn/results", result(words(letter, 10), "")); out["unlocked"] == nil {
 			t.Fatal(out)
 		}
@@ -118,6 +118,10 @@ func TestLearnRound(t *testing.T) {
 		t.Fatalf("half of the last letter opens nothing: %d %v", code, out)
 	}
 	body = result(words("e", 10), `,"id":"r2"`)
+	if _, out := call(t, h, "POST", "/api/learn/results", body); out["newLetter"] != "" {
+		t.Fatal("opened before the check")
+	}
+	body = result(words("e", 10), `,"id":"r3"`)
 	if code, out := call(t, h, "POST", "/api/learn/results", body); code != 200 || out["newLetter"] != "t" {
 		t.Fatalf("every letter is full, so the next one opens: %d %v", code, out)
 	}
@@ -125,10 +129,10 @@ func TestLearnRound(t *testing.T) {
 		t.Fatalf("the same round sent again opens nothing more: %v", out)
 	}
 	_, st := call(t, h, "GET", "/api/learn/stats", "")
-	if get(st, "history", "count") != 12.0 || st["unlocked"] != 7.0 || len(st["letters"].([]any)) != 26 {
+	if get(st, "history", "count") != 18.0 || st["unlocked"] != 7.0 || len(st["letters"].([]any)) != 26 {
 		t.Fatalf("a round sent twice is kept and learned once: %v", st["history"])
 	}
-	if letter := st["letters"].([]any)[0].(map[string]any); letter["char"] != "s" || letter["count"] != 20.0 || letter["open"] != true {
+	if letter := st["letters"].([]any)[0].(map[string]any); letter["char"] != "s" || letter["count"] != 30.0 || letter["open"] != true {
 		t.Fatalf("the first letter: %v", letter)
 	}
 	_, next := call(t, h, "POST", "/api/learn/portion", `{"start":true}`)
@@ -178,7 +182,8 @@ func TestLearnFillsOneLetter(t *testing.T) {
 		{"words of a", words("a", 10), 15.0},
 		{"words with a mistake", strings.ReplaceAll(words("s", 5), `"errors":0`, `"errors":1`), 15.0},
 		{"more than the rest of the half", words("s", 10), 50.0},
-		{"the other half", words("s", 10), 100.0},
+		{"memory", words("s", 10), 75.0},
+		{"check", words("s", 10), 100.0},
 		{"misses once it is full", strings.ReplaceAll(words("s", 30), `"errors":0`, `"errors":1`), 100.0},
 	} {
 		send(c.keys)
@@ -903,7 +908,7 @@ func TestLearnCountsFinishesAndRestarts(t *testing.T) {
 		t.Fatalf("the last letter is open and new, so Learn is not finished: %v %v %v", st["unlocked"], st["finished"], st["restarts"])
 	}
 	last := st["focus"].(string)
-	for _, want := range []bool{false, true, false} { // once: the round after it finishes nothing
+	for _, want := range []bool{false, false, true, false} { // once: the round after it finishes nothing
 		if _, out := call(t, h, "POST", "/api/learn/results", result(words(last, 10), "")); out["finished"] != want {
 			t.Fatalf("finished %v, want %v", out["finished"], want)
 		}

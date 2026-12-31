@@ -13,7 +13,7 @@ Learn to type without looking at the keys. All you need is a browser and a physi
 Choose a mode based on what you can already do. You can switch at any time.
 
 1. **Basics** — Find F and J by touch. Follow the highlighted finger and key, then practise reaching for the top and bottom rows and returning to the home row. Move on when you feel ready.
-2. **Learn** — Practise each new letter in two rounds of words, first with hints and then from memory. Every word contains the new letter alongside letters you already know.
+2. **Learn** — Start with the key labelled, then practise with its label hidden. The third round checks the same letter in different words. Get at least 9 of 10 words right on your first try to move on. Otherwise you keep your progress and try another set. Toggle **Finger hints** below the keyboard to practise without the moving dots.
 3. **Reinforce** — If you already touch type, start here. Work through ten levels of English words, from common to rare. The trainer gives you more practice with letter pairs that slow you down.
 
 In Learn and Reinforce, any word you mistype comes back at the end of the round until you get it right. Finish the round to save your progress. Review your speed, accuracy and any words you missed, then press **Enter** to continue.

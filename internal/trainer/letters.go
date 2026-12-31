@@ -58,7 +58,7 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level
 	about := gen.RoundFocus(p.Letters, before, params)
 	p.Letters = engine.Apply(p.Letters, samples, params)
 	if !practice {
-		p.Letters[about] = engine.Filled(p.Letters[about], engine.Right(samples, about), params)
+		p.Letters[about] = engine.Filled(p.Letters[about], samples, about, params)
 		if gen.Ready(p.Letters, before, params) {
 			p.Unlocked++
 		}
@@ -117,7 +117,7 @@ func (t *Trainer) reachesNext(user string, lap int, wpm float64, practice bool) 
 type Letter struct {
 	Char  string  `json:"char"`
 	Count int     `json:"count"`
-	Level float64 `json:"level"` // 0..100: in Learn its accuracy, in Practice the mix of accuracy and speed
+	Level float64 `json:"level"` // 0..100: in Learn its stage progress, in Practice the mix of accuracy and speed
 	Open  bool    `json:"open"`
 	Done  bool    `json:"done"` // mastered
 }
