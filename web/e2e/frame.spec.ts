@@ -785,7 +785,8 @@ test("a short window gives up some air, and a shorter one shows the same page sm
   expect(small.air).toBeGreaterThanOrEqual(24);
   for (const height of [645, 600, 480, 330, 166]) {
     const low = await at(height);
-    expect(low, `${height}`).toMatchObject({ lines: 3, whole: true, edges: 0 });
+    // the letters are larger in it, so two lines fill the place of three
+    expect(low, `${height}`).toMatchObject({ lines: height > 565 ? 3 : 2, whole: true, edges: 0 });
     expect(low.board / full.board, `the board at ${height}`).toBeCloseTo(height / 656, 1);
     expect(low.air / low.board, `the air at ${height}`).toBeCloseTo(small.air / small.board, 1);
   }
@@ -871,6 +872,7 @@ test("nothing but the footer stands under the board: no hint, no button, no mess
 test("a message stands over the board and covers no letter, no option, no key and none of the header and the footer @full", async ({
   page,
 }) => {
+  test.slow(); // ten windows, and in each the message is waited for twice
   await open(page, "practice");
   await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
   const message = page.getByText("No connection to the server");

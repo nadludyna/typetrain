@@ -51,6 +51,13 @@
   --font-ui: "Space Grotesk", "Manrope", system-ui, sans-serif;
 }
 
+/* a number for the script too (typing/Typing.svelte) */
+@property --lines {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 3;
+}
+
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing; core/motion.ts for script */
   --hover: color-mix(in srgb, var(--key) 55%, transparent); /* under the pointer: less than the chosen one's key */
@@ -60,7 +67,12 @@
   /* set by public/theme.js: how big the page is drawn, and the browser's font size over the usual 16px */
   --zoom: 1;
   --font-scale: 1;
-  --dot: 1px; /* about a pixel of the page, a whole number of the screen's: a line of so many of them is sharp, and all are alike */
+  --pixel: 1px;
+  --dot: var(--pixel); /* about a pixel of the page, a whole number of the screen's: a line of so many of them is sharp, and all are alike */
+  /* How much bigger than usual the letters are in a window too small for the page: the text to type, and the small words,
+     which have less room to grow */
+  --read: clamp(1, var(--ask, 1), 1.55);
+  --label: min(var(--read), 1.35);
   /* the text to type (the utility typed): its letters, of 2/3em each a whole number of pixels, and its lines */
   --text-size: 36px;
   --text-line: 57px;
@@ -239,6 +251,27 @@
   }
 }
 
+/* A window too small for the page: the text keeps its place of 150px, and has three lines there or two of larger letters.
+   3.1 lines of the usual letters fill the place with no line touching the next */
+:root,
+.low {
+  @media (max-height: 40.99em) and (orientation: landscape) {
+    --lines: round(down, 3.5 / var(--read), 1);
+    --text-size: calc(36px * min(var(--read), 3.1 / var(--lines)));
+    --text-line: calc(150px / var(--lines));
+    --text-foot: calc((var(--text-line) - var(--text-size)) / 2 + var(--text-size) * 0.07);
+    --line-down: calc(var(--kb-gap) - var(--text-foot));
+  }
+}
+/* with the keyboard hidden there is height for the third line longer */
+.low {
+  @media (max-height: 40.99em) and (orientation: landscape) {
+    --lines: min(3, round(down, 4.2 / var(--read), 1));
+    --text-size: calc(36px * var(--read));
+    --text-line: calc(var(--text-size) * 1.4);
+  }
+}
+
 /* The light page: a white board on soft grey. A key is white on the page and grey on the board, so a closed one stays
    quiet and the fingers' colours lead */
 :root[data-theme="light"] {
@@ -389,6 +422,14 @@
   zoom: var(--zoom);
 }
 
+/* The header and the footer: as high as they are, with larger words in them */
+@utility edge {
+  zoom: calc(var(--zoom) * var(--label));
+  & > * {
+    --label: 1;
+  }
+}
+
 /* The text to type, in every mode. A character cell is 0.6em of the font and the letter spacing: 24px, and a whole number
    of the screen's pixels at every zoom of the page, so every letter is drawn alike (core/lines.ts counts in these cells,
    typing/Caret.svelte moves by them). In a window too narrow for the longest word, 19 letters, the font is smaller; the
@@ -514,7 +555,7 @@
   background: var(--accent);
   box-shadow: 0 3px 0 var(--accent-side);
   color: var(--on-accent);
-  font: 600 13px/1 var(--font-mono);
+  font: 600 calc(13px * var(--label)) / 1 var(--font-mono);
   transition: translate 120ms var(--ease);
   @media (forced-colors: active) {
     outline: 1px solid ButtonText;
@@ -576,7 +617,7 @@
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: calc(14px * var(--label));
   font-weight: 500;
   line-height: 1.4;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
@@ -673,8 +714,15 @@
    less than the round itself with the small key under it */
 @utility low {
   --line-down: calc(24px - var(--text-foot)); /* the small key is this far under it (typing/Typing.svelte) */
-  --whole-frame: calc(100% + var(--kb-gap) + var(--board-h) * 1px * var(--fit));
-  --in-sight: calc(100vh / var(--zoom) - var(--bar));
+  /* in a window too small for the page the round has the keyboard's room too, so all of it is bigger, and what is still
+     asked for its letters have */
+  zoom: var(--grow, 1);
+  margin-inline: calc(-50% * (var(--grow, 1) - 1));
+  --dot: calc(var(--pixel) / var(--grow, 1));
+  --read: clamp(1, var(--ask, 1) / var(--grow, 1), 1.55);
+  --label: min(var(--read), 1.35);
+  --whole-frame: calc(100% + (var(--kb-gap) + var(--board-h) * 1px * var(--fit)) / var(--grow, 1));
+  --in-sight: calc((100vh / var(--zoom) - var(--bar)) / var(--grow, 1));
   position: absolute;
   z-index: 1;
   inset: 0 0 auto;

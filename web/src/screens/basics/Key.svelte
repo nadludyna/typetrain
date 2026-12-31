@@ -34,7 +34,7 @@
       inset 0 1px 0 var(--key-edge),
       0 4px 0 var(--key-side);
     color: var(--ink);
-    font: 600 var(--letter, 20px) var(--font-mono);
+    font: 600 calc(20px * var(--label)) var(--font-mono);
   }
   .key.past {
     background: var(--well);

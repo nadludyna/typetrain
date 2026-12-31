@@ -30,7 +30,7 @@
 
 <style>
   .line {
-    --digits: 34px;
+    --digits: calc(34px * var(--label));
     --down: var(--line-down);
     display: flex;
     height: var(--line-room); /* fixed, so nothing under it ever moves */
@@ -64,14 +64,14 @@
   .numbers :global(.unit) {
     margin-left: 7px;
     color: var(--sub);
-    font-size: 15px;
+    font-size: calc(15px * var(--label));
     font-weight: 500;
   }
   .numbers :global(.accuracy) {
     min-width: 4ch;
     margin-left: 18px;
     color: var(--ink);
-    font: 500 20px/1 var(--font-mono);
+    font: 500 calc(20px * var(--label))/1 var(--font-mono);
     letter-spacing: -0.03em;
   }
   .numbers.idle > :global(*) {
@@ -80,9 +80,9 @@
   .news {
     min-width: 0;
     color: var(--sub);
-    font-size: 15px;
+    font-size: calc(15px * var(--label));
     font-weight: 500;
-    line-height: 20px;
+    line-height: calc(20px * var(--label));
     text-wrap: balance;
   }
   .news:empty {
@@ -91,7 +91,7 @@
   .count {
     margin-left: auto;
     color: var(--sub);
-    font-size: 16px;
+    font-size: calc(16px * var(--label));
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }

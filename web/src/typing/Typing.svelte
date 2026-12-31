@@ -158,6 +158,7 @@
     if (!box) return;
     const watch = new ResizeObserver(measure);
     watch.observe(box);
+    if (cell) watch.observe(cell); // larger letters in the same place
     return () => watch.disconnect();
   });
 
