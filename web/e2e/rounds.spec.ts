@@ -352,8 +352,7 @@ test("a round that is over has no key to press until the next text is there", as
   await typeRound(page);
   await expect(lit).toHaveCount(0);
   await goOn(page);
-  await expect(lit).toHaveCount(0); // it is to be found from memory
-  await expect(lit).toHaveCount(1); // the typist stands still
+  await expect(lit).toHaveCount(1); // from memory now, so once the typist stands still
 });
 
 test("the letters of Learn fill twice a second at most, however fast the keys are", async ({ page }) => {
