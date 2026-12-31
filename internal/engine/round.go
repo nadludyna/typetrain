@@ -17,7 +17,7 @@ type Round struct {
 	Letters map[string]KeyStat
 	Open    int    // how many letters are open
 	Focus   string // the letter Learn leans on, "" in Practice
-	Drill   bool   // every word has Focus: each round of Learn once it is finished
+	Drill   bool   // every word has Focus: each round of Learn
 	Check   bool   // everyday text with one of the newest letters in every word, and no short words (checkLetters)
 	Hands   Hands
 	Recent  []string // the words of the round so far
@@ -68,6 +68,9 @@ const (
 
 const portionWords = 6
 
+// weakPull is how much likelier a word is in Learn for a letter in it: at one miss in ten presses, twice as likely.
+const weakPull = 10
+
 // RoundWords is how many words a whole round has.
 func (p Params) RoundWords() int { return p.RoundPortions * portionWords }
 
@@ -114,6 +117,15 @@ func (g *Generator) build(r Round, p Params) *builder {
 		b.chooseRuns()
 	}
 	b.weight = slices.Clone(b.rested)
+	if r.Drill { // the words with letters often missed come sooner
+		for i, w := range b.words {
+			worst := 0.0
+			for _, c := range w {
+				worst = max(worst, r.Letters[string(c)].ErrEMA)
+			}
+			b.weight[i] *= 1 + weakPull*worst
+		}
+	}
 	if g.fresh > 0 {
 		b.fresh = &family{}
 		for _, w := range g.words[g.fresh:] {

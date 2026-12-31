@@ -1,7 +1,7 @@
 <script lang="ts">
   // The row over Learn's text: the 26 letters in the order they open, each a key. While a round is typed the key of a
-  // letter fills up with its finger's colour as its accuracy grows, and is whole in it once the letter is mastered. The one
-  // the round is about glows, in a check the one it opens. Learn chooses it: there is nothing to press here.
+  // letter fills up with its finger's colour word by word, and is whole in it once the letter is learnt. The one
+  // the round is about glows. Learn chooses it: there is nothing to press here.
   import { fingerOf } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
@@ -17,12 +17,12 @@
 
 <ol aria-label={T.letter.openOf(open, letters.length)} data-letters>
   {#each letters as l (l.char)}
-    {const mark = $derived(marks.now[l.char] ?? l)}
-    {const level = $derived(`${Math.floor(mark.level)}%`)}
-    <li class={["hue", { open: l.open, done: l.open && mark.done, about: l.char === about }]} style:--c={app.layout?.fingers[fingerOf(l.char)]?.color}>
+    {const fill = $derived(l.char === about ? (marks.letter ?? l.level) : l.level)}
+    {const level = $derived(`${fill}%`)}
+    <li class={["hue", { open: l.open, done: fill >= 100, about: l.char === about }]} style:--c={app.layout?.fingers[fingerOf(l.char)]?.color}>
       {#if l.open}
         <span class="key" role="img" aria-label="{l.char.toUpperCase()} {level}" {@attach tip(() => level)}
-          ><i class="fill" style:clip-path="inset({100 - mark.level}% 0 0)"></i><span>{l.char}</span></span
+          ><i class="fill" style:clip-path="inset({100 - fill}% 0 0)"></i><span>{l.char}</span></span
         >
       {:else}<span class="closed">{l.char}</span>{/if}
     </li>

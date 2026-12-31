@@ -1,10 +1,5 @@
 // Written by go run ./tools/apitypes from the Go types: do not edit.
 
-export interface Check {
-  ready: boolean;
-  words: number;
-}
-
 export interface Checkin {
   unlocked: number;
 }
@@ -72,11 +67,8 @@ export interface LearnStats {
   start: number;
   focus: string;
   gain: number;
-  loss: number;
-  slowTo: number;
-  tempo: Record<string, Tempo>;
-  slip: number;
-  check: Check;
+  half: number;
+  words: number;
   history: History;
   finished: number;
   restarts: number;
@@ -123,7 +115,6 @@ export interface PracticeStats {
   wordLevels: number[];
   absent: string[];
   standing: Standing;
-  tempo: Record<string, Tempo>;
   difficulties: Difficulty[];
   history: History;
 }
@@ -172,11 +163,6 @@ export interface Standing {
   level: number;
   fill: number;
   gain: number;
-}
-
-export interface Tempo {
-  inside: number;
-  start: number;
 }
 
 export interface Word {

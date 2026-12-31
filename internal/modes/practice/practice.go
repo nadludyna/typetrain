@@ -105,17 +105,12 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if res.Struck {
 		speed = 0
 	}
-	before, err := m.t.Store.Progress(user)
+	fill, err := m.fill(user, res)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
 	}
-	fill, err := m.fill(user, res, before.Letters)
-	if err != nil {
-		trainer.Fail(w, err)
-		return
-	}
-	done, err := m.t.Learn(user, learnt, speed, res.Level, false)
+	done, err := m.t.Learn(user, learnt, speed, res.Level)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -141,16 +136,15 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 
 // Stats is Practice's stats.
 type Stats struct {
-	Letters      []trainer.Letter        `json:"letters"`   // every letter, at the current goal
-	Goal         float64                 `json:"goal"`      // the speed goal, wpm
-	Calibrate    int                     `json:"calibrate"` // the first rounds that set the goal where the typist is (config.Calibrate)
-	Step         int                     `json:"step"`
-	WordLevels   []int                   `json:"wordLevels"`   // each level's words: the n most common
-	Absent       []string                `json:"absent"`       // the letters that none of a level's words has
-	Standing     Standing                `json:"standing"`     // where the rounds leave the word level
-	Tempo        map[string]engine.Tempo `json:"tempo"`        // how long a press of each letter may take in a word that counts
-	Difficulties []config.Difficulty     `json:"difficulties"` // above the normal one: each ends a round at its mistakes
-	History      trainer.History         `json:"history"`
+	Letters      []trainer.Letter    `json:"letters"`   // every letter, at the current goal
+	Goal         float64             `json:"goal"`      // the speed goal, wpm
+	Calibrate    int                 `json:"calibrate"` // the first rounds that set the goal where the typist is (config.Calibrate)
+	Step         int                 `json:"step"`
+	WordLevels   []int               `json:"wordLevels"`   // each level's words: the n most common
+	Absent       []string            `json:"absent"`       // the letters that none of a level's words has
+	Standing     Standing            `json:"standing"`     // where the rounds leave the word level
+	Difficulties []config.Difficulty `json:"difficulties"` // above the normal one: each ends a round at its mistakes
+	History      trainer.History     `json:"history"`
 }
 
 func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
@@ -175,7 +169,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	standing := m.standing(rounds)
 	trainer.JSON(w, Stats{
 		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order()), m.t.ParamsOf(p).Practice()), Goal: m.t.Params(lap).TargetWPM, Calibrate: m.t.Cfg.Calibrate, Step: lap,
-		WordLevels: sizes, Absent: m.t.Absent(sizes), Standing: standing, Tempo: engine.Tempos(p.Letters, m.t.Words.Gen.Order(), m.t.Cfg.Engine),
+		WordLevels: sizes, Absent: m.t.Absent(sizes), Standing: standing,
 		Difficulties: m.t.Cfg.Difficulties,
 		History:      trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r)),
 	})
@@ -202,10 +196,9 @@ func (m mode) standing(rounds []storage.Round) Standing {
 // judges is whether a round of this kind moves the word level.
 func judges(kind string, struck bool) bool { return kind == "" && !struck }
 
-// fill is how full the round's word level is after it; letters are the typist's
-// from before it, for their tempo. A level under the one they stand at, as an old
+// fill is how full the round's word level is after it. A level under the one they stand at, as an old
 // page may send, keeps no fill of its own.
-func (m mode) fill(user string, res trainer.Result, letters map[string]engine.KeyStat) (int, error) {
+func (m mode) fill(user string, res trainer.Result) (int, error) {
 	rounds, err := m.t.Store.Heads(user, storage.ModePractice)
 	if err != nil {
 		return 0, err
@@ -218,14 +211,7 @@ func (m mode) fill(user string, res trainer.Result, letters map[string]engine.Ke
 	if !judges(res.Kind, res.Struck) {
 		return from, nil
 	}
-	tempo := engine.Tempos(letters, m.t.Words.Gen.Order(), m.t.Cfg.Engine)
-	counted := 0
-	for _, w := range engine.Words(res.Keys) {
-		if !w.Missed && !w.Cut && w.InTempo(tempo) {
-			counted++
-		}
-	}
-	return levels.Fill(from, counted, m.t.Cfg.Levels), nil
+	return levels.Fill(from, engine.Right(res.Keys), m.t.Cfg.Levels), nil
 }
 
 // calibrate sets the speed goal where the typist is, once: on their

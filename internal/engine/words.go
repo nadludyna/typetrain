@@ -33,20 +33,13 @@ func Words(keys []Sample) []Word {
 	return out
 }
 
-// InTempo is whether the word took no longer than its letters may in the
-// typist's tempo, all together: one slow press is made good by the others. A
-// press that was not timed, as the first of a round, is left out, and so is one
-// whose tempo is not known yet.
-func (w Word) InTempo(tempo map[string]Tempo) bool {
-	took, may := 0.0, 0.0
-	for i, k := range w.Letters {
-		limit := tempo[k.Char].Inside
-		if i == 0 {
-			limit = tempo[k.Char].Start
-		}
-		if k.Ms > 0 && limit > 0 {
-			took, may = took+k.Ms, may+limit
+// Right is how many words of a round were typed right.
+func Right(keys []Sample) int {
+	n := 0
+	for _, w := range Words(keys) {
+		if !w.Missed && !w.Cut {
+			n++
 		}
 	}
-	return took <= may
+	return n
 }

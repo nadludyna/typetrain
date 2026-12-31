@@ -46,7 +46,6 @@ type Config struct {
 	WordLevels            []int   // Practice's word levels: each takes the n most common words
 	Levels                levels.Params
 	Checkin               Checkin
-	CheckWords            int          // of the round of Learn that opens the next letter (learn.Check); one of Lengths
 	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
 }
 
@@ -141,7 +140,7 @@ func Default() Config {
 		},
 
 		Alphabet: "abcdefghijklmnopqrstuvwxyz",
-		Lengths:  []string{"words-15", "words-30", "words-60", "time-15", "time-30", "time-60"},
+		Lengths:  []string{"words-10", "words-15", "words-25", "words-30", "words-60", "time-15", "time-30", "time-60"},
 
 		ConsistencyMinSeconds: 5,
 		Laps:                  engine.LapParams{StepWPM: 10, MaxWPM: 200, Rounds: 3},
@@ -150,7 +149,6 @@ func Default() Config {
 		LowerRounds:           6,
 		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
 		Checkin:               Checkin{SomeLetters: 10},
-		CheckWords:            15,
 		HistoryRounds:         1000,
 		GuestDays:             365,
 		Engine: engine.Params{
@@ -184,13 +182,9 @@ func Default() Config {
 			Returns:      []int{1, 3, 9},
 			ShortLetters: 4,
 
-			AccWindow: 100,
-			AccGain:   5,
-			AccLoss:   10,
-			AccSlow:   50,
-			AccTempo:  1.4,
-			AccTimed:  30,
-			AccSlip:   80,
+			LearnWords: 10,
+			LearnGain:  5,
+			LearnHalf:  50,
 		},
 		WordLevels: []int{200, 500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000},
 		Levels: levels.Params{

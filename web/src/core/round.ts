@@ -2,6 +2,9 @@
 // what each position became and the press measured there. The typing screen
 // draws it; the tests drive it with times of their own.
 //
+// A word with a mistake comes back at the end of the text, until it is typed right: so a round is over when each of its
+// words has been right once.
+//
 // The rules: typing never stops on a mistake (a wrong letter turns red and
 // the caret moves on); space in the middle of a word skips its rest; letters
 // typed where a space belongs are extra; Backspace goes back inside the word,
@@ -29,6 +32,12 @@ export interface Typed {
   taken: boolean; // the key counted; a space at a word's start does not
 }
 
+/** A letter of a word that had a mistake, and whether the mistake was in it. */
+export interface Flaw {
+  char: string;
+  bad: boolean;
+}
+
 /** How fast one word was typed. */
 export interface Pace {
   word: string;
@@ -36,8 +45,6 @@ export interface Pace {
   wpm: number;
   /** typed without a mistake */
   clean: boolean;
-  /** its presses, the space after it left out */
-  presses: Pick<Sample, "char" | "ms">[];
 }
 
 const MAX_EXTRA = 10;
@@ -69,11 +76,16 @@ export class Round {
 
   /** the letters typed where a space belongs, by its position */
   extraLetters = new Map<number, string[]>();
+  /** Where the words that came back begin, -1 while none has. */
+  backFrom = -1;
+  /** For each word that came back, which of the round's words it is. */
+  private slots: number[] = [];
+  private passFrom = 0; // where the words not yet asked for again begin
+  private ends = new Set<number>(); // the spaces between the end of the text and the words that came back after it
+
   private untimed = false;
   private pausedAt: number | null = null;
   private backWord = -1;
-  private backErrors = 0;
-  private fixed = new Set<number>();
 
   constructor(
     public draw: Draw, // another one once a round kept while its mode was away is shown again
@@ -82,7 +94,9 @@ export class Round {
 
   /** append adds portions of words to the text, each followed by a space. */
   append(portions: string[][]) {
-    for (const words of portions) {
+    for (const portion of portions) {
+      // the server sends whole portions: the words past the round's last one are left out
+      const words = this.words ? portion.slice(0, this.words - this.wordsLoaded) : portion;
       if (!words.length) continue;
       const start = this.text.length;
       const body = words.join(" ");
@@ -93,10 +107,8 @@ export class Round {
         this.samples.push(null);
       }
       this.portions.push({ start, end: start + body.length });
-      if (this.words && this.endAt < 0 && this.wordsLoaded + words.length >= this.words) {
-        this.endAt = start + words.slice(0, this.words - this.wordsLoaded).join(" ").length;
-      }
       this.wordsLoaded += words.length;
+      if (this.words && this.wordsLoaded >= this.words) this.endAt = start + body.length;
     }
   }
 
@@ -152,9 +164,12 @@ export class Round {
       }
       this.pos++;
       const at = this.pos - 1;
-      if (space && at === this.endAt) out.roundDone = true;
+      // at the last letter, or at the space that leaves the rest of the last word out
+      const ended = this.endAt >= 0 && (space ? at : this.pos) === this.endAt;
+      const more = ended && this.comeBack();
+      if (space && ended) out.roundDone = !more;
       else if (space) out.portionDone = this.portions.findIndex((p) => p.end === at);
-      else if (this.pos === this.endAt) {
+      else if (ended && !more) {
         this.wordsTyped++;
         out.roundDone = true;
       }
@@ -162,6 +177,45 @@ export class Round {
     this.lastTime = this.lastKey = now;
     this.untimed = false;
     return out;
+  }
+
+  /** comeBack puts the words just typed with a mistake at the end of the text again; false for none. */
+  private comeBack(): boolean {
+    const back: string[] = [];
+    const first = this.text.slice(0, this.passFrom).split(" ").length - 1;
+    const slots: number[] = [];
+    for (let from = this.passFrom, n = first; from < this.endAt; n++) {
+      const end = this.wordEnd(from);
+      if (!this.cleanWord(from, end)) {
+        back.push(this.text.slice(from, end));
+        slots.push(this.slotOf(n));
+      }
+      from = end + 1;
+    }
+    if (!back.length) return false;
+    this.ends.add(this.endAt);
+    this.passFrom = this.text.length;
+    if (this.backFrom < 0) this.backFrom = this.passFrom;
+    this.slots.push(...slots);
+    this.text += `${back.join(" ")} `;
+    for (let i = this.passFrom; i < this.text.length; i++) {
+      this.marks.push(Mark.Untyped);
+      this.slips.push("");
+      this.samples.push(null);
+    }
+    this.endAt = this.text.length - 1;
+    return true;
+  }
+
+  /** slotOf is which of the round's words the n-th word of the text is. */
+  private slotOf = (n: number) => (n < this.wordsLoaded ? n : (this.slots[n - this.wordsLoaded] ?? n));
+
+  private cleanWord(from: number, end: number) {
+    for (let i = from; i <= end; i++) {
+      const s = this.samples[i];
+      if (s ? s.errors > 0 : i < end) return false;
+    }
+    return true;
   }
 
   /** backspace takes back one letter, or with whole the word so far, at now (ms). */
@@ -176,7 +230,6 @@ export class Round {
       this.pos = space;
       while (this.pos > 0 && this.marks[this.pos - 1] === Mark.Skipped) this.setMark(--this.pos, Mark.Untyped);
       this.backWord = this.wordStart(space);
-      this.backErrors = this.errorsIn(this.backWord, space);
       this.wordsTyped--;
       if (whole) this.clearWord();
     } else if (whole) {
@@ -220,7 +273,7 @@ export class Round {
       s = { char: this.text[i] ?? "", errors: 0, ms };
       this.samples[i] = s;
     }
-    if (wrong) {
+    if (wrong && !this.ends.has(i)) {
       s.errors++;
       if (s.typed === undefined) s.typed = typed;
     }
@@ -234,26 +287,8 @@ export class Round {
     this.draw.mark(i, m, slip);
   }
 
-  private errorsIn(start: number, end: number) {
-    let n = 0;
-    for (let j = start; j <= end; j++) n += this.samples[j]?.errors ?? 0;
-    return n;
-  }
-
-  private hasError(start: number, end: number) {
-    for (let j = start; j < end; j++) if ((this.marks[j] ?? 0) >= Mark.Wrong) return true;
-    return (this.extraLetters.get(end)?.length ?? 0) > 0;
-  }
-
-  // A word gone back into and typed again with no new mistake is practised: it
-  // does not come back in this round. The server still counts the mistake and
-  // brings the word back in later ones.
   private leaveBackWord() {
-    if (this.backWord < 0 || this.wordStart(this.pos) !== this.backWord) return;
-    if (this.errorsIn(this.backWord, this.pos) === this.backErrors && !this.hasError(this.backWord, this.pos)) {
-      this.fixed.add(this.backWord);
-    }
-    this.backWord = -1;
+    if (this.wordStart(this.pos) === this.backWord) this.backWord = -1;
   }
 
   private clearWord() {
@@ -285,20 +320,16 @@ export class Round {
     return last && last.char !== " " && cut ? [...out.slice(0, -1), { ...last, skipped: cut }] : out;
   }
 
-  /** mistyped is the words of a portion typed with a mistake, to come back. */
-  mistyped(k: number): string[] {
-    const p = this.portions[k];
-    if (!p) return [];
-    const out: string[] = [];
-    for (let i = p.start; i <= p.end; ) {
-      const end = this.wordEnd(i);
-      let bad = false;
-      for (let j = i; j <= end; j++) {
-        const s = this.samples[j];
-        if (s ? s.errors > 0 : j < end) bad = true;
+  /** flaws is the round's words that had a mistake, each as it was typed first. */
+  flaws(): Flaw[][] {
+    const out: Flaw[][] = [];
+    const stop = this.backFrom < 0 ? this.text.length : this.backFrom;
+    for (let from = 0; from < stop && from < this.pos; ) {
+      const end = this.wordEnd(from);
+      if (!this.cleanWord(from, end)) {
+        out.push([...this.text.slice(from, end)].map((char, i) => ({ char, bad: (this.samples[from + i]?.errors ?? 1) > 0 })));
       }
-      if (bad && !this.fixed.has(i)) out.push(this.text.slice(i, end));
-      i = end + 1;
+      from = end + 1;
     }
     return out;
   }
@@ -308,17 +339,20 @@ export class Round {
     return this.text.trim().split(" ");
   }
 
-  /** paces is how fast each word was typed so far, the one being typed left out. */
+  /** paces is how fast each of the round's words was typed so far, the one being typed left out: of one that came back,
+   * the last time. */
   paces(): Pace[] {
     const out: Pace[] = [];
-    for (let from = 0; out.length < this.wordsTyped; ) {
+    for (let from = 0, n = 0; n < this.wordsTyped; n++) {
       const end = this.wordEnd(from);
       const typed = this.samples.slice(from, end + 1);
       const timed = typed.filter((s) => s && s.ms > 0);
       const ms = timed.reduce((sum, s) => sum + (s?.ms ?? 0), 0);
-      const clean = typed.every((s, i) => (s ? s.errors === 0 : from + i === end));
-      const presses = typed.slice(0, end - from).filter((s) => !!s);
-      out.push({ word: this.text.slice(from, end), wpm: ms ? timed.length / 5 / (ms / 60000) : 0, clean, presses });
+      out[this.slotOf(n)] = {
+        word: this.text.slice(from, end),
+        wpm: ms ? timed.length / 5 / (ms / 60000) : 0,
+        clean: this.cleanWord(from, end),
+      };
       from = end + 1;
     }
     return out;

@@ -82,12 +82,10 @@ function build(lang: Lang) {
       learn: s("checkin.toLearn"),
       practice: s("checkin.toPractice"),
     },
-    /** a check of Learn that opened no letter, and the ones that slipped in it */
-    checkLost: (letters: string[]) => s("check.lost", { letters: letters.map(up).join(", ") }),
     live: {
       wpm: s("live.wpm"),
       /** after the number of words of a round, 30 */ words: s("live.words"),
-      /** after the words typed of a check of Learn, "3 / 15" */ memory: s("live.memory"),
+      /** the second half of a letter of Learn */ memory: s("live.memory"),
     },
     level: {
       at: (n: number) => s("level.at", { n }),
@@ -103,21 +101,22 @@ function build(lang: Lang) {
     /** name: what a screen reader calls a part of the page that has no words of its own */
     name: {
       text: s("name.text"),
-      /** the way from the text to the buttons, which Tab does not take: it starts a new round */
-      controls: s("name.controls"),
       line: s("name.line"),
       space: s("name.space"),
     },
     letter: {
       newTitle: s("letter.newTitle"),
-      by: (finger: string) =>
-        sentence(s(finger.endsWith("p") ? "letter.byPinky" : "letter.by", { finger: fingers[finger] ?? "" })),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
     },
     /** the letter a round of Learn is about */
     aim: {
-      /** the last round filled its key */
+      /** the last round filled the first half of its key, or all of it */
+      half: (l: string) => s("aim.half", { L: up(l) }),
       done: (l: string) => s("aim.done", { L: up(l) }),
+      /** the next round is about its second half, or its first one */
+      memory: (l: string) => s("aim.memory", { L: up(l) }),
+      by: (l: string, finger: string) =>
+        s(finger.endsWith("p") ? "aim.byPinky" : "aim.by", { L: up(l), finger: fingers[finger] ?? "" }),
     },
     checkin: {
       title: s("checkin.title"),
@@ -131,7 +130,11 @@ function build(lang: Lang) {
       stay: s("finish.stay"),
     },
     result: {
-      again: s("result.again"),
+      done: s("result.done"),
+      clean: s("result.clean"),
+      next: s("result.next"),
+      /** what the next round is about, where it is something new */
+      then: (what: string) => s("result.then", { what }),
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
     },

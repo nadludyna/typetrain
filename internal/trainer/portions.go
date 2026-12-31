@@ -42,7 +42,7 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	if err != nil {
 		return engine.Portions{}, err
 	}
-	gen, order := t.Words.Gen, t.Words.Gen.Order()
+	gen := t.Words.Gen
 	round := engine.Round{Open: gen.Clamp(now.Unlocked), Hands: known.Hands}
 	if practice {
 		gen, round = t.practiceRound(req.Level, known)
@@ -53,11 +53,7 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	}
 	round.Letters, round.Recent, round.Retry = now.Letters, req.Recent, req.Retry
 	if !practice {
-		if round.Check = req.Kind == storage.KindCheck; round.Check {
-			round.Focus = order[round.Open-1]
-		} else {
-			round.Focus, round.Drill = gen.RoundFocus(now.Letters, round.Open, p), gen.Finished(now.Letters, round.Open, p)
-		}
+		round.Focus, round.Drill = gen.RoundFocus(now.Letters, round.Open, p), true
 	}
 	count := 1
 	if req.Start {

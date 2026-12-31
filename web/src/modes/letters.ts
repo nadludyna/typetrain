@@ -9,35 +9,34 @@ import type { Round } from "../core/round";
 export class LetterStream {
   constructor(
     private path: "learn" | "practice",
-    private kind: "" | "check",
     private level = 0,
   ) {}
 
-  private async ask(req: Pick<PortionRequest, "start" | "recent" | "retry">): Promise<Portions> {
-    const body: PortionRequest = { ...req, kind: this.kind, level: this.level };
+  private async ask(req: Pick<PortionRequest, "start" | "recent">): Promise<Portions> {
+    const body: PortionRequest = { ...req, retry: [], kind: "", level: this.level };
     return post<Portions>(`/api/${this.path}/portion`, body);
   }
 
   start() {
-    return this.ask({ start: true, recent: [], retry: [] });
+    return this.ask({ start: true, recent: [] });
   }
 
-  /** next is the words after portion k; none once the round has its `words`. */
-  async next(k: number, r: Round, words: number): Promise<string[][]> {
+  /** next is more words; none once the round has its `words`. */
+  async next(r: Round, words: number): Promise<string[][]> {
     if (r.wordsLoaded >= words) return [];
-    return (await this.ask({ start: false, recent: r.soFar(), retry: r.mistyped(k) })).words;
+    return (await this.ask({ start: false, recent: r.soFar() })).words;
   }
 
   /** result is the round's end as the server takes it. */
-  result(r: Round, length: string): Result {
+  result(r: Round): Result {
     return {
       id: roundId(),
       keys: r.typedSamples(),
       wpm: Math.round((r.wpm() ?? 0) * 10) / 10,
       accuracy: Math.round(r.accuracy() * 10) / 10,
       perSecond: r.seconds(),
-      length,
-      kind: this.kind,
+      length: `words-${r.wordsLoaded}`,
+      kind: "",
       level: this.level,
       // the page has no mistake limits; the server keeps those of older rounds
       difficulty: "",

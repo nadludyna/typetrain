@@ -456,6 +456,10 @@
     color: var(--aim);
   }
   /* a wrong letter: red, on a soft patch as high as the letters */
+  /* a word that had a mistake, once more */
+  & .back {
+    color: color-mix(in oklab, var(--bad) 70%, var(--off));
+  }
   & .flaw {
     background: var(--bad-soft-ink);
   }

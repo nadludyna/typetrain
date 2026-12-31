@@ -1,15 +1,10 @@
-// What a finished round did. Its numbers stay under the text until the next round is begun.
+// What a finished round did. It stands in the place of the text until the typist goes on (Result.svelte).
 
-import type { Round, Sample } from "../core/api-types";
-import type { Pace } from "../core/round";
+import type { Round } from "../core/api-types";
+import type { Flaw, Pace } from "../core/round";
+import type { Card } from "./source";
 
-/** What a round changed. */
-export type Change =
-  | { kind: "lost"; letters: string[] } // a check of Learn that opened no letter, as these have slipped
-  | { kind: "opened"; letter: string } // a check of Learn that opened this letter
-  | { kind: "mastered"; letter: string }; // a round of Learn filled the key of the letter it was about
-
-/** What the line under the text shows of a round: the one being typed, or the last one until the next is begun. */
+/** What the line under the text shows of a round: the one being typed, or the last one until the next is there. */
 export interface Live {
   /** null before the round has a word */
   numbers: { wpm: number; accuracy: number } | null;
@@ -19,36 +14,28 @@ export interface Live {
   slots: number;
   /** false for the last round */
   typing: boolean;
-  /** how far the round is: words typed of all, or the seconds left */
+  /** how far the round is: words typed of all */
   count: string;
-  /** the presses of the round so far */
-  samples: () => Sample[];
 }
 
 /** What every mode's line under the text gets. */
 export interface LineProps {
   live: Live;
-  /** what the last round changed, or what the round waits for */
-  news: News | null;
-}
-
-/** What a round changed, in words. */
-export interface News {
-  text: string;
-  /** good news, in the accent */
-  good?: boolean;
-  /** not about the last round: the round on the screen waits for this */
-  waits?: boolean;
+  /** what the round waits for: a save, or words on their way; "" for nothing */
+  waits: string;
 }
 
 export interface RoundResult {
   round: Pick<Round, "wpm" | "accuracy">;
-  /** the one that matters most first */
-  changes: Change[];
+  /** the words that had a mistake */
+  flaws: Flaw[][];
+  /** what the round got: a letter, a level; "" for neither */
+  title: string;
+  /** what comes next */
+  next: string;
+  /** a card in place of all this */
+  card: Card | null;
 }
-
-/** msPerKey is how long a key takes at a speed, on average: five keys a word, 60 000 ms a minute. */
-export const msPerKey = (wpm: number) => 12000 / wpm;
 
 /** What the typist does lately is the mean of this many rounds: one round says little. */
 export const LATELY = 10;

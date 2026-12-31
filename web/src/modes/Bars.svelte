@@ -1,11 +1,9 @@
 <script lang="ts" module>
-  /** Bar is one word, or one step of a letter of Learn to 100 %. */
+  /** Bar is one word. */
   export interface Bar {
     /** of the whole height, 0 to 1 */
     high: number;
     miss: boolean;
-    /** right, but too slow to count */
-    slow?: boolean;
     word?: string;
     tip?: string;
   }
@@ -13,7 +11,7 @@
 
 <script lang="ts">
   // The bars in the line under the text: as high as a word was fast, red with a
-  // mistake, grey when it was right but too slow to count. Each one still to come has its place, low, or, where a bar has a
+  // mistake. Each one still to come has its place, low, or, where a bar has a
   // height to reach, as high as that; the one to come now has a lighter one.
   import { tip } from "../ui/tip";
 
@@ -24,7 +22,7 @@
 
 <div class="bars" style:--ink-bar={ink} aria-hidden="true">
   {#each bars as bar, i (i)}
-    <span class={["slot", { miss: bar.miss, slow: bar.slow, goal }]} style:--goal={goal?.(i)} data-word={bar.word} {@attach tip(() => bar.tip ?? "")}
+    <span class={["slot", { miss: bar.miss, goal }]} style:--goal={goal?.(i)} data-word={bar.word} {@attach tip(() => bar.tip ?? "")}
       ><i style:--high={Math.min(1, Math.max(LEAST, bar.high))}></i></span
     >
   {/each}
@@ -64,9 +62,6 @@
   }
   .miss i {
     background: var(--bad);
-  }
-  .slow i {
-    background: var(--off);
   }
   /* the height a bar has to get to */
   .goal::before {

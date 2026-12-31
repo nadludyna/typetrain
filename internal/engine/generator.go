@@ -168,30 +168,18 @@ func (g *Generator) Finished(stats map[string]KeyStat, unlocked int, p Params) b
 	return g.Clamp(unlocked) == len(g.order) && g.mastered(stats, len(g.order), p)
 }
 
-// RoundFocus is the letter a round of Learn leans on: by the accuracy rules, and once Learn is finished the one typed
-// wrong the most, of equals the least typed.
+// RoundFocus is the letter a round of Learn is about: the first one that is not full, and once Learn is finished the one
+// typed wrong the most, of equals the least typed.
 func (g *Generator) RoundFocus(stats map[string]KeyStat, unlocked int, p Params) string {
-	if !g.Finished(stats, unlocked, p) {
-		return g.FocusLetter(stats, unlocked, p)
+	for _, c := range g.order[:g.Clamp(unlocked)] {
+		if !Mastered(stats[c], p) {
+			return c
+		}
 	}
-	return slices.MinFunc(g.order, func(a, b string) int {
+	return slices.MinFunc(g.order[:g.Clamp(unlocked)], func(a, b string) int {
 		x, y := stats[a], stats[b]
-		return cmp.Or(cmp.Compare(Accuracy(x, p), Accuracy(y, p)), cmp.Compare(y.ErrEMA, x.ErrEMA), cmp.Compare(x.Count, y.Count))
+		return cmp.Or(cmp.Compare(y.ErrEMA, x.ErrEMA), cmp.Compare(x.Count, y.Count))
 	})
-}
-
-// FocusLetter is the focus of the accuracy rules: the letter not mastered whose accuracy is the lowest, the newest one
-// after the others; with all mastered the newest.
-func (g *Generator) FocusLetter(stats map[string]KeyStat, unlocked int, p Params) string {
-	unlocked = g.Clamp(unlocked)
-	newest := g.order[unlocked-1]
-	left := slices.DeleteFunc(slices.Clone(g.order[:unlocked]), func(c string) bool {
-		return Mastered(stats[c], p) || c == newest && unlocked > g.start
-	})
-	if len(left) == 0 {
-		return newest
-	}
-	return slices.MinFunc(left, func(a, b string) int { return cmp.Compare(Accuracy(stats[a], p), Accuracy(stats[b], p)) })
 }
 
 func (g *Generator) Words(unlocked int) []string { return g.eligible(g.Clamp(unlocked)) }

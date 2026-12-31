@@ -7,43 +7,21 @@ import type { Round } from "../core/round";
 import type { Mode } from "../core/state.svelte";
 import type { RoundResult } from "./result";
 
-export interface Length {
-  kind: "words";
-  n: number;
-}
-
 /** A card the mode screen shows between rounds: every letter mastered. */
 export type Card = "finish";
 
-/** What a saved round leads to: what it did, for the line under the next text, and the card that is shown at once, before
- * the next round, if there is one. */
-interface RoundEnd {
-  /** null where the card says it all */
-  result: RoundResult | null;
-  next: Card | null;
-}
-
 export interface Source {
   mode: Mode;
-  length(): Length;
+  /** words is how many words a round has; those that come back after a mistake are not counted. */
+  words(): number;
   /** start is a new round: its first words, a few at a time, and what it leans on. */
   start(): Promise<Portions>;
-  /** next is the words after portion k is typed; none when the round has all it needs. */
-  next(k: number, r: Round): Promise<string[][]>;
-  /** finish saves the round. */
-  finish(r: Round): Promise<RoundEnd>;
-  /** enough: the round is over before its last word. Asked at the end of every word. */
-  enough?(r: Round): boolean;
-  /** lit is the colour of each letter typed so far that did its work, "" for none; for a mode that counts letters, not words: there only the letter the round is about has one. */
+  /** next is more words of the round; none when it has all of them. */
+  next(r: Round): Promise<string[][]>;
+  /** finish saves the round and says what it did. */
+  finish(r: Round): Promise<RoundResult>;
+  /** lit is the colour of each letter typed so far that is the one the round is about, "" for the others. */
   lit?(r: Round): string[];
-  /** aim is the letter the words of the round were chosen for, and its colour in the text to come; null for none. */
+  /** aim is the letter the round is about, and its colour in the text to come; null for none. */
   aim?(): { letter: string; ink: string } | null;
-  /** holds: the round may end in the middle of typing (Learn's letters mastered), so its last keys must
-   * not put its numbers away unread: the next round begins with the first letter after a short pause, or with the first
-   * three of its text, not with any letter. "cut": only where it ended before its text did, as whoever typed the last
-   * word knows that it was the last. */
-  holds?: "always" | "cut";
 }
-
-/** lengthId is a length as the server keeps it: "words-30". */
-export const lengthId = ({ kind, n }: Length) => `${kind}-${n}`;
