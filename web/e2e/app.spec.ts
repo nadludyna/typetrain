@@ -493,6 +493,30 @@ test("the end of Basics has room between its name and the keyboard, in every win
   }
 });
 
+test("a screen of 1080 at 125 %, with the browser's bars, has all that a larger one has", async ({ page }) => {
+  for (const [width, height] of [
+    [1536, 664],
+    [1366, 657],
+  ] as const) {
+    const size = `${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await open(page, "basics", AT_END, "");
+    await expect(end(page)).toBeVisible();
+    // the picture of each step beside its name, and that of Learn
+    for (const picture of await page.locator(".end button svg").all()) await expect(picture, size).toBeVisible();
+    await expect(page.locator(".end button svg"), size).toHaveCount(3);
+    await open(page, "practice");
+    const text = page.locator("[data-text-window]");
+    const lines = () => text.evaluate((el) => el.clientHeight / Number.parseFloat(getComputedStyle(el).lineHeight));
+    await expect.poll(lines, `${size}: lines of text`).toBeCloseTo(3, 1);
+    const [row, board] = await Promise.all(
+      ["[data-standing]", ".board"].map((of) => page.locator(of).first().boundingBox()),
+    );
+    expect(Math.abs((row?.width ?? 0) - (board?.width ?? 0)), `${size}: the edges they share`).toBeLessThan(2);
+    expect((board?.y ?? 0) + (board?.height ?? 0), `${size}: the board in the window`).toBeLessThan(height - 40);
+  }
+});
+
 test("Basics left at the mini-games of an older version opens at its end, or at the first step not done", async ({
   page,
 }) => {
@@ -2128,12 +2152,14 @@ test("a round in progress waits in its mode while another mode is open", async (
   await expect.poll(typedHere).toBe(9);
 });
 
-test("browser zoom makes the text bigger on the screen, and the keyboard stays", async ({ browser }) => {
-  // a laptop's window at 100 %, then the same window zoomed: fewer CSS pixels, each drawn bigger. A letter's size on
-  // the glass is its CSS size times the zoom; it must grow with the zoom, not be scaled back to the same glass
+test("browser zoom makes the text bigger on the screen until the page fills the window, and the keyboard stays", async ({
+  browser,
+}) => {
+  // a window at 100 %, then the same window zoomed: fewer CSS pixels, each drawn bigger. A letter's size on the glass is
+  // its CSS size times the zoom; it grows as long as the whole page has room, and does not get smaller after that
   const glass = async (zoom: number) => {
     const context = await browser.newContext({
-      viewport: { width: Math.round(1366 / zoom), height: Math.round(620 / zoom) },
+      viewport: { width: Math.round(1920 / zoom), height: Math.round(950 / zoom) },
       deviceScaleFactor: zoom,
     });
     const page = await context.newPage();
@@ -2150,18 +2176,20 @@ test("browser zoom makes the text bigger on the screen, and the keyboard stays",
       const zoomed = text ? text.getBoundingClientRect().width / text.offsetWidth : 0;
       return {
         letter: letter ? parseFloat(getComputedStyle(letter).fontSize) * zoomed : 0,
-        nav: nav ? parseFloat(getComputedStyle(nav).fontSize) : 0,
+        nav: nav ? parseFloat(getComputedStyle(nav).fontSize) * nav.currentCSSZoom : 0,
       };
     });
-    // the keyboard is still there on a computer's narrow, zoomed window
-    await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
+    // the keyboard is still there, whole
+    await expect(page.getByRole("region", { name: "Keyboard" })).toBeInViewport({ ratio: 1 });
     await context.close();
     return { letter: size.letter * zoom, nav: size.nav * zoom };
   };
   const full = await glass(1);
   for (const [zoom, least] of [
-    [1.5, 1.4],
-    [2, 1.8],
+    [1.25, 1.05],
+    [1.5, 1.25],
+    [2, 1.25],
+    [4, 1.25],
   ] as const) {
     const zoomed = await glass(zoom);
     expect(zoomed.letter / full.letter, `a letter of the text at ${zoom * 100} %`).toBeGreaterThanOrEqual(least);

@@ -122,13 +122,10 @@
     font-weight: 600;
     line-height: 20px;
   }
-  /* lower: the names of the steps say enough, their pictures would be specks */
+  /* lower: less room around the pictures, which stay */
   @container (max-height: 190px) {
-    .step .shape {
-      display: none;
-    }
     .step {
-      justify-content: flex-end;
+      padding-block: 4px;
     }
     .learn {
       padding: 14px 20px 12px;

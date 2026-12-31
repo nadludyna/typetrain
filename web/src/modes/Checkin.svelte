@@ -85,7 +85,7 @@
       grid-template-columns: 1fr;
     }
   }
-  @media (max-width: 47.94em) and (max-height: 39.99em) {
+  @media (max-width: 47.94em) and (max-height: 39.99em) and (orientation: portrait) {
     .answers {
       gap: 8px;
       padding: 8px;
@@ -96,7 +96,7 @@
   }
   /* no room for a word beside another, as in Chrome's narrowest window at 150 % zoom: under each other again, each in one
      line, or, where three lines are too high, the answers alone */
-  @media (max-width: 26em) and (min-height: 34em) and (max-height: 39.99em) {
+  @media (max-width: 26em) and (min-height: 34em) and (max-height: 39.99em) and (orientation: portrait) {
     .answers {
       grid-template-columns: 1fr;
     }
@@ -111,7 +111,7 @@
       gap: 10px;
     }
   }
-  @media (max-width: 26em) and (max-height: 33.99em) {
+  @media (max-width: 26em) and (max-height: 33.99em) and (orientation: portrait) {
     .answer {
       height: 64px;
     }
@@ -122,15 +122,6 @@
     .opens,
     .number {
       display: none;
-    }
-  }
-  /* 400 % zoom: only the question and its answers have room */
-  @media (max-width: 39.94em) and (max-height: 26.24em) {
-    .opens {
-      display: none;
-    }
-    .answer {
-      height: 48px;
     }
   }
   .answer :global(.cap) {

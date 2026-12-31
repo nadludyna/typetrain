@@ -32,7 +32,7 @@
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
   /* in Basics the exercise reaches into the gap by a quarter of it (screens/Basics.svelte), so a message moves down as far */
-  @media (min-width: 47.95em) {
+  @media (min-width: 47.95em), (max-height: 40.99em) and (orientation: landscape) {
     :global(:root:has(.lesson)) .places:not(.top-2) {
       margin-top: calc(var(--kb-gap) / 4);
     }

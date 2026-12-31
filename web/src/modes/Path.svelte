@@ -75,7 +75,7 @@
       0 0 16px 1px color-mix(in oklab, var(--lit-face) 55%, transparent);
     color: var(--ink);
   }
-  @media (max-width: 59.94em) {
+  @media (max-width: 59.94em) and (min-height: 41em), (max-width: 59.94em) and (orientation: portrait) {
     .key,
     .closed {
       border-radius: 6px;
@@ -100,7 +100,7 @@
     }
   }
   /* no room for 26 letters beside each other */
-  @media (max-width: 39.94em) {
+  @media (max-width: 39.94em) and (orientation: portrait) {
     ol {
       --tall: min(38px, (var(--top-row) - 22px) / 2); /* two rows, and air over the text */
       grid-template-columns: repeat(13, minmax(0, 1fr));

@@ -104,13 +104,13 @@
       margin-right: 18px;
     }
   }
-  @media (max-height: 39.99em) {
+  @media (max-height: 39.99em) and (orientation: portrait) {
     .line {
       --digits: 28px;
     }
   }
   /* where the screen scrolls in its place (app.css, scrolls) what stands below this room would be cut off */
-  @media (max-width: 47.94em), (max-height: 39.99em) {
+  @media (max-width: 47.94em) and (min-height: 41em), (max-width: 47.94em) and (orientation: portrait) {
     .line {
       --down: min(var(--line-down), var(--line-room) - var(--digits));
     }

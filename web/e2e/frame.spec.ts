@@ -643,7 +643,7 @@ test("the page opens as one: the board comes with the header, a hidden keyboard 
 test("a window too small for the whole page opens at its top: nothing scrolls it as the page comes", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 600, height: 400 });
+  await page.setViewportSize({ width: 333, height: 400 });
   await open(page, "basics");
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(400);
   expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -760,9 +760,7 @@ test("the first key of a round moves nothing, in a zoomed window too", async ({ 
   }
 });
 
-test("a short window gives up a line of text and the board gets smaller; the parts keep their air", async ({
-  page,
-}) => {
+test("a short window gives up some air, and a shorter one shows the same page smaller, whole", async ({ page }) => {
   await open(page, "practice");
   const at = async (height: number) => {
     await page.setViewportSize({ width: 1366, height });
@@ -775,6 +773,7 @@ test("a short window gives up a line of text and the board gets smaller; the par
         lines: box ? Math.round(box.clientHeight / parseFloat(getComputedStyle(box).lineHeight)) : 0,
         board: Math.round(board?.height ?? 0),
         air: (board?.top ?? 0) - (line?.bottom ?? 0),
+        edges: Math.round((board?.left ?? 0) - (box?.closest("[data-text-block]")?.getBoundingClientRect().left ?? 99)),
         whole: document.documentElement.scrollHeight <= innerHeight,
       };
     });
@@ -782,19 +781,18 @@ test("a short window gives up a line of text and the board gets smaller; the par
   const full = await at(768);
   expect(full).toMatchObject({ lines: 3, whole: true });
   const small = await at(660);
-  expect(small).toMatchObject({ lines: 2, board: full.board, whole: true });
+  expect(small).toMatchObject({ lines: 3, board: full.board, whole: true });
   expect(small.air).toBeGreaterThanOrEqual(24);
-  const short = await at(600);
-  expect(short).toMatchObject({ lines: 2, whole: true });
-  const least = await at(480);
-  expect(least).toMatchObject({ lines: 1, whole: true });
-  expect(least.board).toBeGreaterThan(200);
+  for (const height of [645, 600, 480, 330, 166]) {
+    const low = await at(height);
+    expect(low, `${height}`).toMatchObject({ lines: 3, whole: true, edges: 0 });
+    expect(low.board / full.board, `the board at ${height}`).toBeCloseTo(height / 656, 1);
+    expect(low.air / low.board, `the air at ${height}`).toBeCloseTo(small.air / small.board, 1);
+  }
 });
 
-test("every screen is in the window whole at every zoom up to 200 %: nothing scrolls, nothing is cut off", async ({
-  page,
-}) => {
-  test.slow(); // three languages at thirteen sizes
+test("every screen is in the window whole at every zoom: nothing scrolls, nothing is cut off", async ({ page }) => {
+  test.slow(); // three languages at sixteen sizes
   for (const lang of ["en", "pl", "ru"]) {
     await open(page, "learn", { lang });
     for (const mode of ["Alt+1", "Alt+2", "Alt+3"]) {
@@ -813,6 +811,9 @@ test("every screen is in the window whole at every zoom up to 200 %: nothing scr
         [683, 384],
         [683, 325],
         [640, 360],
+        [512, 221],
+        [384, 166],
+        [307, 133], // 500 %
       ] as const) {
         await page.setViewportSize({ width, height });
         const of = `${lang}, ${mode}, ${width}×${height}`;
@@ -1026,6 +1027,7 @@ async function type(page: Page, most = Number.POSITIVE_INFINITY) {
 }
 
 test("the browser's font size makes the whole page bigger", async ({ page }) => {
+  await page.setViewportSize({ width: 1390, height: 1140 }); // room for it
   await open(page, "practice");
   // the site's name is a drawing: the width of a word depends on how the machine draws its letters at each size
   const height = () =>
@@ -1039,7 +1041,10 @@ test("the browser's font size makes the whole page bigger", async ({ page }) => 
   await page.reload();
   await ready(page);
   expect(await height()).toBeCloseTo(usual * 1.5, 0);
-  // the keys grow too, so the page may scroll, but a round's text and its keys fit the window together
+  // and in a window without that room the page is whole all the same
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
   const text = await page.locator("[data-text-window]").boundingBox();
   const board = await page.locator(".board").boundingBox();
   expect((board?.y ?? 0) + (board?.height ?? 0) - (text?.y ?? 0)).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
