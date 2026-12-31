@@ -446,7 +446,7 @@ test("Reinforce names only the target pairs in this round and forgets them on th
     target = words.find((word) => word.length >= 2)?.slice(0, 2) ?? "";
     return [target, target, "zz"].map((pair) => ({ pair, cost: 450 }));
   });
-  await open(page, "practice");
+  await open(page, "practice", {}, ""); // start at 0% so neither round completes the level
   await typeRound(page);
   expect(target).toHaveLength(2);
   const title = result(page).getByRole("heading");

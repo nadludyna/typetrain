@@ -29,6 +29,8 @@ In Reinforce:
 
 Every random source has a fixed seed, so a run repeats exactly. Every table has the same typists; some give them weak letters or slow pairs, so the same measure differs a little between tables.
 
+For an even number of profiles the simulator reports the upper median (the 11th ordered value for 20 profiles). The pair delays are arithmetic means measured at the end of the first round that reaches or exceeds the letter threshold.
+
 ## Learn
 
 ### Rounds to open the letters
