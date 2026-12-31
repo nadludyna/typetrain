@@ -1485,7 +1485,7 @@ test("a card holds its words in a narrow window, in Polish: none spill out of th
   await expect(card.getByRole("heading")).toHaveText(pl["finish.title"].replace("{n}", "26"));
   // the key named on the button that is itself as a key: seen whole, not only by its lower edge
   const fill = (s: string) => card.locator(s).evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await fill(".on kbd")).not.toBe(await fill(".on"));
+  expect(await fill(".on kbd")).not.toBe(await fill(".stay kbd"));
   // no block of the card is too small for its words: they would spill over what stands under it. Polled: the
   // card may still be coming in
   const over = () =>

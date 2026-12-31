@@ -52,6 +52,23 @@
     marks.fill = fill();
   });
 
+  // A level just passed stays over the text until the next round is begun, and for long enough to be seen by whoever types
+  // straight on
+  const SEEN_MS = 2500;
+  let seen = $state(false);
+  $effect(() => {
+    if (marks.passed === null) return;
+    seen = false;
+    const timer = setTimeout(() => (seen = true), SEEN_MS);
+    return () => clearTimeout(timer);
+  });
+  $effect(() => {
+    if (seen && live.typing) marks.passed = null;
+  });
+  $effect(() => () => {
+    marks.passed = null;
+  });
+
   // The speed at the top of the bars. A fast typist gets more room, a whole step at a time, so the bars of a round are seldom
   // measured anew
   const mean = $derived(Math.max(latest(rounds, LATELY, (r) => r.wpm), shown()?.wpm ?? 0));

@@ -27,6 +27,8 @@ class Marks {
   news = $state.raw<News | null>(null);
   /** how full the level of Reinforce is, in %; null before its line has come */
   fill = $state.raw<number | null>(null);
+  /** the level of Reinforce that the last round passed; null once the next round is under way */
+  passed = $state.raw<number | null>(null);
 }
 
 export const marks = new Marks();

@@ -47,7 +47,6 @@ export const pl: Table = {
   "level.at": "Poziom {n}",
   "level.words": "{n} najczęstszych słów",
   "level.done": "Poziom {n} zaliczony",
-  "level.more": "{n} nowych słów, rzadszych, na przykład",
   "result.again": "Nowa runda",
   "result.accuracy": "celność",
   "result.speed": "prędkość",

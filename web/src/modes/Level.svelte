@@ -2,24 +2,27 @@
   // The row over Reinforce's text: the level, how full it is, as a letter of Learn is on the way to 100 %, and how many of
   // the most common words it has. The words typed fill it (practice.ts, internal/levels), so there is nothing to press: the
   // percent has the blue of the bars that add to it. What the round waits for, or what the last one changed, takes the place
-  // of the words. Once the level is passed: that, and its place among all of them.
+  // of the words. After the round that passed a level: that, and how far it is among all of them, until the next round is
+  // under way (Pace.svelte). The rounds go on under it, with no card between them.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";
   import { marks } from "./marks.svelte";
 
-  let { passed }: { finished: boolean; /** the card of the next level stands under the row */ passed: boolean } = $props();
-
   const news = $derived(marks.news);
+  const { finished: _ }: { finished: boolean } = $props();
+
+  const passed = $derived(marks.passed);
   const at = $derived(app.practice?.standing);
   const words = $derived(at && app.practice?.wordLevels[at.level - 1]);
   const fill = $derived(marks.fill ?? at?.fill ?? 0);
 </script>
 
-{#if at && passed}
-  <div class="over" data-standing>
-    <h2 class="headline">{T.level.done(at.level - 1)}</h2>
-    <div class="way all" aria-hidden="true">
-      {#each app.practice?.wordLevels ?? [] as _, i (i)}<i class={{ done: i + 1 < at.level }}></i>{/each}<span>{at.level - 1} / {app.practice?.wordLevels.length}</span>
+<p class="sr-only" aria-live="polite">{passed ? T.level.done(passed) : ""}</p>
+{#if passed}
+  <div class="over appear" data-standing>
+    <h2>{T.level.done(passed)}</h2>
+    <div class="way" aria-hidden="true">
+      {#each app.practice?.wordLevels ?? [] as _, i (i)}<i class={{ done: i < passed, last: i === passed - 1 }}></i>{/each}<span>{passed} / {app.practice?.wordLevels.length}</span>
     </div>
   </div>
 {:else if at}
@@ -42,15 +45,19 @@
     font: 500 15px/20px var(--font-ui);
     white-space: nowrap;
   }
+  /* on the line of the level it was, larger */
   .over {
-    justify-content: space-between;
-    gap: 24px;
+    height: 30px;
+    gap: 32px;
     color: var(--sub);
     font: 500 15px/20px var(--font-ui);
     white-space: nowrap;
   }
   h2 {
     color: var(--ink);
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
   }
   .here {
     align-items: baseline;
@@ -67,7 +74,9 @@
   .good {
     color: var(--good-round);
   }
+  /* as wide as the text and the board leave it, so the new part of it is seen without reading */
   .way {
+    flex: 1;
     gap: 6px;
   }
   .way span {
@@ -83,31 +92,40 @@
   }
   i {
     position: relative;
-    width: 18px;
+    flex: 1;
     height: 6px;
     border-radius: 3px;
     background: var(--ghost);
     overflow: hidden;
   }
-  /* it fills from its left end */
-  i::after {
+  .done::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     background: var(--good-round);
-    translate: -101% 0;
-    transition: translate 600ms var(--ease);
   }
-  .done::after {
-    translate: 0 0;
+  /* the one just passed fills from its left end */
+  .last::after {
+    animation: fill 900ms 200ms var(--ease) backwards;
+  }
+  @keyframes fill {
+    from {
+      translate: -101% 0;
+    }
   }
   @media (max-width: 47.94em) {
     .words {
       display: none;
     }
-    i {
-      width: 10px;
+    .over {
+      gap: 20px;
+    }
+    h2 {
+      font-size: 24px;
+    }
+    .way {
+      gap: 4px;
     }
   }
   @media (max-width: 39.94em) {
@@ -124,7 +142,7 @@
       font-size: 13px;
       line-height: 15px;
     }
-    .all {
+    .way {
       display: none;
     }
   }

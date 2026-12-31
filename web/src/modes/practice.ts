@@ -9,6 +9,7 @@ import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
+import { marks } from "./marks.svelte";
 import { refreshStats } from "./refresh";
 import { type Length, lengthId, type Source } from "./source";
 
@@ -34,6 +35,13 @@ export function fillAfter(
   return Math.min(100, fill + gain * words.filter((word) => word.clean && inTempo(word, tempo)).length);
 }
 
+/** passedBy is the level that a round has passed: the one below the level it opened or, where none is left to open, the
+ * last one, in the round that filled it. null for none. */
+export function passedBy(before: PracticeStats["standing"], after: PracticeStats["standing"]): number | null {
+  if (after.level > before.level) return after.level - 1;
+  return before.fill < 100 && after.fill >= 100 ? after.level : null;
+}
+
 export function practiceSource(): Source {
   const length = (): Length => ({ kind: "words", n: WORDS });
   // the word level of the round on the screen, set when it starts: the rounds may move it at any end of one
@@ -53,14 +61,12 @@ export function practiceSource(): Source {
     next: (k, r) => stream.next(k, r, WORDS),
     async finish(r) {
       const sent = stream.result(r, lengthId(length()));
+      const before = app.practice?.standing;
       await stream.send<PracticeResult>(sent);
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
-      const moved = (app.practice?.standing.level ?? level) - level;
-      return {
-        result: { round: sent, changes: [] },
-        next: moved > 0 ? { show: "words" } : null,
-      };
+      if (before && app.practice) marks.passed = passedBy(before, app.practice.standing);
+      return { result: { round: sent, changes: [] }, next: null };
     },
   };
 }

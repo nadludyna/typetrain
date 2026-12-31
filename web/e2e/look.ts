@@ -43,6 +43,23 @@ async function typeRound(page: Page, until = "[data-pace=last]", wrongAt = [7, 4
   }
 }
 
+type Standing = Partial<PracticeStats["standing"]>;
+/** passLevel types a round of Practice after which the server says this standing. */
+async function passLevel(page: Page, standing: Standing, before: Standing = { level: 2, fill: 80 }) {
+  let now = before;
+  await page.route("**/api/practice/stats?*", async (route) => {
+    const response = await route.fetch();
+    const body: PracticeStats = await response.json();
+    body.standing = { ...body.standing, ...now };
+    await route.fulfill({ response, json: body });
+  });
+  await page.reload();
+  await page.locator("[data-text] > span").first().waitFor();
+  now = standing;
+  await typeRound(page, "[data-standing] h2");
+  await page.waitForTimeout(1500); // its place among the levels has filled
+}
+
 /** loseServer cuts the page off its server and asks it for a new round. */
 async function loseServer(page: Page) {
   await page.route("**/api/**", (route) => route.abort());
@@ -104,20 +121,29 @@ const STATES: State[] = [
   },
   { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },
   {
-    // the round passes a level: the card of the next one
-    name: "practice-new-words",
+    // the round has passed a level: the next one's words wait under it
+    name: "practice-level-passed",
+    kept: { screen: "practice", checkedIn: true },
+    demo: true,
+    act: (p) => passLevel(p, { level: 3, fill: 0 }),
+  },
+  {
+    // and its first round is under way
+    name: "practice-next-level",
     kept: { screen: "practice", checkedIn: true },
     demo: true,
     act: async (p) => {
-      await p.route("**/api/practice/stats?*", async (route) => {
-        const response = await route.fetch();
-        const body: PracticeStats = await response.json();
-        body.standing = { ...body.standing, level: 3 };
-        await route.fulfill({ response, json: body });
-      });
-      await typeRound(p, "[role=status] .next");
-      await p.waitForTimeout(1500); // the line comes to the new level
+      await passLevel(p, { level: 3, fill: 0 });
+      await typeSome(p, 30);
+      await p.locator("[data-level]").waitFor();
     },
+  },
+  {
+    // no level is left after this one
+    name: "practice-last-level",
+    kept: { screen: "practice", checkedIn: true },
+    demo: true,
+    act: (p) => passLevel(p, { level: 10, fill: 100 }, { level: 10, fill: 80 }),
   },
   { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, act: typeRound }, // a step to the next level,
   // the round alone, in the middle of the room the keyboard leaves

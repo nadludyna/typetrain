@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PracticeStats, Result } from "../core/api-types";
 import { type Pace, Round } from "../core/round";
 import { app } from "../core/state.svelte";
-import { fillAfter, inTempo, practiceSource } from "./practice";
+import { marks } from "./marks.svelte";
+import { fillAfter, inTempo, passedBy, practiceSource } from "./practice";
 
 /** What the server says after a round: the place in the word levels that it has moved to. */
 const stats = (level: number): PracticeStats => ({
@@ -14,7 +15,6 @@ const stats = (level: number): PracticeStats => ({
   absent: ["qxz", "", ""],
   standing: { level, fill: 0, gain: 1 },
   tempo: {},
-  newWords: [],
   difficulties: [],
   history: { rounds: [], count: 5, today: 0, since: 0 },
 });
@@ -62,9 +62,18 @@ describe("the word level after a round of Practice", () => {
     app.practice = null;
   });
 
-  it("goes up with a card, as the server says", async () => {
-    expect(await endAt(1, stats(2))).toMatchObject({ result: { changes: [] }, next: { show: "words" } });
+  it("goes up as the server says, and no card stops the typing", async () => {
+    expect(await endAt(1, stats(2))).toMatchObject({ result: { changes: [] }, next: null });
+    expect(marks.passed).toBe(1);
     expect(await endAt(2, stats(2))).toMatchObject({ result: { changes: [] }, next: null });
+    expect(marks.passed).toBeNull();
+  });
+
+  it("passes the last level once, in the round that fills it", () => {
+    const last = (fill: number) => ({ level: 10, fill, gain: 1 });
+    expect(passedBy(last(90), last(99))).toBeNull();
+    expect(passedBy(last(90), last(100))).toBe(10);
+    expect(passedBy(last(100), last(100))).toBeNull();
   });
 
   it("is the server's when a round starts, whatever level an older page kept in the browser", async () => {

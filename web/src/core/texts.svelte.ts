@@ -95,7 +95,6 @@ function build(lang: Lang) {
       words: (n: number) => s("level.words", { n: written(n) }),
       done: (n: number) => s("level.done", { n }),
       /** what a level has over the one before it; a few of the words follow */
-      more: (n: number) => s("level.more", { n: written(n) }),
     },
     keyboard: {
       show: s("keyboard.show"),

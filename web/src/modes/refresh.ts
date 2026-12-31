@@ -27,7 +27,10 @@ export async function refreshAll(erased: Erase) {
       marks.setHints([]);
       app.replaced.learn++;
     }
-    if (erased !== "learn") app.replaced.practice++;
+    if (erased !== "learn") {
+      marks.passed = null;
+      app.replaced.practice++;
+    }
   } finally {
     if (erased === "all") {
       app.setBasics(null);
