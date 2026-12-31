@@ -50,7 +50,7 @@ export const en = {
   "result.done": "Round done",
   "result.clean": "No mistakes",
   "result.next": "Next round",
-  "result.then": "Next: {what}",
+  "result.nextIs": "Next: {what}",
   "result.accuracy": "accuracy",
   "result.speed": "speed",
   "data.resetButton": "Reset progress",

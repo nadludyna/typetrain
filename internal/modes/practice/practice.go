@@ -3,8 +3,7 @@
 // a slow move, and the letters behind the speed goal in turn. The goal only
 // chooses the words, and the page does not show it: it grows in steps and goes
 // down when the rounds stay too slow for it. The word level is what the typist
-// climbs: each word typed right and in their own tempo fills it, and nothing
-// takes any of it back.
+// climbs: each word typed right fills it, and nothing takes any of it back.
 package practice
 
 import (
@@ -178,7 +177,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 // Standing is where the rounds leave the word level, and what a word does to it.
 type Standing struct {
 	levels.Place
-	Gain int `json:"gain"` // what a word that is right and in tempo adds, in %
+	Gain int `json:"gain"` // what a word typed right adds, in %
 }
 
 // standing reads each usual, whole round (newest first): not a sprint, nor one the mistake limit ended.
@@ -211,7 +210,7 @@ func (m mode) fill(user string, res trainer.Result) (int, error) {
 	if !judges(res.Kind, res.Struck) {
 		return from, nil
 	}
-	return levels.Fill(from, engine.Right(res.Keys), m.t.Cfg.Levels), nil
+	return levels.Fill(from, engine.Right(res.Keys, ""), m.t.Cfg.Levels), nil
 }
 
 // calibrate sets the speed goal where the typist is, once: on their

@@ -18,9 +18,9 @@ let cards = $state(0);
 export const cardUp = () => cards > 0;
 const page: Handler[] = [];
 
-/** forControl: the key belongs to the browser's own keyboard navigation. On the typing screen Tab starts a new round, so
- * Shift+Tab is the way from the text to the controls; once a control has visible focus, Tab, Enter and Space work on it
- * as everywhere. A letter gives the focus back to the text (typing/Typing.svelte). */
+/** forControl: the key belongs to the browser's own keyboard navigation. Shift+Tab leads to the controls from everywhere,
+ * a card too, which keeps Tab for its own buttons; once a control has visible focus, Tab, Enter and Space work on it as
+ * they usually do. A letter gives the focus back to the text (typing/Typing.svelte). */
 function forControl(e: KeyboardEvent) {
   if (e.key === "Tab" && e.shiftKey) return true;
   const el = document.activeElement;

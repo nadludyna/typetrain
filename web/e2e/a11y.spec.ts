@@ -5,7 +5,20 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { full } from "./full.ts";
-import { AT_END, bring, end, keep, learnt, open, openReset, options, set, typeLearn, untyped } from "./page.ts";
+import {
+  AT_END,
+  bring,
+  end,
+  keep,
+  open,
+  openReset,
+  options,
+  result,
+  set,
+  typeLearn,
+  typeRound,
+  untyped,
+} from "./page.ts";
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -98,10 +111,10 @@ for (const size of SIZES) {
 
 for (const theme of THEMES)
   test(`accessibility of Learn after a round, ${theme}${full(theme !== "dark")}`, async ({ page }) => {
-    test.slow(); // two rounds
     await open(page, "learn", { theme }, "");
-    await typeLearn(page);
-    await expect(learnt(page)).toBeVisible();
+    await typeLearn(page, { wrongAt: 0 });
+    await typeRound(page);
+    await expect(result(page).locator(".bad")).toBeVisible();
     await page.waitForTimeout(1000); // the keys have filled
     await scan(page, "a round done");
   });

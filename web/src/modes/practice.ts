@@ -47,7 +47,7 @@ export function practiceSource(): Source {
     },
     next: (r) => stream.next(r, WORDS),
     async finish(r) {
-      const round = stream.result(r);
+      const round = stream.result(r, WORDS);
       const before = app.practice?.standing;
       await stream.send<PracticeResult>(round);
       // the round is saved: stats that do not come say so, not that the round is lost
@@ -60,7 +60,10 @@ export function practiceSource(): Source {
         round,
         flaws: r.flaws(),
         title: marks.passed ? T.level.done(marks.passed) : "",
-        next: opened && now ? T.result.then(`${T.level.at(at)}, ${T.level.words(now.wordLevels[at - 1] ?? 0)}`) : T.result.next,
+        next:
+          opened && now
+            ? T.result.nextIs(`${T.level.at(at)}, ${T.level.words(now.wordLevels[at - 1] ?? 0)}`)
+            : T.result.next,
         card: null,
       };
     },

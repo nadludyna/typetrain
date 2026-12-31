@@ -13,7 +13,7 @@ export class LetterStream {
   ) {}
 
   private async ask(req: Pick<PortionRequest, "start" | "recent">): Promise<Portions> {
-    const body: PortionRequest = { ...req, retry: [], kind: "", level: this.level };
+    const body: PortionRequest = { ...req, kind: "", level: this.level };
     return post<Portions>(`/api/${this.path}/portion`, body);
   }
 
@@ -21,21 +21,27 @@ export class LetterStream {
     return this.ask({ start: true, recent: [] });
   }
 
-  /** next is more words; none once the round has its `words`. */
+  /** next is more words; none once the round has its `words`. The last few come with those before them: a word alone
+   * would stand on a line of its own. */
   async next(r: Round, words: number): Promise<string[][]> {
-    if (r.wordsLoaded >= words) return [];
-    return (await this.ask({ start: false, recent: r.soFar() })).words;
+    const more: string[][] = [];
+    const left = () => words - r.wordsLoaded - more.flat().length;
+    while (left() > 0 && (!more.length || left() < (more[0]?.length ?? 0))) {
+      more.push(...(await this.ask({ start: false, recent: [...r.soFar(), ...more.flat()] })).words);
+    }
+    return more;
   }
 
-  /** result is the round's end as the server takes it. */
-  result(r: Round): Result {
+  /** result is the round's end as the server takes it, of a round of so many `words`: it may have ended with fewer, when
+   * the server was away. */
+  result(r: Round, words: number): Result {
     return {
       id: roundId(),
       keys: r.typedSamples(),
       wpm: Math.round((r.wpm() ?? 0) * 10) / 10,
       accuracy: Math.round(r.accuracy() * 10) / 10,
       perSecond: r.seconds(),
-      length: `words-${r.wordsLoaded}`,
+      length: `words-${words}`,
       kind: "",
       level: this.level,
       // the page has no mistake limits; the server keeps those of older rounds

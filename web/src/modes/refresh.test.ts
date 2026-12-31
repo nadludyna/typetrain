@@ -11,6 +11,7 @@ describe("the numbers of a letter after a round", () => {
   /** What the server says to anything: the letter "a", one step further with every round saved in either mode. */
   const answer = () => ({
     letters: [{ char: "a", count: 10 + saved, level: 80 + saved, open: true }],
+    focus: "a",
     difficulties: [],
     wordLevels: [],
     history: { rounds: [], count: saved, best: 0, today: 0, since: 0 },

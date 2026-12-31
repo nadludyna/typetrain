@@ -9,7 +9,23 @@ import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
 import { full } from "./full.ts";
 import { layoutProblems } from "./layout.ts";
-import { AT_END, bring, end, keep, letters, open, options, STEPS, set, still, typeLearn, untyped } from "./page.ts";
+import {
+  AT_END,
+  atLevel,
+  bring,
+  end,
+  keep,
+  letters,
+  open,
+  options,
+  STEPS,
+  set,
+  still,
+  typeLearn,
+  typeRound,
+  untyped,
+  wordsEnd,
+} from "./page.ts";
 
 // a laptop, a small laptop, a desktop, and the least room
 const LAPTOP = { width: 1366, height: 768 };
@@ -93,7 +109,8 @@ for (const size of SIZES) {
             await check(page, `${screen}: typing`);
             await page.waitForTimeout(2600);
             await check(page, `${screen}: a pause`);
-            await page.keyboard.press("Tab"); // the round starts again, as it was
+            await page.reload(); // the round starts again
+            await expect(letters(page).first()).toBeVisible();
             // the level is part of the screen
             if (screen === "practice") await expect(options(page).locator("[data-level]")).toBeVisible();
             await page.keyboard.press("Alt+k");
@@ -114,11 +131,9 @@ for (const size of SIZES) {
       });
     }
 
-    test(`the end of a round of Learn is whole at ${size.width}×${size.height} in every language${full(size !== LAPTOP && size.width !== 500)}`, async ({
+    test(`the end of a round is whole at ${size.width}×${size.height} in every language${full(size !== LAPTOP && size.width !== 500)}`, async ({
       page,
     }) => {
-      test.slow(); // a whole round
-      await open(page, "learn");
       /** through every language, by the header's button */
       const inAll = async (state: string, where: Locator, says: Key) => {
         for (const table of [pl, ru, en]) {
@@ -127,8 +142,15 @@ for (const size of SIZES) {
           await check(page, `${state}, ${table["nav.learn"]}`);
         }
       };
-      await typeLearn(page);
-      await inAll("a round done", page.getByRole("heading", { level: 1 }), "nav.learn");
+      // with words that had a mistake, and the longest names of what comes next
+      await open(page, "learn", {}, "");
+      await typeLearn(page, { wrongAt: 2, delay: 40 });
+      await typeRound(page);
+      await inAll("a round of Learn done", page.getByRole("heading", { level: 1 }), "nav.learn");
+      await wordsEnd(page);
+      await open(page, "practice", {}, atLevel(9));
+      await typeRound(page);
+      await inAll("a round of Reinforce done", page.getByRole("heading", { level: 1 }), "nav.practice");
     });
   });
 }

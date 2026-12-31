@@ -15,8 +15,6 @@ export type Lang = (typeof LANGS)[number];
 const tables: Record<Lang, Table> = { en, pl, ru };
 
 const up = (s: string) => s.toUpperCase();
-/** sentence starts a text with a capital. */
-const sentence = (s: string) => up(s.slice(0, 1)) + s.slice(1);
 
 /** bound keeps a dash off the start of a line and, in Polish and Russian, a word of one or two letters off its end. */
 const bound = (text: string, lang: Lang) =>
@@ -134,7 +132,7 @@ function build(lang: Lang) {
       clean: s("result.clean"),
       next: s("result.next"),
       /** what the next round is about, where it is something new */
-      then: (what: string) => s("result.then", { what }),
+      nextIs: (what: string) => s("result.nextIs", { what }),
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
     },

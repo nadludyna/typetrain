@@ -58,7 +58,7 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level
 	about := gen.RoundFocus(p.Letters, before, params)
 	p.Letters = engine.Apply(p.Letters, samples, params)
 	if !practice {
-		p.Letters[about] = engine.Filled(p.Letters[about], engine.Right(samples), params)
+		p.Letters[about] = engine.Filled(p.Letters[about], engine.Right(samples, about), params)
 		if gen.Ready(p.Letters, before, params) {
 			p.Unlocked++
 		}

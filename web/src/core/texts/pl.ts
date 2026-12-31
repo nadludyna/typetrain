@@ -51,7 +51,7 @@ export const pl: Table = {
   "result.done": "Runda ukończona",
   "result.clean": "Bez błędów",
   "result.next": "Następna runda",
-  "result.then": "Dalej: {what}",
+  "result.nextIs": "Dalej: {what}",
   "result.accuracy": "celność",
   "result.speed": "prędkość",
   "data.resetButton": "Zresetuj postępy",

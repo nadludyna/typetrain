@@ -53,7 +53,7 @@ export function learnSource(): Source {
       return letter ? { letter, ink: aimInkOf(letter) } : null;
     },
     async finish(r) {
-      const round = stream.result(r);
+      const round = stream.result(r, words());
       const was = marks.aim;
       const res = await stream.send<LearnResult>(round);
       // the round is saved: stats that do not come say so, not that the round is lost
@@ -63,7 +63,13 @@ export function learnSource(): Source {
         round,
         flaws: r.flaws(),
         title: !was || was.step === "again" ? "" : was.step === "new" ? T.aim.half(was.letter) : T.aim.done(was.letter),
-        next: T.result.then(next?.step === "memory" ? T.aim.memory(next.letter) : next ? T.aim.by(next.letter, fingerOf(next.letter)) : ""),
+        next: T.result.nextIs(
+          next?.step === "memory"
+            ? T.aim.memory(next.letter)
+            : next
+              ? T.aim.by(next.letter, fingerOf(next.letter))
+              : "",
+        ),
         card: res.finished ? "finish" : null,
       };
     },

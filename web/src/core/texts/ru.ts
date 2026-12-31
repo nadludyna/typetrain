@@ -51,7 +51,7 @@ export const ru: Table = {
   "result.done": "Раунд пройден",
   "result.clean": "Без ошибок",
   "result.next": "Следующий раунд",
-  "result.then": "Дальше: {what}",
+  "result.nextIs": "Дальше: {what}",
   "result.accuracy": "точность",
   "result.speed": "скорость",
   "data.resetButton": "Сбросить прогресс",

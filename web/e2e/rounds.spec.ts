@@ -2,20 +2,24 @@
 // And what is shown of it when it is over.
 
 import { expect, type Page, test } from "@playwright/test";
-import type { LearnStats, PracticeStats } from "../src/core/api-types.ts";
+import type { PracticeStats } from "../src/core/api-types.ts";
 import { en } from "../src/core/texts/en.ts";
 import {
   atLevel,
   count,
-  lastRound,
+  goOn,
   letters,
   open,
   openReset,
   options,
   play,
+  result,
   settings,
   still,
+  text,
+  typeRound,
   untyped,
+  wordsEnd,
 } from "./page.ts";
 
 const DELAY = 40; // ms between presses: under the server's 400 wpm
@@ -24,17 +28,16 @@ const DELAY = 40; // ms between presses: under the server's 400 wpm
 const right = (page: Page) => page.locator("[data-text] > span[data-m='1']");
 const wrong = (page: Page) => page.locator("[data-text] > span[data-m='2']");
 const type = async (page: Page, n: number) => page.keyboard.type((await untyped(page)).slice(0, n), { delay: DELAY });
-const result = lastRound;
 /** onTheWay is an open letter of the way over Learn's text. */
 const onTheWay = (page: Page, letter: string) =>
   page.locator("[data-letters]").getByRole("img", { name: new RegExp(`^${letter}\\b`, "i") });
 /** STEADY is rounds at the last word level: no round moves it up, so no card of new words comes after one. */
 const STEADY = atLevel(10);
 
-/** wordsHere types on until every word of a round of 30 is on the page. */
+/** wordsHere types on until every word of a round is on the page. */
 async function wordsHere(page: Page) {
-  const words = async () => (await letters(page).allTextContents()).join("").split(" ").length;
-  while ((await words()) < 30) await type(page, 10);
+  const words = async () => (await letters(page).allTextContents()).join("").trim().split(" ").length;
+  while ((await words()) < 25) await type(page, 10);
 }
 
 /** holdWords keeps the words after a round's first ones on their way until the returned function is called. */
@@ -54,10 +57,6 @@ async function holdWords(page: Page) {
   return { release, asked: () => asked };
 }
 
-/** wordsEnd lets only a round's first words come: the round ends where they do, which is sooner. */
-const wordsEnd = (page: Page) =>
-  page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
-
 /** holdSave keeps the answer to a round's end on its way until the returned function is called. */
 async function holdSave(page: Page) {
   let release = () => {};
@@ -73,28 +72,63 @@ async function holdSave(page: Page) {
   return release;
 }
 
-/** finish types the round to its end, as its words come. */
-async function finish(page: Page, delay = DELAY) {
-  while (!(await result(page).isVisible())) {
-    await page.keyboard.type(await untyped(page), { delay });
-    await page.waitForTimeout(100); // the next words, or the round's numbers
-  }
-}
-
-test("a space typed out of habit after the last word leaves the round's numbers", async ({ page }) => {
+test("a round over stays, whatever is typed on, until Enter begins the next one", async ({ page }) => {
   await open(page, "practice", {}, STEADY);
-  await wordsEnd(page);
-  await page.keyboard.press("Tab"); // a round of the first words only
-  await type(page, 1000);
+  await typeRound(page);
+  for (const key of ["Space", "a", "Backspace", "Escape", "x"]) await page.keyboard.press(key);
+  await page.keyboard.press("Enter"); // pressed on from the round: the hands were not still
   await expect(result(page)).toBeVisible();
-  await page.keyboard.press("Space");
-  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
-  await page.keyboard.press("Space");
+  await page.waitForTimeout(3000); // nothing goes on by itself
   await expect(result(page)).toBeVisible();
-  await page.waitForTimeout(750); // the hands were still
-  await type(page, 1);
-  await expect(result(page)).toHaveCount(0);
+  await goOn(page);
+  await type(page, 1); // no pause is asked for after it
   await expect(right(page)).toHaveCount(1);
+  await expect(count(page)).toHaveText("0 / 25");
+});
+
+test("the button of a finished round begins the next one, as Enter does", async ({ page }) => {
+  await wordsEnd(page);
+  await open(page, "practice", {}, STEADY);
+  await typeRound(page);
+  await result(page).getByRole("button", { name: "Next round" }).click();
+  await expect(result(page)).toHaveCount(0);
+  await type(page, 3);
+  await expect(right(page)).toHaveCount(3);
+});
+
+test("a word with a mistake comes back at the end of the text until it is right, and the round then says which it was", async ({
+  page,
+}) => {
+  await open(page, "learn", {}, "");
+  const words = (await untyped(page)).split(" ");
+  expect(words).toHaveLength(10);
+  for (const word of words) expect(word).toContain("s");
+  const [first = "", ...others] = words;
+  const wrong = first.endsWith("s") ? "a" : "s";
+  await page.keyboard.type(`${first.slice(0, -1)}${wrong} ${others.join(" ")}`, { delay: DELAY });
+  await expect(page.locator("[data-text] .back")).toHaveText([...first]);
+  await expect(result(page)).toHaveCount(0);
+  await expect(page.locator("[data-way] .miss")).toHaveCount(1);
+  await type(page, 100);
+  await expect(result(page)).toBeVisible();
+  await expect(result(page).locator(".words > span")).toHaveText([first]);
+  await expect(result(page).locator(".bad")).toHaveText([first.slice(-1)]);
+  await expect(page.locator("[data-way] .miss")).toHaveCount(0); // right in the end, so its place is filled
+  await expect(onTheWay(page, "s")).toHaveAccessibleName("S 50%");
+});
+
+test("no letter begins the next text: what is typed on from a round is not taken for it", async ({ page }) => {
+  await wordsEnd(page);
+  await open(page, "learn", {}, "");
+  let texts = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/portion")) texts++;
+  });
+  await typeRound(page);
+  await page.keyboard.type("sad lad ", { delay: DELAY });
+  await expect(result(page)).toBeVisible();
+  await expect(text(page)).toHaveAttribute("aria-busy", "false");
+  expect(texts).toBe(0);
 });
 
 test("letters typed after a quick look at another mode go to the mode the header names", async ({ page }) => {
@@ -178,72 +212,37 @@ test("at the end of the text the page says that the next words are on their way,
   await expect(right(page)).toHaveCount(typed + 2);
 });
 
-test("a Learn round whose save is slow does not come over the next one, begun meanwhile", async ({ page }) => {
-  await open(page, "learn");
-  const release = await holdSave(page);
-  await wordsEnd(page);
-  await type(page, 1000);
-  await expect(page.getByText(en["save.saving"])).toBeVisible();
-  await (await openReset(page)).getByRole("button", { name: "Reset Learn" }).click();
-  await expect(page.locator("#reset")).toHaveCount(0);
-  await expect(page.getByText(en["save.saving"])).toHaveCount(0);
-  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
-  await type(page, 6);
-  const saved = page.waitForResponse("**/api/learn/stats?*");
-  release();
-  await saved;
-  await page.waitForTimeout(300);
-  await expect(page.getByRole("status")).toHaveCount(0); // no card
-  await type(page, 4);
-  await expect(right(page)).toHaveCount(10);
-});
-
-test("a Practice round whose save is slow leaves the keys to the next one, begun meanwhile", async ({ page }) => {
-  await open(page, "practice");
-  await wordsEnd(page);
-  const release = await holdSave(page);
-  await page.keyboard.press("Tab"); // a round of the first words only
-  await type(page, 1000);
-  await expect(page.getByText(en["save.saving"])).toBeVisible();
-  await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
-  await expect(page.locator("#reset")).toHaveCount(0);
-  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
-  await expect(wrong(page)).toHaveCount(0);
-  await type(page, 6);
-  const saved = page.waitForResponse("**/api/practice/stats?*");
-  release();
-  await saved;
-  await page.waitForTimeout(300);
-  await type(page, 4);
-  await expect(right(page)).toHaveCount(10);
-  await expect(result(page)).toHaveCount(0);
-});
-
-test("Tab with no server leaves the round in progress to be typed on", async ({ page }) => {
-  await open(page, "learn");
-  await type(page, 5);
-  await page.route("**/portion", (route) => route.abort());
-  await page.keyboard.press("Tab");
-  await expect(page.getByText(en.server)).toBeVisible();
-  await type(page, 3);
-  await expect(right(page)).toHaveCount(8);
-});
-
-test("stats that do not come after a saved round are said for long enough to read, over the next text", async ({
-  page,
-}) => {
-  test.slow(); // a whole round
-  await open(page, "practice", {}, STEADY);
-  let saved = false;
-  await page.route("**/results", async (route) => {
-    await route.continue();
-    saved = true;
+for (const mode of ["learn", "practice"] as const)
+  test(`a round whose save is slow does not come over the next one, begun meanwhile (${mode})`, async ({ page }) => {
+    await wordsEnd(page);
+    await open(page, mode);
+    const release = await holdSave(page);
+    await type(page, 1000);
+    await expect(page.getByText(en["save.saving"])).toBeVisible();
+    await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
+    await expect(page.locator("#reset")).toHaveCount(0);
+    await expect(page.getByText(en["save.saving"])).toHaveCount(0);
+    await expect(text(page)).toHaveAttribute("aria-busy", "false");
+    await expect(wrong(page)).toHaveCount(0);
+    await type(page, 6);
+    const saved = page.waitForResponse(`**/api/${mode}/stats?*`);
+    release();
+    await saved;
+    await page.waitForTimeout(300);
+    await expect(page.getByRole("status")).toHaveCount(0); // no result and no card
+    await type(page, 4);
+    await expect(right(page)).toHaveCount(10);
   });
-  await page.route("**/practice/stats?*", (route) => (saved ? route.abort() : route.continue()));
-  await finish(page);
-  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  await page.waitForTimeout(1000); // the text came at once, and says nothing of the numbers, which are still the old ones
+
+test("stats that do not come after a saved round are said, and the round is over all the same", async ({ page }) => {
+  await wordsEnd(page);
+  await open(page, "practice", {}, STEADY);
+  await page.route("**/practice/stats?*", (route) => route.abort());
+  await typeRound(page);
   await expect(page.getByText(en.server)).toBeVisible();
+  await page.waitForTimeout(1000);
+  await expect(page.getByText(en.server)).toBeVisible();
+  await expect(result(page)).toBeVisible();
 });
 
 test("the server away for one portion of a round: the message about it goes once the next words are in", async ({
@@ -297,8 +296,7 @@ test("each right word fills the level by a percent, a mistake takes nothing back
   await expect(level).toHaveText("3%");
   await page.keyboard.type(`${four.slice(0, -1)}${four.endsWith("x") ? "z" : "x"} `, { delay: DELAY });
   await expect(level).toHaveText("3%");
-  await type(page, 1000);
-  await expect(result(page)).toBeVisible();
+  await typeRound(page);
   // the page counts as the server does: what the round showed is what a fresh page says
   await still(page);
   await page.waitForTimeout(600); // the number changes twice a second at most
@@ -317,41 +315,21 @@ function begun(page: Page) {
   return levels;
 }
 
-test("a level passed is said over the next text, with no card, until that round is under way", async ({ page }) => {
+test("a level passed is said once its round is over, and the next one begins with the next round", async ({ page }) => {
   await wordsEnd(page);
   await standsAt(page, { level: 3, fill: 0 }, { level: 2, fill: 80 });
   const levels = begun(page);
   await open(page, "practice");
-  await type(page, 1000);
-  const passed = options(page).getByRole("heading", { name: "Level 2 passed" });
-  await expect(passed).toBeVisible();
-  await expect(options(page)).toContainText("2 / 10");
-  await expect(page.getByRole("status")).toHaveCount(0);
-  // the words of the new level are there already, and nobody hurries the typist: it stays until they go on
-  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await typeRound(page);
+  await expect(result(page).getByRole("heading")).toHaveText("Level 2 passed");
+  await expect(result(page).getByRole("button")).toContainText("Next: Level 3, 1000 most common words");
+  // the row stays with the round: its level, full
+  expect(await settings(page)).toEqual(["Level 2", "500 most common words"]);
+  await expect(options(page).getByRole("progressbar", { name: "Level 2" })).toHaveText("100%");
+  await goOn(page);
   expect(levels.at(-1)).toBe(3);
-  await page.waitForTimeout(3000);
-  await expect(passed).toBeVisible();
-  await type(page, 1);
-  await expect(passed).toHaveCount(0);
   expect(await settings(page)).toEqual(["Level 3", "1000 most common words"]);
   await expect(options(page).getByRole("progressbar", { name: "Level 3" })).toHaveText("0%");
-});
-
-test("whoever types straight on sees the passed level over the first words of the next one", async ({ page }) => {
-  await wordsEnd(page);
-  await standsAt(page, { level: 3, fill: 0 }, { level: 2, fill: 80 });
-  await open(page, "practice");
-  await type(page, 1000);
-  const passed = options(page).getByRole("heading", { name: "Level 2 passed" });
-  await expect(passed).toBeVisible();
-  const from = Date.now();
-  await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  await type(page, 6);
-  await expect(right(page)).toHaveCount(6);
-  await expect(passed).toBeVisible();
-  await expect(passed).toHaveCount(0);
-  expect(Date.now() - from).toBeGreaterThan(1500);
 });
 
 test("the last level is passed once, and its words go on", async ({ page }) => {
@@ -359,67 +337,27 @@ test("the last level is passed once, and its words go on", async ({ page }) => {
   await standsAt(page, { level: 10, fill: 100 }, { level: 10, fill: 80 });
   const levels = begun(page);
   await open(page, "practice");
-  await type(page, 1000);
-  await expect(options(page).getByRole("heading", { name: "Level 10 passed" })).toBeVisible();
-  await expect(options(page)).toContainText("10 / 10");
-  await page.waitForTimeout(2600);
-  await type(page, 1);
+  await typeRound(page);
+  await expect(result(page).getByRole("heading")).toHaveText("Level 10 passed");
+  await expect(result(page).getByRole("button")).toContainText("Next round");
+  await goOn(page);
   await expect(options(page).getByRole("progressbar", { name: "Level 10" })).toHaveText("100%");
   expect(levels.at(-1)).toBe(10);
 });
 
-test("a round that ends in the middle of its text has no key to press until the next text is there", async ({
-  page,
-}) => {
-  let answer = () => {};
-  const held = new Promise<void>((done) => {
-    answer = done;
-  });
-  await page.route("**/api/learn/stats?*", async (route) => {
-    const response = await route.fetch();
-    const body: LearnStats = await response.json();
-    // one right press of the letter the round is about is all it needs, however slow
-    for (const l of body.letters) if (l.open) [l.level, l.done] = [100, l.char !== body.focus];
-    body.tempo = {};
-    body.check.ready = false; // a check goes on to its last word
-    await route.fulfill({ response, json: body });
-  });
-  await open(page, "learn");
-  await page.route("**/api/learn/results", async (route) => {
-    await held;
-    await route.continue();
-  });
+test("a round that is over has no key to press until the next text is there", async ({ page }) => {
+  await open(page, "learn", {}, "");
   const lit = page.locator(".board .cap.now");
-  await expect(lit).toHaveCount(1);
-  const words = (await untyped(page)).split(" ").slice(0, 10);
-  await type(page, words.join(" ").length + 1); // the shortest round that masters its letters
+  await expect(lit).toHaveCount(1); // the letter is new
+  await typeRound(page);
   await expect(lit).toHaveCount(0);
-  answer();
-  await expect(lit).toHaveCount(1);
-  // a text asked for in the middle of a round leaves the key lit while it is on its way
-  await type(page, 3);
-  let send = () => {};
-  const waits = new Promise<void>((done) => {
-    send = done;
-  });
-  await page.route("**/api/learn/portion", async (route) => {
-    await waits;
-    await route.continue();
-  });
-  const asked = page.waitForRequest("**/api/learn/portion");
-  const came = page.waitForResponse("**/api/learn/portion");
-  await page.keyboard.press("Tab");
-  await asked;
-  await page.waitForTimeout(300);
-  await expect(lit).toHaveCount(1);
-  send();
-  await came;
-  await expect(right(page)).toHaveCount(0);
-  await expect(lit).toHaveCount(1);
+  await goOn(page);
+  await expect(lit).toHaveCount(0); // it is to be found from memory
+  await expect(lit).toHaveCount(1); // the typist stands still
 });
 
 test("the letters of Learn fill twice a second at most, however fast the keys are", async ({ page }) => {
-  await open(page, "learn", {}, ""); // six letters at 0 %, so every press moves one
+  await open(page, "learn", {}, ""); // six letters at 0 %, and every word fills one of them
   await page.evaluate(() => {
     const times: Record<string, number[]> = {};
     Object.assign(window, { times });
@@ -432,12 +370,7 @@ test("the letters of Learn fill twice a second at most, however fast the keys ar
       }
     }).observe(line, { subtree: true, attributeFilter: ["aria-label"] });
   });
-  // right and wrong in turn: every press would move a letter, one way and back
-  for (let n = 0; n < 60; n++) {
-    await page.keyboard.press(n % 2 ? "Backspace" : ((await untyped(page))[0] ?? "a").replace(" ", "Space"));
-    await page.waitForTimeout(20);
-  }
-  await type(page, 20);
+  await page.keyboard.type(await untyped(page), { delay: 25 }); // every word moves it
   await page.waitForTimeout(600);
   const times = await page.evaluate(() => (window as unknown as { times: Record<string, number[]> }).times);
   const gaps = Object.values(times).flatMap((at) => at.slice(1).map((t, i) => t - (at[i] ?? 0)));
@@ -449,8 +382,8 @@ test("Reinforce's line stands under the text before a round as in it, and nothin
   await open(page, "practice", {}, "");
   const line = page.locator("[data-pace]");
   await expect(line).toBeVisible();
-  await expect(line.locator("[data-speed]")).toHaveText("30");
-  await expect(count(page)).toHaveText("0 / 30");
+  await expect(line.locator("[data-speed]")).toHaveText("25");
+  await expect(count(page)).toHaveText("0 / 25");
   const place = () =>
     line.evaluate((el) => {
       const { top, height, left, width } = el.getBoundingClientRect();
@@ -477,7 +410,7 @@ test("the keys have their fingers' colours in Learn, and none in Reinforce but t
   expect(fingers).toBeGreaterThanOrEqual(3); // the little finger has one key open, and it may be the lit one
   await expect.poll(faces).toBe(fingers);
   await page.keyboard.press("Alt+3");
-  await expect(page.locator("[data-tempo]")).toHaveCount(0); // Learn has left
+  await expect(page.locator("[data-way]")).toHaveCount(0); // Learn has left
   await expect.poll(faces).toBe(1);
   await expect(page.locator(".board .cap.now")).toHaveCount(1);
 });
@@ -501,66 +434,4 @@ test("each step of Basics has its own ring: the one just typed through is ticked
   await expect(steps.first()).toHaveAccessibleName("Fingers. done");
   await expect.poll(left).toEqual([0, 100]);
   expect(await ticks()).toEqual([true, false]);
-});
-
-test("whoever types slowly has longer gaps: a letter pressed on from the last round begins no new one", async ({
-  page,
-}) => {
-  // a round of a few words, as it is typed slowly
-  await page.route("**/portion", async (route) => {
-    if (!route.request().postDataJSON().start) return route.abort();
-    const response = await route.fetch();
-    const body = await response.json();
-    await route.fulfill({ response, json: { ...body, words: [body.words[0].slice(0, 4)] } });
-  });
-  await open(page, "practice", {}, STEADY);
-  while (!(await result(page).isVisible())) {
-    await type(page, 1);
-    await page.waitForTimeout(720);
-  }
-  await type(page, 1);
-  await expect(result(page)).toBeVisible();
-  await expect(right(page)).toHaveCount(0);
-  await page.waitForTimeout(2000); // a pause, even for them
-  await type(page, 1);
-  await expect(result(page)).toHaveCount(0);
-  await expect(right(page)).toHaveCount(1);
-});
-
-test("whoever types the next text without a pause loses no letter of it", async ({ page }) => {
-  test.slow(); // a whole round
-  await open(page, "practice", {}, STEADY);
-  await finish(page);
-  const next = (await untyped(page)).slice(0, 20);
-  await page.keyboard.type(`qz ${next}`, { delay: 120 }); // first what the hand types on from the last round
-  await expect(result(page)).toHaveCount(0);
-  await expect(right(page)).toHaveCount(next.length);
-  await expect(wrong(page)).toHaveCount(0);
-});
-
-test("a hand that corrects as the round ends leaves its numbers", async ({ page }) => {
-  await wordsEnd(page);
-  await open(page, "practice");
-  await type(page, 1000);
-  await expect(result(page)).toBeVisible();
-  // read out at once, while on the screen they still run up
-  const said = page.locator("#controls + [aria-live]");
-  const [speed = ""] = ((await said.textContent()) ?? "").match(/\d+/g) ?? [];
-  for (const key of ["x", "j", "Backspace", "Backspace", "Backspace", "Backspace", "d", "g"]) {
-    await page.keyboard.press(key);
-    await page.waitForTimeout(190);
-  }
-  await expect(result(page).locator("[data-speed]")).toHaveText(speed);
-  await expect(right(page)).toHaveCount(0);
-  await expect(wrong(page)).toHaveCount(0);
-});
-
-test("after a pause a key that types nothing does not hold the next round back", async ({ page }) => {
-  test.slow(); // a whole round
-  await open(page, "practice", {}, STEADY);
-  await finish(page);
-  await page.waitForTimeout(800); // the hands were still
-  for (const key of ["Shift", "Escape", "Backspace"]) await page.keyboard.press(key);
-  await type(page, 1);
-  await expect(right(page)).toHaveCount(1);
 });

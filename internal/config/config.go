@@ -32,7 +32,7 @@ type Config struct {
 	Limits Limits
 
 	Alphabet string   // the letters of the language
-	Lengths  []string // the round lengths a round may have. The page makes only words-30 and a check's words-15 now: the others are for older rounds
+	Lengths  []string // the round lengths a round may have. The page makes only words-10 and words-25 now: the others are for older rounds
 
 	ConsistencyMinSeconds int
 	HistoryRounds         int  // so many of a mode's last rounds are sent to the page after every round, not all of them
@@ -174,7 +174,7 @@ func Default() Config {
 			MinWordLetters: 2,
 
 			RoundPortions: 5, // × the words of a portion (engine/round.go) = a usual round of Practice
-			AheadPortions: 3,
+			AheadPortions: 2,
 
 			Rounds:       20,
 			MissMs:       1000,

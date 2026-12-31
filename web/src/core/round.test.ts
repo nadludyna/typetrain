@@ -39,7 +39,12 @@ describe("Round", () => {
     expect(marks[0]).toBe(Mark.Wrong);
     expect(r.samples[0]).toEqual({ char: "a", errors: 1, ms: 0, typed: "x" });
     expect(r.accuracy()).toBe(50);
-    expect(r.mistyped(0)).toEqual(["ab"]);
+    expect(r.flaws()).toEqual([
+      [
+        { char: "a", bad: true },
+        { char: "b", bad: false },
+      ],
+    ]);
   });
 
   it("skips the rest of a word on a space, and counts each skipped letter as a miss", () => {
@@ -142,14 +147,14 @@ describe("Round", () => {
     expect(r.samples[2]?.ms).toBe(100);
   });
 
-  it("a word typed again clean after going back does not come back", () => {
+  it("a word gone back into and typed right has no mistake", () => {
     const { r } = newRound();
     r.append([["ab", "cd"]]);
     typeAll(r, "ab c");
     r.backspace(false, 4000);
     r.backspace(false, 4000);
     typeAll(r, " cd ", 5000);
-    expect(r.mistyped(0)).toEqual([]);
+    expect(r.flaws()).toEqual([]);
   });
 
   it("tells when a portion and a words round are done", () => {
@@ -209,6 +214,58 @@ describe("Round", () => {
     r.append([["abcdef"]]);
     typeAll(r, "abcdef", 0, 400);
     expect(r.seconds()).toEqual([3, 2]);
+  });
+});
+
+describe("a word with a mistake", () => {
+  const round = () => {
+    const made = newRound(3);
+    made.r.append([["ab", "cd", "ef"]]);
+    return made.r;
+  };
+
+  it("comes back at the end of the text until it is right, and only then is the round over", () => {
+    const r = round();
+    expect(r.backFrom).toBe(-1);
+    expect(typeAll(r, "xb cd xf").roundDone).toBe(false);
+    expect(r.text).toBe("ab cd ef ab ef ");
+    expect(r.backFrom).toBe(9);
+    expect(typeAll(r, " ab xf", 9000).roundDone).toBe(false); // ef once more
+    expect(r.text).toBe("ab cd ef ab ef ef ");
+    expect(typeAll(r, " ef", 19_000).roundDone).toBe(true);
+    expect(r.flaws().map((word) => word.map((l) => l.char).join(""))).toEqual(["ab", "ef"]); // each once
+  });
+
+  it("comes back when it was fixed at once too, or had letters left out", () => {
+    const r = round();
+    r.type("x", 0);
+    r.backspace(false, 100);
+    expect(typeAll(r, "ab c ef").roundDone).toBe(false);
+    expect(r.text).toBe("ab cd ef ab cd ");
+  });
+
+  it("comes back when the space after the last word cut it short", () => {
+    const r = round();
+    expect(typeAll(r, "ab cd e ").roundDone).toBe(false);
+    expect(r.text).toBe("ab cd ef ef ");
+    expect(typeAll(r, "ef", 9000).roundDone).toBe(true);
+  });
+
+  it("keeps its own place among the round's words, which turns good once it is right", () => {
+    const r = round();
+    typeAll(r, "xb cd ef ");
+    expect(r.paces().map((p) => p.clean)).toEqual([false, true, true]);
+    typeAll(r, "ab", 9000);
+    expect(r.paces().map((p) => [p.word, p.clean])).toEqual([
+      ["ab", true],
+      ["cd", true],
+      ["ef", true],
+    ]);
+  });
+
+  it("does not come back for a letter typed where the text had ended", () => {
+    const r = round();
+    expect(typeAll(r, "xb cd efab ab").roundDone).toBe(true); // on without the space: the text had just grown
   });
 });
 

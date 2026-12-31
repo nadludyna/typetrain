@@ -99,26 +99,26 @@ var sources = []sim.Words{sim.AppWords, sim.RandomWords}
 func learn(cfg config.Config, p sim.Params) ([]table, error) {
 	letters := len(cfg.Alphabet)
 	var b strings.Builder
-	fmt.Fprintf(&b, "Median of %d typists of each kind. Checks: the rounds that open a letter, those lost too, on top of the others; stuck: did not open every letter in %d rounds. Again: the words of a round that "+
+	fmt.Fprintf(&b, "Median of %d typists of each kind. Stuck: did not open every letter in %d rounds. Again: the words of a round that "+
 		"the round before it had; different: words met in the first %d rounds.\n\n", p.Runs, p.MaxRounds, p.VarietyRounds)
-	fmt.Fprintf(&b, "| typist | words | half the letters | all %d | checks | stuck | again | different |\n|---|---|--:|--:|--:|--:|--:|--:|\n", letters)
+	fmt.Fprintf(&b, "| typist | words | half the letters | all %d | stuck | again | different |\n|---|---|--:|--:|--:|--:|--:|\n", letters)
 	for _, k := range sim.Kinds(p) {
 		for _, from := range sources {
 			res, err := each(k.P.Runs, func(seed int64) (sim.Unlock, error) { return sim.RunUnlock(cfg, k.P, seed, from) })
 			if err != nil {
 				return nil, err
 			}
-			var half, all, checks, again, different []int
+			var half, all, again, different []int
 			stuck := 0
 			for _, r := range res {
 				half = append(half, orMax(r.Half, p.MaxRounds))
-				all, checks = append(all, orMax(r.All, p.MaxRounds)), append(checks, r.Checks)
+				all = append(all, orMax(r.All, p.MaxRounds))
 				again, different = append(again, percent(r.Again)), append(different, r.Different)
 				if r.All == 0 {
 					stuck++
 				}
 			}
-			fmt.Fprintf(&b, "| %s | %s | %s | %s | %d | %d | %d %% | %d |\n", k.Name, from, median(half, p.MaxRounds), median(all, p.MaxRounds), mid(checks), stuck, mid(again), mid(different))
+			fmt.Fprintf(&b, "| %s | %s | %s | %s | %d | %d %% | %d |\n", k.Name, from, median(half, p.MaxRounds), median(all, p.MaxRounds), stuck, mid(again), mid(different))
 		}
 	}
 	open := table{learnOpen, b.String()}

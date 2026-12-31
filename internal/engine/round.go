@@ -1,33 +1,29 @@
 package engine
 
-// The words of a round. A round has a theme: two families of words that share a move of three keys (night right fought),
-// the ones that cost these hands the most in everyday text and, in Learn, have the letter in focus. It begins and ends on
-// short words; one of fewer words than RoundWords is cut by the page, after any word. In between come the words missed
-// lately, those of letters that lag behind, and everyday text.
+// The words of a round. In Learn every one has the letter the round is about. A round of Practice has a theme: two
+// families of words that share a move of three keys (night right fought), the ones that cost these hands the most in
+// everyday text. It begins and ends on short words; one of fewer words than RoundWords is cut by the page, after any
+// word. In between come the words missed lately, those of letters that lag behind, and everyday text.
 
 import (
 	"cmp"
 	"math/rand"
 	"slices"
-	"strings"
 )
 
 // Round is what the words of a round are chosen from.
 type Round struct {
 	Letters map[string]KeyStat
 	Open    int    // how many letters are open
-	Focus   string // the letter Learn leans on, "" in Practice
-	Drill   bool   // every word has Focus: each round of Learn
-	Check   bool   // everyday text with one of the newest letters in every word, and no short words (checkLetters)
+	Focus   string // the letter every word of Learn has, "" in Practice
 	Hands   Hands
 	Recent  []string // the words of the round so far
-	Retry   []string // those just typed with a mistake
 }
 
 // Portions is the next words of a round, a few at a time, and what its words lean on.
 type Portions struct {
 	Words [][]string `json:"words"`
-	Focus string     `json:"focus"` // the letter Learn leans on, "" in Practice
+	Focus string     `json:"focus"` // the letter every word of Learn has, "" in Practice
 	Pairs []Pair     `json:"pairs"` // the slow pairs the round brings more of. Never nil: the page gets []
 }
 
@@ -46,8 +42,8 @@ const (
 	second             // its second one
 	missed             // a word missed lately, due again; with none due the same as behind
 	behind             // a letter that is not mastered yet: each in turn, in a word that is new at the level if it has any
-	short              // a short word, in Learn with the letter in focus
-	plain              // everyday text, in Learn with the letter in focus: what any other part falls back on
+	short              // a short word
+	plain              // everyday text: what any other part falls back on
 )
 
 // The words of a round's first portion, of its last one and of those between. Two of the first family stand side by side,
@@ -56,14 +52,6 @@ var (
 	opening = [portionWords]part{short, short, first, first, second, missed}
 	middle  = [portionWords]part{first, first, second, missed, behind, behind}
 	closing = [portionWords]part{first, first, second, missed, short, short}
-	check   = [portionWords]part{behind, behind, behind, behind, behind, behind}
-)
-
-// The words of a check have the checkLetters newest letters in turn. They are of checkWord letters or more: its few words
-// must fill the lines of the page, and short ones prove little.
-const (
-	checkLetters = 3
-	checkWord    = 4
 )
 
 const portionWords = 6
@@ -77,8 +65,6 @@ func (p Params) RoundWords() int { return p.RoundPortions * portionWords }
 // parts is what the words of a portion are for.
 func (b *builder) parts(portion int) [portionWords]part {
 	switch {
-	case b.Check:
-		return check
 	case portion == 0:
 		return opening
 	case portion == b.p.RoundPortions-1:
@@ -113,11 +99,11 @@ func (g *Generator) build(r Round, p Params) *builder {
 			b.rested[i] *= p.rested(ago)
 		}
 	}
-	if !r.Check {
+	if r.Focus == "" {
 		b.chooseRuns()
 	}
 	b.weight = slices.Clone(b.rested)
-	if r.Drill { // the words with letters often missed come sooner
+	if r.Focus != "" { // the words with letters often missed come sooner
 		for i, w := range b.words {
 			worst := 0.0
 			for _, c := range w {
@@ -140,22 +126,12 @@ func (g *Generator) build(r Round, p Params) *builder {
 			b.use(i)
 		}
 	}
-	for _, w := range slices.Concat(r.Retry, r.Hands.due) {
+	for _, w := range r.Hands.due {
 		if i, ok := b.place[w]; ok && i < p.CommonWords && !slices.Contains(b.missed, i) {
 			b.missed = append(b.missed, i)
 		}
 	}
-	b.behind = slices.DeleteFunc(slices.Clone(g.order[:r.Open]), func(c string) bool { return c == r.Focus || Mastered(r.Letters[c], p) })
-	if r.Check {
-		b.behind = slices.Clone(g.order[max(0, r.Open-checkLetters):r.Open])
-		slices.Reverse(b.behind)
-		for i, w := range b.words {
-			if len(w) < checkWord {
-				b.weight[i] = 0
-			}
-		}
-		return b
-	}
+	b.behind = slices.DeleteFunc(slices.Clone(g.order[:r.Open]), func(c string) bool { return Mastered(r.Letters[c], p) })
 	gap := map[string]float64{}
 	for _, c := range b.behind {
 		has, rested := 0.0, 0.0
@@ -174,7 +150,7 @@ func (p Params) rested(ago int) float64 {
 	return share * share
 }
 
-// chooseRuns picks the round's two families: with the letter in focus, if there is one, and with no pair in common. There
+// chooseRuns picks the round's two families, with no pair in common. There
 // is none while no move is known to be slow.
 func (b *builder) chooseRuns() {
 	for i := range b.runs {
@@ -187,7 +163,7 @@ func (b *builder) chooseRuns() {
 			}
 		}
 		for _, f := range b.families {
-			if !strings.Contains(f.move, b.Focus) || i > 0 && b.runs[0].shares(f) {
+			if i > 0 && b.runs[0].shares(f) {
 				continue
 			}
 			if w := b.worth(f, need); w > most {
@@ -258,19 +234,14 @@ func (g *Generator) Portions(n int, r Round, p Params) Portions {
 // next is a word for a part of the round.
 func (b *builder) next(part part) int {
 	word := -1
-	if b.Drill {
+	if b.Focus != "" {
 		return b.drill(part)
 	}
 	switch part {
 	case first, second:
 		word = b.pick(b.runs[part], 1)
 	case short:
-		if f := b.short[b.Focus]; f != nil && b.spare(f) {
-			word = b.pick(f, 1)
-		}
-		if word < 0 {
-			word = b.pick(b.short[""], 1)
-		}
+		word = b.pick(b.short[""], 1)
 	case missed, behind:
 		if part == missed {
 			word = b.nextMissed()
@@ -287,12 +258,7 @@ func (b *builder) next(part part) int {
 		}
 	}
 	for word < 0 {
-		if f := b.letters[b.Focus]; f != nil && b.spare(f) {
-			word = b.pick(f, 2)
-		}
-		if word < 0 {
-			word = b.pick(b.all, 2)
-		}
+		word = b.pick(b.all, 2)
 		if word < 0 { // the round has the whole list: it starts over
 			clear(b.forms)
 			copy(b.weight, b.rested)
@@ -346,17 +312,6 @@ func (b *builder) use(word int) {
 	b.forms[b.stem[word]]++
 }
 
-// spare is whether the round may have more of the family's words: half of them are for the next one.
-func (b *builder) spare(f *family) bool {
-	n := 0
-	for _, word := range f.words {
-		if b.weight[word] == 0 {
-			n++
-		}
-	}
-	return n < len(f.words)/2
-}
-
 // pick is a word of the family that is not in the round, by chance, the likelier the more often. Up to forms words of one
 // stem may be in it, a second only when there is no other. -1 for none.
 func (b *builder) pick(f *family, forms int) int {
@@ -378,13 +333,13 @@ func (b *builder) pick(f *family, forms int) int {
 	return -1
 }
 
-// nextMissed is the next word to come back; -1 for none. One that was just missed is in the round and comes once more,
-// one that was missed before only if it is not in the round for another reason.
+// nextMissed is the next word missed in an earlier round that comes back; -1 for none. Not if it is in the round for
+// another reason.
 func (b *builder) nextMissed() int {
 	for len(b.missed) > 0 {
 		word := b.missed[0]
 		b.missed = b.missed[1:]
-		if word != b.last && (b.weight[word] > 0 || slices.Contains(b.Retry, b.words[word])) {
+		if word != b.last && b.weight[word] > 0 {
 			return word
 		}
 	}

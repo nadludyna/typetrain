@@ -46,7 +46,7 @@
 
   let pos = $state(0);
   let typed = $state(0);
-  let presses = $state(0); // of the round, for what is counted from them (Live.samples)
+  let presses = $state(0); // of the round
   let started = $state(false);
   let back = $state(-1); // where the words that came back after a mistake begin, -1 for none
   let pause = $state<Pause>("");
@@ -80,9 +80,8 @@
   const scroll = $derived.by(() => {
     const to = row - (shownLines >= 3 ? 1 : 0);
     if (!whole) return Math.max(0, to);
-    // a text of fewer lines stands in the middle of its place
-    const spare = shownLines - starts.length;
-    return spare > 0 ? -spare / 2 : Math.max(0, Math.min(to, -spare));
+    // a text of fewer lines stands at the top of its place: the words that come back go on under it, and nothing moves
+    return Math.max(0, Math.min(to, starts.length - shownLines));
   });
 
   const slots = $derived(source.words());

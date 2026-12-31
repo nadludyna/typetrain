@@ -168,10 +168,10 @@ func TestSetHome_ALetterOpensOnceItHasWords(t *testing.T) {
 
 func TestRoundFocus_OnceFinishedIsTheLetterTypedWrongTheMost(t *testing.T) {
 	g := newTestGen(1)
-	p := accParams()
+	p := learnParams()
 	letters := map[string]KeyStat{}
 	for _, c := range g.Order() {
-		letters[c] = KeyStat{Count: 200, Hits: strings.Repeat("1", 100), TimeEMA: 200, TimedCount: 200}
+		letters[c] = KeyStat{Count: 200, Fill: 100, TimeEMA: 200, TimedCount: 200}
 	}
 	slow, wrong := letters["w"], letters["k"]
 	slow.TimeEMA, wrong.ErrEMA = 700, 0.2

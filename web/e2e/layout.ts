@@ -81,7 +81,8 @@ export function layoutProblems(): string[] {
     }
   }
   const controls = all.filter((el) => el.matches("button, a[href], input, select, textarea"));
-  // empty holes: the text window shows lines it has no words for, or the text stands away from its place
+  // empty holes: the text window shows lines it has no words for, or the text stands away from its place. A round of Learn
+  // is two lines in a usual window, and has the last one for the words that come back
   const text = document.querySelector("[data-text]");
   const pane = document.querySelector("[data-text-window]");
   if (text && pane && shown(pane)) {
@@ -90,7 +91,8 @@ export function layoutProblems(): string[] {
     const w = pane.getBoundingClientRect();
     const line = parseFloat(getComputedStyle(pane).lineHeight);
     const words = letters.length > 1; // a round still loading has no words yet
-    if (words && w.bottom - Math.min(last, w.bottom) > line * 0.6)
+    const spare = document.querySelector("[data-letters]") ? 1.6 : 0.6;
+    if (words && w.bottom - Math.min(last, w.bottom) > line * spare)
       out.push(`hole: ${Math.round(w.bottom - last)} px of empty lines under the text`);
     // the board has its own place under the text
     const board = document.querySelector(".board");

@@ -67,17 +67,14 @@ func TestLetterPortions_GoesOnFromTheRoundSoFar(t *testing.T) {
 	}
 	for range 20 {
 		so := ask(PortionRequest{Start: true})
-		last := ask(PortionRequest{Recent: so, Retry: so[4:5]})
+		last := ask(PortionRequest{Recent: so})
 		for i, w := range last {
-			if w != so[4] && slices.Contains(so, w) {
+			if slices.Contains(so, w) {
 				t.Errorf("%s is in the round twice", w)
 			}
 			if i >= len(last)-2 && len(w) > cfg.Engine.ShortLetters {
 				t.Errorf("the round ends on %v", last)
 			}
-		}
-		if !slices.Contains(last, so[4]) {
-			t.Errorf("%s was missed, and is not in %v", so[4], last)
 		}
 	}
 }

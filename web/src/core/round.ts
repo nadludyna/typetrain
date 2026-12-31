@@ -327,7 +327,9 @@ export class Round {
     for (let from = 0; from < stop && from < this.pos; ) {
       const end = this.wordEnd(from);
       if (!this.cleanWord(from, end)) {
-        out.push([...this.text.slice(from, end)].map((char, i) => ({ char, bad: (this.samples[from + i]?.errors ?? 1) > 0 })));
+        out.push(
+          [...this.text.slice(from, end)].map((char, i) => ({ char, bad: (this.samples[from + i]?.errors ?? 1) > 0 })),
+        );
       }
       from = end + 1;
     }

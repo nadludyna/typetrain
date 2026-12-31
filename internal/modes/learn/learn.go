@@ -1,6 +1,7 @@
-// Package learn is the Learn mode: it trains accuracy. Letters open one at
-// a time from the home row; the words lean on the letter in focus and the
-// weak spots. Once every open letter is mastered a check opens the next one.
+// Package learn is the Learn mode: the letters, one by one, from the home row
+// on. A round is about one letter, which each of its words has, and every one
+// typed right fills it. A letter takes two rounds: with its key on the page's
+// keyboard, and without. A full one opens the next.
 package learn
 
 import (
@@ -30,8 +31,8 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if req.Kind == storage.KindSprint || req.Kind == storage.KindChase || req.Level != 0 {
-		trainer.Bad(w, "kind, level: Learn has the usual round and the check")
+	if req.Kind != "" || req.Level != 0 {
+		trainer.Bad(w, "kind, level: Learn makes only the usual round")
 		return
 	}
 	out, err := m.t.LetterPortions(user, req, false)
@@ -58,8 +59,8 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if res.Kind == storage.KindSprint || res.Kind == storage.KindChase || res.Level != 0 {
-		trainer.Bad(w, "kind, level: Learn has the usual round and the check")
+	if res.Kind == storage.KindSprint || res.Kind == storage.KindChase || res.Level != 0 { // a check of an older page may still come
+		trainer.Bad(w, "kind, level: Learn has only the usual round")
 		return
 	}
 	m.t.Write.Lock()

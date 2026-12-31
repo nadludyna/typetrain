@@ -91,7 +91,6 @@ export interface Pair {
 export interface PortionRequest {
   start: boolean;
   recent: string[];
-  retry: string[];
   kind: string;
   level: number;
 }

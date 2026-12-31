@@ -4,13 +4,13 @@ import { T, useLang } from "./texts.svelte";
 describe("texts", () => {
   it("fills the gaps, with letters in capitals", () => {
     useLang("en");
-    expect(T.letter.by("lm")).toBe("Left middle finger");
-    // a screen reader has the finger of a new letter by this line alone, so it says what "right middle" is
+    expect(T.aim.by("a", "lm")).toBe("A, left middle finger");
+    expect(T.aim.by("a", "lp")).toBe("A, left pinky");
     useLang("pl");
-    expect(T.letter.by("rm")).toBe("Prawy środkowy palec");
+    expect(T.aim.by("a", "rm")).toBe("A, prawy środkowy palec");
     useLang("ru");
-    expect(T.letter.by("rm")).toBe("Правый средний палец");
-    expect(T.letter.by("rp")).toBe("Правый мизинец");
+    expect(T.aim.by("a", "rm")).toBe("A, правый средний палец");
+    expect(T.aim.by("a", "rp")).toBe("A, правый мизинец");
     useLang("en");
   });
 

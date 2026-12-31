@@ -91,13 +91,14 @@ func TestApp_RoundsOpenLetters(t *testing.T) {
 				t.Fatal(err)
 			}
 			before := app.Open()
-			for range 5 {
+			// the app needs two rounds a letter; words drawn at random, more
+			for range 2 * before * map[Words]int{AppWords: 1, RandomWords: 10}[from] {
 				if err := app.Round(ty, from, rng); err != nil {
 					t.Fatal(err)
 				}
 			}
 			if app.Open() <= before {
-				t.Errorf("a typist at 99%% opened nothing in 5 rounds: %d letters", app.Open())
+				t.Errorf("a typist at 99%% opened nothing: %d letters", app.Open())
 			}
 		})
 	}

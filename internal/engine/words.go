@@ -1,5 +1,7 @@
 package engine
 
+import "strings"
+
 // Word is a word of a round as it was typed.
 type Word struct {
 	Text    string   // as the round had it, with the letters left out
@@ -33,11 +35,11 @@ func Words(keys []Sample) []Word {
 	return out
 }
 
-// Right is how many words of a round were typed right.
-func Right(keys []Sample) int {
+// Right is how many words of a round that have the letter were typed right; "" for all of them.
+func Right(keys []Sample, letter string) int {
 	n := 0
 	for _, w := range Words(keys) {
-		if !w.Missed && !w.Cut {
+		if !w.Missed && !w.Cut && strings.Contains(w.Text, letter) {
 			n++
 		}
 	}

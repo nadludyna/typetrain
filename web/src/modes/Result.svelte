@@ -11,7 +11,7 @@
   cardKeys(() => [{ key: "Enter", go }], () => card);
 </script>
 
-<div bind:this={card} class="result appear" role="status" data-result>
+<div bind:this={card} class="place appear" role="status" data-result><div class="result">
   <div class="got">
     <h2>{result.title || T.result.done}</h2>
     {#if result.flaws.length}
@@ -19,9 +19,13 @@
     {:else}<p class="clean">{T.result.clean}</p>{/if}
   </div>
   <button type="button" aria-keyshortcuts="Enter" onclick={go}>{result.next}<kbd class="go-key">enter</kbd></button>
-</div>
+</div></div>
 
 <style>
+  .place {
+    height: 100%;
+    container-type: size;
+  }
   .result {
     display: flex;
     height: 100%;
@@ -77,5 +81,56 @@
   }
   button:hover kbd {
     translate: 0 -2px;
+  }
+  @container (max-width: 30rem) {
+    h2 {
+      font-size: 24px;
+      line-height: 30px;
+    }
+    button {
+      font-size: 17px;
+      line-height: 24px;
+    }
+  }
+  /* the place of two lines of text */
+  @container (max-height: 130px) {
+    .result {
+      padding-block: 0 4px;
+    }
+    h2 {
+      font-size: 24px;
+      line-height: 30px;
+    }
+    .words,
+    .clean {
+      height: 28px;
+      margin-top: 2px;
+      font-size: 17px;
+      line-height: 28px;
+    }
+    button {
+      font-size: 18px;
+    }
+  }
+  /* of one: what the round got, and the way on */
+  @container (max-height: 80px) {
+    .result {
+      flex-direction: row;
+      align-items: center;
+      gap: 24px;
+    }
+    .words,
+    .clean {
+      display: none;
+    }
+    button {
+      align-self: center;
+    }
+  }
+  @media (forced-colors: active) {
+    .bad {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
   }
 </style>
