@@ -25,7 +25,8 @@ async function askWords(page: Page) {
   await page.reload();
   await expect(letters(page).first()).toBeVisible();
   const message = page.getByText("No connection to the server");
-  for (let n = 0; n < 200 && !(await message.count()); n++) await type(page, 1);
+  for (let n = 0; n < 60 && !(await message.count()); n++)
+    await page.keyboard.type((await untyped(page)).slice(0, 4), { delay: 40 });
   await expect(message).toBeVisible();
 }
 
