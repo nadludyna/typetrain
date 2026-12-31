@@ -8,7 +8,9 @@ The tables are written by the simulator: `go run ./tools/sim -write data/simulat
 
 A round of Learn has 10 words, one of Reinforce 25 (`internal/engine/round.go`). In both a word with a mistake comes back at the end of the round until it is right, which the page does (`web/src/core/round.ts`).
 
-In Learn every word has the letter the round is about: the first one that is not learnt yet or, when all are, the one most mistyped. Among such words, those with letters often mistyped are likelier.
+In Learn every word has the letter the round is about: the first one that is not learnt yet or, when all are, the one most mistyped. The generator multiplies each candidate’s frequency and recency weight by `1 + 10 × e`, where `e` is the largest exponentially smoothed error rate among its other letters. The focus letter is common to every candidate and would mask differences. For example, an error rate of 0.1 doubles the weight relative to a candidate with no recorded errors, all else equal.
+
+Guided practice fills the key to 50% and recall to 75%. Corrections count in both stages. A check avoids the previous Learn round’s words while alternatives remain. Only the first ten words count, including errors elsewhere in a word. At least nine must be correct on the first attempt. Otherwise the key stays at 75% for another check. This threshold is a design choice. The score measures word accuracy with optional finger guidance, not unaided recall or a fixed typing speed.
 
 In Reinforce:
 
@@ -25,7 +27,7 @@ In Reinforce:
 - **Everyday words** are the second baseline in Practice: words of the level drawn as often as they come in everyday text.
 - **The typist.** Each letter starts with a share of mistakes and a time per press drawn between two bounds, and every press of it moves both a little closer to a floor. Three kinds: a beginner and a middle typist, who learn, and a fast, steady one, who does not. Their numbers are in `sim.Default` and `sim.Kinds`.
 - **The typist with real hands**, for speed in everyday text. Every pair of letters has its own delay, the tenth press in a row teaches less than the first, skill fades a little when it is not used, and a word typed often becomes one move (`Params.Hands`). The quick typist here learns too.
-- **The control group.** A beginner gets pairs of letters next to each other in the opening order, so opened at about the same time, both letters equally weak. A coin decides which letter of a pair is hidden: the app receives its presses as clean and at the round's mean time. It takes the letter for an average one and leans on it only as it would on that, in its two rounds of Learn and while the typist is behind the goal in Practice. The typist still learns it whenever it comes in a word.
+- **The control group.** A beginner gets pairs of letters next to each other in the opening order, so opened at about the same time, both letters equally weak. A coin decides which letter of a pair is hidden: the app receives its presses as clean and at the round's mean time. It takes the letter for an average one and leans on it only as it would on that, during its Learn stages and while the typist is behind the goal in Practice. The typist still learns it whenever it comes in a word.
 
 Every random source has a fixed seed, so a run repeats exactly. Every table has the same typists; some give them weak letters or slow pairs, so the same measure differs a little between tables.
 
@@ -41,16 +43,21 @@ Median of 20 typists of each kind. Stuck: did not open every letter in 1000 roun
 
 | typist | words | half the letters | all 26 | stuck | again | different |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 24 | 50 | 0 | 4 % | 326 |
-| beginner | random words | 76 | 766 | 0 | 16 % | 106 |
-| middle | the app | 24 | 50 | 0 | 4 % | 326 |
-| middle | random words | 76 | 766 | 0 | 16 % | 106 |
-| fast, steady | the app | 24 | 50 | 0 | 4 % | 326 |
-| fast, steady | random words | 76 | 766 | 0 | 16 % | 106 |
+| beginner | the app | 46 | 96 | 0 | 5 % | 208 |
+| beginner | random with focus | 43 | 95 | 0 | 20 % | 201 |
+| beginner | random words | 94 | 886 | 2 | 19 % | 66 |
+| middle | the app | 40 | 83 | 0 | 5 % | 238 |
+| middle | random with focus | 40 | 83 | 0 | 16 % | 220 |
+| middle | random words | 92 | 867 | 2 | 19 % | 65 |
+| fast, steady | the app | 42 | 93 | 0 | 4 % | 238 |
+| fast, steady | random with focus | 44 | 101 | 0 | 18 % | 197 |
+| fast, steady | random words | 95 | 908 | 2 | 20 % | 62 |
 
 <!-- /sim -->
 
-With the app a letter is two rounds for everyone: every word has it, and a word with a mistake comes back until it is right. So the rows differ only by the words, not by the typist, who types more in the same rounds the more mistakes there are. The gap is largest for the last letters: random words rarely contain a newly opened rare letter.
+All three groups take the same first-attempt check. In training, the unrestricted random group draws from all available words, so many words cannot advance the current letter. The focused random group draws uniformly from words containing the target letter in all stages. This second comparison isolates the added value of word selection beyond requiring a target letter.
+
+The median beginner opened the last letter in 96 rounds with the app and 95 with focused random words. The app reduced immediate word repetition from 20% to 5%. These simulations do not establish faster learning in people. Opening the last letter precedes completing it.
 
 ### The control group
 
@@ -60,8 +67,8 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 1.3 % | 4.5 % | 1.3 % |
-| random words | 11.1 % | 10.8 % | 5.1 % |
+| the app | 1.5 % | 4.5 % | 1.3 % |
+| random words | 12.1 % | 12.0 % | 5.5 % |
 
 <!-- /sim -->
 

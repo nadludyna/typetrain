@@ -32,9 +32,8 @@ export interface ModeView {
   plain?: boolean;
   /** the fingertips lie on the keys */
   hands?: boolean;
-  /** knows: the fingers may find this letter alone, so its key is lit only for who stands still before it or has just
-   * missed it. Without it they know every letter */
-  knows?: (letter: string) => boolean;
+  /** true always guides, false never guides, otherwise help after a pause or miss. */
+  guide?: () => boolean;
 }
 
 export const MODES: Record<Mode, ModeView> = {
@@ -43,9 +42,9 @@ export const MODES: Record<Mode, ModeView> = {
     choices: () => [app.replaced.learn],
     top: Path,
     line: Way,
-    caps: () => learnCaps(marks.aim?.step === "memory" ? marks.aim.letter : ""),
+    caps: () => learnCaps(marks.aim?.step === "memory" || marks.aim?.step === "check" ? marks.aim.letter : ""),
     hands: true,
-    knows: (letter) => (app.learn?.letters.find((l) => l.char === letter)?.level ?? 0) >= (app.learn?.half ?? 0),
+    guide: () => app.hints,
   },
   practice: {
     source: practiceSource,

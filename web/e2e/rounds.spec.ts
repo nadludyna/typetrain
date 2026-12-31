@@ -115,7 +115,7 @@ test("a word with a mistake comes back at the end of the text until it is right,
   await expect(result(page).locator(".words strong")).toHaveText(en["result.review"]);
   await expect(result(page).locator(".words > span")).toHaveText([first]);
   await expect(result(page).locator(".bad")).toHaveText([first.slice(-1)]);
-  await expect(page.locator("[data-way] .miss")).toHaveCount(0); // right in the end, so its place is filled
+  await expect(page.locator("[data-way] .miss")).toHaveCount(1); // the result keeps the first attempt
   await expect(onTheWay(page, "s")).toHaveAccessibleName("S 50%");
 });
 

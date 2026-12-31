@@ -4,8 +4,8 @@
 /** Aim is what the round on the screen is about. */
 export interface Aim {
   letter: string;
-  /** its first half, its second one, which the page's keyboard does not show, or a round after the end of Learn */
-  step: "new" | "memory" | "again";
+  /** Guided practice, recall, check, or review after the alphabet */
+  step: "new" | "memory" | "check" | "again";
 }
 
 class Marks {

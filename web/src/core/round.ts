@@ -45,6 +45,8 @@ export interface Pace {
   wpm: number;
   /** typed without a mistake */
   clean: boolean;
+  /** Keep a first-attempt miss even after a successful correction. */
+  retried?: boolean;
 }
 
 const MAX_EXTRA = 10;
@@ -350,7 +352,9 @@ export class Round {
       const typed = this.samples.slice(from, end + 1);
       const timed = typed.filter((s) => s && s.ms > 0);
       const ms = timed.reduce((sum, s) => sum + (s?.ms ?? 0), 0);
-      out[this.slotOf(n)] = {
+      const slot = this.slotOf(n);
+      out[slot] = {
+        ...(slot !== n ? { retried: true } : {}),
         word: this.text.slice(from, end),
         wpm: ms ? timed.length / 5 / (ms / 60000) : 0,
         clean: this.cleanWord(from, end),

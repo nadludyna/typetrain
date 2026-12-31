@@ -647,10 +647,10 @@ test("Basics: the key to press and its key on the board have one colour, and a p
   }
 });
 
-test("Learn: a right word fills the letter its round is about, a letter is two rounds, and the next one opens", async ({
+test("Learn: a right word fills the letter its round is about, a letter is three stages, and the next one opens", async ({
   page,
 }) => {
-  test.slow(); // two rounds at a human pace, beside the other tests
+  test.slow(); // three rounds at a human pace, beside the other tests
   await toLearn(page);
   expect(await marks(page)).toEqual([..."saldfe"].map((c) => `${c} 0%`));
   const line = page.locator("[data-way]");
@@ -668,16 +668,22 @@ test("Learn: a right word fills the letter its round is about, a letter is two r
   const sent = page.waitForRequest("**/api/learn/results");
   await typeRound(page, DELAY);
   expect((await sent).postDataJSON().length).toBe("words-10");
-  await expect(result(page)).toContainText("S: halfway there");
-  await expect(result(page).getByRole("button")).toContainText("Next: S from memory");
+  await expect(result(page)).toContainText("Practice");
+  await expect(result(page).getByRole("button")).toContainText("Next: S without the label");
   await expect.poll(() => marks(page)).toContain("s 50%");
 
   await goOn(page);
-  await expect(half).toHaveText("From memory");
+  await expect(half).toHaveText("No label");
   const blank = page.locator(".board .cap.blank[data-key='s']"); // no letter is seen on it: the finger finds it alone
   await expect(blank).toHaveCount(1);
   await typeRound(page, DELAY);
-  await expect(result(page)).toContainText("S complete");
+  await expect(result(page)).toContainText("Check S on other words");
+  await expect.poll(() => marks(page)).toContain("s 75%");
+  await goOn(page);
+  await expect(half).toHaveText("Check");
+  await typeRound(page, DELAY);
+  await expect(result(page)).toContainText("Check passed");
+  await expect(result(page).locator(".metrics")).toContainText("10/10");
   await expect(result(page).getByRole("button")).toContainText("Next: A, left pinky");
   await expect(blank).toHaveCount(0);
   await goOn(page);
@@ -690,12 +696,31 @@ test("Learn: a right word fills the letter its round is about, a letter is two r
   await expect(page.locator("[data-text-block] [data-speed]")).toHaveCount(0); // Learn is not about speed
 });
 
+test("Learn keeps the check after two misses and changes the words", async ({ page }) => {
+  await open(
+    page,
+    "learn",
+    {},
+    JSON.stringify({ progress: { unlocked: 6, letters: { s: { fill: 75, count: 20 } } }, rounds: [] }),
+  );
+  const original = (await untyped(page)).split(" ");
+  await page.keyboard.type(original.map((w, i) => (i < 2 ? "x" + w.slice(1) : w)).join(" "), { delay: DELAY });
+  await typeRound(page, DELAY);
+  await expect(result(page)).toContainText("8/10");
+  await expect(result(page)).toContainText("9/10");
+  await expect(page.locator("[data-way] .miss")).toHaveCount(2);
+  await expect.poll(() => marks(page)).toContain("s 75%");
+  await goOn(page);
+  const next = (await untyped(page)).split(" ");
+  expect(next.every((w) => w.includes("s") && !original.includes(w))).toBe(true);
+});
+
 test("Learn: the last of the open letters opens the next one", async ({ page }) => {
-  const letters = Object.fromEntries([..."saldfe"].map((c) => [c, { count: 20, fill: c === "e" ? 50 : 100 }]));
+  const letters = Object.fromEntries([..."saldfe"].map((c) => [c, { count: 20, fill: c === "e" ? 75 : 100 }]));
   await open(page, "learn", {}, JSON.stringify({ progress: { unlocked: 6, letters }, rounds: [] }));
   await expect(way(page).getByRole("img", { name: "%" })).toHaveCount(6);
   await typeRound(page);
-  await expect(result(page)).toContainText("E complete");
+  await expect(result(page)).toContainText("Check passed");
   await expect(result(page).getByRole("button")).toContainText("Next: T, left index finger");
   await goOn(page);
   await expect(way(page).getByRole("img", { name: "%" })).toHaveCount(7);
@@ -747,34 +772,37 @@ test("Reinforce lights the next key only for who stops before it or has just mis
   await expect(lit).toHaveAttribute("data-key", text[1] ?? "", { timeout: 1000 });
 });
 
-test("Learn: the next key is lit while its letter is new; later only for who stops before it or has just missed it", async ({
-  page,
-}) => {
-  /** at stands every open letter at a level, in %. */
-  const at = (level: number) =>
-    page.route("**/api/learn/stats?*", async (route) => {
+test("Learn guides every letter through all stages and remembers when hints are off", async ({ page }) => {
+  const lit = page.locator(".board .cap.now");
+  const hints = page.getByRole("button", { name: "Finger hints" });
+  await open(page, "learn", {}, "");
+  for (const level of [0, 50, 75]) {
+    await page.unroute("**/api/learn/stats?*");
+    await page.route("**/api/learn/stats?*", async (route) => {
       const response = await route.fetch();
       const body: LearnStats = await response.json();
-      for (const l of body.letters) if (l.open) l.level = level;
+      for (const l of body.letters) if (l.open) l.level = l.char === body.focus ? level : 100;
       await route.fulfill({ response, json: body });
     });
-  const lit = page.locator(".board .cap.now");
-  await at(20);
-  await open(page, "learn", {}, "");
-  await expect(lit).toHaveCount(1);
-  await page.unroute("**/api/learn/stats?*");
-  await at(70);
+    await page.reload();
+    await expect(letters(page).first()).toBeVisible();
+    const text = await untyped(page);
+    for (const c of text.slice(0, text.indexOf(" ") + 1)) {
+      await expect(lit).toHaveAttribute("data-key", c, { timeout: 1300 });
+      await expect(lit.locator(".face")).toBeVisible();
+      if (c !== " ") await expect(page.locator(".finger.lit")).toHaveCount(1, { timeout: 1300 });
+      await page.keyboard.press(c === " " ? "Space" : c);
+    }
+  }
+  await hints.click();
+  await expect(hints).toHaveAttribute("aria-pressed", "false");
   await page.reload();
   await expect(letters(page).first()).toBeVisible();
-  const text = await untyped(page);
-  await page.keyboard.press(text[0] ?? "");
+  await page.waitForTimeout(1700);
   await expect(lit).toHaveCount(0);
-  await expect(lit).toHaveAttribute("data-key", text[1] ?? "", { timeout: 4000 }); // the typist stands still
-  // missed, the letter is lit the next time it comes
-  const again = text.indexOf(text[1] ?? "", 2);
-  await page.keyboard.press("x");
-  await page.keyboard.type(text.slice(2, again), { delay: DELAY });
-  await expect(lit).toHaveAttribute("data-key", text[1] ?? "", { timeout: 1000 });
+  await expect(page.locator(".finger.lit")).toHaveCount(0);
+  await hints.click();
+  await expect(lit).toHaveCount(1);
 });
 
 test("the browser's way back leads to the mode before, and on again", async ({ page }) => {

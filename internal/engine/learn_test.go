@@ -8,15 +8,25 @@ import (
 func learnParams() Params {
 	p := testParams
 	p.LearnWords, p.LearnGain, p.LearnHalf = 10, 5, 50
+	p.LearnCheck, p.LearnRequired = 75, 9
 	return p
 }
 
-// A round goes no further than the end of the half it began in, so the second half is always typed without the key.
-func TestFilled_ARoundIsHalfOfALetter(t *testing.T) {
+func TestLearnCheckFirstAttempts(t *testing.T) {
 	p := learnParams()
-	for _, c := range []struct{ from, right, want int }{{0, 0, 0}, {0, 7, 35}, {0, 10, 50}, {35, 10, 50}, {50, 4, 70}, {50, 10, 100}, {70, 30, 100}, {100, 0, 100}} {
-		if got := Filled(KeyStat{Fill: c.from}, c.right, p).Fill; got != c.want {
-			t.Errorf("%d words right at %d %%: %d %%, want %d", c.right, c.from, got, c.want)
+	for _, tc := range []struct{ from, n, miss, want int }{
+		{0, 10, 0, 50}, {50, 10, 0, 75}, {75, 9, 0, 75}, {75, 10, 2, 75}, {75, 10, 1, 100}, {75, 10, 0, 100}, {100, 10, 5, 100},
+	} {
+		var keys []Sample
+		for i := range tc.n + tc.miss {
+			k := Sample{Char: "s"}
+			if i < tc.miss {
+				k.Errors = 1
+			}
+			keys = append(keys, k, Sample{Char: " "})
+		}
+		if got := Filled(KeyStat{Fill: tc.from}, keys, "s", p).Fill; got != tc.want {
+			t.Errorf("%+v got %d", tc, got)
 		}
 	}
 }

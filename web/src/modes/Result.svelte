@@ -2,6 +2,7 @@
   // The end of a round, in the place of its text: what the round got, the words that had a mistake, with the letters where
   // it was, and what comes next. The row over it, the line under it and the board stay as the round left them, and nothing
   // goes on by itself: Enter does, or the button.
+  import { inkOf } from "./learn";
   import { T } from "../core/texts.svelte";
   import { cardKeys } from "./cardKeys";
   import { whole } from "./look";
@@ -18,12 +19,24 @@
 
 <div bind:this={card} class="place appear" role="status" data-result><div class="result">
   <div class="got">
-    <h2>{result.title || T.result.done}</h2>
+    {#if result.study}
+      {const study = $derived(result.study)}
+      <div class="summary" style:--accent={inkOf(study.letter)}>
+        <h2><span class="letter">{study.letter.toUpperCase()}</span><span class="outcome">{result.title}</span></h2>
+        <div class="metrics">
+          <span>{T.result.first} <b class={{ short: study.goal && study.first < study.goal }}>{study.first}/{study.total}</b></span>
+          {#if study.goal}<span>{T.result.goal} <b>{study.goal}/{study.total}</b></span>{/if}
+          <span class="precision">{T.result.accuracy} <b>{whole(result.round.accuracy)}%</b></span>
+        </div>
+      </div>
+    {:else}
+      <h2>{result.title || T.result.done}</h2>
+    {/if}
     {#if result.flaws.length}
       <p class="words">
         {#if result.showAccuracy}{@render accuracy()}{/if}
         <strong>{T.result.review}</strong>{#each result.flaws as word, i (i)}<span>{#each word as { char, bad }, j (j)}<i class={{ bad }}>{char}</i>{/each}</span>{" "}{/each}</p>
-    {:else}
+    {:else if !result.study}
       <p class="clean">{#if result.showAccuracy}{@render accuracy()}{:else}{T.result.clean}{/if}</p>
     {/if}
   </div>
@@ -49,6 +62,34 @@
     letter-spacing: -0.015em;
     line-height: calc(38px * var(--label));
   }
+  .summary, .summary h2, .metrics {
+    display: flex;
+    align-items: center;
+    gap: clamp(10px, 2cqw, 24px);
+  }
+  .summary {
+    justify-content: space-between;
+    padding-bottom: min(1.2cqw, 7cqh);
+    border-bottom: 1px solid var(--groove);
+  }
+  .summary h2 { font-size: clamp(17px, 2.8cqw, 26px); line-height: 1.15; }
+  .letter {
+    display: grid;
+    place-items: center;
+    width: 1.8em;
+    height: 1.8em;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--accent);
+    border-radius: 9px;
+  }
+  .metrics { color: var(--sub); font-size: clamp(13px, 1.9cqw, 18px); white-space: nowrap; }
+  .metrics span::first-letter { text-transform: uppercase; }
+  .metrics b { margin-left: .3em; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .metrics .short { color: var(--bad); }
+  @container (max-width: 46rem) { .metrics .precision { display: none; } }
+  @container (max-width: 35rem) { .outcome { display: none; } .letter { font-size: 16px; } }
+  @container (max-height: 130px) { .summary { border: 0; padding: 0; } .summary h2 { font-size: 17px; } }
+  @container (max-height: 80px) { .metrics { display: none; } }
   .score {
     display: inline-block;
     color: var(--sub);

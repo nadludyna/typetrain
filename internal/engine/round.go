@@ -13,11 +13,12 @@ import (
 
 // Round is what the words of a round are chosen from.
 type Round struct {
-	Letters map[string]KeyStat
-	Open    int    // how many letters are open
-	Focus   string // the letter every word of Learn has, "" in Practice
-	Hands   Hands
-	Recent  []string // the words of the round so far
+	Letters  map[string]KeyStat
+	Open     int      // how many letters are open
+	Previous []string // avoid the preceding Learn round during checks
+	Focus    string   // the letter every word of Learn has, "" in Practice
+	Hands    Hands
+	Recent   []string // the words of the round so far
 }
 
 // Portions is the next words of a round, a few at a time, and what its words lean on.
@@ -107,9 +108,18 @@ func (g *Generator) build(r Round, p Params) *builder {
 		for i, w := range b.words {
 			worst := 0.0
 			for _, c := range w {
-				worst = max(worst, r.Letters[string(c)].ErrEMA)
+				// Every candidate has the focus letter. Its error rate would mask other weak letters.
+				if string(c) != r.Focus {
+					worst = max(worst, r.Letters[string(c)].ErrEMA)
+				}
 			}
 			b.weight[i] *= 1 + weakPull*worst
+		}
+	}
+	// Use other words first. drill restores the pool if the vocabulary is too small.
+	for _, w := range r.Previous {
+		if i, ok := b.place[w]; ok {
+			b.weight[i] = 0
 		}
 	}
 	if g.fresh > 0 {

@@ -25,10 +25,13 @@ type Words int
 const (
 	AppWords      Words = iota // the app's portions, built from what it knows of the typist
 	RandomWords                // words of the open letters or the word level, drawn at random
+	FocusedWords               // random words containing the current letter
 	EverydayWords              // the same, each as often as in everyday text
 )
 
-func (w Words) String() string { return [...]string{"the app", "random words", "everyday words"}[w] }
+func (w Words) String() string {
+	return [...]string{"the app", "random words", "random with focus", "everyday words"}[w]
+}
 
 const (
 	roundsOfALevel = 4  // of Practice, on the page (web/src/modes/practice.ts)
@@ -88,7 +91,18 @@ func (a *App) Step() int { return a.step }
 
 // Round types one Learn round and sends it, as the page does.
 func (a *App) Round(t *Typist, from Words, rng *rand.Rand) error {
-	res, err := a.typeRound(t, from, rng, "learn", a.learn, a.t.Words.Gen.Words(a.open))
+	candidates := a.t.Words.Gen.Words(a.open)
+	if from == RandomWords || from == FocusedWords {
+		// Every check must contain the focus letter. Only the focused control also requires it in practice.
+		var st learn.Stats
+		if err := a.get("/api/learn/stats", &st); err != nil {
+			return err
+		}
+		if from == FocusedWords || slices.ContainsFunc(st.Letters, func(l trainer.Letter) bool { return l.Char == st.Focus && l.Level >= float64(st.Check) }) {
+			candidates = slices.DeleteFunc(candidates, func(w string) bool { return !strings.Contains(w, st.Focus) })
+		}
+	}
+	res, err := a.typeRound(t, from, rng, "learn", a.learn, candidates)
 	if err != nil {
 		return err
 	}
@@ -134,7 +148,7 @@ func (a *App) typeRound(t *Typist, from Words, rng *rand.Rand, mode string, word
 		if keys, err = a.portions(t, mode, words); err != nil {
 			return trainer.Result{}, err
 		}
-	case RandomWords:
+	case RandomWords, FocusedWords:
 		a.typed = pick(cands, words, rng)
 		keys = t.Type(strings.Join(a.typed, " "))
 	case EverydayWords:

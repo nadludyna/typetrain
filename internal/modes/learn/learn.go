@@ -1,7 +1,4 @@
-// Package learn is the Learn mode: the letters, one by one, from the home row
-// on. A round is about one letter, which each of its words has, and every one
-// typed right fills it. A letter takes two rounds: with its key on the page's
-// keyboard, and without. A full one opens the next.
+// Package learn teaches each letter with hints, from memory and in a check on a fresh set of words.
 package learn
 
 import (
@@ -96,6 +93,8 @@ type Stats struct {
 	Focus    string           `json:"focus"` // the letter the next round leans on
 	Gain     int              `json:"gain"`  // what a word typed right adds to that letter, in %
 	Half     int              `json:"half"`  // the end of its first half, in %: from there on the page's keyboard does not show it
+	Check    int              `json:"check"`
+	Required int              `json:"required"`
 	Words    int              `json:"words"` // the words of a round
 	History  trainer.History  `json:"history"`
 	Finished int              `json:"finished"` // how many times every letter was mastered
@@ -129,7 +128,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus: gen.RoundFocus(p.Letters, open, params),
-		Gain:  params.LearnGain, Half: params.LearnHalf, Words: params.LearnWords,
+		Check: params.LearnCheck, Required: params.LearnRequired, Gain: params.LearnGain, Half: params.LearnHalf, Words: params.LearnWords,
 		History:  trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r)),
 		Finished: p.Finished, Restarts: p.Restarts,
 	})

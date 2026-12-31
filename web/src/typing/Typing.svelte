@@ -472,7 +472,7 @@
 
   const caps = $derived(view.caps());
 
-  // A letter that the fingers may find alone (view.knows) is lit once the typist stands still before it, and the next time
+  // In Reinforce a letter is lit once the typist stands still before it, and the next time
   // after a miss
   const STUCK_MS = 1500;
   let stuck = $state(false);
@@ -486,13 +486,13 @@
     void presses;
     return (round.typedSamples().findLast((s) => s.char === next)?.errors ?? 0) > 0;
   });
-  const helped = $derived(view.knows?.(next) === false || stuck || slipped);
+  const helped = $derived(view.guide?.() ?? (stuck || slipped));
 
   const light = $derived(kbShown && helped && !ended && !shown ? next : "");
 
   board(Layer.screen, () => ({
-    // the hidden key is seen while it helps, and once the round is over
-    caps: Object.fromEntries(Object.entries(caps).map(([key, cap]) => [key, cap.blank && (key === light || shown) ? {} : cap])),
+    // During recall the finger still moves, but the key label stays hidden until the result.
+    caps: Object.fromEntries(Object.entries(caps).map(([key, cap]) => [key, cap.blank && (shown) ? {} : cap])),
     plain: view.plain,
     next: light,
     shown: kbShown,

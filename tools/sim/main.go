@@ -103,7 +103,7 @@ func learn(cfg config.Config, p sim.Params) ([]table, error) {
 		"the round before it had; different: words met in the first %d rounds.\n\n", p.Runs, p.MaxRounds, p.VarietyRounds)
 	fmt.Fprintf(&b, "| typist | words | half the letters | all %d | stuck | again | different |\n|---|---|--:|--:|--:|--:|--:|\n", letters)
 	for _, k := range sim.Kinds(p) {
-		for _, from := range sources {
+		for _, from := range []sim.Words{sim.AppWords, sim.FocusedWords, sim.RandomWords} {
 			res, err := each(k.P.Runs, func(seed int64) (sim.Unlock, error) { return sim.RunUnlock(cfg, k.P, seed, from) })
 			if err != nil {
 				return nil, err

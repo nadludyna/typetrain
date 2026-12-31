@@ -168,7 +168,8 @@
   .blank {
     background: var(--well);
   }
-  .blank > .face {
+  .blank.now .legend,
+  .blank:not(.now) > .face {
     visibility: hidden;
   }
   /* forced colours remove every background, and with it the keys: here a key is an outline, its lines are in the colour of
