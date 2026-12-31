@@ -16,7 +16,7 @@
 <footer class="flex h-full w-full items-center">
   <Reset />
   {#if mode}
-    <button type="button" class="tab quiet -mr-2.5 ml-auto flex gap-2 px-2.5 max-[24rem]:-mr-0.75" aria-label={does} aria-keyshortcuts="Alt+K" {@attach tip(() => ({ text: does, keys: "alt k" }))} onclick={once(() => app.toggleKeyboard(mode))}>
+    <button type="button" class="tab quiet -mr-2.5 ml-auto flex gap-2 px-2.5 portrait:max-[24rem]:-mr-0.75" aria-label={does} aria-keyshortcuts="Alt+K" {@attach tip(() => ({ text: does, keys: "alt k" }))} onclick={once(() => app.toggleKeyboard(mode))}>
       <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"
         ><rect x="1" y="1.2" width="22" height="13.6" rx="3" /><path d="M5.5 5.6h.01M9.8 5.6h.01M14.2 5.6h.01M18.5 5.6h.01M8 10.6h8" stroke-width="2" /></svg
       ><svg class={["arrow", { up: !shown }]} width="12" height="7" viewBox="0 0 12 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"

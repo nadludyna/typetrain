@@ -30,7 +30,7 @@
 
 <style>
   .line {
-    --digits: 34px;
+    --digits: calc(34px * var(--label));
     --down: var(--line-down);
     display: flex;
     height: var(--line-room); /* fixed, so nothing under it ever moves */
@@ -64,14 +64,14 @@
   .numbers :global(.unit) {
     margin-left: 7px;
     color: var(--sub);
-    font-size: 15px;
+    font-size: calc(15px * var(--label));
     font-weight: 500;
   }
   .numbers :global(.accuracy) {
     min-width: 4ch;
     margin-left: 18px;
     color: var(--ink);
-    font: 500 20px/1 var(--font-mono);
+    font: 500 calc(20px * var(--label))/1 var(--font-mono);
     letter-spacing: -0.03em;
   }
   .numbers.idle > :global(*) {
@@ -80,9 +80,9 @@
   .waits {
     min-width: 0;
     color: var(--sub);
-    font-size: 15px;
+    font-size: calc(15px * var(--label));
     font-weight: 500;
-    line-height: 20px;
+    line-height: calc(20px * var(--label));
     text-wrap: balance;
   }
   /* the numbers and the news need the room */
@@ -91,13 +91,13 @@
       margin-right: 18px;
     }
   }
-  @media (max-height: 39.99em) {
+  @media (max-height: 39.99em) and (orientation: portrait) {
     .line {
       --digits: 28px;
     }
   }
   /* where the screen scrolls in its place (app.css, scrolls) what stands below this room would be cut off */
-  @media (max-width: 47.94em), (max-height: 39.99em) {
+  @media (max-width: 47.94em) and (min-height: 41em), (max-width: 47.94em) and (orientation: portrait) {
     .line {
       --down: min(var(--line-down), var(--line-room) - var(--digits));
     }

@@ -14,7 +14,7 @@
   } = $props();
 
   // rounded to whole pixels of the screen: between two pixels the bar would be soft, and differently at each letter
-  const cells = (n: number) => `round(${n * 100}%, 1px / var(--zoom))`;
+  const cells = (n: number) => `round(${n * 100}%, var(--dot))`;
 </script>
 
 {#key line}<i aria-hidden="true" data-caret style:translate="{cells(col)} {cells(row)}"></i>{/key}

@@ -45,7 +45,7 @@
   .step {
     display: inline-grid;
     color: var(--sub);
-    font-size: 15px;
+    font-size: calc(15px * var(--label));
     font-weight: 500;
     white-space: nowrap;
   }

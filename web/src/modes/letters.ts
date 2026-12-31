@@ -21,15 +21,10 @@ export class LetterStream {
     return this.ask({ start: true, recent: [] });
   }
 
-  /** next is more words; none once the round has its `words`. The last few come with those before them: a word alone
-   * would stand on a line of its own. */
+  /** next is more words; none once the round has its `words`. */
   async next(r: Round, words: number): Promise<string[][]> {
-    const more: string[][] = [];
-    const left = () => words - r.wordsLoaded - more.flat().length;
-    while (left() > 0 && (!more.length || left() < (more[0]?.length ?? 0))) {
-      more.push(...(await this.ask({ start: false, recent: [...r.soFar(), ...more.flat()] })).words);
-    }
-    return more;
+    if (r.wordsLoaded >= words) return [];
+    return (await this.ask({ start: false, recent: r.soFar() })).words;
   }
 
   /** result is the round's end as the server takes it, of a round of so many `words`: it may have ended with fewer, when

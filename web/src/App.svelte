@@ -192,7 +192,7 @@
   }
   keys(shortcut);
 
-  const EDGE = "tier w-full flex-none"; // the header and the footer
+  const EDGE = "edge w-full flex-none"; // the header and the footer
 
   // A screen asked for so soon after a change that it is not shown yet (VIEW_MS): the keys typed meanwhile are meant for
   // it, not for the text still on the page. They wait and are given to it when it comes, with the times they were typed at
@@ -238,13 +238,13 @@
 {#if noKeys()}
   <!-- a phone without a keyboard cannot type: no round is started and no mode is shown -->
   <main class="grid min-h-dvh grid-cols-[minmax(0,1fr)] place-items-center px-5"><NoKeyboard /></main>
-  <div class="tier fixed inset-x-4 top-0"><Toasts top /></div>
+  <div class="[zoom:var(--font-scale)] fixed inset-x-4 top-0"><Toasts top /></div>
 {:else}
 <!-- The page is as tall as the window. Every size in it comes from the window (app.css), none from the content: a
-     shorter window has less space around the frame, then fewer lines of text, then a smaller board (ui/fit.ts), and
-     only then does the page scroll. -->
-<div class="{boardShown ? 'appear' : ''} flex min-h-dvh flex-col items-center px-8 [container-type:inline-size] max-sm:px-4">
-  <div class="{EDGE} h-(--bar) {boardShown ? '' : 'invisible'}"><Header screen={view.asking ? null : view.screen} /></div>
+     lower window has less space around the frame, and one too low for the page shows all of it smaller
+     (public/theme.js). Only an upright window as narrow as a phone may scroll. -->
+<div class="{boardShown ? 'appear' : ''} flex min-h-dvh flex-col items-center px-[calc(32px*min(1,var(--zoom)))] [container-type:inline-size] max-sm:px-4">
+  <div class="{EDGE} h-[calc(var(--bar)/var(--label))] {boardShown ? '' : 'invisible'}"><Header screen={view.asking ? null : view.screen} /></div>
   <!-- a tall window leaves room around the frame, above and under it alike -->
   <div class="flex w-full flex-1 flex-col items-center justify-center">
   <!-- size containment: nothing in the frame changes its height -->
@@ -267,6 +267,6 @@
   </div>
   </div>
   <!-- positioned, so that the board's shadow is under it and the panels of its buttons hang from it -->
-  <div class="{EDGE} relative h-(--foot) {boardShown ? '' : 'invisible'}"><Footer mode={view.asking ? null : viewMode} /></div>
+  <div class="{EDGE} relative h-[calc(var(--foot)/var(--label))] {boardShown ? '' : 'invisible'}"><Footer mode={view.asking ? null : viewMode} /></div>
 </div>
 {/if}

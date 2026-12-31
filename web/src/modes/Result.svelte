@@ -18,7 +18,7 @@
       <p class="words">{#each result.flaws as word, i (i)}<span>{#each word as { char, bad }, j (j)}<i class={{ bad }}>{char}</i>{/each}</span>{" "}{/each}</p>
     {:else}<p class="clean">{T.result.clean}</p>{/if}
   </div>
-  <button type="button" aria-keyshortcuts="Enter" onclick={go}>{result.next}<kbd class="go-key">enter</kbd></button>
+  <button type="button" aria-keyshortcuts="Enter" onclick={go}><span>{result.next}</span><kbd class="go-key">enter</kbd></button>
 </div></div>
 
 <style>
@@ -35,18 +35,18 @@
   }
   h2 {
     color: var(--ink);
-    font-size: 30px;
+    font-size: calc(30px * var(--label));
     font-weight: 600;
     letter-spacing: -0.015em;
-    line-height: 38px;
+    line-height: calc(38px * var(--label));
   }
   /* one line of them: what goes past it is on the red bars under it too */
   .words {
-    height: 32px;
+    height: calc(32px * var(--label));
     margin-top: 6px;
     overflow: hidden;
     color: var(--sub);
-    font: 500 21px/32px var(--font-mono);
+    font: 500 calc(21px * var(--label))/calc(32px * var(--label)) var(--font-mono);
   }
   .words span {
     display: inline-block;
@@ -61,12 +61,12 @@
     color: var(--bad);
   }
   .clean {
-    height: 32px;
+    height: calc(32px * var(--label));
     margin-top: 6px;
     color: var(--sub);
-    font-size: 17px;
+    font-size: calc(17px * var(--label));
     font-weight: 500;
-    line-height: 32px;
+    line-height: calc(32px * var(--label));
   }
   button {
     display: flex;
@@ -74,9 +74,9 @@
     align-self: flex-start;
     gap: 14px;
     color: var(--ink);
-    font-size: 20px;
+    font-size: calc(20px * var(--label));
     font-weight: 600;
-    line-height: 28px;
+    line-height: calc(28px * var(--label));
     text-align: left;
   }
   button:hover kbd {
@@ -109,7 +109,13 @@
       line-height: 28px;
     }
     button {
+      max-width: 100%;
       font-size: 18px;
+    }
+    button span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
   /* of one: what the round got, and the way on */

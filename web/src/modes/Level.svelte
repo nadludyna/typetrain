@@ -26,9 +26,9 @@
     align-items: center;
   }
   .row {
-    height: 30px;
+    height: calc(30px * var(--label));
     color: var(--sub);
-    font: 500 15px/20px var(--font-ui);
+    font: 500 calc(15px * var(--label))/calc(20px * var(--label)) var(--font-ui);
     white-space: nowrap;
   }
   .here {
@@ -37,23 +37,23 @@
   }
   b {
     color: var(--ink);
-    font-size: 20px;
+    font-size: calc(20px * var(--label));
     font-weight: 600;
   }
   /* as wide with one digit as with two, so the words after it stay in place */
   .percent {
     min-width: 3.1ch;
     color: var(--good-round);
-    font-size: 20px;
+    font-size: calc(20px * var(--label));
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
-  @media (max-width: 47.94em) {
+  @media (max-width: 47.94em) and (min-height: 41em), (max-width: 47.94em) and (orientation: portrait) {
     .words {
       display: none;
     }
   }
-  @media (max-width: 24.99em) {
+  @media (max-width: 24.99em) and (orientation: portrait) {
     .here {
       align-items: center;
       gap: 10px;

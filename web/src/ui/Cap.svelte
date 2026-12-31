@@ -111,9 +111,10 @@
   .legend {
     position: absolute;
     z-index: 2;
-    top: 10px;
-    left: 12px;
-    font-size: 22px;
+    --more: min(var(--label) - 1, 0.25); /* a larger letter goes into the corner, clear of the fingertip */
+    top: calc(10px - 16px * var(--more));
+    left: calc(12px - 12px * var(--more));
+    font-size: calc(22px + 22px * var(--more));
     font-weight: 600;
     line-height: 1;
     text-transform: uppercase;

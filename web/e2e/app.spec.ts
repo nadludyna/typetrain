@@ -1763,9 +1763,7 @@ test("the caret glides along its line, appears at once on a new one, and moves w
   expect(line).toBe(2);
 });
 
-test("the lines of a round keep their words while it is typed, and its last line has more than one", async ({
-  page,
-}) => {
+test("the lines of a round keep their words while it is typed", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await toPractice(page);
   // the words of every line, by the index of the line's first letter
@@ -1794,7 +1792,6 @@ test("the lines of a round keep their words while it is typed, and its last line
     await page.keyboard.press(c === " " ? "Space" : c);
     await page.waitForTimeout(30);
   }
-  expect(before.at(-1)?.trim().split(" ").length, `the last line: ${before.at(-1)}`).toBeGreaterThan(1);
 });
 
 test("a double click opens what a click opens, and does not close it again", async ({ page }) => {
@@ -2006,12 +2003,14 @@ test("a round in progress waits in its mode while another mode is open", async (
   await expect.poll(typedHere).toBe(9);
 });
 
-test("browser zoom makes the text bigger on the screen, and the keyboard stays", async ({ browser }) => {
-  // a laptop's window at 100 %, then the same window zoomed: fewer CSS pixels, each drawn bigger. A letter's size on
-  // the glass is its CSS size times the zoom; it must grow with the zoom, not be scaled back to the same glass
+test("browser zoom makes the text bigger on the screen, and the page stays whole with its keyboard", async ({
+  browser,
+}) => {
+  // a window at 100 %, then the same window zoomed: fewer CSS pixels, each drawn bigger. A letter's size on the glass is
+  // its CSS size times the zoom. First the whole page grows, and then the letters in it
   const glass = async (zoom: number) => {
     const context = await browser.newContext({
-      viewport: { width: Math.round(1366 / zoom), height: Math.round(620 / zoom) },
+      viewport: { width: Math.round(1920 / zoom), height: Math.round(950 / zoom) },
       deviceScaleFactor: zoom,
     });
     const page = await context.newPage();
@@ -2028,22 +2027,24 @@ test("browser zoom makes the text bigger on the screen, and the keyboard stays",
       const zoomed = text ? text.getBoundingClientRect().width / text.offsetWidth : 0;
       return {
         letter: letter ? parseFloat(getComputedStyle(letter).fontSize) * zoomed : 0,
-        nav: nav ? parseFloat(getComputedStyle(nav).fontSize) : 0,
+        nav: nav ? parseFloat(getComputedStyle(nav).fontSize) * nav.currentCSSZoom : 0,
       };
     });
-    // the keyboard is still there on a computer's narrow, zoomed window
-    await expect(page.getByRole("region", { name: "Keyboard" })).toBeVisible();
+    // the keyboard is still there, whole
+    await expect(page.getByRole("region", { name: "Keyboard" })).toBeInViewport({ ratio: 1 });
     await context.close();
     return { letter: size.letter * zoom, nav: size.nav * zoom };
   };
   const full = await glass(1);
-  for (const [zoom, least] of [
-    [1.5, 1.4],
-    [2, 1.8],
+  for (const [zoom, least, words] of [
+    [1.25, 1.05, 1.05],
+    [1.5, 1.25, 1.25],
+    [2, 1.7, 1.6],
+    [4, 1.9, 1.6],
   ] as const) {
     const zoomed = await glass(zoom);
     expect(zoomed.letter / full.letter, `a letter of the text at ${zoom * 100} %`).toBeGreaterThanOrEqual(least);
-    expect(zoomed.nav / full.nav, `a mode's button at ${zoom * 100} %`).toBeGreaterThanOrEqual(least);
+    expect(zoomed.nav / full.nav, `a mode's button at ${zoom * 100} %`).toBeGreaterThanOrEqual(words);
   }
 });
 

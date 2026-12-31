@@ -38,7 +38,7 @@
     inset: calc(var(--h) / 2 + var(--pad-y)) calc(var(--w) / 2 + var(--pad-x)) calc(var(--h) / 2 + var(--pad-y) + 4px);
     container-type: size;
   }
-  @media (max-height: 39.99em) {
+  @media (max-height: 39.99em) and (orientation: portrait) {
     .path {
       --h: 40px;
       --pad-y: 8px;

@@ -133,7 +133,7 @@ for (const theme of ["dark", "light"]) {
     await page.setViewportSize({ width: 320, height: 256 });
     const size = await letters(page)
       .first()
-      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize) * el.currentCSSZoom);
     expect(size).toBeLessThan(24);
     const small = await contrast(page, { text: ["var(--muted)", "var(--paper)"] });
     expect(small.text, "the text to type, small").toBeGreaterThanOrEqual(4.5);
@@ -300,24 +300,23 @@ test("the browser's zoom makes the letters on the keys bigger", async ({ page })
     }, zoom);
   };
   const full = await letter(1);
+  // as far as the whole page has room in the window, and never smaller again
   for (const zoom of [1.25, 1.5, 1.75, 2, 3, 4])
-    await expect.poll(async () => (await letter(zoom)) / full, { message: `at ${zoom * 100} %` }).toBeGreaterThan(1.2);
+    await expect.poll(async () => (await letter(zoom)) / full, { message: `at ${zoom * 100} %` }).toBeGreaterThan(1.12);
 });
 
 test("at 200 % zoom what a screen says is in sight", async ({ page }) => {
   await page.setViewportSize({ width: 683, height: 384 });
   await open(page, "basics");
-  /** whole: the element is inside its scrolled place above the board */
+  /** whole: the element is in the window and over the board */
   const whole = (selector: string) =>
     page.evaluate((q) => {
-      const place = document.querySelector("[data-frame] .scrolls:not(.under)")?.getBoundingClientRect();
+      const board = document.querySelector(".board")?.getBoundingClientRect();
       const all = [...document.querySelectorAll(q)].filter((el) => el.checkVisibility({ visibilityProperty: true }));
       return (
-        !!place &&
+        !!board &&
         all.length > 0 &&
-        all.every(
-          (el) => el.getBoundingClientRect().top >= place.top && el.getBoundingClientRect().bottom <= place.bottom,
-        )
+        all.every((el) => el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().bottom <= board.top)
       );
     }, selector);
   await expect.poll(() => whole(".lesson .how"), "what the step asks for").toBe(true);

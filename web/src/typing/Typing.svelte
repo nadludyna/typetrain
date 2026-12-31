@@ -153,6 +153,7 @@
     if (!box) return;
     const watch = new ResizeObserver(measure);
     watch.observe(box);
+    if (cell) watch.observe(cell); // larger letters in the same place
     return () => watch.disconnect();
   });
 
@@ -569,7 +570,7 @@
     visibility: hidden;
   }
   .slide {
-    translate: 0 round(var(--scroll) * -100%, 1px / var(--zoom)); /* whole pixels, as the caret in it */
+    translate: 0 round(var(--scroll) * -100%, var(--dot)); /* whole pixels, as the caret in it */
   }
   /* where only one line is shown the next one is there at once: else the caret would be out of sight on its way in */
   .glides {

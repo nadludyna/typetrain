@@ -228,7 +228,7 @@
   .done .tick {
     display: block;
   }
-  @media (max-width: 39.94em) {
+  @media (max-width: 39.94em) and (orientation: portrait) {
     .way {
       margin-right: -3px;
     }
@@ -240,7 +240,7 @@
       margin-inline: -3px;
     }
   }
-  @media (max-width: 22.4em) {
+  @media (max-width: 22.4em) and (orientation: portrait) {
     .way {
       margin-right: -1px;
     }

@@ -47,7 +47,7 @@
     border-radius: 8px;
     background: color-mix(in srgb, var(--ghost) 42%, transparent);
     color: var(--key-off);
-    font: 600 15px/1 var(--font-ui);
+    font: 600 calc(15px * var(--label))/1 var(--font-ui);
     text-transform: uppercase;
   }
   .key {
@@ -75,7 +75,7 @@
       0 0 16px 1px color-mix(in oklab, var(--lit-face) 55%, transparent);
     color: var(--ink);
   }
-  @media (max-width: 59.94em) {
+  @media (max-width: 59.94em) and (min-height: 41em), (max-width: 59.94em) and (orientation: portrait) {
     .key,
     .closed {
       border-radius: 6px;
@@ -100,7 +100,7 @@
     }
   }
   /* no room for 26 letters beside each other */
-  @media (max-width: 39.94em) {
+  @media (max-width: 39.94em) and (orientation: portrait) {
     ol {
       --tall: min(38px, (var(--top-row) - 22px) / 2); /* two rows, and air over the text */
       grid-template-columns: repeat(13, minmax(0, 1fr));

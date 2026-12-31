@@ -174,7 +174,7 @@ func Default() Config {
 			MinWordLetters: 2,
 
 			RoundPortions: 5, // × the words of a portion (engine/round.go) = a usual round of Practice
-			AheadPortions: 2,
+			AheadPortions: 3,
 
 			Rounds:       20,
 			MissMs:       1000,
