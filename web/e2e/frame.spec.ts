@@ -231,15 +231,23 @@ for (const [width, lang] of [
   }) => {
     await page.setViewportSize({ width, height: 768 });
     await open(page, "practice", { lang });
-    // Basics has no keyboard to hide, so the button of the footer's right end is not there
+    // Compare the shared controls. The keyboard and finger hints depend on the mode.
     const slots = () =>
       page.evaluate(() =>
-        [...document.querySelectorAll(":is(header, footer) :is(a, button):not([aria-keyshortcuts='Alt+K'])")]
+        [
+          ...document.querySelectorAll(
+            ":is(header, footer) :is(a, button):not([aria-keyshortcuts='Alt+K'], footer .hints)",
+          ),
+        ]
           .map((el) => el.getBoundingClientRect())
           .map((r) => `${Math.round(r.left)},${Math.round(r.top)}`)
           .join(" "),
       );
     const place = await slots();
+    const hints = page.locator("footer .hints");
+    const keyboard = page.locator("footer [aria-keyshortcuts='Alt+K']");
+    const keyboardPlace = await keyboard.boundingBox();
+    await expect(hints).toHaveCount(0);
     for (const [key, what] of [
       ["Alt+1", "Basics"],
       ["Alt+2", "Learn"],
@@ -248,6 +256,13 @@ for (const [width, lang] of [
       await page.keyboard.press(key);
       await page.waitForTimeout(600);
       expect(await slots(), what).toBe(place);
+      if (what === "Learn") {
+        await expect(hints).toBeInViewport({ ratio: 1 });
+        await expect(hints).toHaveAccessibleName(/.+/);
+      } else {
+        await expect(hints).toHaveCount(0);
+      }
+      if (what !== "Basics") expect(await keyboard.boundingBox()).toEqual(keyboardPlace);
     }
     await page.keyboard.press("Alt+k");
     expect((await page.request.post("/api/reset")).ok()).toBe(true);

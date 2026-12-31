@@ -1425,13 +1425,22 @@ for (const size of [
     await page.keyboard.press("Alt+2");
     await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-    const text = await top("[data-text]");
+    const text = await top("[data-text-window]");
+    // The frame stays fixed. A short Learn exercise sits midway inside it.
+    const offset = await page.locator("[data-text-window]").evaluate((pane) => {
+      const area = pane.getBoundingClientRect();
+      const lines = pane.querySelector("[data-text]")?.getBoundingClientRect();
+      if (!lines) throw new Error("Missing exercise text");
+      return lines.top - area.top - Math.max(0, area.height - lines.height) / 2;
+    });
+    expect(Math.abs(offset), "Learn text centered in the available rows").toBeLessThanOrEqual(1);
     expect(await top(".board"), "Learn").toBe(place);
     await page.keyboard.press("Alt+3");
     await expect(options(page)).toBeVisible();
     await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
     expect(await top(".board"), "Reinforce").toBe(place);
-    expect(await top("[data-text]"), "Practice's text").toBe(text);
+    expect(await top("[data-text-window]"), "Practice's text frame").toBe(text);
+    expect(await top("[data-text]"), "Practice starts on the first row").toBe(text);
   });
 }
 
