@@ -11,11 +11,13 @@
   const at = $derived(marks.passed ?? app.practice?.standing.level);
   const words = $derived(at && app.practice?.wordLevels[at - 1]);
   const fill = $derived(marks.passed ? 100 : (marks.fill ?? app.practice?.standing.fill ?? 0));
+  // A completed level stays at 100% while the saved standing already points to the next one.
+  const pending = $derived(!marks.passed && fill > (app.practice?.standing.fill ?? 0));
 </script>
 
 {#if at}
   <div class="row" data-standing>
-    <p class="here"><b data-level>{T.level.at(at)}</b><span class="percent" role="progressbar" aria-label={T.level.at(at)} aria-valuenow={fill}>{fill}%</span>{#if words}<span class="words">{T.level.words(words)}</span>{/if}</p>
+    <p class="here"><b data-level>{T.level.at(at)}</b><span class="percent" role="progressbar" aria-label={T.level.at(at)} aria-valuenow={fill}>{fill}%</span>{#if words}<span class="words">{pending ? T.level.save : T.level.words(words)}</span>{/if}</p>
   </div>
 {/if}
 

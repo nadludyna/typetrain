@@ -676,7 +676,7 @@ test("Learn: a right word fills the letter its round is about, a letter is two r
   const blank = page.locator(".board .cap.blank[data-key='s']"); // no letter is seen on it: the finger finds it alone
   await expect(blank).toHaveCount(1);
   await typeRound(page, DELAY);
-  await expect(result(page)).toContainText("S is yours");
+  await expect(result(page)).toContainText("S complete");
   await expect(result(page).getByRole("button")).toContainText("Next: A, left pinky");
   await expect(blank).toHaveCount(0);
   await goOn(page);
@@ -694,7 +694,7 @@ test("Learn: the last of the open letters opens the next one", async ({ page }) 
   await open(page, "learn", {}, JSON.stringify({ progress: { unlocked: 6, letters }, rounds: [] }));
   await expect(way(page).getByRole("img", { name: "%" })).toHaveCount(6);
   await typeRound(page);
-  await expect(result(page)).toContainText("E is yours");
+  await expect(result(page)).toContainText("E complete");
   await expect(result(page).getByRole("button")).toContainText("Next: T, left index finger");
   await goOn(page);
   await expect(way(page).getByRole("img", { name: "%" })).toHaveCount(7);
@@ -2746,3 +2746,17 @@ function textProblems(section: Element): string[] {
   });
   return out;
 }
+
+test("Basics names the finger after the bumps and keeps the hint on a mistake", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText(en["checkin.course"])).toBeVisible();
+  await page.keyboard.press("1");
+  const hint = page.locator(".lesson .how");
+  await expect(hint).toHaveText(en["basics.how.hands"]);
+  await page.keyboard.type("fjx");
+  await expect(hint).toHaveText("D, left middle finger");
+  await page.keyboard.type("dksl");
+  await expect(hint).toHaveText("A, left pinky");
+  await page.keyboard.type("ap");
+  await expect(hint).toHaveText(en["basics.how.hands"]);
+});

@@ -1,12 +1,12 @@
 <script lang="ts">
-  // Basics: three exercises from the first touch of F and J to whole words, then the way on to Learn.
+  // Basics: two exercises from the home keys to all three rows, then the way on to Learn.
   // Each exercise has its own picture (screens/basics/) and a few rounds, none like the one before; the last round opens
   // the next exercise. The rings in the corner say how far each has come and open any of them, and so do the left and
-  // right arrow keys. A hand on either side shows the finger to press with. Nothing here is saved to the stats; the
+  // right arrow keys. The board shows where each finger goes. Nothing here is saved to the stats; the
   // browser keeps the open exercise and the finished ones.
   import { untrack } from "svelte";
   import { LAST, OPEN, type Place, progressOf, rounds as fresh, STEPS } from "../core/basics";
-  import { typed } from "../core/keys";
+  import { fingerOf, typed } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { kept } from "../core/stored";
   import { keys } from "../core/route.svelte";
@@ -43,6 +43,9 @@
   const next = $derived(ticked ? "" : (line[at] ?? ""));
   // how far the step has come: its rounds, and the keys of the one on the screen
   const run = $derived((round + (ticked ? 1 : at / (line.length || 1))) / (list.length || 1));
+
+  // Keep the starting position until both index fingers have found their bumps.
+  const finger = $derived(step === "hands" && round === 0 && at >= 2 && next ? fingerOf(next) : "");
 
   function roundsOf(what: Place) {
     const id = STEPS.find((s) => s === what);
@@ -152,7 +155,7 @@
 {/snippet}
 
 {#if step}
-  <Scene title={T.basics.name[step]} how={T.basics.how[step]} label={T.name.line} corner={rings}>
+  <Scene title={T.basics.name[step]} how={finger ? T.aim.by(next, finger) : T.basics.how[step]} label={T.name.line} corner={rings}>
     <div class="line tray" role="img" aria-label={[...line].map((ch) => (ch === " " ? T.name.space : ch)).join(" ")}>
       {#key shown}<Path {step} {line} {at} {ticked} {wrong} />{/key}
     </div>

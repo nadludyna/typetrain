@@ -86,6 +86,7 @@ function build(lang: Lang) {
       /** the second half of a letter of Learn */ memory: s("live.memory"),
     },
     level: {
+      save: s("level.save"),
       at: (n: number) => s("level.at", { n }),
       /** what a level is */
       words: (n: number) => s("level.words", { n: written(n) }),
@@ -117,6 +118,7 @@ function build(lang: Lang) {
         s(finger.endsWith("p") ? "aim.byPinky" : "aim.by", { L: up(l), finger: fingers[finger] ?? "" }),
     },
     checkin: {
+      course: s("checkin.course"),
       title: s("checkin.title"),
       no: s("checkin.no"),
       little: s("checkin.little"),
@@ -128,6 +130,7 @@ function build(lang: Lang) {
       stay: s("finish.stay"),
     },
     result: {
+      pairs: (pairs: string) => s("result.pairs", { pairs }),
       done: s("result.done"),
       clean: s("result.clean"),
       next: s("result.next"),
