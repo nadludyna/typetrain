@@ -17,9 +17,9 @@ describe("texts", () => {
   it("keeps a short word off the end of a line", () => {
     const shown = (s: string) => s.replaceAll("\u00a0", "_");
     useLang("pl");
-    expect(shown(T.basics.how.hands)).toBe("Wskazujące na_wypustkach F_i_J");
+    expect(shown(T.basics.how.hands)).toBe("Połóż palce wskazujące na_F_i_J");
     useLang("ru");
-    expect(shown(T.basics.how.hands)).toBe("Указательные на_бугорках F_и_J");
+    expect(shown(T.basics.how.hands)).toBe("Поставь указательные пальцы на_F_и_J");
     useLang("en");
   });
 });

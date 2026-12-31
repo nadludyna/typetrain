@@ -132,6 +132,7 @@ function build(lang: Lang) {
     result: {
       pairs: (pairs: string) => s("result.pairs", { pairs }),
       done: s("result.done"),
+      review: s("result.review"),
       clean: s("result.clean"),
       next: s("result.next"),
       /** what the next round is about, where it is something new */
@@ -148,6 +149,8 @@ function build(lang: Lang) {
       cancel: s("data.cancel"),
     },
     basics: {
+      thumb: s("basics.thumb"),
+      round: (n: number, total: number) => s("basics.round", { n, total }),
       name: {
         hands: s("basics.name.hands"),
         ladder: s("basics.name.ladder"),

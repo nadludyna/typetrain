@@ -63,6 +63,7 @@ export function practiceSource(): Source {
       const opened = marks.passed !== null && marks.passed < at;
       return {
         round,
+        showAccuracy: true,
         flaws: r.flaws(),
         title: marks.passed ? T.level.done(marks.passed) : pairs.length ? T.result.pairs(pairs.join(" · ")) : "",
         next:

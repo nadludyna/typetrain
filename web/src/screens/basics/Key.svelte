@@ -17,10 +17,16 @@
   const color = $derived(ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
 </script>
 
-<span class={["key hue", { past, lit }]} style:--c={color}>
-  {#if ch === " "}<svg class="space" viewBox="0 0 24 10"><path d="M2 2v5h20V2" /></svg>{:else}{ch.toUpperCase()}{/if}
-</span>
-{#if wrong && marked()}<b class="wrong">{wrong.toUpperCase()}</b>{/if}
+{#snippet symbol(key: string)}
+  {#if key === " "}
+    <svg class="space" viewBox="0 0 24 10"><path d="M2 2v5h20V2" /></svg>
+  {:else}
+    {key.toUpperCase()}
+  {/if}
+{/snippet}
+
+<span class={["key hue", { past, lit }]} style:--c={color}>{@render symbol(ch)}</span>
+{#if wrong && marked()}<b class="wrong">{@render symbol(wrong)}</b>{/if}
 
 <style>
   .key {
@@ -42,7 +48,21 @@
     color: var(--faint);
     animation: land 180ms var(--ease);
   }
-  /* the same colour as the lit key on the board and the lit finger (ui/Hand.svelte) */
+  :global(.hands) .key {
+    font-size: min(28px, 5cqw);
+  }
+  .key.past::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 9px;
+    height: 5px;
+    border: solid var(--sub);
+    border-width: 0 0 2px 2px;
+    transform: rotate(-45deg);
+  }
+  /* the same colour as the lit key on the board */
   .key.lit {
     background: var(--lit-face);
     box-shadow:
@@ -63,8 +83,8 @@
   .wrong {
     position: absolute;
     z-index: 2;
-    top: -14px;
-    right: -14px;
+    top: -9px;
+    right: -7px;
     display: grid;
     min-width: 26px;
     height: 26px;

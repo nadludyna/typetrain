@@ -13,6 +13,7 @@
   import { T } from "../core/texts.svelte";
   import { board, Layer, VIEW_MS } from "../typing/boardState.svelte";
   import { fullCaps } from "../typing/caps";
+  import { dismiss, toast } from "../ui/messages.svelte";
   import { once } from "../ui/once";
   import Ring from "../ui/Ring.svelte";
   import { tip } from "../ui/tip";
@@ -111,6 +112,11 @@
     if (!step) return; // the end has its own keys
     const ch = typed(e);
     if (!ch || picked !== stage) return; // the round on the screen is about to go
+    if (e.getModifierState?.("CapsLock")) {
+      toast(T.warn.caps);
+      return;
+    }
+    dismiss(T.warn.caps);
     // a key while the round goes counts on the next one, if it is its first
     if (ticked) {
       if (round + 1 >= list.length) return;
@@ -138,24 +144,27 @@
 </script>
 
 {#snippet rings()}
-  <ol class="way" aria-label={T.page.steps}>
-    {#each STEPS as id, i (id)}
-      <li class={["stop", { linked: i < STEPS.length - 1, passed: done.has(id) && i < STEPS.length - 1 && done.has(STEPS[i + 1] ?? id) }]}>
-        <button
-          type="button"
-          class={["step", { here: id === stage, done: done.has(id) && id !== stage }]}
-          aria-label="{T.basics.name[id]}{done.has(id) ? `. ${T.basics.passed}` : id === stage ? `. ${round + 1} / ${list.length}` : ''}"
-          aria-current={id === stage ? "step" : undefined}
-          {@attach tip(() => T.basics.name[id])}
-          onclick={once(() => go(id))}><span class="disc"><Ring way={id === stage ? run : done.has(id) ? 1 : 0} /><svg class="tick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 12.5l3.5 3.5L17 9" /></svg></span></button
-        >
-      </li>
-    {/each}
-  </ol>
+  <div class="steps">
+    <span class="round">{T.basics.round(round + 1, list.length)}</span>
+    <ol class="way" aria-label={T.page.steps}>
+      {#each STEPS as id, i (id)}
+        <li class={["stop", { linked: i < STEPS.length - 1, passed: done.has(id) && i < STEPS.length - 1 && done.has(STEPS[i + 1] ?? id) }]}>
+          <button
+            type="button"
+            class={["step", { here: id === stage, done: done.has(id) && id !== stage }]}
+            aria-label="{T.basics.name[id]}{done.has(id) ? `. ${T.basics.passed}` : id === stage ? `. ${round + 1} / ${list.length}` : ''}"
+            aria-current={id === stage ? "step" : undefined}
+            {@attach tip(() => T.basics.name[id])}
+            onclick={once(() => go(id))}><span class="disc"><Ring way={id === stage ? run : done.has(id) ? 1 : 0} /><svg class="tick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 12.5l3.5 3.5L17 9" /></svg></span></button
+          >
+        </li>
+      {/each}
+    </ol>
+  </div>
 {/snippet}
 
 {#if step}
-  <Scene title={T.basics.name[step]} how={finger ? T.aim.by(next, finger) : T.basics.how[step]} label={T.name.line} corner={rings}>
+  <Scene title={T.basics.name[step]} how={next === " " ? T.basics.thumb : finger ? T.aim.by(next, finger) : T.basics.how[step]} label={T.name.line} corner={rings}>
     <div class="line tray" role="img" aria-label={[...line].map((ch) => (ch === " " ? T.name.space : ch)).join(" ")}>
       {#key shown}<Path {step} {line} {at} {ticked} {wrong} />{/key}
     </div>
@@ -165,6 +174,21 @@
 {/if}
 
 <style>
+  .steps {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: none;
+  }
+  .round {
+    color: var(--sub);
+    font-size: calc(15px * var(--label));
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 39.99em) {
+    .round { display: none; }
+  }
   .way {
     display: flex;
     flex: none;

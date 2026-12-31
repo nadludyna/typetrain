@@ -656,8 +656,9 @@ test("Learn: a right word fills the letter its round is about, a letter is two r
   const line = page.locator("[data-way]");
   const half = line.locator(".step > :not(.off)");
   await expect(way(page).locator(".about")).toHaveText("s");
-  await expect(half).toHaveText("New letter");
+  await expect(half).toHaveText("With hints");
   await expect(line.locator(".empty")).toHaveCount(10);
+  await expect(line.locator(".empty").first()).toHaveClass(/now/);
   const [one = "", two = ""] = (await untyped(page)).split(" ");
   await page.keyboard.type(`${one} `, { delay: DELAY });
   await expect.poll(() => marks(page)).toContain("s 5%");
@@ -681,7 +682,7 @@ test("Learn: a right word fills the letter its round is about, a letter is two r
   await expect(blank).toHaveCount(0);
   await goOn(page);
   await expect(way(page).locator(".about")).toHaveText("a");
-  await expect(half).toHaveText("New letter");
+  await expect(half).toHaveText("With hints");
   expect(await marks(page)).toEqual(["s 100%", ..."aldfe"].map((c) => (c.length > 1 ? c : `${c} 0%`)));
   // the page counts as the server does
   const s: LearnStats = await page.request.get("/api/learn/stats").then((r) => r.json());
@@ -1968,7 +1969,7 @@ test("the language is one button that goes on to the next one, and the choice st
 
 test.describe("on a tablet", () => {
   test.use({ viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true });
-  const NEEDS = "typetrain needs real keys.";
+  const NEEDS = "Use a physical keyboard.";
 
   test("there is room for a round, and the page says it needs a keyboard when the text is tapped", async ({ page }) => {
     await keep(page, { screen: "learn", checkedIn: true });
@@ -1984,7 +1985,7 @@ test("on a computer the page says nothing about a keyboard", async ({ page }) =>
   await answered(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText("typetrain needs real keys.", { exact: false })).toBeHidden();
+  await expect(page.getByText("Use a physical keyboard.", { exact: false })).toBeHidden();
 });
 
 test("a round in progress waits in its mode while another mode is open", async ({ page }) => {
@@ -2607,7 +2608,7 @@ test("a reset puts away a card between two rounds", async ({ page }) => {
   await typeLearn(page);
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(String(err)));
-  const card = page.getByRole("heading", { name: "All 26 letters are yours" });
+  const card = page.getByRole("heading", { name: "All 26 letters complete" });
   await expect(card).toBeVisible();
   await (await openReset(page)).getByRole("button", { name: "Reset Learn" }).click();
   await expect(page.getByText("Learn has been reset.")).toBeVisible();
@@ -2759,4 +2760,35 @@ test("Basics names the finger after the bumps and keeps the hint on a mistake", 
   await expect(hint).toHaveText("A, left pinky");
   await page.keyboard.type("ap");
   await expect(hint).toHaveText(en["basics.how.hands"]);
+});
+
+test("the mode switcher stays centred between the window edges", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [640, 768, 832, 1024, 1366]) {
+    await page.setViewportSize({ width, height: 700 });
+    const offset = await page.locator("header nav").evaluate((nav) => {
+      const r = nav.getBoundingClientRect();
+      return Math.abs(r.x + r.width / 2 - innerWidth / 2);
+    });
+    expect(offset, String(width)).toBeLessThan(1);
+  }
+});
+
+test("Basics shows the active finger, rejects Caps Lock and explains the space bar", async ({ page }) => {
+  await open(page, "basics", {}, "");
+  const guide = page.locator(".guide .active");
+  await expect(guide).toHaveCount(1);
+  await page.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "F", code: "KeyF", modifierCapsLock: true }));
+  });
+  await expect(page.getByText(en["warn.caps"])).toBeVisible();
+  await expect(page.locator(".path .key.lit")).toHaveText("F");
+  await page.keyboard.press("Space");
+  await expect(page.locator(".wrong svg")).toBeVisible();
+  await page.keyboard.type("fjdkslap");
+  await expect(page.locator(".path .key.lit")).toHaveText("A");
+  await page.keyboard.type("asdf");
+  await expect(guide).toHaveCount(2);
+  await expect(space(page).locator("svg")).toBeVisible();
+  await expect(page.locator(".how")).toHaveText(en["basics.thumb"]);
 });

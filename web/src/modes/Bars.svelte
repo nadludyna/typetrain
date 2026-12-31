@@ -79,6 +79,7 @@
     border-radius: 3px 3px 0 0;
     background: color-mix(in srgb, var(--ghost) 55%, transparent);
   }
+  .now.goal::before,
   .now:not(.goal)::after {
     background: var(--off);
   }

@@ -170,6 +170,7 @@
 /* The space bar as the key to press is only one step off its neighbours: whole and bright, something this large would
    flash after every word. Neutral greys, as the formulas above would give a grey a tint */
 .cap.across {
+  --on-key: var(--ink);
   --lit: #4b4b54;
   --lit-side: #2f2f35;
 }

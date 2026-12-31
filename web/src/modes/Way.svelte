@@ -38,7 +38,7 @@
     {#if about && about.step !== "again"}<span class="step"><span class={{ off: about.step !== "new" }}>{T.letter.newTitle}</span><span class={{ off: about.step !== "memory" }}>{T.live.memory}</span></span>{/if}
   {/snippet}
 </Line>
-{#snippet beside()}<Bars {bars} slots={live.slots} goal={() => HIGH} ink={about ? inkOf(about.letter) : undefined} /><span class="sr-only" data-count>{live.count}</span>{/snippet}
+{#snippet beside()}<Bars {bars} now={live.typing || !live.numbers} slots={live.slots} goal={() => HIGH} ink={about ? inkOf(about.letter) : undefined} /><span class="sr-only" data-count>{live.count}</span>{/snippet}
 
 <style>
   /* the two share one place, as wide as the longer one, so the bars after it begin at one line in every round */
