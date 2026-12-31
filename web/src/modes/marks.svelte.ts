@@ -1,9 +1,12 @@
 // What the line under the text knows of the round and the row over the text shows: the letter of Learn (Way.svelte,
 // Path.svelte) and the level of Reinforce (Pace.svelte, Level.svelte).
 
+import type { Review } from "../core/api-types";
+
 /** Aim is what the round on the screen is about. */
 export interface Aim {
   letter: string;
+  review?: Review;
   /** Guided practice, recall, check, or review after the alphabet */
   step: "new" | "memory" | "check" | "again";
 }

@@ -13,7 +13,11 @@ export const columns = (width: number, cell: number) => Math.max(1, Math.floor(w
  * words may follow; `end` says that none will, and then it has at least two words. The words before `kept` are on the
  * screen already and stay on the first line.
  */
-export function breakLines(text: string, cols: number, opt: { from?: number; kept?: number; end?: boolean } = {}) {
+export function breakLines(
+  text: string,
+  cols: number,
+  opt: { from?: number; kept?: number; end?: boolean; balance?: boolean } = {},
+) {
   const { from = 0, kept = 0, end = false } = opt;
   const words: number[] = [];
   for (let i = from; i < text.length; i++) if (i === from || text[i - 1] === " ") words.push(i);
@@ -30,7 +34,15 @@ export function breakLines(text: string, cols: number, opt: { from?: number; kep
       if (k === 0 && stop < kept) continue;
       const last = next === words.length;
       const lonely = last && end && next === k + 1 && k > 0;
-      const cost = last ? (lonely ? cols * cols : 0) : slack * slack + (best[next]?.cost ?? 0);
+      // A complete short exercise can balance its last line too. Streamed
+      // text still leaves the last line flexible for incoming words.
+      const cost = last
+        ? opt.balance
+          ? slack * slack
+          : lonely
+            ? cols * cols
+            : 0
+        : slack * slack + (best[next]?.cost ?? 0);
       if (cost <= found.cost) found = { cost, next };
     }
     best[k] = found;

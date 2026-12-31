@@ -12,6 +12,16 @@ In Learn every word has the letter the round is about: the first one that is not
 
 Guided practice fills the key to 50% and recall to 75%. Corrections count in both stages. A check avoids the previous Learn round’s words while alternatives remain. Only the first ten words count, including errors elsewhere in a word. At least nine must be correct on the first attempt. Otherwise the key stays at 75% for another check. This threshold is a design choice. The score measures word accuracy with optional finger guidance, not unaided recall or a fixed typing speed.
 
+### How Learn schedules extra practice
+
+1. From the last 20 saved rounds across modes, take only Learn rounds and their first ten words. Ignore retries. For each letter and ordered pair, keep the last 12 words containing it. Count at most one miss per word. A pair refers to an error on the second key after a correct first key, within the same word. A skipped suffix supplies no observed transitions.
+2. Flag two or more misses unless the last three attempts were clean. For timing, use the median of clean within-word intervals up to two seconds, excluding the first key and intervals after an error. Require at least 20 baseline intervals and five timed examples for the target. Flag a target when its median exceeds 1.4 times the personal median. Three consecutive timed examples at or below that limit clear the timing flag.
+3. Rank active error signals by `misses / (observations + 4)`, then consider timing-only signals. Prefer pairs on ties. Pick one target compatible with the focus and available vocabulary. The focus itself already appears in every word.
+4. Try to include two examples, or three for three or more misses outside a check. Try positions 2, 5 and 8. Naturally occurring examples count towards the quota and can also exceed it. Short vocabularies and limits on similar word forms can reduce coverage. This extra practice is separate from the ordinary frequency and recency weights.
+5. The check still requires nine correct words out of ten on the first attempt. Speed affects practice selection only. An already completed letter can receive extra practice without losing its status. The result shows the historical signal and how many words containing the target were entirely correct on the first try this time. These two measures have different denominators.
+
+The thresholds are tunable design choices. To evaluate them with people, compare equal practice time and score previously unseen words with hints off after a delay.
+
 In Reinforce:
 
 - **Two families** of words run through the round. The words of a family share a move of three keys: *night, right, fought*. The app picks the families that cost this typist the most: how common the words are, times how much longer than usual the typist takes for the move, measured over the last 20 rounds.
@@ -43,13 +53,13 @@ Median of 20 typists of each kind. Stuck: did not open every letter in 1000 roun
 
 | typist | words | half the letters | all 26 | stuck | again | different |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 46 | 96 | 0 | 5 % | 208 |
+| beginner | the app | 45 | 95 | 0 | 5 % | 212 |
 | beginner | random with focus | 43 | 95 | 0 | 20 % | 201 |
 | beginner | random words | 94 | 886 | 2 | 19 % | 66 |
-| middle | the app | 40 | 83 | 0 | 5 % | 238 |
+| middle | the app | 40 | 84 | 0 | 5 % | 240 |
 | middle | random with focus | 40 | 83 | 0 | 16 % | 220 |
 | middle | random words | 92 | 867 | 2 | 19 % | 65 |
-| fast, steady | the app | 42 | 93 | 0 | 4 % | 238 |
+| fast, steady | the app | 42 | 93 | 0 | 5 % | 224 |
 | fast, steady | random with focus | 44 | 101 | 0 | 18 % | 197 |
 | fast, steady | random words | 95 | 908 | 2 | 20 % | 62 |
 
@@ -57,7 +67,7 @@ Median of 20 typists of each kind. Stuck: did not open every letter in 1000 roun
 
 All three groups take the same first-attempt check. In training, the unrestricted random group draws from all available words, so many words cannot advance the current letter. The focused random group draws uniformly from words containing the target letter in all stages. This second comparison isolates the added value of word selection beyond requiring a target letter.
 
-The median beginner opened the last letter in 96 rounds with the app and 95 with focused random words. The app reduced immediate word repetition from 20% to 5%. These simulations do not establish faster learning in people. Opening the last letter precedes completing it.
+The median beginner opened the last letter in 95 rounds with both the app and focused random words. The app reduced immediate word repetition from 20% to 5%. These simulations do not establish faster learning in people. Opening the last letter precedes completing it.
 
 ### The control group
 
@@ -67,12 +77,13 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 1.5 % | 4.5 % | 1.3 % |
+| the app | 1.3 % | 4.2 % | 1.3 % |
+| random with focus | 1.5 % | 3.6 % | 1.3 % |
 | random words | 12.1 % | 12.0 % | 5.5 % |
 
 <!-- /sim -->
 
-With the app, the weak letters it never saw end much weaker than those it saw, which are as good as the rest: the gain comes from targeting the weak letters. With random words both groups end close. For a single typist the hidden letters can end as good as the seen ones when they are common, so the claim holds for the mean.
+After 180 rounds the simulated mistake rate for visible weak letters was 1.3% with the app and 1.5% with focused random sampling. For hidden weak letters the corresponding rates were 4.2% and 3.6%. Hiding errors also changes which words the simulator repeats and when it passes a check, even for focused random sampling. The seen–hidden contrast alone cannot isolate the effect of adaptive word selection. The simulator models practice effects and does not measure retention in human learners.
 
 ## Practice
 

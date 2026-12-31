@@ -127,7 +127,7 @@ func learn(cfg config.Config, p sim.Params) ([]table, error) {
 	fmt.Fprintf(&b, "Each of %d beginners has %d pairs of letters next to each other in the order, both at %.0f %% mistakes. "+
 		"Mean share of mistakes after %d rounds.\n\n", p.Runs, p.ControlLetters, 100*p.ControlErr, p.LearnRounds)
 	fmt.Fprintf(&b, "| words | seen | hidden | the other letters |\n|---|--:|--:|--:|\n")
-	for _, from := range sources {
+	for _, from := range []sim.Words{sim.AppWords, sim.FocusedWords, sim.RandomWords} {
 		res, err := each(p.Runs, func(seed int64) (sim.Control, error) { return sim.RunControl(cfg, p, seed, from) })
 		if err != nil {
 			return nil, err
