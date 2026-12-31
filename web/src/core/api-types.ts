@@ -100,6 +100,7 @@ export interface PortionRequest {
 export interface Portions {
   words: string[][];
   focus: string;
+  review?: Review | null;
   pairs: Pair[];
 }
 
@@ -131,6 +132,13 @@ export interface Result {
   difficulty: string;
   struck: boolean;
   level: number;
+}
+
+export interface Review {
+  target: string;
+  misses: number;
+  seen: number;
+  slow: boolean;
 }
 
 export interface Round {

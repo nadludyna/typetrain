@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"typetrain/internal/engine"
+	"typetrain/internal/storage"
 )
 
 // ---------- the hands ----------
@@ -25,8 +26,9 @@ type knownKey struct {
 
 // Known is what the last rounds of every mode say of the typist.
 type Known struct {
-	Hands engine.Hands
-	at    time.Time
+	Hands   engine.Hands
+	Reviews []engine.Review
+	at      time.Time
 }
 
 // knownFor is how long it is kept.
@@ -64,8 +66,15 @@ func (t *Trainer) ReadKnown(user string) (Known, error) {
 	if err != nil {
 		return Known{}, err
 	}
-	keys := Keys(rounds) // all of them with Rounds 0, which reads none (tools/sim)
-	return Known{at: time.Now(), Hands: engine.ReadHands(keys[:min(len(keys), t.Cfg.Engine.Rounds)], t.Cfg.Engine)}, nil
+	rounds = rounds[:min(len(rounds), t.Cfg.Engine.Rounds)]
+	var learn [][]engine.Sample
+	for _, r := range rounds {
+		if r.Mode == storage.ModeLearn {
+			learn = append(learn, r.Keys)
+		}
+	}
+	keys := Keys(rounds)
+	return Known{at: time.Now(), Reviews: engine.Reviews(learn, t.Cfg.Engine), Hands: engine.ReadHands(keys, t.Cfg.Engine)}, nil
 }
 
 // Absent is, for each n, the letters that none of the n most common words has.

@@ -1,6 +1,6 @@
 // What a finished round did. It stands in the place of the text until the typist goes on (Result.svelte).
 
-import type { Round } from "../core/api-types";
+import type { Review, Round } from "../core/api-types";
 import type { Flaw, Pace } from "../core/round";
 import type { Card } from "./source";
 
@@ -29,7 +29,13 @@ export interface RoundResult {
   round: Pick<Round, "wpm" | "accuracy">;
   /** Reinforce reports accuracy alongside speed after the round. */
   showAccuracy?: boolean;
-  study?: { letter: string; first: number; total: number; goal: number | undefined };
+  study?: {
+    letter: string;
+    first: number;
+    total: number;
+    goal: number | undefined;
+    review?: (Review & { count: number; clean: number }) | undefined;
+  };
   /** the words that had a mistake */
   flaws: Flaw[][];
   /** what the round got: a letter, a level; "" for neither */

@@ -9,12 +9,14 @@ import (
 	"cmp"
 	"math/rand"
 	"slices"
+	"strings"
 )
 
 // Round is what the words of a round are chosen from.
 type Round struct {
 	Letters  map[string]KeyStat
-	Open     int      // how many letters are open
+	Open     int // how many letters are open
+	Reviews  []Review
 	Previous []string // avoid the preceding Learn round during checks
 	Focus    string   // the letter every word of Learn has, "" in Practice
 	Hands    Hands
@@ -23,9 +25,10 @@ type Round struct {
 
 // Portions is the next words of a round, a few at a time, and what its words lean on.
 type Portions struct {
-	Words [][]string `json:"words"`
-	Focus string     `json:"focus"` // the letter every word of Learn has, "" in Practice
-	Pairs []Pair     `json:"pairs"` // the slow pairs the round brings more of. Never nil: the page gets []
+	Words  [][]string `json:"words"`
+	Focus  string     `json:"focus"` // the letter every word of Learn has, "" in Practice
+	Review *Review    `json:"review,omitempty"`
+	Pairs  []Pair     `json:"pairs"` // the slow pairs the round brings more of. Never nil: the page gets []
 }
 
 // Pair is a pair of letters that costs the typist more than usual, and why.
@@ -88,7 +91,10 @@ type builder struct {
 	behind []string   // the letters that are not mastered: the furthest from it first, and later while their words rest
 	turn   int        // which of them is next
 	fresh  *family    // the words that are new at the level, nil for none
-	last   int        // the word before the next one, -1 for one that is not in the pool
+	review *Review
+	drills *family
+	budget int
+	last   int // the word before the next one, -1 for one that is not in the pool
 }
 
 func (g *Generator) build(r Round, p Params) *builder {
@@ -151,6 +157,7 @@ func (g *Generator) build(r Round, p Params) *builder {
 		gap[c] = (100 - Level(r.Letters[c], p)) * rested / has
 	}
 	slices.SortStableFunc(b.behind, func(x, y string) int { return cmp.Compare(gap[y], gap[x]) })
+	b.planReview()
 	return b
 }
 
@@ -228,12 +235,22 @@ func (b *builder) slowPairs() []Pair {
 // Portions is the next n portions of the round.
 func (g *Generator) Portions(n int, r Round, p Params) Portions {
 	b := g.build(r, p)
-	out := Portions{Words: make([][]string, n), Focus: r.Focus, Pairs: b.slowPairs()}
+	out := Portions{Words: make([][]string, n), Focus: r.Focus, Pairs: b.slowPairs(), Review: b.review}
 	done := len(r.Recent) / portionWords
 	b.turn = 2 * done // so the letters go on taking turns from one request to the next
 	for i := range out.Words {
-		for _, part := range b.parts(done + i) {
-			word := b.next(part)
+		for j, part := range b.parts(done + i) {
+			at := (done+i)*portionWords + j
+			word := -1
+			if b.budget > 0 && (at == 1 || at == 4 || at == 7) {
+				word = b.pick(b.drills, 1)
+			}
+			if word < 0 {
+				word = b.next(part)
+			}
+			if b.review != nil && strings.Contains(b.words[word], b.review.Target) {
+				b.budget--
+			}
 			b.use(word)
 			out.Words[i] = append(out.Words[i], b.words[word])
 		}

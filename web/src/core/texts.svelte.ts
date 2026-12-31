@@ -135,6 +135,10 @@ function build(lang: Lang) {
       stay: s("finish.stay"),
     },
     result: {
+      extra: s("result.extra"),
+      prior: (n: number, all: number) => s("result.prior", { n, all }),
+      slow: s("result.slow"),
+      cleanNow: s("result.cleanNow"),
       first: s("result.first"),
       goal: s("result.goal"),
       pairs: (pairs: string) => s("result.pairs", { pairs }),

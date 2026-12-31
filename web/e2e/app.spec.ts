@@ -696,6 +696,40 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   await expect(page.locator("[data-text-block] [data-speed]")).toHaveCount(0); // Learn is not about speed
 });
 
+test("Learn reviews a missed pair in other words and explains the result", async ({ page }) => {
+  const prior = "as sad sale safe sail salt said seal last fast";
+  const keys = [...prior].map((char, i) => ({ char, ms: 160, errors: Number(char === "s" && prior[i - 1] === "a") }));
+  await open(
+    page,
+    "learn",
+    {},
+    JSON.stringify({
+      progress: { unlocked: 6, letters: { s: { count: 24, fill: 75 } } },
+      rounds: [
+        {
+          id: "as1",
+          mode: "learn",
+          length: "words-10",
+          wpm: 42,
+          accuracy: 93,
+          chars: keys.length,
+          keys,
+          finishedAt: new Date().toISOString(),
+        },
+      ],
+    }),
+  );
+  const words = (await untyped(page)).split(" ");
+  const targets = words.filter((w) => w.includes("as"));
+  expect(targets.length).toBeGreaterThanOrEqual(2);
+  expect(words.every((w) => !prior.split(" ").includes(w))).toBe(true);
+  await expect(page.locator("[data-way] .target")).toContainText("AS");
+  await typeRound(page, DELAY);
+  const review = result(page).locator(".review");
+  await expect(review).toContainText("Previously missed in 3 of 3 words");
+  await expect(review).toContainText(`${targets.length}/${targets.length}`);
+});
+
 test("Learn keeps the check after two misses and changes the words", async ({ page }) => {
   await open(
     page,
@@ -704,7 +738,7 @@ test("Learn keeps the check after two misses and changes the words", async ({ pa
     JSON.stringify({ progress: { unlocked: 6, letters: { s: { fill: 75, count: 20 } } }, rounds: [] }),
   );
   const original = (await untyped(page)).split(" ");
-  await page.keyboard.type(original.map((w, i) => (i < 2 ? "x" + w.slice(1) : w)).join(" "), { delay: DELAY });
+  await page.keyboard.type(original.map((w, i) => (i < 2 ? `x${w.slice(1)}` : w)).join(" "), { delay: DELAY });
   await typeRound(page, DELAY);
   await expect(result(page)).toContainText("8/10");
   await expect(result(page)).toContainText("9/10");

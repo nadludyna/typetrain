@@ -52,6 +52,7 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	}
 	round.Letters, round.Recent = now.Letters, req.Recent
 	if !practice {
+		round.Reviews = known.Reviews
 		round.Focus = gen.RoundFocus(now.Letters, round.Open, p)
 		if fill := now.Letters[round.Focus].Fill; fill >= p.LearnCheck && fill < 100 {
 			last, err := t.Store.Rounds(user, storage.ModeLearn, 1)

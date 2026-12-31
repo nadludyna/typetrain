@@ -46,7 +46,17 @@ export function learnSource(): Source {
     async start() {
       app.learn ??= await get<LearnStats>(statsOf("learn"));
       const first = await stream.start();
-      marks.aim = aimOf(app.learn);
+      const aim = aimOf(app.learn);
+      const review = first.review;
+      if (
+        review &&
+        first.words
+          .flat()
+          .slice(0, words())
+          .some((word) => word.includes(review.target))
+      )
+        aim.review = review;
+      marks.aim = aim;
       return first;
     },
     next: (r) => stream.next(r, words()),
@@ -68,6 +78,8 @@ export function learnSource(): Source {
       const total = r.wordsLoaded;
       const first = total - flaws.length;
       const checking = was?.step === "check";
+      const review = was?.review;
+      const examples = review ? r.paces().filter((pace) => pace.word.includes(review.target)) : [];
       const title = checking
         ? passed
           ? T.aim.done
@@ -91,7 +103,16 @@ export function learnSource(): Source {
         round,
         flaws,
         title,
-        study: { letter, first, total, goal: checking ? app.learn?.required : undefined },
+        study: {
+          letter,
+          first,
+          total,
+          goal: checking ? app.learn?.required : undefined,
+          review:
+            review && examples.length
+              ? { ...review, count: examples.length, clean: examples.filter((w) => w.clean && !w.retried).length }
+              : undefined,
+        },
         next: next?.step === "check" ? action : T.result.nextIs(action),
         card: res.finished ? "finish" : null,
       };

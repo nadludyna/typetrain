@@ -17,7 +17,7 @@
   <span class="score" aria-hidden="true">{T.result.accuracy} <b>{whole(result.round.accuracy)}%</b></span>
 {/snippet}
 
-<div bind:this={card} class="place appear" role="status" data-result><div class="result">
+<div bind:this={card} class="place appear" role="status" data-result><div class={["result",{ study: !!result.study }]}>
   <div class="got">
     {#if result.study}
       {const study = $derived(result.study)}
@@ -29,6 +29,14 @@
           <span class="precision">{T.result.accuracy} <b>{whole(result.round.accuracy)}%</b></span>
         </div>
       </div>
+      {#if study.review}
+        {const review = $derived(study.review)}
+        <p class="review">
+          <b>{review.target.toUpperCase()}</b>
+          <span>{review.misses ? T.result.prior(review.misses, review.seen) : T.result.slow}</span>
+          <span>{T.result.cleanNow} <strong>{review.clean}/{review.count}</strong></span>
+        </p>
+      {/if}
     {:else}
       <h2>{result.title || T.result.done}</h2>
     {/if}
@@ -62,6 +70,34 @@
     letter-spacing: -0.015em;
     line-height: calc(38px * var(--label));
   }
+  .study {
+    justify-content: center;
+    gap: clamp(10px, 11cqh, 24px);
+    padding-block: 0;
+  }
+  .study:has(.review):has(.words) { gap: min(6cqh, 12px); }
+  .study button { font-size: clamp(16px, 2.2cqw, 20px); }
+  .review {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--sub);
+    font-size: clamp(14px, 1.9cqw, 17px);
+    line-height: 24px;
+    margin-top: 8px;
+  }
+  .review b {
+    padding: 0 7px;
+    background: var(--key);
+    border-radius: 5px;
+    color: var(--ink);
+    font-family: var(--font-mono);
+  }
+  .review span + span {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .review strong { color: var(--ink); }
   .summary, .summary h2, .metrics {
     display: flex;
     align-items: center;
@@ -82,12 +118,41 @@
     color: var(--accent);
     border-radius: 9px;
   }
-  .metrics { color: var(--sub); font-size: clamp(13px, 1.9cqw, 18px); white-space: nowrap; }
-  .metrics span::first-letter { text-transform: uppercase; }
-  .metrics b { margin-left: .3em; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .metrics { color: var(--sub); white-space: nowrap; font-size: clamp(13px, 1.8cqw, 16px); }
+  .metrics .precision { text-transform: capitalize; }
+  .metrics span { display: flex; flex-direction: column-reverse; gap: 3px; align-items: end; line-height: 1.15; }
+  .metrics b { font-size: clamp(18px, 2.55cqw, 24px); margin-left: .3em; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
   .metrics .short { color: var(--bad); }
+  @container (max-width: 36rem) {
+    .review span + span {display: none;}
+    .review {font-size: 13px; gap: 6px;}
+    .study button {max-width: 100%; line-height: 1.2;}
+  }
+  @container (max-height: 180px) {
+    .study:has(.review):has(.words) .summary { padding-bottom: 5px; }
+    .study:has(.review) .words { margin-top: 3px; height: 27px; line-height: 27px; font-size: 18px; }
+    .review { margin-top: 5px; }
+  }
+  @container (max-height: 160px) {
+    .study:has(.review):has(.words) .summary { padding-bottom: 0; border: 0; }
+    .study:has(.review):has(.words) .summary h2 { font-size: 18px; }
+    .study:has(.review):has(.words) .metrics span { display: block; }
+    .study:has(.review):has(.words) .metrics b { font-size: inherit; }
+  }
+  @container (max-height: 134px) {
+    .summary {border: none; padding: 0;}
+    .metrics span {display: block;}
+    .metrics b {font-size: inherit;}
+    .study {gap: 5px;}
+    .study:has(.words) .review {display:none;}
+    .study .words, .review {margin-top: 2px;}
+  }
+  @container (max-height: 80px) {
+    .study .review, .study .outcome {display: none;}
+    .study {justify-content: space-between;}
+  }
   @container (max-width: 46rem) { .metrics .precision { display: none; } }
-  @container (max-width: 35rem) { .outcome { display: none; } .letter { font-size: 16px; } }
+  @container (max-width: 28rem) { .outcome { display: none; } .letter { font-size: 16px; } }
   @container (max-height: 130px) { .summary { border: 0; padding: 0; } .summary h2 { font-size: 17px; } }
   @container (max-height: 80px) { .metrics { display: none; } }
   .score {

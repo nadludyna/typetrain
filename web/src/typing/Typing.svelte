@@ -80,7 +80,9 @@
   const scroll = $derived.by(() => {
     const to = row - (shownLines >= 3 ? 1 : 0);
     if (!whole) return Math.max(0, to);
-    // a text of fewer lines stands at the top of its place: the words that come back go on under it, and nothing moves
+    // Centre a complete, short Learn exercise in the space already reserved
+    // for text. The caret and letters share the same translated layer.
+    if (source.mode === "learn" && starts.length < shownLines) return (starts.length - shownLines) / 2;
     return Math.max(0, Math.min(to, starts.length - shownLines));
   });
 
@@ -127,7 +129,9 @@
   function setLines(kept: number) {
     if (!cols) measure();
     const from = starts.at(-1) ?? 0;
-    starts = [...starts.slice(0, -1), ...breakLines(chars.join(""), cols, { from, kept, end: round.endAt >= 0 })];
+    const end = round.endAt >= 0;
+    const balance = source.mode === "learn" && end && !kept;
+    starts = [...starts.slice(0, -1), ...breakLines(chars.join(""), cols, { from, kept, end, balance })];
   }
 
   /** measure reads how many characters and lines the window has room for. On a change the text is set anew, at once: a
@@ -227,7 +231,7 @@
   async function fadeIn(from: number) {
     if (reduced()) return;
     await tick();
-    const below = starts[scroll + shownLines] ?? chars.length;
+    const below = starts[Math.ceil(scroll + shownLines)] ?? chars.length;
     for (let i = from; i < below; i++)
       spans[i]?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WORDS_MS, easing: EASE });
   }
