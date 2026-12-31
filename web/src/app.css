@@ -170,9 +170,22 @@
     --bar: 64px;
     --foot: 52px;
   }
-  /* a line of text less, and the rest keeps its air */
-  @media (max-height: 44.99em) {
+  /* a screen of 1080 at 125 %, with the browser's bars: the three lines stay, and what is around them gives up some space */
+  @media (max-height: 43.74em) {
+    --top-row: 52px;
+    --line-room: 47px;
+    --text-line: 50px;
+    --kb-gap: 33px;
+    --foot: 44px;
+  }
+  /* a line of text less, and the rest has its air again */
+  @media (max-height: 40.99em) {
     --lines: 2;
+    --top-row: 58px;
+    --line-room: 50px;
+    --text-line: 54px;
+    --kb-gap: 40px;
+    --foot: 52px;
   }
   @variant short {
     --top-row: 52px;

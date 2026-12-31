@@ -493,6 +493,30 @@ test("the end of Basics has room between its name and the keyboard, in every win
   }
 });
 
+test("a screen of 1080 at 125 %, with the browser's bars, has all that a larger one has", async ({ page }) => {
+  for (const [width, height] of [
+    [1536, 664],
+    [1366, 657],
+  ] as const) {
+    const size = `${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await open(page, "basics", AT_END, "");
+    await expect(end(page)).toBeVisible();
+    // the picture of each step beside its name, and that of Learn
+    for (const picture of await page.locator(".end button svg").all()) await expect(picture, size).toBeVisible();
+    await expect(page.locator(".end button svg"), size).toHaveCount(3);
+    await open(page, "practice");
+    const text = page.locator("[data-text-window]");
+    const lines = () => text.evaluate((el) => el.clientHeight / Number.parseFloat(getComputedStyle(el).lineHeight));
+    await expect.poll(lines, `${size}: lines of text`).toBeCloseTo(3, 1);
+    const [row, board] = await Promise.all(
+      ["[data-standing]", ".board"].map((of) => page.locator(of).first().boundingBox()),
+    );
+    expect(Math.abs((row?.width ?? 0) - (board?.width ?? 0)), `${size}: the edges they share`).toBeLessThan(2);
+    expect((board?.y ?? 0) + (board?.height ?? 0), `${size}: the board in the window`).toBeLessThan(height - 40);
+  }
+});
+
 test("Basics left at the mini-games of an older version opens at its end, or at the first step not done", async ({
   page,
 }) => {

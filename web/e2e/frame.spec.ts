@@ -782,8 +782,11 @@ test("a short window gives up a line of text and the board gets smaller; the par
   const full = await at(768);
   expect(full).toMatchObject({ lines: 3, whole: true });
   const small = await at(660);
-  expect(small).toMatchObject({ lines: 2, board: full.board, whole: true });
+  expect(small).toMatchObject({ lines: 3, board: full.board, whole: true });
   expect(small.air).toBeGreaterThanOrEqual(24);
+  const low = await at(645);
+  expect(low).toMatchObject({ lines: 2, board: full.board, whole: true });
+  expect(low.air).toBeGreaterThanOrEqual(24);
   const short = await at(600);
   expect(short).toMatchObject({ lines: 2, whole: true });
   const least = await at(480);
