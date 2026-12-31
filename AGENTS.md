@@ -3,8 +3,9 @@
 A site that teaches touch typing from zero, on a computer, and then lets go: a replacement for Keybr, not for Monkeytype. It is for adults who have this goal. What does not help to learn, or to practise what was learnt, does not belong here.
 
 - Basics: a short pass over all the keys, which finger types what. The typist decides when to go on.
-- Learn: teaches the letters one by one, adapts to the typist, and shows what happens and why.
-- Reinforce: ten levels of real words, a light challenge. A level fills to 100% as a letter of Learn does: by words typed right and in the typist's own tempo, never by a speed asked of everyone. It is never taken away. Also for those who already type.
+- Learn: teaches the letters one by one, and shows what happens and why. A letter is two rounds of words that all have it: first with its key on the screen, then from memory. What is learnt is never taken back.
+- A round of Learn or Reinforce is one text. It ends only when it is typed to its end, and nothing changes or goes on by itself: the result stands in its place until Enter. A word with a mistake comes back at the end of the text until it is right, so every round gives the same: half a letter, a quarter of a level.
+- Reinforce: ten levels of real words, a light challenge. Every word typed right adds 1%, however slowly, and a full level opens the next. It is never taken away. Also for those who already type.
 
 - Run: `cd web && npm ci && npm run build`, then `go run ./cmd/typetrain` from the root → http://localhost:3000.
 - Check before a PR: `go run ./tools/check -quick` and the browser tests of what you changed, by name: `cd web && npx playwright test -g "<part of a title>"`. Leave the rest to CI: do not run all of them here.

@@ -1,5 +1,7 @@
 package engine
 
+import "strings"
+
 // Word is a word of a round as it was typed.
 type Word struct {
 	Text    string   // as the round had it, with the letters left out
@@ -33,20 +35,13 @@ func Words(keys []Sample) []Word {
 	return out
 }
 
-// InTempo is whether the word took no longer than its letters may in the
-// typist's tempo, all together: one slow press is made good by the others. A
-// press that was not timed, as the first of a round, is left out, and so is one
-// whose tempo is not known yet.
-func (w Word) InTempo(tempo map[string]Tempo) bool {
-	took, may := 0.0, 0.0
-	for i, k := range w.Letters {
-		limit := tempo[k.Char].Inside
-		if i == 0 {
-			limit = tempo[k.Char].Start
-		}
-		if k.Ms > 0 && limit > 0 {
-			took, may = took+k.Ms, may+limit
+// Right is how many words of a round that have the letter were typed right; "" for all of them.
+func Right(keys []Sample, letter string) int {
+	n := 0
+	for _, w := range Words(keys) {
+		if !w.Missed && !w.Cut && strings.Contains(w.Text, letter) {
+			n++
 		}
 	}
-	return took <= may
+	return n
 }

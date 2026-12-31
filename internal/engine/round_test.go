@@ -74,7 +74,7 @@ func TestPortions_OpenLettersOnly(t *testing.T) {
 	g := newTestGen(2)
 	open := strings.Join(g.Order()[:g.Start()], "")
 	hands := ReadHands([][]Sample{missing("water"), typed(testWords, "wh", "om")}, testParams)
-	round := g.play(Round{Hands: hands, Retry: []string{"zzz", "people"}}, testParams)
+	round := g.play(Round{Hands: hands}, testParams)
 	if len(round) != testParams.RoundWords() {
 		t.Fatalf("got %d words, want %d", len(round), testParams.RoundWords())
 	}
@@ -85,53 +85,46 @@ func TestPortions_OpenLettersOnly(t *testing.T) {
 	}
 }
 
-// A check has one of the three newest letters in every word, none twice, and words long enough to fill the page's lines.
-func TestPortions_ACheckIsAboutTheNewestLetters(t *testing.T) {
-	g := NewGenerator(strings.Fields(string(data.Words)), strings.Split("saldfe", ""), newRng(1), testParams) // as in the app
-	for open := g.Start(); open < len(g.Order()); open++ {
-		newest := strings.Join(g.Order()[open-3:open], "")
-		seen, letters := map[string]bool{}, 0
-		for _, w := range g.play(Round{Open: open, Letters: allMastered(), Focus: g.Order()[open-1], Check: true}, testParams)[:15] {
-			if !strings.ContainsAny(w, newest) || len(w) < checkWord || seen[w] {
-				t.Errorf("%d letters open: %q in a check about %s", open, w, newest)
-			}
-			seen[w], letters = true, letters+len(w)
-		}
-		if letters < 60 {
-			t.Errorf("%d letters open: a check of %d letters", open, letters)
-		}
-	}
-}
-
 func TestPortions_ARoundBeginsAndEndsOnShortWords(t *testing.T) {
 	g := realGen(1)
-	for _, focus := range []string{"", "t", "g", "q"} {
-		r := everything(g)
-		r.Focus, r.Hands = focus, slowHands(g, "th", "ng", "ea")
-		few := len(g.build(r, testParams).short[focus].words) < 8 // half of them are left for the next round
-		round := g.play(r, testParams)
-		for _, w := range slices.Concat(round[:2], round[len(round)-2:]) {
-			if utf8.RuneCountInString(w) > testParams.ShortLetters || !few && !strings.Contains(w, focus) {
-				t.Errorf("focus %q: %q at an end of %v", focus, w, round)
-			}
+	r := everything(g)
+	r.Hands = slowHands(g, "th", "ng", "ea")
+	round := g.play(r, testParams)
+	for _, w := range slices.Concat(round[:2], round[len(round)-2:]) {
+		if utf8.RuneCountInString(w) > testParams.ShortLetters {
+			t.Errorf("%q at an end of %v", w, round)
 		}
 	}
 }
 
-func TestPortions_LearnLeansOnTheFocus(t *testing.T) {
-	g := realGen(5)
-	for _, focus := range g.Order() {
-		r := everything(g)
-		r.Focus = focus
-		has := g.build(r, testParams).letters[focus].words
-		n := len(with(g.play(r, testParams), focus))
-		// the four short words come on top, or do without it when few short ones have it
-		if half := len(has) / 2; n < min(testParams.RoundWords()-4, half) || n > half+4 {
-			t.Errorf("%s: %d words of the round have it, of %d in the list", focus, n, len(has))
+// At every letter Learn opens, as in the app: ten words that have it, none twice.
+func TestPortions_EveryWordOfARoundOfLearnHasItsLetter(t *testing.T) {
+	g := NewGenerator(strings.Fields(string(data.Words)), strings.Split("saldfe", ""), newRng(1), testParams)
+	for open := g.Start(); open <= len(g.Order()); open++ {
+		focus, seen := g.Order()[open-1], map[string]bool{}
+		out := g.Portions(2, Round{Open: open, Letters: map[string]KeyStat{}, Focus: focus}, learnParams())
+		if out.Focus != focus {
+			t.Errorf("the round says that it is about %q, not %s", out.Focus, focus)
 		}
-		if got := g.Portions(1, r, testParams).Focus; got != focus {
-			t.Errorf("the round says that it leans on %q, not %s", got, focus)
+		for _, w := range slices.Concat(out.Words...)[:10] {
+			if !strings.Contains(w, focus) || seen[w] {
+				t.Errorf("%q in a round about %s, met before: %v", w, focus, seen[w])
+			}
+			seen[w] = true
 		}
+	}
+}
+
+func TestPortions_LearnBringsMoreOfTheLettersOftenMissed(t *testing.T) {
+	count := func(miss float64) (n int) {
+		for seed := range int64(40) {
+			r := Round{Open: 26, Focus: "t", Letters: map[string]KeyStat{"h": {ErrEMA: miss}}}
+			n += len(with(slices.Concat(realGen(seed).Portions(2, r, learnParams()).Words...), "h"))
+		}
+		return n
+	}
+	if usual, weak := count(0), count(0.3); weak*2 < usual*3 {
+		t.Errorf("%d words with h, and %d once it is often missed", usual, weak)
 	}
 }
 
@@ -170,17 +163,6 @@ func TestPortions_TheSlowestPairComesFirst(t *testing.T) {
 		r.Hands = ReadHands(append(make([][]Sample, testParams.Rounds-1), keys), testParams)
 		if got := g.Portions(1, r, testParams).Pairs; len(got) != 2 || got[0].Pair != slow {
 			t.Errorf("%s is the slowest, and the round names %v", slow, got)
-		}
-	}
-}
-
-func TestPortions_InLearnTheFamiliesHaveTheFocus(t *testing.T) {
-	g := realGen(3)
-	r := everything(g)
-	r.Focus, r.Hands = "a", slowHands(g, "th", "er", "ea", "at", "an")
-	for _, f := range g.build(r, testParams).runs {
-		if f == nil || !strings.Contains(f.move, "a") {
-			t.Errorf("a family without a: %+v", f)
 		}
 	}
 }
@@ -298,7 +280,7 @@ func TestPortions_NoWordTwiceInARow(t *testing.T) {
 		g := NewGenerator(strings.Fields(list), nil, newRng(1), p)
 		var stream []string
 		for range 100 {
-			r := Round{Open: len(g.Order()), Focus: "a", Recent: stream, Retry: stream[max(0, len(stream)-1):]}
+			r := Round{Open: len(g.Order()), Focus: "a", Recent: stream}
 			stream = append(stream, g.Portions(1, r, p).Words[0]...)
 		}
 		for i := 1; i < len(stream); i++ {
@@ -312,11 +294,6 @@ func TestPortions_NoWordTwiceInARow(t *testing.T) {
 func TestPortions_MissedWordsComeBack(t *testing.T) {
 	g := newTestGen(6)
 	r := everything(g)
-	r.Recent, r.Retry = []string{"water", "people", "this"}, []string{"water"}
-	if words := g.Portions(1, r, testParams).Words[0]; !slices.Contains(words, "water") {
-		t.Errorf("water was just missed, and is not in %v", words)
-	}
-	r = everything(g)
 	r.Hands = ReadHands([][]Sample{missing("people")}, testParams)
 	if round := g.play(r, testParams); !slices.Contains(round, "people") {
 		t.Errorf("people was missed in the last round, and is not in %v", round)
@@ -428,7 +405,7 @@ func TestPortions_AListOfOneWord(t *testing.T) {
 	p := testParams
 	p.StartLetters, p.MinWords = 1, 0
 	g := NewGenerator([]string{"aaa"}, nil, newRng(1), p)
-	r := Round{Open: 1, Focus: "a", Recent: []string{"aaa"}, Retry: []string{"aaa"}}
+	r := Round{Open: 1, Focus: "a", Recent: []string{"aaa"}}
 	if words := g.Portions(1, r, p).Words[0]; len(words) != portionWords {
 		t.Fatalf("got %v", words)
 	}
@@ -453,12 +430,12 @@ func TestPortions_APairHardlySlowerThanUsualIsNotNamed(t *testing.T) {
 	}
 }
 
-func TestPortions_EveryWordOfADrillHasTheLetter(t *testing.T) {
+func TestPortions_EveryWordOfLearnHasTheLetter(t *testing.T) {
 	g := newTestGen(1)
-	r := Round{Open: len(g.Order()), Focus: "k", Drill: true}
+	r := Round{Open: len(g.Order()), Focus: "k"}
 	last := ""
 	for range 8 {
-		for _, w := range g.Portions(1, r, accParams()).Words[0] {
+		for _, w := range g.Portions(1, r, learnParams()).Words[0] {
 			if !strings.Contains(w, "k") {
 				t.Fatalf("%q has no k", w)
 			}

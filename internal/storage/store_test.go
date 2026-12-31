@@ -63,7 +63,7 @@ func testNewTypist(t *testing.T, s Store) {
 }
 
 func testProgress(t *testing.T, s Store) {
-	want := Progress{Letters: map[string]engine.KeyStat{"a": {Count: 3, ErrEMA: 0.1, Hits: "101", Held: true}}, Unlocked: 7, Lap: 2}
+	want := Progress{Letters: map[string]engine.KeyStat{"a": {Count: 3, ErrEMA: 0.1, Fill: 50, Held: true}}, Unlocked: 7, Lap: 2}
 	if err := s.Save(u, &want, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func testReset(t *testing.T, s Store) {
 func testResetLearn(t *testing.T, s Store) {
 	for _, mode := range []string{ModeLearn, ModePractice} {
 		r := round(mode, 30)
-		letters := map[string]engine.KeyStat{"a": {Count: 40, ErrEMA: 0.1, TimeEMA: 210, TimedCount: 30, Held: true, Hits: "101", Slipped: true}}
+		letters := map[string]engine.KeyStat{"a": {Count: 40, ErrEMA: 0.1, TimeEMA: 210, TimedCount: 30, Held: true, Fill: 100}}
 		s.Save(u, &Progress{Letters: letters, Unlocked: 9, Lap: 3, Finished: 2, Restarts: 4}, &r)
 	}
 	if err := s.ResetLearn(u); err != nil {

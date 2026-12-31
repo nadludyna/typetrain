@@ -32,12 +32,13 @@ func (t *Trainer) LastLap() int { return t.Cfg.Engine.LastLap(t.Cfg.Laps) }
 
 // Learn applies a round's presses to the typist's letters; wpm is the
 // round's speed, 0 for a round that is no measure of it (Whole), and level
-// the word level of a Practice round, 0 for a round of Learn. A Practice
-// round trains every letter as a Learn round would, but only a round of Learn
-// ends Learn, and only a check opens the next letter, if every open one was mastered before it and still is. The speed goal steps up when the letters, in Practice
-// those its words time (Timed), open in Learn or not, are mastered at it and
-// the rounds reach the next goal (reachesNext). The caller holds Write.
-func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level int, check bool) (Learned, error) {
+// the word level of a Practice round, 0 for a round of Learn. A round of Learn
+// fills the letter it was about, and the round that fills it opens the next
+// one. Nothing else fills a letter, and nothing takes any of it back. The speed
+// goal steps up when the letters, in Practice those its words time (Timed),
+// open in Learn or not, are mastered at it and the rounds reach the next goal
+// (reachesNext). The caller holds Write.
+func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level int) (Learned, error) {
 	p, err := t.Store.Progress(user)
 	if err != nil {
 		return Learned{}, err
@@ -54,23 +55,12 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level
 	practice := level > 0
 	before := p.Unlocked
 	finished := gen.Finished(p.Letters, before, params)
-	was := p.Letters
+	about := gen.RoundFocus(p.Letters, before, params)
 	p.Letters = engine.Apply(p.Letters, samples, params)
-	switch {
-	case finished: // for good: a miss takes no letter back
-		for c, s := range p.Letters {
-			s.Slipped = false
-			p.Letters[c] = s
-		}
-	case !practice:
-		// a letter that slipped in the check goes back to the usual rounds, and the check comes again after them
-		if check && gen.Ready(was, before, params) && gen.Ready(p.Letters, before, params) {
+	if !practice {
+		p.Letters[about] = engine.Filled(p.Letters[about], engine.Right(samples, about), params)
+		if gen.Ready(p.Letters, before, params) {
 			p.Unlocked++
-		}
-	case gen.Finished(p.Letters, before, params): // the end of Learn is Learn's to say: one more right press there
-		for c, s := range p.Letters {
-			s.Slipped = s.Slipped || !engine.Mastered(was[c], params)
-			p.Letters[c] = s
 		}
 	}
 	if p.Unlocked > before {

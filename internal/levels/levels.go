@@ -10,8 +10,7 @@ type Params struct {
 	Gain       int // what a word that counts adds to the level, in %
 }
 
-// Fill is the level after so many words that count: right, and in the typist's own
-// tempo. No other word changes it.
+// Fill is the level after so many words typed right. No other word changes it.
 func Fill(from, counted int, p Params) int {
 	return min(Full, from+counted*p.Gain)
 }

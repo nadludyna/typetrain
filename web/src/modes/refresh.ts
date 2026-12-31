@@ -23,10 +23,7 @@ export async function refreshStats() {
 export async function refreshAll(erased: Erase) {
   try {
     await refreshStats();
-    if (erased !== "practice") {
-      marks.setHints([]);
-      app.replaced.learn++;
-    }
+    if (erased !== "practice") app.replaced.learn++;
     if (erased !== "learn") {
       marks.passed = null;
       app.replaced.practice++;

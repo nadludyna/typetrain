@@ -1,0 +1,142 @@
+<script lang="ts">
+  // The end of a round, in the place of its text: what the round got, the words that had a mistake, with the letters where
+  // it was, and what comes next. The row over it, the line under it and the board stay as the round left them, and nothing
+  // goes on by itself: Enter does, or the button.
+  import { T } from "../core/texts.svelte";
+  import { cardKeys } from "./cardKeys";
+  import type { RoundResult } from "./result";
+
+  let { result, go }: { result: RoundResult; go: () => void } = $props();
+  let card = $state<HTMLElement>();
+  cardKeys(() => [{ key: "Enter", go }], () => card);
+</script>
+
+<div bind:this={card} class="place appear" role="status" data-result><div class="result">
+  <div class="got">
+    <h2>{result.title || T.result.done}</h2>
+    {#if result.flaws.length}
+      <p class="words">{#each result.flaws as word, i (i)}<span>{#each word as { char, bad }, j (j)}<i class={{ bad }}>{char}</i>{/each}</span>{" "}{/each}</p>
+    {:else}<p class="clean">{T.result.clean}</p>{/if}
+  </div>
+  <button type="button" aria-keyshortcuts="Enter" onclick={go}><span>{result.next}</span><kbd class="go-key">enter</kbd></button>
+</div></div>
+
+<style>
+  .place {
+    height: 100%;
+    container-type: size;
+  }
+  .result {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-block: 6px 8px;
+  }
+  h2 {
+    color: var(--ink);
+    font-size: calc(30px * var(--label));
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: calc(38px * var(--label));
+  }
+  /* one line of them: what goes past it is on the red bars under it too */
+  .words {
+    height: calc(32px * var(--label));
+    margin-top: 6px;
+    overflow: hidden;
+    color: var(--sub);
+    font: 500 calc(21px * var(--label))/calc(32px * var(--label)) var(--font-mono);
+  }
+  .words span {
+    display: inline-block;
+    margin-right: 1ch;
+  }
+  .words i {
+    font-style: normal;
+  }
+  .bad {
+    border-radius: 3px;
+    background: var(--bad-soft-ink);
+    color: var(--bad);
+  }
+  .clean {
+    height: calc(32px * var(--label));
+    margin-top: 6px;
+    color: var(--sub);
+    font-size: calc(17px * var(--label));
+    font-weight: 500;
+    line-height: calc(32px * var(--label));
+  }
+  button {
+    display: flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 14px;
+    color: var(--ink);
+    font-size: calc(20px * var(--label));
+    font-weight: 600;
+    line-height: calc(28px * var(--label));
+    text-align: left;
+  }
+  button:hover kbd {
+    translate: 0 -2px;
+  }
+  @container (max-width: 30rem) {
+    h2 {
+      font-size: 24px;
+      line-height: 30px;
+    }
+    button {
+      font-size: 17px;
+      line-height: 24px;
+    }
+  }
+  /* the place of two lines of text */
+  @container (max-height: 130px) {
+    .result {
+      padding-block: 0 4px;
+    }
+    h2 {
+      font-size: 24px;
+      line-height: 30px;
+    }
+    .words,
+    .clean {
+      height: 28px;
+      margin-top: 2px;
+      font-size: 17px;
+      line-height: 28px;
+    }
+    button {
+      max-width: 100%;
+      font-size: 18px;
+    }
+    button span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  /* of one: what the round got, and the way on */
+  @container (max-height: 80px) {
+    .result {
+      flex-direction: row;
+      align-items: center;
+      gap: 24px;
+    }
+    .words,
+    .clean {
+      display: none;
+    }
+    button {
+      align-self: center;
+    }
+  }
+  @media (forced-colors: active) {
+    .bad {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+  }
+</style>

@@ -2,8 +2,8 @@
 package engine
 
 import (
+	"encoding/json"
 	"math"
-	"strings"
 )
 
 type Params struct {
@@ -37,17 +37,13 @@ type Params struct {
 	Returns      []int   // a missed word comes back this many rounds after its last try: first at once, then after it went right once, twice, …
 	ShortLetters int     // a round begins and ends on words of this many letters or fewer
 
-	// Accuracy rules of Learn; off while AccWindow is 0.
-	AccWindow int     // presses of a letter that are kept
-	AccGain   int     // what a right press adds to the letter's accuracy, in %
-	AccLoss   int     // what a miss takes from it
-	AccSlow   int     // how far right presses over the tempo take a letter, in %: from there on only those in tempo add
-	AccTempo  float64 // a right press counts up to this many times as long as the typist's usual one (TempoOf); 0 for any
-	AccTimed  int     // presses timed before a usual one is known
-	AccSlip   int     // a mastered letter whose accuracy falls under this has to be mastered again
+	// Learn's own rules; off while LearnWords is 0.
+	LearnWords int // the words of a round of Learn, each with the letter it is about
+	LearnGain  int // what each of them typed right adds to that letter, in %
+	LearnHalf  int // where a letter's first half ends, in %: a round goes no further than the end of the half it began in
 }
 
-func (p Params) accuracyRules() bool { return p.AccWindow > 0 }
+func (p Params) learns() bool { return p.LearnWords > 0 }
 
 func (p Params) TargetMs() float64 { return 12000 / p.TargetWPM }
 
@@ -64,13 +60,31 @@ type KeyStat struct {
 	ErrEMA     float64 `json:"errEma"`
 	TimeEMA    float64 `json:"timeEma"`
 	TimedCount int     `json:"timedCount"`
-	StartEMA   float64 `json:"startEma,omitempty"`   // the time of presses that begin a word, with the reading of the word in it: for Tempo alone
-	StartCount int     `json:"startCount,omitempty"` // those presses
-	Held       bool    `json:"held,omitempty"`       // met the speed goal: mastered in Practice until the goal changes
-	Hits       string  `json:"hits,omitempty"`       // last AccWindow presses: 0 a miss, 1 a right one, 3 a right one over the tempo (Tempo). 2, until 2027 one in a streak, counts twice
-	From       int     `json:"from,omitempty"`       // the accuracy before the presses in Hits, in %
-	Slipped    bool    `json:"slipped,omitempty"`    // not mastered: not at 100 % yet, or under AccSlip since
-	Before     int     `json:"before,omitempty"`     // presses made before Learn was last started over: Practice's, not Learn's
+	Held       bool    `json:"held,omitempty"`   // met the speed goal: mastered in Practice until the goal changes
+	Fill       int     `json:"fill"`             // how full the letter is in Learn, in %: at 100 it is learnt, for good
+	Before     int     `json:"before,omitempty"` // presses made before Learn was last started over: Practice's, not Learn's
+}
+
+// UnmarshalJSON reads a letter saved until 2027 too. It had no fill, but the presses that led to one; slipped was one not mastered.
+func (s *KeyStat) UnmarshalJSON(data []byte) error {
+	type plain KeyStat
+	old := struct {
+		*plain
+		Fill    *int `json:"fill"`
+		Slipped bool `json:"slipped"`
+	}{plain: (*plain)(s)}
+	if err := json.Unmarshal(data, &old); err != nil {
+		return err
+	}
+	switch {
+	case old.Fill != nil:
+		s.Fill = *old.Fill
+	case !old.Slipped && s.Learnt() > 0:
+		s.Fill = 100
+	default:
+		s.Fill = 0
+	}
+	return nil
 }
 
 // Learnt is how many presses of the letter Learn counts.
@@ -81,7 +95,7 @@ func (s KeyStat) Learnt() int { return s.Count - s.Before }
 func StartOver(stats map[string]KeyStat) map[string]KeyStat {
 	out := make(map[string]KeyStat, len(stats))
 	for k, v := range stats {
-		v.Before, v.Hits, v.From, v.Slipped = v.Count, "", 0, false
+		v.Before, v.Fill = v.Count, 0
 		out[k] = v
 	}
 	return out
@@ -96,9 +110,8 @@ func (p Params) timed(smp Sample) bool {
 	return smp.Errors == 0 && smp.Ms > 0 && smp.Ms <= p.MaxIntervalMs
 }
 
-// Update learns from one press; slow is whether it took longer than the tempo (Tempo).
-func Update(s KeyStat, smp Sample, slow bool, p Params) KeyStat {
-	hits := s.hits(p)
+// Update learns from one press.
+func Update(s KeyStat, smp Sample, p Params) KeyStat {
 	s.Count++
 	miss := 0.0
 	if smp.Errors > 0 {
@@ -110,153 +123,42 @@ func Update(s KeyStat, smp Sample, slow bool, p Params) KeyStat {
 		s.TimedCount++
 		s.TimeEMA += emaStep(s.TimedCount, p.Alpha) * (smp.Ms - s.TimeEMA)
 	}
-	if p.accuracyRules() {
-		hit := "1"
-		if smp.Errors > 0 {
-			hit = "0"
-		} else if slow {
-			hit = "3"
-		}
-		s.Hits = hits + hit
-		if over := len(s.Hits) - p.AccWindow; over > 0 {
-			s.From, _ = p.accuracyAfter(s.From, s.Hits[:over])
-			s.Hits = s.Hits[over:]
-		}
-		// at every press, not at the end of a round: a letter that got to 100 % in the round is mastered, one miss later too
-		if a := Accuracy(s, p); a == 100 {
-			s.Slipped = false
-		} else if a < p.AccSlip {
-			s.Slipped = true
-		}
-	}
 	return s
 }
 
-// hits is the letter's kept presses. Until 2026-12 no press was kept once every letter was open: a letter typed only
-// then counts as mastered.
-func (s KeyStat) hits(p Params) string {
-	if p.accuracyRules() && s.Hits == "" && s.Learnt() > 0 {
-		return strings.Repeat("1", (100+p.AccGain-1)/p.AccGain)
+// Filled is the letter after so many words of a round about it were typed right: each adds LearnGain, up to the end of the
+// half that the round began in.
+func Filled(s KeyStat, right int, p Params) KeyStat {
+	end := 100
+	if s.Fill < p.LearnHalf {
+		end = p.LearnHalf
 	}
-	return s.Hits
+	s.Fill = min(end, s.Fill+right*p.LearnGain)
+	return s
 }
 
-// Accuracy is the letter's way to mastered, 0 to 100 %: a right press in tempo adds AccGain, a slow one nothing, a miss takes
-// AccLoss. So a full letter is one the finger finds by itself. The page counts it the same way while a round is typed (web/src/modes/learn.ts).
-func Accuracy(s KeyStat, p Params) int {
-	a, _ := p.accuracyAfter(s.From, s.hits(p))
-	return a
-}
-
-// accuracyAfter is the accuracy after these presses, and the highest it was on the way.
-func (p Params) accuracyAfter(from int, hits string) (now, top int) {
-	now, top = from, from
-	for _, hit := range hits {
-		switch hit {
-		case '2':
-			now = min(100, now+2*p.AccGain)
-		case '1':
-			now = min(100, now+p.AccGain)
-		case '3':
-			now = max(now, min(p.AccSlow, now+p.AccGain))
-		default:
-			now = max(0, now-p.AccLoss)
-		}
-		top = max(top, now)
-	}
-	return now, top
-}
-
-// Tempo is the longest a press of a letter may take to count for its accuracy, in ms: one inside a word, and one that
-// begins it, which has the reading of the word in it. 0 while the typist's usual time is not known: then any counts.
-type Tempo struct {
-	Inside float64 `json:"inside"`
-	Start  float64 `json:"start"`
-}
-
-// TempoOf is the typist's tempo by the presses of all their letters so far.
-func TempoOf(stats map[string]KeyStat, p Params) Tempo {
-	var inside, start mean
-	for c, s := range stats {
-		if c != " " {
-			inside.add(s.TimeEMA, s.TimedCount)
-			start.add(s.StartEMA, s.StartCount)
-		}
-	}
-	limit := func(m mean) float64 {
-		if m.n < float64(p.AccTimed) {
-			return 0
-		}
-		return math.Round(p.AccTempo * m.of())
-	}
-	return Tempo{Inside: limit(inside), Start: limit(start)}
-}
-
-// For is the tempo of one letter: a press as fast as usual for that letter counts too. A finger that is slower for good would
-// never fill its letter otherwise.
-func (t Tempo) For(s KeyStat) Tempo {
-	if t.Inside > 0 {
-		t.Inside = max(t.Inside, math.Round(s.TimeEMA))
-	}
-	if t.Start > 0 {
-		t.Start = max(t.Start, math.Round(s.StartEMA))
-	}
-	return t
-}
-
-// Slow is whether a press took longer than the tempo, or nobody knows how long: after a pause and after a Backspace.
-func (t Tempo) Slow(ms float64, begins bool) bool {
-	limit := t.Inside
-	if begins {
-		limit = t.Start
-	}
-	return limit > 0 && (ms <= 0 || ms > limit)
-}
-
-// Tempos is the tempo of each of these letters (For).
-func Tempos(stats map[string]KeyStat, letters []string, p Params) map[string]Tempo {
-	out, usual := make(map[string]Tempo, len(letters)), TempoOf(stats, p)
-	for _, c := range letters {
-		out[c] = usual.For(stats[c])
-	}
-	return out
-}
-
-// mean is a mean of n times.
-type mean struct{ sum, n float64 }
-
-func (m *mean) add(ms float64, n int) { m.sum, m.n = m.sum+ms*float64(n), m.n+float64(n) }
-func (m mean) of() float64            { return m.sum / m.n }
-
-// Practice is the model without Learn's accuracy rules: it adds speed.
+// Practice is the model without Learn's rules: it adds speed.
 func (p Params) Practice() Params {
-	p.AccWindow = 0
+	p.LearnWords = 0
 	return p
 }
 
 // Apply learns from a batch of presses. A batch is whole words (a round's
 // presses), so the first press of a batch and every press right after a space
 // begin a word: their time includes reading the word, not only the finger, so
-// they count for accuracy but not for speed. That time is kept apart (Tempo).
+// they count for accuracy but not for speed.
 func Apply(stats map[string]KeyStat, samples []Sample, p Params) map[string]KeyStat {
 	out := make(map[string]KeyStat, len(stats))
 	for k, v := range stats {
 		out[k] = v
 	}
 	touched := map[string]bool{}
-	tempo := TempoOf(stats, p)
 	for i, smp := range samples {
 		s := out[smp.Char]
-		begins := i == 0 || samples[i-1].Char == " "
-		slow := i > 0 && tempo.For(stats[smp.Char]).Slow(smp.Ms, begins) // nothing stands before the first press to time it from
-		if begins {
-			if p.timed(smp) {
-				s.StartCount++
-				s.StartEMA += emaStep(s.StartCount, p.Alpha) * (smp.Ms - s.StartEMA)
-			}
+		if i == 0 || samples[i-1].Char == " " {
 			smp.Ms = 0
 		}
-		out[smp.Char] = Update(s, smp, slow, p)
+		out[smp.Char] = Update(s, smp, p)
 		touched[smp.Char] = true
 	}
 	for c := range touched {
@@ -279,8 +181,8 @@ func RawDifficulty(s KeyStat, p Params) float64 {
 }
 
 func Difficulty(s KeyStat, p Params) float64 {
-	if p.accuracyRules() {
-		return 1 - float64(Accuracy(s, p))/100
+	if p.learns() {
+		return 1 - float64(s.Fill)/100
 	}
 	n := float64(s.Count)
 	k := p.PriorStrength
@@ -300,21 +202,12 @@ func Level(s KeyStat, p Params) float64 {
 // Apply checks the speed goal once per batch of presses (a round), at every
 // stage of Learn; once met, the letter stays mastered in Practice (KeyStat.Held).
 func MeetsGoal(s KeyStat, p Params) bool {
-	if p.accuracyRules() {
-		if s.Learnt() == 0 || s.Slipped {
-			return false
-		}
-		// Until 2026-12 Slipped was set later, so a letter saved then may have neither it nor 100 % behind it. The mark was
-		// 19 right presses in a row then, one less than now. Once presses are dropped, their way up is no longer known
-		_, top := p.accuracyAfter(s.From, s.hits(p))
-		return top >= 100-p.AccGain || len(s.Hits) >= p.AccWindow
+	if p.learns() {
+		return s.Fill >= 100
 	}
 	return s.Count >= p.MasteryMinSamples && s.TimedCount > 0 && Level(s, p) >= p.MasteryLevel
 }
 
 func Mastered(s KeyStat, p Params) bool {
-	if p.accuracyRules() {
-		return MeetsGoal(s, p)
-	}
-	return s.Held || MeetsGoal(s, p)
+	return !p.learns() && s.Held || MeetsGoal(s, p)
 }

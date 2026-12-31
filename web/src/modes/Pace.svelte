@@ -1,7 +1,7 @@
 <script lang="ts">
   // The line under Reinforce's text, as wide as the text and the board: how many words the round has, and a place for each of
   // them, the one to type now lighter. A word typed is a bar there, as high as the word was fast: a blue one fills the level
-  // over the text (Level.svelte), a red one had a mistake, a grey one was right but slow, and neither changes the level. The
+  // over the text (Level.svelte), a red one had a mistake and is blue once it came back and was right. The
   // speed takes the place of the number of words once there is one, and the line stays until the next round is begun.
   import { quintOut } from "svelte/easing";
   import { Tween } from "svelte/motion";
@@ -13,14 +13,10 @@
   import Line from "./Line.svelte";
   import { whole } from "./look";
   import { marks } from "./marks.svelte";
-  import { fillAfter, inTempo } from "./practice";
+  import { fillAfter } from "./practice";
   import { LATELY, latest, type LineProps } from "./result";
 
-  let { live, news }: LineProps = $props();
-
-  $effect.pre(() => {
-    marks.news = news;
-  });
+  let { live, waits }: LineProps = $props();
 
   const FROM = 3; // words from which on a round's speed says something
   const TOP = 50; // the speed at the top of the bars, wpm
@@ -47,42 +43,19 @@
   $effect.pre(() => {
     if (!live.typing || !stats) stats = app.practice;
   });
-  const fill = settled(() => (stats ? fillAfter(stats, live.typing ? live.paces : []) : null), VIEW_MS);
+  const fill = settled(() => (stats ? fillAfter(stats.standing, live.typing ? live.paces : []) : null), VIEW_MS);
   $effect.pre(() => {
     marks.fill = fill();
-  });
-
-  // A level just passed stays over the text until the next round is begun, and for long enough to be seen by whoever types
-  // straight on
-  const SEEN_MS = 2500;
-  let seen = $state(false);
-  $effect(() => {
-    if (marks.passed === null) return;
-    seen = false;
-    const timer = setTimeout(() => (seen = true), SEEN_MS);
-    return () => clearTimeout(timer);
-  });
-  $effect(() => {
-    if (seen && live.typing) marks.passed = null;
-  });
-  $effect(() => () => {
-    marks.passed = null;
   });
 
   // The speed at the top of the bars. A fast typist gets more room, a whole step at a time, so the bars of a round are seldom
   // measured anew
   const mean = $derived(Math.max(latest(rounds, LATELY, (r) => r.wpm), shown()?.wpm ?? 0));
   const top = $derived(TOP * STEP ** Math.max(0, Math.ceil(Math.log((mean * 1.25) / TOP) / Math.log(STEP))));
-  // the bars of a round keep the tempo it was begun with, also when the stats after it have a new one
-  let tempo = $state.raw(app.practice?.tempo);
-  $effect.pre(() => {
-    if (live.typing || !live.paces.length) tempo = stats?.tempo;
-  });
   const bars = $derived(
     live.paces.map((pace) => ({
       high: pace.wpm / top,
       miss: !pace.clean,
-      slow: pace.clean && !!tempo && !inTempo(pace, tempo),
       word: pace.word,
       tip: `${pace.word} ${whole(pace.wpm)} ${T.live.wpm}`,
     })),
@@ -92,6 +65,7 @@
 <Line
   data-pace={live.typing ? "now" : live.numbers ? "last" : "rest"}
   idle={!shown()}
+  {waits}
 >
   {#snippet numbers()}
     <span class="big" data-speed>{big}</span><span class="unit"><span class={{ off: !shown() }}>{T.live.wpm}</span><span class={{ off: shown() }}>{T.live.words}</span></span><span class="big off">{"0".repeat(Math.max(0, (mean < 100 ? 2 : 3) - big.length))}</span>

@@ -96,7 +96,7 @@ for (const theme of ["dark", "light"]) {
   test(`the letters of the tinted keys, the marks over the text and the line under it stand out, ${theme}`, async ({
     page,
   }) => {
-    await open(page, "learn", { theme }, ""); // no letter mastered: with all of them the next round is a check
+    await open(page, "learn", { theme }, "");
     // the key to press is whole in its finger's colour: with the focus on a button no key is lit
     await page.keyboard.press("Shift+Tab");
     await expect(page.locator(".board .cap.now")).toHaveCount(0);
@@ -121,9 +121,8 @@ for (const theme of ["dark", "light"]) {
       ...Object.fromEntries(tints),
       "the mark of a letter in work": ["var(--progress)", "var(--paper)"],
       ...Object.fromEntries(
-        inks.map((ink): [string, [string, string]] => [`the letter of ${ink} typed in tempo`, [ink, "var(--paper)"]]),
+        inks.map((ink): [string, [string, string]] => [`the letter of ${ink} typed right`, [ink, "var(--paper)"]]),
       ),
-      "a slow press, and the line of the tempo": ["var(--off)", "var(--paper)"],
       "the text to type": ["var(--muted)", "var(--paper)"],
       "the caret": ["var(--accent-line)", "var(--paper)"],
       "a letter with a mistake": ["var(--bad)", "var(--paper)"],

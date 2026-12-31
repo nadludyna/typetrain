@@ -45,10 +45,9 @@ func Learners(p Params) []Kind {
 }
 
 // Unlock is how many Learn rounds a typist needed to open half the letters
-// and all of them, the checks aside; 0 for one not reached in MaxRounds.
+// and all of them; 0 for one not reached in MaxRounds.
 type Unlock struct {
 	Half, All int
-	Checks    int // the checks on the way, those lost too
 	Variety
 }
 
@@ -87,17 +86,11 @@ func RunUnlock(cfg config.Config, p Params, seed int64, from Words) (Unlock, err
 		return Unlock{}, err
 	}
 	n, out, text := len(app.Letters()), Unlock{}, reader{seen: map[string]bool{}}
-	r := 0
-	for r+out.Checks < p.MaxRounds && out.All == 0 {
-		if app.Checking() {
-			out.Checks++
-		} else {
-			r++
-		}
+	for r := 1; r <= p.MaxRounds && out.All == 0; r++ {
 		if err := app.Round(t, from, rng); err != nil {
 			return out, err
 		}
-		if r+out.Checks <= p.VarietyRounds {
+		if r <= p.VarietyRounds {
 			text.read(app.Typed())
 			out.Variety = text.variety()
 		}
@@ -114,7 +107,7 @@ func RunUnlock(cfg config.Config, p Params, seed int64, from Words) (Unlock, err
 // Control is the control group of one typist: ControlLetters weak letters
 // whose mistakes the trainer never sees, and as many equally weak letters
 // next to them in the order that it does see. Both are measured after
-// LearnRounds rounds, the checks between them aside.
+// LearnRounds rounds.
 type Control struct {
 	Seen, Hidden float64 // mean share of mistakes of each group then
 	Others       float64 // of the other letters then
@@ -132,10 +125,7 @@ func RunControl(cfg config.Config, p Params, seed int64, from Words) (Control, e
 		t.Weaken(hidden[i], p.ControlErr, 0, true)
 	}
 	out := Control{}
-	for r := 0; r < p.LearnRounds; {
-		if !app.Checking() {
-			r++
-		}
+	for range p.LearnRounds {
 		if err := app.Round(t, from, rng); err != nil {
 			return out, err
 		}

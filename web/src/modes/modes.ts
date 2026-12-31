@@ -3,16 +3,16 @@
 
 import type { Component } from "svelte";
 import { app, type Mode } from "../core/state.svelte";
-import { type Caps, checkCaps, learnCaps, practiceCaps } from "../typing/caps";
+import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
 import Level from "./Level.svelte";
-import { learnNews, learnSource } from "./learn";
+import { learnSource } from "./learn";
 import { marks } from "./marks.svelte";
 import Pace from "./Pace.svelte";
 import Path from "./Path.svelte";
 import { practiceSource } from "./practice";
-import type { LineProps, News, RoundResult } from "./result";
+import type { LineProps } from "./result";
 import type { Source } from "./source";
-import Tempo from "./Tempo.svelte";
+import Way from "./Way.svelte";
 
 export interface ModeView {
   /** where the text of a round comes from */
@@ -35,8 +35,6 @@ export interface ModeView {
   /** knows: the fingers may find this letter alone, so its key is lit only for who stands still before it or has just
    * missed it. Without it they know every letter */
   knows?: (letter: string) => boolean;
-  /** what the last round changed, on the line under the text */
-  news?: (landed: RoundResult | null) => News | null;
 }
 
 export const MODES: Record<Mode, ModeView> = {
@@ -44,11 +42,10 @@ export const MODES: Record<Mode, ModeView> = {
     source: learnSource,
     choices: () => [app.replaced.learn],
     top: Path,
-    line: Tempo,
-    caps: () => (marks.aim?.check ? checkCaps(marks.hints) : learnCaps()),
+    line: Way,
+    caps: () => learnCaps(marks.aim?.step === "memory" ? marks.aim.letter : ""),
     hands: true,
-    knows: (letter) => (marks.now[letter]?.level ?? 0) >= (app.learn?.slowTo ?? 0),
-    news: learnNews,
+    knows: (letter) => (app.learn?.letters.find((l) => l.char === letter)?.level ?? 0) >= (app.learn?.half ?? 0),
   },
   practice: {
     source: practiceSource,

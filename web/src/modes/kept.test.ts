@@ -5,7 +5,7 @@ import type { Source } from "./source";
 
 const source = (mode: "learn" | "practice"): Source => ({
   mode,
-  length: () => ({ kind: "words", n: 30 }),
+  words: () => 25,
   start: async () => ({ words: [], focus: "", pairs: [] }),
   next: async () => [],
   finish: () => Promise.reject(new Error("no round ends here")),

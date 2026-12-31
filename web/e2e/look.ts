@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import type { PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import { bring, finishes, keep, openReset, untyped } from "./page.ts";
+import { bring, finishes, goOn, keep, openReset, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -28,11 +28,11 @@ async function typeSome(page: Page, n: number) {
   await page.keyboard.type((await untyped(page)).slice(0, n), { delay: 90 });
 }
 
-/** typeRound types the text shown to its end, as it grows, until the round's numbers stand under the next one's text (or
- * until: what else ends it, a card); the letters at `wrongAt` are typed wrong, so there are mistakes to show. */
-async function typeRound(page: Page, until = "[data-pace=last]", wrongAt = [7, 40]) {
+/** typeRound types the text shown to its end, as it grows, until the round's result, or a card, is there; the letters at
+ * `wrongAt` are typed wrong, so there are mistakes to show. */
+async function typeRound(page: Page, wrongAt = [7, 40]) {
   let n = 0;
-  for (let tries = 0; tries < 40 && !(await page.locator(until).count()); tries++) {
+  for (let tries = 0; tries < 40 && !(await page.locator("[role=status]").count()); tries++) {
     for (const ch of await untyped(page)) {
       const wrong = wrongAt.includes(n) && ch !== " ";
       n++;
@@ -56,14 +56,14 @@ async function passLevel(page: Page, standing: Standing, before: Standing = { le
   await page.reload();
   await page.locator("[data-text] > span").first().waitFor();
   now = standing;
-  await typeRound(page, "[data-standing] h2");
-  await page.waitForTimeout(1500); // its place among the levels has filled
+  await typeRound(page);
+  await page.waitForTimeout(600); // the row has settled
 }
 
-/** loseServer cuts the page off its server and asks it for a new round. */
+/** loseServer cuts the page off its server, which it finds when it asks for a round's next words. */
 async function loseServer(page: Page) {
   await page.route("**/api/**", (route) => route.abort());
-  await page.keyboard.press("Tab");
+  await typeSome(page, 60);
   await page.locator("[data-toasts] > *").waitFor();
 }
 
@@ -101,11 +101,11 @@ const STATES: State[] = [
     },
   },
   {
-    name: "learn-round-done", // its accuracy, and the next text
+    name: "learn-round-done", // what it got, and what is next
     kept: { screen: "learn", checkedIn: true },
     demo: true,
     act: async (p) => {
-      await typeRound(p, "[data-tempo=last]");
+      await typeRound(p);
       await p.waitForTimeout(600); // the keys have filled
     },
   },
@@ -115,13 +115,13 @@ const STATES: State[] = [
     kept: { screen: "learn", checkedIn: true },
     act: async (p) => {
       await finishes(p);
-      await typeRound(p, "[role=status]");
+      await typeRound(p);
       await p.getByRole("heading", { name: "All 26 letters are yours" }).waitFor();
     },
   },
   { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },
   {
-    // the round has passed a level: the next one's words wait under it
+    // the round has passed a level: its end says so
     name: "practice-level-passed",
     kept: { screen: "practice", checkedIn: true },
     demo: true,
@@ -134,6 +134,7 @@ const STATES: State[] = [
     demo: true,
     act: async (p) => {
       await passLevel(p, { level: 3, fill: 0 });
+      await goOn(p);
       await typeSome(p, 30);
       await p.locator("[data-level]").waitFor();
     },
@@ -145,14 +146,14 @@ const STATES: State[] = [
     demo: true,
     act: (p) => passLevel(p, { level: 10, fill: 100 }, { level: 10, fill: 80 }),
   },
-  { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, act: typeRound }, // a step to the next level,
+  { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, act: (p) => typeRound(p) }, // a step to the next level,
   // the round alone, in the middle of the room the keyboard leaves
   { name: "practice-no-keys", kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS }, demo: true },
   {
     name: "practice-no-keys-done",
     kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS },
     demo: true,
-    act: typeRound,
+    act: (p) => typeRound(p),
   },
   {
     name: "practice-typing",

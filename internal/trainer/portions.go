@@ -13,7 +13,6 @@ import (
 type PortionRequest struct {
 	Start  bool     `json:"start"`  // the round's first request: the portion and those waiting after it
 	Recent []string `json:"recent"` // the words of the round so far
-	Retry  []string `json:"retry"`  // words typed with a mistake, to come back
 	Kind   string   `json:"kind"`
 	Level  int      `json:"level"` // Practice's word level, 1..
 }
@@ -22,8 +21,8 @@ type PortionRequest struct {
 func (t *Trainer) CheckPortion(req PortionRequest) string {
 	n := t.Cfg.MaxEvents
 	switch {
-	case len(req.Recent) > n || len(req.Retry) > n:
-		return "recent or retry: too long"
+	case len(req.Recent) > n:
+		return "recent: too long"
 	case !storage.ValidKind(req.Kind):
 		return "kind: unknown kind of round"
 	}
@@ -42,7 +41,7 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	if err != nil {
 		return engine.Portions{}, err
 	}
-	gen, order := t.Words.Gen, t.Words.Gen.Order()
+	gen := t.Words.Gen
 	round := engine.Round{Open: gen.Clamp(now.Unlocked), Hands: known.Hands}
 	if practice {
 		gen, round = t.practiceRound(req.Level, known)
@@ -51,13 +50,9 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	if practice {
 		p = p.Practice()
 	}
-	round.Letters, round.Recent, round.Retry = now.Letters, req.Recent, req.Retry
+	round.Letters, round.Recent = now.Letters, req.Recent
 	if !practice {
-		if round.Check = req.Kind == storage.KindCheck; round.Check {
-			round.Focus = order[round.Open-1]
-		} else {
-			round.Focus, round.Drill = gen.RoundFocus(now.Letters, round.Open, p), gen.Finished(now.Letters, round.Open, p)
-		}
+		round.Focus = gen.RoundFocus(now.Letters, round.Open, p)
 	}
 	count := 1
 	if req.Start {

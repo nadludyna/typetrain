@@ -7,8 +7,8 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
-import { foot, keep, lastRound, letters, openReset, untyped } from "./page.ts";
+import { expect, test } from "@playwright/test";
+import { foot, keep, letters, openReset, typeRound } from "./page.ts";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html",
@@ -44,16 +44,6 @@ test.afterAll(() => {
   server?.close();
   rmSync(dir, { recursive: true, force: true });
 });
-
-/** typeRound types what is shown until the round's numbers are there. */
-async function typeRound(page: Page) {
-  const numbers = lastRound(page);
-  for (let tries = 0; tries < 40 && !(await numbers.count()); tries++) {
-    await page.keyboard.type(await untyped(page), { delay: 40 });
-    await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  }
-  await expect(numbers).toBeVisible();
-}
 
 test("on GitHub Pages a round stays after a reload, and another tab shows it and what is erased there", async ({
   page,

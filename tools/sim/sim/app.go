@@ -30,19 +30,23 @@ const (
 
 func (w Words) String() string { return [...]string{"the app", "random words", "everyday words"}[w] }
 
+const (
+	roundsOfALevel = 4  // of Practice, on the page (web/src/modes/practice.ts)
+	maxTimesBack   = 50 // of the words with a mistake: a simulated typist may never get one right
+)
+
 // App is Learn and Practice as one typist's browser sees them: the app's own
 // handlers and settings, over a store in memory.
 type App struct {
-	h     http.Handler
-	t     *trainer.Trainer
-	words int      // a round's words
-	open  int      // Learn's open letters
-	level int      // Practice's word level, 1..
-	step  int      // Practice's speed goal step
-	typed []string // the words of the last round
-	pairs []string // the slow pairs it brought more of
-	sent  int
-	check learn.Check // the round that opens the next letter
+	h               http.Handler
+	t               *trainer.Trainer
+	learn, practice int      // the words of a round of each
+	open            int      // Learn's open letters
+	level           int      // Practice's word level, 1..
+	step            int      // Practice's speed goal step
+	typed           []string // the words of the last round
+	pairs           []string // the slow pairs it brought more of
+	sent            int
 }
 
 func NewApp(cfg config.Config, seed int64) (*App, error) {
@@ -57,7 +61,7 @@ func NewApp(cfg config.Config, seed int64) (*App, error) {
 	mux := http.NewServeMux()
 	learn.Register(mux, t)
 	practice.Register(mux, t)
-	return &App{h: mux, t: t, words: cfg.Engine.RoundWords(),
+	return &App{h: mux, t: t, learn: cfg.Engine.LearnWords, practice: 100 / cfg.Levels.Gain / roundsOfALevel,
 		open: words.Gen.Clamp(0), level: cfg.Levels.LevelStart}, nil
 }
 
@@ -76,29 +80,17 @@ func (a *App) Letters() []string { return a.t.Words.Gen.Order() }
 // Open is how many letters Learn has open.
 func (a *App) Open() int { return a.open }
 
-// Checking is whether the next Learn round is a check, which opens a letter.
-func (a *App) Checking() bool { return a.check.Ready }
-
 // Level is Practice's word level, 1..
 func (a *App) Level() int { return a.level }
 
 // Step is Practice's speed goal step, 0..
 func (a *App) Step() int { return a.step }
 
-// Round types one Learn round and sends it, as the page does, but for one thing: it types on to the round's last word
-// when its letters are mastered before.
+// Round types one Learn round and sends it, as the page does.
 func (a *App) Round(t *Typist, from Words, rng *rand.Rand) error {
-	if a.check.Ready {
-		usual := a.words
-		a.words = a.check.Words
-		defer func() { a.words = usual }()
-	}
-	res, err := a.typeRound(t, from, rng, "learn", a.t.Words.Gen.Words(a.open))
+	res, err := a.typeRound(t, from, rng, "learn", a.learn, a.t.Words.Gen.Words(a.open))
 	if err != nil {
 		return err
-	}
-	if a.check.Ready {
-		res.Kind = storage.KindCheck
 	}
 	if err := a.post("/api/learn/results", res, &learn.Result{}); err != nil {
 		return err
@@ -107,14 +99,14 @@ func (a *App) Round(t *Typist, from Words, rng *rand.Rand) error {
 	if err := a.get("/api/learn/stats", &st); err != nil {
 		return err
 	}
-	a.open, a.check = st.Unlocked, st.Check
+	a.open = st.Unlocked
 	return nil
 }
 
 // PracticeRound types one usual Practice round at the word level and sends
 // it; then the word level follows the rounds, as on the page.
 func (a *App) PracticeRound(t *Typist, from Words, rng *rand.Rand) error {
-	res, err := a.typeRound(t, from, rng, "practice", a.t.Words.Levels[a.level-1]().Words(len(a.Letters())))
+	res, err := a.typeRound(t, from, rng, "practice", a.practice, a.t.Words.Levels[a.level-1]().Words(len(a.Letters())))
 	if err != nil {
 		return err
 	}
@@ -133,76 +125,58 @@ func (a *App) PracticeRound(t *Typist, from Words, rng *rand.Rand) error {
 
 // typeRound types a round, from the app's portions of mode or random words
 // of cands, and is the result as the page sends it.
-func (a *App) typeRound(t *Typist, from Words, rng *rand.Rand, mode string, cands []string) (trainer.Result, error) {
+func (a *App) typeRound(t *Typist, from Words, rng *rand.Rand, mode string, words int, cands []string) (trainer.Result, error) {
 	a.sent++
 	var keys []engine.Sample
 	switch from {
 	case AppWords:
 		var err error
-		if keys, err = a.portions(t, mode); err != nil {
+		if keys, err = a.portions(t, mode, words); err != nil {
 			return trainer.Result{}, err
 		}
 	case RandomWords:
-		a.typed = pick(cands, a.words, rng)
+		a.typed = pick(cands, words, rng)
 		keys = t.Type(strings.Join(a.typed, " "))
 	case EverydayWords:
-		a.typed = everyday(cands, a.words, rng)
+		a.typed = everyday(cands, words, rng)
 		keys = t.Type(strings.Join(a.typed, " "))
+	}
+	// the words with a mistake come back at the end until they are right
+	for back, times := mistyped(a.typed, t.Seen(keys)), 0; len(back) > 0 && times < maxTimesBack; times++ {
+		again := t.Type(" " + strings.Join(back, " "))
+		keys = append(keys, again...)
+		back = mistyped(back, t.Seen(again))
 	}
 	t.Rest()
 	keys = t.Seen(keys)
 	keys[0].Ms = 0
-	res := trainer.Result{ID: fmt.Sprintf("sim-%d", a.sent), Keys: keys, Length: fmt.Sprintf("words-%d", a.words)}
+	res := trainer.Result{ID: fmt.Sprintf("sim-%d", a.sent), Keys: keys, Length: fmt.Sprintf("words-%d", words)}
 	res.WPM, res.Accuracy = score(keys)
 	return res, nil
 }
 
-// portions types the app's portions, asking for the next one after each typed,
-// with the words typed with a mistake, until the round has its words: as the
-// first answer has most of them, that is once.
-func (a *App) portions(t *Typist, mode string) ([]engine.Sample, error) {
+// portions types the round of the app's portions, asking for more as the page does, until it has its words.
+func (a *App) portions(t *Typist, mode string, words int) ([]engine.Sample, error) {
 	path := "/api/" + mode + "/portion"
-	level, kind := 0, ""
+	level := 0
 	if mode == "practice" {
 		level = a.level
-	} else if a.check.Ready {
-		kind = storage.KindCheck
 	}
-	var got engine.Portions
-	if err := a.post(path, trainer.PortionRequest{Start: true, Level: level, Kind: kind}, &got); err != nil {
-		return nil, err
-	}
-	a.pairs = nil
-	for _, p := range got.Pairs {
-		a.pairs = append(a.pairs, p.Pair)
-	}
-	portions := got.Words
-	loaded := slices.Concat(portions...)
-	if kind != "" { // a check is typed to its last word and no further: the page ends it there
-		loaded = loaded[:min(len(loaded), a.words)]
-		portions = [][]string{loaded}
-	}
-	var keys []engine.Sample
-	for i := 0; i < len(portions); i++ {
-		text := strings.Join(portions[i], " ")
-		if i > 0 {
-			text = " " + text
-		}
-		typed := t.Type(text)
-		keys = append(keys, typed...)
-		if len(loaded) >= a.words {
-			continue
-		}
-		req := trainer.PortionRequest{Level: level, Kind: kind, Recent: loaded, Retry: mistyped(portions[i], t.Seen(typed))}
-		got = engine.Portions{}
-		if err := a.post(path, req, &got); err != nil {
+	a.typed, a.pairs = nil, nil
+	for len(a.typed) < words {
+		got := engine.Portions{}
+		if err := a.post(path, trainer.PortionRequest{Start: a.typed == nil, Level: level, Recent: a.typed}, &got); err != nil {
 			return nil, err
 		}
-		portions = append(portions, got.Words...)
-		loaded = append(loaded, slices.Concat(got.Words...)...)
+		if a.typed == nil {
+			for _, p := range got.Pairs {
+				a.pairs = append(a.pairs, p.Pair)
+			}
+		}
+		a.typed = append(a.typed, slices.Concat(got.Words...)...)
 	}
-	a.typed = loaded
-	return keys, nil
+	a.typed = a.typed[:words]
+	return t.Type(strings.Join(a.typed, " ")), nil
 }
 
 func (a *App) post(path string, in, out any) error {

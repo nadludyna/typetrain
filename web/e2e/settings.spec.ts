@@ -7,7 +7,7 @@ import { pl } from "../src/core/texts/pl.ts";
 import { ru } from "../src/core/texts/ru.ts";
 import { full } from "./full.ts";
 import { layoutProblems } from "./layout.ts";
-import { atLevel, count, lastRound, letters, options, settings, open as show, still, untyped } from "./page.ts";
+import { atLevel, count, letters, options, settings, open as show, still, typeRound, untyped } from "./page.ts";
 
 /** open opens Reinforce on the demo's rounds. */
 const open = (page: Page, kept: Record<string, unknown> = {}, data?: string) => show(page, "practice", kept, data);
@@ -76,7 +76,7 @@ test("the space bar opens nothing: before a round it does nothing, and in a roun
   await page.waitForTimeout(900); // however long after the letter before it
   await press(page, "Space");
   await expect(typed(page)).toHaveCount(word.length + 1);
-  await expect(count(page)).toHaveText("1 / 30");
+  await expect(count(page)).toHaveText("1 / 25");
 });
 
 test("Enter held on a button counts once, and hammered it changes no key and no word more than twice a second", async ({
@@ -178,9 +178,8 @@ for (const [lang, table] of Object.entries({ en, pl, ru }))
       await press(page, (await text(page))[0] ?? "");
       await expect(typed(page)).toHaveCount(1);
       await said(`${at}, in a round`);
-      await press(page, "Tab");
-      await expect(typed(page)).toHaveCount(0);
-      await page.evaluate(() => scrollTo(0, 0));
+      await page.reload();
+      await expect(letters(page).first()).toBeVisible();
     }
   });
 
@@ -208,8 +207,7 @@ test("a round is of the level and the length the row says", async ({ page }) => 
   await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
   const sent = page.waitForRequest("**/api/practice/results");
   await page.keyboard.type((await untyped(page)).slice(0, 5), { delay: 40 });
-  await expect(count(page)).toHaveText(/^[01] \/ 30$/);
-  await page.keyboard.type(await untyped(page), { delay: 40 });
-  await expect(lastRound(page)).toBeVisible();
-  expect((await sent).postDataJSON()).toMatchObject({ level: 4, length: "words-30", difficulty: "", struck: false });
+  await expect(count(page)).toHaveText(/^[01] \/ 25$/);
+  await typeRound(page);
+  expect((await sent).postDataJSON()).toMatchObject({ level: 4, length: "words-25", difficulty: "", struck: false });
 });

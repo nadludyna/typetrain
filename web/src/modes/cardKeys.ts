@@ -19,8 +19,7 @@ export function cardKeys(actions: () => Action[], row: () => HTMLElement | undef
   layer(Rank.card, (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === "Tab") {
-      // into the card, wherever the focus was: Tab is also the key for a new round, so it comes here out of habit, and
-      // the Enter after it must not press what the page has next
+      // into the card, wherever the focus was: the Enter after it must not press what the page has next
       e.preventDefault();
       row()?.querySelector("button")?.focus();
       return;

@@ -1,12 +1,12 @@
-// Package learn is the Learn mode: it trains accuracy. Letters open one at
-// a time from the home row; the words lean on the letter in focus and the
-// weak spots. Once every open letter is mastered a check opens the next one.
+// Package learn is the Learn mode: the letters, one by one, from the home row
+// on. A round is about one letter, which each of its words has, and every one
+// typed right fills it. A letter takes two rounds: with its key on the page's
+// keyboard, and without. A full one opens the next.
 package learn
 
 import (
 	"net/http"
 
-	"typetrain/internal/engine"
 	"typetrain/internal/storage"
 	"typetrain/internal/trainer"
 )
@@ -31,8 +31,8 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if req.Kind == storage.KindSprint || req.Kind == storage.KindChase || req.Level != 0 {
-		trainer.Bad(w, "kind, level: Learn has the usual round and the check")
+	if req.Kind != "" || req.Level != 0 {
+		trainer.Bad(w, "kind, level: Learn makes only the usual round")
 		return
 	}
 	out, err := m.t.LetterPortions(user, req, false)
@@ -59,8 +59,8 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if res.Kind == storage.KindSprint || res.Kind == storage.KindChase || res.Level != 0 {
-		trainer.Bad(w, "kind, level: Learn has the usual round and the check")
+	if res.Kind == storage.KindSprint || res.Kind == storage.KindChase || res.Level != 0 { // a check of an older page may still come
+		trainer.Bad(w, "kind, level: Learn has only the usual round")
 		return
 	}
 	m.t.Write.Lock()
@@ -74,7 +74,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if again {
 		learnt = nil
 	}
-	done, err := m.t.Learn(user, learnt, res.WPM, 0, res.Kind == storage.KindCheck)
+	done, err := m.t.Learn(user, learnt, res.WPM, 0)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -88,30 +88,18 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Result{Unlocked: done.Progress.Unlocked, NewLetter: done.NewLetter, Finished: done.Finished})
 }
 
-// Check is the round that opens the next letter, once every open one is
-// mastered: a few words of everyday text, typed with no letters on the page's
-// keyboard. It has no limit of time or of mistakes, and opens the letter if
-// every one is still mastered at its end.
-type Check struct {
-	Ready bool `json:"ready"` // the next round is the check
-	Words int  `json:"words"`
-}
-
 // Stats is Learn's stats and what the keys show of it.
 type Stats struct {
-	Letters  []trainer.Letter        `json:"letters"` // in the order they open
-	Unlocked int                     `json:"unlocked"`
-	Start    int                     `json:"start"`  // how many letters Learn begins with
-	Focus    string                  `json:"focus"`  // the letter the next round leans on
-	Gain     int                     `json:"gain"`   // what a right press in tempo adds to a letter's accuracy, in %
-	Loss     int                     `json:"loss"`   // what a miss takes from it
-	SlowTo   int                     `json:"slowTo"` // how far a right press over the tempo takes it
-	Tempo    map[string]engine.Tempo `json:"tempo"`  // how long a press of each letter may take to add it
-	Slip     int                     `json:"slip"`   // under this accuracy a mastered letter has to be mastered again
-	Check    Check                   `json:"check"`
-	History  trainer.History         `json:"history"`
-	Finished int                     `json:"finished"` // how many times every letter was mastered
-	Restarts int                     `json:"restarts"` // how many times Learn was started over
+	Letters  []trainer.Letter `json:"letters"` // in the order they open
+	Unlocked int              `json:"unlocked"`
+	Start    int              `json:"start"` // how many letters Learn begins with
+	Focus    string           `json:"focus"` // the letter the next round leans on
+	Gain     int              `json:"gain"`  // what a word typed right adds to that letter, in %
+	Half     int              `json:"half"`  // the end of its first half, in %: from there on the page's keyboard does not show it
+	Words    int              `json:"words"` // the words of a round
+	History  trainer.History  `json:"history"`
+	Finished int              `json:"finished"` // how many times every letter was mastered
+	Restarts int              `json:"restarts"` // how many times Learn was started over
 }
 
 func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
@@ -141,8 +129,8 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	trainer.JSON(w, Stats{
 		Letters: letters, Unlocked: open, Start: gen.Start(),
 		Focus: gen.RoundFocus(p.Letters, open, params),
-		Gain:  params.AccGain, Loss: params.AccLoss, SlowTo: params.AccSlow, Tempo: engine.Tempos(p.Letters, gen.Order()[:open], params), Slip: params.AccSlip,
-		Check: Check{Ready: gen.Ready(p.Letters, open, params), Words: m.t.Cfg.CheckWords}, History: trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r)),
+		Gain:  params.LearnGain, Half: params.LearnHalf, Words: params.LearnWords,
+		History:  trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r)),
 		Finished: p.Finished, Restarts: p.Restarts,
 	})
 }

@@ -124,11 +124,34 @@ export const namePairs = (page: Page, pairs: () => Pair[]) =>
     await route.fulfill({ response, json: { ...body, pairs: pairs() } });
   });
 
-/** lastRound is the line under Reinforce's text with the numbers of the last round, until the next one is begun. */
-export const lastRound = (page: Page) => page.locator("[data-pace=last]");
+/** result is the end of a round, in the place of its text until the typist goes on. */
+export const result = (page: Page) => page.locator("[data-result]");
 
-/** learnt is the way of the letter in focus, in the line under the text, once a round of Learn is over. */
-export const learnt = (page: Page) => page.locator("[data-tempo=last] .bars");
+/** text is the round on the screen; it is busy while its words or its save are on their way. */
+export const text = (page: Page) => page.locator("section[data-text-block]");
+
+/** goOn begins the next round from the result of the last one: with Enter, once the hands were still. */
+export async function goOn(page: Page) {
+  await expect(result(page)).toBeVisible();
+  await page.waitForTimeout(550);
+  await page.keyboard.press("Enter");
+  await expect(result(page)).toHaveCount(0);
+  await expect(text(page)).toHaveAttribute("aria-busy", "false");
+}
+
+/** typeRound types a round to its end, with the words that come and those that come back: until its result, or a card. */
+export async function typeRound(page: Page, delay = 40) {
+  const over = page.getByRole("status");
+  for (let tries = 0; tries < 60 && !(await over.count()); tries++) {
+    await page.keyboard.type(await untyped(page), { delay });
+    await page.waitForTimeout(100); // the next words, or the round's end, come
+  }
+  await expect(over).toBeVisible();
+}
+
+/** wordsEnd lets only a round's first words come: the round ends where they do, which is sooner. */
+export const wordsEnd = (page: Page) =>
+  page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
 
 /** typeLearn types a round of Learn to its end: until it is sent to the server. */
 export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
@@ -155,12 +178,11 @@ export async function openReset(page: Page) {
   return page.getByRole("dialog", { name: "Reset" });
 }
 
-/** count is how far the round being typed is, under its text: "3 / 30". */
+/** count is how far the round being typed is, under its text: "3 / 25". */
 export const count = (page: Page) => page.locator("[data-count]");
 
 /** options is the row over Reinforce's text: the level and the way to the next one. */
 export const options = (page: Page) => page.locator("[data-standing]");
 
 /** settings is what the row says of the level: "Level 1", "200 most common words". */
-export const settings = (page: Page) =>
-  options(page).locator(".here > :not([data-news], [role=progressbar])").allTextContents();
+export const settings = (page: Page) => options(page).locator(".here > :not([role=progressbar])").allTextContents();

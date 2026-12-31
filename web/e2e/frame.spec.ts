@@ -4,12 +4,30 @@
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
 import { full } from "./full.ts";
-import { foot, keep, lastRound, letters, openReset, options, open as show, untyped } from "./page.ts";
+import { foot, keep, letters, openReset, options, result, open as show, typeRound, untyped, wordsEnd } from "./page.ts";
 
 /** open opens a mode on the demo's rounds and waits until the next change may come at once. */
 async function open(page: Page, screen: "basics" | "learn" | "practice", kept: Record<string, unknown> = {}) {
   await show(page, screen, kept);
   await ready(page);
+}
+
+/** noWords leaves the page without the words after a round's first ones; the page says so once it asks for them. */
+const noWords = (page: Page) =>
+  page.route("**/api/*/portion*", (route) =>
+    route.request().postDataJSON().start
+      ? route.continue()
+      : route.fulfill({ status: 500, json: { error: "internal error" } }),
+  );
+
+/** askWords types a new round until the page has asked for its next words, and says that they do not come. */
+async function askWords(page: Page) {
+  await page.reload();
+  await expect(letters(page).first()).toBeVisible();
+  const message = page.getByText("No connection to the server");
+  for (let n = 0; n < 60 && !(await message.count()); n++)
+    await page.keyboard.type((await untyped(page)).slice(0, 4), { delay: 40 });
+  await expect(message).toBeVisible();
 }
 
 async function ready(page: Page) {
@@ -178,33 +196,17 @@ test("the theme and the language hammered: every click counts, and the theme cha
   await clean(page);
 });
 
-test("Tab hammered gives a new text twice a second at most, and a letter typed keeps its round", async ({ page }) => {
-  await open(page, "practice");
+test("Enter hammered at a round's end begins one round", async ({ page }) => {
+  await wordsEnd(page);
+  await open(page, "learn", {});
+  await typeRound(page);
   const changes = await watch(page, "document.querySelector('[data-text]').textContent");
-  for (let i = 0; i < 20; i++) {
-    await page.keyboard.press("Tab");
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Enter");
     await page.waitForTimeout(40);
   }
-  await page.waitForTimeout(700);
-  twiceASecond(await changes());
-  const text = () => page.locator("[data-text]").textContent();
-  const old = await text();
-  await page.keyboard.press("Tab");
-  await expect.poll(text).not.toBe(old);
-  // Tab again and the first letter at once, in one step, so the test's own delays do not come between them
-  const now = await page.evaluate(() => {
-    const words = document.querySelector("[data-text]")?.textContent ?? "";
-    const code = `Key${words.charAt(0).toUpperCase()}`;
-    for (const init of [
-      { key: "Tab", code: "Tab" },
-      { key: words.charAt(0), code },
-    ])
-      window.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
-    return words;
-  });
-  await page.waitForTimeout(700);
-  expect(await text()).toBe(now);
-  await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(1);
+  await expect(result(page)).toHaveCount(0);
+  expect((await changes()).count).toBeLessThanOrEqual(1);
 });
 
 for (const [width, lang] of [
@@ -351,11 +353,10 @@ test("with the keyboard hidden the round stands in the middle of the free room, 
     const hidden = await roundAt(page);
     // the keys are scaled to whole pixels, so the board can end a little above the end of its place
     expect(Math.abs(hidden.over - hidden.under), `${width} px`).toBeLessThanOrEqual(15);
-    // typing and the next round leave it there
+    // typing leaves it there
     await type(page, 3);
-    await page.keyboard.press("Tab");
     await page.waitForTimeout(300);
-    expect((await roundAt(page)).text, `${width} px, the next round`).toBe(hidden.text);
+    expect((await roundAt(page)).text, `${width} px, typing`).toBe(hidden.text);
     await page.keyboard.press("Alt+k");
     await page.waitForTimeout(700);
     expect(await roundAt(page), `${width} px, shown again`).toEqual(shown);
@@ -392,7 +393,7 @@ test("a message in a narrow window stays off the text over it, with the keyboard
   ] as const) {
     await show(page, "learn", { lang, keyboard: { learn: keyboard } });
     await page.keyboard.type(await untyped(page));
-    const message = page.locator("[data-news] span");
+    const message = page.locator("[data-way] p");
     await expect(message).toBeVisible();
     for (const [width, height] of [
       [320, 256], // 1280×1024 at 400 %
@@ -461,7 +462,6 @@ test("the keyboard shown again in the middle of a round leaves its line whole", 
     await page.keyboard.press("Alt+k");
     await page.waitForTimeout(700);
     expect((await roundAt(page)).text, `${width} px`).toBeGreaterThanOrEqual(0);
-    await page.keyboard.press("Tab");
     await page.keyboard.press("Alt+k");
     await page.waitForTimeout(700);
   }
@@ -518,8 +518,11 @@ test("the header and the footer stay as they are while typing, with the keyboard
   await open(page, "learn");
   const parts = [page.getByRole("banner"), page.getByRole("contentinfo")];
   for (const keyboard of ["shown", "hidden"]) {
-    if (keyboard === "hidden") await page.keyboard.press("Alt+k");
-    await page.keyboard.press("Tab"); // before a round
+    if (keyboard === "hidden") {
+      await page.keyboard.press("Alt+k");
+      await page.reload(); // before a round
+      await expect(letters(page).first()).toBeVisible();
+    }
     await page.waitForTimeout(700);
     const before = await Promise.all(parts.map((part) => part.screenshot()));
     await type(page, 3);
@@ -746,9 +749,9 @@ test("the first key of a round moves nothing, in a zoomed window too", async ({ 
     [683, 384],
   ] as const) {
     await page.setViewportSize({ width, height });
+    await page.reload();
+    await expect(letters(page).first()).toBeVisible();
     await page.waitForTimeout(700);
-    await page.keyboard.press("Tab");
-    await expect(page.locator("section[aria-busy=false]")).toBeVisible();
     const top = () =>
       page.locator("[data-text-window]").evaluate((el) => [Math.round(el.getBoundingClientRect().top), scrollY]);
     const before = await top();
@@ -848,8 +851,9 @@ const below = (page: Page) =>
   });
 
 test("nothing but the footer stands under the board: no hint, no button, no message", async ({ page }) => {
+  test.slow(); // the first words of a round in three windows
   await open(page, "practice");
-  await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
+  await noWords(page);
   for (const [width, height] of [
     [1366, 768],
     [1320, 660],
@@ -860,8 +864,7 @@ test("nothing but the footer stands under the board: no hint, no button, no mess
     expect(await below(page), `a round at ${width}`).toEqual([]);
     await page.keyboard.press("Alt+k");
     await expect(page.locator(".board")).toBeHidden();
-    await page.keyboard.press("Tab"); // the next text does not come, and a message says so
-    await expect(page.getByText("No connection to the server")).toBeVisible();
+    await askWords(page);
     await page.waitForTimeout(300);
     expect(await below(page), `the keyboard hidden, with a message, at ${width}`).toEqual([]);
     await page.keyboard.press("Alt+k");
@@ -872,9 +875,9 @@ test("nothing but the footer stands under the board: no hint, no button, no mess
 test("a message stands over the board and covers no letter, no option, no key and none of the header and the footer @full", async ({
   page,
 }) => {
-  test.slow(); // ten windows, and in each the message is waited for twice
+  test.slow(); // the first words of a round in ten windows
   await open(page, "practice");
-  await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
+  await noWords(page);
   const message = page.getByText("No connection to the server");
   const covered = () =>
     message.evaluate((el) => {
@@ -889,7 +892,7 @@ test("a message stands over the board and covers no letter, no option, no key an
         .filter((part) => part.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
         .filter((part) => {
           const r = part.getBoundingClientRect();
-          if (part.matches("[data-m]") && r.top >= lines) return false; // a line that is not shown yet
+          if (part.matches("[data-m]") && r.top >= lines - 2) return false; // a line that is not shown yet, but for the rounding
           return r.left < at.right && r.right > at.left && r.top < at.bottom && r.bottom > at.top;
         })
         .map((part) => part.getAttribute("aria-label") ?? part.textContent);
@@ -906,8 +909,7 @@ test("a message stands over the board and covers no letter, no option, no key an
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(300);
-    await page.keyboard.press("Tab");
-    await expect(message).toBeVisible();
+    await askWords(page);
     await page.waitForTimeout(300);
     expect(await covered(), `a round at ${width}×${height}`).toEqual([]);
     await page.keyboard.press("Alt+k");
@@ -918,40 +920,25 @@ test("a message stands over the board and covers no letter, no option, no key an
     await expect(page.locator(".board")).toBeVisible();
     await page.waitForTimeout(600);
   }
-  for (const [width, height] of [
-    [1366, 650],
-    [683, 384],
-    [500, 700],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.keyboard.press("Alt+2");
-    await expect(page.locator("[data-letters] li")).toHaveCount(26);
-    await page.keyboard.press("Tab");
-    await expect(message).toBeVisible();
-    await page.waitForTimeout(600);
-    expect(await covered(), `Learn at ${width}×${height}`).toEqual([]);
-    await page.keyboard.press("Alt+3");
-  }
   await page.setViewportSize({ width: 768, height: 1024 });
-  await page.keyboard.press("Tab");
-  await expect(message).toBeVisible();
+  await askWords(page);
   await page.keyboard.press("Alt+1"); // in Basics it stands over the keys of the exercise
   await expect(page.locator(".path")).toBeVisible();
   await page.waitForTimeout(600);
   expect(await covered(), "Basics").toEqual([]);
   await page.keyboard.press("Alt+3");
   await page.waitForTimeout(600);
-  // the server is back, and the text asked for comes by itself: the message is no longer true, and goes with no key
+  // the server is back, and the words asked for come: the message is no longer true
   await page.unroute("**/api/*/portion*");
-  await expect(page.locator("section[aria-busy=false]")).toBeVisible();
+  await type(page, 60);
   await expect(message).toHaveCount(0);
 });
 
 test("a message is in sight wherever a window too low for the page is scrolled to", async ({ page }) => {
   await page.setViewportSize({ width: 683, height: 384 });
   await open(page, "practice");
-  await page.route("**/api/*/portion*", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
-  await page.keyboard.press("Tab");
+  await noWords(page);
+  await askWords(page);
   const message = page.getByText("No connection to the server");
   await expect(message).toBeVisible();
   for (const to of [0, 80, 1000]) {
@@ -1023,7 +1010,7 @@ async function type(page: Page, most = Number.POSITIVE_INFINITY) {
     const left = await untyped(page);
     await page.keyboard.type(left.slice(0, most - n), { delay: 40 }); // the server turns down a faster round
     n += left.length;
-    if (await lastRound(page).count()) return;
+    if (await result(page).count()) return;
     await page.waitForTimeout(300); // the next words, or the round's numbers, come
   }
 }
@@ -1063,13 +1050,17 @@ test("a server that was away is asked again: the page and the next text come by 
   await expect(options(page).locator("[data-level]")).toBeVisible();
   await expect(page.locator("[data-text] > span").first()).toBeVisible();
   await expect(page.getByText("No connection to the server")).toHaveCount(0); // no longer true, so it does not wait for a key
-  // the same for a new round that did not come
-  const text = await page.locator("[data-text]").textContent();
+  // the same for a next round that did not come
+  await wordsEnd(page);
+  await typeRound(page);
+  await page.waitForTimeout(550);
+  await page.unroute("**/portion");
   away = true;
-  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(700);
   away = false;
-  await expect(page.locator("[data-text]")).not.toHaveText(text ?? "", { timeout: 8000 });
+  await expect(result(page)).toHaveCount(0, { timeout: 8000 });
+  await expect(letters(page).first()).toBeVisible();
   await type(page, 3);
   await expect(page.locator("[data-text] > span[data-m='1']")).toHaveCount(3);
 });

@@ -21,15 +21,9 @@ export function unchanged(before: Caps, now: Caps): Caps {
   return out;
 }
 
-/** learnCaps shows the open letters; the rest are locked. */
-export const learnCaps = (): Caps =>
-  Object.fromEntries((app.learn?.letters ?? []).map((l) => [l.char, { closed: !l.open }]));
-
-/** checkCaps shows these letters only: in a check of Learn the fingers find the other keys alone. */
-export const checkCaps = (shown: string[]): Caps =>
-  Object.fromEntries(
-    [...(app.learn?.letters ?? []).map((l) => l.char), ";"].map((c) => [c, { blank: !shown.includes(c) }]),
-  );
+/** learnCaps shows the open letters, but for the one to be found from memory; the rest are locked. */
+export const learnCaps = (hidden: string): Caps =>
+  Object.fromEntries((app.learn?.letters ?? []).map((l) => [l.char, { closed: !l.open, blank: l.char === hidden }]));
 
 /** practiceCaps shows every letter that the words of the level have. */
 export function practiceCaps(): Caps {

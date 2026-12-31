@@ -16,8 +16,7 @@ const learn = (levels: number[]) => {
     unlocked: levels.length,
     focus: "a",
     gain: 5,
-    loss: 10,
-  } as LearnStats;
+  } as unknown as LearnStats;
 };
 const practice = (counts: number[], absent: string) => {
   app.practice = {
@@ -32,10 +31,15 @@ afterEach(() => {
   app.learn = app.practice = null;
 });
 
-it("learnCaps opens the open letters and locks the rest", () => {
+it("learnCaps opens the open letters, locks the rest and hides the one to be found from memory", () => {
   learn([96, 80, 0]);
   if (app.learn?.letters[2]) app.learn.letters[2].open = false;
-  expect(learnCaps()).toEqual({ a: { closed: false }, b: { closed: false }, c: { closed: true } });
+  expect(learnCaps("b")).toEqual({
+    a: { closed: false, blank: false },
+    b: { closed: false, blank: true },
+    c: { closed: true, blank: false },
+  });
+  expect(learnCaps("").b).toEqual({ closed: false, blank: false });
 });
 
 it("practiceCaps puts a letter that no word of the level has out of play, until it is typed", () => {
