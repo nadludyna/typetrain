@@ -2,21 +2,23 @@
 
 # typetrain
 
-Learn touch typing from zero, in the browser of your computer. Free, no account, nothing to install.
+Learn to type without looking at the keys. All you need is a browser and a physical QWERTY keyboard. No account or installation required.
 
 **[Open typetrain →](https://nadludyna.github.io/typetrain/)**
 
-<img src="data/screenshot.png" width="860" alt="Learn: the 26 letters as keys that fill up, words to type, and a keyboard with the next key lit and a fingertip on it">
+<img src="data/screenshot.png" width="860" alt="Basics highlights the left middle finger and the D key after you type F and J.">
 
-## How it works
+## Where to start
 
-typetrain finds what you type worst and gives you more of it, until it goes well.
+Choose a mode based on what you can already do. You can switch at any time.
 
-1. **Basics** shows which finger types which key. You decide when to go on.
-2. **Learn** teaches the letters one by one, in words made of the letters you already know. Once you know them well, the next letter opens.
-3. **Reinforce** is practice on real words, level by level, from the most common to the rare. If you can already type, start here.
+1. **Basics** — Find F and J by touch. Follow the highlighted finger and key, then practise reaching for the top and bottom rows and returning to the home row. Move on when you feel ready.
+2. **Learn** — Practise each new letter in two rounds of words, first with hints and then from memory. Every word contains the new letter alongside letters you already know.
+3. **Reinforce** — If you already touch type, start here. Work through ten levels of English words, from common to rare. The trainer gives you more practice with letter pairs that slow you down.
 
-The words are English. The site is in English, Polish and Russian. Your progress stays in your browser.
+In Learn and Reinforce, any word you mistype comes back at the end of the round until you get it right. Finish the round to save your progress. Review your speed, accuracy and any words you missed, then press **Enter** to continue.
+
+Exercises use English words. The interface is available in English, Polish and Russian. On GitHub Pages, your progress stays in the browser you use to practise.
 
 ## Run it yourself
 
@@ -37,7 +39,7 @@ Then open http://localhost:3000. Docker keeps your progress in PostgreSQL. From 
 
 ## Credits
 
-Made for an engineering thesis at LUT, with Claude as the coding agent. [MIT](LICENSE).
+Made for an engineering thesis at LUT, with coding assistance from Claude and Codex. [MIT](LICENSE).
 
 - Word frequencies: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave (OpenSubtitles 2018), CC BY-SA 4.0.
 - Word filters: [SCOWL](http://wordlist.aspell.net/) en_US and [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), CC BY 4.0.
