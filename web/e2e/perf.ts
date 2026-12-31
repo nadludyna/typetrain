@@ -19,7 +19,7 @@ const opt = {
   mode: args.mode ?? "learn",
   slow: Number(args.slow ?? 6),
   delay: 80,
-  keys: 50,
+  keys: 30, // fewer than the shortest round of Learn, ten words, so that no round ends
   runs: Number(args.runs ?? 3),
   bare: "bare" in args,
   against: args.against,
