@@ -37,7 +37,8 @@ func longWords(words []string, p Params) []string {
 // other letter by how often it occurs. The first lesson is StartLetters
 // letters: the most common resting ones and the most common other letter
 // (a vowel in practice, without which there are hardly any words), more if
-// needed for MinWords words; the other resting letters come next.
+// needed for MinWords words or for LetterWords with each of them; the other
+// resting letters come next.
 func (g *Generator) SetHome(home []string, p Params) {
 	set := map[string]bool{}
 	for _, c := range home {
@@ -56,6 +57,7 @@ func (g *Generator) SetHome(home []string, p Params) {
 	}
 	g.start = g.firstLessonSize(p)
 	g.letWait(p.MinWords)
+	g.start = g.variedLessonSize(p)
 }
 
 // letWait puts a letter off while fewer than n words can be made with it: with two (jade, jaded) every round would
@@ -128,6 +130,27 @@ func (g *Generator) firstLessonSize(p Params) int {
 		n++
 	}
 	return n
+}
+
+// variedLessonSize is how many letters the first lesson has once each of them has LetterWords words, from as many as it has
+// already; all of them where the list is too short for that.
+func (g *Generator) variedLessonSize(p Params) int {
+	for n := g.start; n < len(g.order); n++ {
+		words := g.eligible(n)
+		few := func(c string) bool {
+			count := 0
+			for _, w := range words {
+				if strings.Contains(w, c) {
+					count++
+				}
+			}
+			return count < p.LetterWords
+		}
+		if !slices.ContainsFunc(g.order[:n], few) {
+			return n
+		}
+	}
+	return len(g.order)
 }
 
 // WithWords is this generator over some of its words, most frequent first: a

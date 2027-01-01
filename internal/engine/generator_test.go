@@ -166,6 +166,35 @@ func TestSetHome_ALetterOpensOnceItHasWords(t *testing.T) {
 	}
 }
 
+// With fewer words than the rounds of a letter take they would be the same again and again.
+func TestSetHome_EachLetterOfTheFirstLessonHasWords(t *testing.T) {
+	p := testParams
+	p.LetterWords = 20
+	g := realGen(1)
+	g.SetHome(strings.Split("asdfjkl", ""), p)
+	count := func(open int, c string) (n int) {
+		for _, w := range g.eligible(open) {
+			if strings.Contains(w, c) {
+				n++
+			}
+		}
+		return n
+	}
+	fewest := func(open int) int {
+		n := len(g.words)
+		for _, c := range g.Order()[:open] {
+			n = min(n, count(open, c))
+		}
+		return n
+	}
+	if n := fewest(g.Start()); n < p.LetterWords {
+		t.Errorf("a letter of the first lesson has %d words, want %d", n, p.LetterWords)
+	}
+	if g.Start() > p.StartLetters && fewest(g.Start()-1) >= p.LetterWords {
+		t.Errorf("%d letters, and one less was enough", g.Start())
+	}
+}
+
 func TestRoundFocus_OnceFinishedIsTheLetterTypedWrongTheMost(t *testing.T) {
 	g := newTestGen(1)
 	p := learnParams()

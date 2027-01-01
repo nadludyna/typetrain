@@ -103,55 +103,55 @@ func TestLearnRound(t *testing.T) {
 			t.Fatalf("a portion has 6 words: %v", words)
 		}
 		for _, w := range words {
-			if strings.Trim(w.(string), "saldfe") != "" {
+			if strings.Trim(w.(string), "saldfetir") != "" {
 				t.Fatalf("%q has a locked letter", w)
 			}
 		}
 	}
-	for _, c := range "saldf" {
+	for _, c := range "saldfeti" {
 		if opened := fillLetter(t, h, string(c)); opened != "" {
 			t.Fatalf("%c opened %v, and there are letters left before it", c, opened)
 		}
 	}
-	body := result(words("e", 25), `,"id":"r1"`)
+	body := result(words("r", 25), `,"id":"r1"`)
 	if code, out := call(t, h, "POST", "/api/learn/results", body); code != 200 || out["newLetter"] != "" {
 		t.Fatalf("half of the last letter opens nothing: %d %v", code, out)
 	}
-	body = result(words("e", 25), `,"id":"r2"`)
+	body = result(words("r", 25), `,"id":"r2"`)
 	if _, out := call(t, h, "POST", "/api/learn/results", body); out["newLetter"] != "" {
 		t.Fatal("opened before the check")
 	}
-	body = result(words("e", 25), `,"id":"r3"`)
-	if code, out := call(t, h, "POST", "/api/learn/results", body); code != 200 || out["newLetter"] != "t" {
+	body = result(words("r", 25), `,"id":"r3"`)
+	if code, out := call(t, h, "POST", "/api/learn/results", body); code != 200 || out["newLetter"] != "n" {
 		t.Fatalf("every letter is full, so the next one opens: %d %v", code, out)
 	}
-	if _, out := call(t, h, "POST", "/api/learn/results", body); out["newLetter"] != "" || out["unlocked"] != 7.0 {
+	if _, out := call(t, h, "POST", "/api/learn/results", body); out["newLetter"] != "" || out["unlocked"] != 10.0 {
 		t.Fatalf("the same round sent again opens nothing more: %v", out)
 	}
 	_, st := call(t, h, "GET", "/api/learn/stats", "")
-	if get(st, "history", "count") != 18.0 || st["unlocked"] != 7.0 || len(st["letters"].([]any)) != 26 {
+	if get(st, "history", "count") != 27.0 || st["unlocked"] != 10.0 || len(st["letters"].([]any)) != 26 {
 		t.Fatalf("a round sent twice is kept and learned once: %v", st["history"])
 	}
 	if letter := st["letters"].([]any)[0].(map[string]any); letter["char"] != "s" || letter["count"] != 75.0 || letter["open"] != true {
 		t.Fatalf("the first letter: %v", letter)
 	}
 	_, next := call(t, h, "POST", "/api/learn/portion", `{"start":true}`)
-	if next["focus"] != "t" || st["focus"] != "t" {
-		t.Fatalf("the stats name the letter the next round leans on: stats %v, round %v, want t", st["focus"], next["focus"])
+	if next["focus"] != "n" || st["focus"] != "n" {
+		t.Fatalf("the stats name the letter the next round leans on: stats %v, round %v, want n", st["focus"], next["focus"])
 	}
 }
 
 func TestLearnCheckin(t *testing.T) {
 	h := newApp(t)
-	if code, out := call(t, h, "POST", "/api/learn/checkin", `{"answer":"yes"}`); code != 200 || out["unlocked"] != 10.0 {
-		t.Fatalf("yes opens ten letters: %d %v", code, out)
+	if code, out := call(t, h, "POST", "/api/learn/checkin", `{"answer":"yes"}`); code != 200 || out["unlocked"] != 13.0 {
+		t.Fatalf("yes opens thirteen letters: %d %v", code, out)
 	}
 	if code, _ := call(t, h, "POST", "/api/learn/checkin", `{"answer":"maybe"}`); code != 400 {
 		t.Fatal("an unknown answer")
 	}
 	other := newApp(t)
 	call(t, other, "POST", "/api/learn/results", result(presses("s", 1), ""))
-	if _, out := call(t, other, "POST", "/api/learn/checkin", `{"answer":"yes"}`); out["unlocked"] != 6.0 {
+	if _, out := call(t, other, "POST", "/api/learn/checkin", `{"answer":"yes"}`); out["unlocked"] != 9.0 {
 		t.Fatalf("after a round the answer changes nothing: %v", out)
 	}
 }
@@ -667,7 +667,7 @@ func TestExportImport(t *testing.T) {
 	}
 	for _, bad := range []string{
 		strings.Replace(string(body), `"mode":"learn"`, `"mode":"climb"`, 1),
-		strings.Replace(string(body), `"unlocked":6`, `"unlocked":60`, 1),
+		strings.Replace(string(body), `"unlocked":9`, `"unlocked":60`, 1),
 		strings.Replace(string(body), `"length":"words-30"`, `"length":"words-7"`, 1),
 		strings.Replace(string(body), `"fill":50`, `"fill":101`, 1),
 		strings.Replace(string(body), `"fill":50`, `"fill":-5`, 1),
@@ -676,7 +676,7 @@ func TestExportImport(t *testing.T) {
 			t.Errorf("a bad file was taken: %.120s", bad)
 		}
 	}
-	if _, st := call(t, other, "GET", "/api/learn/stats", ""); st["unlocked"] != 6.0 {
+	if _, st := call(t, other, "GET", "/api/learn/stats", ""); st["unlocked"] != 9.0 {
 		t.Fatal("a rejected import changed the data")
 	}
 }
@@ -691,7 +691,7 @@ func TestResets(t *testing.T) {
 	}
 	call(t, h, "POST", "/api/learn/reset", "")
 	_, learn := call(t, h, "GET", "/api/learn/stats", "")
-	if rs := rounds(); learn["unlocked"] != 6.0 || get(learn, "history", "count") != 0.0 || len(rs) != 1 {
+	if rs := rounds(); learn["unlocked"] != 9.0 || get(learn, "history", "count") != 0.0 || len(rs) != 1 {
 		t.Fatalf("Learn starts over, the Practice round stays: %v %v", learn["unlocked"], rs)
 	}
 	call(t, h, "POST", "/api/learn/results", result(presses("saldfe", 30), ""))
@@ -739,7 +739,7 @@ func TestRestartLearnKeepsPractice(t *testing.T) {
 		}
 	}
 	_, learn := call(t, h, "GET", "/api/learn/stats", "")
-	if learn["unlocked"] != 6.0 || get(learn, "history", "count") != 0.0 {
+	if learn["unlocked"] != 9.0 || get(learn, "history", "count") != 0.0 {
 		t.Errorf("Learn starts over: %v letters open, %v rounds", learn["unlocked"], get(learn, "history", "count"))
 	}
 	for _, l := range learn["letters"].([]any) {
@@ -898,7 +898,7 @@ func TestLearnCountsFinishesAndRestarts(t *testing.T) {
 		}
 	}
 	call(t, h, "POST", "/api/learn/reset", "")
-	if open, got := stats()["unlocked"], counts(); open != 6.0 || got != [2]any{1.0, 1.0} {
+	if open, got := stats()["unlocked"], counts(); open != 9.0 || got != [2]any{1.0, 1.0} {
 		t.Fatalf("a round after the finish counts nothing; starting over keeps the finish and counts itself: %v %v", open, got)
 	}
 	call(t, h, "POST", "/api/reset", "")
@@ -1096,13 +1096,13 @@ func TestStatsReadNoWholeHistory(t *testing.T) {
 // A visitor of the page as it was until 2027 keeps what they have learnt: mastered letters are full, any other is new.
 func TestImport_LettersOfTheOldRules(t *testing.T) {
 	h := newApp(t)
-	file := `{"progress":{"unlocked":7,"letters":{"s":{"count":50,"timedCount":5,"timeEma":200,"startCount":5,"startEma":260,"hits":"1111"},` +
+	file := `{"progress":{"unlocked":11,"letters":{"s":{"count":50,"timedCount":5,"timeEma":200,"startCount":5,"startEma":260,"hits":"1111"},` +
 		`"a":{"count":12,"hits":"1101","slipped":true}}},"rounds":[]}`
 	if code, out := call(t, h, "POST", "/api/import", file); code != 200 {
 		t.Fatalf("%d %v", code, out)
 	}
 	_, st := call(t, h, "GET", "/api/learn/stats", "")
-	if l := st["letters"].([]any); l[0].(map[string]any)["level"] != 100.0 || l[1].(map[string]any)["level"] != 0.0 || st["focus"] != "a" || st["unlocked"] != 7.0 {
+	if l := st["letters"].([]any); l[0].(map[string]any)["level"] != 100.0 || l[1].(map[string]any)["level"] != 0.0 || st["focus"] != "a" || st["unlocked"] != 11.0 {
 		t.Errorf("s %v, a %v, the next round about %v, %v open", l[0], l[1], st["focus"], st["unlocked"])
 	}
 }

@@ -53,21 +53,21 @@ Median of 20 typists of each kind. Stuck: did not open every letter in 1000 roun
 
 | typist | words | half the letters | all 26 | stuck | again | different |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 39 | 82 | 0 | 18 % | 550 |
-| beginner | random with focus | 38 | 81 | 0 | 26 % | 480 |
-| beginner | random words | 90 | 737 | 0 | 28 % | 124 |
-| middle | the app | 37 | 78 | 0 | 18 % | 577 |
-| middle | random with focus | 37 | 78 | 0 | 24 % | 495 |
-| middle | random words | 89 | 733 | 0 | 28 % | 124 |
-| fast, steady | the app | 43 | 108 | 0 | 20 % | 487 |
-| fast, steady | random with focus | 46 | 117 | 0 | 28 % | 405 |
-| fast, steady | random words | 97 | 784 | 0 | 31 % | 95 |
+| beginner | the app | 40 | 82 | 0 | 1 % | 653 |
+| beginner | random with focus | 39 | 82 | 0 | 9 % | 596 |
+| beginner | random words | 97 | 749 | 0 | 5 % | 411 |
+| middle | the app | 37 | 77 | 0 | 1 % | 691 |
+| middle | random with focus | 37 | 78 | 0 | 9 % | 613 |
+| middle | random words | 94 | 746 | 0 | 5 % | 411 |
+| fast, steady | the app | 48 | 108 | 0 | 1 % | 516 |
+| fast, steady | random with focus | 50 | 120 | 0 | 10 % | 492 |
+| fast, steady | random words | 108 | 794 | 0 | 6 % | 412 |
 
 <!-- /sim -->
 
 All three groups take the same first-attempt check. In training, the unrestricted random group draws from all available words, so many words cannot advance the current letter. The focused random group draws uniformly from words containing the target letter in all stages. This second comparison isolates the added value of word selection beyond requiring a target letter.
 
-The median beginner opened the last letter in 82 rounds with the app and in 81 with focused random words. The app reduced immediate word repetition from 26% to 18%: the first letters have few words, 41 for S, and a round takes 25 of them. These simulations do not establish faster learning in people. Opening the last letter precedes completing it.
+The median beginner opened the last letter in 82 rounds with the app and with focused random words alike. The app reduced immediate word repetition from 9% to 1%. Learn begins with as many letters as it takes for each of them to have more words than its three rounds need: with six letters F had 24 words, with nine it has 116. These simulations do not establish faster learning in people. Opening the last letter precedes completing it.
 
 ### The control group
 
@@ -77,9 +77,9 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 1.4 % | 2.4 % | 1.2 % |
-| random with focus | 1.6 % | 2.2 % | 1.3 % |
-| random words | 18.6 % | 18.6 % | 8.0 % |
+| the app | 1.3 % | 2.4 % | 1.2 % |
+| random with focus | 1.4 % | 2.3 % | 1.2 % |
+| random words | 24.5 % | 23.7 % | 7.8 % |
 
 <!-- /sim -->
 
@@ -159,9 +159,9 @@ With the app the slow letters it saw come close to the rest, while those it neve
 
 | words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 82 | 12134 | 40 | 6930 | 133 ms |
-| without the hands | 81 | 11370 | 38 | 5194 | 222 ms |
-| random words | 743 | 130175 | 217 | 42976 | 209 ms |
+| the app | 82 | 12657 | 40 | 6930 | 133 ms |
+| without the hands | 82 | 11667 | 38 | 5194 | 222 ms |
+| random words | 751 | 131486 | 217 | 42976 | 209 ms |
 
 <!-- /sim -->
 

@@ -106,10 +106,10 @@ test("Reset Learn leaves Practice as it is: its numbers and the text in front of
   await page.waitForTimeout(700); // a new text or an empty key would have come by now
   expect({ words: await words(), numbers: await numbers() }).toEqual(had);
 
-  // Learn itself is at its start: six letters open, none of them typed
+  // Learn itself is at its start: nine letters open, none of them typed
   await page.getByRole("button", { name: "Learn", exact: true }).click();
-  const way = page.getByRole("list", { name: "6 of 26 letters open" }).getByRole("img");
-  await expect(way).toHaveCount(6);
+  const way = page.getByRole("list", { name: "9 of 26 letters open" }).getByRole("img");
+  await expect(way).toHaveCount(9);
   for (const name of await way.evaluateAll((all) => all.map((el) => el.getAttribute("aria-label"))))
     expect(name, "a letter not typed yet").toMatch(/^[A-Z] 0%$/);
 });
