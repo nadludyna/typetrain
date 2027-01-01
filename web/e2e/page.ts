@@ -29,7 +29,8 @@ export async function bring(page: Page, data: unknown = demo()) {
 
 /** remember writes what the browser keeps, by its keys without their "tt."; it runs in the page. */
 const remember = (kept: Record<string, unknown>) => {
-  for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
+  const stage = kept.screen && kept.screen !== "progress" ? { stage: kept.screen, intro: "" } : {};
+  for (const [k, v] of Object.entries({ ...stage, ...kept })) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
 };
 
 /** keep sets what the browser keeps before the page loads, again at every load. */
@@ -53,6 +54,28 @@ export async function open(
   await expect(
     screen === "basics" || screen === "progress" ? page.locator(shown[screen]) : letters(page).first(),
   ).toBeVisible();
+}
+
+/** here is that the path in the header says the typist is at this stage. */
+export const here = (page: Page, stage: "Basics" | "Learn" | "Reinforce") =>
+  expect(page.getByRole("list", { name: en["page.modes"] }).locator("[aria-current=step]")).toHaveText(stage);
+
+/** visit opens the page anew at a stage: the page itself has no way to switch to one. */
+export async function visit(page: Page, stage: "basics" | "learn" | "practice") {
+  await set(page, { checkedIn: true, screen: stage });
+  await page.reload();
+  await expect(stage === "basics" ? page.locator(".lesson") : letters(page).first()).toBeVisible();
+}
+
+/** toProgress opens Progress from the header, and back leaves it for the stage it was opened at. */
+export async function toProgress(page: Page) {
+  await page.getByRole("button", { name: en["nav.progress"], exact: true }).click();
+  await expect(page.locator("main :is(.progress, h2 + button)")).toBeVisible();
+}
+export async function back(page: Page) {
+  await page.waitForTimeout(500); // the screen changes twice a second at most
+  await page.getByRole("button", { name: en["nav.back"], exact: true }).click();
+  await expect(page.locator("main :is(.progress, h2 + button)")).toHaveCount(0);
 }
 
 /** STEPS are the exercises of Basics, in order. */
@@ -84,6 +107,15 @@ export async function play(page: Page) {
   return keys;
 }
 
+/** start ends the intro before a stage, which has to be there. */
+export async function start(page: Page) {
+  const go = page.locator(".intro").getByRole("button", { name: en.go });
+  await expect(go).toBeVisible();
+  await page.waitForTimeout(550); // Enter means something only after a moment
+  await page.keyboard.press("Enter");
+  await expect(go).toHaveCount(0);
+}
+
 /** letters is the letters of the text, spaces too. */
 export const letters = (page: Page) => page.locator("[data-text] > span[data-m]");
 
@@ -94,13 +126,15 @@ export const untyped = async (page: Page) =>
 /** still waits until no animation runs, but for the ones that repeat in place (the bumps of F and J). */
 export const still = (page: Page) =>
   expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          document
-            .getAnimations()
-            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
-      ),
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
+        ),
+      { timeout: 9000 }, // the pictures before a stage play for six seconds
     )
     .toBe(0);
 
@@ -181,4 +215,5 @@ export const count = (page: Page) => page.locator("[data-count]");
 export const options = (page: Page) => page.locator("[data-standing]");
 
 /** settings is what the row says of the level: "Level 1", "200 most common words". */
-export const settings = (page: Page) => options(page).locator(".here > :not([role=progressbar])").allTextContents();
+export const settings = (page: Page) =>
+  options(page).locator(".here > :not([role=progressbar], .track)").allTextContents();

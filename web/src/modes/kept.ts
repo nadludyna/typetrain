@@ -1,7 +1,6 @@
-// A round left unfinished when its mode's screen closes (another mode
-// opened) waits here, paused, with the source that gives it its words, and
-// comes back as it was when the mode opens again. Only in the page's memory:
-// a reload starts a fresh round, as it always did.
+// A round left unfinished when its screen closes (Progress opened) waits here, paused, with the source that gives it
+// its words, and comes back as it was when the screen opens again. Only in the page's memory: a reload starts a fresh
+// round.
 
 import type { Round } from "../core/round";
 import type { Source } from "./source";

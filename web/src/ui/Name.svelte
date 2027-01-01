@@ -7,11 +7,92 @@
 </script>
 
 <script lang="ts">
-  // The site's name, and nothing beside it: the t on a key is for the browser's tab only (public/favicon.svg).
-  let { class: size }: { /** its height */ class: string } = $props();
+  // The site's name, and nothing beside it: the t on a key is for the browser's tab only (public/favicon.svg). In the
+  // header it is a holographic card: near the pointer a rainbow runs over the letters as the pointer moves, and under it
+  // the name tilts. It costs nothing while the pointer is still or far: no animation runs, and a move is one transform.
+  import { reduced } from "../core/motion";
+
+  let { class: size, foil = false }: { /** its height */ class: string; /** it answers the pointer */ foil?: boolean } = $props();
+
+  const NEAR = 260; // px from the name within which it begins to shine
+  let card = $state<HTMLElement>();
+  let box: DOMRect | undefined; // where the name is: read once the pointer comes near, not at every move
+  let frame = 0;
+  let lit = false;
+
+  function shine(e: PointerEvent) {
+    if (!card || e.pointerType !== "mouse" || frame || reduced()) return;
+    // the name is in the top left corner: a pointer far from it is known by its place alone
+    if (!lit && (e.clientY > 2 * NEAR || e.clientX > 3 * NEAR)) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (!card) return;
+      box ??= card.getBoundingClientRect();
+      const far = Math.hypot(
+        Math.max(box.left - e.clientX, 0, e.clientX - box.right),
+        Math.max(box.top - e.clientY, 0, e.clientY - box.bottom),
+      );
+      const power = Math.max(0, 1 - far / NEAR);
+      if (!power && !lit) return;
+      const x = (e.clientX - box.left) / box.width - 0.5;
+      const y = (e.clientY - box.top) / box.height - 0.5;
+      const lean = far ? 0 : 1;
+      card.style.setProperty("--power", power.toFixed(2));
+      card.style.setProperty("--run", `${(x * 12.6 + y * 2.9).toFixed(1)}%`);
+      card.style.setProperty("--tilt-x", `${(-y * 16 * lean).toFixed(1)}deg`);
+      card.style.setProperty("--tilt-y", `${(x * 18 * lean).toFixed(1)}deg`);
+      lit = power > 0;
+      if (!lit) box = undefined;
+    });
+  }
+  const mask = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -26.8 142.82 34"><path d="${WORD}"/></svg>`)}")`;
 </script>
 
+<svelte:window onpointermove={foil ? shine : undefined} onresize={() => (box = undefined)} />
+
 <!-- the small letters stand on a line 26.8 below the top of a drawing 34 high -->
-<svg viewBox="0 -26.8 142.82 34" role="img" aria-label={NAME} class="w-auto flex-none {size}">
-  <path d={WORD} class="fill-ink forced-colors:fill-[CanvasText]" />
-</svg>
+{#snippet word()}
+  <svg viewBox="0 -26.8 142.82 34" role="img" aria-label={NAME} class="w-auto flex-none {size}">
+    <path d={WORD} class="fill-ink forced-colors:fill-[CanvasText]" />
+  </svg>
+{/snippet}
+
+{#if foil}
+  <span bind:this={card} class="card">{@render word()}<span class="foil" style:mask-image={mask} aria-hidden="true"><i></i></span></span>
+{:else}{@render word()}{/if}
+
+<style>
+  .card {
+    position: relative;
+    display: block;
+    transform: perspective(320px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 160ms ease-out;
+  }
+  /* the letters cut out of a wide rainbow, which moves under them */
+  .foil {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    mask-size: 100% 100%;
+    opacity: var(--power, 0);
+  }
+  .foil i {
+    position: absolute;
+    inset: 0 -300%;
+    background: repeating-linear-gradient(
+      115deg,
+      var(--foil-1) 0%,
+      var(--foil-2) 2.9%,
+      var(--foil-3) 5.7%,
+      var(--foil-4) 8.6%,
+      var(--foil-5) 11.4%,
+      var(--foil-1) 14.3%
+    );
+    translate: var(--run, 0%);
+  }
+  @media (forced-colors: active) {
+    .foil {
+      display: none;
+    }
+  }
+</style>

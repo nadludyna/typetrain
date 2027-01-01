@@ -39,6 +39,7 @@ export const T = {
     learn: s("nav.learn"),
     practice: s("nav.practice"),
     progress: s("nav.progress"),
+    back: s("nav.back"),
     toLight: s("nav.toLight"),
     toDark: s("nav.toDark"),
   },
@@ -48,18 +49,13 @@ export const T = {
     steps: s("page.steps"),
     github: s("page.github"),
     loading: s("page.loading"),
-    switch: s("page.switch"),
   },
-  /** what each mode is, in a few words */
-  what: {
-    basics: s("checkin.toBasics"),
-    learn: s("checkin.toLearn"),
-    practice: s("checkin.toPractice"),
-    progress: s("progress.what"),
-  },
+  /** the line that Enter is for */
+  go: s("go"),
   progress: {
     none: s("progress.none"),
     days: (n: number) => s(n === 1 ? "progress.day" : "progress.days", { n: written(n) }),
+    months: (n: number) => s("progress.months", { n: written(n) }),
     minutes: s("progress.minutes"),
     hours: s("progress.hours"),
     speed: s("progress.speed"),
@@ -74,7 +70,6 @@ export const T = {
     /** what a level is */
     words: (n: number) => s("level.words", { n: written(n) }),
     done: (n: number) => s("level.done", { n }),
-    go: (n: number) => s("level.go", { n }),
   },
   /** name: what a screen reader calls a part of the page that has no words of its own */
   name: {
@@ -89,28 +84,51 @@ export const T = {
   },
   /** the letter a round of Learn is about */
   aim: {
-    repeat: s("aim.repeat"),
     done: (l: string) => s("aim.done", { L: up(l) }),
-    next: (l: string) => s("aim.next", { L: up(l) }),
+    /** a check not passed */
+    missed: (right: number, all: number) => s("aim.missed", { right, all }),
+    need: (need: number) => s("aim.need", { need }),
     by: (l: string, finger: string) =>
       s(finger.endsWith("p") ? "aim.byPinky" : "aim.by", { L: up(l), finger: fingers[finger] ?? "" }),
   },
   checkin: {
     title: s("checkin.title"),
+    /** the button with the meaning of the words */
+    ask: s("checkin.ask"),
+    meaning: s("checkin.meaning"),
     no: s("checkin.no"),
-    little: s("checkin.little"),
     yes: s("checkin.yes"),
+    /** where an answer leads */
+    to: { no: s("checkin.toBasics"), yes: s("checkin.toPractice") },
+  },
+  /** what comes now, before a stage begins */
+  intro: {
+    basics: { title: s("intro.basics") },
+    learn: {
+      title: s("intro.learn"),
+      label: s("intro.label"),
+      memory: s("intro.memory"),
+      check: s("intro.check"),
+      /** how many words of a check have to be right */
+      rule: (need: number, all: number) => s("intro.rule", { need, all }),
+    },
+    practice: {
+      title: s("intro.practice"),
+      levels: (n: number) => s("intro.levels", { n }),
+      /** how many words a level has */
+      size: written,
+      words: s("intro.words"),
+      mistake: s("intro.mistake"),
+      picked: s("intro.picked"),
+    },
   },
   finish: {
     title: (n: number) => s("finish.title", { n }),
-    start: s("finish.start"),
-    stay: s("finish.stay"),
   },
   result: {
     /** over the words that had one */
     mistakes: s("result.mistakes"),
     clean: s("result.clean"),
-    next: s("result.next"),
     accuracy: s("result.accuracy"),
     speed: s("result.speed"),
   },

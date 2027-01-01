@@ -4,7 +4,7 @@
 
 /** What a screen puts on the board. The keys themselves are the same everywhere: every letter in its finger's colour. */
 export interface BoardState {
-  /** The letter to be found from memory: its key does not show it. */
+  /** The letters to be found from memory: their keys do not show them. */
   unnamed?: string;
   /** The key to press now. */
   next?: string;

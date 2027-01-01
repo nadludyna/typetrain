@@ -1,5 +1,5 @@
 // The panel that a button of the footer opens over itself: the reset (ui/Reset.svelte). Esc, a click or the focus
-// elsewhere, a key typed outside the panel or another mode closes it. It changes twice a second at most, so a button
+// elsewhere, a key typed outside the panel or another screen closes it. It changes twice a second at most, so a button
 // hammered does not make a large area flash.
 
 import { untrack } from "svelte";
@@ -7,8 +7,7 @@ import { settled, VIEW_MS } from "../core/calm.svelte";
 import { deliver, layer, Rank } from "../core/route.svelte";
 import { app } from "../core/state.svelte";
 
-export const PANEL = "appear floating absolute z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
-export const ROW = "ctl rounded-lg px-3 py-1.5 text-left";
+export const PANEL = "appear floating absolute z-30 flex max-w-[calc(100vw-32px)] flex-col p-4";
 
 /** Panel belongs to the component that creates it. V is what the panel can show; "" is closed. */
 export class Panel<V extends string> {

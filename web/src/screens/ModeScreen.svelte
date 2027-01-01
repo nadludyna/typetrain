@@ -17,7 +17,7 @@
   // name the next mode already while this screen leaves, and the round to keep would go to that mode
   const mode = untrack(() => props.mode);
   const view = MODES[mode];
-  // the same choices give back the source of a round kept while another mode was open (modes/kept.ts)
+  // the same choices give back the source of a round kept while Progress was open (modes/kept.ts)
   const source = $derived(sourceOf(mode, JSON.stringify(view.choices()), view.source));
 
   let card = $state<Card | null>(null);
@@ -52,7 +52,7 @@
       <Typing {source} {view} {after} />
     </div>
     {#if card}
-      <div><Finish done={release} /></div>
+      <div><Finish /></div>
     {/if}
   </div>
 </div>

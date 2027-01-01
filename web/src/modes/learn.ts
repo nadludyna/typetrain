@@ -64,23 +64,22 @@ export function learnSource(): Source {
       const res = await stream.send<LearnResult>(round);
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
-      const next = app.learn && aimOf(app.learn);
       const letter = was?.letter ?? "";
       const passed = app.learn?.letters.find((l) => l.char === letter)?.done;
       const flaws = r.flaws();
-      // a check not passed needs no words of its own: the mistakes are there, and the button says to try again
       const title =
-        was?.step === "check" && passed ? T.aim.done(letter) : flaws.length ? T.result.mistakes : T.result.clean;
+        was?.step === "check"
+          ? passed
+            ? T.aim.done(letter)
+            : T.aim.missed(words() - flaws.length, words())
+          : flaws.length
+            ? T.result.mistakes
+            : T.result.clean;
       return {
         round,
         flaws,
         title,
-        next:
-          next && next.letter !== letter
-            ? T.aim.next(next.letter)
-            : was?.step === "check" && !passed
-              ? T.aim.repeat
-              : T.result.next,
+        note: was?.step === "check" && !passed ? T.aim.need(app.learn?.need ?? 0) : undefined,
         card: res.finished ? "finish" : null,
       };
     },

@@ -75,6 +75,15 @@ interface State {
 }
 const STATES: State[] = [
   { name: "first-visit", kept: {} }, // the question before any mode
+  // what comes before each stage
+  ...["basics", "learn", "practice"].map((stage) => ({
+    name: `intro-${stage}`,
+    kept: { checkedIn: true, screen: stage, intro: stage },
+    act: async (p: Page) => {
+      await p.locator("[data-picture]").first().waitFor();
+      await p.waitForTimeout(6000); // all three have played
+    },
+  })),
   { name: "basics", kept: { checkedIn: true } },
   {
     name: "basics-line-typed",
@@ -123,7 +132,7 @@ const STATES: State[] = [
     act: async (p) => {
       await finishes(p);
       await typeRound(p);
-      await p.getByRole("heading", { name: "You know all 26 letters" }).waitFor();
+      await p.getByRole("heading", { name: "You've learned all 26 letters" }).waitFor();
     },
   },
   { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },

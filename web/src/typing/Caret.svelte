@@ -28,7 +28,7 @@
     font-style: normal; /* an italic character may be rounded to another width, and the caret then falls behind */
     /* it sets off at once and lands softly: a key pressed during the glide starts the next one from where the caret is,
        and with a slow start the caret would all but stop at every key of a fast typist */
-    transition: translate 85ms cubic-bezier(0.25, 0.5, 0.5, 1);
+    transition: translate 65ms cubic-bezier(0.25, 0.5, 0.5, 1);
     will-change: translate;
     pointer-events: none;
   }

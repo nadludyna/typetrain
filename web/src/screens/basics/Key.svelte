@@ -38,14 +38,14 @@
     box-shadow:
       inset 0 1px 0 var(--key-edge),
       0 4px 0 var(--key-side);
-    color: var(--ink);
+    color: color-mix(in oklab, var(--ink) 74%, var(--key)); /* those to come step back behind the lit one */
     font: 600 calc(20px * var(--label)) var(--font-mono);
   }
   .key.past {
     background: var(--well);
     box-shadow: none;
     color: var(--faint);
-    animation: land 180ms var(--ease);
+    animation: land 130ms var(--ease);
   }
   :global(:is(.hands, .keys)) .key {
     font-size: min(28px, 5cqw);
@@ -68,6 +68,12 @@
       0 4px 0 var(--lit-side),
       0 0 0 4px color-mix(in srgb, var(--lit-face) 18%, transparent);
     color: var(--on-key);
+  }
+  :global(:root[data-theme="light"]) .key.lit {
+    box-shadow:
+      inset 0 0 0 2px var(--lit-side),
+      0 4px 0 var(--lit-side),
+      0 0 0 4px color-mix(in srgb, var(--lit-face) 18%, transparent);
   }
   /* the grey of the space bar: the formulas of .hue would tint it pink */
   .key.lit:has(.space) {
@@ -106,7 +112,7 @@
   }
   /* the round is through: a wave runs over its keys, in the order of --i, which the parent gives */
   :global(.ticked) .key {
-    animation: hop 340ms calc(var(--i, 0) * 20ms) var(--ease);
+    animation: hop 260ms calc(var(--i, 0) * 14ms) var(--ease);
   }
   @keyframes hop {
     40% {

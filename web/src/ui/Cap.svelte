@@ -15,7 +15,11 @@
   // colour. The board keeps its DOM nodes when a screen changes what the keys show. The
   // light of the next key switches without a transition.
   import type { Snippet } from "svelte";
+  import { linear } from "svelte/easing";
+  import { fade } from "svelte/transition";
+  import { ms } from "../core/motion";
 
+  const HIDE_MS = 600; // a letter to know from memory goes from its key before the eyes
   const PLAIN = "var(--key-plain)"; // no finger's colour
 
   let {
@@ -62,7 +66,7 @@
 >
   <span class="face">
     {#if s?.fill !== undefined}<i class="fill" style:clip-path="inset({100 - 100 * s.fill}% 0 0)"></i>{/if}
-    {#if label && !s?.unnamed}<span class="legend">{label}</span>{/if}
+    {#if label && !s?.unnamed}<span class="legend" out:fade={{ duration: s?.unnamed ? ms(HIDE_MS) : 0, easing: linear }}>{label}</span>{/if}
     {#if across}
       <svg class="space" width="30" height="12" viewBox="0 0 24 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v5h20V2" /></svg>
     {/if}
@@ -119,7 +123,10 @@
     inset: 0;
     border-radius: var(--round);
     background: var(--tint-face);
-    transition: clip-path 320ms var(--ease);
+    transition: clip-path 200ms var(--ease);
+  }
+  .part > .face > .fill {
+    opacity: 0.6; /* on the way to the whole colour */
   }
   .part {
     color: var(--key-off);
@@ -176,6 +183,10 @@
   .now > .face {
     background: var(--lit-face);
     translate: 0 var(--down);
+  }
+  /* on a light board its colour is close to the others */
+  :global(:root[data-theme="light"]) .now > .face::after {
+    box-shadow: inset 0 0 0 2px var(--lit-side);
   }
   .now:not(.open, .part) > .face {
     background: var(--lit);

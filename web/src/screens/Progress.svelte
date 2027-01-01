@@ -12,6 +12,7 @@
   import { dated, T } from "../core/texts";
   import { board, Layer } from "../typing/boardState.svelte";
   import { dismiss, toast } from "../ui/messages.svelte";
+  import Go from "../ui/Go.svelte";
   import { once } from "../ui/once";
   import Speed from "./progress/Speed.svelte";
   import Year from "./progress/Year.svelte";
@@ -48,22 +49,25 @@
   const last = $derived(days?.at(-1));
   const minutes = $derived(Math.round(day ? day.minutes : (days ?? []).reduce((sum, d) => sum + d.minutes, 0)));
 
-  const learn = () => app.go("learn");
-  // Alt+4 and an Enter right after it may belong to the round before
+  const back = () => app.go(app.stage);
+  // an Enter right after it was opened may belong to the round before
   const from = untrack(() => performance.now()) + VIEW_MS;
   keys((e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || !days) return;
     if (!days.length) {
       if (e.key !== "Enter") return;
       e.preventDefault();
-      if (!e.repeat && e.timeStamp >= from) learn();
+      if (!e.repeat && e.timeStamp >= from) back();
       return;
     }
     const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (by) {
       e.preventDefault();
       picked = picked < 0 ? days.length - 1 : Math.min(Math.max(picked + by, 0), days.length - 1);
-    } else if (e.key === "Escape") picked = -1;
+    } else if (e.key === "Escape") {
+      if (picked < 0) back();
+      else picked = -1;
+    }
   });
 
   board(Layer.screen, () => ({ shown: false })); // there is nothing to press
@@ -76,7 +80,7 @@
 {#if days && !days.length}
   <div class="none appear">
     <h2>{T.progress.none}</h2>
-    <button type="button" aria-keyshortcuts="Enter" onclick={once(learn)}>{T.basics.end.go}<span class="go-key" aria-hidden="true">enter</span></button>
+    <Go go={once(back)} />
   </div>
 {:else if days && last}
   <div class="place">
@@ -85,14 +89,17 @@
         <h2>{day ? dated(noon(day.date)) : T.progress.days(days.length)}</h2>
         <p>
           <span class="number">
-            {#if minutes >= 60}<b>{Math.floor(minutes / 60)}</b> {T.progress.hours}{" "}{/if}<b>{minutes % 60}</b> {T.progress.minutes}
+            {#if minutes >= 60}<b>{Math.floor(minutes / 60)}</b> {T.progress.hours}{" "}{/if}{#if minutes % 60 || !minutes}<b>{minutes % 60}</b> {T.progress.minutes}{/if}
           </span>
           {@render number(Math.round((day ?? last).wpm), T.live.wpm)}
           {@render number(`${Math.round((day ?? last).accuracy)}%`, T.result.accuracy)}
         </p>
       </div>
       <div class="speed"><Speed {days} bind:picked /></div>
-      <div class="year tray"><Year {days} bind:picked /></div>
+      <div class="year">
+        <p class="span"><span class="whole">{T.progress.months(12)}</span><span class="half">{T.progress.months(6)}</span></p>
+        <div class="tray"><Year {days} bind:picked /></div>
+      </div>
     </div>
   </div>
 {/if}
@@ -116,25 +123,25 @@
     gap: 24px;
   }
   h2 {
-    font-size: calc(32px * var(--label));
+    font-size: calc(28px * var(--label));
     font-weight: 600;
     line-height: calc(40px * var(--label));
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
-  p {
+  .sum p {
     display: flex;
     gap: 32px;
   }
   .number {
     color: var(--sub);
-    font-size: calc(16px * var(--label));
+    font-size: calc(17px * var(--label));
     font-weight: 500;
     white-space: nowrap;
   }
   b {
     color: var(--ink);
-    font-size: calc(24px * var(--label));
+    font-size: calc(25px * var(--label));
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -145,6 +152,16 @@
   .year {
     flex: none;
   }
+  .span {
+    margin-bottom: 8px;
+    color: var(--sub);
+    font-size: calc(15px * var(--label));
+    font-weight: 500;
+    line-height: calc(20px * var(--label));
+  }
+  .half {
+    display: none;
+  }
   .none {
     display: flex;
     height: 100%;
@@ -153,27 +170,13 @@
     justify-content: center;
     gap: 24px;
   }
-  button {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 12px 16px 12px 20px;
-    border-radius: var(--round);
-    background: var(--key);
-    font-size: calc(18px * var(--label));
-    font-weight: 600;
-    transition: background-color 120ms var(--ease);
-  }
-  button:hover {
-    background: color-mix(in srgb, var(--ink) 8%, var(--key));
-  }
   /* a narrow window: the numbers under the day */
   @container (max-width: 560px) {
     .sum {
       flex-direction: column;
       gap: 0;
     }
-    p {
+    .sum p {
       gap: 16px;
     }
     .number {
@@ -182,9 +185,16 @@
     b {
       font-size: 20px;
     }
+    /* the calendar has half a year there (Year.svelte) */
+    .whole {
+      display: none;
+    }
+    .half {
+      display: inline;
+    }
   }
   /* too low for both: the line has the place */
-  @media (max-height: 22em) {
+  @media (max-height: 33.99em) {
     .progress {
       gap: 12px;
     }

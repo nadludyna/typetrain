@@ -49,6 +49,7 @@ export interface LearnStats {
   half: number;
   check: number;
   words: number;
+  need: number;
   history: History;
 }
 

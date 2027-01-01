@@ -53,9 +53,6 @@
     margin-right: 28px;
     align-items: baseline;
   }
-  .numbers > :global(*) {
-    transition: color 260ms var(--ease);
-  }
   .numbers :global(.big) {
     color: var(--accent-line);
     font: 500 var(--digits) / 1 var(--font-mono);
@@ -64,8 +61,9 @@
   .numbers :global(.unit) {
     margin-left: 7px;
     color: var(--sub);
-    font-size: calc(15px * var(--label));
+    font-size: calc(16px * var(--label));
     font-weight: 500;
+    line-height: 1;
   }
   .numbers.idle > :global(*) {
     color: var(--sub);
@@ -73,7 +71,7 @@
   .waits {
     min-width: 0;
     color: var(--sub);
-    font-size: calc(15px * var(--label));
+    font-size: calc(16px * var(--label));
     font-weight: 500;
     line-height: calc(20px * var(--label));
     text-wrap: balance;

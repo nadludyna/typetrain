@@ -14,8 +14,11 @@ import {
   result,
   set,
   open as show,
+  start,
+  still,
   typeRound,
   untyped,
+  visit,
   wordsEnd,
 } from "./page.ts";
 
@@ -34,7 +37,7 @@ async function loseServer(page: Page) {
   await page.route("**/portion", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
   await page.keyboard.type((await untyped(page)).slice(0, 4), { delay: 40 });
   await page.keyboard.press("Tab");
-  await expect(page.getByText("No connection to the server")).toBeVisible();
+  await expect(page.getByText(en.server)).toBeVisible();
 }
 
 async function ready(page: Page) {
@@ -112,11 +115,11 @@ test("a screen that fades out looks as it did: nothing in it moves, shrinks or c
 }) => {
   await page.goto("/");
   await bring(page);
-  for (const [what, kept, key] of [
-    ["the end of Basics", { screen: "basics", ...AT_END }, "Alt+2"],
-    ["a step of Basics", { screen: "basics", basics: { step: "ladder", round: 0, done: ["hands"] } }, "Alt+3"],
-    ["Learn", { screen: "learn" }, "Alt+1"],
-    ["Reinforce", { screen: "practice" }, "Alt+2"],
+  for (const [what, kept] of [
+    ["the end of Basics", { screen: "basics", ...AT_END }],
+    ["a step of Basics", { screen: "basics", basics: { step: "ladder", round: 0, done: ["hands"] } }],
+    ["Learn", { screen: "learn" }],
+    ["Reinforce", { screen: "practice" }],
   ] as const) {
     await set(page, { checkedIn: true, ...kept });
     await page.reload();
@@ -140,7 +143,7 @@ test("a screen that fades out looks as it did: nothing in it moves, shrinks or c
         if (copy) w.faded ??= look(copy);
       }).observe(main ?? document, { childList: true });
     });
-    await page.keyboard.press(key);
+    await page.getByRole("button", { name: en["nav.progress"], exact: true }).click();
     await expect.poll(() => page.evaluate(() => "faded" in window && !!window.faded), what).toBe(true);
     const [was, faded] = await page.evaluate(() => {
       const w = window as unknown as { was: string[]; faded: string[] };
@@ -153,32 +156,24 @@ test("a screen that fades out looks as it did: nothing in it moves, shrinks or c
 
 const SCREEN = "document.querySelector('main > .stack > :not(.picture):not(.under)')";
 
-test("the modes' keys hammered: the screen changes twice a second at most, and the last key wins", async ({ page }) => {
-  await open(page, "learn");
-  const changes = await watch(page, SCREEN);
-  for (let i = 0; i < 30; i++) {
-    await page.keyboard.press(`Alt+${(i % 3) + 1}`);
-    await page.waitForTimeout(40);
-  }
-  await expect(page.getByRole("button", { name: "Reinforce", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(options(page)).toBeVisible();
-  await clean(page);
-  twiceASecond(await changes());
-});
-
-test("the header follows hammered shortcuts with the page, twice a second at most", async ({ page }) => {
-  await open(page, "learn");
-  const hammer = async (keys: string[]) => {
-    for (const key of keys) {
-      await page.keyboard.press(key);
+test("the button of Progress hammered: the screen and the header change twice a second at most, and the last click wins", async ({
+  page,
+}) => {
+  const SIGN = "document.querySelector('header .word').textContent"; // the button's own name follows the page
+  for (const sign of [SCREEN, SIGN]) {
+    await open(page, "learn");
+    const button = page.locator("header button").first();
+    const changes = await watch(page, sign);
+    for (let i = 0; i < 31; i++) {
+      await button.click();
       await page.waitForTimeout(40);
     }
-  };
-  const modes = await watch(page, "document.querySelector('header [aria-current]')?.textContent"); // the one marked open
-  await hammer(Array.from({ length: 24 }, (_, i) => ["Alt+1", "Alt+3", "Alt+2"][i % 3] ?? ""));
-  await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-current", "page");
-  await clean(page);
-  twiceASecond(await modes());
+    await page.waitForTimeout(600);
+    await button.click();
+    await page.waitForTimeout(700);
+    await clean(page);
+    twiceASecond(await changes());
+  }
 });
 
 test("the panel of the reset hammered comes and goes twice a second at most, and takes no click once closed", async ({
@@ -198,22 +193,26 @@ test("the panel of the reset hammered comes and goes twice a second at most, and
     await page.waitForTimeout(40);
   }
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  await expect(panel.getByRole("button", { name: "Reset all" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: en["data.reset.all"] })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   twiceASecond(await changes());
 });
 
-test("the board stays in sight and in place from Basics to a mode whose first text is slow", async ({ page }) => {
+test("after the intro the board comes and stays in place, also where the first text is slow", async ({ page }) => {
   await page.route("**/portion", async (route) => {
     await new Promise((done) => setTimeout(done, 400));
     await route.continue();
   });
-  await keep(page, { checkedIn: true });
+  await keep(page, { checkedIn: true, ...AT_END });
   await page.goto("/");
   await ready(page);
+  await page.waitForTimeout(550);
+  await page.keyboard.press("Enter"); // from the end of Basics on to Learn
+  await start(page);
+  await expect(page.locator(".board")).toBeVisible();
+  await still(page);
   const seen = await boardSeen(page);
-  await page.keyboard.press("Alt+2");
   await expect(letters(page).first()).toBeVisible();
   await page.waitForTimeout(300);
   expect(await seen()).toEqual({ opacity: 1, tops: 1 });
@@ -278,13 +277,10 @@ for (const width of [
           .join(" "),
       );
     const place = await slots();
-    for (const [key, what] of [
-      ["Alt+1", "Basics"],
-      ["Alt+2", "Learn"],
-    ] as const) {
-      await page.keyboard.press(key);
-      await page.waitForTimeout(600);
-      expect(await slots(), what).toBe(place);
+    for (const stage of ["basics", "learn"] as const) {
+      await visit(page, stage);
+      await ready(page);
+      expect(await slots(), stage).toBe(place);
     }
     expect((await page.request.post("/api/reset")).ok()).toBe(true);
     await page.reload();
@@ -313,9 +309,7 @@ test("the site's controls have one place and are in sight, in every window @full
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(600);
     const at = `${width}×${height}`;
-    expect((await seen("header")).at(-1), at).toBe("Light theme");
-    const keys = page.getByRole("contentinfo").locator("kbd").first();
-    await expect(keys, at).toBeVisible({ visible: width >= 640 }); // a narrow window has no room for them
+    expect((await seen("header")).at(-1), at).toBe(en["nav.toLight"]);
     expect(await seen("footer"), at).toEqual([en["page.github"], en["data.resetButton"]]);
   }
 });
@@ -391,7 +385,7 @@ test("the header and the footer stay as they are while typing", async ({ page })
   }
 });
 
-test("in a zoomed window a mode opened from the keyboard has its text in sight", async ({ page }) => {
+test("in a zoomed window Progress left from the keyboard has the text in sight", async ({ page }) => {
   await open(page, "practice");
   for (const [width, height] of [
     [911, 433],
@@ -400,13 +394,13 @@ test("in a zoomed window a mode opened from the keyboard has its text in sight",
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(200);
-    for (const mode of ["Learn", "Reinforce"]) {
-      await page.getByRole("banner").getByRole("button", { name: mode, exact: true }).focus();
-      expect(await page.evaluate(() => scrollY), `focus on ${mode} at ${width}×${height}`).toBe(0);
+    for (const way of [en["nav.progress"], en["nav.back"]]) {
+      await page.getByRole("banner").getByRole("button", { name: way, exact: true }).focus();
+      expect(await page.evaluate(() => scrollY), `focus on ${way} at ${width}×${height}`).toBe(0);
       await page.keyboard.press("Enter");
-      await expect(page.locator('[data-text] > span[data-m="0"]').first()).toBeInViewport({ ratio: 1 });
       await page.waitForTimeout(600);
     }
+    await expect(page.locator('[data-text] > span[data-m="0"]').first()).toBeInViewport({ ratio: 1 });
   }
 });
 
@@ -441,7 +435,7 @@ test("without the server the header and the footer are whole in every window: no
   await page.route("**/api/**", (route) => route.abort());
   await keep(page, { checkedIn: true, screen: "practice" });
   await page.goto("/");
-  await expect(page.getByRole("banner").getByRole("button", { name: "Learn", exact: true })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: en["nav.progress"], exact: true })).toBeVisible();
   for (const [width, height] of [
     [500, 900],
     [640, 360],
@@ -621,8 +615,8 @@ test("a short window gives up some air, and a shorter one shows the same page sm
 test("every screen is in the window whole at every zoom: nothing scrolls, nothing is cut off", async ({ page }) => {
   test.slow(); // three screens at sixteen sizes
   await open(page, "learn");
-  for (const mode of ["Alt+1", "Alt+2", "Alt+3"]) {
-    await page.keyboard.press(mode);
+  for (const mode of ["basics", "learn", "practice"] as const) {
+    await visit(page, mode);
     for (const [width, height] of [
       [1920, 950],
       [1536, 730],
@@ -688,12 +682,12 @@ test("nothing but the footer stands under the board: no hint, no button, no mess
   }
 });
 
-test("a message stands over the board and covers no letter, no option, no key and none of the header and the footer @full", async ({
+test("a message stands in the header and covers no letter, no option, no key and none of the controls @full", async ({
   page,
 }) => {
   test.slow(); // the first words of a round in ten windows
   await open(page, "practice");
-  const message = page.getByText("No connection to the server");
+  const message = page.getByText(en.server);
   const covered = () =>
     message.evaluate((el) => {
       const at = el.getBoundingClientRect();
@@ -728,17 +722,9 @@ test("a message stands over the board and covers no letter, no option, no key an
     await page.waitForTimeout(300);
     expect(await covered(), `a round at ${width}×${height}`).toEqual([]);
   }
-  await page.setViewportSize({ width: 768, height: 1024 });
-  await loseServer(page);
-  await page.keyboard.press("Alt+1"); // in Basics it stands over the keys of the exercise
-  await expect(page.locator(".path")).toBeVisible();
-  await page.waitForTimeout(600);
-  expect(await covered(), "Basics").toEqual([]);
-  await page.keyboard.press("Alt+3");
-  await page.waitForTimeout(600);
   // the server is back, and the text asked for comes: the message is no longer true
   await page.unroute("**/portion");
-  await type(page, 2); // the round left for Basics goes on
+  await type(page, 2); // the round goes on
   await page.keyboard.press("Tab");
   await expect(message).toHaveCount(0);
 });
@@ -747,7 +733,7 @@ test("a message is in sight wherever a window too low for the page is scrolled t
   await page.setViewportSize({ width: 683, height: 384 });
   await open(page, "practice");
   await loseServer(page);
-  const message = page.getByText("No connection to the server");
+  const message = page.getByText(en.server);
   await expect(message).toBeVisible();
   for (const to of [0, 80, 1000]) {
     await page.evaluate((y) => scrollTo(0, y), to);
@@ -801,15 +787,11 @@ test("the panel of the reset is inside every window", async ({ page }) => {
   }
 });
 
-test("in forced colours the open mode is still marked", async ({ page }) => {
+test("in forced colours the stage the typist is at is still marked", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
-  await open(page, "practice");
-  const fill = (name: string) =>
-    page.getByRole("button", { name, exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await fill("Reinforce")).not.toBe(await fill("Learn"));
-  // the word of the open mode can be read on its mark
-  const mode = page.getByRole("button", { name: "Reinforce", exact: true });
-  expect(await fill("Reinforce")).not.toBe(await mode.evaluate((el) => getComputedStyle(el).color));
+  await open(page, "learn");
+  const ink = (of: string) => page.locator(`header ${of}`).evaluate((el) => getComputedStyle(el).color);
+  expect(await ink(".here")).not.toBe(await ink("li:last-child"));
 });
 
 /** type types the next letters of the text, as many as asked or to the end of the round. */
@@ -852,12 +834,12 @@ test("a server that was away is asked again: the page and the next text come by 
   let away = true;
   await page.route("**/api/**", (route) => (away ? route.abort() : route.continue()));
   await page.reload();
-  await expect(page.getByText("No connection to the server")).toBeVisible();
+  await expect(page.getByText(en.server)).toBeVisible();
   away = false;
   await expect(page.locator(".board")).toBeVisible({ timeout: 8000 });
   await expect(options(page).locator("[data-level]")).toBeVisible();
   await expect(page.locator("[data-text] > span").first()).toBeVisible();
-  await expect(page.getByText("No connection to the server")).toHaveCount(0); // no longer true, so it does not wait for a key
+  await expect(page.getByText(en.server)).toHaveCount(0); // no longer true, so it does not wait for a key
   // the same for a next round that did not come
   await wordsEnd(page);
   await typeRound(page);

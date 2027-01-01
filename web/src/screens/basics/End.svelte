@@ -18,7 +18,7 @@
   const top = $derived(Math.max(...bars, READY * 1.25));
   const ways = $derived([
     { key: "R", name: T.basics.end.again, shape: "basics", lit: !ready(laps), go: again },
-    { key: "L", name: T.basics.end.go, shape: "learn", lit: ready(laps), go: () => app.go("learn") },
+    { key: "L", name: T.basics.end.go, shape: "learn", lit: ready(laps), go: () => app.next("learn") },
   ] as const);
 
   // the last round may still be typed on: a key means something here only after a moment
@@ -53,7 +53,7 @@
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 0.74fr) repeat(2, minmax(0, 1fr));
     gap: 12px;
     padding: 12px 12px 16px;
   }
@@ -64,7 +64,7 @@
     min-height: 0;
     align-items: flex-end;
     gap: 6px;
-    margin: 12px 20px 12px 44px;
+    margin: 12px 28px 12px 44px;
   }
   .laps i {
     max-width: 26px;
@@ -74,7 +74,8 @@
   }
   .laps .last {
     background: var(--faint);
-    animation: rise 420ms var(--ease) backwards;
+    transform-origin: bottom;
+    animation: rise 260ms var(--ease) backwards;
   }
   .laps .enough {
     background: color-mix(in oklab, var(--good-round) 55%, var(--tray));
@@ -84,7 +85,7 @@
   }
   @keyframes rise {
     from {
-      height: 0;
+      scale: 1 0;
     }
   }
   /* the pace for words */
@@ -116,21 +117,28 @@
     background: color-mix(in srgb, var(--key) 45%, transparent);
     text-align: left;
     transition:
-      background-color 120ms var(--ease),
-      color 120ms var(--ease);
+      background-color 90ms var(--ease),
+      color 90ms var(--ease);
   }
   button:hover {
     background: var(--key);
+  }
+  /* the one that Enter opens */
+  .lit {
+    background: var(--key);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-line) 45%, transparent);
   }
   .shape {
     min-height: 0;
     flex: 1;
   }
+  /* clear of the key beside it, in two lines if need be */
   .name {
+    padding-right: calc(50px + 14px * var(--label));
     font-size: calc(21px * min(var(--label), 1.1)); /* the key beside it grows too */
     font-weight: 600;
-    line-height: calc(30px * var(--label));
-    white-space: nowrap;
+    line-height: calc(26px * var(--label));
+    text-wrap: balance;
   }
   .key {
     position: absolute;
@@ -151,7 +159,7 @@
   }
   .quiet .shape {
     opacity: 0.7;
-    transition: opacity 120ms var(--ease);
+    transition: opacity 90ms var(--ease);
   }
   .quiet:hover {
     color: var(--ink);
@@ -164,6 +172,10 @@
     button {
       padding: 14px 20px 12px;
     }
+    .name {
+      font-size: calc(18px * min(var(--label), 1.1));
+      line-height: 26px;
+    }
     .key {
       bottom: 16px;
     }
@@ -172,13 +184,17 @@
     .end {
       gap: 8px;
       padding: 8px 8px 12px;
-      grid-template-columns: minmax(0, 0.7fr) repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 0.38fr) repeat(2, minmax(0, 1fr));
     }
     button {
       padding-inline: 14px;
     }
     .name {
-      font-size: 18px;
+      font-size: 17px;
+      line-height: 22px;
+    }
+    .laps {
+      margin-inline: 40px 8px;
     }
     .key {
       right: 12px;
@@ -215,7 +231,7 @@
   /* the narrowest: the name leaves room for the key beside it */
   @container (max-width: 360px) {
     .name {
-      font-size: 20px;
+      font-size: 18px;
     }
   }
   @container (max-width: 360px) and (max-height: 132px) {
@@ -223,8 +239,7 @@
       display: none;
     }
     .name {
-      font-size: 17px;
-      line-height: 22px;
+      padding-right: 0;
     }
   }
   /* buttons need less height than the picture of an exercise (Scene.svelte), and must not reach the board */

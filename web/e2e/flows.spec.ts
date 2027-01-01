@@ -3,7 +3,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
-import { open, openReset, untyped } from "./page.ts";
+import { here, open, openReset, untyped, visit } from "./page.ts";
 
 const rounds = async (page: Page) =>
   (await page.request.get("/api/export").then((r) => r.json())).rounds.length as number;
@@ -17,8 +17,8 @@ async function loseRound(page: Page) {
   await page.route("**/results", (route) => route.abort());
   await page.keyboard.type(await untyped(page), { delay: 40 });
   await expect(page.getByText(en["save.failed"])).toBeVisible();
-  await page.keyboard.press("Alt+1");
-  await expect(page.getByRole("button", { name: "Basics", exact: true })).toHaveAttribute("aria-current", "page");
+  await visit(page, "basics");
+  await here(page, "Basics");
   return () => page.unroute("**/results");
 }
 
@@ -35,21 +35,21 @@ test("Reset all erases a round that waits for the server too", async ({ page }) 
   const back = await loseRound(page);
   const panel = await openReset(page);
   await back();
-  await panel.getByRole("button", { name: "Reset all" }).click();
+  await panel.getByRole("button", { name: en["data.reset.all"] }).click();
   await expect.poll(() => rounds(page)).toBe(0);
   await expect(page.getByText(en["save.failed"])).toHaveCount(0);
   await page.waitForTimeout(3500); // longer than the page waits before it sends a round again
   expect(await rounds(page)).toBe(0);
 });
 
-test("Reset all gives Learn one new text", async ({ page }) => {
+test("Reset Learn gives one new text", async ({ page }) => {
   await open(page, "learn");
   let texts = 0;
   page.on("request", (r) => {
     if (r.url().endsWith("/portion") && r.postDataJSON().start) texts++;
   });
-  await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
-  await expect.poll(() => rounds(page)).toBe(0);
+  await (await openReset(page)).getByRole("button", { name: "Reset Learn" }).click();
+  await expect(page.getByText(en["data.erased.learn"])).toBeVisible();
   await page.waitForTimeout(800);
   expect(texts).toBe(1);
 });
@@ -79,37 +79,16 @@ test("Reset Reinforce begins its levels again and leaves Learn as it is", async 
   expect(after.history.count).toBe(learnt.history.count);
 });
 
-test("Reset Learn leaves Practice as it is: its numbers and the text in front of you", async ({ page }) => {
-  await open(page, "practice");
-  const words = () => page.locator("[data-text] > span").allTextContents();
-  /** numbers is what stands over and under the round: its speed, and the level */
-  const numbers = () => page.locator("[data-speed], [data-level]").allTextContents();
-  await page.keyboard.type((await untyped(page)).slice(0, 4), { delay: 60 }); // a round begun waits in its mode
-  await page.waitForTimeout(700); // the numbers have run up
-  const had = { words: await words(), numbers: await numbers() };
-  expect(had.words.length).toBeGreaterThan(50);
-  expect(had.numbers).toHaveLength(2);
-
-  await page.keyboard.press("Alt+2");
-  await expect(page.locator("[data-letters]")).toBeVisible();
-  const panel = await openReset(page);
-  await expect(panel.getByRole("button", { name: en["data.reset.learn"] })).toBeVisible();
-  const read = page.waitForResponse((r) => r.url().includes("/api/practice/stats"));
-  await panel.getByRole("button", { name: "Reset Learn" }).click();
-  await read;
-  await expect(panel).toHaveCount(0);
-  await expect
-    .poll(async () => (await page.request.get("/api/learn/stats").then((r) => r.json())).history.count)
-    .toBe(0);
-  await page.keyboard.press("Alt+3");
-  await expect(page.locator("[data-level]")).toBeVisible();
-  await page.waitForTimeout(700); // a new text or an empty key would have come by now
-  expect({ words: await words(), numbers: await numbers() }).toEqual(had);
-
-  // Learn itself is at its start: nine letters open, none of them typed
-  await page.getByRole("button", { name: "Learn", exact: true }).click();
+test("Reset Learn leaves Reinforce as it is, and Learn is at its start", async ({ page }) => {
+  await open(page, "learn");
+  const level = async () => (await page.request.get("/api/practice/stats").then((r) => r.json())).standing;
+  const had = await level();
+  await (await openReset(page)).getByRole("button", { name: en["data.reset.learn"] }).click();
+  await expect(page.getByText(en["data.erased.learn"])).toBeVisible();
+  // nine letters open, none of them typed
   const way = page.getByRole("list", { name: "9 of 26 letters open" }).getByRole("img");
   await expect(way).toHaveCount(9);
   for (const name of await way.evaluateAll((all) => all.map((el) => el.getAttribute("aria-label"))))
     expect(name, "a letter not typed yet").toMatch(/^[A-Z] 0%$/);
+  expect(await level()).toEqual(had);
 });

@@ -50,10 +50,8 @@
     border-radius: 3px 3px 0 0;
     background: var(--ink-bar, var(--good-round));
     translate: 0 calc((1 - var(--high)) * 100%);
-    transition:
-      translate 380ms var(--ease),
-      background-color 380ms var(--ease);
-    animation: grow 380ms var(--ease) backwards;
+    transition: translate 200ms var(--ease);
+    animation: grow 200ms var(--ease) backwards;
   }
   @keyframes grow {
     from {

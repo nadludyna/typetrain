@@ -1,13 +1,13 @@
 <script lang="ts">
   // The page: the header and the footer at the window's edges, and between them one frame, as wide as the board. The frame
   // is a column with two places: in the first the screens change, in the second the board stays
-  // (typing/boardState.svelte.ts). A message comes between the two (ui/Toasts.svelte).
+  // (typing/boardState.svelte.ts).
   import { onMount, tick, untrack } from "svelte";
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
-  import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
-  import { cardUp, deliver, keys, layer, modeKey, Rank } from "./core/route.svelte";
+  import { app, type Mode, type Screen } from "./core/state.svelte";
+  import { cardUp, deliver, layer, Rank } from "./core/route.svelte";
   import { T } from "./core/texts";
 
   import { refreshStats } from "./modes/refresh";
@@ -18,6 +18,7 @@
   import { settled, VIEW_MS } from "./core/calm.svelte";
   import { keysHidden } from "./typing/boardState.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
+  import Intro from "./screens/Intro.svelte";
   import Progress from "./screens/Progress.svelte";
   import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";
@@ -29,21 +30,22 @@
 
   const modeOf = (screen: Screen): Mode | null => (screen === "learn" || screen === "practice" ? screen : null);
 
-  // what stands above the board: a screen, or the first visit's question
+  // what stands above the board: a screen, the first visit's question, or what comes before a stage begins
   interface View {
     screen: Screen;
     asking: boolean;
+    intro: boolean;
   }
   const asking = $derived(app.asking);
-  const wanted = $derived<View>({ screen: app.screen, asking });
-  // it changes twice a second at most, as the board does: a shortcut pressed again and again must not make it flicker
+  const wanted = $derived<View>({ screen: app.screen, asking, intro: !asking && app.introducing });
+  // it changes twice a second at most, as the board does: a button pressed again and again must not make it flicker
   const settledView = settled(() => wanted, VIEW_MS);
   const view = $derived(settledView());
   const viewMode = $derived(modeOf(view.screen));
   // the page is shown once its numbers and its first text (or the first visit's question) are there, or could not be
   // loaded: whole, not part by part
   let asked = $state(false);
-  const ready = $derived(asked && !app.unsure && (!viewMode || app.firstText || view.asking));
+  const ready = $derived(asked && !app.unsure && (!viewMode || app.firstText || view.asking || view.intro));
   // only a slow start says that it is loading: a usual one is over before the word could be read
   const LOADING_MS = 1000;
   let slow = $state(false);
@@ -70,8 +72,8 @@
   // A window too short for the whole page scrolls: a round that starts brings the text and the keys into it.
   let frame = $state<HTMLElement>();
   let fit = $state(1); // how much the keyboard is scaled down
-  // the question and Progress have the keyboard's room too
-  const low = $derived(keysHidden() && (view.asking || view.screen === "progress"));
+  // the question, an intro and Progress have the keyboard's room too
+  const low = $derived(keysHidden() && (view.asking || view.intro || view.screen === "progress"));
   function bringRound() {
     if (!frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
     if (app.focus) {
@@ -124,6 +126,7 @@
     try {
       app.layout ??= await get<Layout>("/api/layout");
       await refreshStats();
+      app.settle();
       asked = true;
       dismiss(T.server); // from the load that failed before this one
       await resend();
@@ -137,7 +140,7 @@
   onMount(() => {
     load();
     addEventListener("online", resend);
-    history.replaceState({ screen: app.screen }, "");
+    history.replaceState({ beside: app.screen === "progress" }, "");
     addEventListener("popstate", back);
     return () => {
       removeEventListener("online", resend);
@@ -145,22 +148,8 @@
     };
   });
 
-  /** back is the browser's own way back or on: to the screen that was open there. */
-  function back(e: PopStateEvent) {
-    const to = SCREENS.find((s) => s === e.state?.screen);
-    if (to) app.show(to);
-  }
-
-  // the shortcuts of the page; a layer (a card, a question) takes the keys instead while it is open. A held key counts
-  // once
-  function shortcut(e: KeyboardEvent) {
-    const to = SCREENS[modeKey(e) - 1];
-    if (to) {
-      e.preventDefault();
-      if (!e.repeat) app.choose(to);
-    }
-  }
-  keys(shortcut);
+  /** back is the browser's own way back or on: out of Progress, or into it. */
+  const back = (e: PopStateEvent) => app.show(e.state?.beside ? "progress" : app.stage);
 
   const EDGE = "edge w-full flex-none"; // the header and the footer
 
@@ -171,8 +160,6 @@
   layer(
     Rank.coming,
     (e) => {
-      shortcut(e);
-      if (e.defaultPrevented) return;
       if (e.key === "Tab" || e.key === " ") e.preventDefault(); // no jump of the focus or the page meanwhile
       early.push({ e, to: wanted });
     },
@@ -208,13 +195,13 @@
 {#if noKeys()}
   <!-- a phone without a keyboard cannot type: no round is started and no mode is shown -->
   <main class="grid min-h-dvh grid-cols-[minmax(0,1fr)] place-items-center px-5"><NoKeyboard /></main>
-  <div class="[zoom:var(--font-scale)] fixed inset-x-4 top-0"><Toasts top /></div>
+  <div class="[zoom:var(--font-scale)] fixed inset-x-4 top-2 flex justify-center"><Toasts /></div>
 {:else}
 <!-- The page is as tall as the window. Every size in it comes from the window (app.css), none from the content: a
      lower window has less space around the frame, and one too low for the page shows all of it smaller
      (public/theme.js). Only an upright window as narrow as a phone may scroll. -->
 <div class="{boardShown ? 'appear' : ''} flex min-h-dvh flex-col items-center px-[calc(32px*min(1,var(--zoom)))] [container-type:inline-size] max-sm:px-4">
-  <div class="{EDGE} h-[calc(var(--bar)/var(--label))] {boardShown ? '' : 'invisible'}"><Header screen={view.asking ? null : view.screen} /></div>
+  <div class="{EDGE} h-[calc(var(--bar)/var(--label))] {boardShown ? '' : 'invisible'}"><Header screen={view.asking || (view.intro && view.screen === "basics") ? null : view.screen} /></div>
   <!-- a tall window leaves room around the frame, above and under it alike -->
   <div class="flex w-full flex-1 flex-col items-center justify-center">
   <!-- size containment: nothing in the frame changes its height -->
@@ -224,19 +211,18 @@
       <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board. The first
            visit's question has the board's place too -->
       <div class="stack min-h-0 flex-1" {@attach stack}>
-        {#key view.asking ? "asking" : view.screen}
+        {#key view.asking ? "asking" : view.intro ? `intro ${view.screen}` : view.screen}
           <div class="scrolls {ready ? '' : 'invisible'} {low ? 'low' : ''}">
-            {#if view.asking}<Checkin />{:else if view.screen === "basics"}<Basics />{:else if view.screen === "progress"}<Progress />{:else}<ModeScreen mode={view.screen} />{/if}
+            {#if view.asking}<Checkin />{:else if view.intro && view.screen !== "progress"}<Intro stage={view.screen} />{:else if view.screen === "basics"}<Basics />{:else if view.screen === "progress"}<Progress />{:else}<ModeScreen mode={view.screen} />{/if}
           </div>
         {/key}
         {#if slow}<p class="headline pt-(--line-room) text-sub" role="status">{T.page.loading}</p>{/if}
       </div>
     </main>
-    <Toasts top={low} />
     <Board ready={boardShown} bind:zoom={fit} />
   </div>
   </div>
   <!-- positioned, so that the board's shadow is under it and the panels of its buttons hang from it -->
-  <div class="{EDGE} relative h-[calc(var(--foot)/var(--label))] {boardShown ? '' : 'invisible'}"><Footer modes={!view.asking} /></div>
+  <div class="{EDGE} relative h-[calc(var(--foot)/var(--label))] {boardShown ? '' : 'invisible'}"><Footer /></div>
 </div>
 {/if}

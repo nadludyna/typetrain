@@ -1,4 +1,4 @@
-// What the whole page shares: the mode, the choices kept in the browser,
+// What the whole page shares: where the typist is on the path, the choices kept in the browser,
 // the layout and each mode's stats. One object, so any part can read it and
 // Svelte redraws exactly what reads a changed field.
 
@@ -7,13 +7,22 @@ import type { Progress } from "./basics";
 import { keep, kept, keptOneOf } from "./stored";
 
 export type Mode = "learn" | "practice";
-export type Screen = "basics" | Mode | "progress";
-/** SCREENS is the screens in the header's order: alt+1 opens the first. */
-export const SCREENS: Screen[] = ["basics", "learn", "practice", "progress"];
+/** Stage is a part of the path. The site leads from one to the next; the typist does not switch between them. */
+export type Stage = "basics" | Mode;
+/** PATH is the stages in their order. */
+export const PATH: Stage[] = ["basics", "learn", "practice"];
+/** Screen is what is open: the stage, or Progress, which is beside the path. */
+export type Screen = Stage | "progress";
+const SCREENS: Screen[] = [...PATH, "progress"];
 type Theme = "dark" | "light";
 
 class State {
   screen = $state<Screen>(keptOneOf("screen", SCREENS, "basics"));
+  /** stage: where the typist is on the path, also while Progress is open */
+  stage = $state<Stage>(keptOneOf("screen", PATH, keptOneOf("stage", PATH, "basics")));
+
+  /** intro: the stage whose intro is not past yet (screens/Intro.svelte) */
+  private intro = $state<Stage | "">(keptOneOf("intro", [...PATH, ""], ""));
 
   // what the server says, replaced whole and never changed in place: a change inside would not redraw the page
   layout = $state.raw<Layout | null>(null);
@@ -52,6 +61,11 @@ class State {
     return !this.checkedIn && (!this.learn || !this.practice);
   }
 
+  /** introducing: what comes stands in the screen's place, before the first round of the stage */
+  get introducing() {
+    return this.screen === this.intro;
+  }
+
   setTheme(theme: Theme) {
     this.theme = theme;
     keep("theme", theme);
@@ -64,23 +78,64 @@ class State {
     keep("basics", progress);
   }
 
-  /** go opens a screen. The browser's way back leads to the one before (App.svelte). */
+  /** go opens a stage of the path, or Progress. The browser's way back leads out of Progress and into it again, never to
+   * an earlier stage (App.svelte). */
   go(screen: Screen) {
-    if (screen !== this.screen && typeof history !== "undefined") history.pushState({ screen }, "");
+    const beside = screen === "progress";
+    if (beside !== (this.screen === "progress") && typeof history !== "undefined") history.pushState({ beside }, "");
     this.show(screen);
   }
 
   show(screen: Screen) {
     this.screen = screen;
     keep("screen", screen);
+    if (screen === "progress") return;
+    this.stage = screen;
+    keep("stage", screen);
   }
 
-  /** choose is the typist picking where to go, in the first visit's question or in the header: the question does not come
-   * again. Picked in the header it stays unanswered, so Learn keeps its first letters */
-  choose(screen: Screen) {
+  /** begin is the answer to the first visit's question: the stage to start from. */
+  begin(stage: Stage) {
     this.checkedIn = true;
     keep("checkedIn", true);
-    this.go(screen);
+    this.next(stage);
+  }
+
+  /** next goes on to a stage for the first time: its intro comes before it. */
+  next(stage: Stage) {
+    this.setIntro(stage);
+    this.go(stage);
+  }
+
+  /** start ends the intro: the stage begins. */
+  start() {
+    this.setIntro("");
+  }
+
+  private setIntro(stage: Stage | "") {
+    this.intro = stage;
+    keep("intro", stage);
+  }
+
+  /** again is the path from its start, with the first visit's question: everything was reset. */
+  again() {
+    this.checkedIn = false;
+    keep("checkedIn", false);
+    this.setIntro("");
+    this.go("basics");
+  }
+
+  /** settle moves the typist to where the stats say they are: past Learn once every letter is learnt, and, if they come
+   * from a version with modes to choose from, to the furthest one they have typed in. */
+  settle() {
+    let to = this.stage;
+    if (to === "basics" && kept("stage", null) === null)
+      to = this.practice?.history.count ? "practice" : this.learn?.history.count ? "learn" : to;
+    if (to === "learn" && this.learn?.letters.length && this.learn.letters.every((l) => l.done)) to = "practice";
+    if (to === this.stage) return;
+    const open = this.screen;
+    this.show(to);
+    if (open === "progress") this.show(open);
   }
 }
 

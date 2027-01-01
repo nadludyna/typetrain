@@ -41,6 +41,13 @@ export interface Flaw {
   extra?: true;
 }
 
+/** A word that came back: where it was typed with a mistake, and where it stands again. */
+export interface Back {
+  from: number;
+  to: number;
+  word: string;
+}
+
 /** How fast one word was typed. */
 export interface Pace {
   word: string;
@@ -85,6 +92,8 @@ export class Round {
   backFrom = -1;
   /** The letters that words were chosen for after a stumble, by their positions. */
   chosen = new Set<number>();
+  /** The words that came back last. */
+  cameBack: Back[] = [];
   /** For each word that came back, which of the round's words it is. */
   private slots: number[] = [];
   private passFrom = 0; // where the words not yet asked for again begin
@@ -190,13 +199,13 @@ export class Round {
 
   /** comeBack puts the words just typed with a mistake at the end of the text again; false for none. */
   private comeBack(): boolean {
-    const back: string[] = [];
+    const back: Back[] = [];
     const first = this.text.slice(0, this.passFrom).split(" ").length - 1;
     const slots: number[] = [];
     for (let from = this.passFrom, n = first; from < this.endAt; n++) {
       const end = this.wordEnd(from);
       if (!this.cleanWord(from, end)) {
-        back.push(this.text.slice(from, end));
+        back.push({ from, to: 0, word: this.text.slice(from, end) });
         slots.push(this.slotOf(n));
       }
       from = end + 1;
@@ -206,7 +215,11 @@ export class Round {
     this.passFrom = this.text.length;
     if (this.backFrom < 0) this.backFrom = this.passFrom;
     this.slots.push(...slots);
-    this.text += `${back.join(" ")} `;
+    for (const one of back) {
+      one.to = this.text.length;
+      this.text += `${one.word} `;
+    }
+    this.cameBack = back;
     for (let i = this.passFrom; i < this.text.length; i++) {
       this.marks.push(Mark.Untyped);
       this.slips.push("");

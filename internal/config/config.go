@@ -85,7 +85,7 @@ type Rate struct {
 
 // Checkin is Learn's first visit: one question sets the first letters.
 type Checkin struct {
-	SomeLetters int // Learn's start for "a little" and "yes"
+	SomeLetters int // Learn's start for "yes"
 }
 
 type Server struct {

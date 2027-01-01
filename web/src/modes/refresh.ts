@@ -30,6 +30,7 @@ export async function refreshAll(erased: Erase) {
   } finally {
     if (erased === "all") {
       app.setBasics(null);
+      app.again();
       keep("games", null); // the records of the mini-games that older versions had
       app.replaced.basics++;
     }

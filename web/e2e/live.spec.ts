@@ -3,7 +3,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { PortionRequest } from "../src/core/api-types.ts";
 import { full } from "./full.ts";
-import { atLevel, letters, open, text, untyped } from "./page.ts";
+import { atLevel, back, letters, open, text, toProgress, untyped } from "./page.ts";
 
 const MANY = atLevel(10); // of so many words some have any two letters
 const DELAY = 60; // ms between presses
@@ -68,17 +68,13 @@ test("with reduced motion the word for a stumble is there at once", async ({ pag
   await expect(flying(page)).toHaveCount(0);
 });
 
-test("the word for a stumble keeps its colours while another mode is open, and Tab leaves it behind", async ({
-  page,
-}) => {
+test("the word for a stumble keeps its colours while Progress is open, and Tab leaves it behind", async ({ page }) => {
   await open(page, "practice", {}, MANY);
   await longWord(page);
   const { letters: pair } = await stumble(page);
   await page.waitForTimeout(500);
-  await page.keyboard.press("Alt+2");
-  await expect(page.locator("[data-letters]")).toBeVisible();
-  await page.waitForTimeout(500); // modes change twice a second at most
-  await page.keyboard.press("Alt+3");
+  await toProgress(page);
+  await back(page);
   await expect.poll(() => lit(page)).toBe(pair);
   await word(page);
   await page.keyboard.press("Tab");

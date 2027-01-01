@@ -31,8 +31,8 @@ export interface RoundResult {
   flaws: Flaw[][];
   /** what the round got: a letter, a level, or whether there were mistakes */
   title: string;
-  /** what comes next */
-  next: string;
+  /** a few words under it */
+  note?: string;
   /** a card in place of all this */
   card: Card | null;
 }

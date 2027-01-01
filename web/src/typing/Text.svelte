@@ -5,7 +5,7 @@
   import { aimInkOf, inkOf } from "../core/keys";
   import { columns } from "../core/lines";
   import { EASE, reduced } from "../core/motion";
-  import { Mark } from "../core/round";
+  import { type Back, Mark } from "../core/round";
   import type { Source } from "../modes/source";
   import type { Stumble } from "../modes/stumble";
   import Caret from "./Caret.svelte";
@@ -23,8 +23,9 @@
     quick: boolean;
   } = $props();
 
-  const WORDS_MS = 200; // new words at the end of the text fade in
-  const FLY_MS = 900; // the letters of a stumble go from their word to the new one
+  const WORDS_MS = 120; // new words at the end of the text fade in
+  const FLY_MS = 650; // the letters of a stumble go from their word to the new one
+  const BACK_MS = 420; // a word with a mistake goes to the end of the text: sooner there, as it may be the next to type
 
   let box = $state<HTMLDivElement>();
   let slide = $state<HTMLDivElement>();
@@ -58,10 +59,17 @@
     col: number;
     row: number;
   }
-  /** the letters of a stumble on their way to the word chosen for them */
-  let flight = $state.raw<{ letters: string; from: Place; to: Place } | null>(null);
-  let flying = $state<HTMLElement>();
-  let lands = 0; // when they are there
+  interface Flight {
+    letters: string;
+    from: Place;
+    to: Place;
+  }
+  /** what is on its way to the end of the text: the letters of a stumble, to the word chosen for them, or the words that
+   * had a mistake, to where they stand again */
+  let flights = $state.raw<Flight[]>([]);
+  let back = $state(false); // they are words with a mistake
+  let sky = $state<HTMLElement>();
+  let lands = 0; // when the letters of a stumble are there
 
   function placeOf(i: number): Place {
     const at = sheet.rowOf(i);
@@ -70,14 +78,23 @@
   const inSight = ({ row }: Place) => row >= scroll && row < scroll + sheet.room;
 
   /** fadeIn fades in the letters from this one on: words that came while typing. Only those in sight: the text goes on
-   * below the lines shown. The letters of a stumble first go to the word chosen for it, and it grows around them. */
-  export async function fadeIn(from: number, stumble?: Stumble) {
+   * below the lines shown. The letters of a stumble first go to the word chosen for it, and it grows around them. Words
+   * that come back after a mistake can be typed at once, while they are seen to come from where they were typed. */
+  export async function fadeIn(from: number, { stumble, back: words }: { stumble?: Stumble; back: Back[] }) {
     if (reduced()) return;
+    const coming = words
+      .map((w) => ({ letters: w.word, from: placeOf(w.from), to: placeOf(w.to) }))
+      .filter((w) => inSight(w.from) && inSight(w.to));
+    if (coming.length) {
+      flights = coming;
+      back = true;
+    }
     const at = stumble ? [...sheet.chosen].find((i) => i >= from) : undefined;
     const way = stumble && at !== undefined ? { from: placeOf(stumble.at), to: placeOf(at) } : null;
-    const flies = way && stumble && !flight && inSight(way.from);
+    const flies = way && stumble && !flights.length && inSight(way.from);
     if (flies) {
-      flight = { letters: stumble.letters, ...way };
+      flights = [{ letters: stumble.letters, ...way }];
+      back = false;
       lands = performance.now() + FLY_MS;
     }
     await tick();
@@ -91,10 +108,11 @@
         light(letter, { delay, duration: WORDS_MS * 2 });
       } else letter.animate({ opacity: [0, 1] }, { duration: WORDS_MS, delay, easing: EASE, fill: "backwards" });
     }
+    if (coming.length) fly(BACK_MS);
     if (!flies) return;
     for (let i = stumble.at; i < stumble.at + stumble.letters.length; i++)
       if (sheet.clean[i]) light(all[i], { duration: FLY_MS });
-    fly(way);
+    fly(FLY_MS);
   }
 
   /** light shows a letter in its finger's colour, which goes over to the one it has. */
@@ -104,29 +122,38 @@
 
   /** fly takes the letters down into the gap under their line, where they are small enough to cover no other letter, and
    * along it. They are as many cells wide as they are letters, so the places are parts of their own size. */
-  function fly({ from, to }: { from: Place; to: Place }) {
-    const [start, end] = [from, to].map(({ col }) => `${(col / (flight?.letters.length ?? 1)) * 100}%`);
-    const go = flying?.animate(
-      [{ translate: start }, { translate: start, offset: 0.25, easing: "cubic-bezier(0.5, 0, 0.3, 1)" }, { translate: end }],
-      FLY_MS,
-    );
-    const gap = `0 ${(from.row + 0.5) * 100}%`;
-    flying?.firstElementChild?.animate(
-      [
-        { translate: `0 ${from.row * 100}%`, scale: 1, opacity: 0 },
-        { translate: gap, scale: 0.6, opacity: 1, offset: 0.25 },
-        { translate: gap, scale: 0.6, opacity: 1, offset: 0.65 },
-        { translate: `0 ${to.row * 100}%`, scale: 1, opacity: 1 },
-      ],
-      { duration: FLY_MS, easing: "ease-in-out" },
-    );
-    if (go) go.onfinish = () => (flight = null);
-    else flight = null; // another text has come meanwhile
+  function fly(duration: number) {
+    const now = flights;
+    let last: Animation | undefined;
+    for (const [n, { letters, from, to }] of now.entries()) {
+      const flying = sky?.children[n];
+      const [start, end] = [from, to].map(({ col }) => `${(col / letters.length) * 100}%`);
+      last = flying?.animate(
+        [{ translate: start }, { translate: start, offset: 0.25, easing: "cubic-bezier(0.5, 0, 0.3, 1)" }, { translate: end }],
+        duration,
+      );
+      const gap = `0 ${(from.row + 0.5) * 100}%`;
+      flying?.firstElementChild?.animate(
+        [
+          { translate: `0 ${from.row * 100}%`, scale: 1, opacity: 0 },
+          { translate: gap, scale: 0.6, opacity: 1, offset: 0.25 },
+          { translate: gap, scale: 0.6, opacity: 1, offset: 0.65 },
+          // the word is there already, and may be typed by now: what comes fades into it
+          { translate: `0 ${to.row * 100}%`, scale: 1, opacity: back ? 0 : 1 },
+        ],
+        { duration, easing: "ease-in-out" },
+      );
+    }
+    const over = () => {
+      if (flights === now) flights = [];
+    };
+    if (last) last.onfinish = over;
+    else over(); // another text has come meanwhile
   }
   // a new text has nothing of the last one on its way
   $effect(() => {
     sheet.texts;
-    flight = null;
+    flights = [];
     lands = 0;
   });
 
@@ -159,9 +186,11 @@
       <!-- before the letters in the page, so under their ink. None without a text (the server did not answer): there is
            nothing to type -->
       {#if sheet.chars.length}<Caret col={pos - (sheet.starts[row] ?? 0)} {row} line="{sheet.cols} {row}" />{/if}
-      {#if flight}
-        <span bind:this={flying} class="flying" aria-hidden="true"
-          ><span>{#each flight.letters as ch, i (i)}<span style:color={inkOf(ch)}>{ch}</span>{/each}</span></span
+      {#if flights.length}
+        <span bind:this={sky} class={["sky", { back }]} aria-hidden="true"
+          >{#each flights as { letters }, n (n)}<span class="flying"
+              ><span>{#each letters as ch, i (i)}<span style:color={back ? undefined : inkOf(ch)}>{ch}</span>{/each}</span></span
+            >{/each}</span
         >
       {/if}
       <div class="relative whitespace-pre {sheet.texts < 2 ? '' : quick ? 'quick' : 'soft'}" style:--aim={aim?.ink} style:--lit={aim?.lit} data-text>
@@ -179,15 +208,18 @@
     visibility: hidden;
     opacity: 0;
     transition:
-      opacity 220ms linear,
-      visibility 0s 220ms;
+      opacity 130ms linear,
+      visibility 0s 130ms;
   }
   /* a new text comes up softly, and can be typed at once; one that Tab asked for is there sooner */
   .soft {
-    animation: fade 420ms 60ms ease-out backwards;
+    animation: fade 240ms 40ms ease-out backwards;
   }
   .quick {
     animation: fade 90ms ease-out backwards;
+  }
+  .sky.back {
+    color: var(--bad);
   }
   .flying {
     position: absolute;
@@ -205,6 +237,6 @@
   }
   /* where only one line is shown the next one is there at once: else the caret would be out of sight on its way in */
   .glides {
-    transition: translate 140ms var(--ease);
+    transition: translate 110ms var(--ease);
   }
 </style>

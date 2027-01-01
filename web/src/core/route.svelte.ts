@@ -32,10 +32,6 @@ function forControl(e: KeyboardEvent) {
   );
 }
 
-/** modeKey is the number pressed with Alt, 0 for any other key: it opens a mode from every screen, so no layer takes it. */
-export const modeKey = (e: KeyboardEvent) =>
-  e.altKey && !e.ctrlKey && !e.metaKey ? Number(/^Digit([1-9])$/.exec(e.code)?.[1] ?? 0) : 0;
-
 function toPage(e: KeyboardEvent) {
   for (let i = page.length - 1; i >= 0; i--) {
     page[i]?.(e);
@@ -49,7 +45,6 @@ function route(e: KeyboardEvent) {
 
 /** deliver gives a key to the layer on top, or to the page. */
 export function deliver(e: KeyboardEvent) {
-  if (modeKey(e)) return toPage(e);
   let top: (typeof layers)[number] | undefined;
   for (const l of layers) if (l.open() && (!top || l.rank >= top.rank)) top = l;
   if (top) {

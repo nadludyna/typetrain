@@ -3,7 +3,8 @@
 // as text.
 
 import { expect, type Page, test } from "@playwright/test";
-import { bring, openReset, untyped } from "./page.ts";
+import { en } from "../src/core/texts/en.ts";
+import { bring, openReset, start, untyped, visit } from "./page.ts";
 
 declare global {
   interface Window {
@@ -23,21 +24,22 @@ test.beforeEach(({ page }) =>
   }),
 );
 
-test("the first visit, every mode and the reset run under the policy", async ({ page }) => {
+test("the first visit, every stage and the reset run under the policy", async ({ page }) => {
   const faults: string[] = []; // a header the browser does not understand is one too
   page.on("console", (m) => /error|warning/.test(m.type()) && faults.push(m.text()));
   const res = await page.goto("/");
   expect(res?.headers()["content-security-policy"]).toContain("script-src 'self'");
   // the first visit asks where to start, before any mode
-  await expect(page.getByRole("heading", { name: "Can you type without looking at the keys?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en["checkin.title"] })).toBeVisible();
   await page.keyboard.press("2");
-  await expect(page.getByRole("heading", { name: "Can you type without looking at the keys?" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: en["checkin.title"] })).toHaveCount(0);
 
+  await start(page);
   expect(await violations(page)).toEqual([]);
   await bring(page);
   await page.reload(); // with rounds there is something to reset
-  for (const mode of ["Learn", "Reinforce"]) {
-    await page.getByRole("button", { name: mode, exact: true }).click();
+  for (const stage of ["learn", "practice"] as const) {
+    await visit(page, stage);
     await page.keyboard.type((await untyped(page)).slice(0, 20), { delay: 60 });
     await expect(await openReset(page)).toBeVisible();
     await page.keyboard.press("Escape");
@@ -72,7 +74,7 @@ test("characters typed by mistake in an imported file become no markup", async (
   const ok = await page.request.post("/api/import", { data: { progress, rounds: [round] } });
   expect(ok.status(), await ok.text()).toBe(200);
   await page.reload();
-  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await visit(page, "learn");
   await expect(page.locator('[data-key="a"]')).toHaveClass(/\bopen\b/);
   // nothing in those characters became an element
   const injected = await page.evaluate(

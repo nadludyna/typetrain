@@ -18,6 +18,7 @@ import {
   options,
   STEPS,
   set,
+  start,
   still,
   typeLearn,
   typeRound,
@@ -148,7 +149,7 @@ for (const size of [
   { width: 333, height: 600 },
   { width: 640, height: 360 },
 ]) {
-  test(`the first question and Basics are whole at ${size.width}×${size.height}${full(size.width !== 333)}`, async ({
+  test(`the first question, what comes and Basics are whole at ${size.width}×${size.height}${full(size.width !== 333)}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
@@ -156,6 +157,16 @@ for (const size of [
     await expect(page.getByRole("heading", { name: en["checkin.title"] })).toBeVisible();
     await check(page, "the first question");
     await page.keyboard.press("1");
+    for (const stage of ["basics", "learn", "practice"] as const) {
+      if (stage !== "basics") {
+        await set(page, { screen: stage, intro: stage });
+        await page.reload();
+      }
+      await expect(page.getByRole("heading", { name: en[`intro.${stage}`] })).toBeVisible();
+      await check(page, `what comes before ${stage}`);
+    }
+    await set(page, { screen: "basics" });
+    await page.reload();
     for (const step of STEPS) {
       await expect(page.getByRole("heading", { name: en[`basics.name.${step}`], exact: true })).toBeVisible();
       await check(page, `${step} in Basics`);
@@ -181,6 +192,7 @@ test("the first question and the first lesson are whole where letters come out a
   });
   await check(page, "the first question");
   await page.keyboard.press("1");
+  await start(page);
   await expect(page.getByRole("heading", { name: en["basics.name.hands"], exact: true })).toBeVisible();
   await check(page, "the first step of Basics");
 });
