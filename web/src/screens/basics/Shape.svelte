@@ -1,23 +1,23 @@
 <script lang="ts">
-  // The small picture of a step, the keys of one of its rounds as they stand in the exercise, or of Learn, letters that
+  // The small picture of Basics, the keys of one of its rounds as they stand in the exercise, or of Learn, letters that
   // open one by one. Each key is in its finger's colour.
-  import { HOME, spots, type Step } from "../../core/basics";
+  import { spots } from "../../core/basics";
   import { fingerOf } from "../../core/keys";
   import { app } from "../../core/state.svelte";
 
-  let { of }: { of: Step | "learn" } = $props();
+  let { of }: { of: "basics" | "learn" } = $props();
 
-  const KEYS: Record<Step, string> = { hands: HOME.replace(" ", ""), ladder: "frfvfdedcd" };
+  const KEYS = "frfvfdedcd"; // a round of Rows
   const LETTERS = [..."saldfe"]; // those that Learn begins with
   const [W, H] = [112, 40]; // from the middle of the first key to the middle of the last one
   const color = (ch: string) => (ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
   const keys = $derived(
     of === "learn"
       ? []
-      : spots(of, KEYS[of]).map(({ x, y }, i) => ({
+      : spots("ladder", KEYS).map(({ x, y }, i) => ({
           x: x * W,
           y: y * H,
-          color: color(KEYS[of][i] ?? ""),
+          color: color(KEYS[i] ?? ""),
         })),
   );
   const size = 10;

@@ -13,7 +13,7 @@ export type Place = Step | "end";
 
 // The keys under the fingers from pinky to pinky, with the thumbs in the middle. The right pinky has P in every row: the
 // keys beside L and M are signs, and nothing here teaches them
-export const HOME = "asdf jklp";
+const HOME = "asdf jklp";
 const THUMBS = 4; // their place in a row
 
 export const LETTERS = "abcdefghijklmnopqrstuvwxyz";

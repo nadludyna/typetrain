@@ -458,7 +458,11 @@ test("the end of Basics has room between its name and the keyboard, in every win
     });
     expect(top.bottom, `${size}: the name over the tray`).toBeLessThanOrEqual(tray.top);
     expect(tray.bottom, `${size}: the tray over the keyboard`).toBeLessThanOrEqual(board.top + 1);
-    expect(tiles, `${size}: the steps and Learn`).toHaveLength(3);
+    expect(tiles, `${size}: Learn and Basics again`).toHaveLength(2);
+    expect([tiles[1].width, tiles[1].height], `${size}: two buttons of one size`).toEqual([
+      expect.closeTo(tiles[0].width, 0),
+      expect.closeTo(tiles[0].height, 0),
+    ]);
     for (const tile of tiles) {
       expect(tile.top, `${size}: a button in the tray`).toBeGreaterThan(tray.top);
       expect(tile.bottom, `${size}: a button in the tray`).toBeLessThan(tray.bottom);
@@ -475,9 +479,9 @@ test("a screen of 1080 at 125 %, with the browser's bars, has all that a larger 
     await page.setViewportSize({ width, height });
     await open(page, "basics", AT_END, "");
     await expect(end(page)).toBeVisible();
-    // the picture of each step beside its name, and that of Learn
+    // the pictures of Learn and of Basics
     for (const picture of await page.locator(".end button svg").all()) await expect(picture, size).toBeVisible();
-    await expect(page.locator(".end button svg"), size).toHaveCount(3);
+    await expect(page.locator(".end button svg"), size).toHaveCount(2);
     await open(page, "practice");
     const text = page.locator("[data-text-window]");
     const lines = () => text.evaluate((el) => el.clientHeight / Number.parseFloat(getComputedStyle(el).lineHeight));
@@ -500,7 +504,7 @@ test("Basics left at the mini-games of an older version opens at its end, or at 
   await expect(lesson(page, "ladder")).toBeVisible();
 });
 
-test("Basics opens at its end again after a reload and after Learn, and any step can be done again from there", async ({
+test("Basics opens at its end again after a reload and after Learn, and can be repeated from its first step", async ({
   page,
 }) => {
   await open(page, "basics", AT_END, "");
@@ -511,9 +515,13 @@ test("Basics opens at its end again after a reload and after Learn, and any step
   await expect(page.locator("[data-text]")).toBeVisible();
   await page.keyboard.press("Alt+1");
   await expect(end(page)).toBeVisible();
-  for (const step of ["hands", "ladder"] as const) {
-    await page.getByRole("button", { name: `${en[`basics.name.${step}`]} again`, exact: true }).click();
-    await expect(lesson(page, step)).toBeVisible();
+  const repeat = page.getByRole("button", { name: en["basics.end.again"], exact: true });
+  const russian = () =>
+    page.evaluate(() => dispatchEvent(new KeyboardEvent("keydown", { key: "к", code: "KeyR", bubbles: true })));
+  for (const how of [() => repeat.click(), () => page.keyboard.press("r"), russian]) {
+    await page.waitForTimeout(600); // nor any other key
+    await how();
+    await expect(lesson(page, "hands")).toBeVisible();
     await set(page, AT_END);
     await page.reload();
     await expect(end(page)).toBeVisible();

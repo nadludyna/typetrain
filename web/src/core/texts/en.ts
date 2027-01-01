@@ -66,7 +66,7 @@ export const en = {
   "basics.passed": "done",
   "basics.end.title": "Basics done",
   "basics.end.go": "Learn the letters",
-  "basics.end.again": "{step} again",
+  "basics.end.again": "Repeat Basics",
   phone: "Use a physical keyboard. Open typetrain on a computer or connect a keyboard to this device.",
   "phone.key": "Press any key to start.",
   "fingers.lp": "left pinky",

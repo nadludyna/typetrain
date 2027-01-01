@@ -118,8 +118,7 @@ export const T = {
     end: {
       title: s("basics.end.title"),
       go: s("basics.end.go"),
-      /** a step to do once more */
-      again: (step: string) => s("basics.end.again", { step }),
+      again: s("basics.end.again"),
     },
   },
   warn: { caps: s("warn.caps") },
