@@ -128,6 +128,8 @@ func check(t *trainer.Trainer, f File) string {
 			return "rounds: wpm, accuracy or chars out of range"
 		case r.Consistency != nil && (*r.Consistency < 0 || *r.Consistency > 100):
 			return "rounds: consistency out of range"
+		case r.Learnt != "" && (r.Mode != storage.ModeLearn || !slices.Contains(t.Words.Gen.Order(), r.Learnt)):
+			return "rounds: learnt is a letter, and only in Learn"
 		case r.Unlocked < 0 || r.Unlocked > letters || r.Lap < 0 || r.Lap > laps:
 			return "rounds: unlocked or lap out of range"
 		case !storage.ValidKind(r.Kind) || !trainer.ValidID(r.ID):

@@ -61,7 +61,7 @@
         <Cap label="" now={sent === a}>
           <span class="said absolute inset-0 z-[2] flex flex-col justify-center pl-4 text-left max-lg:pl-3">
             <span class="own flex items-baseline justify-between pr-3.5 text-[20px] leading-7 font-semibold short:leading-6"
-              >{T.checkin[a]}<span class="number font-mono text-[14px]" aria-hidden="true">{i + 1}</span></span
+              >{T.checkin[a]}<span class="number font-mono text-[14px] font-medium" aria-hidden="true">{i + 1}</span></span
             >
             <span class="opens text-[15px] text-sub leading-snug font-medium max-lg:text-[14px]">{T.what[MODE[a]]}</span>
           </span>

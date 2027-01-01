@@ -6,9 +6,19 @@ import type { Portions } from "../core/api-types";
 import type { Round } from "../core/round";
 import type { Mode } from "../core/state.svelte";
 import type { RoundResult } from "./result";
+import type { Stumble } from "./stumble";
 
 /** A card the mode screen shows between rounds: every letter mastered. */
 export type Card = "finish";
+
+/** Words that come while the round is typed. */
+export interface More {
+  words: string[][];
+  /** the server gave them just now, so it is not away; the planned words of a round are on the page already */
+  served?: boolean;
+  /** what the last of them was chosen for, if it was for a stumble in this round */
+  stumble?: Stumble;
+}
 
 export interface Source {
   mode: Mode;
@@ -17,11 +27,9 @@ export interface Source {
   /** start is a new round: its first words, a few at a time, and what it leans on. */
   start(): Promise<Portions>;
   /** next is more words of the round; none when it has all of them. */
-  next(r: Round): Promise<string[][]>;
+  next(r: Round): Promise<More>;
   /** finish saves the round and says what it did. */
   finish(r: Round): Promise<RoundResult>;
-  /** lit is the colour of each letter typed so far that is the one the round is about, "" for the others. */
-  lit?(r: Round): string[];
-  /** aim is the letter the round is about, and its colour in the text to come; null for none. */
-  aim?(): { letter: string; ink: string } | null;
+  /** aim is the letter the round is about, and its colours: in the text to come, and typed right at once; null for none. */
+  aim?(): { letter: string; ink: string; lit: string } | null;
 }

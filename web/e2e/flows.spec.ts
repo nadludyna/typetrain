@@ -8,12 +8,12 @@ import { open, openReset, untyped } from "./page.ts";
 const rounds = async (page: Page) =>
   (await page.request.get("/api/export").then((r) => r.json())).rounds.length as number;
 
-/** loseRound ends a round of Practice whose save does not get through, and goes to Basics, which asks the server for
+/** loseRound ends a round of Learn whose save does not get through, and goes to Basics, which asks the server for
  * nothing. The server is back once the returned function is called. */
 async function loseRound(page: Page) {
   // a round of the first words only: it ends where they do
   await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
-  await open(page, "practice");
+  await open(page, "learn");
   await page.route("**/results", (route) => route.abort());
   await page.keyboard.type(await untyped(page), { delay: 40 });
   await expect(page.getByText(en["save.failed"])).toBeVisible();
@@ -106,10 +106,10 @@ test("Reset Learn leaves Practice as it is: its numbers and the text in front of
   await page.waitForTimeout(700); // a new text or an empty key would have come by now
   expect({ words: await words(), numbers: await numbers() }).toEqual(had);
 
-  // Learn itself is at its start: six letters open, none of them typed
+  // Learn itself is at its start: nine letters open, none of them typed
   await page.getByRole("button", { name: "Learn", exact: true }).click();
-  const way = page.getByRole("list", { name: "6 of 26 letters open" }).getByRole("img");
-  await expect(way).toHaveCount(6);
+  const way = page.getByRole("list", { name: "9 of 26 letters open" }).getByRole("img");
+  await expect(way).toHaveCount(9);
   for (const name of await way.evaluateAll((all) => all.map((el) => el.getAttribute("aria-label"))))
     expect(name, "a letter not typed yet").toMatch(/^[A-Z] 0%$/);
 });

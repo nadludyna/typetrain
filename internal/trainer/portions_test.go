@@ -3,6 +3,7 @@ package trainer
 import (
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -48,8 +49,8 @@ func TestLetterPortions_EveryLetterOpenReadsNoWholeHistory(t *testing.T) {
 	}
 }
 
-// What the page says of the round so far reaches the words of its next portion.
-func TestLetterPortions_GoesOnFromTheRoundSoFar(t *testing.T) {
+// Practice's round comes whole, and the word for a stumble is none of those the page has.
+func TestLetterPortions_AWordForAStumbleIsNew(t *testing.T) {
 	cfg := config.Default()
 	words, err := LoadWords(cfg, 1)
 	if err != nil {
@@ -66,15 +67,20 @@ func TestLetterPortions_GoesOnFromTheRoundSoFar(t *testing.T) {
 		return slices.Concat(out.Words...)
 	}
 	for range 20 {
-		so := ask(PortionRequest{Start: true})
-		last := ask(PortionRequest{Recent: so})
-		for i, w := range last {
-			if slices.Contains(so, w) {
+		round := ask(PortionRequest{Start: true})
+		for i, w := range round {
+			if slices.Contains(round[:i], w) {
 				t.Errorf("%s is in the round twice", w)
 			}
-			if i >= len(last)-2 && len(w) > cfg.Engine.ShortLetters {
-				t.Errorf("the round ends on %v", last)
+		}
+		for _, w := range round[len(round)-2:] {
+			if len(w) > cfg.Engine.ShortLetters {
+				t.Errorf("the round ends on %v", round)
 			}
+		}
+		got := ask(PortionRequest{Recent: round, With: "th"})
+		if len(got) != 1 || !strings.Contains(got[0], "th") || slices.Contains(round, got[0]) {
+			t.Errorf("for th after %v: %v", round, got)
 		}
 	}
 }

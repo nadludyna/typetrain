@@ -9,6 +9,7 @@ import { app } from "../core/state.svelte";
 import { T } from "../core/texts";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
+import { Live } from "./live";
 import { marks } from "./marks.svelte";
 import { refreshStats } from "./refresh";
 import type { Source } from "./source";
@@ -32,6 +33,7 @@ export function practiceSource(): Source {
   // the word level of the round on the screen, set when it starts: the rounds may move it at any end of one
   let level = app.practice?.standing.level ?? 1;
   let stream = new LetterStream("practice", level);
+  let live = new Live(stream, [], WORDS);
   return {
     mode: "practice",
     words: () => WORDS,
@@ -41,10 +43,11 @@ export function practiceSource(): Source {
       level = app.practice.standing.level;
       stream = new LetterStream("practice", level);
       const first = await stream.start();
+      live = new Live(stream, first.words.flat(), WORDS);
       marks.passed = null;
-      return first;
+      return { ...first, words: live.first() };
     },
-    next: (r) => stream.next(r, WORDS),
+    next: (r) => live.next(r),
     async finish(r) {
       const round = stream.result(r, WORDS);
       const before = app.practice?.standing;

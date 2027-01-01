@@ -28,6 +28,7 @@ type Params struct {
 	OrderWords     int // the most common this many say in which order the letters open. Changing it changes the letters of who is in the middle of Learn
 	CommonWords    int // Learn's words are the most common this many; a missed word comes back only if it is one of them
 	MinWords       int // the first lesson has as many letters as it takes for this many words, and a letter opens once it has them
+	LetterWords    int // and then as many as it takes for each of them to have this many words: with fewer the rounds of a letter are the same words again
 	MinWordLetters int
 
 	RoundPortions int

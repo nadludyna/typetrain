@@ -4,6 +4,15 @@ export interface Checkin {
   unlocked: number;
 }
 
+export interface Day {
+  date: string;
+  minutes: number;
+  wpm: number;
+  accuracy: number;
+  letters: string[];
+  level: number;
+}
+
 export interface History {
   rounds: Round[];
   count: number;
@@ -24,7 +33,6 @@ export interface Layout {
 export interface LayoutFinger {
   name: string;
   color: string;
-  light: string;
 }
 
 export interface LearnResult {
@@ -52,6 +60,10 @@ export interface Letter {
   done: boolean;
 }
 
+export interface Overview {
+  days: Day[];
+}
+
 export interface Pair {
   pair: string;
   cost: number;
@@ -63,6 +75,7 @@ export interface PortionRequest {
   recent: string[];
   kind: string;
   level: number;
+  with: string;
 }
 
 export interface Portions {
@@ -113,6 +126,7 @@ export interface Round {
   consistency?: number | null;
   unlocked?: number;
   finishedAt: string;
+  learnt?: string;
   keys?: Sample[];
 }
 

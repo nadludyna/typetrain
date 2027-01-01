@@ -6,8 +6,8 @@
 // as nothing moves in it; clicks that come sooner wait and are made together.
 
 import { flushSync } from "svelte";
+import { VIEW_MS } from "../core/calm.svelte";
 import { app } from "../core/state.svelte";
-import { VIEW_MS } from "../typing/boardState.svelte";
 
 let wanted = app.theme; // what the clicks so far ask for: the page follows at its own pace
 let last = Number.NEGATIVE_INFINITY;

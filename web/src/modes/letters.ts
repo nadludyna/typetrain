@@ -12,13 +12,18 @@ export class LetterStream {
     private level = 0,
   ) {}
 
-  private async ask(req: Pick<PortionRequest, "start" | "recent">): Promise<Portions> {
-    const body: PortionRequest = { ...req, kind: "", level: this.level };
+  private async ask(req: Pick<PortionRequest, "start" | "recent"> & { with?: string }): Promise<Portions> {
+    const body: PortionRequest = { with: "", ...req, kind: "", level: this.level };
     return post<Portions>(`/api/${this.path}/portion`, body);
   }
 
   start() {
     return this.ask({ start: true, recent: [] });
+  }
+
+  /** wordWith is a word with these letters in it that is not among `recent`; undefined for none (Practice). */
+  async wordWith(letters: string, recent: string[]): Promise<string | undefined> {
+    return (await this.ask({ start: false, recent, with: letters })).words[0]?.[0];
   }
 
   /** next is more words; none once the round has its `words`. */

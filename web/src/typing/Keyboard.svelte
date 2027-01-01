@@ -26,20 +26,23 @@
 
   let {
     layout,
-    blank = "",
+    unnamed = "",
     next = "",
     to = next,
     pulse,
+    fills,
   }: {
     layout: Layout;
-    /** the letter whose key has nothing on it */
-    blank?: string;
+    /** the letter whose key does not show it */
+    unnamed?: string;
     /** the key that is lit */
     next?: string;
     /** the key the finger goes to: at once, also where the light waits for its turn (paced) */
     to?: string;
     /** the bumps on F and J, where the fingers look for them: whether they pulse; without it there are none */
     pulse?: boolean;
+    /** how much of each letter's key has its colour, 0 to 1; without it all of every key */
+    fills?: Readonly<Record<string, number>>;
   } = $props();
 
   const KEEP = [10, 10, 10, 1]; // keys drawn in each row
@@ -81,11 +84,10 @@
   const named = (ch: string) => homeKey(layout.rows, ch) === ch;
 
   let section: HTMLElement | undefined = $state();
-  const capOf = (ch: string) => [...(section?.querySelectorAll<HTMLElement>("[data-key]") ?? [])].find((k) => k.dataset.key === ch);
   // the press animation runs on the compositor, so it costs no style recalculation
   function dip(ch: string) {
-    capOf(ch)
-      ?.querySelector(".face")
+    section
+      ?.querySelector(`[data-key="${CSS.escape(ch)}"] > .face`)
       ?.animate([{ translate: "0 0" }, { translate: "0 5px", offset: 0.25 }, { translate: "0 0" }], { duration: 200, easing: EASE });
   }
   // A key moves at most once a second, however fast it is pressed: its side and the tray behind it differ in brightness,
@@ -110,7 +112,7 @@
   {/each}
   {#each keys as k (k.char)}
     {const space = $derived(k.char === " ")}
-    {const state = $derived(k.char === blank ? { blank: true } : !sign(k.char) ? {} : named(k.char) ? undefined : { blank: true })}
+    {const state = $derived(!sign(k.char) ? { unnamed: k.char === unnamed, fill: space || !fills ? undefined : (fills[k.char] ?? 0) } : named(k.char) ? undefined : { blank: true })}
     {const now = $derived(k.char === next && next !== "")}
     <div
       class={"at sharp-layer"}

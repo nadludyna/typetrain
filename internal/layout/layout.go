@@ -14,12 +14,11 @@ type Key struct {
 }
 
 // Finger is a finger and its colour: the same finger of either hand wears one,
-// four colours far apart, so a key's finger is told at a glance. Color is for
-// the dark page; Light, deeper, for the light one.
+// four colours far apart, so a key's finger is told at a glance. The page makes
+// its shades for the dark and the light theme from it.
 type Finger struct {
 	Name  string `json:"name"`
 	Color string `json:"color"`
-	Light string `json:"light"`
 }
 
 type Layout struct {

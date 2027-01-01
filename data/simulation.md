@@ -28,11 +28,12 @@ In Reinforce:
 - **Short words** begin the round.
 - **Missed words** come back in later rounds too: 3 and 9 rounds after they were typed right. Only the 10000 most common words do, which are also the words of Learn.
 - **Letters behind the goal** take turns in the other places.
+- **A stumble** brings one more word with the same letters, at the end of the text and in place of the next planned one. It is the first wrong letter of a word or, in a word without one, its slowest press from 1.8 times the round's median; with the letter before it, they are the pair. No second word is chosen while one for the same letters is still to come. The page finds the stumble (`web/src/modes/stumble.ts`) and asks the server for the word (`web/src/modes/live.ts`).
 - **Rest.** A word is likely again only about 20 rounds after it was typed. A family rests with its words, and a letter waits for its turn while they do, so two rounds in a row are seldom about the same move.
 
 ## How it works
 
-- **The app, not a copy of it.** Each typist gets their own app: `trainer.New` with `config.Default()`, a memory store and the HTTP handlers of Learn and Practice. A round is asked for and sent the way the page does it: its words a few at a time, those with a mistake again at its end, then the result with every press. In Practice the word level follows the standing after each round, as the page does.
+- **The app, not a copy of it.** Each typist gets their own app: `trainer.New` with `config.Default()`, a memory store and the HTTP handlers of Learn and Practice. A round is asked for and sent the way the page does it: its words a few at a time, in Practice with those for the stumbles of the round, those with a mistake again at its end, then the result with every press. In Practice the word level follows the standing after each round, as the page does.
 - **Random words** are the baseline: words drawn from the open letters (Learn) or the word level (Practice), each as likely as any other. They are sent as the same result, so letters open, the goal steps and the level moves by the same rules; in Learn only the words that have the letter in focus fill it.
 - **Everyday words** are the second baseline in Practice: words of the level drawn as often as they come in everyday text.
 - **The typist.** Each letter starts with a share of mistakes and a time per press drawn between two bounds, and every press of it moves both a little closer to a floor. Three kinds: a beginner and a middle typist, who learn, and a fast, steady one, who does not. Their numbers are in `sim.Default` and `sim.Kinds`.
@@ -53,21 +54,21 @@ Median of 20 typists of each kind. Stuck: did not open every letter in 1000 roun
 
 | typist | words | half the letters | all 26 | stuck | again | different |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 39 | 82 | 0 | 18 % | 550 |
-| beginner | random with focus | 38 | 81 | 0 | 26 % | 480 |
-| beginner | random words | 90 | 737 | 0 | 28 % | 124 |
-| middle | the app | 37 | 78 | 0 | 18 % | 577 |
-| middle | random with focus | 37 | 78 | 0 | 24 % | 495 |
-| middle | random words | 89 | 733 | 0 | 28 % | 124 |
-| fast, steady | the app | 43 | 108 | 0 | 20 % | 487 |
-| fast, steady | random with focus | 46 | 117 | 0 | 28 % | 405 |
-| fast, steady | random words | 97 | 784 | 0 | 31 % | 95 |
+| beginner | the app | 40 | 82 | 0 | 1 % | 653 |
+| beginner | random with focus | 39 | 82 | 0 | 9 % | 596 |
+| beginner | random words | 97 | 749 | 0 | 5 % | 411 |
+| middle | the app | 37 | 77 | 0 | 1 % | 691 |
+| middle | random with focus | 37 | 78 | 0 | 9 % | 613 |
+| middle | random words | 94 | 746 | 0 | 5 % | 411 |
+| fast, steady | the app | 48 | 108 | 0 | 1 % | 516 |
+| fast, steady | random with focus | 50 | 120 | 0 | 10 % | 492 |
+| fast, steady | random words | 108 | 794 | 0 | 6 % | 412 |
 
 <!-- /sim -->
 
 All three groups take the same first-attempt check. In training, the unrestricted random group draws from all available words, so many words cannot advance the current letter. The focused random group draws uniformly from words containing the target letter in all stages. This second comparison isolates the added value of word selection beyond requiring a target letter.
 
-The median beginner opened the last letter in 82 rounds with the app and in 81 with focused random words. The app reduced immediate word repetition from 26% to 18%: the first letters have few words, 41 for S, and a round takes 25 of them. These simulations do not establish faster learning in people. Opening the last letter precedes completing it.
+The median beginner opened the last letter in 82 rounds with the app and with focused random words alike. The app reduced immediate word repetition from 9% to 1%. Learn begins with as many letters as it takes for each of them to have more words than its three rounds need: with six letters F had 24 words, with nine it has 116. These simulations do not establish faster learning in people. Opening the last letter precedes completing it.
 
 ### The control group
 
@@ -77,9 +78,9 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 1.4 % | 2.4 % | 1.2 % |
-| random with focus | 1.6 % | 2.2 % | 1.3 % |
-| random words | 18.6 % | 18.6 % | 8.0 % |
+| the app | 1.3 % | 2.4 % | 1.2 % |
+| random with focus | 1.4 % | 2.3 % | 1.2 % |
+| random words | 24.5 % | 23.7 % | 7.8 % |
 
 <!-- /sim -->
 
@@ -97,13 +98,13 @@ Mean of 20 typists of each kind: wpm in everyday text, before Practice and after
 
 | typist | words | before | 1000 | 2000 | 4000 | 8000 | again | different |
 |---|---|--:|--:|--:|--:|--:|--:|--:|
-| beginner | the app | 17.6 | 28.7 | 37.2 | 46.8 | 53.0 | 1 % | 692 |
+| beginner | the app | 17.6 | 28.9 | 37.3 | 46.9 | 53.1 | 0 % | 696 |
 | beginner | everyday words | 17.6 | 28.8 | 37.0 | 46.8 | 53.1 | 17 % | 476 |
 | beginner | random words | 17.6 | 28.8 | 37.6 | 46.7 | 52.4 | 2 % | 880 |
-| middle | the app | 30.0 | 39.8 | 45.4 | 50.5 | 54.2 | 1 % | 699 |
+| middle | the app | 30.0 | 39.8 | 45.3 | 50.6 | 54.2 | 1 % | 701 |
 | middle | everyday words | 30.0 | 39.9 | 45.4 | 50.8 | 54.4 | 17 % | 476 |
 | middle | random words | 30.0 | 39.7 | 45.3 | 50.3 | 53.5 | 2 % | 880 |
-| quick | the app | 47.4 | 63.6 | 73.1 | 83.0 | 91.0 | 1 % | 708 |
+| quick | the app | 47.4 | 63.6 | 73.1 | 83.0 | 91.0 | 1 % | 706 |
 | quick | everyday words | 47.4 | 63.5 | 73.0 | 83.0 | 90.8 | 17 % | 476 |
 | quick | random words | 47.4 | 63.5 | 72.8 | 82.3 | 89.7 | 2 % | 880 |
 
@@ -119,7 +120,7 @@ Mean of 20 typists of each kind: wpm in everyday text, before Practice and after
 
 | typist | words | first goal | stuck | goal then, wpm | word level then | own wpm then |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 40 | 0 | 50 | 10 (25000 words) | 59 |
+| beginner | the app | 39 | 0 | 50 | 10 (25000 words) | 59 |
 | beginner | random words | 217 | 2 | 50 | 10 (25000 words) | 59 |
 | middle | the app | 33 | 0 | 50 | 10 (25000 words) | 60 |
 | middle | random words | 157 | 0 | 50 | 10 (25000 words) | 59 |
@@ -142,7 +143,7 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 258 ms | 331 ms | 248 ms |
+| the app | 257 ms | 341 ms | 248 ms |
 | random words | 314 ms | 331 ms | 279 ms |
 
 <!-- /sim -->
@@ -159,9 +160,9 @@ With the app the slow letters it saw come close to the rest, while those it neve
 
 | words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 82 | 12134 | 40 | 6930 | 133 ms |
-| without the hands | 81 | 11370 | 38 | 5194 | 222 ms |
-| random words | 743 | 130175 | 217 | 42976 | 209 ms |
+| the app | 82 | 12657 | 42 | 6961 | 133 ms |
+| without the hands | 82 | 11667 | 38 | 5527 | 199 ms |
+| random words | 751 | 131486 | 217 | 42976 | 209 ms |
 
 <!-- /sim -->
 
@@ -177,8 +178,8 @@ Before this rule a single typo made a rare pair look slow, and the next rounds b
 
 | words | slow ones | others, by mistake |
 |---|--:|--:|
-| the app | 93.5 % | 6.5 % |
-| one typo counts | 78.8 % | 21.2 % |
+| the app | 95.4 % | 4.6 % |
+| one typo counts | 80.6 % | 19.4 % |
 
 <!-- /sim -->
 
@@ -188,14 +189,14 @@ Mean of 20 typists of each kind, with 6 of the 30 most common pairs weak: half o
 
 | typist | words | 4000: delay | mistakes | wpm | 12000: delay | mistakes | wpm |
 |---|---|--:|--:|--:|--:|--:|--:|
-| beginner | the app | 167 ms | 10.3 % | 46.2 | 63 ms | 4.4 % | 54.8 |
-| beginner | one typo counts | 173 ms | 9.9 % | 46.1 | 70 ms | 4.5 % | 54.8 |
+| beginner | the app | 167 ms | 9.9 % | 46.1 | 70 ms | 4.2 % | 54.7 |
+| beginner | one typo counts | 169 ms | 10.3 % | 46.1 | 71 ms | 5.0 % | 54.8 |
 | beginner | random words | 220 ms | 12.7 % | 46.1 | 128 ms | 7.1 % | 53.8 |
-| middle | the app | 124 ms | 9.0 % | 49.9 | 63 ms | 4.8 % | 55.3 |
-| middle | one typo counts | 134 ms | 8.5 % | 49.8 | 67 ms | 4.3 % | 55.3 |
+| middle | the app | 119 ms | 9.0 % | 49.9 | 65 ms | 4.0 % | 55.3 |
+| middle | one typo counts | 132 ms | 8.8 % | 49.9 | 64 ms | 4.4 % | 55.4 |
 | middle | random words | 224 ms | 12.8 % | 49.4 | 130 ms | 7.2 % | 54.4 |
-| quick | the app | 118 ms | 7.9 % | 81.1 | 60 ms | 4.5 % | 93.6 |
-| quick | one typo counts | 126 ms | 8.8 % | 81.1 | 63 ms | 4.2 % | 93.4 |
+| quick | the app | 113 ms | 8.3 % | 81.3 | 61 ms | 4.0 % | 93.7 |
+| quick | one typo counts | 122 ms | 8.1 % | 81.3 | 65 ms | 4.0 % | 93.6 |
 | quick | random words | 224 ms | 12.9 % | 80.1 | 129 ms | 7.3 % | 91.7 |
 
 <!-- /sim -->

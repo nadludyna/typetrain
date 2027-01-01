@@ -2,16 +2,26 @@
   // The end of a round, in the place of its text, the same in Learn and Reinforce: what the round got on the left, over the
   // words that had a mistake, and the button that goes on at the right end of the text. The row over it, the line under it
   // and the board stay as the round left them, and nothing goes on by itself: Enter does, or the button.
+  import { linear } from "svelte/easing";
+  import { fade } from "svelte/transition";
+  import { ms } from "../core/motion";
   import { cardKeys } from "./cardKeys";
   import type { RoundResult } from "./result";
 
-  let { result, go }: { result: RoundResult; go: () => void } = $props();
+  let { result, go, open }: {
+    result: RoundResult;
+    go: () => void;
+    /** false once the next text is there: the result only fades out over it */
+    open: () => boolean;
+  } = $props();
+
+  const OUT_MS = 140;
 
   let card = $state<HTMLElement>();
-  cardKeys(() => [{ key: "Enter", go }], () => card);
+  cardKeys(() => [{ key: "Enter", go }], () => card, () => open());
 </script>
 
-<div bind:this={card} class="place appear" role="status" data-result><div class="result">
+<div bind:this={card} class="place" role="status" data-result out:fade|global={{ duration: ms(OUT_MS), easing: linear }}><div class="result">
   <div class="got">
     <h2>{result.title}</h2>
     {#if result.flaws.length}<p class="words">{#each result.flaws as word, i (i)}<span class="flaw">{#each word as { char, bad, extra }, j (j)}<i class={extra ? "extra" : { bad }}>{extra ? "+" : ""}{char}</i>{/each}</span>{" "}{/each}</p>{/if}
@@ -23,6 +33,8 @@
   .place {
     height: 100%;
     container-type: size;
+    /* from the moment the text has gone (typing/Text.svelte, away): the two are never seen together */
+    animation: fade 260ms 220ms var(--ease) backwards;
   }
   .result {
     display: flex;

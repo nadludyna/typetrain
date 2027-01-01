@@ -2,7 +2,7 @@
   // The row over Learn's text: the 26 letters in the order they open, each a key. While a round is typed the key of a
   // letter fills up with its finger's colour word by word, and is whole in it once the letter is learnt. The one
   // the round is about glows. Learn chooses it: there is nothing to press here.
-  import { fingerOf } from "../core/keys";
+  import { fingerColor } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts";
   import { tip } from "../ui/tip";
@@ -19,7 +19,7 @@
   {#each letters as l (l.char)}
     {const fill = $derived(l.char === about ? (marks.letter ?? l.level) : l.level)}
     {const level = $derived(`${fill}%`)}
-    <li class={["hue", { open: l.open, done: fill >= 100, about: l.char === about }]} style:--c={app.layout?.fingers[fingerOf(l.char)]?.color}>
+    <li class={["hue", { open: l.open, done: fill >= 100, about: l.char === about }]} style:--c={fingerColor(l.char)}>
       {#if l.open}
         <span class="key" role="img" aria-label="{l.char.toUpperCase()} {level}" {@attach tip(() => level)}
           ><i class="fill" style:clip-path="inset({100 - fill}% 0 0)"></i><span>{l.char}</span></span

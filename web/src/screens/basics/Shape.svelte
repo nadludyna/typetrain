@@ -2,15 +2,14 @@
   // The small picture of Basics, the keys of one of its rounds as they stand in the exercise, or of Learn, letters that
   // open one by one. Each key is in its finger's colour.
   import { spots } from "../../core/basics";
-  import { fingerOf } from "../../core/keys";
-  import { app } from "../../core/state.svelte";
+  import { fingerColor } from "../../core/keys";
 
   let { of }: { of: "basics" | "learn" } = $props();
 
   const KEYS = "frfvfdedcd"; // a round of Rows
-  const LETTERS = [..."saldfe"]; // those that Learn begins with
+  const LETTERS = [..."saldfe"]; // the first that Learn is about
   const [W, H] = [112, 40]; // from the middle of the first key to the middle of the last one
-  const color = (ch: string) => (ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
+  const color = (ch: string) => (ch === " " ? "var(--key-plain)" : fingerColor(ch));
   const keys = $derived(
     of === "learn"
       ? []

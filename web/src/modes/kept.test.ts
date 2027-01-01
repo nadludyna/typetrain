@@ -7,7 +7,7 @@ const source = (mode: "learn" | "practice"): Source => ({
   mode,
   words: () => 25,
   start: async () => ({ words: [], focus: "", pairs: [] }),
-  next: async () => [],
+  next: async () => ({ words: [] }),
   finish: () => Promise.reject(new Error("no round ends here")),
 });
 const kept = (s: Source): Kept => ({
@@ -15,7 +15,8 @@ const kept = (s: Source): Kept => ({
   round: new Round({ mark: () => {}, extras: () => {} }),
   cols: 37,
   starts: [0],
-  missed: -1,
+  held: 0,
+  owed: false,
 });
 
 describe("kept rounds", () => {

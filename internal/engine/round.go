@@ -254,6 +254,23 @@ func (g *Generator) Portions(n int, r Round, p Params) Portions {
 	return out
 }
 
+// With is one more word of the round, longer than these letters and with them in it: a pair the typist has just stumbled
+// on. None when the round has all such words.
+func (g *Generator) With(letters string, r Round, p Params) Portions {
+	b := g.build(r, p)
+	f := &family{}
+	for i, w := range b.words {
+		if len(w) > len(letters) && strings.Contains(w, letters) {
+			f.words = append(f.words, i)
+		}
+	}
+	out := Portions{Words: [][]string{}, Focus: r.Focus, Pairs: []Pair{}}
+	if i := b.pick(f, 1); i >= 0 {
+		out.Words = append(out.Words, []string{b.words[i]})
+	}
+	return out
+}
+
 // next is a word for a part of the round.
 func (b *builder) next(part part) int {
 	word := -1

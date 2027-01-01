@@ -41,7 +41,7 @@ export const set = (page: Page, kept: Record<string, unknown>) => page.evaluate(
 /** open shows a screen past the questions of the first visits, with these settings and rounds: the demo's, or "" for none. */
 export async function open(
   page: Page,
-  screen: "basics" | "learn" | "practice",
+  screen: "basics" | "learn" | "practice" | "progress",
   kept: Record<string, unknown> = {},
   data: string = demo(),
 ) {
@@ -49,17 +49,23 @@ export async function open(
   if (data) await bring(page, data);
   await set(page, { checkedIn: true, screen, ...kept });
   await page.reload();
-  await expect(screen === "basics" ? page.locator(".board") : letters(page).first()).toBeVisible();
+  const shown = { basics: ".board", progress: ".progress, .none" };
+  await expect(
+    screen === "basics" || screen === "progress" ? page.locator(shown[screen]) : letters(page).first(),
+  ).toBeVisible();
 }
 
 /** STEPS are the exercises of Basics, in order. */
-export const STEPS: Step[] = ["hands", "ladder"];
+export const STEPS: Step[] = ["hands", "ladder", "keys"];
 
-/** AT_END is what the browser keeps of a Basics typed through to its end. */
-export const AT_END = { basics: { step: "end", round: 0, done: STEPS } };
+/** atEnd is what the browser keeps at the end of a lap of Basics, with the pace of every lap so far. */
+export const atEnd = (...laps: number[]) => ({ basics: { step: "end", round: 0, done: STEPS, laps } });
+/** AT_END is the end of a lap fast enough for words. */
+export const AT_END = atEnd(41, 66);
 
-/** end is the heading at the end of Basics. */
-export const end = (page: Page) => page.getByRole("heading", { name: en["basics.end.title"], exact: true });
+/** end is the heading at the end of Basics: the pace of the lap. */
+export const end = (page: Page) =>
+  page.getByRole("heading", { name: new RegExp(en["basics.end.pace"].replace("{n}", "^\\d+")) });
 
 /** exercise is the picture of a round of Basics: its keys, in the order to press them. */
 export const exercise = (page: Page) => page.getByRole("region", { name: "Line to type" }).getByRole("img");

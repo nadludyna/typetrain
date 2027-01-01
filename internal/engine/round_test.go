@@ -17,6 +17,28 @@ func realGen(seed int64) *Generator {
 	return NewGenerator(strings.Fields(string(data.Words))[:2000], strings.Split("asdfjkl", ""), newRng(seed), testParams)
 }
 
+func TestWith_IsANewWordWithTheLetters(t *testing.T) {
+	g := realGen(1)
+	r := Round{Open: len(g.Order()), Letters: map[string]KeyStat{}, Recent: []string{"out", "about"}}
+	for range 20 {
+		got := g.With("ou", r, testParams).Words
+		if len(got) != 1 || len(got[0]) != 1 || !strings.Contains(got[0][0], "ou") || slices.Contains(r.Recent, got[0][0]) {
+			t.Fatalf("after %v: %v", r.Recent, got)
+		}
+		r.Recent = append(r.Recent, got[0][0])
+	}
+	for range 20 {
+		got := g.With("in", r, testParams).Words[0][0]
+		if got == "in" {
+			t.Fatal("the pair alone is no word to practise it in")
+		}
+		r.Recent = append(r.Recent, got)
+	}
+	if got := g.With("qz", r, testParams).Words; got == nil || len(got) != 0 {
+		t.Errorf("no word has qz: %v", got)
+	}
+}
+
 // play is a whole round, asked for portion by portion.
 func (g *Generator) play(r Round, p Params) []string {
 	for range p.RoundPortions {

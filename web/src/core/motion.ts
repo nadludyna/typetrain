@@ -1,6 +1,6 @@
 // The easing of every motion of the page: quick out, soft landing, no bounce.
 // CSS has it as var(--ease), Svelte as quintOut. Two have their own, more even:
-// the caret's glide, which would dash and stop at every key, and a new theme,
+// the caret's glide, which would dash at every key, and a new theme,
 // which would flash.
 export const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 

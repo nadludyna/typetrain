@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import type { PracticeStats } from "../src/core/api-types.ts";
 import { layoutProblems } from "./layout.ts";
-import { bring, finishes, goOn, keep, openReset, untyped } from "./page.ts";
+import { atEnd, bring, finishes, goOn, keep, openReset, untyped } from "./page.ts";
 import { args, repo, serve, sides } from "./sides.ts";
 
 const out = resolve(args.out ?? join(repo, "look"));
@@ -84,9 +84,17 @@ const STATES: State[] = [
     },
   },
   {
-    name: "basics-end", // kept as before the mini-games went, so --against an older ref shows its last page too
-    kept: { checkedIn: true, basics: { step: "games", round: 0, done: ["hands", "ladder", "words"] } },
+    name: "basics-keys", // some letters found, and a wrong key
+    kept: {
+      checkedIn: true,
+      basics: { step: "keys", round: 0, done: ["hands", "ladder"], found: { f: 3, j: 3, d: 3, k: 2, s: 2, l: 1 } },
+    },
+    act: (p) => p.keyboard.press("q"),
   },
+  { name: "basics-end", kept: { checkedIn: true, ...atEnd(31, 38, 44) } },
+  { name: "basics-end-ready", kept: { checkedIn: true, ...atEnd(31, 38, 44, 52, 66) } },
+  { name: "progress", kept: { screen: "progress", checkedIn: true }, demo: true },
+  { name: "progress-empty", kept: { screen: "progress", checkedIn: true } },
   { name: "learn", kept: { screen: "learn", checkedIn: true } },
   { name: "learn-typing", kept: { screen: "learn", checkedIn: true }, act: (p) => typeSome(p, 8) },
   {

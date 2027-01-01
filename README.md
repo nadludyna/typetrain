@@ -10,13 +10,15 @@ Learn to type without looking at the keys. All you need is a browser and a physi
 
 Choose a mode based on what you can already do. You can switch at any time.
 
-1. **Basics** — Find F and J by touch. Follow the highlighted finger and key, then practise reaching for the top and bottom rows and returning to the home row. Move on when you feel ready.
+1. **Basics** — Find F and J by touch. Follow the highlighted finger and key, then practise reaching for the top and bottom rows and returning to the home row, and find single letters from memory. Repeat the three exercises to get faster: at 60 keys a minute the site sends you on to words. You can also move on earlier.
 2. **Learn** — Start with the key labelled, then practise with its label hidden. Each round is 25 words. The third one checks the same letter in different words: get at least 22 right on your first try to move on. Otherwise you keep your progress and try another set.
-3. **Reinforce** — Practise your weak spots on real words: the letter pairs that slow you down and the words you got wrong before. There are ten levels, from the 200 most common English words to 25,000. Each word you get right adds 1% to the level, at any speed. If you already touch type, start here.
+3. **Reinforce** — Practise your weak spots on real words: the letter pairs that slow you down and the words you got wrong before. Stumble on a pair, and a new word with it joins the end of the text as you type. There are ten levels, from the 200 most common English words to 25,000. Each word you get right adds 1% to the level, at any speed. If you already touch type, start here.
 
 Learn also brings back a letter or pair you often miss or type more slowly than usual. For example, if the move from **A** to **S** is difficult, you might see *last* and *fast* while learning **T**. [Selection rules and simulation results](data/simulation.md)
 
-In Learn and Reinforce, any word you mistype comes back at the end of the round until you get it right. Finish the round to save your progress. The result shows the words you mistyped. Press **Enter** to continue.
+In Learn and Reinforce, any word you mistype comes back at the end of the round until you get it right. Finish the round to save your progress. The result shows the words you mistyped. Press **Enter** to continue. Press **Tab** during a round to start over with new words; the unfinished round isn't saved.
+
+**Progress** shows your speed, the letters and levels you reached and how much you typed, day by day. Point at a day, or use the left and right arrow keys, to see its numbers.
 
 Exercises and the interface are in English. On GitHub Pages, your progress stays in the browser you use to practise.
 

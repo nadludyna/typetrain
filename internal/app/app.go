@@ -10,6 +10,7 @@ import (
 	"typetrain/internal/config"
 	"typetrain/internal/modes/learn"
 	"typetrain/internal/modes/practice"
+	"typetrain/internal/overview"
 	"typetrain/internal/storage"
 	"typetrain/internal/trainer"
 )
@@ -34,6 +35,7 @@ func newWith(cfg config.Config, store storage.Store, guests bool) (http.Handler,
 	mux := http.NewServeMux()
 	learn.Register(mux, t)
 	practice.Register(mux, t)
+	overview.Register(mux, t)
 	registerData(mux, t)
 	mux.HandleFunc("GET /api/layout", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

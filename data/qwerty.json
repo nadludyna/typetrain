@@ -1,14 +1,14 @@
 {
   "fingers": {
-    "lp": { "name": "Left pinky",  "color": "#ef91c7", "light": "#a8347f" },
-    "lr": { "name": "Left ring",   "color": "#bb9af4", "light": "#763ebd" },
-    "lm": { "name": "Left middle", "color": "#79b9fb", "light": "#2063b0" },
-    "li": { "name": "Left index",  "color": "#61d5c0", "light": "#006d64" },
-    "ri": { "name": "Right index", "color": "#61d5c0", "light": "#006d64" },
-    "rm": { "name": "Right middle","color": "#79b9fb", "light": "#2063b0" },
-    "rr": { "name": "Right ring",  "color": "#bb9af4", "light": "#763ebd" },
-    "rp": { "name": "Right pinky", "color": "#ef91c7", "light": "#a8347f" },
-    "th": { "name": "Thumb",       "color": "#a3abb5", "light": "#5f6673" }
+    "lp": { "name": "Left pinky",  "color": "#ef91c7" },
+    "lr": { "name": "Left ring",   "color": "#bb9af4" },
+    "lm": { "name": "Left middle", "color": "#79b9fb" },
+    "li": { "name": "Left index",  "color": "#61d5c0" },
+    "ri": { "name": "Right index", "color": "#61d5c0" },
+    "rm": { "name": "Right middle","color": "#79b9fb" },
+    "rr": { "name": "Right ring",  "color": "#bb9af4" },
+    "rp": { "name": "Right pinky", "color": "#ef91c7" },
+    "th": { "name": "Thumb",       "color": "#a3abb5" }
   },
   "offsets": [0, 0.25, 0.75],
   "rows": [

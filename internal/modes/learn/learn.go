@@ -28,8 +28,8 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if req.Kind != "" || req.Level != 0 {
-		trainer.Bad(w, "kind, level: Learn makes only the usual round")
+	if req.Kind != "" || req.Level != 0 || req.With != "" {
+		trainer.Bad(w, "kind, level, with: Learn makes only the usual round")
 		return
 	}
 	out, err := m.t.LetterPortions(user, req, false)
@@ -77,7 +77,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		return
 	}
 	round := m.t.Round(res, storage.ModeLearn)
-	round.Unlocked, round.Lap = done.Progress.Unlocked, done.Lap
+	round.Unlocked, round.Lap, round.Learnt = done.Progress.Unlocked, done.Lap, done.Learnt
 	if err := m.t.Store.Save(user, &done.Progress, &round); err != nil {
 		trainer.Fail(w, err)
 		return

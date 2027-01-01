@@ -25,22 +25,16 @@ async function open(page: Page, screen: "basics" | "learn" | "practice", kept: R
   await ready(page);
 }
 
-/** noWords leaves the page without the words after a round's first ones; the page says so once it asks for them. */
-const noWords = (page: Page) =>
-  page.route("**/api/*/portion*", (route) =>
-    route.request().postDataJSON().start
-      ? route.continue()
-      : route.fulfill({ status: 500, json: { error: "internal error" } }),
-  );
-
-/** askWords types a new round until the page has asked for its next words, and says that they do not come. */
-async function askWords(page: Page) {
+/** loseServer types into a new round and asks for another one with Tab, which does not come: the page says so over the
+ * round. The server is back once the page's routes are gone. */
+async function loseServer(page: Page) {
+  await page.unroute("**/portion");
   await page.reload();
   await expect(letters(page).first()).toBeVisible();
-  const message = page.getByText("No connection to the server");
-  for (let n = 0; n < 60 && !(await message.count()); n++)
-    await page.keyboard.type((await untyped(page)).slice(0, 4), { delay: 40 });
-  await expect(message).toBeVisible();
+  await page.route("**/portion", (route) => route.fulfill({ status: 500, json: { error: "internal error" } }));
+  await page.keyboard.type((await untyped(page)).slice(0, 4), { delay: 40 });
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("No connection to the server")).toBeVisible();
 }
 
 async function ready(page: Page) {
@@ -680,7 +674,6 @@ const below = (page: Page) =>
 test("nothing but the footer stands under the board: no hint, no button, no message", async ({ page }) => {
   test.slow(); // the first words of a round in three windows
   await open(page, "practice");
-  await noWords(page);
   for (const [width, height] of [
     [1366, 768],
     [1320, 660],
@@ -689,7 +682,7 @@ test("nothing but the footer stands under the board: no hint, no button, no mess
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(700);
     expect(await below(page), `a round at ${width}`).toEqual([]);
-    await askWords(page);
+    await loseServer(page);
     await page.waitForTimeout(300);
     expect(await below(page), `with a message, at ${width}`).toEqual([]);
   }
@@ -700,7 +693,6 @@ test("a message stands over the board and covers no letter, no option, no key an
 }) => {
   test.slow(); // the first words of a round in ten windows
   await open(page, "practice");
-  await noWords(page);
   const message = page.getByText("No connection to the server");
   const covered = () =>
     message.evaluate((el) => {
@@ -732,29 +724,29 @@ test("a message stands over the board and covers no letter, no option, no key an
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(300);
-    await askWords(page);
+    await loseServer(page);
     await page.waitForTimeout(300);
     expect(await covered(), `a round at ${width}×${height}`).toEqual([]);
   }
   await page.setViewportSize({ width: 768, height: 1024 });
-  await askWords(page);
+  await loseServer(page);
   await page.keyboard.press("Alt+1"); // in Basics it stands over the keys of the exercise
   await expect(page.locator(".path")).toBeVisible();
   await page.waitForTimeout(600);
   expect(await covered(), "Basics").toEqual([]);
   await page.keyboard.press("Alt+3");
   await page.waitForTimeout(600);
-  // the server is back, and the words asked for come: the message is no longer true
-  await page.unroute("**/api/*/portion*");
-  await type(page, 60);
+  // the server is back, and the text asked for comes: the message is no longer true
+  await page.unroute("**/portion");
+  await type(page, 2); // the round left for Basics goes on
+  await page.keyboard.press("Tab");
   await expect(message).toHaveCount(0);
 });
 
 test("a message is in sight wherever a window too low for the page is scrolled to", async ({ page }) => {
   await page.setViewportSize({ width: 683, height: 384 });
   await open(page, "practice");
-  await noWords(page);
-  await askWords(page);
+  await loseServer(page);
   const message = page.getByText("No connection to the server");
   await expect(message).toBeVisible();
   for (const to of [0, 80, 1000]) {

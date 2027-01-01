@@ -5,15 +5,15 @@
 </script>
 
 <script lang="ts">
-  // The typing screen every mode shares: the text, the caret, the line under them and what the keys of the board show. Its
-  // words come from a Source (modes/); the rules of a press are in core/round.ts.
-  import { tick, untrack } from "svelte";
+  // The typing screen every mode shares: it runs a round from its first words to its result. The words come from a Source
+  // (modes/) through a Supply, the rules of a press are in core/round.ts, and the text is on a Sheet, which Text.svelte
+  // draws. Under it is the mode's line, and the keys of the board show what to press.
+  import { untrack } from "svelte";
+  import { VIEW_MS } from "../core/calm.svelte";
   import { letterOf } from "../core/keys";
-  import { breakLines, columns } from "../core/lines";
-  import { EASE, reduced } from "../core/motion";
   import { type Pause, pauseAfter } from "../core/pause";
   import { canRetry, Erased, RETRY_MS } from "../core/api";
-  import { type Draw, Mark, type Pace, Round } from "../core/round";
+  import { type Pace, Round } from "../core/round";
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts";
@@ -22,10 +22,12 @@
   import type { ModeView } from "../modes/modes";
   import type { Live, RoundResult } from "../modes/result";
   import Result from "../modes/Result.svelte";
-  import type { Card, Source } from "../modes/source";
+  import type { Card, More, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
-  import { board, Layer, VIEW_MS } from "./boardState.svelte";
-  import Caret from "./Caret.svelte";
+  import { board, Layer } from "./boardState.svelte";
+  import { Sheet } from "./sheet.svelte";
+  import { Supply } from "./supply";
+  import Text from "./Text.svelte";
 
   let { source, view, after }: {
     source: Source;
@@ -37,18 +39,13 @@
   const Line = $derived(view.line);
 
   const SAVING_MS = 400; // a save, or the next words, that take longer say so: on a fast connection nothing flickers
-  const WORDS_MS = 150; // new words at the end of the text fade in
 
-  let chars = $state<string[]>([]);
-  let marks = $state<Mark[]>([]);
-  let slips = $state<string[]>([]);
-  let extras = $state<Record<number, string[]>>({});
-
+  // a screen is made for one mode and keeps it (screens/ModeScreen.svelte)
+  const sheet = new Sheet(untrack(() => source.mode) === "learn");
   let pos = $state(0);
   let typed = $state(0);
   let started = $state(false);
-  let back = $state(-1); // where the words that came back after a mistake begin, -1 for none
-  let pause = $state<Pause>("");
+  let pause: Pause = "";
   let woke = 0; // when a key that typed nothing last ended a pause
   /** the round just finished: it stands in the place of the text until the typist goes on */
   let shown = $state.raw<RoundResult | null>(null);
@@ -57,112 +54,50 @@
   let ended = $state(false); // this text's round is over: a text it left in the middle has no key to press
   let saving = $state(false); // a round's end on its way to the server, for longer than SAVING_MS
   let late = $state(false); // the text is typed to its end, or there is none, and the next words are still on their way
-  let queue: Promise<void> = Promise.resolve();
-  let asked: number[] = []; // the round's portions asked for and not in yet, oldest first
-  let missed = -1; // a portion that did not come: asked again when the next one is done, instead of it
+  let quick = $state(false); // the text on the screen was asked for with Tab
   let generation = 0;
 
-  let box = $state<HTMLDivElement>();
-  let slide = $state<HTMLDivElement>();
-  let cell = $state<HTMLElement>(); // one character of the text, to measure
-  let spans: HTMLSpanElement[] = $state([]);
-  let texts = $state(0); // the texts shown so far: a new one is a new element, so nothing glides over from the old one
-
-  // The text is set in lines of `cols` characters (core/lines.ts). --lines of them are shown (app.css): three, fewer in
-  // a short window. With three, the line being typed is the middle one from the second line on; with fewer, the first
-  let cols = $state(0);
-  let shownLines = $state(3);
-  let starts = $state.raw<number[]>([]); // the index each line begins at
-  const firsts = $derived(new Set(starts.slice(1)));
-  const row = $derived(Math.max(0, starts.findLastIndex((s) => s <= pos)));
-  let whole = $state(false); // the round's last word is on the screen: no line comes after the last one
-  const scroll = $derived.by(() => {
-    const to = row - (shownLines >= 3 ? 1 : 0);
-    if (!whole) return Math.max(0, to);
-    // Centre a complete, short Learn exercise in the space already reserved
-    // for text. The caret and letters share the same translated layer.
-    if (source.mode === "learn" && starts.length < shownLines) return (starts.length - shownLines) / 2;
-    return Math.max(0, Math.min(to, starts.length - shownLines));
-  });
+  let text = $state<Text>();
 
   const slots = $derived(source.words());
-  const next = $derived(chars[pos] ?? "");
+  const next = $derived(sheet.chars[pos] ?? "");
 
   let paces = $state.raw<Pace[]>([]); // how fast each word was, of the round typed or, until it is begun, of the last one
-  /** the colour of each letter that did its work: the presses that counted of the letter a round is about (Learn) */
-  let lit = $state.raw<string[]>([]);
   /** the letter the words of the round were chosen for (Learn) */
-  let aim = $state.raw<{ letter: string; ink: string } | null>(null);
+  let aim = $state.raw<ReturnType<NonNullable<Source["aim"]>>>(null);
   /** measureWords is how fast each word was, once one more or one less of them is typed. */
   function measureWords() {
     paces = round.paces();
   }
 
-  // what the round marks is drawn here
-  const draw: Draw = {
-    mark: (i, m, slip) => {
-      marks[i] = m;
-      slips[i] = slip;
-    },
-    extras: (at, letters) => {
-      extras[at] = letters;
-    },
-  };
   // the round being typed. One without words takes no keys: it is here before the first text and after a round's end
-  let round = new Round(draw);
+  let round = new Round(sheet);
+  let supply = supplyOf(round);
 
-  function add(portions: string[][]) {
-    const before = chars.length;
-    round.append(portions);
-    // the server sends whole portions: what is after the round's last letter is not shown
-    const end = round.endAt < 0 ? round.text.length : round.endAt;
-    chars.push(...round.text.slice(before, end));
-    marks.push(...round.marks.slice(before, end));
-    slips.push(...round.slips.slice(before, end));
-    setLines(before);
-    whole = round.endAt >= 0;
-    late = false;
+  /** begin makes a round of so many words the one being typed; of none, until there is a text. */
+  function begin(words = 0) {
+    round = new Round(sheet, words);
+    supply = supplyOf(round);
   }
 
-  /** setLines breaks the text into lines from its last line on; the letters before `kept` stay on theirs. */
-  function setLines(kept: number) {
-    if (!cols) measure();
-    const from = starts.at(-1) ?? 0;
-    const end = round.endAt >= 0;
-    const balance = source.mode === "learn" && end && !kept;
-    starts = [...starts.slice(0, -1), ...breakLines(chars.join(""), cols, { from, kept, end, balance })];
-  }
-
-  /** measure reads how many characters and lines the window has room for. On a change the text is set anew, at once: a
-   * glide from the old place would show the caret outside the lines or away from its letter. */
-  function measure() {
-    if (!box?.clientWidth || !cell) return; // the screen is hidden
-    const style = getComputedStyle(box);
-    const room = Number(style.getPropertyValue("--lines"));
-    const width = box.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
-    const fit = columns(width, Number.parseFloat(getComputedStyle(cell).width));
-    if (fit === cols && room === shownLines) return;
-    shownLines = room;
-    if (fit !== cols) {
-      cols = fit;
-      starts = [];
-      if (chars.length) setLines(0);
-    }
-    void tick().then(() => {
-      for (const glide of slide?.getAnimations({ subtree: true }) ?? []) glide.finish();
+  function supplyOf(r: Round) {
+    return new Supply({
+      next: () => source.next(r),
+      current: () => r === round,
+      came: (more) => {
+        if (!more.words.length) return; // the round has all its words, and the server was not asked
+        if (more.served) answered();
+        if (r === round) append(more);
+      },
+      failed: noText,
+      // the typist got to the text's end while these words were on their way, and they did not come
+      idle: () => round.done && !busy && finish(),
     });
   }
-  $effect(() => {
-    if (!box) return;
-    const watch = new ResizeObserver(measure);
-    watch.observe(box);
-    if (cell) watch.observe(cell); // larger letters in the same place
-    return () => watch.disconnect();
-  });
 
   /** load puts a new round on the screen once its text is there. Until then the round in progress stays as it is: if no
    * text comes, it can still be typed. */
-  async function load() {
+  async function load(tab = false) {
     const id = ++generation;
     clearTimeout(waiting);
     busy = true;
@@ -171,10 +106,12 @@
       answered();
       if (id !== generation) return;
       clear();
-      round = new Round(draw, source.words());
-      texts++;
+      begin(source.words());
+      sheet.texts++;
+      quick = tab;
       aim = source.aim?.() ?? null;
-      add(words);
+      round.append(words);
+      sheet.add(round);
     } catch {
       noText();
       if (id === generation) {
@@ -183,12 +120,27 @@
           clear();
           late = true;
         }
-        waiting = setTimeout(load, RETRY_MS);
+        waiting = setTimeout(() => load(), RETRY_MS);
       }
     } finally {
       if (id === generation) busy = false;
       app.firstText = true;
     }
+  }
+
+  let fresh = Number.NEGATIVE_INFINITY; // when Tab last asked for a new text
+
+  /** restart leaves the round that has been begun for one of other words: nothing of it counts, as after a reload. The
+   * same words again would let the typist learn a check of Learn by heart. */
+  function restart(e: KeyboardEvent) {
+    const again = e.repeat || e.timeStamp - fresh < VIEW_MS; // held or hammered: the text stays for a moment
+    // before the first letter Tab goes to the page's controls, as anywhere
+    if (!again && (round.startTime === null || busy)) return;
+    e.preventDefault();
+    if (again || busy) return;
+    fresh = e.timeStamp;
+    late = false;
+    void load(true);
   }
 
   function noText() {
@@ -204,42 +156,21 @@
 
   /** clear empties the screen of the last round's text and state. */
   function clear() {
-    chars = [];
-    lit = [];
-    marks = [];
-    slips = [];
-    extras = {};
-    starts = [];
+    sheet.clear();
     pos = typed = 0;
     shown = null;
     numbers = null;
     paces = [];
-    back = -1;
-    started = ended = saving = whole = false;
+    started = ended = saving = false;
     pause = "";
     app.focus = false;
-    queue = Promise.resolve();
-    asked = [];
-    missed = -1;
   }
 
   let waiting: ReturnType<typeof setTimeout> | undefined;
 
-  /** fadeIn fades in the letters from this one on: words that came while typing. Only those in sight: the text goes on
-   * below the lines shown. */
-  async function fadeIn(from: number) {
-    if (reduced()) return;
-    await tick();
-    const below = starts[Math.ceil(scroll + shownLines)] ?? chars.length;
-    for (let i = from; i < below; i++)
-      spans[i]?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WORDS_MS, easing: EASE });
-  }
-
   function press(ch: string, now: number) {
     if (busy || round.done) return;
     clearTimeout(waiting);
-    const at = pos;
-    const want = chars[at] ?? "";
     const out = round.type(ch, now);
     if (!out.taken) {
       // a key that types nothing still says the typist is here: the pause's notice goes, and the still time
@@ -254,10 +185,9 @@
     pause = "";
     if (!app.focus) {
       app.focus = true;
-      box?.scrollIntoView({ block: "nearest" }); // zoomed in far, the text may be below the window's edge
+      text?.bringIn();
     }
     pos = round.pos;
-    if (source.lit) lit = source.lit(round);
     const word = round.wordsTyped > typed;
     typed = round.wordsTyped;
     if (word) {
@@ -265,51 +195,21 @@
       const wpm = round.wpm();
       if (wpm !== null) numbers = { wpm, accuracy: round.accuracy() };
     }
-    if (out.portionDone >= 0) more(missed >= 0 ? missed : out.portionDone);
+    if (out.portionDone >= 0) supply.ask();
     // the words that had a mistake have come back at the end of the text
-    if (round.endAt > chars.length) {
-      back = round.backFrom;
-      append([]);
-    }
+    if (round.endAt > sheet.chars.length) append({ words: [] });
     // the text ran out before the round's end and no words are on their way: none will come (the server is
     // gone), so the round ends with what is typed and is saved, or waits in the browser, instead of being stuck
-    const stuck = round.done && !asked.length;
+    const stuck = round.done && !supply.waiting;
     if (out.roundDone || stuck) finish();
   }
 
-  function more(k: number) {
-    fetch(k, async (r) => {
-      const words = await source.next(r);
-      if (words.length) answered(); // with none the round has all its words, and the server was not asked
-      if (r !== round) return;
-      missed = -1;
-      if (words.length) append(words);
-    });
-  }
-
-  /** fetch gets more words for the round, one request after another; k is the portion they are for, -1 for none. */
-  function fetch(k: number, get: (r: Round) => Promise<void>) {
-    const r = round;
-    const waits = asked;
-    waits.push(k);
-    queue = queue.then(async () => {
-      try {
-        if (r === round) await get(r);
-      } catch {
-        noText();
-        if (r === round && k >= 0) missed = k;
-      } finally {
-        waits.shift();
-        // the typist got to the text's end while these words were on their way, and they did not come
-        if (r === round && !waits.length && round.done && !busy) finish();
-      }
-    });
-  }
-
-  function append(words: string[][]) {
-    const from = chars.length;
-    add(words);
-    void fadeIn(from);
+  function append({ words, stumble }: More) {
+    const from = sheet.chars.length;
+    round.append(words, stumble?.letters);
+    sheet.add(round);
+    late = false;
+    void text?.fadeIn(from, stumble);
   }
 
   async function finish() {
@@ -337,7 +237,7 @@
         // nothing goes on by itself: the next text is asked for by the key that says so (Result.svelte)
         shown = result;
         started = busy = false;
-        round = new Round(draw); // it takes no keys
+        begin(); // it takes no keys
         return;
       }
     } catch (err) {
@@ -348,7 +248,7 @@
     if (id !== generation) return;
     // the next text comes under the card: it is there when the card goes
     busy = false;
-    round = new Round(draw);
+    begin();
     started = false; // with the round: the line under the text counts the new one, which has no press yet
     await load();
   }
@@ -356,6 +256,10 @@
   keys(onKey);
   function onKey(e: KeyboardEvent) {
     if (e.metaKey || ((e.altKey || e.ctrlKey) && e.key !== "Backspace")) return;
+    if (e.key === "Tab") {
+      restart(e);
+      return;
+    }
     if (e.key === "Backspace") {
       e.preventDefault();
       if (busy) return;
@@ -426,7 +330,7 @@
     untrack(() => {
       shown = null;
       late = false;
-      round = new Round(draw); // the round of the old source is let go
+      begin(); // the round of the old source is let go
       if (!restore()) load();
     });
   });
@@ -438,18 +342,16 @@
     clear();
     aim = source.aim?.() ?? null;
     round = k.round;
-    round.draw = draw;
-    ({ cols, starts, missed } = k);
-    add([]); // the letters and the marks the round holds
-    extras = Object.fromEntries(round.extraLetters);
-    back = round.backFrom;
+    supply = supplyOf(round);
+    round.draw = sheet;
+    sheet.again(round, k);
     pos = round.pos;
     typed = round.wordsTyped;
     measureWords();
     numbers = typed ? { wpm: round.wpm() ?? 0, accuracy: round.accuracy() } : null;
     started = true;
     pause = "away"; // the next letter or space goes on
-    if (missed >= 0) more(missed); // words that were on their way when the screen closed
+    if (k.owed) supply.ask();
     return true;
   }
 
@@ -463,16 +365,17 @@
     stash({
       source,
       round,
-      cols,
-      starts,
-      missed: asked.find((k) => k >= 0) ?? missed,
+      cols: sheet.cols,
+      starts: sheet.starts,
+      held: sheet.held,
+      owed: supply.owed,
     });
-    round = new Round(draw);
+    begin();
   });
 
   // While a letter is typed from memory the finger still shows the way: only the key's letter is hidden, until the result
   board(Layer.screen, () => ({
-    blank: shown ? "" : view.blank?.(),
+    unnamed: shown ? "" : view.unnamed?.(),
     next: ended || shown ? "" : next,
   }));
 
@@ -501,43 +404,13 @@
   $effect(() => () => {
     app.focus = false;
   });
-
-  // Each kind of mistake has its own look (app.css): a wrong letter is the one that was typed, in red on a soft red
-  // patch; a letter left out stays pale on the same patch; letters too many stand small over the gap after their word
-  const LETTER: Record<Mark, string> = {
-    [Mark.Untyped]: "text-muted",
-    [Mark.Right]: "text-ink",
-    [Mark.Wrong]: "text-bad flaw",
-    [Mark.Skipped]: "text-muted missed",
-  };
 </script>
 
 <section class="round @container relative flex w-full flex-none flex-col" aria-label={T.name.text} aria-busy={busy} data-text-block>
   <span class="sr-only" aria-live="polite">{said}</span>
   <div class="framed">
-    <!-- a little wider than the text, so the caret is whole before its first letter -->
-    <div
-      bind:this={box}
-      class={["typed relative -mr-4 -ml-2 overflow-hidden pr-4 pl-2 sharp-layer [contain:layout_paint]", { away: shown }]}
-      style:height="calc(var(--lines) * 1lh)"
-      data-text-window
-    >
-      <span bind:this={cell} class="invisible absolute" aria-hidden="true">0</span>
-      {#key texts}
-        <!-- one line tall, so a new line moves it by a percent of itself; the caret is in it and moves with its line -->
-        <div bind:this={slide} class={["slide relative h-[1lh]", { glides: shownLines > 1 }]} style:--scroll={scroll}>
-          <!-- before the letters in the page, so under their ink. None without a text (the server did not answer): there is
-               nothing to type -->
-          {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
-          <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" style:--aim={aim?.ink} data-text>
-            {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span class="extra {firsts.has(i + 1) || i === chars.length - 1 ? 'last' : ''}">{extras[i].join("")}</span
-                >{/if}<span bind:this={spans[i]} class={[LETTER[marks[i] ?? Mark.Untyped], lit[i] && marks[i] === Mark.Right && "lit", ch === aim?.letter && !marks[i] && "aim", back >= 0 && i >= back && !marks[i] && "back"]} style:--lit={lit[i] || undefined} data-m={marks[i]}>{slips[i] || ch}</span
-              >{/each}
-          </div>
-        </div>
-      {/key}
-    </div>
-    {#if shown}<div class="result"><Result result={shown} go={() => busy || load()} /></div>{/if}
+    <Text bind:this={text} {sheet} {pos} {aim} away={!!shown} {quick} />
+    {#if shown}<div class="result"><Result result={shown} open={() => !!shown} go={() => busy || load()} /></div>{/if}
   </div>
   <Line {live} {waits} />
 </section>
@@ -561,15 +434,5 @@
   .result {
     position: absolute;
     inset: 0 var(--inset);
-  }
-  .away {
-    visibility: hidden;
-  }
-  .slide {
-    translate: 0 round(var(--scroll) * -100%, var(--dot)); /* whole pixels, as the caret in it */
-  }
-  /* where only one line is shown the next one is there at once: else the caret would be out of sight on its way in */
-  .glides {
-    transition: translate 140ms var(--ease);
   }
 </style>

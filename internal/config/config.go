@@ -136,7 +136,7 @@ func Default() Config {
 		LowerSpeed:            0.9,
 		LowerRounds:           6,
 		Difficulties:          []string{"expert", "master"},
-		Checkin:               Checkin{SomeLetters: 10},
+		Checkin:               Checkin{SomeLetters: 13},
 		HistoryRounds:         10,
 		GuestDays:             365,
 		Engine: engine.Params{
@@ -160,6 +160,7 @@ func Default() Config {
 			OrderWords:     5000,
 			CommonWords:    10000,
 			MinWords:       40,
+			LetterWords:    60, // of the OrderWords most common: among the CommonWords it is over 100, and the three rounds of a letter take 75
 			MinWordLetters: 2,
 
 			RoundPortions: 5, // × the words of a portion (engine/round.go) = a usual round of Practice
