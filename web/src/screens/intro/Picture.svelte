@@ -40,10 +40,8 @@
   const missed = $derived(Array.from({ length: words - need }, (_, i) => Math.floor(((i + 0.7) * words) / (words - need))));
   const rule = $derived(words ? T.intro.learn.rule(need, words) : "");
 
-  // how many words the levels have: the second one is shown on the way from the first to the last
-  const sizes = $derived(app.practice?.wordLevels ?? []);
-  const levelMs = (i: number) => [80, 730][i] ?? 1350 + (i - 2) * 100;
-  const LAST_MS = 2000;
+  const sizes = $derived(app.practice?.wordLevels ?? []); // how many words each level has
+  const level = $derived(220 / sizes.length); // the way from one level to the next
 
   const LINE = { x: center(10.5), first: 46, second: 117, last: 6.5 * CHAR }; // two lines of a text, and where their last words begin
   const PAIRS = [
@@ -110,19 +108,13 @@
     <g class="opens" style:--at="4560ms">{@render key("a", 143, 80, 46, { lit: 0 })}</g>
   {:else if of === "levels"}
     {#each sizes, i (i)}
-      {const x = $derived(11 + i * (214 / sizes.length))}
-      <rect class="track" {x} y="59" width={214 / sizes.length - 6} height="12" rx="3.5" />
-      <rect class="bar comes" style:--at={at(levelMs(i))} {x} y="59" width={214 / sizes.length - 6} height="12" rx="3.5" />
+      <rect class="track" x={8 + i * level} y="23" width={level - 6} height="24" rx="4" />
+      <rect class="bar comes" style:--at={at(120 + i * 194)} x={8 + i * level} y="23" width={level - 6} height="24" rx="4" />
     {/each}
-    <text class="level" x="11" y="35">{T.level.at(1)}</text>
-    <text class="size" x="11" y="120">{T.intro.practice.size(sizes[0] ?? 0)}</text>
-    <g class="opens" style:--at={at(levelMs(1))}>{@render arrow(79, 111, 25)}</g>
-    {#each [1, sizes.length - 1] as nth (nth)}
-      <g class={nth === 1 ? "meanwhile" : "opens"} style:--at={at(nth === 1 ? levelMs(1) : LAST_MS)} style:--for={at(LAST_MS - levelMs(1))}>
-        <text class="level far" x="219" y="35">{T.level.at(nth + 1)}</text>
-        <text class="size far" x="219" y="120">{T.intro.practice.size(sizes[nth] ?? 0)}</text>
-      </g>
-    {/each}
+    <text class="size" x="6" y="116">{T.intro.practice.size(sizes[0] ?? 0)}</text>
+    <g class="reaches">{@render arrow(54, 109, 22)}</g>
+    <text class="size most" x="88" y="116">{T.intro.practice.size(sizes.at(-1) ?? 0)}</text>
+    <text class="unit most" x="225" y="116">{T.intro.practice.words}</text>
   {:else if of === "mistake"}
     <rect class="patch comes" style:--at="2660ms" x={LINE.x + CHAR} y={LINE.first - 27} width={CHAR} height="36" rx="4" />
     <text class="meant" x={LINE.x + 1.5 * CHAR} y={LINE.first}>h</text>
@@ -171,15 +163,13 @@
   .less {
     font-size: 25px;
   }
-  .level {
-    font: 500 19px/1 var(--font-ui);
-    text-anchor: start;
-  }
   .size {
-    font-size: 27px;
+    font-size: 22px;
     text-anchor: start;
   }
-  .far {
+  .unit {
+    color: var(--sub);
+    font: 500 17px/1 var(--font-ui);
     text-anchor: end;
   }
   /* as the keys of an exercise (basics/Key.svelte) */
@@ -242,8 +232,7 @@
     fill: var(--bad-soft-ink);
   }
   /* only on the way: not in the picture at rest */
-  .meant,
-  .meanwhile {
+  .meant {
     opacity: 0;
   }
   /* as it comes back in the text (app.css, typed) */
@@ -299,8 +288,12 @@
     color: var(--muted);
     animation: show 120ms linear 2660ms backwards;
   }
-  .meanwhile {
-    animation: meanwhile var(--for) linear var(--at);
+  /* the number of words grows with the levels: its end is reached with the last one */
+  .reaches {
+    animation: faint 1940ms linear 120ms backwards;
+  }
+  .most {
+    animation: dim 460ms var(--ease) 1760ms backwards;
   }
   .returns {
     animation: return 900ms var(--ease) 3100ms backwards;
@@ -320,12 +313,6 @@
   }
   @keyframes show {
     from {
-      opacity: 1;
-    }
-  }
-  @keyframes meanwhile {
-    25%,
-    80% {
       opacity: 1;
     }
   }

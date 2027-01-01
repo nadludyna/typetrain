@@ -114,9 +114,10 @@ export const T = {
     },
     practice: {
       title: s("intro.practice"),
-      levels: s("intro.levels"),
+      levels: (n: number) => s("intro.levels", { n }),
       /** how many words a level has */
       size: written,
+      words: s("intro.words"),
       mistake: s("intro.mistake"),
       picked: s("intro.picked"),
     },

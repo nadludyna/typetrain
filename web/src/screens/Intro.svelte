@@ -13,7 +13,7 @@
 
   let { stage }: { stage: Stage } = $props();
 
-  const PARTS: Record<Stage, [Scene, string][]> = {
+  const parts = $derived<Record<Stage, [Scene, string][]>>({
     basics: [
       ["fingers", T.nav.basics],
       ["letters", T.nav.learn],
@@ -25,11 +25,11 @@
       ["check", T.intro.learn.check],
     ],
     practice: [
-      ["levels", T.intro.practice.levels],
+      ["levels", T.intro.practice.levels(app.practice?.wordLevels.length ?? 0)],
       ["mistake", T.intro.practice.mistake],
       ["picked", T.intro.practice.picked],
     ],
-  };
+  });
 
   const start = () => app.start();
   // the last round may still be typed on: Enter means something here only after a moment
@@ -47,7 +47,7 @@
   <h2 class="headline">{T.intro[stage].title}</h2>
   <div class="tray">
     <ol class={["parts", { steps: stage !== "practice" }]}>
-      {#each PARTS[stage] as [scene, name] (scene)}
+      {#each parts[stage] as [scene, name] (scene)}
         <li>
           <div class="picture"><Picture of={scene} /></div>
           <h3>{name}</h3>
