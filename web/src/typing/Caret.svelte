@@ -38,7 +38,7 @@
     content: "0";
     visibility: hidden;
   }
-  /* in the space between two characters, from the top of the tallest letter to the end of the longest tail, over the line
+  /* in the space between two characters, from the top of the tallest letter to the end of the longest tail, over the patch
      that marks a mistake (app.css): 3px wide at the text's full size, a whole number of the screen's pixels. That is all
      the room there is: only the w is so wide that its tip reaches the bar, and it is drawn over it */
   i::before {

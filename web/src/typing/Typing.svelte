@@ -502,8 +502,8 @@
     app.focus = false;
   });
 
-  // Each kind of mistake has its own look (app.css): a wrong letter is the one that was typed, on a red line; a letter left
-  // out stays pale, with a dash in its place; letters too many stand small over the gap after their word
+  // Each kind of mistake has its own look (app.css): a wrong letter is the one that was typed, in red on a soft red
+  // patch; a letter left out stays pale on the same patch; letters too many stand small over the gap after their word
   const LETTER: Record<Mark, string> = {
     [Mark.Untyped]: "text-muted",
     [Mark.Right]: "text-ink",

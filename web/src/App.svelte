@@ -1,8 +1,7 @@
 <script lang="ts">
   // The page: the header and the footer at the window's edges, and between them one frame, as wide as the board. The frame
-  // is a column with two places: in the
-  // first the screens change, in the second the board stays (typing/boardState.svelte.ts). A message comes between the two
-  // (ui/Toasts.svelte).
+  // is a column with two places: in the first the screens change, in the second the board stays
+  // (typing/boardState.svelte.ts). A message comes between the two (ui/Toasts.svelte).
   import { onMount, tick, untrack } from "svelte";
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
@@ -61,11 +60,7 @@
     if (ready) boardShown = true;
   });
 
-  const calm = settled(() => app.focus, VIEW_MS);
-  $effect.pre(() => {
-    app.calm = calm();
-  });
-  // The mouse ends it, and so does Shift+Tab, which puts the focus on a control. A move of the mouse in the middle of
+  // The mouse ends a round's focus, and so does Shift+Tab, which puts the focus on a control. A move of the mouse in the middle of
   // typing does not: with a hand that brushes it, what is still while the user types would move again at every letter
   let keyAt = Number.NEGATIVE_INFINITY;
   const REST_MS = 500;

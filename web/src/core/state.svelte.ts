@@ -39,8 +39,6 @@ class State {
   replaced = $state({ basics: 0, learn: 0, practice: 0 });
   /** focus: a round is being typed, until a pause, the end of the round or a mouse move */
   focus = $state(false);
-  /** calm: a round is typed. App.svelte sets it, twice a second at most */
-  calm = $state(false);
   /** asking: the first visit's question, before any mode, sends the typist to their own stretch: it stands in the
    * screen's place while nothing is typed yet in Learn or Practice and it is not answered */
   get asking() {

@@ -26,22 +26,13 @@
   --default-transition-duration: 120ms; /* what answers the hand; 180ms is a view taking the place of another */
   --default-transition-timing-function: var(--ease); /* the one easing, also where a class names none */
   --color-*: initial;
-  --color-paper: var(--paper);
   --color-ink: var(--ink);
   --color-sub: var(--sub); /* labels, notes, quiet buttons */
-  --color-faint: var(--faint); /* quiet labels, the modes not open */
-  --color-ghost: var(--ghost); /* a track, a chosen segment */
   --color-muted: var(--muted); /* text not typed yet */
-  --color-accent: var(--accent);
-  --color-accent-text: var(--accent-text);
-  --color-accent-line: var(--accent-line);
-  --color-on-accent: var(--on-accent);
   --color-bad: var(--bad);
-  --color-bad-soft: var(--bad-soft);
 
-  /* the corners: a key 12px, a small key 9px, what is on a key less by its distance from the edge */
+  /* the corners: a key 12px, a smaller thing less */
   --radius-*: initial;
-  --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 9px;
   --radius-xl: 12px;
@@ -79,7 +70,6 @@
   --lines: 3; /* lines of text shown */
   --top-row: 62px; /* the row over the text: the way of letters, or what the rounds are made of */
   --line-room: 60px; /* the line under the text: the round's numbers */
-  --card-top: var(--line-room); /* the space over a card */
   --text-room: calc(var(--top-row) + var(--line-room) + var(--lines) * var(--text-line));
   --room: var(--text-room); /* the place above the board, where there is height for it */
   --kb-gap: 44px; /* a message stands in it, over the board */
@@ -117,7 +107,6 @@
   --open-edge: rgb(255 255 255 / 0.14);
   --key-side: #1b1b1f;
   --key-off: #96969f; /* 4.8:1 on the cap */
-  --key-num: #b4b4bc; /* small words on a tile at the end of Basics */
   --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
   --on-key: #141416; /* on a key lit whole */
   --ink: #f1f1f3;
@@ -281,7 +270,6 @@
   --well: #f1f1f4;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --groove: #cfcfd7;
-  --key-num: #54545d;
   --key: #ffffff;
   --key-edge: transparent;
   --open-edge: rgb(255 255 255 / 0.45);
@@ -318,7 +306,6 @@
     --off: #9c9ca4; /* 7:1, and still far from the ink */
     --muted: #c0c0c7;
     --key-off: #d2d2d8;
-    --key-num: #e2e2e6;
     --ghost: #6a6a74;
     --groove: #6a6a74;
     --key-side: #4a4a52;
@@ -337,7 +324,6 @@
     --off: #515158;
     --muted: #4a4a52;
     --key-off: #3f3f46;
-    --key-num: #26262b;
     --ghost: #85858e;
     --groove: #85858e;
     --accent: #000000;
@@ -353,14 +339,6 @@
   src: url("/fonts/SpaceGrotesk.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
-}
-/* Space Grotesk has no arrow ("goal 30 → 40"): Geist Mono's */
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("/fonts/GeistMono-Medium.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+2192;
 }
 @font-face {
   font-family: "Geist Mono";
@@ -438,11 +416,11 @@
   & .aim {
     color: var(--aim);
   }
-  /* a wrong letter: red, on a soft patch as high as the letters */
   /* a word that had a mistake, once more */
   & .back {
     color: color-mix(in oklab, var(--bad) 70%, var(--off));
   }
+  /* a wrong letter: red, on a soft patch as high as the letters */
   & .flaw {
     background: var(--bad-soft-ink);
   }
@@ -474,7 +452,7 @@
 }
 
 /* A screen that speaks above the board (a card, the first question) has the same rows: its
-   headline is centred on the text's first line, its note is under it. */
+   headline is centred on the text's first line. */
 @utility headline {
   font-size: 36px;
   font-weight: 600;
@@ -493,16 +471,6 @@
     line-height: 34px;
     white-space: normal;
     text-wrap: balance;
-  }
-}
-@utility note {
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 28px;
-  color: var(--sub);
-  @variant short {
-    font-size: 16px;
-    line-height: 26px;
   }
 }
 
@@ -595,23 +563,6 @@
   font-weight: 500;
   line-height: 1.4;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
-}
-
-/* text in a finger's colour (--finger): the shade for the page it is on, from core/keys.ts */
-@utility finger-text {
-  color: var(--finger);
-}
-
-/* A value that changed in place: it slides in from below. */
-@utility tick {
-  animation: tick 120ms var(--ease) backwards;
-}
-
-@keyframes tick {
-  from {
-    opacity: 0;
-    translate: 0 5px;
-  }
 }
 
 /* The hover of every quiet control (modes, icon buttons, what a card and the data offer): text to ink on a soft fill. One
@@ -764,7 +715,7 @@ html.vt-theme * {
   }
   :focus-visible {
     /* the accent as text: on paper the plain accent is too pale to see */
-    outline: 2px solid var(--color-accent-text);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {

@@ -132,5 +132,4 @@ export const T = {
   },
   server: s("server"),
   session: { new: s("session.new") },
-  fingers,
 };
