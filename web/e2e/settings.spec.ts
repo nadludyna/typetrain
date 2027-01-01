@@ -1,11 +1,8 @@
-// The row over Reinforce's text, with the level that the rounds move, and what a small window or
-// another language does to it.
+// The row over Reinforce's text, with the level that the rounds move, and what a small window
+// does to it.
 
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
-import { pl } from "../src/core/texts/pl.ts";
-import { ru } from "../src/core/texts/ru.ts";
-import { full } from "./full.ts";
 import { layoutProblems } from "./layout.ts";
 import { atLevel, count, letters, options, settings, open as show, still, typeRound, untyped } from "./page.ts";
 
@@ -154,51 +151,47 @@ const SIZES = [
   { width: 820, height: 600 },
   { width: 683, height: 384 },
 ];
-for (const [lang, table] of Object.entries({ en, pl, ru }))
-  test(`the row has room in every window, before a round and in it (${lang})${full(lang !== "ru")}`, async ({
-    page,
-  }) => {
-    test.slow(); // many windows, one after another
-    await open(page, { lang }, atLevel(9)); // the longest words
-    const said = async (state: string) => {
-      await page.waitForTimeout(750); // the board has changed its size
-      const row = await rowProblems(page);
-      expect.soft([...row, ...(await page.evaluate(layoutProblems))], state).toEqual([]);
-    };
-    const keyboard = page.getByRole("region", { name: table["page.keyboard"] });
-    for (const size of SIZES) {
-      await page.setViewportSize(size);
-      const at = `${size.width}×${size.height}`;
-      await said(`${at}, before a round`);
-      await press(page, "Alt+k");
-      await expect(keyboard).toBeHidden();
-      await said(`${at}, the keyboard hidden`);
-      await press(page, "Alt+k");
-      await expect(keyboard).toBeVisible();
-      await press(page, (await text(page))[0] ?? "");
-      await expect(typed(page)).toHaveCount(1);
-      await said(`${at}, in a round`);
-      await page.reload();
-      await expect(letters(page).first()).toBeVisible();
-    }
-  });
+test("the row has room in every window, before a round and in it", async ({ page }) => {
+  test.slow(); // many windows, one after another
+  await open(page, {}, atLevel(9)); // the longest words
+  const said = async (state: string) => {
+    await page.waitForTimeout(750); // the board has changed its size
+    const row = await rowProblems(page);
+    expect.soft([...row, ...(await page.evaluate(layoutProblems))], state).toEqual([]);
+  };
+  const keyboard = page.getByRole("region", { name: en["page.keyboard"] });
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    const at = `${size.width}×${size.height}`;
+    await said(`${at}, before a round`);
+    await press(page, "Alt+k");
+    await expect(keyboard).toBeHidden();
+    await said(`${at}, the keyboard hidden`);
+    await press(page, "Alt+k");
+    await expect(keyboard).toBeVisible();
+    await press(page, (await text(page))[0] ?? "");
+    await expect(typed(page)).toHaveCount(1);
+    await said(`${at}, in a round`);
+    await page.reload();
+    await expect(letters(page).first()).toBeVisible();
+  }
+});
 
-for (const lang of ["en", "pl", "ru"])
-  test(`the row has room in the narrowest windows (${lang})`, async ({ page }) => {
-    await open(page, { lang }, atLevel(9));
-    // a window of 1280, 1366, 1536 and 1920 px at 400 %, and a tall one
-    for (const [width, height] of [
-      [320, 270],
-      [342, 270],
-      [384, 270],
-      [480, 270],
-      [333, 600],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      await page.waitForTimeout(150);
-      expect.soft(await rowProblems(page), `${width}×${height}`).toEqual([]);
-    }
-  });
+test("the row has room in the narrowest windows", async ({ page }) => {
+  await open(page, {}, atLevel(9));
+  // a window of 1280, 1366, 1536 and 1920 px at 400 %, and a tall one
+  for (const [width, height] of [
+    [320, 270],
+    [342, 270],
+    [384, 270],
+    [480, 270],
+    [333, 600],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    expect.soft(await rowProblems(page), `${width}×${height}`).toEqual([]);
+  }
+});
 
 test("a round is of the level and the length the row says", async ({ page }) => {
   await open(page, {}, atLevel(4));

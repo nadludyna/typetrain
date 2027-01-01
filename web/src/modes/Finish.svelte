@@ -3,7 +3,7 @@
   // the text. Reinforce is the way on, its key lit; to stay in Learn is the quiet way beside it. It takes the keyboard and
   // stays until one of them is chosen by its key or with the mouse.
   import { app } from "../core/state.svelte";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import { board, Layer } from "../typing/boardState.svelte";
   import { fullCaps } from "../typing/caps";
   import { cardKeys } from "./cardKeys";

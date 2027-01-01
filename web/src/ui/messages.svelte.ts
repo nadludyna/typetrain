@@ -3,7 +3,7 @@
 // on the text: the time counts from the last key of the round or before a pause.
 
 import { app } from "../core/state.svelte";
-import { T } from "../core/texts.svelte";
+import { T } from "../core/texts";
 
 interface Toast {
   id: number;

@@ -7,7 +7,7 @@
   import { Tween } from "svelte/motion";
   import { ms } from "../core/motion";
   import { app } from "../core/state.svelte";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import { settled, VIEW_MS } from "../typing/boardState.svelte";
   import Bars from "./Bars.svelte";
   import Line from "./Line.svelte";

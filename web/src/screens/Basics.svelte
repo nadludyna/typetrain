@@ -10,7 +10,7 @@
   import { app } from "../core/state.svelte";
   import { kept } from "../core/stored";
   import { keys } from "../core/route.svelte";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import { board, Layer, VIEW_MS } from "../typing/boardState.svelte";
   import { fullCaps } from "../typing/caps";
   import { dismiss, toast } from "../ui/messages.svelte";

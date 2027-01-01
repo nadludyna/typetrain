@@ -2,7 +2,7 @@
   // The whole page of a phone without a keyboard: the board, as a picture of what the site is, and what is needed to
   // use it. A key pressed on a connected keyboard opens the site (core/phone.svelte.ts).
   import { app } from "../core/state.svelte";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import { fullCaps } from "../typing/caps";
   import Keyboard, { PITCH } from "../typing/Keyboard.svelte";
   import { fit } from "../ui/fit";

@@ -74,7 +74,7 @@ describe("a round of Learn", () => {
   it("says that the letter is half way, and that the next round is the same one from memory", async () => {
     const got = await play(stats("s", letter("s", 0)), stats("s", letter("s", 50)));
     expect(got).toMatchObject({ aim: { letter: "s", step: "new" }, letter: "s", flaws: [], card: null });
-    expect(got.title).toBe("Practice");
+    expect(got.title).toBe("Round done");
     expect(got.next).toBe("Next: S without the label");
     expect(got.sent).toMatchObject({ length: "words-10" });
     expect(got.now).toEqual({ letter: "s", step: "new" }); // the row over the text stays with the round until the next
@@ -82,7 +82,7 @@ describe("a round of Learn", () => {
 
   it("names the letter learnt, and the next one with its finger", async () => {
     const got = await play(stats("s", letter("s", 75)), stats("a", letter("s", 100), letter("a", 0)));
-    expect(got).toMatchObject({ title: "Check passed", card: null });
+    expect(got).toMatchObject({ title: "Letter S learnt", card: null });
     expect(got.next).toMatch(/^Next: A, .*(finger|pinky)/);
   });
 

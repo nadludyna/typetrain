@@ -8,7 +8,7 @@
 import { MediaQuery } from "svelte/reactivity";
 import { toast } from "../ui/messages.svelte";
 import { app } from "./state.svelte";
-import { T } from "./texts.svelte";
+import { T } from "./texts";
 
 // a touch screen in a narrow window, or in a low one (a phone on its side)
 const phone = new MediaQuery("(pointer: coarse) and ((max-width: 767px) or (max-height: 500px))");

@@ -6,7 +6,7 @@
   import { post } from "../core/api";
   import type { Checkin } from "../core/api-types";
   import { app } from "../core/state.svelte";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import { toast } from "../ui/messages.svelte";
   import { board, Layer } from "../typing/boardState.svelte";
   import Cap from "../ui/Cap.svelte";

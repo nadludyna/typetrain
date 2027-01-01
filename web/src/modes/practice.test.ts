@@ -50,7 +50,7 @@ describe("the word level after a round of Practice", () => {
       next: "Next: Level 2, 500 most common words",
     });
     expect(marks.passed).toBe(1);
-    expect(await endAt(2, stats(2))).toMatchObject({ title: "", next: "Next round" });
+    expect(await endAt(2, stats(2))).toMatchObject({ title: "Round done", next: "Next round" });
     expect(marks.passed).toBeNull();
   });
 

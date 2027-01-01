@@ -2,7 +2,7 @@
   // The footer, quiet: on the left what is done to the progress, the reset, and on the right the button that hides the
   // keyboard or shows it again. It stays in its place whether the keyboard is there or not; its arrow says which way it goes.
   import { app, type Mode } from "../core/state.svelte";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import { keysHidden } from "../typing/boardState.svelte";
   import { once } from "./once";
   import Reset from "./Reset.svelte";

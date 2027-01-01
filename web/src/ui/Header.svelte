@@ -1,10 +1,10 @@
 <script lang="ts">
   // The header, from one end of the window to the other. The name opens Basics. Modes sit in the centre. Right:
-  // what is about the site and not about typing, in one row and one size: the language, the theme and the source code. It
+  // what is about the site and not about typing, in one row and one size: the theme and the source code. It
   // shows the screen that is on the page, not what was asked for last, so with a key hammered it changes with the page,
   // twice a second at most.
   import { app, SCREENS, type Screen } from "../core/state.svelte";
-  import { LANGS, T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import Name, { NAME } from "./Name.svelte";
   import { nextTheme } from "./swap";
   import { tip } from "./tip";
@@ -18,11 +18,9 @@
   const SUN = "M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z";
   const GITHUB =
     "M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2z";
-  const NAMES = { en: "English", pl: "Polski", ru: "Русский" };
 
   let { screen }: { /** null for the first visit's question, where no mode is chosen yet */ screen: Screen | null } = $props();
 
-  const next = $derived(LANGS[(LANGS.indexOf(app.lang) + 1) % LANGS.length] ?? "en");
   const theme = $derived(app.theme === "dark" ? T.nav.toLight : T.nav.toDark);
 
   const KEY = "tab flex max-sm:h-9";
@@ -62,11 +60,6 @@
   </nav>
 
   <div class="-mr-3 ml-auto flex max-md:-mr-2">
-    <!-- one key for the language: a click goes on to the next one -->
-    <button type="button" class="{KEY} px-3 max-md:px-2 font-mono text-[16px] font-medium" aria-label="{T.nav.language}: {app.lang}, {NAMES[app.lang]}" {@attach tip(() => NAMES[next])} onclick={() => app.setLang(next)}>
-      <svg class="mr-1.5 max-lg:hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <circle cx="12" cy="12" r="9.5" /><ellipse cx="12" cy="12" rx="4" ry="9.5" /><path d="M3 12h18" />
-      </svg>{app.lang}</button>
     <button type="button" class="{KEY} px-3 max-md:px-2" aria-label={theme} {@attach tip(() => theme)} onclick={nextTheme}>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={app.theme === "dark" ? SUN : MOON} /></svg>
     </button>

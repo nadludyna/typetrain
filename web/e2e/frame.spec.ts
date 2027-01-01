@@ -173,9 +173,7 @@ test("the board stays in sight and in place from Basics to a mode whose first te
   expect(await seen()).toEqual({ opacity: 1, tops: 1 });
 });
 
-test("the theme and the language hammered: every click counts, and the theme changes twice a second at most", async ({
-  page,
-}) => {
+test("the theme hammered: every click counts, and it changes twice a second at most", async ({ page }) => {
   await open(page, "practice", { theme: "dark" });
   const hammer = async (times: number, name: RegExp) => {
     const box = await page.getByRole("button", { name }).boundingBox();
@@ -188,9 +186,6 @@ test("the theme and the language hammered: every click counts, and the theme cha
   const changes = await watch(page, "document.documentElement.dataset.theme");
   // the clicks that fall into the picture the browser animates count too: an odd number is the other theme
   await hammer(15, /theme/i);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await hammer(8, /English/); // twice round the three, and two more
-  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   twiceASecond(await changes());
   await clean(page);
@@ -209,28 +204,26 @@ test("Enter hammered at a round's end begins one round", async ({ page }) => {
   expect((await changes()).count).toBeLessThanOrEqual(1);
 });
 
-for (const [width, lang] of [
-  [1366, "en"],
-  [1000, "en"],
-  [700, "en"],
-  [500, "en"], // as narrow as Chrome's window gets
-  // the longest names of the three languages
-  [1000, "ru"],
-  [968, "ru"], // one row, the narrowest with all its words
-  [911, "ru"], // 1366 px at 150 %
-  [780, "ru"],
-  [768, "ru"],
-  [640, "ru"], // one row, at its narrowest
-  [512, "ru"], // two rows, the narrowest with the words of the buttons
-  [480, "ru"], // 1920 px at 400 %
-  [342, "ru"], // 1366 px at 400 %
-  [384, "pl"], // 1536 px at 400 %
-] as const) {
-  test(`the buttons of the header and the footer keep their slots on every screen, ${width} px, ${lang}${full(![1366, 968, 500].includes(width))}`, async ({
+for (const width of [
+  1366,
+  1000,
+  968, // one row, the narrowest with all its words
+  911, // 1366 px at 150 %
+  780,
+  768,
+  700,
+  640, // one row, at its narrowest
+  512, // two rows, the narrowest with the words of the buttons
+  500, // as narrow as Chrome's window gets
+  480, // 1920 px at 400 %
+  384, // 1536 px at 400 %
+  342, // 1366 px at 400 %
+])
+  test(`the buttons of the header and the footer keep their slots on every screen, ${width} px${full(![1366, 968, 500].includes(width))}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 768 });
-    await open(page, "practice", { lang });
+    await open(page, "practice");
     // Compare the shared controls. The keyboard and finger hints depend on the mode.
     const slots = () =>
       page.evaluate(() =>
@@ -270,7 +263,6 @@ for (const [width, lang] of [
     await ready(page);
     expect(await slots(), "before any round").toBe(place);
   });
-}
 
 test("the site's controls have one place and are in sight, in every window and with the keyboard hidden @full", async ({
   page,
@@ -298,7 +290,7 @@ test("the site's controls have one place and are in sight, in every window and w
       await expect(page.locator(".board")).toBeVisible({ visible: !hidden });
       await page.waitForTimeout(600);
       const at = `${width}×${height}${hidden ? ", the keyboard hidden" : ""}`;
-      expect((await seen("header")).slice(-3), at).toEqual(["Language: en, English", "Light theme", en["page.github"]]);
+      expect((await seen("header")).slice(-2), at).toEqual(["Light theme", en["page.github"]]);
       const button = hidden ? "Show the keyboard" : "Hide the keyboard";
       expect(await seen("footer"), at).toEqual([en["data.resetButton"], button]);
     }
@@ -400,13 +392,8 @@ test("in a window zoomed in far the round with the keyboard hidden starts under 
 
 test("a message in a narrow window stays off the text over it, with the keyboard shown or hidden", async ({ page }) => {
   await page.route("**/results", () => {}); // the round's end is never saved, so the line says that it is being saved
-  for (const [lang, keyboard] of [
-    ["en", false],
-    ["pl", false],
-    ["ru", false],
-    ["en", true],
-  ] as const) {
-    await show(page, "learn", { lang, keyboard: { learn: keyboard } });
+  for (const keyboard of [false, true]) {
+    await show(page, "learn", { keyboard: { learn: keyboard } });
     await page.keyboard.type(await untyped(page));
     const message = page.locator("[data-way] p");
     await expect(message).toBeVisible();
@@ -420,47 +407,44 @@ test("a message in a narrow window stays off the text over it, with the keyboard
         const [said, text] = [await message.boundingBox(), await page.locator("[data-text-window]").boundingBox()];
         return said && text ? said.y - text.y - text.height : Number.NaN;
       };
-      await expect.poll(room, `${lang}, ${width} px, keyboard ${keyboard}`).toBeGreaterThanOrEqual(-6);
+      await expect.poll(room, `${width} px, keyboard ${keyboard}`).toBeGreaterThanOrEqual(-6);
     }
     await page.setViewportSize({ width: 1366, height: 820 });
   }
 });
 
-test("the row over the text has one place and never touches the text, in every window and language @full", async ({
-  page,
-}) => {
-  test.slow(); // every width, screen and language
-  for (const lang of ["en", "pl", "ru"])
-    for (const screen of ["learn", "practice"] as const) {
-      await open(page, screen, { lang });
-      for (const [width, height] of [
-        [320, 256], // 1280×1024 at 400 %
-        [342, 384],
-        [500, 900],
-        [640, 360],
-        [683, 384],
-        [768, 1024],
-        [840, 600], // one line, at its narrowest
-        [911, 433],
-        [1366, 480],
-        [1366, 768],
-        [1920, 1080],
-      ] as const) {
-        await page.setViewportSize({ width, height });
-        await page.waitForTimeout(150);
-        // the room from the end of what is on the row to the text's first line
-        const at = await page.evaluate(() => {
-          const row = document.querySelector("[data-standing], [data-letters]");
-          const text = document.querySelector("[data-text]")?.getBoundingClientRect();
-          const parts = [...(row?.querySelectorAll("*") ?? [])].map((el) => el.getBoundingClientRect());
-          const last = Math.max(...parts.map((r) => r.bottom));
-          return { room: (text?.top ?? 0) - last, sideways: Math.max(...parts.map((r) => r.right)) - innerWidth };
-        });
-        const where = `${screen} in ${lang} at ${width}×${height}`;
-        expect.soft(at.room, where).toBeGreaterThanOrEqual(0);
-        expect.soft(at.sideways, where).toBeLessThanOrEqual(0);
-      }
+test("the row over the text has one place and never touches the text, in every window @full", async ({ page }) => {
+  test.slow(); // every width and screen
+  for (const screen of ["learn", "practice"] as const) {
+    await open(page, screen);
+    for (const [width, height] of [
+      [320, 256], // 1280×1024 at 400 %
+      [342, 384],
+      [500, 900],
+      [640, 360],
+      [683, 384],
+      [768, 1024],
+      [840, 600], // one line, at its narrowest
+      [911, 433],
+      [1366, 480],
+      [1366, 768],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(150);
+      // the room from the end of what is on the row to the text's first line
+      const at = await page.evaluate(() => {
+        const row = document.querySelector("[data-standing], [data-letters]");
+        const text = document.querySelector("[data-text]")?.getBoundingClientRect();
+        const parts = [...(row?.querySelectorAll("*") ?? [])].map((el) => el.getBoundingClientRect());
+        const last = Math.max(...parts.map((r) => r.bottom));
+        return { room: (text?.top ?? 0) - last, sideways: Math.max(...parts.map((r) => r.right)) - innerWidth };
+      });
+      const where = `${screen} at ${width}×${height}`;
+      expect.soft(at.room, where).toBeGreaterThanOrEqual(0);
+      expect.soft(at.sideways, where).toBeLessThanOrEqual(0);
     }
+  }
 });
 
 test("the keyboard shown again in the middle of a round leaves its line whole", async ({ page }) => {
@@ -571,26 +555,24 @@ test("in a zoomed window a mode opened from the keyboard has its text in sight",
 test("the site's name is in the header of every window, whole and beside nothing it touches, and its sign on no page @full", async ({
   page,
 }) => {
-  for (const lang of ["en", "pl", "ru"]) {
-    await open(page, "learn", { lang });
-    for (const width of [320, 342, 384, 480, 560, 640, 660, 683, 720, 768, 800, 1024, 1536]) {
-      await page.setViewportSize({ width, height: 700 });
-      await page.waitForTimeout(150);
-      const { name, near, wide } = await page.evaluate(() => {
-        const box = (el: Element) => el.getBoundingClientRect();
-        const name = box(document.querySelector("header a svg") ?? document.body);
-        const near = [...document.querySelectorAll("header button")]
-          .filter((el) => el.checkVisibility({ visibilityProperty: true }))
-          .map(box)
-          .filter((r) => r.left < name.right + 8 && r.right > name.left && r.top < name.bottom && r.bottom > name.top);
-        return { name: { width: name.width, height: name.height }, near: near.length, wide: innerWidth };
-      });
-      const at = `${lang}, ${width} px`;
-      expect.soft(wide, at).toBe(width);
-      expect.soft(name.height, at).toBeGreaterThanOrEqual(23);
-      expect.soft(name.width / name.height, `${at}: not squeezed`).toBeCloseTo(142.82 / 34, 1);
-      expect.soft(near, `${at}: buttons on the name`).toBe(0);
-    }
+  await open(page, "learn");
+  for (const width of [320, 342, 384, 480, 560, 640, 660, 683, 720, 768, 800, 1024, 1536]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.waitForTimeout(150);
+    const { name, near, wide } = await page.evaluate(() => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const name = box(document.querySelector("header a svg") ?? document.body);
+      const near = [...document.querySelectorAll("header button")]
+        .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+        .map(box)
+        .filter((r) => r.left < name.right + 8 && r.right > name.left && r.top < name.bottom && r.bottom > name.top);
+      return { name: { width: name.width, height: name.height }, near: near.length, wide: innerWidth };
+    });
+    const at = `${width} px`;
+    expect.soft(wide, at).toBe(width);
+    expect.soft(name.height, at).toBeGreaterThanOrEqual(23);
+    expect.soft(name.width / name.height, `${at}: not squeezed`).toBeCloseTo(142.82 / 34, 1);
+    expect.soft(near, `${at}: buttons on the name`).toBe(0);
   }
   await expect(page.locator("img, image")).toHaveCount(0);
 });
@@ -712,46 +694,44 @@ test.describe("on a tablet", () => {
 });
 
 test("no window scrolls sideways or cuts a control, from 320 to 2560 px", async ({ page }) => {
-  test.slow(); // every width, screen and language
-  for (const lang of ["en", "pl", "ru"]) {
-    for (const screen of ["practice", "learn"] as const) {
-      await open(page, screen, { lang });
-      for (const [width, height] of [
-        [320, 256], // 1280×1024 at 400 %
-        [342, 192], // a laptop at 400 % zoom
-        [360, 225], // 1440×900 at 400 %
-        [500, 900], // as narrow as Chrome's window gets
-        [640, 480],
-        [683, 384],
-        [768, 1024],
-        [820, 600],
-        [960, 540],
-        [1024, 768],
-        [1366, 480],
-        [1320, 450],
-        [2560, 1440],
-      ] as const) {
-        await page.setViewportSize({ width, height });
-        await page.waitForTimeout(150);
-        const off = await page.evaluate(() => {
-          const out = [...document.querySelectorAll(":is(header, main, [data-board], footer) :is(a, button)")]
-            .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-            .filter((el) => {
-              const r = el.getBoundingClientRect();
-              // the header and the footer end where the board does: the room around a sign reaches out, the sign does not
-              const edges = el.closest("header, footer")?.getBoundingClientRect() ?? r;
-              const sign = document.createRange();
-              sign.selectNodeContents(el);
-              const { left, right } = sign.getBoundingClientRect();
-              const past = left < edges.left - 1 || right > edges.right + 1;
-              return r.left < 0 || r.right > innerWidth || past;
-            })
-            .map((el) => el.getAttribute("aria-label") ?? el.textContent);
-          if (document.documentElement.scrollWidth > innerWidth) out.push("the page scrolls sideways");
-          return out;
-        });
-        expect(off, `${screen} in ${lang} at ${width}×${height}`).toEqual([]);
-      }
+  test.slow(); // every width and screen
+  for (const screen of ["practice", "learn"] as const) {
+    await open(page, screen);
+    for (const [width, height] of [
+      [320, 256], // 1280×1024 at 400 %
+      [342, 192], // a laptop at 400 % zoom
+      [360, 225], // 1440×900 at 400 %
+      [500, 900], // as narrow as Chrome's window gets
+      [640, 480],
+      [683, 384],
+      [768, 1024],
+      [820, 600],
+      [960, 540],
+      [1024, 768],
+      [1366, 480],
+      [1320, 450],
+      [2560, 1440],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(150);
+      const off = await page.evaluate(() => {
+        const out = [...document.querySelectorAll(":is(header, main, [data-board], footer) :is(a, button)")]
+          .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            // the header and the footer end where the board does: the room around a sign reaches out, the sign does not
+            const edges = el.closest("header, footer")?.getBoundingClientRect() ?? r;
+            const sign = document.createRange();
+            sign.selectNodeContents(el);
+            const { left, right } = sign.getBoundingClientRect();
+            const past = left < edges.left - 1 || right > edges.right + 1;
+            return r.left < 0 || r.right > innerWidth || past;
+          })
+          .map((el) => el.getAttribute("aria-label") ?? el.textContent);
+        if (document.documentElement.scrollWidth > innerWidth) out.push("the page scrolls sideways");
+        return out;
+      });
+      expect(off, `${screen} at ${width}×${height}`).toEqual([]);
     }
   }
 });
@@ -811,43 +791,41 @@ test("a short window gives up some air, and a shorter one shows the same page sm
 });
 
 test("every screen is in the window whole at every zoom: nothing scrolls, nothing is cut off", async ({ page }) => {
-  test.slow(); // three languages at sixteen sizes
-  for (const lang of ["en", "pl", "ru"]) {
-    await open(page, "learn", { lang });
-    for (const mode of ["Alt+1", "Alt+2", "Alt+3"]) {
-      await page.keyboard.press(mode);
-      for (const [width, height] of [
-        [1920, 950],
-        [1536, 730],
-        [1366, 650],
-        [1280, 577],
-        [1097, 520],
-        [960, 520],
-        [911, 433],
-        [853, 480],
-        [768, 432],
-        [720, 390],
-        [683, 384],
-        [683, 325],
-        [640, 360],
-        [512, 221],
-        [384, 166],
-        [307, 133], // 500 %
-      ] as const) {
-        await page.setViewportSize({ width, height });
-        const of = `${lang}, ${mode}, ${width}×${height}`;
-        await expect
-          .poll(
-            () =>
-              page.evaluate(() => {
-                const { scrollHeight, scrollWidth } = document.documentElement;
-                return [scrollHeight - innerHeight, scrollWidth - innerWidth];
-              }),
-            { message: of },
-          )
-          .toEqual([0, 0]);
-        await expect(page.getByRole("contentinfo"), of).toBeInViewport({ ratio: 1 });
-      }
+  test.slow(); // three screens at sixteen sizes
+  await open(page, "learn");
+  for (const mode of ["Alt+1", "Alt+2", "Alt+3"]) {
+    await page.keyboard.press(mode);
+    for (const [width, height] of [
+      [1920, 950],
+      [1536, 730],
+      [1366, 650],
+      [1280, 577],
+      [1097, 520],
+      [960, 520],
+      [911, 433],
+      [853, 480],
+      [768, 432],
+      [720, 390],
+      [683, 384],
+      [683, 325],
+      [640, 360],
+      [512, 221],
+      [384, 166],
+      [307, 133], // 500 %
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const of = `${mode}, ${width}×${height}`;
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const { scrollHeight, scrollWidth } = document.documentElement;
+              return [scrollHeight - innerHeight, scrollWidth - innerWidth];
+            }),
+          { message: of },
+        )
+        .toEqual([0, 0]);
+      await expect(page.getByRole("contentinfo"), of).toBeInViewport({ ratio: 1 });
     }
   }
 });
@@ -987,7 +965,7 @@ test("a tip comes from the keyboard too, stays inside the window and goes with E
 });
 
 test("the panel of the reset is inside every window", async ({ page }) => {
-  await open(page, "practice", { lang: "ru" });
+  await open(page, "practice");
   for (const [width, height] of [
     [333, 640], // a narrow window at 150 % zoom
     [683, 400],

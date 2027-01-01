@@ -5,7 +5,7 @@
   import { dropUnsaved, type Erase, post } from "../core/api";
   import { progressOf } from "../core/basics";
   import { app } from "../core/state.svelte";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import { refreshAll } from "../modes/refresh";
   import { dismiss, toast } from "./messages.svelte";
   import { once } from "./once";

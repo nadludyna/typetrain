@@ -16,7 +16,7 @@
   import { type Draw, Mark, type Pace, Round } from "../core/round";
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import { stash, unstash } from "../modes/kept";
   import { whole as rounded } from "../modes/look";
   import type { ModeView } from "../modes/modes";

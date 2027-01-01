@@ -5,7 +5,6 @@
 import type { Layout, LearnStats, PracticeStats } from "./api-types";
 import type { Progress } from "./basics";
 import { keep, kept, keptOneOf } from "./stored";
-import { type Lang, storedLang, useLang } from "./texts.svelte";
 
 export type Mode = "learn" | "practice";
 export type Screen = "basics" | Mode;
@@ -38,13 +37,6 @@ class State {
 
   checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
   theme = $state<Theme>(kept("theme", "dark"));
-  /** lang: the language of the site */
-  lang = $state<Lang>(storedLang());
-
-  constructor() {
-    // the language may come from the browser, never chosen: the page says which it speaks
-    if (typeof document !== "undefined") document.documentElement.lang = this.lang;
-  }
   /** firstText: a mode's first round has come (or failed to): until then its screen stays out of sight, so it comes
    * in whole and not as an empty frame while the answer is on its way (the program loading, on GitHub Pages) */
   firstText = $state(false);
@@ -73,13 +65,6 @@ class State {
     this.theme = theme;
     keep("theme", theme);
     document.documentElement.dataset.theme = theme;
-  }
-
-  setLang(lang: Lang) {
-    useLang(lang);
-    this.lang = lang;
-    keep("lang", lang);
-    document.documentElement.lang = lang;
   }
 
   toggleKeyboard(mode: Mode) {

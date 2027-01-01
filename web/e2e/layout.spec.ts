@@ -1,12 +1,10 @@
 // Every screen and layer with a history in it, mid-round and in a pause too,
-// at every window size, in both themes and every language, must pass the
+// at every window size, in both themes, must pass the
 // layout check (layout.ts).
 
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import type { Portions } from "../src/core/api-types.ts";
-import { en, type Key } from "../src/core/texts/en.ts";
-import { pl } from "../src/core/texts/pl.ts";
-import { ru } from "../src/core/texts/ru.ts";
+import { en } from "../src/core/texts/en.ts";
 import { full } from "./full.ts";
 import { layoutProblems } from "./layout.ts";
 import {
@@ -37,7 +35,6 @@ const SIZES = [
   { width: 500, height: 900 }, // as narrow as Chrome's window gets
 ];
 const THEMES = ["dark", "light"];
-const LANGS = { en, pl, ru };
 const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
 
 /** settled waits until every animation that ends has ended, and the keyboard has its size. */
@@ -88,12 +85,12 @@ async function check(page: Page, state: string) {
 for (const size of SIZES) {
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
-    // the theme moves nothing, so the languages take the two in turn, and each language has both over the sizes
-    for (const [n, lang] of Object.keys(LANGS).entries()) {
-      const theme = THEMES[(SIZES.indexOf(size) + n) % THEMES.length] ?? "dark";
-      // Russian has the longest words
-      test(`layout at ${size.width}×${size.height}, ${theme}, ${lang}${full(lang !== "ru")}`, async ({ page }) => {
-        await keep(page, { theme, lang });
+    // the theme moves nothing, so a pull request checks each size in one of the two
+    for (const [n, theme] of THEMES.entries()) {
+      test(`layout at ${size.width}×${size.height}, ${theme}${full(SIZES.indexOf(size) % 2 !== n)}`, async ({
+        page,
+      }) => {
+        await keep(page, { theme });
         await page.goto("/");
         await check(page, "the first visit's question");
 
@@ -131,59 +128,46 @@ for (const size of SIZES) {
       });
     }
 
-    test(`the end of a round is whole at ${size.width}×${size.height} in every language${full(size !== LAPTOP && size.width !== 500)}`, async ({
+    test(`the end of a round is whole at ${size.width}×${size.height}${full(size !== LAPTOP && size.width !== 500)}`, async ({
       page,
     }) => {
-      /** through every language, by the header's button */
-      const inAll = async (state: string, where: Locator, says: Key) => {
-        for (const table of [pl, ru, en]) {
-          await page.getByRole("button", { name: /: (en|pl|ru), / }).click();
-          await expect(where).toContainText(table[says]);
-          await check(page, `${state}, ${table["nav.learn"]}`);
-        }
-      };
       // with words that had a mistake, and the longest names of what comes next
       await open(page, "learn", {}, "");
       await typeLearn(page, { wrongAt: 2, delay: 40 });
       await typeRound(page);
-      await inAll("a round of Learn done", page.getByRole("heading", { level: 1 }), "nav.learn");
+      await check(page, "a round of Learn done");
       await wordsEnd(page);
       await open(page, "practice", {}, atLevel(9));
       await typeRound(page);
-      await inAll("a round of Reinforce done", page.getByRole("heading", { level: 1 }), "nav.practice");
+      await check(page, "a round of Reinforce done");
     });
   });
 }
 
-// The page's longest words in little room: as narrow as Chrome's window gets, the same at 150 % zoom, and a low window,
+// The page's words in little room: as narrow as Chrome's window gets, the same at 150 % zoom, and a low window,
 // which is a zoomed one.
 for (const size of [
   { width: 500, height: 900 },
   { width: 333, height: 600 },
   { width: 640, height: 360 },
 ]) {
-  test(`the first question and Basics are whole at ${size.width}×${size.height} in every language${full(size.width !== 333)}`, async ({
+  test(`the first question and Basics are whole at ${size.width}×${size.height}${full(size.width !== 333)}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
-    for (const [lang, table] of Object.entries(LANGS)) {
-      const t = (k: Key) => table[k];
-      await keep(page, { lang });
-      await page.goto("/");
-      await expect(page.getByRole("heading", { name: t("checkin.title") })).toBeVisible();
-      await check(page, `${lang}: the first question`);
-      await page.keyboard.press("1");
-      for (const step of STEPS) {
-        await expect(page.getByRole("heading", { name: t(`basics.name.${step}`), exact: true })).toBeVisible();
-        await check(page, `${lang}: ${step} in Basics`);
-        await page.keyboard.press("ArrowRight");
-      }
-      await set(page, AT_END);
-      await page.reload();
-      await expect(end(page, table)).toBeVisible();
-      await check(page, `${lang}: the end of Basics`);
-      await page.evaluate(() => localStorage.clear());
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: en["checkin.title"] })).toBeVisible();
+    await check(page, "the first question");
+    await page.keyboard.press("1");
+    for (const step of STEPS) {
+      await expect(page.getByRole("heading", { name: en[`basics.name.${step}`], exact: true })).toBeVisible();
+      await check(page, `${step} in Basics`);
+      await page.keyboard.press("ArrowRight");
     }
+    await set(page, AT_END);
+    await page.reload();
+    await expect(end(page)).toBeVisible();
+    await check(page, "the end of Basics");
   });
 }
 
@@ -191,39 +175,31 @@ for (const size of [
 // here takes a second one there, and pushes what is under it out of the window.
 test("the first question and the first lesson are whole where letters come out a little wider", async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  for (const [lang, table] of Object.entries(LANGS)) {
-    await keep(page, { lang });
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: table["checkin.title"] })).toBeVisible();
-    await page.evaluate(() => {
-      const wider = new CSSStyleSheet();
-      wider.replaceSync("* { letter-spacing: 0.2px }");
-      document.adoptedStyleSheets = [...document.adoptedStyleSheets, wider];
-    });
-    await check(page, `${lang}: the first question`);
-    await page.keyboard.press("1");
-    await expect(page.getByRole("heading", { name: table["basics.name.hands"], exact: true })).toBeVisible();
-    await check(page, `${lang}: the first step of Basics`);
-    await page.evaluate(() => localStorage.clear());
-  }
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: en["checkin.title"] })).toBeVisible();
+  await page.evaluate(() => {
+    const wider = new CSSStyleSheet();
+    wider.replaceSync("* { letter-spacing: 0.2px }");
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, wider];
+  });
+  await check(page, "the first question");
+  await page.keyboard.press("1");
+  await expect(page.getByRole("heading", { name: en["basics.name.hands"], exact: true })).toBeVisible();
+  await check(page, "the first step of Basics");
 });
 
 // A larger font in the browser's settings makes the page bigger, so the same window is narrower and lower for it.
 test("the first question is whole with a larger font in the browser", async ({ page }) => {
   const client = await page.context().newCDPSession(page);
   await client.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
-  for (const [lang, table] of Object.entries(LANGS)) {
-    const t = (k: Key) => table[k];
-    await keep(page, { lang });
-    for (const size of [
-      { width: 800, height: 700 },
-      { width: 1000, height: 700 },
-    ]) {
-      await page.setViewportSize(size);
-      await page.goto("/");
-      await expect(page.getByRole("heading", { name: t("checkin.title") })).toBeVisible();
-      await check(page, `${lang}: the first question at ${size.width}×${size.height}`);
-    }
+  for (const size of [
+    { width: 800, height: 700 },
+    { width: 1000, height: 700 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: en["checkin.title"] })).toBeVisible();
+    await check(page, `the first question at ${size.width}×${size.height}`);
   }
 });
 

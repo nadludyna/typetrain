@@ -58,9 +58,8 @@ export const STEPS: Step[] = ["hands", "ladder"];
 /** AT_END is what the browser keeps of a Basics typed through to its end. */
 export const AT_END = { basics: { step: "end", round: 0, done: STEPS } };
 
-/** end is the heading at the end of Basics, in the language of the page. */
-export const end = (page: Page, table: Record<"basics.end.title", string> = en) =>
-  page.getByRole("heading", { name: table["basics.end.title"], exact: true });
+/** end is the heading at the end of Basics. */
+export const end = (page: Page) => page.getByRole("heading", { name: en["basics.end.title"], exact: true });
 
 /** exercise is the picture of a round of Basics: its keys, in the order to press them. */
 export const exercise = (page: Page) => page.getByRole("region", { name: "Line to type" }).getByRole("img");

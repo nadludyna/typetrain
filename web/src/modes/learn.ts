@@ -4,7 +4,7 @@ import type { LearnResult, LearnStats } from "../core/api-types";
 import { fingerOf } from "../core/keys";
 import type { Pace } from "../core/round";
 import { app } from "../core/state.svelte";
-import { T } from "../core/texts.svelte";
+import { T } from "../core/texts";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
@@ -80,15 +80,12 @@ export function learnSource(): Source {
       const checking = was?.step === "check";
       const review = was?.review;
       const examples = review ? r.paces().filter((pace) => pace.word.includes(review.target)) : [];
-      const title = checking
-        ? passed
-          ? T.aim.done
-          : T.aim.retry
-        : was?.step === "memory"
-          ? T.aim.recall
-          : was?.step === "new"
-            ? T.aim.guided
-            : T.result.done;
+      const clean = examples.filter((w) => w.clean && !w.retried).length;
+      const title = !checking
+        ? T.result.done
+        : passed
+          ? T.aim.done(letter)
+          : T.aim.retry(app.learn?.required ?? 0, total);
       const action =
         next?.step === "check"
           ? checking
@@ -103,16 +100,9 @@ export function learnSource(): Source {
         round,
         flaws,
         title,
-        study: {
-          letter,
-          first,
-          total,
-          goal: checking ? app.learn?.required : undefined,
-          review:
-            review && examples.length
-              ? { ...review, count: examples.length, clean: examples.filter((w) => w.clean && !w.retried).length }
-              : undefined,
-        },
+        first,
+        total,
+        note: review && examples.length ? T.result.again(review, clean, examples.length) : "",
         next: next?.step === "check" ? action : T.result.nextIs(action),
         card: res.finished ? "finish" : null,
       };

@@ -6,7 +6,7 @@ import { get } from "../core/api";
 import type { PracticeResult, PracticeStats } from "../core/api-types";
 import type { Pace } from "../core/round";
 import { app } from "../core/state.svelte";
-import { T } from "../core/texts.svelte";
+import { T } from "../core/texts";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
@@ -60,12 +60,15 @@ export function practiceSource(): Source {
       const now = app.practice;
       if (before && now) marks.passed = passedBy(before, now.standing);
       const at = now?.standing.level ?? level;
+      const flaws = r.flaws();
       const opened = marks.passed !== null && marks.passed < at;
       return {
         round,
-        showAccuracy: true,
-        flaws: r.flaws(),
-        title: marks.passed ? T.level.done(marks.passed) : pairs.length ? T.result.pairs(pairs.join(" · ")) : "",
+        flaws,
+        first: r.wordsLoaded - flaws.length,
+        total: r.wordsLoaded,
+        title: marks.passed ? T.level.done(marks.passed) : T.result.done,
+        note: pairs.length ? T.result.pairs(pairs) : "",
         next:
           opened && now
             ? T.result.nextIs(`${T.level.at(at)}, ${T.level.words(now.wordLevels[at - 1] ?? 0)}`)

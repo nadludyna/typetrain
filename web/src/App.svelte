@@ -10,7 +10,7 @@
   import { EASE, reduced } from "./core/motion";
   import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
   import { cardUp, deliver, keys, layer, modeKey, Rank } from "./core/route.svelte";
-  import { T } from "./core/texts.svelte";
+  import { T } from "./core/texts";
 
   import { refreshStats } from "./modes/refresh";
   import Checkin from "./modes/Checkin.svelte";

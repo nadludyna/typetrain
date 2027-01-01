@@ -1,5 +1,4 @@
-// The English texts. Their keys are those of every language. A text with forms
-// for numbers lists them with " | ": one | other. {x} is filled in.
+// The texts of the page. {x} is filled in.
 
 export const en = {
   "nav.basics": "Basics",
@@ -7,7 +6,6 @@ export const en = {
   "nav.practice": "Reinforce",
   "nav.toLight": "Light theme",
   "nav.toDark": "Dark theme",
-  "nav.language": "Language",
   "page.keyboard": "Keyboard",
   "page.modes": "Modes",
   "page.steps": "Steps",
@@ -28,27 +26,23 @@ export const en = {
   "keyboard.hints": "Finger hints",
   "live.check": "Check",
   "aim.check": "Check {L} on other words",
-  "aim.retry": "Needs practice",
-  "result.extra": "Review",
-  "result.prior": "Previously missed in {n} of {all} words",
-  "result.slow": "Slower than your usual pace",
-  "result.cleanNow": "Clean words now",
-  "result.first": "First try",
-  "result.goal": "Goal",
+  "aim.retry": "Not yet: it takes {n} of {all}",
+  "result.first": "{n} of {all} words right the first time",
+  "result.missed": "{L} went wrong in {n} of {all} words before, now {clean} of {count} are right",
+  "result.slow": "{L} was slow before, now {clean} of {count} words with it are right",
   "aim.guided": "Practice",
-  "aim.recall": "Recall",
   "aim.repeat": "Check {L} again",
   "keyboard.hide": "Hide the keyboard",
   "keyboard.show": "Show the keyboard",
   "letter.newTitle": "With hints",
   "letter.openOf": "{n} of {all} letters open",
-  "aim.done": "Check passed",
+  "aim.done": "Letter {L} learnt",
   "aim.memory": "{L} without the label",
   "aim.by": "{L}, {finger} finger",
   "aim.byPinky": "{L}, {finger}",
   "checkin.course": "English words · QWERTY",
-  "level.save": "Progress saves at the end of the round",
-  "result.pairs": "You practised {pairs}",
+  "result.pairs": "More words with {pairs}: you are slower there",
+  "result.and": "and",
   "checkin.title": "Can you type without looking at the keys?",
   "checkin.no": "Not yet",
   "checkin.little": "A little",
@@ -63,7 +57,6 @@ export const en = {
   "level.words": "{n} most common words",
   "level.done": "Level {n} passed",
   "result.done": "Round done",
-  "result.review": "Words to review",
   "result.clean": "No mistakes",
   "result.next": "Next round",
   "result.nextIs": "Next: {what}",
@@ -107,4 +100,3 @@ export const en = {
 } as const;
 
 export type Key = keyof typeof en;
-export type Table = Record<Key, string>;

@@ -5,7 +5,7 @@
   import { STEPS, type Step } from "../../core/basics";
   import { keys } from "../../core/route.svelte";
   import { app } from "../../core/state.svelte";
-  import { T } from "../../core/texts.svelte";
+  import { T } from "../../core/texts";
   import { VIEW_MS } from "../../typing/boardState.svelte";
   import { once } from "../../ui/once";
   import Shape from "./Shape.svelte";

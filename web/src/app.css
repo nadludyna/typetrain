@@ -48,7 +48,7 @@
 
   --font-*: initial;
   --font-mono: "Geist Mono", ui-monospace, monospace;
-  --font-ui: "Space Grotesk", "Manrope", system-ui, sans-serif;
+  --font-ui: "Space Grotesk", system-ui, sans-serif;
 }
 
 /* a number for the script too (typing/Typing.svelte) */
@@ -356,33 +356,6 @@
   src: url("/fonts/SpaceGrotesk.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
-}
-/* Space Grotesk has no Cyrillic: Russian letters come from Manrope, and the browser loads this file only when such a
-   letter shows. Its strokes are thinner than Space Grotesk's at the same weight, so a word in Latin letters or a number
-   would stand out as bold: each weight in use, 500 and 600, is drawn 90 heavier, where the stems are equal. */
-@font-face {
-  font-family: "Manrope";
-  src: url("/fonts/Manrope-cyrillic.woff2") format("woff2");
-  font-weight: 590;
-  font-display: swap;
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-@font-face {
-  font-family: "Manrope";
-  src: url("/fonts/Manrope-cyrillic.woff2") format("woff2");
-  font-weight: 690;
-  font-display: swap;
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-/* The Space Grotesk above is its Latin part only: the letters of Polish (ą, ę, ł, ń, ś, ź, ż) are in this
-   file of the same font, loaded only when such a letter shows. Without it the system draws them in a font
-   of its own, a word in two fonts and a line height that differs from one machine to the next. */
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("/fonts/SpaceGrotesk-latin-ext.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
 }
 /* Space Grotesk has no arrow ("goal 30 → 40"): Geist Mono's */
 @font-face {

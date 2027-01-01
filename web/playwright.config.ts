@@ -5,8 +5,8 @@ import { defineConfig } from "@playwright/test";
 // or chrome uses an installed browser where Playwright's Chromium is missing;
 // TT_CHROMIUM names a Chromium to run instead (a cloud session has one of
 // another version, which Playwright does not find by itself).
-// A test with @full in its title says a thing again in one more window, theme
-// or language (e2e/full.ts): --grep-invert @full leaves those out, as a pull
+// A test with @full in its title says a thing again in one more window or
+// theme (e2e/full.ts): --grep-invert @full leaves those out, as a pull
 // request does.
 const PORT = Number(process.env.TT_PORT) || 3100; // another port lets two checkouts run at once
 

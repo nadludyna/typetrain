@@ -5,8 +5,6 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { LearnStats } from "../src/core/api-types.ts";
 import type { Step } from "../src/core/basics.ts";
 import { en, type Key } from "../src/core/texts/en.ts";
-import { pl } from "../src/core/texts/pl.ts";
-import { ru } from "../src/core/texts/ru.ts";
 import { full } from "./full.ts";
 import {
   AT_END,
@@ -37,8 +35,8 @@ import {
 
 const DELAY = 70; // ms between presses: about 170 wpm, under the server's 400
 
-/** named is the name a screen reader hears for a part of the page, in whatever language the page is in. */
-const named = (key: Key) => new RegExp(`^(${[en, pl, ru].map((t) => t[key]).join("|")})$`);
+/** named is the name a screen reader hears for a part of the page. */
+const named = (key: Key) => new RegExp(`^${en[key]}$`);
 
 /** The first visit's question. */
 const QUESTION = en["checkin.title"];
@@ -289,44 +287,37 @@ test("Basics: a step is a few rounds, then the next opens by itself; arrows and 
   await expect(page.getByRole("heading", { name: QUESTION })).toHaveCount(0);
 });
 
-for (const [lang, table] of [
-  ["en", en],
-  ["pl", pl],
-  ["ru", ru],
-] as const)
-  test(`Basics: every step says how on the screen, and its keys have room above the board, ${lang}${full(lang !== "ru")}`, async ({
-    page,
-  }) => {
-    await keep(page, { checkedIn: true, lang });
-    await page.goto("/");
-    for (const [width, height] of [
-      [1536, 664],
-      [1366, 768],
-      [1280, 593],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      for (const step of STEPS) {
-        const at = `${step} at ${width}×${height}`;
-        await expect(page.getByRole("heading", { name: table[`basics.name.${step}`], exact: true }), at).toBeVisible();
-        await expect(page.getByText(table[`basics.how.${step}`]), at).toBeVisible();
-        await still(page);
-        const off = await page.evaluate(() => {
-          const box = (el?: Element | null) => el?.getBoundingClientRect() ?? new DOMRect();
-          const [picture, how, board] = [".picture", ".how", ".board"].map((q) => box(document.querySelector(q)));
-          return [...document.querySelectorAll(".path .key")]
-            .filter((el) => {
-              const r = box(el);
-              const aside = r.left < (picture?.left ?? 0) - 1 || r.right > (picture?.right ?? 0) + 1;
-              return aside || r.top < (how?.bottom ?? 0) || r.bottom > (board?.top ?? 0);
-            })
-            .map((el) => el.textContent?.trim());
-        });
-        expect(off, at).toEqual([]);
-        await page.keyboard.press("ArrowRight");
-      }
-      for (const _ of STEPS) await page.keyboard.press("ArrowLeft");
+test("Basics: every step says how on the screen, and its keys have room above the board", async ({ page }) => {
+  await keep(page, { checkedIn: true });
+  await page.goto("/");
+  for (const [width, height] of [
+    [1536, 664],
+    [1366, 768],
+    [1280, 593],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const step of STEPS) {
+      const at = `${step} at ${width}×${height}`;
+      await expect(page.getByRole("heading", { name: en[`basics.name.${step}`], exact: true }), at).toBeVisible();
+      await expect(page.getByText(en[`basics.how.${step}`]), at).toBeVisible();
+      await still(page);
+      const off = await page.evaluate(() => {
+        const box = (el?: Element | null) => el?.getBoundingClientRect() ?? new DOMRect();
+        const [picture, how, board] = [".picture", ".how", ".board"].map((q) => box(document.querySelector(q)));
+        return [...document.querySelectorAll(".path .key")]
+          .filter((el) => {
+            const r = box(el);
+            const aside = r.left < (picture?.left ?? 0) - 1 || r.right > (picture?.right ?? 0) + 1;
+            return aside || r.top < (how?.bottom ?? 0) || r.bottom > (board?.top ?? 0);
+          })
+          .map((el) => el.textContent?.trim());
+      });
+      expect(off, at).toEqual([]);
+      await page.keyboard.press("ArrowRight");
     }
-  });
+    for (const _ of STEPS) await page.keyboard.press("ArrowLeft");
+  }
+});
 
 test("Basics: a step lights its keys on the board from the start, and the bumps pulse until the first key", async ({
   page,
@@ -443,37 +434,35 @@ test("Basics: a look at another mode, or a reload, keeps the open step, its roun
 });
 
 test("the end of Basics has room between its name and the keyboard, in every window @full", async ({ page }) => {
-  for (const [lang, table] of Object.entries({ en, pl, ru })) {
-    for (const [width, height] of [
-      [1920, 1080],
-      [1366, 650],
-      [1280, 600],
-      [1100, 520],
-      [900, 620],
-      [683, 325],
-      [620, 700],
-    ] as const) {
-      const size = `${lang} ${width}x${height}`;
-      await page.setViewportSize({ width, height });
-      await open(page, "basics", { lang, ...AT_END }, "");
-      await expect(end(page, table), size).toBeVisible();
-      await still(page);
-      const { top, tray, tiles, board } = await page.evaluate(() => {
-        const box = (el: Element | null) => el?.getBoundingClientRect().toJSON();
-        return {
-          top: box(document.querySelector(".lesson .top")),
-          tray: box(document.querySelector(".end")),
-          tiles: [...document.querySelectorAll(".end button")].map(box),
-          board: box(document.querySelector(".board")),
-        };
-      });
-      expect(top.bottom, `${size}: the name over the tray`).toBeLessThanOrEqual(tray.top);
-      expect(tray.bottom, `${size}: the tray over the keyboard`).toBeLessThanOrEqual(board.top + 1);
-      expect(tiles, `${size}: the steps and Learn`).toHaveLength(3);
-      for (const tile of tiles) {
-        expect(tile.top, `${size}: a button in the tray`).toBeGreaterThan(tray.top);
-        expect(tile.bottom, `${size}: a button in the tray`).toBeLessThan(tray.bottom);
-      }
+  for (const [width, height] of [
+    [1920, 1080],
+    [1366, 650],
+    [1280, 600],
+    [1100, 520],
+    [900, 620],
+    [683, 325],
+    [620, 700],
+  ] as const) {
+    const size = `${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await open(page, "basics", AT_END, "");
+    await expect(end(page), size).toBeVisible();
+    await still(page);
+    const { top, tray, tiles, board } = await page.evaluate(() => {
+      const box = (el: Element | null) => el?.getBoundingClientRect().toJSON();
+      return {
+        top: box(document.querySelector(".lesson .top")),
+        tray: box(document.querySelector(".end")),
+        tiles: [...document.querySelectorAll(".end button")].map(box),
+        board: box(document.querySelector(".board")),
+      };
+    });
+    expect(top.bottom, `${size}: the name over the tray`).toBeLessThanOrEqual(tray.top);
+    expect(tray.bottom, `${size}: the tray over the keyboard`).toBeLessThanOrEqual(board.top + 1);
+    expect(tiles, `${size}: the steps and Learn`).toHaveLength(3);
+    for (const tile of tiles) {
+      expect(tile.top, `${size}: a button in the tray`).toBeGreaterThan(tray.top);
+      expect(tile.bottom, `${size}: a button in the tray`).toBeLessThan(tray.bottom);
     }
   }
 });
@@ -668,7 +657,7 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   const sent = page.waitForRequest("**/api/learn/results");
   await typeRound(page, DELAY);
   expect((await sent).postDataJSON().length).toBe("words-10");
-  await expect(result(page)).toContainText("Practice");
+  await expect(result(page)).toContainText("Round done");
   await expect(result(page).getByRole("button")).toContainText("Next: S without the label");
   await expect.poll(() => marks(page)).toContain("s 50%");
 
@@ -682,8 +671,8 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   await goOn(page);
   await expect(half).toHaveText("Check");
   await typeRound(page, DELAY);
-  await expect(result(page)).toContainText("Check passed");
-  await expect(result(page).locator(".metrics")).toContainText("10/10");
+  await expect(result(page)).toContainText("Letter S learnt");
+  await expect(result(page)).toContainText("No mistakes");
   await expect(result(page).getByRole("button")).toContainText("Next: A, left pinky");
   await expect(blank).toHaveCount(0);
   await goOn(page);
@@ -723,11 +712,11 @@ test("Learn reviews a missed pair in other words and explains the result", async
   const targets = words.filter((w) => w.includes("as"));
   expect(targets.length).toBeGreaterThanOrEqual(2);
   expect(words.every((w) => !prior.split(" ").includes(w))).toBe(true);
-  await expect(page.locator("[data-way] .target")).toContainText("AS");
   await typeRound(page, DELAY);
-  const review = result(page).locator(".review");
-  await expect(review).toContainText("Previously missed in 3 of 3 words");
-  await expect(review).toContainText(`${targets.length}/${targets.length}`);
+  const n = targets.length;
+  await expect(result(page).locator(".note")).toHaveText(
+    `AS went wrong in 3 of 3 words before, now ${n} of ${n} are right`,
+  );
 });
 
 test("Learn keeps the check after two misses and changes the words", async ({ page }) => {
@@ -740,8 +729,8 @@ test("Learn keeps the check after two misses and changes the words", async ({ pa
   const original = (await untyped(page)).split(" ");
   await page.keyboard.type(original.map((w, i) => (i < 2 ? `x${w.slice(1)}` : w)).join(" "), { delay: DELAY });
   await typeRound(page, DELAY);
-  await expect(result(page)).toContainText("8/10");
-  await expect(result(page)).toContainText("9/10");
+  await expect(result(page)).toContainText("Not yet: it takes 9 of 10");
+  await expect(result(page)).toContainText("8 of 10 words right the first time");
   await expect(page.locator("[data-way] .miss")).toHaveCount(2);
   await expect.poll(() => marks(page)).toContain("s 75%");
   await goOn(page);
@@ -754,7 +743,7 @@ test("Learn: the last of the open letters opens the next one", async ({ page }) 
   await open(page, "learn", {}, JSON.stringify({ progress: { unlocked: 6, letters }, rounds: [] }));
   await expect(way(page).getByRole("img", { name: "%" })).toHaveCount(6);
   await typeRound(page);
-  await expect(result(page)).toContainText("Check passed");
+  await expect(result(page)).toContainText("Letter E learnt");
   await expect(result(page).getByRole("button")).toContainText("Next: T, left index finger");
   await goOn(page);
   await expect(way(page).getByRole("img", { name: "%" })).toHaveCount(7);
@@ -1444,16 +1433,16 @@ for (const size of [
   });
 }
 
-test("a card holds its words in a narrow window, in Polish: none spill out of their place @full", async ({ page }) => {
+test("a card holds its words in a narrow window: none spill out of their place @full", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.setViewportSize({ width: 500, height: 900 });
-  await keep(page, { lang: "pl", screen: "learn", checkedIn: true });
+  await keep(page, { screen: "learn", checkedIn: true });
   await finishes(page);
   await page.goto("/");
   await expect(page.getByRole("region", { name: named("name.text") })).toHaveAttribute("aria-busy", "false");
   await typeLearn(page);
   const card = page.getByRole("status");
-  await expect(card.getByRole("heading")).toHaveText(pl["finish.title"].replace("{n}", "26"));
+  await expect(card.getByRole("heading")).toHaveText(en["finish.title"].replace("{n}", "26"));
   // the key named on the button that is itself as a key: seen whole, not only by its lower edge
   const fill = (s: string) => card.locator(s).evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await fill(".on kbd")).not.toBe(await fill(".stay kbd"));
@@ -1526,36 +1515,6 @@ test("the keyboard is drawn sharp in a big window, where the screen is scaled up
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   });
   expect((await key.screenshot()).equals(drawn), "a key").toBe(true);
-});
-
-test("in Russian a screen reader hears the page's parts named in Russian", async ({ page }) => {
-  await keep(page, { lang: "ru", screen: "learn", checkedIn: true });
-  await page.goto("/");
-  await expect(letters(page).first()).toBeVisible();
-  // names that are still English words; the site's own name, GitHub's and those of the keys are the same in every
-  // language, and each language is named in its own
-  const english = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll("[aria-label]:not([lang])")]
-        .map((el) => el.getAttribute("aria-label") ?? "")
-        .filter((name) => /[a-z]{3,}/i.test(name.replace(/typetrain|GitHub|^(tab|esc):/g, ""))),
-    );
-  expect(await english(), "the typing screen").toEqual([]);
-  await bring(page);
-  await page.reload();
-  await page.keyboard.press("Alt+3");
-  await expect(options(page).locator("[data-level]")).toBeVisible();
-  expect(await english(), "what Reinforce's rounds are made of").toEqual([]);
-  await page.keyboard.press("Alt+2");
-  await expect(openLetters(page)).toBeVisible();
-  await page.reload();
-  await page.locator("[data-reset] button").click();
-  await expect(page.locator("#reset")).toBeVisible();
-  expect(await english(), "the reset").toEqual([]);
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Alt+1");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(await english(), "Basics").toEqual([]);
 });
 
 test("while you type nothing on the page dims or leaves", async ({ page }) => {
@@ -2023,21 +1982,6 @@ test("alt+1 to alt+3 open the modes from anywhere, the typing screen too, with n
   await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-keyshortcuts", "Alt+2");
 });
 
-test("the language is one button that goes on to the next one, and the choice stays", async ({ page }) => {
-  await answered(page);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Language: en, English" }).click();
-  await expect(page.locator("html")).toHaveAttribute("lang", "pl");
-  // the page speaks Polish now, without being drawn again, and still after a reload
-  await expect(page.getByRole("button", { name: "Podstawy", exact: true })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("heading", { name: pl["basics.name.hands"], exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Język: pl, Polski" }).click();
-  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
-  await page.getByRole("button", { name: "Язык: ru, Русский" }).click();
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
-});
-
 test.describe("on a tablet", () => {
   test.use({ viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true });
   const NEEDS = "Use a physical keyboard.";
@@ -2368,7 +2312,6 @@ test("the controls of the header look alike under the mouse, and so do the ones 
   };
   await same([
     page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: "Learn", exact: true }),
-    page.getByRole("banner").getByRole("button", { name: /^Language/ }),
     page.getByRole("banner").getByRole("button", { name: /theme$/ }),
     page.getByRole("banner").getByRole("link", { name: en["page.github"] }),
   ]);
@@ -2786,7 +2729,7 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await wordsEnd(page);
-    await open(page, "practice", { lang: "ru" }, atLevel(9)); // its words are the longest
+    await open(page, "practice", {}, atLevel(9));
     await typeRound(page);
     expect(await page.locator("[data-text-block]").evaluate(textProblems)).toEqual([]);
   });

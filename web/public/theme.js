@@ -1,15 +1,6 @@
-// The theme and language kept in the browser, and its font size, set before the first paint so a light page never
-// flashes dark. Not a module: it runs before the page's own.
+// The theme kept in the browser, and its font size, set before the first paint so a light page never flashes dark. Not a module: it runs before the page's own.
 try {
   if (JSON.parse(localStorage.getItem("tt.theme")) === "light") document.documentElement.dataset.theme = "light";
-  const lang = JSON.parse(localStorage.getItem("tt.lang"));
-  if (lang) document.documentElement.lang = lang;
-  // the letters that the page's own font has not, as early as the font itself (index.html)
-  const font = { ru: "Manrope-cyrillic", pl: "SpaceGrotesk-latin-ext" }[lang ?? navigator.language?.slice(0, 2)];
-  if (font) {
-    const link = { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href: `fonts/${font}.woff2` };
-    document.head.append(Object.assign(document.createElement("link"), link));
-  }
 } catch {}
 
 // How big the page is drawn (app.css, --zoom). One rule for every window and every zoom of the browser: the page is one

@@ -21,7 +21,7 @@
   import type { Layout } from "../core/api-types";
   import { homeKey, letterOf } from "../core/keys";
   import { EASE, reduced } from "../core/motion";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import Cap from "../ui/Cap.svelte";
   import type { Caps } from "./caps";
   import Fingers from "./Fingers.svelte";
