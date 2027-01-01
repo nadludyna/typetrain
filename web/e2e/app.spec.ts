@@ -1988,7 +1988,7 @@ test("a slow connection: a round's end says it is saving until its result comes"
   await page.goto("/");
   await visit(page, "practice");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-  const saving = page.getByText("Saving round…");
+  const saving = page.getByText(en["save.saving"]);
   let n = 0;
   while (!(await saving.count()) && n++ < 400) {
     const next = (await untyped(page))[0];
@@ -2002,7 +2002,7 @@ test("a slow connection: a round's end says it is saving until its result comes"
 
 test.describe("on a tablet", () => {
   test.use({ viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true });
-  const NEEDS = "You need a real keyboard.";
+  const NEEDS = en.phone;
 
   test("there is room for a round, and the page says it needs a keyboard when the text is tapped", async ({ page }) => {
     await keep(page, { screen: "learn", checkedIn: true });
