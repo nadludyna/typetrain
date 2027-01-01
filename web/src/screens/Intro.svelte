@@ -63,8 +63,6 @@
     margin-top: 12px;
     padding: 20px 20px 18px;
   }
-  /* the gap and the room in a card are shares of the width: what flies from one picture to the next (intro/Picture.svelte)
-     has the same way at every size */
   .parts {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

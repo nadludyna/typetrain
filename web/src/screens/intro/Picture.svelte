@@ -41,13 +41,14 @@
   const rule = $derived(words ? T.intro.learn.rule(need, words) : "");
 
   const sizes = $derived(app.practice?.wordLevels ?? []); // how many words each level has
-  const level = $derived(220 / sizes.length); // the way from one level to the next
+  const level = $derived(206 / sizes.length); // the way from one level to the next
 
-  const LINE = { x: center(10.5), first: 46, second: 117, last: 6.5 * CHAR }; // two lines of a text, and where their last words begin
+  const LINE = { x: center(11.5), first: 46, second: 117, last: 6.5 * CHAR }; // two lines of a text, and where their last words begin
+  const SOURCE = { x: center(4, SMALL), y: 34 }; // the word a pair was hard in
   const PAIRS = [
-    { word: "the", x: center(8.8, SMALL), y: 83, th: 0, ms: 4980 },
-    { word: "both", x: center(8.8, SMALL) + 4.8 * SMALL, y: 83, th: 2, ms: 5260 },
-    { word: "other", x: center(5, SMALL), y: 123, th: 1, ms: 5540 },
+    { word: "the", x: center(8.8, SMALL), y: 91, th: 0, ms: 4800 },
+    { word: "both", x: center(8.8, SMALL) + 4.8 * SMALL, y: 91, th: 2, ms: 5050 },
+    { word: "other", x: center(5, SMALL), y: 128, th: 1, ms: 5300 },
   ];
 </script>
 
@@ -108,28 +109,33 @@
     <g class="opens" style:--at="4560ms">{@render key("a", 143, 80, 46, { lit: 0 })}</g>
   {:else if of === "levels"}
     {#each sizes, i (i)}
-      <rect class="track" x={8 + i * level} y="23" width={level - 6} height="24" rx="4" />
-      <rect class="bar comes" style:--at={at(120 + i * 194)} x={8 + i * level} y="23" width={level - 6} height="24" rx="4" />
+      <rect class="track" x={15 + i * level} y="23" width={level - 6} height="24" rx="4" />
+      <rect class="bar comes" style:--at={at(120 + i * 194)} x={15 + i * level} y="23" width={level - 6} height="24" rx="4" />
     {/each}
-    <text class="size" x="6" y="116">{T.intro.practice.size(sizes[0] ?? 0)}</text>
-    <g class="reaches">{@render arrow(54, 109, 22)}</g>
-    <text class="size most" x="88" y="116">{T.intro.practice.size(sizes.at(-1) ?? 0)}</text>
-    <text class="unit most" x="225" y="116">{T.intro.practice.words}</text>
+    <text class="size" x="17" y="116">{T.intro.practice.size(sizes[0] ?? 0)}</text>
+    <g class="reaches">{@render arrow(61, 109, 18)}</g>
+    <text class="size most" x="87" y="116">{T.intro.practice.size(sizes.at(-1) ?? 0)}</text>
+    <text class="unit most" x="213" y="116">{T.intro.practice.words}</text>
   {:else if of === "mistake"}
-    <rect class="patch comes" style:--at="2660ms" x={LINE.x + CHAR} y={LINE.first - 27} width={CHAR} height="36" rx="4" />
-    <text class="meant" x={LINE.x + 1.5 * CHAR} y={LINE.first}>h</text>
-    {#each "t en" as ch, i (i)}{#if ch !== " "}<text class="typed" style:--at={at(2520 + i * 130)} x={LINE.x + (i + 0.5) * CHAR} y={LINE.first}>{ch}</text>{/if}{/each}
-    <text class="wrong comes" style:--at="2660ms" x={LINE.x + 1.5 * CHAR} y={LINE.first}>x</text>
-    {@render word("and", LINE.x + LINE.last, LINE.first, 3060, 90)}
-    {@render word("now", LINE.x, LINE.second, 3350, 90)}
-    {@render word("…", LINE.x + 4.25 * CHAR, LINE.second, 3640)}
+    {const wrong = $derived(LINE.x + 4 * CHAR)}
+    {@render word("worl", LINE.x, LINE.first, 2520, 110)}
+    <rect class="patch comes" style:--at="2960ms" x={wrong} y={LINE.first - 27} width={CHAR} height="36" rx="4" />
+    <text class="meant" x={wrong + CHAR / 2} y={LINE.first}>d</text>
+    <text class="wrong comes" style:--at="2960ms" x={wrong + CHAR / 2} y={LINE.first}>s</text>
+    {@render word("and", LINE.x + LINE.last, LINE.first, 3200, 90)}
+    {@render word("now", LINE.x, LINE.second, 3490, 90)}
+    {@render word("…", LINE.x + 4.25 * CHAR, LINE.second, 3780)}
     <g class="returns" style:--x="{-LINE.last}px" style:--y="{LINE.first - LINE.second}px">
-      {#each "then" as ch, i (i)}<text class="back" x={LINE.x + LINE.last + (i + 0.5) * CHAR} y={LINE.second}>{ch}</text>{/each}
+      {#each "world" as ch, i (i)}<text class="again" style:--at={at(4150 + i * 80)} x={LINE.x + LINE.last + (i + 0.5) * CHAR} y={LINE.second}>{ch}</text>{/each}
     </g>
   {:else}
-    <g class="pair">{#each "th" as ch, i (ch)}<text class="aim" style:--c={fingerColor(ch)} x={center(2) + (i + 0.5) * CHAR} y="39">{ch}</text>{/each}</g>
+    {#each "with" as ch, i (i)}<text class={["typed less", { aim: i > 1 }]} style:--c={fingerColor(ch)} style:--at={at(4400 + i * 90)} x={SOURCE.x + (i + 0.5) * SMALL} y={SOURCE.y}>{ch}</text>{/each}
+    <path class="arrow" d="M{MIDDLE} 48v17m-6 -7l6 7 6 -7" />
     {#each PAIRS as { word: text, x, y, th, ms } (text)}
-      {#each text as ch, i (i)}<text class={["typed less", { aim: i === th || i === th + 1 }]} style:--c={fingerColor(ch)} style:--at={at(ms)} x={x + (i + 0.5) * SMALL} {y}>{ch}</text>{/each}
+      {#each text as ch, i (i)}<text class={["typed less", { aim: i === th || i === th + 1 }]} style:--c={fingerColor(ch)} style:--at={at(ms + 380)} x={x + (i + 0.5) * SMALL} {y}>{ch}</text>{/each}
+      <g class="flies" style:--at={at(ms)} style:--x="{SOURCE.x + 2 * SMALL - x - th * SMALL}px" style:--y="{SOURCE.y - y}px">
+        {#each "th" as ch, i (ch)}<text class="aim less" style:--c={fingerColor(ch)} x={x + (th + i + 0.5) * SMALL} {y}>{ch}</text>{/each}
+      </g>
     {/each}
   {/if}
 </svg>
@@ -164,12 +170,12 @@
     font-size: 25px;
   }
   .size {
-    font-size: 22px;
+    font-size: 20px;
     text-anchor: start;
   }
   .unit {
     color: var(--sub);
-    font: 500 17px/1 var(--font-ui);
+    font: 500 16px/1 var(--font-ui);
     text-anchor: end;
   }
   /* as the keys of an exercise (basics/Key.svelte) */
@@ -235,9 +241,8 @@
   .meant {
     opacity: 0;
   }
-  /* as it comes back in the text (app.css, typed) */
-  .back {
-    color: color-mix(in oklab, var(--bad) 70%, var(--off));
+  .flies {
+    opacity: 0;
   }
 
   .light:not(.off),
@@ -286,7 +291,7 @@
   }
   .meant {
     color: var(--muted);
-    animation: show 120ms linear 2660ms backwards;
+    animation: show 120ms linear 2960ms backwards;
   }
   /* the number of words grows with the levels: its end is reached with the last one */
   .reaches {
@@ -296,15 +301,15 @@
     animation: dim 460ms var(--ease) 1760ms backwards;
   }
   .returns {
-    animation: return 900ms var(--ease) 3100ms backwards;
+    animation: return 900ms var(--ease) 3200ms backwards;
   }
-  /* out of the word that came back, in the picture before: first up, then to the side, clear of the words on its way */
-  .pair {
-    --far: -250px;
-    --under: 78px;
-    animation:
-      aside 750ms ease-in-out 4230ms backwards,
-      rise 750ms var(--ease) 4230ms backwards;
+  /* red until it is typed once more, as in the text (app.css, .back) */
+  .again {
+    animation: again 180ms var(--ease) var(--at) backwards;
+  }
+  /* to the next words that have the pair, where it lights up as it lands */
+  .flies {
+    animation: fly 480ms var(--ease) var(--at);
   }
   @keyframes come {
     from {
@@ -365,25 +370,18 @@
       opacity: 1;
     }
   }
-  @keyframes aside {
+  @keyframes again {
     from {
-      opacity: 0;
-      translate: var(--far) 0;
+      color: color-mix(in oklab, var(--bad) 70%, var(--off));
     }
-    20% {
+  }
+  @keyframes fly {
+    from {
       opacity: 1;
+      translate: var(--x) var(--y);
     }
-  }
-  @keyframes rise {
-    from {
-      transform: translateY(var(--under));
-    }
-  }
-  /* the pictures stand under each other (screens/Intro.svelte): there is no side to come from */
-  @media (max-width: 47.94em) and (orientation: portrait) {
-    .pair {
-      --far: 0px;
-      --under: 12px;
+    90% {
+      opacity: 1;
     }
   }
   @media (forced-colors: active) {
