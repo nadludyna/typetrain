@@ -14,6 +14,8 @@ export type Card = "finish";
 /** Words that come while the round is typed. */
 export interface More {
   words: string[][];
+  /** the server gave them just now, so it is not away; the planned words of a round are on the page already */
+  served?: boolean;
   /** what the last of them was chosen for, if it was for a stumble in this round */
   stumble?: Stumble;
 }

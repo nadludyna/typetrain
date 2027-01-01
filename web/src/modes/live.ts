@@ -34,23 +34,27 @@ export class Live {
     if (room <= 0) return { words: [] };
     const stumble = stumbleOf(r);
     const coming = stumble && [...r.chosen].some((i) => i >= r.pos && r.text.startsWith(stumble.letters, i));
-    const word = stumble && !coming ? await this.wordWith(stumble.letters, r) : undefined;
+    const served = stumble && !coming ? await this.served(stumble.letters, r) : undefined;
+    const word = served ?? (stumble && !coming ? this.sooner(stumble.letters) : undefined);
     const due = Math.min(AHEAD - (r.wordsLoaded - r.wordsTyped), room); // the typist may have gone on meanwhile
     if (!stumble || !word) return { words: this.take(due) };
-    return { words: [...this.take(due - 1), [word]], stumble };
+    return { words: [...this.take(due - 1), [word]], stumble, served: !!served };
   }
 
   private take(n: number) {
     return this.planned.splice(0, Math.max(0, n)).map((word) => [word]);
   }
 
-  /** wordWith is a word with these letters that the round does not have. If the server has none or is away, it is a
-   * planned one that has them, sooner than planned; undefined for none. */
-  private async wordWith(letters: string, r: Round): Promise<string | undefined> {
+  /** served is the server's word with these letters, one that the round does not have; undefined if it has none or is
+   * away. */
+  private async served(letters: string, r: Round): Promise<string | undefined> {
     const late = new Promise<undefined>((done) => setTimeout(done, WAIT_MS));
     const word = this.stream.wordWith(letters, [...r.soFar(), ...this.planned]).catch(() => undefined);
-    const came = await Promise.race([word, late]);
-    if (came) return came;
+    return Promise.race([word, late]);
+  }
+
+  /** sooner is a planned word with these letters, which comes sooner than planned; undefined for none. */
+  private sooner(letters: string): string | undefined {
     const at = this.planned.findIndex((w) => w.length > letters.length && w.includes(letters));
     return at < 0 ? undefined : this.planned.splice(at, 1)[0];
   }

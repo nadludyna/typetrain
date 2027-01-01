@@ -42,7 +42,7 @@ export function learnSource(): Source {
       marks.aim = aimOf(app.learn);
       return first;
     },
-    next: async (r) => ({ words: await stream.next(r, words()) }),
+    next: async (r) => ({ words: await stream.next(r, words()), served: true }),
     aim() {
       const letter = marks.aim?.letter;
       // read when it is drawn: on a fresh page the fingers' colours may come after the text

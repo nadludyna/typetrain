@@ -1,6 +1,7 @@
 // What a person does on the site, typed in a real browser. Every test is a
 // new browser, so a new guest with no rounds.
 
+import { isDeepStrictEqual } from "node:util";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { LearnStats } from "../src/core/api-types.ts";
 import type { Step } from "../src/core/basics.ts";
@@ -679,7 +680,9 @@ test("Learn: a right word fills the letter its round is about, a letter is three
       const { visibility, opacity, backgroundColor } = getComputedStyle(el);
       return [visibility, opacity, backgroundColor];
     });
-  await expect.poll(() => face("s")).toEqual(await face("w")); // the same finger's key
+  // the key to press next is brighter, so the one compared is not it
+  while ((await untyped(page))[0] === "s") await page.keyboard.press("s");
+  await expect.poll(async () => isDeepStrictEqual(await face("s"), await face("w"))).toBe(true); // the same finger's key
   await typeRound(page, DELAY);
   await expect(result(page)).toContainText("Next round");
   await expect.poll(() => marks(page)).toContain("s 75%");
@@ -1049,7 +1052,7 @@ test("a wrong letter, a letter left out and a letter too many each have their ow
   /** the letters on a red patch: a wrong one is red itself, one left out is as pale as the text to come */
   const lined = () =>
     all.evaluateAll((all) => {
-      const pale = getComputedStyle(all.at(-1) as Element).color;
+      const pale = getComputedStyle(all.findLast((el) => !el.classList.contains("aim")) as Element).color;
       return all.flatMap((el, i) => {
         const s = getComputedStyle(el);
         return s.backgroundColor === "rgba(0, 0, 0, 0)" ? [] : [[i, s.color === pale ? "out" : "wrong"]];
@@ -1084,7 +1087,8 @@ test("a wrong letter, a letter left out and a letter too many each have their ow
   await expect(all.nth(space + 1)).toHaveText(letters[space + 1] ?? "");
   await page.keyboard.press(slip);
   await page.keyboard.press("Space");
-  expect(await places(), "with every kind of mistake").toEqual(before);
+  const after = await places();
+  expect(after.slice(0, before.length), "with every kind of mistake").toEqual(before); // words have come after them
 });
 
 test("letters too many at a line's end stand over their word, in sight", async ({ page }) => {

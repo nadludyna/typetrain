@@ -86,7 +86,7 @@ describe("Live", () => {
     for (let n = 0; n < 5; n++) await word();
     const more = await word({ wrong: 1 });
     expect(asked).toMatchObject([{ with: "wf", recent: expect.arrayContaining(plan()) }]);
-    expect(more).toMatchObject({ words: [["tweet"]], stumble: { letters: "wf" } });
+    expect(more).toMatchObject({ words: [["tweet"]], stumble: { letters: "wf" }, served: true });
     while (r.wordsLoaded < WORDS) await word();
     expect(r.soFar()).toHaveLength(WORDS);
   });
@@ -119,7 +119,8 @@ describe("Live", () => {
 
   it("goes on with the planned words when the server does not answer", async () => {
     const { r, word } = start(() => Promise.reject(new Error("away")));
-    for (let n = 1; n < WORDS; n++) await word({ wrong: 1 });
+    // none of them says that the server is back
+    for (let n = 1; n < WORDS; n++) expect((await word({ wrong: 1 })).served).toBeFalsy();
     expect(new Set(r.soFar()).size).toBe(WORDS);
     expect(plan()).toEqual(expect.arrayContaining(r.soFar()));
   });

@@ -86,7 +86,7 @@
       current: () => r === round,
       came: (more) => {
         if (!more.words.length) return; // the round has all its words, and the server was not asked
-        answered();
+        if (more.served) answered();
         if (r === round) append(more);
       },
       failed: noText,
