@@ -9,18 +9,16 @@ import { fillAfter, passedBy, practiceSource } from "./practice";
 const stats = (level: number): PracticeStats => ({
   letters: [],
   goal: 40,
-  calibrate: 0,
   step: 5,
   wordLevels: [200, 500, 1000],
   standing: { level, fill: 0, gain: 1 },
-  difficulties: [],
-  history: { rounds: [], count: 5, today: 0, since: 0 },
+  history: { rounds: [], count: 5 },
 });
 
 /** endAt ends a round begun at word level 1 or 2. */
 async function endAt(from: number, now: PracticeStats) {
   app.practice = stats(from);
-  const saved = { newGoal: 0, consistency: null, pairs: [] };
+  const saved = { newGoal: 0 };
   vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(url.includes("/stats") ? now : saved)));
   return practiceSource().finish(new Round({ mark: () => {}, extras: () => {} }));
 }
@@ -92,7 +90,7 @@ describe("the end of a round of Practice", () => {
     vi.stubGlobal("fetch", async (url: string, { body }: { body?: string }) => {
       if (url.includes("/stats")) return new Response(JSON.stringify(app.practice));
       sent.push(JSON.parse(body ?? ""));
-      return new Response(JSON.stringify({ newGoal: 0, consistency: null, pairs: [] }));
+      return new Response(JSON.stringify({ newGoal: 0 }));
     });
     const r = new Round({ mark: () => {}, extras: () => {} });
     r.append([["ab"]]);

@@ -797,8 +797,8 @@ test("Learn guides every letter through all stages", async ({ page }) => {
   const lit = page.locator(".board .cap.now");
   await open(page, "learn", {}, "");
   for (const level of [0, 50, 75]) {
-    await page.unroute("**/api/learn/stats?*");
-    await page.route("**/api/learn/stats?*", async (route) => {
+    await page.unroute("**/api/learn/stats");
+    await page.route("**/api/learn/stats", async (route) => {
       const response = await route.fetch();
       const body: LearnStats = await response.json();
       for (const l of body.letters) if (l.open) l.level = l.char === body.focus ? level : 100;
@@ -888,7 +888,7 @@ test("a saved round whose stats then do not come is not called lost", async ({ p
     await route.continue();
     saved = true;
   });
-  await page.route("**/api/learn/stats?*", (route) =>
+  await page.route("**/api/learn/stats", (route) =>
     saved ? route.fulfill({ status: 500, json: { error: "internal error" } }) : route.continue(),
   );
   await toLearn(page);

@@ -107,7 +107,7 @@ func check(t *trainer.Trainer, f File) string {
 			return "progress: impossible numbers for " + c
 		}
 		if k.Fill < 0 || k.Fill > 100 {
-			return "progress: impossible fill of  " + c
+			return "progress: impossible fill of " + c
 		}
 	}
 	if len(f.Rounds) > t.Cfg.MaxImportRounds {

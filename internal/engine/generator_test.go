@@ -87,7 +87,7 @@ func TestPortion_MultiByteLetters(t *testing.T) {
 				}
 			}
 		}
-		if all := g.play(Round{Open: len(g.Order())}, p); len(all) != p.RoundWords() {
+		if all := g.play(Round{Open: len(g.Order())}, p); len(all) != p.RoundPortions*portionWords {
 			t.Fatalf("%s: got %q", name, all)
 		}
 	}

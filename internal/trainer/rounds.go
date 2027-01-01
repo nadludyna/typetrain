@@ -4,16 +4,13 @@
 package trainer
 
 import (
-	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"typetrain/internal/engine"
-	"typetrain/internal/profile"
 	"typetrain/internal/storage"
 )
 
@@ -101,46 +98,20 @@ func Whole(rounds []storage.Round) []storage.Round {
 	return slices.DeleteFunc(slices.Clone(rounds), func(r storage.Round) bool { return r.Struck })
 }
 
-// LastRound is the newest round, word by word.
-type LastRound struct {
-	storage.Round
-	Words []profile.Word `json:"words"`
-}
-
-// History is what each mode's stats show of its rounds: the newest, the last ones one by one, and what is counted over
-// every one.
+// History is what each mode's stats say of its rounds: the last ones, and how many there are.
 type History struct {
-	Last   *LastRound      `json:"last,omitempty"` // also one its mistake limit ended; none before the first
-	Rounds []storage.Round `json:"rounds"`         // the whole ones (Whole), newest first, without their presses
-	Count  int             `json:"count"`
-	Today  int             `json:"today"` // the rounds finished since Since
-	Since  int64           `json:"since"` // when the typist's day began, in ms, as the page asked (Since)
+	Rounds []storage.Round `json:"rounds"` // the whole ones (Whole), newest first, without their presses
+	Count  int             `json:"count"`  // of every round
 }
 
-// HistoryOf is the history of these rounds, newest first; recent is the newest of them with their presses. It lists `most`
-// of them at most. since is when the typist's day began.
-func HistoryOf(rounds, recent []storage.Round, most int, since int64) History {
-	h := History{Rounds: []storage.Round{}, Count: len(rounds), Since: since}
-	if len(recent) > 0 {
-		h.Last = &LastRound{Round: recent[0].Summary(), Words: profile.Words(recent[0].Keys)}
-	}
-	for _, r := range rounds {
-		if since > 0 && r.FinishedAt.UnixMilli() >= since {
-			h.Today++
-		}
-	}
+// HistoryOf is the history of these rounds, newest first. It lists `most` of them at most.
+func HistoryOf(rounds []storage.Round, most int) History {
+	h := History{Rounds: []storage.Round{}, Count: len(rounds)}
 	whole := Whole(rounds)
 	for _, r := range whole[:min(most, len(whole))] {
 		h.Rounds = append(h.Rounds, r.Summary())
 	}
 	return h
-}
-
-// Since is when the typist's day began, in ms, as a request for stats says it (?since=): only their browser knows when
-// midnight was. 0 when it says none.
-func Since(r *http.Request) int64 {
-	ms, _ := strconv.ParseInt(r.URL.Query().Get("since"), 10, 64)
-	return ms
 }
 
 // Keys is the presses of these rounds, one slice per round.

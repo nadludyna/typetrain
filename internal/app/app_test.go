@@ -205,24 +205,6 @@ func TestLearnFillsOneLetter(t *testing.T) {
 	}
 }
 
-// The stats bring the last round back word by word, a word left in the middle or cut off by the end whole.
-func TestStatsBringTheLastRoundsWords(t *testing.T) {
-	keys := `[{"char":"a","errors":0,"ms":0},{"char":" ","errors":0,"ms":200,"skipped":"s"},{"char":"i","errors":1,"ms":200,"typed":"o"},{"char":"t","errors":0,"ms":200,"skipped":"s"}]`
-	for mode, more := range map[string]string{"learn": "", "practice": `,"level":1`} {
-		h := newApp(t)
-		if _, st := call(t, h, "GET", "/api/"+mode+"/stats", ""); get(st, "history", "last") != nil {
-			t.Errorf("%s: a last round before the first one: %v", mode, get(st, "history", "last"))
-		}
-		if code, out := call(t, h, "POST", "/api/"+mode+"/results", result(keys, more)); code != 200 {
-			t.Fatalf("%s: %d %v", mode, code, out)
-		}
-		_, st := call(t, h, "GET", "/api/"+mode+"/stats", "")
-		if got := fmt.Sprint(get(st, "history", "last", "words")); got != "[map[accuracy:67 word:as wpm:60] map[accuracy:50 word:its wpm:60]]" {
-			t.Errorf("%s: the words %s", mode, got)
-		}
-	}
-}
-
 func TestLearnRejects(t *testing.T) {
 	h := newApp(t)
 	for _, body := range []string{
@@ -542,9 +524,6 @@ func TestPracticeGoalStartsWhereTheTypistIs(t *testing.T) {
 		return st["goal"].(float64)
 	}
 	fast := newApp(t)
-	if _, st := call(t, fast, "GET", "/api/practice/stats", ""); st["calibrate"] != float64(3) {
-		t.Fatalf("the stats say how many first rounds set the goal, for the result to say it measures: %v", st["calibrate"])
-	}
 	for i, wpm := range []int{80, 92, 85} {
 		got := round(fast, wpm)
 		if last := i == 2; last && got != 80 || !last && got != 0 {
@@ -583,7 +562,7 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 	}
 	stats := func(t *testing.T, h http.Handler) map[string]any {
 		t.Helper()
-		_, st := call(t, h, "GET", fmt.Sprintf("/api/practice/stats?since=%d", time.Now().Add(-time.Hour).UnixMilli()), "")
+		_, st := call(t, h, "GET", "/api/practice/stats", "")
 		return st
 	}
 
@@ -609,8 +588,8 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 		if sent := len(get(st, "history", "rounds").([]any)); sent != 3 {
 			t.Errorf("%d rounds shown, want the 3 whole ones", sent)
 		}
-		if get(st, "history", "count") != 7.0 || get(st, "history", "today") != 7.0 {
-			t.Errorf("%v rounds, %v today: every round counts, 7", get(st, "history", "count"), get(st, "history", "today"))
+		if get(st, "history", "count") != 7.0 {
+			t.Errorf("%v rounds: every round counts, 7", get(st, "history", "count"))
 		}
 	})
 
@@ -903,9 +882,14 @@ func TestLearnCountsFinishesAndRestarts(t *testing.T) {
 		}
 		fillLetter(t, h, st["focus"].(string))
 	}
+	// what is kept: how many times Learn was finished and started over
+	counts := func() [2]any {
+		_, file := call(t, h, "GET", "/api/export", "")
+		return [2]any{get(file, "progress", "finished"), get(file, "progress", "restarts")}
+	}
 	st := stats()
-	if st["unlocked"] != 26.0 || st["finished"] != 0.0 || st["restarts"] != 0.0 {
-		t.Fatalf("the last letter is open and new, so Learn is not finished: %v %v %v", st["unlocked"], st["finished"], st["restarts"])
+	if got := counts(); st["unlocked"] != 26.0 || got != [2]any{0.0, 0.0} {
+		t.Fatalf("the last letter is open and new, so Learn is not finished: %v %v", st["unlocked"], got)
 	}
 	last := st["focus"].(string)
 	for _, want := range []bool{false, false, true, false} { // once: the round after it finishes nothing
@@ -914,12 +898,12 @@ func TestLearnCountsFinishesAndRestarts(t *testing.T) {
 		}
 	}
 	call(t, h, "POST", "/api/learn/reset", "")
-	if st := stats(); st["unlocked"] != 6.0 || st["finished"] != 1.0 || st["restarts"] != 1.0 {
-		t.Fatalf("a round after the finish counts nothing; starting over keeps the finish and counts itself: %v %v %v", st["unlocked"], st["finished"], st["restarts"])
+	if open, got := stats()["unlocked"], counts(); open != 6.0 || got != [2]any{1.0, 1.0} {
+		t.Fatalf("a round after the finish counts nothing; starting over keeps the finish and counts itself: %v %v", open, got)
 	}
 	call(t, h, "POST", "/api/reset", "")
-	if st := stats(); st["finished"] != 0.0 || st["restarts"] != 0.0 {
-		t.Fatalf("a reset deletes the counts too: %v %v", st["finished"], st["restarts"])
+	if got := counts(); got != [2]any{0.0, 0.0} {
+		t.Fatalf("a reset deletes the counts too: %v", got)
 	}
 }
 
@@ -1063,43 +1047,33 @@ func (s *wholeReads) Rounds(user, mode string, limit int) ([]storage.Round, erro
 	return s.Store.Rounds(user, mode, limit)
 }
 
-// The stats send the rounds one by one, months of them, for the chart: it says how many rounds there are, so it cannot
-// show the last few. Today's rounds are counted over every round there is.
-func TestStatsCountOverEveryRound(t *testing.T) {
+// The stats say how many rounds there are, and list only the last ones: they are sent after every round.
+func TestStatsCountEveryRoundAndListTheLast(t *testing.T) {
 	h := newApp(t)
-	now := time.Now()
-	day := now.Add(-time.Hour)
+	listed := config.Default().HistoryRounds
 	var rounds []string
-	round := func(mode string, at time.Time, wpm, accuracy float64) {
-		level := map[string]int{"practice": 1}[mode]
-		rounds = append(rounds, fmt.Sprintf(`{"mode":%q,"level":%d,"length":"words-30","wpm":%v,"accuracy":%v,"chars":3,"finishedAt":%q,"keys":%s}`,
-			mode, level, wpm, accuracy, at.UTC().Format(time.RFC3339Nano), presses("the", 1)))
-	}
-	for _, mode := range []string{"learn", "practice"} {
-		round(mode, now.Add(-9*24*time.Hour-time.Hour), 90, 99)
-		for i := range 60 {
-			round(mode, day.Add(time.Duration(i)*time.Second), 50, 95)
+	for mode, level := range map[string]int{"learn": 0, "practice": 1} {
+		for i := range listed + 5 {
+			rounds = append(rounds, fmt.Sprintf(`{"mode":%q,"level":%d,"length":"words-25","wpm":%d,"accuracy":95,"chars":3,"finishedAt":%q,"keys":%s}`,
+				mode, level, 20+i, time.Now().Add(time.Duration(i-60)*time.Minute).UTC().Format(time.RFC3339), presses("the", 1)))
 		}
 	}
 	if code, out := call(t, h, "POST", "/api/import", `{"progress":{},"rounds":[`+strings.Join(rounds, ",")+`]}`); code != 200 {
 		t.Fatalf("import: %d %v", code, out)
 	}
 	for _, mode := range []string{"learn", "practice"} {
-		_, st := call(t, h, "GET", fmt.Sprintf("/api/%s/stats?since=%d", mode, day.UnixMilli()), "")
-		if sent := len(get(st, "history", "rounds").([]any)); sent != 61 || get(st, "history", "count") != 61.0 {
-			t.Errorf("%s: %d rounds sent of %v, want all 61", mode, sent, get(st, "history", "count"))
+		_, st := call(t, h, "GET", "/api/"+mode+"/stats", "")
+		sent := get(st, "history", "rounds").([]any)
+		if len(sent) != listed || get(st, "history", "count") != float64(listed+5) {
+			t.Fatalf("%s: %d rounds sent of %v, want %d of %d", mode, len(sent), get(st, "history", "count"), listed, listed+5)
 		}
-		if today, since := get(st, "history", "today"), get(st, "history", "since"); today != 60.0 || since != float64(day.UnixMilli()) {
-			t.Errorf("%s: %v rounds since %v, want 60 since %d", mode, today, since, day.UnixMilli())
+		if newest := sent[0].(map[string]any)["wpm"]; newest != float64(20+listed+4) {
+			t.Errorf("%s: the first one listed was typed at %v wpm, want the newest", mode, newest)
 		}
-	}
-	if _, st := call(t, h, "GET", "/api/learn/stats", ""); get(st, "history", "today") != 0.0 {
-		t.Errorf("without a day to count from, %v rounds of today, want 0", get(st, "history", "today"))
 	}
 }
 
-// The stats are read after every round: they read each round's head, and
-// the presses of the last rounds only, never every press ever typed.
+// The stats are read after every round: they read each round's head, never every press ever typed.
 func TestStatsReadNoWholeHistory(t *testing.T) {
 	store := &wholeReads{Store: storage.NewMemoryStore()}
 	h, _, err := New(store, true)

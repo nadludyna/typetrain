@@ -9,10 +9,10 @@ import (
 // Review is a recommendation based on first attempts. A target is a single
 // letter or an ordered pair, never a transition across a space.
 type Review struct {
-	Target string `json:"target"`
-	Misses int    `json:"misses"`
-	Seen   int    `json:"seen"`
-	Slow   bool   `json:"slow"`
+	Target string
+	Misses int
+	Seen   int
+	Slow   bool
 }
 
 type observation struct {
@@ -20,7 +20,8 @@ type observation struct {
 	ms     float64
 }
 
-func medianMS(values []float64) float64 {
+// Median is the middle of the values, which it sorts; of an even count, the mean of the two middle ones.
+func Median(values []float64) float64 {
 	slices.Sort(values)
 	n := len(values)
 	return (values[(n-1)/2] + values[n/2]) / 2
@@ -69,7 +70,7 @@ func Reviews(rounds [][]Sample, p Params) []Review {
 	}
 	var limit float64
 	if len(baseline) >= 20 {
-		limit = 1.4 * medianMS(baseline)
+		limit = 1.4 * Median(baseline)
 	}
 	var out []Review
 	for target, hits := range recent {
@@ -88,7 +89,7 @@ func Reviews(rounds [][]Sample, p Params) []Review {
 		if r.Misses < 2 || !slices.ContainsFunc(hits[:min(3, len(hits))], func(h observation) bool { return h.missed }) {
 			r.Misses = 0
 		}
-		r.Slow = limit > 0 && len(times) >= 5 && slices.Max(times[:3]) > limit && medianMS(times) > limit
+		r.Slow = limit > 0 && len(times) >= 5 && slices.Max(times[:3]) > limit && Median(times) > limit
 		if r.Misses >= 2 || r.Slow {
 			out = append(out, r)
 		}

@@ -25,7 +25,7 @@ The thresholds are tunable design choices. To evaluate them with people, compare
 In Reinforce:
 
 - **Two families** of words run through the round. The words of a family share a move of three keys: *night, right, fought*. The app picks the families that cost this typist the most: how common the words are, times how much longer than usual the typist takes for the move, measured over the last 20 rounds. A mistake counts as one second more, but only for a pair mistyped at least twice in those rounds: a single typo does not choose any words. Learn asks for two misses too (step 2 above).
-- **Short words** begin and end the round.
+- **Short words** begin the round.
 - **Missed words** come back in later rounds too: 3 and 9 rounds after they were typed right. Only the 10000 most common words do, which are also the words of Learn.
 - **Letters behind the goal** take turns in the other places.
 - **Rest.** A word is likely again only about 20 rounds after it was typed. A family rests with its words, and a letter waits for its turn while they do, so two rounds in a row are seldom about the same move.

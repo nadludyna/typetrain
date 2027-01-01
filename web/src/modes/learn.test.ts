@@ -5,7 +5,7 @@ import { app } from "../core/state.svelte";
 import { aimOf, fillAfter, learnSource } from "./learn";
 import { marks } from "./marks.svelte";
 
-const rules = { gain: 2, check: 75, required: 22, half: 50, words: 25 };
+const rules = { gain: 2, check: 75, half: 50, words: 25 };
 const letter = (char: string, level: number): Letter => ({
   char,
   count: level,

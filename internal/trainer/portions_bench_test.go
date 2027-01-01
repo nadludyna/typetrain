@@ -20,7 +20,7 @@ func BenchmarkLetterPortions_Start(b *testing.B) {
 	store, rng := storage.NewMemoryStore(), rand.New(rand.NewSource(1))
 	for range cfg.Engine.Rounds {
 		var keys []engine.Sample
-		for range cfg.Engine.RoundWords() {
+		for range cfg.Engine.LearnWords {
 			for _, c := range words.Common[rng.Intn(5000)] {
 				k := engine.Sample{Char: string(c), Ms: 200 + 200*rng.Float64()}
 				if rng.Intn(20) == 0 {

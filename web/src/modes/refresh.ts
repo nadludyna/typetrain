@@ -2,15 +2,14 @@ import { type Erase, get } from "../core/api";
 import type { LearnStats, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { keep } from "../core/stored";
-import { statsOf } from "../core/today";
 import { marks } from "./marks.svelte";
 
 /** refreshStats reads the stats of both modes again, as a round of either trains the letters of both. The round on the
  * screen stays. When one of the two answers does not come it fails, with the other one on the page all the same. */
 export async function refreshStats() {
   const [learn, practice] = await Promise.allSettled([
-    get<LearnStats>(statsOf("learn")),
-    get<PracticeStats>(statsOf("practice")),
+    get<LearnStats>("/api/learn/stats"),
+    get<PracticeStats>("/api/practice/stats"),
   ]);
   if (learn.status === "fulfilled") app.learn = learn.value;
   if (practice.status === "fulfilled") app.practice = practice.value;

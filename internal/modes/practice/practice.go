@@ -10,10 +10,8 @@ import (
 	"net/http"
 	"slices"
 
-	"typetrain/internal/config"
 	"typetrain/internal/engine"
 	"typetrain/internal/levels"
-	"typetrain/internal/profile"
 	"typetrain/internal/storage"
 	"typetrain/internal/trainer"
 )
@@ -68,8 +66,7 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 
 // Result is what a finished round changed.
 type Result struct {
-	NewGoal     float64  `json:"newGoal"` // the speed goal the round changed to, up or down, 0 for none
-	Consistency *float64 `json:"consistency"`
+	NewGoal float64 `json:"newGoal"` // the speed goal the round changed to, up or down, 0 for none
 }
 
 func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
@@ -130,19 +127,17 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	trainer.JSON(w, Result{NewGoal: done.NewGoal, Consistency: round.Consistency})
+	trainer.JSON(w, Result{NewGoal: done.NewGoal})
 }
 
 // Stats is Practice's stats.
 type Stats struct {
-	Letters      []trainer.Letter    `json:"letters"`   // every letter, at the current goal
-	Goal         float64             `json:"goal"`      // the speed goal, wpm
-	Calibrate    int                 `json:"calibrate"` // the first rounds that set the goal where the typist is (config.Calibrate)
-	Step         int                 `json:"step"`
-	WordLevels   []int               `json:"wordLevels"`   // each level's words: the n most common
-	Standing     Standing            `json:"standing"`     // where the rounds leave the word level
-	Difficulties []config.Difficulty `json:"difficulties"` // above the normal one: each ends a round at its mistakes
-	History      trainer.History     `json:"history"`
+	Letters    []trainer.Letter `json:"letters"` // every letter, at the current goal
+	Goal       float64          `json:"goal"`    // the speed goal, wpm
+	Step       int              `json:"step"`
+	WordLevels []int            `json:"wordLevels"` // each level's words: the n most common
+	Standing   Standing         `json:"standing"`   // where the rounds leave the word level
+	History    trainer.History  `json:"history"`
 }
 
 func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
@@ -151,13 +146,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	// every round's head for the history and the level, and the presses of the last one only
 	rounds, err := m.t.Store.Heads(user, storage.ModePractice)
-	if err != nil {
-		trainer.Fail(w, err)
-		return
-	}
-	last, err := m.t.Store.Rounds(user, storage.ModePractice, 1)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -166,10 +155,9 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	sizes := m.t.Cfg.WordLevels[:len(m.t.Words.Levels)]
 	standing := m.standing(rounds)
 	trainer.JSON(w, Stats{
-		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order()), m.t.ParamsOf(p).Practice()), Goal: m.t.Params(lap).TargetWPM, Calibrate: m.t.Cfg.Calibrate, Step: lap,
+		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order()), m.t.ParamsOf(p).Practice()), Goal: m.t.Params(lap).TargetWPM, Step: lap,
 		WordLevels: sizes, Standing: standing,
-		Difficulties: m.t.Cfg.Difficulties,
-		History:      trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r)),
+		History: trainer.HistoryOf(rounds, m.t.Cfg.HistoryRounds),
 	})
 }
 
@@ -233,7 +221,7 @@ func (m mode) calibrate(user string, done *trainer.Learned, res trainer.Result) 
 	for _, r := range before {
 		speeds = append(speeds, r.WPM)
 	}
-	if step := m.stepAt(profile.Median(speeds)); step > done.Progress.Lap {
+	if step := m.stepAt(engine.Median(speeds)); step > done.Progress.Lap {
 		m.setGoal(done, step)
 	}
 	return nil
@@ -264,7 +252,7 @@ func (m mode) lower(user string, done *trainer.Learned, res trainer.Result) erro
 	}
 	n := m.t.Cfg.LowerRounds
 	if engine.RoundsBelow(speeds, m.t.Cfg.LowerSpeed*m.t.Params(done.Lap).TargetWPM, n) {
-		m.setGoal(done, m.stepAt(profile.Median(speeds[:n])))
+		m.setGoal(done, m.stepAt(engine.Median(speeds[:n])))
 	}
 	return nil
 }

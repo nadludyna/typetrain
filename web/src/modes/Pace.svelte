@@ -14,7 +14,7 @@
   import { whole } from "./look";
   import { marks } from "./marks.svelte";
   import { fillAfter } from "./practice";
-  import { LATELY, latest, type LineProps } from "./result";
+  import type { LineProps } from "./result";
 
   let { live, waits }: LineProps = $props();
 
@@ -48,9 +48,9 @@
     marks.fill = fill();
   });
 
-  // The speed at the top of the bars. A fast typist gets more room, a whole step at a time, so the bars of a round are seldom
+  // The speed at the top of the bars, from the mean of the last rounds: one round says little. A fast typist gets more room, a whole step at a time, so the bars of a round are seldom
   // measured anew
-  const mean = $derived(Math.max(latest(rounds, LATELY, (r) => r.wpm), shown()?.wpm ?? 0));
+  const mean = $derived(Math.max(rounds.reduce((sum, r) => sum + r.wpm / rounds.length, 0), shown()?.wpm ?? 0));
   const top = $derived(TOP * STEP ** Math.max(0, Math.ceil(Math.log((mean * 1.25) / TOP) / Math.log(STEP))));
   const bars = $derived(
     live.paces.map((pace) => ({

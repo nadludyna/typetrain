@@ -2,8 +2,8 @@ package engine
 
 // The words of a round. In Learn every one has the letter the round is about. A round of Practice has a theme: two
 // families of words that share a move of three keys (night right fought), the ones that cost these hands the most in
-// everyday text. It begins and ends on short words; one of fewer words than RoundWords is cut by the page, after any
-// word. In between come the words missed lately, those of letters that lag behind, and everyday text.
+// everyday text. It begins on short words, and would end on them too: the portions make 30 words, and the page leaves out
+// those past the 25 of a round. In between come the words missed lately, those of letters that lag behind, and everyday text.
 
 import (
 	"cmp"
@@ -25,10 +25,9 @@ type Round struct {
 
 // Portions is the next words of a round, a few at a time, and what its words lean on.
 type Portions struct {
-	Words  [][]string `json:"words"`
-	Focus  string     `json:"focus"` // the letter every word of Learn has, "" in Practice
-	Review *Review    `json:"review,omitempty"`
-	Pairs  []Pair     `json:"pairs"` // the slow pairs the round brings more of. Never nil: the page gets []
+	Words [][]string `json:"words"`
+	Focus string     `json:"focus"` // the letter every word of Learn has, "" in Practice
+	Pairs []Pair     `json:"pairs"` // the slow pairs the round brings more of, as the simulator counts them. Never nil: they are sent as []
 }
 
 // Pair is a pair of letters that costs the typist more than usual, and why.
@@ -62,9 +61,6 @@ const portionWords = 6
 
 // weakPull is how much likelier a word is in Learn for a letter in it: at one miss in ten presses, twice as likely.
 const weakPull = 10
-
-// RoundWords is how many words a whole round has.
-func (p Params) RoundWords() int { return p.RoundPortions * portionWords }
 
 // parts is what the words of a portion are for.
 func (b *builder) parts(portion int) [portionWords]part {
@@ -235,7 +231,7 @@ func (b *builder) slowPairs() []Pair {
 // Portions is the next n portions of the round.
 func (g *Generator) Portions(n int, r Round, p Params) Portions {
 	b := g.build(r, p)
-	out := Portions{Words: make([][]string, n), Focus: r.Focus, Pairs: b.slowPairs(), Review: b.review}
+	out := Portions{Words: make([][]string, n), Focus: r.Focus, Pairs: b.slowPairs()}
 	done := len(r.Recent) / portionWords
 	b.turn = 2 * done // so the letters go on taking turns from one request to the next
 	for i := range out.Words {

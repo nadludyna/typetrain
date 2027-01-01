@@ -1,7 +1,6 @@
 // Command demo prints a made-up history of every mode as an import file, to
-// look at the screens with data in them: go run ./tools/demo > demo.json,
-// then "Load progress" at the bottom of the page. The same seed gives the same
-// file.
+// look at the screens with data in them. The browser checks bring it in so
+// (web/e2e/page.ts). The same seed gives the same file.
 package main
 
 import (

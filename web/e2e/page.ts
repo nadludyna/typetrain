@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { type BrowserContext, expect, type Page, type Request } from "@playwright/test";
-import type { LearnResult, LearnStats, Pair, Portions } from "../src/core/api-types.ts";
+import type { LearnResult, LearnStats } from "../src/core/api-types.ts";
 import type { Step } from "../src/core/basics.ts";
 import { en } from "../src/core/texts/en.ts";
 
@@ -105,7 +105,7 @@ export async function finishes(page: Page) {
     const body: LearnResult = await response.json();
     await route.fulfill({ response, json: { ...body, finished: true } });
   });
-  await page.route("**/api/learn/stats?*", async (route) => {
+  await page.route("**/api/learn/stats", async (route) => {
     const response = await route.fetch();
     const body: LearnStats = await response.json();
     for (const l of body.letters) l.open = l.done = true;
@@ -113,15 +113,6 @@ export async function finishes(page: Page) {
     await route.fulfill({ response, json: body });
   });
 }
-
-/** namePairs makes each new round of Practice bring more of these slow pairs, as the server says it. */
-export const namePairs = (page: Page, pairs: (words: string[]) => Pair[]) =>
-  page.route("**/api/practice/portion", async (route) => {
-    if (!route.request().postDataJSON().start) return route.fallback();
-    const response = await route.fetch();
-    const body: Portions = await response.json();
-    await route.fulfill({ response, json: { ...body, pairs: pairs(body.words.flat()) } });
-  });
 
 /** result is the end of a round, in the place of its text until the typist goes on. */
 export const result = (page: Page) => page.locator("[data-result]");

@@ -7,7 +7,6 @@ import type { PracticeResult, PracticeStats } from "../core/api-types";
 import type { Pace } from "../core/round";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts";
-import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
 import { marks } from "./marks.svelte";
@@ -38,7 +37,7 @@ export function practiceSource(): Source {
     words: () => WORDS,
     async start() {
       // on a fresh page the first text may be asked for before the stats have come, and they say the word level
-      app.practice ??= await get<PracticeStats>(statsOf("practice"));
+      app.practice ??= await get<PracticeStats>("/api/practice/stats");
       level = app.practice.standing.level;
       stream = new LetterStream("practice", level);
       const first = await stream.start();
