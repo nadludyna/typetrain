@@ -80,7 +80,7 @@
 {#if days && !days.length}
   <div class="none appear">
     <h2>{T.progress.none}</h2>
-    <Go label={T.progress.start} go={once(back)} />
+    <Go go={once(back)} />
   </div>
 {:else if days && last}
   <div class="place">

@@ -12,7 +12,7 @@
 
 <div class="place @container">
   <div class="card tray">
-    <Result result={{ title: T.finish.title(letters.length), flaws: [], next: T.finish.start }} go={() => app.next("practice")} />
+    <Result result={{ title: T.finish.title(letters.length), flaws: [] }} go={() => app.next("practice")} />
   </div>
 </div>
 

@@ -75,15 +75,13 @@ describe("a round of Learn", () => {
     const got = await play(stats("s", letter("s", 0)), stats("s", letter("s", 50)));
     expect(got).toMatchObject({ aim: { letter: "s", step: "new" }, letter: "s", flaws: [], card: null });
     expect(got.title).toBe("You got every word right");
-    expect(got.next).toBe("Next round");
     expect(got.sent).toMatchObject({ length: "words-25" });
     expect(got.now).toEqual({ letter: "s", step: "new" }); // the row over the text stays with the round until the next
   });
 
-  it("names the letter learnt, and the next one", async () => {
+  it("names the letter learnt", async () => {
     const got = await play(stats("s", letter("s", 75)), stats("a", letter("s", 100), letter("a", 0)));
     expect(got).toMatchObject({ title: "You've learned S", card: null });
-    expect(got.next).toBe("Next letter: A");
   });
 
   it("keeps the words that had a mistake, each once", async () => {

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The end of a round, in the place of its text, the same in Learn and Reinforce: what the round got on the left, over the
-  // words that had a mistake, and the button that goes on at the right end of the text. The row over it, the line under it
-  // and the board stay as the round left them, and nothing goes on by itself: Enter does, or the button.
+  // words that had a mistake, and the way on at the right end of the text. The row over it, the line under it
+  // and the board stay as the round left them, and nothing goes on by itself: Enter does, or a click.
   import { linear } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { ms } from "../core/motion";
@@ -10,7 +10,7 @@
   import type { RoundResult } from "./result";
 
   let { result, go, open }: {
-    result: Pick<RoundResult, "title" | "note" | "flaws" | "next">;
+    result: Pick<RoundResult, "title" | "note" | "flaws">;
     go: () => void;
     /** false once the next text is there: the result only fades out over it */
     open?: () => boolean;
@@ -28,7 +28,7 @@
     {#if result.note}<p class="note">{result.note}</p>{/if}
     {#if result.flaws.length}<p class="words">{#each result.flaws as word, i (i)}<span class="flaw">{#each word as { char, bad, extra }, j (j)}<i class={extra ? "extra" : { bad }}>{extra ? "+" : ""}{char}</i>{/each}</span>{" "}{/each}</p>{/if}
   </div>
-  <Go label={result.next} {go} />
+  <Go {go} />
 </div></div>
 
 <style>
@@ -88,7 +88,7 @@
     margin-left: 0.4ch;
     color: var(--bad);
   }
-  /* a narrow window: the button under the words */
+  /* a narrow window: the way on under the words */
   @container (max-width: 40rem) and (min-height: 130.01px) {
     .result {
       flex-direction: column;

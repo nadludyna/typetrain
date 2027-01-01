@@ -109,7 +109,7 @@ export async function play(page: Page) {
 
 /** start ends the intro before a stage, which has to be there. */
 export async function start(page: Page) {
-  const go = page.getByRole("button", { name: en["intro.go"] });
+  const go = page.getByRole("button", { name: en.go });
   await expect(go).toBeVisible();
   await page.waitForTimeout(550); // Enter means something only after a moment
   await page.keyboard.press("Enter");

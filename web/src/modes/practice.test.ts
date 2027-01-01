@@ -41,13 +41,12 @@ describe("the word level after a round of Practice", () => {
     app.practice = null;
   });
 
-  it("is said once passed, with what the next one brings, and nothing is said of any other round", async () => {
+  it("is said once passed, and nothing is said of any other round", async () => {
     expect(await endAt(1, stats(2))).toMatchObject({
       title: "You finished level 1",
-      next: "Start level 2",
     });
     expect(marks.passed).toBe(1);
-    expect(await endAt(2, stats(2))).toMatchObject({ title: "You got every word right", next: "Next round" });
+    expect(await endAt(2, stats(2))).toMatchObject({ title: "You got every word right" });
     expect(marks.passed).toBeNull();
   });
 

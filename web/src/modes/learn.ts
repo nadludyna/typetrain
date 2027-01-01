@@ -64,7 +64,6 @@ export function learnSource(): Source {
       const res = await stream.send<LearnResult>(round);
       // the round is saved: stats that do not come say so, not that the round is lost
       await refreshStats().catch(() => toast(T.server));
-      const next = app.learn && aimOf(app.learn);
       const letter = was?.letter ?? "";
       const passed = app.learn?.letters.find((l) => l.char === letter)?.done;
       const flaws = r.flaws();
@@ -81,12 +80,6 @@ export function learnSource(): Source {
         flaws,
         title,
         note: was?.step === "check" && !passed ? T.aim.need(app.learn?.need ?? 0) : undefined,
-        next:
-          next && next.letter !== letter
-            ? T.aim.next(next.letter)
-            : was?.step === "check" && !passed
-              ? T.aim.repeat
-              : T.result.next,
         card: res.finished ? "finish" : null,
       };
     },

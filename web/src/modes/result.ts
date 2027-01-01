@@ -33,8 +33,6 @@ export interface RoundResult {
   title: string;
   /** a few words under it */
   note?: string;
-  /** what comes next */
-  next: string;
   /** a card in place of all this */
   card: Card | null;
 }

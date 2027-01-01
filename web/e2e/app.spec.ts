@@ -778,7 +778,6 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   await typeRound(page, DELAY);
   expect((await sent).postDataJSON().length).toBe("words-25");
   await expect(result(page).getByRole("heading")).toHaveText(en["result.mistakes"]);
-  await expect(result(page).getByRole("button")).toContainText("Next round");
   await expect.poll(() => marks(page)).toContain("s 50%");
 
   await goOn(page);
@@ -796,14 +795,13 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   while ((await untyped(page))[0] === "s") await page.keyboard.press("s");
   await expect.poll(async () => isDeepStrictEqual(await face("s"), await face("w"))).toBe(true); // the same finger's key
   await typeRound(page, DELAY);
-  await expect(result(page)).toContainText("Next round");
+  await expect(result(page)).toBeVisible();
   await expect.poll(() => marks(page)).toContain("s 75%");
   await goOn(page);
   await expect(half).toHaveText("Round 3 of 3");
   await typeRound(page, DELAY);
   await expect(result(page).getByRole("heading")).toHaveText("You've learned S");
   await expect(result(page).locator(".words")).toHaveCount(0);
-  await expect(result(page).getByRole("button")).toContainText("Next letter: A");
   await expect(key.locator(".legend")).toHaveCount(1);
   await goOn(page);
   await expect(way(page).locator(".about")).toHaveText("a");
@@ -863,7 +861,7 @@ test("Learn keeps the check after four misses and changes the words", async ({ p
   );
   await typeRound(page, DELAY);
   await expect(result(page).getByRole("heading")).toContainText("21 of 25");
-  await expect(result(page).getByRole("button")).toContainText("Try again");
+  await expect(result(page)).toContainText("You need 22 to pass.");
   await expect(page.locator("[data-way] .miss")).toHaveCount(4);
   await expect.poll(() => marks(page)).toContain("s 75%");
   await goOn(page);
@@ -879,7 +877,6 @@ test("Learn: the last of the open letters opens the next one", async ({ page }) 
   await expect(way(page).getByRole("img", { name: "%" })).toHaveCount(9);
   await typeRound(page);
   await expect(result(page)).toContainText("You've learned R");
-  await expect(result(page).getByRole("button")).toContainText("Next letter: N");
   await goOn(page);
   await expect(way(page).getByRole("img", { name: "%" })).toHaveCount(10);
   await expect(way(page).locator(".about")).toHaveText("n");

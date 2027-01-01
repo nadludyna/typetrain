@@ -64,7 +64,8 @@
 
 <section class="intro flex min-h-full flex-col justify-center">
   <h2 class="headline">{T.intro[stage].title}</h2>
-  <ol class="parts tray">
+  <div class="tray">
+  <ol class="parts">
     {#each parts as { scene, name, what }, i (scene)}
       <li class={{ ahead: turn < i }}>
         <div class="picture"><Picture of={scene} run={turn < TURNS && turn % parts.length === i} /></div>
@@ -75,17 +76,19 @@
       </li>
     {/each}
   </ol>
-  <div class="on"><Go label={T.intro.go} go={once(start)} /></div>
+  <div class="on"><Go go={once(start)} /></div>
+  </div>
 </section>
 
 <style>
+  .tray {
+    margin-top: 12px;
+    padding: 32px 36px 28px;
+  }
   .parts {
     display: grid;
-    width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 36px;
-    margin-top: 12px;
-    padding: 32px 36px;
   }
   li {
     min-width: 0;
@@ -108,7 +111,7 @@
     line-height: 28px;
     text-wrap: balance;
   }
-  /* room for three lines on every one, so that all of them are as high and the button keeps its place */
+  /* room for three lines on every one, so that all of them are as high and the way on keeps its place */
   p {
     min-height: 3lh;
     margin-top: 6px;
@@ -119,20 +122,23 @@
     text-wrap: balance;
   }
   .on {
-    align-self: flex-end;
+    display: flex;
+    justify-content: center;
     margin-top: 20px;
   }
   @media (max-width: 64em) {
-    .parts {
-      gap: 20px;
+    .tray {
       padding: 20px;
     }
-  }
-  /* a window too small for the page (public/theme.js): the button in it is bigger */
-  @media (max-height: 40.99em) and (orientation: landscape) {
     .parts {
+      gap: 20px;
+    }
+  }
+  /* a window too small for the page (public/theme.js) */
+  @media (max-height: 40.99em) and (orientation: landscape) {
+    .tray {
       margin-top: 4px;
-      padding: 22px 28px;
+      padding: 22px 28px 18px;
     }
     .picture {
       margin-bottom: 14px;
@@ -142,13 +148,12 @@
       line-height: 22px;
     }
     .on {
-      margin-top: 14px;
+      margin-top: 10px;
     }
   }
   /* a low upright one: smaller pictures */
   @media (max-height: 30em) and (orientation: portrait) {
-    .parts {
-      gap: 20px;
+    .tray {
       margin-top: 4px;
       padding: 12px 20px 14px;
     }
@@ -174,6 +179,8 @@
     .parts {
       grid-template-columns: minmax(0, 1fr);
       gap: 14px;
+    }
+    .tray {
       padding: 16px;
     }
     li {
@@ -196,10 +203,12 @@
   }
   /* the narrowest: more of it for the words */
   @media (max-width: 26em) and (orientation: portrait) {
-    .parts {
-      gap: 10px;
+    .tray {
       margin-top: 6px;
       padding: 12px;
+    }
+    .parts {
+      gap: 10px;
     }
     li {
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);

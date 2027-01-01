@@ -50,9 +50,10 @@ export const T = {
     github: s("page.github"),
     loading: s("page.loading"),
   },
+  /** the line that Enter is for */
+  go: s("go"),
   progress: {
     none: s("progress.none"),
-    start: s("progress.start"),
     days: (n: number) => s(n === 1 ? "progress.day" : "progress.days", { n: written(n) }),
     months: (n: number) => s("progress.months", { n: written(n) }),
     minutes: s("progress.minutes"),
@@ -69,7 +70,6 @@ export const T = {
     /** what a level is */
     words: (n: number) => s("level.words", { n: written(n) }),
     done: (n: number) => s("level.done", { n }),
-    go: (n: number) => s("level.go", { n }),
   },
   /** name: what a screen reader calls a part of the page that has no words of its own */
   name: {
@@ -84,12 +84,10 @@ export const T = {
   },
   /** the letter a round of Learn is about */
   aim: {
-    repeat: s("aim.repeat"),
     done: (l: string) => s("aim.done", { L: up(l) }),
     /** a check not passed */
     missed: (right: number, all: number) => s("aim.missed", { right, all }),
     need: (need: number) => s("aim.need", { need }),
-    next: (l: string) => s("aim.next", { L: up(l) }),
     by: (l: string, finger: string) =>
       s(finger.endsWith("p") ? "aim.byPinky" : "aim.by", { L: up(l), finger: fingers[finger] ?? "" }),
   },
@@ -105,7 +103,6 @@ export const T = {
   },
   /** what comes now, before a stage begins */
   intro: {
-    go: s("intro.go"),
     basics: {
       title: s("intro.basics"),
       basics: s("intro.basics.basics"),
@@ -130,13 +127,11 @@ export const T = {
   },
   finish: {
     title: (n: number) => s("finish.title", { n }),
-    start: s("finish.start"),
   },
   result: {
     /** over the words that had one */
     mistakes: s("result.mistakes"),
     clean: s("result.clean"),
-    next: s("result.next"),
     accuracy: s("result.accuracy"),
     speed: s("result.speed"),
   },

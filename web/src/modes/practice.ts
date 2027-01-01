@@ -56,14 +56,11 @@ export function practiceSource(): Source {
       await refreshStats().catch(() => toast(T.server));
       const now = app.practice;
       if (before && now) marks.passed = passedBy(before, now.standing);
-      const at = now?.standing.level ?? level;
       const flaws = r.flaws();
-      const opened = marks.passed !== null && marks.passed < at;
       return {
         round,
         flaws,
         title: marks.passed ? T.level.done(marks.passed) : flaws.length ? T.result.mistakes : T.result.clean,
-        next: opened ? T.level.go(at) : T.result.next,
         card: null,
       };
     },
