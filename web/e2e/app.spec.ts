@@ -536,6 +536,7 @@ test("Basics opens at its end again after a reload and after Learn, and can be r
   await expect(page.locator("[data-key][data-lit]")).toHaveCount(26);
   await page.waitForTimeout(600); // the end takes no Enter in its first half second
   await page.keyboard.press("Enter");
+  await start(page);
   await expect(page.locator("[data-text]")).toBeVisible();
   await visit(page, "basics");
   await expect(end(page)).toBeVisible();
@@ -581,6 +582,7 @@ test("Basics sends on to Learn only once a lap is fast enough, and until then to
   await expect(way("basics.end.go")).toHaveAttribute("aria-keyshortcuts", "Enter");
   await page.waitForTimeout(600);
   await page.keyboard.press("Enter");
+  await start(page);
   await expect(page.locator("[data-text]")).toBeVisible();
 });
 
@@ -2338,24 +2340,18 @@ test("the controls of the header look alike under the mouse, and the ones of the
   }
 });
 
-test("the next stage fades in where the one before stood: the keyboard does not move", async ({ page }) => {
+test("the keyboard goes for the intro of the next stage and comes back where it stood", async ({ page }) => {
   await open(page, "basics", AT_END, "");
   await page.waitForTimeout(600);
-  const keyboard = page.locator("section[aria-label='Keyboard']");
+  const keyboard = page.getByRole("region", { name: "Keyboard" });
   const before = await keyboard.boundingBox();
-  // read in the frames right after the switch, while the new screen comes in
-  const tops = await page.evaluate(async () => {
-    (document.querySelector(".end .lit") as HTMLElement).click(); // on to Learn
-    const seen: number[] = [];
-    for (let i = 0; i < 12; i++) {
-      await new Promise((r) => requestAnimationFrame(r));
-      const k = document.querySelector("section[aria-label='Keyboard']");
-      if (k) seen.push(Math.round(k.getBoundingClientRect().top));
-    }
-    return seen;
-  });
-  expect(new Set(tops).size, tops.join(" ")).toBe(1);
-  expect(tops[0]).toBe(Math.round(before?.y ?? 0));
+  await page.locator(".end .lit").click(); // on to Learn
+  await expect(keyboard).toBeHidden();
+  await start(page);
+  await expect(letters(page).first()).toBeVisible();
+  await expect(keyboard).toBeVisible();
+  await still(page);
+  expect(await keyboard.boundingBox()).toEqual(before);
 });
 
 test("the first tip fades in as every later one does", async ({ page }) => {
