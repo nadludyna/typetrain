@@ -24,7 +24,7 @@ export const en = {
   "save.notKept": "Your browser won't let us save your progress.",
   server: "We can't reach the server.",
   "session.new": "We couldn't find your progress. You'll start from the beginning.",
-  go: "Press Enter to continue",
+  go: "Press Enter to continue…",
   "letter.round": "Round {n} of 3",
   "letter.openOf": "{n} of {all} letters open",
   "aim.done": "You've learned {L}",

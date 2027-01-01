@@ -300,7 +300,7 @@
   }
   /* out of the word that came back, in the picture before: first up, then to the side, clear of the words on its way */
   .pair {
-    --far: -240px;
+    --far: -250px;
     --under: 78px;
     animation:
       aside 750ms ease-in-out 4230ms backwards,

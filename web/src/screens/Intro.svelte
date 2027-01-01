@@ -49,8 +49,8 @@
     <ol class={["parts", { steps: stage !== "practice" }]}>
       {#each parts[stage] as [scene, name] (scene)}
         <li>
-          <div class="picture"><Picture of={scene} /></div>
           <h3>{name}</h3>
+          <div class="picture"><Picture of={scene} /></div>
         </li>
       {/each}
     </ol>
@@ -60,116 +60,114 @@
 
 <style>
   .tray {
-    --pad: 36px;
     margin-top: 12px;
-    padding-inline: var(--pad);
+    padding: 20px 20px 18px;
   }
-  /* the gap is a share of the width: what flies from one picture to the next (intro/Picture.svelte) has the same way at every size */
+  /* the gap and the room in a card are shares of the width: what flies from one picture to the next (intro/Picture.svelte)
+     has the same way at every size */
   .parts {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 6.1%;
-    padding-block: 37px 22px;
+    column-gap: 4%;
   }
+  /* a name and its picture on a card. The pictures stand level, also where a name takes two lines */
   li {
-    position: relative;
+    display: flex;
     min-width: 0;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 16px;
+    padding: 18px 4.8% 14px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--groove) 80%, transparent);
     container-type: inline-size;
-  }
-  /* one comes after the other: an arrow in the middle of the gap, level with the middle of the pictures */
-  .steps li:not(:first-child)::before {
-    content: "";
-    position: absolute;
-    top: 29.6cqi;
-    left: -10.4cqi;
-    width: 11px;
-    height: 11px;
-    border: solid var(--faint);
-    border-width: 2px 2px 0 0;
-    transform: translate(-65%, -50%) rotate(45deg);
-  }
-  .picture {
-    aspect-ratio: 230 / 136;
-    margin-bottom: 23px;
   }
   h3 {
     color: var(--ink);
-    font-size: clamp(14px, 9.1cqw, 21px);
+    font-size: clamp(14px, 9.1cqi, 21px);
     font-weight: 500;
     line-height: 1.24;
     text-align: center;
     text-wrap: balance;
   }
+  .picture {
+    position: relative;
+    aspect-ratio: 230 / 136;
+  }
+  /* one comes after the other: an arrow in the middle of the gap */
+  .steps li:not(:first-child) .picture::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -12.5%;
+    width: 10px;
+    height: 10px;
+    border: solid var(--faint);
+    border-width: 2px 2px 0 0;
+    transform: translate(-65%, -50%) rotate(45deg);
+  }
   .on {
     display: grid;
-    height: 68px;
+    margin-top: 18px;
     place-items: center;
-    border-top: 1px solid color-mix(in srgb, var(--groove) 65%, transparent);
-  }
-  @media (max-width: 64em) {
-    .tray {
-      --pad: 20px;
-    }
   }
   /* a window too small for the page (public/theme.js) */
   @media (max-height: 40.99em) and (orientation: landscape) {
     .tray {
       margin-top: 4px;
+      padding: 14px 14px 10px;
     }
-    .parts {
-      padding-block: 22px 20px;
-    }
-    .picture {
-      margin-bottom: 12px;
+    li {
+      gap: 10px;
+      padding-block: 12px 10px;
     }
     .on {
-      height: 59px;
+      margin-top: 10px;
     }
   }
   /* a narrow one: under each other, the picture beside its name */
   @media (max-width: 47.94em) and (orientation: portrait) {
     .tray {
-      --pad: 16px;
+      padding: 10px;
     }
     .parts {
       grid-template-columns: minmax(0, 1fr);
-      padding-block: 16px;
-      row-gap: 16px;
+      row-gap: 8px;
     }
     li {
       display: grid;
-      grid-template-columns: min(230px, 45%) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) min(230px, 43%);
       align-items: center;
-      column-gap: min(28px, 5%);
+      gap: min(28px, 5%);
+      padding-block: 8px;
     }
-    .steps li::before {
+    .steps li .picture::before {
       display: none;
-    }
-    .picture {
-      margin: 0;
     }
     h3 {
       font-size: clamp(15px, 5cqi, 21px);
       text-align: start;
     }
     .on {
-      height: 52px;
+      margin-top: 10px;
     }
   }
   /* a low one too: smaller pictures */
   @media (max-height: 34em) and (max-width: 47.94em) and (orientation: portrait) {
     .tray {
       margin-top: 4px;
+      padding: 8px 8px 6px;
     }
     .parts {
-      padding-block: 10px;
-      row-gap: 8px;
+      row-gap: 6px;
     }
     li {
-      grid-template-columns: min(92px, 40%) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) min(86px, 40%);
+      padding-block: 5px;
     }
     .on {
-      height: 38px;
+      margin-top: 6px;
     }
   }
 </style>

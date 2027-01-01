@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The one way on, on every screen that Enter leads from: a line that glows slowly, as in a game. A click on it does the same.
+  // The one way on, on every screen that Enter leads from: a line that fades out and in, as in a game that has loaded. A click on it does the same.
   import { T } from "../core/texts";
 
   let { go }: { go: (e: MouseEvent) => void } = $props();
@@ -8,13 +8,13 @@
 <button type="button" class="go" aria-keyshortcuts="Enter" onclick={go}>{T.go}</button>
 
 <style>
-  /* slow: about once in three seconds, so it waits and does not hurry */
+  /* once in two seconds and a bit: far from a flash, and it never goes out whole */
   .go {
     flex: none;
     margin-inline: -8px; /* more to press than the words, which stand on the edges of what is around them */
     padding: 4px 8px;
     border-radius: 8px;
-    animation: glow 1400ms ease-in-out 600ms infinite alternate;
+    animation: pulse 1100ms ease-in-out 500ms infinite alternate;
     color: var(--ink);
     font-size: calc(17px * var(--label));
     font-weight: 500;
@@ -24,9 +24,9 @@
   .go:hover {
     animation: none;
   }
-  @keyframes glow {
+  @keyframes pulse {
     to {
-      opacity: 0.6; /* the words keep their 4.5:1 in both themes */
+      opacity: 0.2;
     }
   }
   /* the place of a round's text, where it is low or narrow */

@@ -31,6 +31,10 @@ const SCREENS: ("basics" | "learn" | "practice" | "progress")[] = ["basics", "le
 /** scan lists what axe finds on the page as it is now, one line each. */
 async function scan(page: Page, state: string) {
   await page.waitForTimeout(450); // the screen's entrance is over
+  // the line that Enter goes on with fades out and in: it is read at its brightest
+  await page.evaluate(() => {
+    for (const go of document.querySelectorAll(".go")) for (const a of go.getAnimations()) a.cancel();
+  });
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"])
     .analyze();
