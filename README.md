@@ -6,17 +6,15 @@ Learn to type without looking at the keys. All you need is a browser and a physi
 
 **[Open typetrain →](https://nadludyna.github.io/typetrain/)**
 
-<img src="data/screenshot.png" width="860" alt="Basics highlights the left middle finger and the D key after you type F and J.">
-
 ## Where to start
 
 Choose a mode based on what you can already do. You can switch at any time.
 
 1. **Basics** — Find F and J by touch. Follow the highlighted finger and key, then practise reaching for the top and bottom rows and returning to the home row. Move on when you feel ready.
 2. **Learn** — Start with the key labelled, then practise with its label hidden. Each round is 25 words. The third one checks the same letter in different words: get at least 22 right on your first try to move on. Otherwise you keep your progress and try another set.
-3. **Reinforce** — If you already touch type, start here. Work through ten levels of English words, from common to rare. The trainer gives you more practice with letter pairs that slow you down.
+3. **Reinforce** — Practise your weak spots on real words: the letter pairs that slow you down and the words you got wrong before. There are ten levels, from the 200 most common English words to 25,000. Each word you get right adds 1% to the level, at any speed. If you already touch type, start here.
 
-Learn also picks a letter or pair you often miss or type more slowly than usual. For example, if the move from **A** to **S** is difficult, you might see *last* and *fast* while learning **S**. [Selection rules and simulation results](data/simulation.md)
+Learn also brings back a letter or pair you often miss or type more slowly than usual. For example, if the move from **A** to **S** is difficult, you might see *last* and *fast* while learning **T**. [Selection rules and simulation results](data/simulation.md)
 
 In Learn and Reinforce, any word you mistype comes back at the end of the round until you get it right. Finish the round to save your progress. The result shows the words you mistyped. Press **Enter** to continue.
 
