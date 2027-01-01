@@ -207,7 +207,7 @@ test("Basics: hammered arrow keys change the picture twice a second at most, and
   }
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await expect(lesson(page, "ladder")).toBeVisible();
+  await expect(lesson(page, "keys")).toBeVisible();
   const times = await page.evaluate(() => (window as unknown as { times: number[] }).times);
   const gaps = times.slice(1).map((t, i) => t - (times[i] ?? 0));
   expect(gaps.length).toBeGreaterThan(1);
@@ -1338,12 +1338,13 @@ test("the footer names the keys that switch the modes, and a mode's tip says wha
   const keys = page.getByRole("contentinfo").locator("kbd");
   await expect(keys).toHaveCount(0); // here 1, 2 and 3 are the answers
   await toLearn(page);
-  await expect(keys).toHaveText(["Alt", "1", "2", "3"]);
+  await expect(keys).toHaveText(["Alt", "1", "2", "3", "4"]);
   const nav = page.getByRole("navigation", { name: "Modes" });
   for (const [mode, text] of [
     ["Basics", en["checkin.toBasics"]],
     ["Learn", en["checkin.toLearn"]],
     ["Reinforce", en["checkin.toPractice"]],
+    ["Progress", en["progress.what"]],
   ] as const) {
     await nav.getByRole("button", { name: mode, exact: true }).hover();
     await expect(page.locator("#tip")).toHaveText(text);
