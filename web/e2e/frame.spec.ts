@@ -381,7 +381,7 @@ test("the header and the footer stay as they are while typing", async ({ page })
   }
 });
 
-test("in a zoomed window a mode opened from the keyboard has its text in sight", async ({ page }) => {
+test("in a zoomed window Progress left from the keyboard has the text in sight", async ({ page }) => {
   await open(page, "practice");
   for (const [width, height] of [
     [911, 433],
@@ -390,13 +390,13 @@ test("in a zoomed window a mode opened from the keyboard has its text in sight",
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(200);
-    for (const mode of ["Learn", "Reinforce"]) {
-      await page.getByRole("banner").getByRole("button", { name: mode, exact: true }).focus();
-      expect(await page.evaluate(() => scrollY), `focus on ${mode} at ${width}×${height}`).toBe(0);
+    for (const way of [en["nav.progress"], en["nav.back"]]) {
+      await page.getByRole("banner").getByRole("button", { name: way, exact: true }).focus();
+      expect(await page.evaluate(() => scrollY), `focus on ${way} at ${width}×${height}`).toBe(0);
       await page.keyboard.press("Enter");
-      await expect(page.locator('[data-text] > span[data-m="0"]').first()).toBeInViewport({ ratio: 1 });
       await page.waitForTimeout(600);
     }
+    await expect(page.locator('[data-text] > span[data-m="0"]').first()).toBeInViewport({ ratio: 1 });
   }
 });
 

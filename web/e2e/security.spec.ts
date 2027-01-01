@@ -23,7 +23,7 @@ test.beforeEach(({ page }) =>
   }),
 );
 
-test("the first visit, every mode and the reset run under the policy", async ({ page }) => {
+test("the first visit, every stage and the reset run under the policy", async ({ page }) => {
   const faults: string[] = []; // a header the browser does not understand is one too
   page.on("console", (m) => /error|warning/.test(m.type()) && faults.push(m.text()));
   const res = await page.goto("/");
@@ -36,8 +36,8 @@ test("the first visit, every mode and the reset run under the policy", async ({ 
   expect(await violations(page)).toEqual([]);
   await bring(page);
   await page.reload(); // with rounds there is something to reset
-  for (const mode of ["Learn", "Reinforce"]) {
-    await page.getByRole("button", { name: mode, exact: true }).click();
+  for (const stage of ["learn", "practice"] as const) {
+    await visit(page, stage);
     await page.keyboard.type((await untyped(page)).slice(0, 20), { delay: 60 });
     await expect(await openReset(page)).toBeVisible();
     await page.keyboard.press("Escape");
