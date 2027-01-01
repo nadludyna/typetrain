@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fading keyboard</title>
+<meta name="claude:search" content="A prototype of a touch typing lesson for a computer keyboard. You type short English words made of six letters, then a few sentences. A keyboard on the screen shows each new key in its finger's colour, and every key leaves the screen once your finger finds it alone. Also known as a typing tutor or typing trainer.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* The colours, the corners and the keys are the site's (web/src/app.css, web/src/ui/Cap.svelte). */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f3f3f5, #0e0e10);
+  --tray: light-dark(#ffffff, #161619);
+  --hole: light-dark(#f1f1f4, #1b1b1f);
+  --key: light-dark(#f0f0f3, #2a2a2f);
+  --side: light-dark(#d6d6dd, #1b1b1f);
+  --legend: light-dark(#5f5f68, #96969f);
+  --ink: light-dark(#141417, #f1f1f3);
+  --sub: light-dark(#54545d, #a2a2aa);
+  --muted: light-dark(#6c6c76, #85858e);
+  --bad: light-dark(#c92a2a, #f8605e);
+  --bad-soft: light-dark(rgb(201 42 42 / .14), rgb(248 96 94 / .18));
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --u: min(1px, 100vw / 1040, 100vh / 760); /* a pixel of the drawing: the page is one picture, whole in every window */
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box }
+html, body { height: 100% }
+body {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 calc(18 * var(--u))/1.4 "Space Grotesk", system-ui, sans-serif;
+}
+main { width: calc(980 * var(--u)) }
+h1, p { margin: 0 }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+[hidden] { display: none !important }
+
+#stage { position: relative; height: calc(190 * var(--u)) }
+#text { font: 400 calc(36 * var(--u))/calc(62 * var(--u)) "Geist Mono", ui-monospace, monospace; white-space: pre; color: var(--muted) }
+#text p { height: calc(62 * var(--u)) }
+#text .far { opacity: .55 }
+#text span { position: relative; border-radius: calc(4 * var(--u)) }
+#text .typed { color: var(--ink) }
+#text .new { color: light-dark(oklch(from var(--c) .5 c h), oklch(from var(--c) .72 c h)) }
+#text .typed.new { color: var(--ink) }
+#text .slip { background: var(--bad-soft); color: var(--bad) }
+#text .at::before { content: ""; position: absolute; left: calc(-2 * var(--u)); top: 8%; bottom: 8%; width: calc(2.5 * var(--u)); background: var(--ink) }
+#say { height: calc(64 * var(--u)); font-size: max(14px, calc(18 * var(--u))); color: var(--sub) }
+
+#ask, #end { position: absolute; inset: 0 }
+#ask h1, #end h1 { font-weight: 600; font-size: calc(40 * var(--u)); line-height: 1.15; letter-spacing: -.015em }
+#end p { margin-top: calc(8 * var(--u)); color: var(--sub) }
+.ways { display: flex; gap: calc(12 * var(--u)); margin-top: calc(26 * var(--u)) }
+.ways button {
+  display: flex; align-items: center; gap: calc(22 * var(--u));
+  min-height: calc(58 * var(--u)); padding: 0 calc(20 * var(--u));
+  border-radius: calc(12 * var(--u)); background: var(--key); box-shadow: 0 calc(5 * var(--u)) 0 var(--side);
+  font-weight: 600; font-size: calc(20 * var(--u));
+}
+.ways button:hover { translate: 0 calc(1 * var(--u)) }
+kbd { font: 400 calc(15 * var(--u)) "Geist Mono", ui-monospace, monospace; color: var(--sub) }
+
+/* the keyboard */
+#board { position: relative; width: calc(980 * var(--u)); height: calc(304 * var(--u)); border-radius: calc(24 * var(--u)); background: var(--tray) }
+.key { position: absolute; border-radius: calc(12 * var(--u)); background: var(--hole) }
+.key b {
+  position: absolute; inset: 0 0 calc(6 * var(--u)); border-radius: calc(12 * var(--u));
+  background: var(--key); box-shadow: 0 calc(6 * var(--u)) 0 var(--side); color: var(--legend);
+  font-weight: 600; font-size: calc(21 * var(--u)); line-height: 1; padding: calc(10 * var(--u)) calc(12 * var(--u));
+  transition: opacity 900ms var(--ease), background-color 260ms var(--ease), color 260ms var(--ease);
+}
+.key.none b { opacity: 0 }
+/* a key in play wears its finger's colour; the surer the finger, the less of the key is left (--there) */
+.key.open b {
+  opacity: var(--there);
+  color: light-dark(oklch(from var(--c) .36 c h), oklch(from var(--c) .92 calc(c * .78) h));
+  background: light-dark(oklch(from var(--c) .86 calc(c * .76) h), oklch(from var(--c) .41 calc(c * .82) h));
+  box-shadow: 0 calc(6 * var(--u)) 0 light-dark(oklch(from var(--c) .71 calc(c * .9) h), oklch(from var(--c) .28 calc(c * .68) h));
+}
+.key.lit b {
+  opacity: 1; translate: 0 calc(2 * var(--u)); color: #141416; transition-duration: 200ms;
+  background: oklch(from var(--c) .76 calc(c * 1.1) h);
+  box-shadow: 0 calc(4 * var(--u)) 0 oklch(from var(--c) .55 c h);
+}
+.key.space.open b { background: var(--key); box-shadow: 0 calc(6 * var(--u)) 0 var(--side) }
+/* the space bar is large: lit, it is one step off its neighbours and no more, or it would flash after every word */
+.key.space.open.lit b { color: var(--ink); background: light-dark(#dcdce3, #4b4b54); box-shadow: 0 calc(4 * var(--u)) 0 light-dark(#c2c2cb, #2f2f35) }
+.tip {
+  position: absolute; width: calc(20 * var(--u)); height: calc(20 * var(--u)); margin: calc(-10 * var(--u)); border-radius: 50%;
+  background: light-dark(oklch(from var(--c) .5 c h), oklch(from var(--c) .85 c h)); opacity: .4; pointer-events: none;
+  transition: translate 160ms var(--ease), opacity 900ms var(--ease);
+}
+.tip.out { background: #141416; opacity: .8 }
+.tip.gone { opacity: 0 }
+
+#again { position: fixed; left: 16px; bottom: 12px; padding: 8px; font-size: 14px; color: var(--sub) }
+#small { display: none; padding: 24px; font-size: 18px; text-align: center }
+@media (hover: none) and (pointer: coarse) { main, #again { display: none } #small { display: block } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+</head>
+<body>
+<main>
+  <div id="stage">
+    <div id="ask">
+      <h1>Do you look at the keys when you type?</h1>
+      <div class="ways"><button id="yes">Yes <kbd>1</kbd></button><button id="no">No <kbd>2</kbd></button></div>
+    </div>
+    <div id="text" role="img" hidden></div>
+    <div id="end" role="status" hidden>
+      <h1>Your fingers know all six letters</h1>
+      <p id="sum"></p>
+      <div class="ways"><button id="more">Start over <kbd>enter</kbd></button></div>
+    </div>
+  </div>
+  <p id="say" role="status"></p>
+  <div id="board" aria-hidden="true"></div>
+</main>
+<button id="again" hidden>Start over</button>
+<p id="small">Open this on a computer. It needs a physical keyboard.</p>
+
+<script id="engine">
+// What the lesson knows of each key, and what it gives to type next. No page here: every time comes from outside, so
+// that a simulated typist can run it (simulate.mjs).
+//
+// A key has points. Under WAITS its light comes at once. From there the light waits: it comes only after a pause or a
+// slip. At OUT the key leaves the screen. Anyone slips once, so a key that is out comes back, to BACK, only when it
+// needed its light twice in its last LATELY presses. Nothing is said of it.
+const WAITS = 4, BACK = 8, OUT = 12, LATELY = 8;
+const LETTERS = "asdlef"; // in this order: three to begin with, then one by one
+const FIRST = 3;
+const AWAY = 10000; // ms without a press: the typist went away, which says nothing of a key
+const WORDS = "a all as see feel dad else dead deal safe less fall sell lead fell sea feels sad feed add sees led false falls sale leads fed self lad seal ease salad ad sales lads added sealed deals fled seed leaf sells seeds flee deeds seas saddle lease fade fees feeds seals ads fades adds elf dads flea eased".split(" ");
+const PHRASES = ["Dad feels safe.", "A lad sells seeds.", "Dad fell, alas.", "Sad seals flee.", "A flea fled.", "Feed all lads, Dad.", "Less deals, less sales.", "Adele sealed a deal.", "Sell a saddle, lad.", "All leads fade.", "Ease a sad lad, Dad.", "A safe lease, a safe deal."];
+const PHRASES_TO_END = 6;
+const LINE = 30; // letters in a line, about
+
+class Lesson {
+  constructor(saved, rand = Math.random) {
+    Object.assign(this, { points: {}, needed: {}, open: FIRST, missed: [], recent: [], gaps: [], phrases: 0, pressed: 0, slips: 0, active: 0, told: false }, saved);
+    this.rand = rand;
+    this.shown = 0; // when the letter to type now came
+    this.wrong = new Set(); // the keys of it that were missed
+  }
+  /** knows is the answer of someone who types without looking: every key waits, none is lit at once. */
+  knows() {
+    this.told = true;
+    this.open = LETTERS.length;
+    for (const k of [...LETTERS, " ", "shift", ".", ","]) this.points[k] = BACK;
+  }
+  of(key) { return this.points[key] ?? 0; }
+  get letters() { return LETTERS.slice(0, this.open); }
+  get speaking() { return this.open === LETTERS.length && [...LETTERS].every((k) => this.of(k) >= BACK || this.phrases > 0); }
+  get over() { return this.phrases > PHRASES_TO_END && [...LETTERS, " "].every((k) => this.of(k) >= OUT); }
+  /** patience is how long the light waits: twice the typist's own usual time, so a slow one is not hurried. */
+  get patience() {
+    const g = [...this.gaps].sort((a, b) => a - b);
+    return Math.min(2500, Math.max(900, g.length < 8 ? 1500 : 2.2 * g[g.length >> 1]));
+  }
+  /** keysOf is the keys that a character takes: a capital also takes Shift. */
+  static keysOf(ch) { return ch >= "A" && ch <= "Z" ? [ch.toLowerCase(), "shift"] : [ch]; }
+  /** lit is the keys to light now. fresh: the first letter of a line, which has to be read first. */
+  lit(ch, now, fresh) {
+    const late = now - this.shown > this.patience * (fresh ? 1.6 : 1);
+    return Lesson.keysOf(ch).filter((k) => this.wrong.size > 0 || this.of(k) < WAITS || late);
+  }
+  /** hit is the right press of ch: what it says of its keys. */
+  hit(ch, now, fresh) {
+    const took = now - this.shown, away = took > AWAY;
+    for (const k of Lesson.keysOf(ch)) {
+      const was = this.of(k), slipped = this.wrong.has(k);
+      const lit = slipped || took > this.patience * (fresh ? 1.6 : 1);
+      if (away && !slipped) continue;
+      if (was >= OUT) {
+        // how many presses ago it needed its light
+        const needed = (this.needed[k] ?? []).map((n) => n + 1).filter((n) => n < LATELY);
+        if (lit) needed.push(0);
+        this.needed[k] = needed;
+        if (needed.length > 1) { this.points[k] = BACK; this.needed[k] = []; }
+      }
+      else if (slipped) this.points[k] = was < WAITS ? was : Math.max(WAITS - 1, was - 3);
+      else if (was < WAITS || !lit) this.points[k] = Math.min(OUT, was + 1);
+    }
+    if (!away) { this.active += took; if (!this.wrong.size && !fresh) this.gaps = [...this.gaps, took].slice(-40); }
+    this.pressed++;
+    if (this.wrong.size) this.slips++;
+    this.wrong.clear();
+    this.shown = now;
+  }
+  miss(keys) { for (const k of keys) this.wrong.add(k); }
+  /** grow opens the next letter once those before it need no light at once; it gives the new letter. */
+  grow() {
+    if (this.open >= LETTERS.length || ![...this.letters].every((k) => this.of(k) >= WAITS + 2)) return "";
+    return LETTERS[this.open++];
+  }
+  /** line makes the next line: the words missed, then words with the letters that are the least sure. */
+  line() {
+    if (this.speaking) return PHRASES[this.phrases++ % PHRASES.length];
+    const may = WORDS.filter((w) => [...w].every((c) => this.letters.includes(c)));
+    const weight = (w) => [...new Set(w)].reduce((n, c) => n + Math.max(0, OUT - this.of(c)) ** 2, 1) / (w.length + 1);
+    const out = this.missed.splice(0, 2).filter((w) => may.includes(w));
+    while (out.join(" ").length < LINE - 4) {
+      let from = may.filter((w) => !out.includes(w) && !this.recent.includes(w));
+      if (!from.length) from = may.filter((w) => w !== out.at(-1));
+      let at = this.rand() * from.reduce((n, w) => n + weight(w), 0);
+      const word = from.find((w) => (at -= weight(w)) < 0) ?? from.at(-1);
+      out.push(word);
+      this.recent = [...this.recent, word].slice(-Math.min(8, may.length >> 1));
+    }
+    return out.join(" ");
+  }
+  saved() {
+    const { points, needed, open, missed, recent, gaps, phrases, pressed, slips, active, told } = this;
+    return { points, needed, open, missed, recent, gaps, phrases, pressed, slips, active, told };
+  }
+}
+</script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const FINGERS = { lp: "left pinky", lr: "left ring finger", lm: "left middle finger", li: "left index finger", ri: "right index finger", rm: "right middle finger", rr: "right ring finger", rp: "right pinky", th: "thumb" };
+  const COLORS = { lp: "#ef91c7", lr: "#bb9af4", lm: "#79b9fb", li: "#61d5c0", ri: "#61d5c0", rm: "#79b9fb", rr: "#bb9af4", rp: "#ef91c7", th: "#a3abb5" };
+
+  // the keys: [name, legend, finger, x, width, row], in keys of 80 px
+  const ROWS = [["qwertyuiop", 1, "lp lr lm li li ri ri rm rr rp"], ["asdfghjkl;", 1.25, "lp lr lm li li ri ri rm rr rp"], ["zxcvbnm,.", 1.75, "lp lr lm li li ri ri rm rr"]];
+  const KEYS = ROWS.flatMap(([row, x, f], r) => [...row].map((k, i) => [k, k, f.split(" ")[i], x + i, 1, r]));
+  KEYS.push(["ShiftLeft", "shift", "lp", 0, 1.75, 2], ["ShiftRight", "shift", "rp", 10.75, 1.25, 2], [" ", "", "th", 3, 6, 3]);
+  const HOLES = [["", "", "", 0, 1, 0], ["", "", "", 11, 1, 0], ["", "", "", 0, 1.25, 1], ["", "", "", 11.25, .75, 1], ["", "", "", 0, 1.5, 3], ["", "", "", 1.5, 1.5, 3], ["", "", "", 9, 1.5, 3], ["", "", "", 10.5, 1.5, 3]];
+  const SIGNS = ";,.";
+  const px = (n) => `calc(${n} * var(--u))`;
+  const place = (el, [, , f, x, w, r]) => {
+    Object.assign(el.style, { left: px(14 + x * 80), top: px(14 + r * 74), width: px(w * 80 - 8), height: px(r === 3 ? 54 : 66) });
+    if (f) el.style.setProperty("--c", COLORS[f]);
+  };
+  const caps = new Map();
+  for (const k of [...HOLES, ...KEYS]) {
+    const el = document.createElement("div");
+    el.className = "key";
+    place(el, k);
+    if (k[0]) {
+      el.append(document.createElement("b"));
+      el.firstChild.textContent = k[1] === "shift" ? "shift" : k[1].toUpperCase();
+      if (k[0] === " ") el.classList.add("space");
+      el.dataset.key = k[0];
+      caps.set(k[0], { el, finger: k[2], x: 14 + k[3] * 80 + (k[4] * 80 - 8) / 2, y: 14 + k[5] * 74 + 42 });
+    }
+    $("board").append(el);
+  }
+  const tips = new Map([..."asdfjkl;"].map((k) => {
+    const { finger, x, y } = caps.get(k), el = document.createElement("i");
+    el.className = "tip";
+    Object.assign(el.style, { left: px(x), top: px(y) });
+    el.style.setProperty("--c", COLORS[finger]);
+    $("board").append(el);
+    return [finger, { el, x, y }];
+  }));
+
+  const KEPT = "typetrain.fading";
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEPT)); } catch { return null; } };
+  const keep = () => { try { localStorage.setItem(KEPT, JSON.stringify({ lesson: lesson.saved(), lines })); } catch {} };
+
+  let lesson, lines, at, slipAt, begun, news, newsFor, wordSlipped, rested;
+  let view = "ask"; // ask, type or end
+
+  /** tell says something under the text for so many lines. */
+  function tell(what, forLines) { news = what; newsFor = forLines; }
+
+  function begin(saved, known) {
+    lesson = new Lesson(saved?.lesson);
+    if (known) lesson.knows();
+    lines = saved?.lines ?? [lesson.line(), lesson.line()];
+    at = 0;
+    slipAt = new Set();
+    begun = false;
+    wordSlipped = false;
+    tell(known || saved ? "" : "Rest your index fingers on F and J, where the bumps are", 1);
+    view = "type";
+    draw();
+  }
+
+  /** shiftFor is the Shift of the other hand. */
+  const shiftFor = (ch) => (caps.get(ch.toLowerCase())?.finger[0] === "l" ? "ShiftRight" : "ShiftLeft");
+
+  function drawText() {
+    $("text").replaceChildren(...lines.map((line, n) => {
+      const p = document.createElement("p");
+      if (n) p.className = "far";
+      // a space ends every line: it leads on to the next one
+      p.append(...[...line, " "].map((ch, i) => {
+        const s = document.createElement("span");
+        s.textContent = ch;
+        const k = ch.toLowerCase();
+        if (LETTERS.includes(k) && lesson.of(k) < WAITS) { s.classList.add("new"); s.style.setProperty("--c", COLORS[caps.get(k).finger]); }
+        if (!n && i < at) s.classList.add("typed");
+        if (!n && i === at) s.classList.add("at");
+        if (!n && slipAt.has(i)) s.classList.add("slip");
+        return s;
+      }));
+      return p;
+    }));
+    $("text").setAttribute("aria-label", lines[0]);
+  }
+
+  const litAt = new Map(); // when each key was last lit: twice a second at most, however fast it is asked for
+  let lit = new Set();
+  function drawKeys() {
+    const now = performance.now();
+    const ch = [...lines?.[0] ?? "", " "][at];
+    let want = view === "type" ? lesson.lit(ch, begun ? now : lesson.shown, at === 0) : [];
+    want = want.map((k) => (k === "shift" ? shiftFor(ch) : k)).filter((k) => lit.has(k) || now - (litAt.get(k) ?? -1e9) >= 500);
+    const next = new Set(want);
+    for (const k of next) if (!lit.has(k)) litAt.set(k, now);
+    lit = next;
+    for (const [k, { el }] of caps) {
+      const shift = k.startsWith("Shift"), name = shift ? "shift" : k;
+      const open = view !== "ask" && (k === " " || lesson.letters.includes(k) || ((shift || ",.".includes(k)) && lesson.phrases > 0));
+      const points = open ? lesson.of(name) : 0;
+      const there = points >= OUT ? 0 : points < WAITS ? 1 : 1 - .75 * (points - WAITS + 1) / (OUT - WAITS);
+      el.classList.toggle("open", open);
+      el.classList.toggle("none", !open && (shift || SIGNS.includes(k)));
+      el.classList.toggle("lit", lit.has(k));
+      el.style.setProperty("--there", there);
+      el.dataset.points = points;
+    }
+    drawTips();
+  }
+  function drawTips() {
+    const busy = new Map([...lit].filter((k) => k !== " ").map((k) => [caps.get(k).finger, caps.get(k)]));
+    for (const [finger, { el, x, y }] of tips) {
+      const to = busy.get(finger);
+      el.style.translate = to ? `${px(to.x - x)} ${px(to.y - y)}` : "0 0";
+      el.classList.toggle("out", !!to);
+      // a finger with nothing left to show leaves with its keys
+      const mine = [...lesson?.letters ?? ""].filter((k) => caps.get(k).finger === finger);
+      el.classList.toggle("gone", !to && (view === "ask" || view === "end" || (mine.length > 0 && mine.every((k) => lesson.of(k) >= OUT))));
+    }
+  }
+
+  function draw() {
+    $("ask").hidden = view !== "ask";
+    $("text").hidden = view !== "type";
+    $("end").hidden = view !== "end";
+    $("again").hidden = view !== "type";
+    if (view === "type") drawText();
+    if (view === "end") {
+      const wpm = Math.round(lesson.pressed / 5 / (lesson.active / 60000));
+      const sure = Math.floor((1 - lesson.slips / lesson.pressed) * 100);
+      $("sum").textContent = `${wpm} words a minute, ${sure}% of the keys right the first time`;
+    }
+    say();
+    drawKeys();
+  }
+  function say() {
+    const text = view !== "type" ? "" : !document.hasFocus() ? "Click here to go on" : news;
+    if ($("say").textContent !== text) $("say").textContent = text;
+  }
+
+  function press(ch, shifted, now) {
+    if (!begun) { begun = true; lesson.shown = now; }
+    const line = lines[0] + " ", want = line[at];
+    const capital = want !== want.toLowerCase();
+    if (ch !== want.toLowerCase() || (capital && !shifted)) {
+      // the right letter without its Shift says nothing of the letter
+      lesson.miss(ch === want.toLowerCase() ? ["shift"] : [want.toLowerCase()]);
+      slipAt.add(at);
+      wordSlipped ||= want !== " ";
+      draw();
+      return;
+    }
+    lesson.hit(want, now, at === 0);
+    at++;
+    if (want === " ") {
+      const word = line.slice(0, at - 1).split(" ").at(-1);
+      if (wordSlipped && WORDS.includes(word)) lesson.missed.push(word);
+      wordSlipped = false;
+    }
+    if (at === line.length) turn();
+    draw();
+  }
+  /** turn goes to the next line, and makes the one after it. */
+  function turn() {
+    at = 0;
+    slipAt = new Set();
+    if (--newsFor <= 0) news = "";
+    if (lesson.over) { view = "end"; try { localStorage.removeItem(KEPT); } catch {} return; }
+    const fresh = lesson.grow();
+    lines = [lines[1], lesson.line()];
+    const gone = [...LETTERS].find((k) => lesson.of(k) >= OUT);
+    if (fresh) tell(`New letter: ${fresh.toUpperCase()}, ${FINGERS[caps.get(fresh).finger]}`, 2); // it comes in the next line
+    else if (news) {}
+    else if (!lesson.told && gone) { lesson.told = true; tell(`${gone.toUpperCase()} is off the board: your finger knows the way`, 1); }
+    else if (!rested && lesson.active > 600000) { rested = true; tell("Ten minutes. That is enough for today", 2); }
+    keep();
+  }
+
+  let foreign = false; // the system's layout has another script: then a key types the Latin letter that is on it
+  function charOf(e) {
+    const latin = /^Key([A-Z])$/.exec(e.code)?.[1];
+    if (/^\p{L}$/u.test(e.key)) foreign = !/^\p{Script=Latin}$/u.test(e.key);
+    if (foreign) return latin?.toLowerCase() ?? { Comma: ",", Period: ".", Semicolon: ";" }[e.code] ?? e.key;
+    return e.key.toLowerCase();
+  }
+  const answer = (known) => begin(null, known);
+  const restart = () => { try { localStorage.removeItem(KEPT); } catch {} lesson = undefined; lines = undefined; view = "ask"; rested = false; draw(); };
+
+  addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (view === "ask") { if (e.key === "1" || e.key === "2") { e.preventDefault(); answer(e.key === "2"); } return; }
+    if (view === "end") { if (e.key === "Enter" && !e.repeat) { e.preventDefault(); restart(); } return; }
+    if (e.key === "Backspace" || e.key === "'" || e.key === "/") e.preventDefault(); // nothing to take back: a slip waits for the right key
+    if (e.key.length !== 1) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    document.activeElement?.blur();
+    press(charOf(e), e.shiftKey, performance.now());
+  });
+  $("yes").onclick = () => answer(false);
+  $("no").onclick = () => answer(true);
+  $("more").onclick = $("again").onclick = restart;
+  for (const type of ["focus", "blur"]) addEventListener(type, say);
+  setInterval(() => { if (view === "type") { say(); drawKeys(); } }, 100); // the light that waits
+
+  const kept = load();
+  if (kept?.lesson && kept.lines) begin(kept);
+  else draw();
+}
+</script>
+</body>
+</html>
