@@ -125,7 +125,7 @@ describe("Round", () => {
       [
         { char: "a", bad: false },
         { char: "b", bad: false },
-        { char: "x", bad: true },
+        { char: "x", bad: true, extra: true },
       ],
     ]);
   });
