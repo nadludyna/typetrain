@@ -7,15 +7,15 @@ import (
 
 func learnParams() Params {
 	p := testParams
-	p.LearnWords, p.LearnGain, p.LearnHalf = 10, 5, 50
-	p.LearnCheck, p.LearnRequired = 75, 9
+	p.LearnWords, p.LearnGain, p.LearnHalf = 25, 2, 50
+	p.LearnCheck, p.LearnRequired = 75, 22
 	return p
 }
 
 func TestLearnCheckFirstAttempts(t *testing.T) {
 	p := learnParams()
 	for _, tc := range []struct{ from, n, miss, want int }{
-		{0, 10, 0, 50}, {50, 10, 0, 75}, {75, 9, 0, 75}, {75, 10, 2, 75}, {75, 10, 1, 100}, {75, 10, 0, 100}, {100, 10, 5, 100},
+		{0, 25, 0, 50}, {50, 25, 0, 75}, {75, 24, 0, 75}, {75, 25, 4, 75}, {75, 25, 3, 100}, {75, 25, 0, 100}, {100, 25, 5, 100},
 	} {
 		var keys []Sample
 		for i := range tc.n + tc.miss {

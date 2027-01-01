@@ -100,17 +100,18 @@ test("a word with a mistake comes back at the end of the text until it is right,
   page,
 }) => {
   await open(page, "learn", {}, "");
-  const words = (await untyped(page)).split(" ");
-  expect(words).toHaveLength(10);
+  const words = (await untyped(page)).trim().split(" ");
+  expect(words).toHaveLength(24); // the last of the 25 comes while these are typed
   for (const word of words) expect(word).toContain("s");
   const [first = "", ...others] = words;
   const wrong = first.endsWith("s") ? "a" : "s";
-  await page.keyboard.type(`${first.slice(0, -1)}${wrong} ${others.join(" ")}`, { delay: DELAY });
+  await page.keyboard.type(`${first.slice(0, -1)}${wrong} ${others.join(" ")} `, { delay: DELAY });
+  await expect.poll(() => untyped(page)).not.toBe("");
+  await page.keyboard.type(await untyped(page), { delay: DELAY }); // the 25th
   await expect(page.locator("[data-text] .back")).toHaveText([...first]);
   await expect(result(page)).toHaveCount(0);
   await expect(page.locator("[data-way] .miss")).toHaveCount(1);
-  await type(page, 100);
-  await expect(result(page)).toBeVisible();
+  await typeRound(page, DELAY);
   await expect(result(page).getByRole("heading")).toHaveText("Mistakes");
   await expect(result(page).locator(".flaw")).toHaveText([first]);
   await expect(result(page).locator(".bad")).toHaveText([first.slice(-1)]);
@@ -123,7 +124,7 @@ test("no letter begins the next text: what is typed on from a round is not taken
   await open(page, "learn", {}, "");
   let texts = 0;
   page.on("request", (r) => {
-    if (r.url().endsWith("/portion")) texts++;
+    if (r.url().endsWith("/portion") && r.postDataJSON().start) texts++; // not the last words of this round
   });
   await typeRound(page);
   await page.keyboard.type("sad lad ", { delay: DELAY });

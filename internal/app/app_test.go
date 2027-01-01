@@ -57,7 +57,7 @@ func fillLetter(t *testing.T, h http.Handler, letter string) any {
 	t.Helper()
 	var out map[string]any
 	for range 3 {
-		if _, out = call(t, h, "POST", "/api/learn/results", result(words(letter, 10), "")); out["unlocked"] == nil {
+		if _, out = call(t, h, "POST", "/api/learn/results", result(words(letter, 25), "")); out["unlocked"] == nil {
 			t.Fatal(out)
 		}
 	}
@@ -113,15 +113,15 @@ func TestLearnRound(t *testing.T) {
 			t.Fatalf("%c opened %v, and there are letters left before it", c, opened)
 		}
 	}
-	body := result(words("e", 10), `,"id":"r1"`)
+	body := result(words("e", 25), `,"id":"r1"`)
 	if code, out := call(t, h, "POST", "/api/learn/results", body); code != 200 || out["newLetter"] != "" {
 		t.Fatalf("half of the last letter opens nothing: %d %v", code, out)
 	}
-	body = result(words("e", 10), `,"id":"r2"`)
+	body = result(words("e", 25), `,"id":"r2"`)
 	if _, out := call(t, h, "POST", "/api/learn/results", body); out["newLetter"] != "" {
 		t.Fatal("opened before the check")
 	}
-	body = result(words("e", 10), `,"id":"r3"`)
+	body = result(words("e", 25), `,"id":"r3"`)
 	if code, out := call(t, h, "POST", "/api/learn/results", body); code != 200 || out["newLetter"] != "t" {
 		t.Fatalf("every letter is full, so the next one opens: %d %v", code, out)
 	}
@@ -132,7 +132,7 @@ func TestLearnRound(t *testing.T) {
 	if get(st, "history", "count") != 18.0 || st["unlocked"] != 7.0 || len(st["letters"].([]any)) != 26 {
 		t.Fatalf("a round sent twice is kept and learned once: %v", st["history"])
 	}
-	if letter := st["letters"].([]any)[0].(map[string]any); letter["char"] != "s" || letter["count"] != 30.0 || letter["open"] != true {
+	if letter := st["letters"].([]any)[0].(map[string]any); letter["char"] != "s" || letter["count"] != 75.0 || letter["open"] != true {
 		t.Fatalf("the first letter: %v", letter)
 	}
 	_, next := call(t, h, "POST", "/api/learn/portion", `{"start":true}`)
@@ -162,7 +162,7 @@ func TestLearnFillsOneLetter(t *testing.T) {
 	letter := func(i int) (level, done any) {
 		t.Helper()
 		_, st := call(t, h, "GET", "/api/learn/stats", "")
-		if st["gain"] != 5.0 || st["half"] != 50.0 || st["words"] != 10.0 {
+		if st["gain"] != 2.0 || st["half"] != 50.0 || st["words"] != 25.0 {
 			t.Fatalf("the rules: %v a word, half at %v, %v words", st["gain"], st["half"], st["words"])
 		}
 		l := st["letters"].([]any)[i].(map[string]any)
@@ -178,12 +178,12 @@ func TestLearnFillsOneLetter(t *testing.T) {
 		name, keys string
 		level      any
 	}{
-		{"three words of s", words("s", 3), 15.0},
-		{"words of a", words("a", 10), 15.0},
-		{"words with a mistake", strings.ReplaceAll(words("s", 5), `"errors":0`, `"errors":1`), 15.0},
-		{"more than the rest of the half", words("s", 10), 50.0},
-		{"memory", words("s", 10), 75.0},
-		{"check", words("s", 10), 100.0},
+		{"three words of s", words("s", 3), 6.0},
+		{"words of a", words("a", 10), 6.0},
+		{"words with a mistake", strings.ReplaceAll(words("s", 5), `"errors":0`, `"errors":1`), 6.0},
+		{"more than the rest of the half", words("s", 25), 50.0},
+		{"memory", words("s", 25), 75.0},
+		{"check", words("s", 25), 100.0},
 		{"misses once it is full", strings.ReplaceAll(words("s", 30), `"errors":0`, `"errors":1`), 100.0},
 	} {
 		send(c.keys)
@@ -664,7 +664,7 @@ func TestRoundEndedByItsLimitIsNoMeasure(t *testing.T) {
 func TestExportImport(t *testing.T) {
 	h := newApp(t)
 	importOnePractice(t, h)
-	call(t, h, "POST", "/api/learn/results", result(words("s", 10), `,"id":"a"`))
+	call(t, h, "POST", "/api/learn/results", result(words("s", 25), `,"id":"a"`))
 	_, file := call(t, h, "GET", "/api/export", "")
 	body, _ := json.Marshal(file)
 	if !strings.Contains(string(body), `"fill":50`) {
@@ -909,7 +909,7 @@ func TestLearnCountsFinishesAndRestarts(t *testing.T) {
 	}
 	last := st["focus"].(string)
 	for _, want := range []bool{false, false, true, false} { // once: the round after it finishes nothing
-		if _, out := call(t, h, "POST", "/api/learn/results", result(words(last, 10), "")); out["finished"] != want {
+		if _, out := call(t, h, "POST", "/api/learn/results", result(words(last, 25), "")); out["finished"] != want {
 			t.Fatalf("finished %v, want %v", out["finished"], want)
 		}
 	}

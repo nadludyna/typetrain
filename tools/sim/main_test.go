@@ -55,9 +55,10 @@ func TestLearn_ControlLettersStayWeaker(t *testing.T) {
 	}
 	// One typist can have a common letter hidden, practised enough without
 	// targeting; the claim is about the mean, of as many typists as in
-	// data/simulation.md.
-	if hidden < 2*seen {
-		t.Errorf("the letters the trainer never saw (%.3f) are not twice as weak as those it saw (%.3f)", hidden/float64(p.Runs), seen/float64(p.Runs))
+	// data/simulation.md. A letter has 75 words of its own in Learn, which
+	// bring a hidden one most of the way too.
+	if hidden < 1.5*seen {
+		t.Errorf("the letters the trainer never saw (%.3f) are not half as weak again as those it saw (%.3f)", hidden/float64(p.Runs), seen/float64(p.Runs))
 	}
 }
 

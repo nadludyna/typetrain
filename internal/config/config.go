@@ -32,7 +32,7 @@ type Config struct {
 	Limits Limits
 
 	Alphabet string   // the letters of the language
-	Lengths  []string // the round lengths a round may have. The page makes only words-10 and words-25 now: the others are for older rounds
+	Lengths  []string // the round lengths a round may have. The page makes only words-25 now: the others are for older rounds
 
 	ConsistencyMinSeconds int
 	HistoryRounds         int  // so many of a mode's last rounds are sent to the page after every round, not all of them
@@ -169,7 +169,8 @@ func Default() Config {
 			MasteryLevel:      80,
 
 			StartLetters:   6,
-			CommonWords:    5000,
+			OrderWords:     5000,
+			CommonWords:    10000,
 			MinWords:       40,
 			MinWordLetters: 2,
 
@@ -182,11 +183,11 @@ func Default() Config {
 			Returns:      []int{1, 3, 9},
 			ShortLetters: 4,
 
-			LearnWords:    10,
-			LearnGain:     5,
+			LearnWords:    25,
+			LearnGain:     2,
 			LearnHalf:     50,
 			LearnCheck:    75,
-			LearnRequired: 9,
+			LearnRequired: 22,
 		},
 		WordLevels: []int{200, 500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000},
 		Levels: levels.Params{

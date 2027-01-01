@@ -5,7 +5,7 @@ import { app } from "../core/state.svelte";
 import { aimOf, fillAfter, learnSource } from "./learn";
 import { marks } from "./marks.svelte";
 
-const rules = { gain: 5, check: 75, required: 9, half: 50, words: 10 };
+const rules = { gain: 2, check: 75, required: 22, half: 50, words: 25 };
 const letter = (char: string, level: number): Letter => ({
   char,
   count: level,
@@ -35,12 +35,12 @@ describe("how a letter fills", () => {
   const words = (n: number, clean = true): Pace[] => Array.from({ length: n }, () => ({ word: "as", wpm: 9, clean }));
 
   it("goes up with every right word, no further than the half the round began in", () => {
-    expect(fillAfter(rules, 0, [...words(3), ...words(2, false)])).toBe(15);
-    expect(fillAfter(rules, 0, words(10))).toBe(50);
-    expect(fillAfter(rules, 45, words(10))).toBe(50);
-    expect(fillAfter(rules, 50, words(10))).toBe(75);
-    expect(fillAfter(rules, 75, words(10))).toBe(75);
-    expect(fillAfter(rules, 100, words(10))).toBe(100);
+    expect(fillAfter(rules, 0, [...words(3), ...words(2, false)])).toBe(6);
+    expect(fillAfter(rules, 0, words(25))).toBe(50);
+    expect(fillAfter(rules, 45, words(25))).toBe(50);
+    expect(fillAfter(rules, 50, words(25))).toBe(75);
+    expect(fillAfter(rules, 75, words(25))).toBe(75);
+    expect(fillAfter(rules, 100, words(25))).toBe(100);
   });
 });
 
@@ -76,7 +76,7 @@ describe("a round of Learn", () => {
     expect(got).toMatchObject({ aim: { letter: "s", step: "new" }, letter: "s", flaws: [], card: null });
     expect(got.title).toBe("No mistakes");
     expect(got.next).toBe("Next round");
-    expect(got.sent).toMatchObject({ length: "words-10" });
+    expect(got.sent).toMatchObject({ length: "words-25" });
     expect(got.now).toEqual({ letter: "s", step: "new" }); // the row over the text stays with the round until the next
   });
 

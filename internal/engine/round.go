@@ -242,7 +242,7 @@ func (g *Generator) Portions(n int, r Round, p Params) Portions {
 		for j, part := range b.parts(done + i) {
 			at := (done+i)*portionWords + j
 			word := -1
-			if b.budget > 0 && (at == 1 || at == 4 || at == 7) {
+			if b.budget > 0 && at%3 == 1 {
 				word = b.pick(b.drills, 1)
 			}
 			if word < 0 {

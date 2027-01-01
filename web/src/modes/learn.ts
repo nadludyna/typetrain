@@ -38,7 +38,7 @@ export function fillAfter(
 
 export function learnSource(): Source {
   const stream = new LetterStream("learn");
-  const words = () => app.learn?.words ?? 10;
+  const words = () => app.learn?.words ?? 25;
   const about = () => marks.aim?.letter ?? "";
   return {
     mode: "learn",
