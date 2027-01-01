@@ -101,7 +101,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 	if res.Struck {
 		speed = 0
 	}
-	fill, err := m.fill(user, res)
+	before, err := m.t.Store.Heads(user, storage.ModePractice)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -112,17 +112,12 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		return
 	}
 	if !again && !res.Struck {
-		if err = m.calibrate(user, &done, res); err != nil {
-			trainer.Fail(w, err)
-			return
-		}
-		if err = m.lower(user, &done, res); err != nil {
-			trainer.Fail(w, err)
-			return
-		}
+		whole := trainer.Whole(before)
+		m.calibrate(whole, &done, res)
+		m.lower(whole, &done, res)
 	}
 	round := m.t.Round(res, storage.ModePractice)
-	round.Level, round.Fill, round.Lap, round.Unlocked = res.Level, fill, done.Lap, done.Progress.Unlocked
+	round.Level, round.Fill, round.Lap, round.Unlocked = res.Level, m.fill(before, res), done.Lap, done.Progress.Unlocked
 	if err := m.t.Store.Save(user, &done.Progress, &round); err != nil {
 		trainer.Fail(w, err)
 		return
@@ -183,39 +178,26 @@ func (m mode) standing(rounds []storage.Round) Standing {
 func judges(kind string, struck bool) bool { return kind == "" && !struck }
 
 // fill is how full the round's word level is after it. A level under the one they stand at, as an old
-// page may send, keeps no fill of its own.
-func (m mode) fill(user string, res trainer.Result) (int, error) {
-	rounds, err := m.t.Store.Heads(user, storage.ModePractice)
-	if err != nil {
-		return 0, err
-	}
-	at := m.standing(rounds)
+// page may send, keeps no fill of its own. before is the rounds typed until now, the newest first.
+func (m mode) fill(before []storage.Round, res trainer.Result) int {
+	at := m.standing(before)
 	from := 0
 	if res.Level == at.Level {
 		from = at.Fill
 	}
 	if !judges(res.Kind, res.Struck) {
-		return from, nil
+		return from
 	}
-	return levels.Fill(from, engine.Right(res.Keys, ""), m.t.Cfg.Levels), nil
+	return levels.Fill(from, engine.Right(res.Keys, ""), m.t.Cfg.Levels)
 }
 
 // calibrate sets the speed goal where the typist is, once: on their
 // Calibrate-th whole Practice round, res, to the highest step at or under the
 // middle of those rounds' speeds. It only ever raises the goal (lower takes it
-// down); a typist under the first goal keeps it.
-func (m mode) calibrate(user string, done *trainer.Learned, res trainer.Result) error {
-	n := m.t.Cfg.Calibrate
-	if n <= 0 {
-		return nil
-	}
-	rounds, err := m.t.Store.Heads(user, storage.ModePractice)
-	if err != nil {
-		return err
-	}
-	before := trainer.Whole(rounds)
-	if len(before) != n-1 {
-		return nil
+// down); a typist under the first goal keeps it. before is the whole rounds typed until now.
+func (m mode) calibrate(before []storage.Round, done *trainer.Learned, res trainer.Result) {
+	if len(before) != m.t.Cfg.Calibrate-1 {
+		return
 	}
 	speeds := []float64{res.WPM}
 	for _, r := range before {
@@ -224,24 +206,19 @@ func (m mode) calibrate(user string, done *trainer.Learned, res trainer.Result) 
 	if step := m.stepAt(engine.Median(speeds)); step > done.Progress.Lap {
 		m.setGoal(done, step)
 	}
-	return nil
 }
 
 // lower takes the speed goal down to where the typist is when their last
 // usual rounds at it, res among them, were each too slow for it
 // (LowerSpeed). Without it a goal out of reach would stay for good and
 // fail every round: one picked by hand, as older versions of the page let the
-// typist do, or one reached before a long break.
-func (m mode) lower(user string, done *trainer.Learned, res trainer.Result) error {
+// typist do, or one reached before a long break. before is the whole rounds typed until now, the newest first.
+func (m mode) lower(before []storage.Round, done *trainer.Learned, res trainer.Result) {
 	if res.Kind != "" || done.Lap == 0 || done.Progress.Lap != done.Lap {
-		return nil
-	}
-	rounds, err := m.t.Store.Heads(user, storage.ModePractice)
-	if err != nil {
-		return err
+		return
 	}
 	speeds := []float64{res.WPM}
-	for _, r := range trainer.Whole(rounds) {
+	for _, r := range before {
 		if r.Kind != "" {
 			continue
 		}
@@ -254,7 +231,6 @@ func (m mode) lower(user string, done *trainer.Learned, res trainer.Result) erro
 	if engine.RoundsBelow(speeds, m.t.Cfg.LowerSpeed*m.t.Params(done.Lap).TargetWPM, n) {
 		m.setGoal(done, m.stepAt(engine.Median(speeds[:n])))
 	}
-	return nil
 }
 
 // stepAt is the highest speed goal step at or under wpm; the first one for a
