@@ -3,7 +3,8 @@
 // as text.
 
 import { expect, type Page, test } from "@playwright/test";
-import { bring, openReset, untyped, visit } from "./page.ts";
+import { en } from "../src/core/texts/en.ts";
+import { bring, openReset, start, untyped, visit } from "./page.ts";
 
 declare global {
   interface Window {
@@ -29,10 +30,11 @@ test("the first visit, every stage and the reset run under the policy", async ({
   const res = await page.goto("/");
   expect(res?.headers()["content-security-policy"]).toContain("script-src 'self'");
   // the first visit asks where to start, before any mode
-  await expect(page.getByRole("heading", { name: "Can you type without looking at the keys?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en["checkin.title"] })).toBeVisible();
   await page.keyboard.press("2");
-  await expect(page.getByRole("heading", { name: "Can you type without looking at the keys?" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: en["checkin.title"] })).toHaveCount(0);
 
+  await start(page);
   expect(await violations(page)).toEqual([]);
   await bring(page);
   await page.reload(); // with rounds there is something to reset

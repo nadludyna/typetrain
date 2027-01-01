@@ -1,7 +1,6 @@
 <script lang="ts">
-  // The first visit: one question picks where to start. "Not yet" opens Basics, "a little" opens Learn with its first
-  // letters unlocked, "yes" opens Practice. It is asked, not measured: speed cannot tell touch typing from fast
-  // hunting. The keys 1, 2 and 3 answer too.
+  // The first visit: one question picks where to start. "No" opens Basics, "yes" opens Practice. It is asked, not measured: speed cannot tell touch typing from fast
+  // hunting. The keys 1 and 2 answer too.
   import { keys } from "../core/route.svelte";
   import { post } from "../core/api";
   import type { Checkin } from "../core/api-types";
@@ -10,11 +9,12 @@
   import { toast } from "../ui/messages.svelte";
   import { board, Layer } from "../typing/boardState.svelte";
   import Cap from "../ui/Cap.svelte";
+  import { tip } from "../ui/tip";
   import { refreshStats } from "./refresh";
 
-  const ANSWERS = ["no", "little", "yes"] as const;
+  const ANSWERS = ["no", "yes"] as const;
   type Answer = (typeof ANSWERS)[number];
-  const STAGE = { no: "basics", little: "learn", yes: "practice" } as const; // where each answer starts
+  const STAGE = { no: "basics", yes: "practice" } as const; // where each answer starts
 
   // the answer on its way to the server: a second one would open its own stage a moment after the first
   let sent = $state<Answer | "">("");
@@ -34,7 +34,7 @@
   keys((e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     // by its place: on a French or a Czech keyboard these keys give a digit only with Shift
-    const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
+    const n = /^(?:Digit|Numpad)([12])$/.exec(e.code);
     const a = n ? ANSWERS[Number(n[1]) - 1] : undefined;
     if (a) {
       e.preventDefault();
@@ -47,7 +47,10 @@
 </script>
 
 <section class="flex min-h-full flex-col justify-center">
-  <h2 class="headline">{T.checkin.title}</h2>
+  <div class="flex items-center gap-4">
+    <h2 class="headline">{T.checkin.title}</h2>
+    <button type="button" class="ask" aria-label={T.checkin.ask} {@attach tip(() => T.checkin.meaning, true)}><span aria-hidden="true">?</span></button>
+  </div>
   <div class="answers tray mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title}>
     {#each ANSWERS as a, i (a)}
       <button
@@ -61,7 +64,7 @@
             <span class="own flex items-baseline justify-between pr-3.5 text-[20px] leading-7 font-semibold short:leading-6"
               >{T.checkin[a]}<span class="number font-mono text-[14px] font-medium" aria-hidden="true">{i + 1}</span></span
             >
-            <span class="opens text-[15px] text-sub leading-snug font-medium max-lg:text-[14px]">{T.what[STAGE[a]]}</span>
+            <span class="opens text-[15px] text-sub leading-snug font-medium max-lg:text-[14px]">{T.checkin.to[a]}</span>
           </span>
         </Cap>
       </button>
@@ -70,9 +73,24 @@
 </section>
 
 <style>
+  .ask {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--key);
+    color: var(--sub);
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .ask:hover {
+    color: var(--ink);
+  }
   .answers {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 10px;
     padding: 12px;
   }

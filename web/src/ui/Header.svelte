@@ -17,7 +17,7 @@
   const MOON = "M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9ZM17 3v5m-2.5-2.5h5";
   const SUN = "M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z";
 
-  let { screen }: { /** null for the first visit's question, which is not on the path yet */ screen: Screen | null } = $props();
+  let { screen }: { /** null for the first visit's question and the intro of the path, which the typist is not on yet */ screen: Screen | null } = $props();
 
   const theme = $derived(app.theme === "dark" ? T.nav.toLight : T.nav.toDark);
 

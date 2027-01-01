@@ -21,6 +21,9 @@ class State {
   /** stage: where the typist is on the path, also while Progress is open */
   stage = $state<Stage>(keptOneOf("screen", PATH, keptOneOf("stage", PATH, "basics")));
 
+  /** intro: the stage whose intro is not past yet (screens/Intro.svelte) */
+  private intro = $state<Stage | "">(keptOneOf("intro", [...PATH, ""], ""));
+
   // what the server says, replaced whole and never changed in place: a change inside would not redraw the page
   layout = $state.raw<Layout | null>(null);
   learn = $state.raw<LearnStats | null>(null);
@@ -58,6 +61,11 @@ class State {
     return !this.checkedIn && (!this.learn || !this.practice);
   }
 
+  /** introducing: what comes stands in the screen's place, before the first round of the stage */
+  get introducing() {
+    return this.screen === this.intro;
+  }
+
   setTheme(theme: Theme) {
     this.theme = theme;
     keep("theme", theme);
@@ -90,13 +98,30 @@ class State {
   begin(stage: Stage) {
     this.checkedIn = true;
     keep("checkedIn", true);
+    this.next(stage);
+  }
+
+  /** next goes on to a stage for the first time: its intro comes before it. */
+  next(stage: Stage) {
+    this.setIntro(stage);
     this.go(stage);
+  }
+
+  /** start ends the intro: the stage begins. */
+  start() {
+    this.setIntro("");
+  }
+
+  private setIntro(stage: Stage | "") {
+    this.intro = stage;
+    keep("intro", stage);
   }
 
   /** again is the path from its start, with the first visit's question: everything was reset. */
   again() {
     this.checkedIn = false;
     keep("checkedIn", false);
+    this.setIntro("");
     this.go("basics");
   }
 

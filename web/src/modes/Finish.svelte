@@ -10,7 +10,7 @@
   const letters = $derived(app.learn?.letters ?? []);
   board(Layer.card, () => ({}));
 
-  const on = () => app.go("practice");
+  const on = () => app.next("practice");
   cardKeys(() => [{ key: "Enter", go: on }], () => card);
 </script>
 

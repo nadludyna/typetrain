@@ -29,7 +29,7 @@ export async function bring(page: Page, data: unknown = demo()) {
 
 /** remember writes what the browser keeps, by its keys without their "tt."; it runs in the page. */
 const remember = (kept: Record<string, unknown>) => {
-  const stage = kept.screen && kept.screen !== "progress" ? { stage: kept.screen } : {};
+  const stage = kept.screen && kept.screen !== "progress" ? { stage: kept.screen, intro: "" } : {};
   for (const [k, v] of Object.entries({ ...stage, ...kept })) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
 };
 
@@ -105,6 +105,15 @@ export async function play(page: Page) {
   const keys = await asked(page);
   await page.keyboard.type(keys, { delay: 30 });
   return keys;
+}
+
+/** start ends the intro before a stage, which has to be there. */
+export async function start(page: Page) {
+  const go = page.getByRole("button", { name: en["intro.go"] });
+  await expect(go).toBeVisible();
+  await page.waitForTimeout(550); // Enter means something only after a moment
+  await page.keyboard.press("Enter");
+  await expect(go).toHaveCount(0);
 }
 
 /** letters is the letters of the text, spaces too. */

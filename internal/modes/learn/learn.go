@@ -130,18 +130,18 @@ type Checkin struct {
 	Unlocked int `json:"unlocked"`
 }
 
-// checkin is Learn's first visit: "have you learned touch typing before?"
-// A little or yes opens SomeLetters at once; only while Learn has no rounds,
+// checkin is Learn's first visit: "can you touch type?"
+// A yes opens SomeLetters at once; only while Learn has no rounds,
 // and never fewer letters than now.
 func (m mode) checkin(w http.ResponseWriter, r *http.Request, user string) {
 	var req struct {
-		Answer string `json:"answer"` // no, little or yes
+		Answer string `json:"answer"` // no or yes
 	}
 	if !trainer.Read(w, r, m.t.Cfg.MaxSmallBodyBytes, &req) {
 		return
 	}
-	if req.Answer != "no" && req.Answer != "little" && req.Answer != "yes" {
-		trainer.Bad(w, "answer: no, little or yes")
+	if req.Answer != "no" && req.Answer != "yes" {
+		trainer.Bad(w, "answer: no or yes")
 		return
 	}
 	m.t.Write.Lock()
@@ -158,7 +158,7 @@ func (m mode) checkin(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	gen := m.t.Words.Gen
 	open := gen.Clamp(p.Unlocked)
-	if len(rounds) == 0 && req.Answer != "no" {
+	if len(rounds) == 0 && req.Answer == "yes" {
 		open = min(len(gen.Order()), max(open, m.t.Cfg.Checkin.SomeLetters))
 	}
 	if open != p.Unlocked {

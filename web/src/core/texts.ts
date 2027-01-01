@@ -50,12 +50,6 @@ export const T = {
     github: s("page.github"),
     loading: s("page.loading"),
   },
-  /** what each stage is, in a few words */
-  what: {
-    basics: s("checkin.toBasics"),
-    learn: s("checkin.toLearn"),
-    practice: s("checkin.toPractice"),
-  },
   progress: {
     none: s("progress.none"),
     start: s("progress.start"),
@@ -99,9 +93,38 @@ export const T = {
   },
   checkin: {
     title: s("checkin.title"),
+    /** the button with the meaning of the words */
+    ask: s("checkin.ask"),
+    meaning: s("checkin.meaning"),
     no: s("checkin.no"),
-    little: s("checkin.little"),
     yes: s("checkin.yes"),
+    /** where an answer leads */
+    to: { no: s("checkin.toBasics"), yes: s("checkin.toPractice") },
+  },
+  /** what comes now, before a stage begins */
+  intro: {
+    go: s("intro.go"),
+    basics: {
+      title: s("intro.basics"),
+      basics: s("intro.basics.basics"),
+      learn: s("intro.basics.learn"),
+      practice: s("intro.basics.practice"),
+    },
+    learn: {
+      title: s("intro.learn"),
+      label: { name: s("intro.label"), what: s("intro.label.what") },
+      memory: { name: s("intro.memory"), what: s("intro.memory.what") },
+      check: (need: number) => ({ name: s("intro.check"), what: s("intro.check.what", { need }) }),
+    },
+    practice: {
+      title: s("intro.practice"),
+      levels: (n: number, least: number, most: number) => ({
+        name: s("intro.levels", { n }),
+        what: s("intro.levels.what", { least: written(least), most: written(most) }),
+      }),
+      mistake: { name: s("intro.mistake"), what: s("intro.mistake.what") },
+      picked: { name: s("intro.picked"), what: s("intro.picked.what") },
+    },
   },
   finish: {
     title: (n: number) => s("finish.title", { n }),

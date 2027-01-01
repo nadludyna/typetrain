@@ -18,7 +18,7 @@
   const top = $derived(Math.max(...bars, READY * 1.25));
   const ways = $derived([
     { key: "R", name: T.basics.end.again, shape: "basics", lit: !ready(laps), go: again },
-    { key: "L", name: T.basics.end.go, shape: "learn", lit: ready(laps), go: () => app.go("learn") },
+    { key: "L", name: T.basics.end.go, shape: "learn", lit: ready(laps), go: () => app.next("learn") },
   ] as const);
 
   // the last round may still be typed on: a key means something here only after a moment

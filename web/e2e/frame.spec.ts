@@ -14,6 +14,8 @@ import {
   result,
   set,
   open as show,
+  start,
+  still,
   typeRound,
   untyped,
   visit,
@@ -197,7 +199,7 @@ test("the panel of the reset hammered comes and goes twice a second at most, and
   twiceASecond(await changes());
 });
 
-test("the board stays in sight and in place from Basics to a mode whose first text is slow", async ({ page }) => {
+test("after the intro the board comes and stays in place, also where the first text is slow", async ({ page }) => {
   await page.route("**/portion", async (route) => {
     await new Promise((done) => setTimeout(done, 400));
     await route.continue();
@@ -205,8 +207,12 @@ test("the board stays in sight and in place from Basics to a mode whose first te
   await keep(page, { checkedIn: true, ...AT_END });
   await page.goto("/");
   await ready(page);
-  const seen = await boardSeen(page);
+  await page.waitForTimeout(550);
   await page.keyboard.press("Enter"); // from the end of Basics on to Learn
+  await start(page);
+  await expect(page.locator(".board")).toBeVisible();
+  await still(page);
+  const seen = await boardSeen(page);
   await expect(letters(page).first()).toBeVisible();
   await page.waitForTimeout(300);
   expect(await seen()).toEqual({ opacity: 1, tops: 1 });

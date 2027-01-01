@@ -53,7 +53,7 @@ function hide(node?: HTMLElement) {
   bubble.style.visibility = "hidden"; // out of a screen reader's page too
 }
 
-function attachTip(node: HTMLElement, text: string | undefined) {
+function attachTip(node: HTMLElement, text: string | undefined, press: boolean) {
   let now = text;
   // on a move of the pointer, not when a screen changes under a resting one
   const soon = () => {
@@ -65,10 +65,15 @@ function attachTip(node: HTMLElement, text: string | undefined) {
     if (now && node.matches(":focus-visible")) show(node, now);
   };
   const gone = () => hide(node);
-  const off = () => hide();
+  const off = (e: Event) => {
+    if (!press) return hide();
+    e.preventDefault(); // no focus, which a click gives up again (App.svelte), and the tip with it
+    clearTimeout(timer);
+    if (now) show(node, now);
+  };
   node.addEventListener("pointermove", soon);
   node.addEventListener("pointerleave", gone);
-  node.addEventListener("pointerdown", off);
+  node.addEventListener("mousedown", off);
   node.addEventListener("focus", focused);
   node.addEventListener("blur", gone);
   return {
@@ -81,14 +86,15 @@ function attachTip(node: HTMLElement, text: string | undefined) {
       hide(node);
       node.removeEventListener("pointermove", soon);
       node.removeEventListener("pointerleave", gone);
-      node.removeEventListener("pointerdown", off);
+      node.removeEventListener("mousedown", off);
       node.removeEventListener("focus", focused);
       node.removeEventListener("blur", gone);
     },
   };
 }
 
-/** tip shows a tip about the element it is on; none, no tip. */
-export function tip(text: () => string | undefined): Attachment<HTMLElement> {
-  return fromAction(attachTip, text);
+/** tip shows a tip about the element it is on; none, no tip. With `press` a press shows it too: the element is there for
+ * its tip alone. */
+export function tip(text: () => string | undefined, press = false): Attachment<HTMLElement> {
+  return fromAction((node: HTMLElement, now: string | undefined) => attachTip(node, now, press), text);
 }

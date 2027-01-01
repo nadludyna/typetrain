@@ -89,6 +89,14 @@ for (const size of SIZES) {
       await keep(page, { theme });
       await page.goto("/");
       await scan(page, "the first visit's question");
+      await page.emulateMedia({ reducedMotion: "reduce" }); // all the parts at once
+      for (const stage of ["basics", "learn", "practice"]) {
+        await set(page, { checkedIn: true, screen: stage, intro: stage });
+        await page.reload();
+        await expect(page.locator(".parts svg")).toHaveCount(3);
+        await scan(page, `what comes before ${stage}`);
+      }
+      await page.emulateMedia({ reducedMotion: null });
       await bring(page);
       for (const screen of SCREENS) {
         await set(page, { checkedIn: true, screen });
