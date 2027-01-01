@@ -1,7 +1,7 @@
 <script lang="ts">
   // The line under Reinforce's text, as wide as the text and the board: how many words the round has, and a place for each of
   // them, the one to type now lighter. A word typed is a bar there, as high as the word was fast: a blue one fills the level
-  // over the text (Level.svelte), a red one had a mistake and is blue once it came back and was right. The
+  // over the text (Level.svelte), a red one had a mistake, and is blue while it came back and was right; the result has it red again. The
   // speed takes the place of the number of words once there is one, and the line stays until the next round is begun.
   import { untrack } from "svelte";
   import { app } from "../core/state.svelte";
@@ -52,7 +52,7 @@
   const bars = $derived(
     live.paces.map((pace) => ({
       high: pace.wpm / top,
-      miss: !pace.clean,
+      miss: !pace.clean || (!live.typing && !!pace.retried),
       word: pace.word,
       tip: `${pace.word} ${whole(pace.wpm)} ${T.live.wpm}`,
     })),

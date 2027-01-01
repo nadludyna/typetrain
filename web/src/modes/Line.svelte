@@ -61,7 +61,7 @@
   .numbers :global(.unit) {
     margin-left: 7px;
     color: var(--sub);
-    font-size: calc(15px * var(--label));
+    font-size: calc(16px * var(--label));
     font-weight: 500;
   }
   .numbers.idle > :global(*) {
@@ -70,7 +70,7 @@
   .waits {
     min-width: 0;
     color: var(--sub);
-    font-size: calc(15px * var(--label));
+    font-size: calc(16px * var(--label));
     font-weight: 500;
     line-height: calc(20px * var(--label));
     text-wrap: balance;

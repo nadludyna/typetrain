@@ -53,7 +53,7 @@
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 0.74fr) repeat(2, minmax(0, 1fr));
     gap: 12px;
     padding: 12px 12px 16px;
   }
@@ -64,7 +64,7 @@
     min-height: 0;
     align-items: flex-end;
     gap: 6px;
-    margin: 12px 20px 12px 44px;
+    margin: 12px 28px 12px 44px;
   }
   .laps i {
     max-width: 26px;
@@ -123,6 +123,11 @@
   button:hover {
     background: var(--key);
   }
+  /* the one that Enter opens */
+  .lit {
+    background: var(--key);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-line) 45%, transparent);
+  }
   .shape {
     min-height: 0;
     flex: 1;
@@ -179,7 +184,7 @@
     .end {
       gap: 8px;
       padding: 8px 8px 12px;
-      grid-template-columns: minmax(0, 0.45fr) repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 0.38fr) repeat(2, minmax(0, 1fr));
     }
     button {
       padding-inline: 14px;

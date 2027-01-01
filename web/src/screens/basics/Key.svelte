@@ -38,7 +38,7 @@
     box-shadow:
       inset 0 1px 0 var(--key-edge),
       0 4px 0 var(--key-side);
-    color: var(--ink);
+    color: color-mix(in oklab, var(--ink) 74%, var(--key)); /* those to come step back behind the lit one */
     font: 600 calc(20px * var(--label)) var(--font-mono);
   }
   .key.past {

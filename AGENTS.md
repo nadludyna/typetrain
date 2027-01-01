@@ -10,6 +10,7 @@ A site that teaches touch typing from zero, on a computer, and then lets go: a r
 - The words of Reinforce come one by one while it is typed, eight ahead. A stumble (a wrong letter, or a long wait inside a word) picks a word with the same letters in place of the next planned one: the letters light up in the typed word and go to the end of the text, and the word comes there around them. What already stands does not move, and a line ends only where the next word has no room.
 - The site shows what happens by reacting, not in words: the letters of a stumble and a word with a mistake fly to where they come again, a letter to know from memory goes from its key before the eyes, every word typed right moves the bar of the level on.
 - Messages (Caps Lock, offline, saved, erased) are a part of the header: they take the place of the path, in its letters, one at a time, each with a sign of its own on a small key: red for what is wrong, blue for what was done, grey for what is only good to know.
+- Where Enter goes on, it is one button everywhere, with the key on it: `web/src/ui/Go.svelte`. Only a choice between two ways has cards.
 - Progress: what the typist did, day by day, on the whole screen without the keyboard: the speed as a line, the letters and levels reached under it, and a calendar of the year. It does not say what goes well or badly: the site picks the words by itself.
 
 - Run: `cd web && npm ci && npm run build`, then `go run ./cmd/typetrain` from the root → http://localhost:3000.

@@ -57,17 +57,17 @@
   .guide {
     position: absolute;
     inset: 12% auto 12% 0;
-    width: 23%;
+    width: 29%;
     display: grid;
     place-items: center;
-    padding: 0 2.4%;
-    border-right: 1px solid var(--groove);
+    padding: 0 min(32px, 3.6cqw) 0 2.8%;
+    border-right: 1px solid color-mix(in srgb, var(--groove) 55%, transparent);
   }
   .keys {
     inset: 0 1.5% 4px;
   }
   .hands {
-    inset: 0 2% 4px 25%;
+    inset: 0 2% 4px 31%;
   }
   :is(.hands, .keys) {
     display: grid;

@@ -37,7 +37,7 @@
     grid-row: 1;
     width: 0;
     color: var(--sub);
-    font-size: calc(13px * var(--label));
+    font-size: calc(14px * var(--label));
     font-weight: 500;
     line-height: calc(18px * var(--label));
     white-space: nowrap;
@@ -63,6 +63,16 @@
   }
   .of-4 {
     --heat: var(--good-round);
+  }
+  /* on white the palest are lost */
+  :global(:root[data-theme="light"]) .of-1 {
+    --heat: color-mix(in oklab, var(--good-round) 48%, var(--well));
+  }
+  :global(:root[data-theme="light"]) .of-2 {
+    --heat: color-mix(in oklab, var(--good-round) 66%, var(--well));
+  }
+  :global(:root[data-theme="light"]) .of-3 {
+    --heat: color-mix(in oklab, var(--good-round) 84%, var(--well));
   }
   .picked {
     border-color: var(--ink);

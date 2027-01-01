@@ -86,7 +86,8 @@ export const T = {
     repeat: s("aim.repeat"),
     done: (l: string) => s("aim.done", { L: up(l) }),
     /** a check not passed */
-    missed: (right: number, all: number, need: number) => s("aim.missed", { right, all, need }),
+    missed: (right: number, all: number) => s("aim.missed", { right, all }),
+    need: (need: number) => s("aim.need", { need }),
     next: (l: string) => s("aim.next", { L: up(l) }),
     by: (l: string, finger: string) =>
       s(finger.endsWith("p") ? "aim.byPinky" : "aim.by", { L: up(l), finger: fingers[finger] ?? "" }),
@@ -128,6 +129,7 @@ export const T = {
   },
   finish: {
     title: (n: number) => s("finish.title", { n }),
+    note: s("finish.note"),
     start: s("finish.start"),
   },
   result: {

@@ -9,7 +9,7 @@
   import { refreshAll } from "../modes/refresh";
   import { dismiss, toast } from "./messages.svelte";
   import { once } from "./once";
-  import { Panel, PANEL, ROW } from "./panel.svelte";
+  import { Panel, PANEL } from "./panel.svelte";
 
   const panel = new Panel<"ways">();
 
@@ -47,21 +47,21 @@
 <div bind:this={panel.root} class="contents" data-reset>
   <button bind:this={panel.opener} type="button" class="tab quiet erase -mr-2.5 ml-auto flex gap-1.5 px-2.5 portrait:max-[24rem]:-mr-0.75" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!begun} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={BIN} /></svg><span>{T.data.resetButton}</span></button>
   {#if panel.shown()}
-    <div id="reset" class="{PANEL} right-0 bottom-[calc(50%+26px)] w-[264px] gap-1.5" role="dialog" aria-label={T.data.resetButton} aria-describedby="reset-asks" inert={!panel.view}>
-      <p id="reset-asks" class="px-3 pt-1.5 pb-1 text-balance text-sub">{T.data.forGood}</p>
+    <div id="reset" class="{PANEL} right-0 bottom-[calc(50%+26px)] w-[300px] gap-2" role="dialog" aria-label={T.data.resetButton} aria-describedby="reset-asks" inert={!panel.view}>
+      <p id="reset-asks" class="pb-1.5 text-balance text-sub">{T.data.forGood}</p>
       {#if here}{@render way(here)}{/if}
       {@render way("all")}
-      <button bind:this={panel.no} type="button" class="{ROW} self-center" onclick={() => panel.close()}>{T.data.cancel}</button>
+      <button bind:this={panel.no} type="button" class="ctl h-10 flex-none rounded-lg px-3 font-semibold" onclick={() => panel.close()}>{T.data.cancel}</button>
     </div>
   {/if}
 </div>
 
 {#snippet way(what: Erase)}
-  <button type="button" class="way h-10 flex-none rounded-lg px-3 font-semibold whitespace-nowrap" onclick={() => erase(what)}>{T.data.reset[what]}</button>
+  <button type="button" class="way h-11 flex-none rounded-lg px-3 font-semibold whitespace-nowrap" onclick={() => erase(what)}>{T.data.reset[what]}</button>
 {/snippet}
 
 <style>
-  /* red says that it erases, as in its panel; softer than a mistake, so that it does not draw the eye from the text */
+  /* red says that it erases: in the panel, and on the button only while the pointer is on it or it is open */
   .way {
     background: color-mix(in oklab, var(--bad) 14%, transparent);
     color: color-mix(in oklab, var(--bad) 80%, var(--ink)); /* 4.5:1 on its own red */
@@ -69,9 +69,6 @@
   .way:hover {
     background: color-mix(in oklab, var(--bad) 20%, transparent);
     color: color-mix(in oklab, var(--bad) 65%, var(--ink));
-  }
-  .erase:not(:disabled) {
-    color: color-mix(in oklab, var(--bad) 75%, var(--sub));
   }
   .erase:not(:disabled):is(:hover, [aria-expanded="true"]) {
     color: var(--bad);

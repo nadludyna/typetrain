@@ -28,7 +28,7 @@
   .row {
     height: calc(30px * var(--label));
     color: var(--sub);
-    font: 500 calc(15px * var(--label))/calc(20px * var(--label)) var(--font-ui);
+    font: 500 calc(16px * var(--label))/calc(20px * var(--label)) var(--font-ui);
     white-space: nowrap;
   }
   .here {

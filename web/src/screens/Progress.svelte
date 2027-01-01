@@ -12,6 +12,7 @@
   import { dated, T } from "../core/texts";
   import { board, Layer } from "../typing/boardState.svelte";
   import { dismiss, toast } from "../ui/messages.svelte";
+  import Go from "../ui/Go.svelte";
   import { once } from "../ui/once";
   import Speed from "./progress/Speed.svelte";
   import Year from "./progress/Year.svelte";
@@ -79,7 +80,7 @@
 {#if days && !days.length}
   <div class="none appear">
     <h2>{T.progress.none}</h2>
-    <button type="button" aria-keyshortcuts="Enter" onclick={once(back)}>{T.progress.start}<span class="go-key" aria-hidden="true">enter</span></button>
+    <Go label={T.progress.start} go={once(back)} />
   </div>
 {:else if days && last}
   <div class="place">
@@ -88,7 +89,7 @@
         <h2>{day ? dated(noon(day.date)) : T.progress.days(days.length)}</h2>
         <p>
           <span class="number">
-            {#if minutes >= 60}<b>{Math.floor(minutes / 60)}</b> {T.progress.hours}{" "}{/if}<b>{minutes % 60}</b> {T.progress.minutes}
+            {#if minutes >= 60}<b>{Math.floor(minutes / 60)}</b> {T.progress.hours}{" "}{/if}{#if minutes % 60 || !minutes}<b>{minutes % 60}</b> {T.progress.minutes}{/if}
           </span>
           {@render number(Math.round((day ?? last).wpm), T.live.wpm)}
           {@render number(`${Math.round((day ?? last).accuracy)}%`, T.result.accuracy)}
@@ -119,7 +120,7 @@
     gap: 24px;
   }
   h2 {
-    font-size: calc(32px * var(--label));
+    font-size: calc(28px * var(--label));
     font-weight: 600;
     line-height: calc(40px * var(--label));
     letter-spacing: -0.02em;
@@ -131,13 +132,13 @@
   }
   .number {
     color: var(--sub);
-    font-size: calc(16px * var(--label));
+    font-size: calc(17px * var(--label));
     font-weight: 500;
     white-space: nowrap;
   }
   b {
     color: var(--ink);
-    font-size: calc(24px * var(--label));
+    font-size: calc(25px * var(--label));
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -155,20 +156,6 @@
     align-items: center;
     justify-content: center;
     gap: 24px;
-  }
-  button {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 12px 16px 12px 20px;
-    border-radius: var(--round);
-    background: var(--key);
-    font-size: calc(18px * var(--label));
-    font-weight: 600;
-    transition: background-color 90ms var(--ease);
-  }
-  button:hover {
-    background: color-mix(in srgb, var(--ink) 8%, var(--key));
   }
   /* a narrow window: the numbers under the day */
   @container (max-width: 560px) {

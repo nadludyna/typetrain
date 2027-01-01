@@ -392,7 +392,7 @@ test("Basics: a step is marked as done only once all its rounds are typed throug
   await expect.poll(() => asked(page)).not.toBe(keys);
   await page.keyboard.press("ArrowRight");
   await expect(lesson(page, "ladder")).toBeVisible();
-  await expect(first).toHaveAccessibleName("Home row");
+  await expect(first).toHaveAccessibleName("One key per finger");
   await page.keyboard.press("ArrowLeft");
   await expect(lesson(page)).toBeVisible();
   for (let n = 0; n < 3; n++) {
@@ -400,7 +400,7 @@ test("Basics: a step is marked as done only once all its rounds are typed throug
     if (n < 2) await expect.poll(() => asked(page)).not.toBe(round);
   }
   await expect(lesson(page, "ladder")).toBeVisible();
-  await expect(first).toHaveAccessibleName("Home row. done");
+  await expect(first).toHaveAccessibleName("One key per finger. done");
 });
 
 test("Basics: a step opened from the keyboard is typed through: its keys are lit and its space is a key", async ({
@@ -436,7 +436,7 @@ test("Basics: a look at Progress, or a reload, keeps the open step, its round an
     await expect(lesson(page, "ladder"), when).toBeVisible();
     await expect.poll(() => asked(page), when).toBe("jujmjkiklolp"); // the second round
     await expect.poll(() => closed(stepBar(page, "ladder")), when).toBeCloseTo(1 / 7, 2); // one round of seven
-    await expect(stepBar(page, "hands"), when).toHaveAccessibleName("Home row. done");
+    await expect(stepBar(page, "hands"), when).toHaveAccessibleName("One key per finger. done");
   };
   await kept("before");
   await toProgress(page);
@@ -2301,14 +2301,14 @@ test("with only Basics typed there is something to erase, and it begins again", 
   await expect(foot(page)).toBeEnabled();
   await set(page, { basics: { step: "ladder", round: 0, done: ["hands"] } });
   await page.reload();
-  await expect(stepBar(page, "hands")).toHaveAccessibleName("Home row. done");
+  await expect(stepBar(page, "hands")).toHaveAccessibleName("One key per finger. done");
   await (await openReset(page)).getByRole("button", { name: en["data.reset.all"] }).click();
   await expect(page.getByText(en["data.erased.all"])).toBeVisible();
   await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible(); // the path begins again, with its question
   await expect(foot(page)).toBeDisabled();
   await page.keyboard.press("1");
   await start(page);
-  await expect(stepBar(page, "hands")).toHaveAccessibleName("Home row. 1 / 3");
+  await expect(stepBar(page, "hands")).toHaveAccessibleName("One key per finger. 1 / 3");
   await page.reload();
   await expect(lesson(page)).toBeVisible();
   await expect(foot(page)).toBeDisabled();
@@ -2523,8 +2523,8 @@ test("the reset is a quiet word in the footer of every mode once there are round
   for (const mode of ["learn", "practice", "basics"] as const) {
     await visit(page, mode);
     await expect(reset, mode).toBeEnabled();
-    // red, as it erases, and softer than the two ways in its panel
-    await expect.poll(() => red(reset), mode).toBe(true);
+    // quiet, so that it does not draw the eye from the text
+    await expect.poll(() => red(reset), mode).toBe(false);
   }
   // the way of the mode on the screen comes first, then all; Basics has only that one, as its steps can be gone through again
   const ways = page.locator("#reset").getByRole("button");
@@ -2542,6 +2542,7 @@ test("the reset is a quiet word in the footer of every mode once there are round
   // another screen puts the panel away; nothing is erased before a click on one of the two ways
   const before = await rounds();
   const panel = await openReset(page);
+  await expect.poll(() => red(reset), "open").toBe(true);
   await expect(panel.getByRole("button", { name: "Cancel" })).toBeFocused();
   await expect(panel).toHaveAccessibleDescription(en["data.forGood"]);
   for (const way of [en["data.reset.learn"], en["data.reset.all"]])
@@ -2563,7 +2564,7 @@ test("the reset is a quiet word in the footer of every mode once there are round
   await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
   await page.keyboard.press("1");
   await start(page);
-  await expect(step).toHaveAccessibleName("Home row. 1 / 3");
+  await expect(step).toHaveAccessibleName("One key per finger. 1 / 3");
   await expect(reset).toBeDisabled();
   expect(await rounds()).toBe(0);
 });

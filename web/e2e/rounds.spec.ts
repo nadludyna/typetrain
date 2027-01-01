@@ -453,7 +453,7 @@ test("each step of Basics has its own ring: the one just typed through is ticked
   await expect(page.getByRole("list", { name: "Steps" }).locator("[aria-current=step]")).toHaveAccessibleName(
     `${en["basics.name.ladder"]}. 1 / 7`,
   );
-  await expect(steps.first()).toHaveAccessibleName("Home row. done");
+  await expect(steps.first()).toHaveAccessibleName("One key per finger. done");
   await expect.poll(left).toEqual([0, 100, 100]);
   expect(await ticks()).toEqual([true, false, false]);
 });

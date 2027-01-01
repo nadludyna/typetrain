@@ -8,6 +8,7 @@
   import { app, type Stage } from "../core/state.svelte";
   import { T } from "../core/texts";
   import { board, Layer } from "../typing/boardState.svelte";
+  import Go from "../ui/Go.svelte";
   import { once } from "../ui/once";
   import Picture, { type Scene } from "./intro/Picture.svelte";
 
@@ -74,7 +75,7 @@
       </li>
     {/each}
   </ol>
-  <button type="button" aria-keyshortcuts="Enter" onclick={once(start)}>{T.intro.go}<kbd class="go-key">enter</kbd></button>
+  <div class="on"><Go label={T.intro.go} go={once(start)} /></div>
 </section>
 
 <style>
@@ -82,9 +83,9 @@
     display: grid;
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 32px;
+    gap: 36px;
     margin-top: 12px;
-    padding: 28px 32px 30px;
+    padding: 32px 36px;
   }
   li {
     min-width: 0;
@@ -98,7 +99,7 @@
   }
   .picture {
     aspect-ratio: 220 / 92;
-    margin-bottom: 18px;
+    margin-bottom: 24px;
   }
   h3 {
     color: var(--ink);
@@ -107,27 +108,19 @@
     line-height: 28px;
     text-wrap: balance;
   }
+  /* room for three lines on every one, so that all of them are as high and the button keeps its place */
   p {
+    min-height: 3lh;
+    margin-top: 6px;
     color: var(--sub);
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 500;
-    line-height: 22px;
+    line-height: 24px;
     text-wrap: balance;
   }
-  button {
-    display: flex;
-    align-items: center;
+  .on {
     align-self: flex-end;
-    gap: 14px;
-    margin-top: 22px;
-    border-radius: 8px;
-    color: var(--ink);
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 32px;
-  }
-  button:hover kbd {
-    translate: 0 -2px;
+    margin-top: 20px;
   }
   @media (max-width: 64em) {
     .parts {
@@ -135,8 +128,25 @@
       padding: 20px;
     }
   }
-  /* a low window: smaller pictures */
-  @media (max-height: 30em) {
+  /* a window too small for the page (public/theme.js): the button in it is bigger */
+  @media (max-height: 40.99em) and (orientation: landscape) {
+    .parts {
+      margin-top: 4px;
+      padding: 22px 28px;
+    }
+    .picture {
+      margin-bottom: 14px;
+    }
+    p {
+      margin-top: 2px;
+      line-height: 22px;
+    }
+    .on {
+      margin-top: 14px;
+    }
+  }
+  /* a low upright one: smaller pictures */
+  @media (max-height: 30em) and (orientation: portrait) {
     .parts {
       gap: 20px;
       margin-top: 4px;
@@ -155,9 +165,8 @@
       font-size: 14px;
       line-height: 18px;
     }
-    button {
+    .on {
       margin-top: 10px;
-      font-size: 17px;
     }
   }
   /* a narrow one: under each other, the picture beside its words */
@@ -177,6 +186,12 @@
       height: auto;
       aspect-ratio: 220 / 92;
       margin: 0;
+    }
+    p {
+      min-height: 0;
+      margin-top: 0;
+      font-size: 16px;
+      line-height: 22px;
     }
   }
   /* the narrowest: more of it for the words */
@@ -198,7 +213,7 @@
       font-size: 14px;
       line-height: 18px;
     }
-    button {
+    .on {
       margin-top: 12px;
     }
   }

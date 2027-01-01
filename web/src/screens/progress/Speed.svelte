@@ -32,6 +32,7 @@
     {#each scale.at as wpm (wpm)}
       <i class="rule" style:top="{y(wpm)}px"></i><span class="tick" style:top="{y(wpm)}px">{wpm}</span>
     {/each}
+    <span class="unit">{T.live.wpm}</span>
     <svg {width} {height}>
       {#if picked >= 0}<line x1={x(picked)} x2={x(picked)} y1="0" y2={height} />{/if}
       <polyline points={line} />
@@ -56,7 +57,7 @@
     height: 100%;
     flex-direction: column;
     gap: 14px;
-    padding: 8px 14px 0 40px;
+    padding: 26px 14px 0 44px;
   }
   .plot {
     position: relative;
@@ -74,10 +75,20 @@
     position: absolute;
     right: calc(100% + 14px);
     color: var(--sub);
-    font-size: calc(14px * var(--label));
+    font-size: calc(15px * var(--label));
     font-weight: 500;
     line-height: 1;
     translate: 0 -50%;
+  }
+  /* over the numbers it is the unit of */
+  .unit {
+    position: absolute;
+    right: calc(100% + 14px);
+    bottom: calc(100% + 12px);
+    color: var(--sub);
+    font-size: calc(13px * var(--label));
+    font-weight: 500;
+    line-height: 1;
   }
   svg {
     position: absolute;

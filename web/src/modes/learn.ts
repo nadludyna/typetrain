@@ -72,7 +72,7 @@ export function learnSource(): Source {
         was?.step === "check"
           ? passed
             ? T.aim.done(letter)
-            : T.aim.missed(words() - flaws.length, words(), app.learn?.need ?? 0)
+            : T.aim.missed(words() - flaws.length, words())
           : flaws.length
             ? T.result.mistakes
             : T.result.clean;
@@ -80,6 +80,7 @@ export function learnSource(): Source {
         round,
         flaws,
         title,
+        note: was?.step === "check" && !passed ? T.aim.need(app.learn?.need ?? 0) : undefined,
         next:
           next && next.letter !== letter
             ? T.aim.next(next.letter)

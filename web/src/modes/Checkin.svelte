@@ -51,20 +51,20 @@
     <h2 class="headline">{T.checkin.title}</h2>
     <button type="button" class="ask" aria-label={T.checkin.ask} {@attach tip(() => T.checkin.meaning, true)}><span aria-hidden="true">?</span></button>
   </div>
-  <div class="answers tray mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title}>
+  <div class="answers mt-3 w-full snug:mt-2 tiny:mt-1" role="group" aria-label={T.checkin.title}>
     {#each ANSWERS as a, i (a)}
       <button
         type="button"
-        class="answer h-[74px] rounded-xl snug:h-[64px]"
+        class="answer h-[96px] rounded-xl snug:h-[88px]"
         aria-keyshortcuts={`${i + 1}`}
         onclick={() => answer(a)}
       >
         <Cap label="" now={sent === a}>
-          <span class="said absolute inset-0 z-[2] flex flex-col justify-center pl-4 text-left max-lg:pl-3">
-            <span class="own flex items-baseline justify-between pr-3.5 text-[20px] leading-7 font-semibold short:leading-6"
-              >{T.checkin[a]}<span class="number font-mono text-[14px] font-medium" aria-hidden="true">{i + 1}</span></span
+          <span class="said absolute inset-0 z-[2] flex flex-col justify-center pl-5 text-left max-lg:pl-4">
+            <span class="own flex items-center justify-between pr-4 text-[23px] leading-8 font-semibold short:leading-6"
+              >{T.checkin[a]}<span class="number" aria-hidden="true">{i + 1}</span></span
             >
-            <span class="opens text-[15px] text-sub leading-snug font-medium max-lg:text-[14px]">{T.checkin.to[a]}</span>
+            <span class="opens text-[16px] text-sub leading-snug font-medium max-lg:text-[15px]">{T.checkin.to[a]}</span>
           </span>
         </Cap>
       </button>
@@ -74,6 +74,7 @@
 
 <style>
   .ask {
+    position: relative;
     display: grid;
     width: 30px;
     height: 30px;
@@ -85,14 +86,30 @@
     font-size: 17px;
     font-weight: 600;
   }
+  /* easier to reach than it is large */
+  .ask::after {
+    content: "";
+    position: absolute;
+    inset: -9px;
+  }
   .ask:hover {
     color: var(--ink);
   }
   .answers {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    padding: 12px;
+    gap: 16px;
+  }
+  /* the key that gives the answer */
+  .number {
+    display: grid;
+    width: 26px;
+    height: 26px;
+    place-items: center;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--sub);
+    font: 600 14px/1 var(--font-mono);
   }
   /* a narrow window: the answers under each other, or, where it is low too, side by side */
   @media (max-width: 47.94em) and (min-height: 40em) {
@@ -102,8 +119,7 @@
   }
   @media (max-width: 47.94em) and (max-height: 39.99em) and (orientation: portrait) {
     .answers {
-      gap: 8px;
-      padding: 8px;
+      gap: 10px;
     }
   }
   /* no room for a word beside another, as in Chrome's narrowest window at 150 % zoom: under each other again,
@@ -113,7 +129,11 @@
       grid-template-columns: 1fr;
     }
     .answer {
-      height: 76px;
+      height: 84px;
+    }
+    .own {
+      font-size: 19px;
+      line-height: 24px;
     }
   }
   @media (max-width: 26em) and (max-height: 33.99em) and (orientation: portrait) {
