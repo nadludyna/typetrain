@@ -25,8 +25,8 @@ export interface ModeView {
   }>;
   /** the line under the text: how the round goes */
   line: Component<LineProps>;
-  /** the letter to be found from memory, whose key has nothing on it */
-  blank?: () => string;
+  /** the letter to be found from memory, whose key does not show it */
+  unnamed?: () => string;
 }
 
 export const MODES: Record<Mode, ModeView> = {
@@ -35,7 +35,7 @@ export const MODES: Record<Mode, ModeView> = {
     choices: () => [app.replaced.learn],
     top: Path,
     line: Way,
-    blank: () => (marks.aim?.step === "memory" || marks.aim?.step === "check" ? marks.aim.letter : ""),
+    unnamed: () => (marks.aim?.step === "memory" || marks.aim?.step === "check" ? marks.aim.letter : ""),
   },
   practice: {
     source: practiceSource,

@@ -51,3 +51,17 @@ export function breakLines(
   for (let k = 0; k < words.length; k = best[k]?.next ?? words.length) starts.push(words[k] ?? 0);
   return starts;
 }
+
+/** fillLines returns the index each line begins at when the words stand one after another, and a new line begins only where
+ * the next word has no room: for the words that come back at the end of a text, after the line that begins at `from`. */
+export function fillLines(text: string, cols: number, from: number) {
+  const starts = [from];
+  for (let word = from; word < text.length; ) {
+    const space = text.indexOf(" ", word);
+    const end = space < 0 ? text.length : space;
+    const line = starts.at(-1) ?? from;
+    if (end - line > cols && word > line) starts.push(word);
+    word = end + 1;
+  }
+  return starts;
+}

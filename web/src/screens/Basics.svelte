@@ -11,7 +11,8 @@
   import { kept } from "../core/stored";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts";
-  import { board, Layer, VIEW_MS } from "../typing/boardState.svelte";
+  import { VIEW_MS } from "../core/calm.svelte";
+  import { board, Layer } from "../typing/boardState.svelte";
   import { dismiss, toast } from "../ui/messages.svelte";
   import { once } from "../ui/once";
   import Ring from "../ui/Ring.svelte";

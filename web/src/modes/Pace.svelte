@@ -8,7 +8,7 @@
   import { ms } from "../core/motion";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts";
-  import { settled, VIEW_MS } from "../typing/boardState.svelte";
+  import { settled, VIEW_MS } from "../core/calm.svelte";
   import Bars from "./Bars.svelte";
   import Line from "./Line.svelte";
   import { whole } from "./look";

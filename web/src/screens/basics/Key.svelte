@@ -1,9 +1,8 @@
 <script lang="ts">
   // One key of an exercise: it fills its parent. The key to press is whole in its finger's colour; one that is behind
   // steps back. The wrong key pressed for it is written on its corner.
-  import { fingerOf } from "../../core/keys";
-  import { app } from "../../core/state.svelte";
-  import { paced } from "../../typing/boardState.svelte";
+  import { fingerColor } from "../../core/keys";
+  import { paced } from "../../core/calm.svelte";
 
   let { ch, past = false, lit = false, wrong = "" }: {
     ch: string;
@@ -14,7 +13,7 @@
 
   // red on one spot, however fast right and wrong keys alternate
   const marked = paced(() => (wrong ? "wrong" : ""));
-  const color = $derived(ch === " " ? "var(--key-plain)" : app.layout?.fingers[fingerOf(ch)]?.color);
+  const color = $derived(ch === " " ? "var(--key-plain)" : fingerColor(ch));
 </script>
 
 {#snippet symbol(key: string)}

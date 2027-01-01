@@ -1,7 +1,7 @@
 // Learn keeps completed stages. Only the server can pass a check, from first attempts.
 import { get } from "../core/api";
 import type { LearnResult, LearnStats } from "../core/api-types";
-import { fingerOf } from "../core/keys";
+import { fingerColor } from "../core/keys";
 import type { Pace } from "../core/round";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts";
@@ -12,9 +12,9 @@ import { refreshStats } from "./refresh";
 import type { Source } from "./source";
 
 /** inkOf is the colour of a letter that counted: its finger's, dark or light enough to be read. */
-export const inkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerOf(char)]?.color} var(--lit-ink))`;
+export const inkOf = (char: string) => `oklch(from ${fingerColor(char)} var(--lit-ink))`;
 /** aimInkOf is the same colour as quiet as the text to come. */
-const aimInkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerOf(char)]?.color} var(--aim-ink))`;
+const aimInkOf = (char: string) => `oklch(from ${fingerColor(char)} var(--aim-ink))`;
 
 /** aimOf is what the next round is about. */
 export function aimOf({ focus, letters, half, check }: Pick<LearnStats, "focus" | "letters" | "half" | "check">): Aim {
@@ -38,7 +38,6 @@ export function fillAfter(
 export function learnSource(): Source {
   const stream = new LetterStream("learn");
   const words = () => app.learn?.words ?? 25;
-  const about = () => marks.aim?.letter ?? "";
   return {
     mode: "learn",
     words,
@@ -49,15 +48,17 @@ export function learnSource(): Source {
       return first;
     },
     next: (r) => stream.next(r, words()),
-    lit: (r) => r.samples.map((s) => (s && !s.errors && s.char === about() ? inkOf(s.char) : "")),
     aim() {
-      const letter = about();
+      const letter = marks.aim?.letter;
       // read when it is drawn: on a fresh page the fingers' colours may come after the text
       return letter
         ? {
             letter,
             get ink() {
               return aimInkOf(letter);
+            },
+            get lit() {
+              return inkOf(letter);
             },
           }
         : null;

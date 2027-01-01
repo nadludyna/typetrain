@@ -24,7 +24,6 @@ export interface Layout {
 export interface LayoutFinger {
   name: string;
   color: string;
-  light: string;
 }
 
 export interface LearnResult {

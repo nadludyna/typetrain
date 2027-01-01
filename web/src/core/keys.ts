@@ -1,21 +1,14 @@
-// The colours a key wears: its finger's colour, the one colour system besides the accent. Each finger has a shade
-// for each page: the light one deeper, picked to read on paper, not the dark one darkened.
+// The keys: which finger types each and in what colour, and the character a key press gives.
 
-import type { Key, LayoutFinger } from "./api-types";
+import type { Key } from "./api-types";
 import { app } from "./state.svelte";
-
-const NONE = { color: "#a3abb5", light: "#5f6673" };
-
-/** tone is a finger's colour on the page as it is now, light or dark. */
-export function tone(f: Pick<LayoutFinger, "color" | "light"> = NONE): string {
-  return app.theme === "light" ? f.light : f.color;
-}
 
 /** fingerOf is the finger that types ch, by its code; "" while the layout is not here. */
 export const fingerOf = (ch: string): string => app.layout?.rows.flat().find((k) => k.char === ch)?.finger ?? "";
 
-/** fingerColor is the colour of that finger, on the page as it is now. */
-export const fingerColor = (ch: string): string => tone(app.layout?.fingers[fingerOf(ch)] ?? NONE);
+/** fingerColor is the colour of that finger; undefined while the layout is not here. What wears it makes its own shades
+ * of it for the page, dark or light (app.css, hue). */
+export const fingerColor = (ch: string) => app.layout?.fingers[fingerOf(ch)]?.color;
 
 /** homeKey is where the finger that types ch rests: its key on the home row (an index finger's bumped one). */
 export function homeKey(rows: Key[][], ch: string): string {

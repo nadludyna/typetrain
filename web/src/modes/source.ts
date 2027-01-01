@@ -20,8 +20,6 @@ export interface Source {
   next(r: Round): Promise<string[][]>;
   /** finish saves the round and says what it did. */
   finish(r: Round): Promise<RoundResult>;
-  /** lit is the colour of each letter typed so far that is the one the round is about, "" for the others. */
-  lit?(r: Round): string[];
-  /** aim is the letter the round is about, and its colour in the text to come; null for none. */
-  aim?(): { letter: string; ink: string } | null;
+  /** aim is the letter the round is about, and its colours: in the text to come, and typed right at once; null for none. */
+  aim?(): { letter: string; ink: string; lit: string } | null;
 }

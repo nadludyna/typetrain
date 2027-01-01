@@ -15,7 +15,8 @@
   import ModeScreen from "./screens/ModeScreen.svelte";
   import Basics from "./screens/Basics.svelte";
   import Board from "./typing/Board.svelte";
-  import { keysHidden, settled, VIEW_MS } from "./typing/boardState.svelte";
+  import { settled, VIEW_MS } from "./core/calm.svelte";
+  import { keysHidden } from "./typing/boardState.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
   import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";

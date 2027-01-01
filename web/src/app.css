@@ -42,7 +42,7 @@
   --font-ui: "Space Grotesk", system-ui, sans-serif;
 }
 
-/* a number for the script too (typing/Typing.svelte) */
+/* a number for the script too (typing/Text.svelte) */
 @property --lines {
   syntax: "<number>";
   inherits: true;
@@ -129,7 +129,6 @@
   --good-round: oklch(0.8 0.115 232);
   --aim-ink: 0.63 calc(c * 0.95) h; /* and as the ink of one still to type, as quiet as --muted */
   --lit-ink: 0.8 calc(c * 1.05) h; /* a finger's colour as the ink of a letter */
-  --bad-soft: rgb(248 96 94 / 0.08);
   --bad-soft-ink: rgb(248 96 94 / 0.16);
 }
 /* A key's own colours, worked out where its colour (--c) is known: its finger's, or a grey where no finger has a say. An open key is dark and tinted in its finger's colour, with its letter in a light shade of it (--tint); where the
@@ -281,15 +280,14 @@
   --faint: #64646d;
   --off: #6e6e77;
   --ghost: #d6d6dc;
-  --muted: #6c6c76;
+  --muted: #7f7f8a; /* 3.5:1 on the page, enough for letters this large; the typed ink is almost five times darker */
   --accent: #2b2b31;
   --accent-side: #0c0c0e;
   --on-accent: #ffffff;
   --bad: #c92a2a;
   --good-round: oklch(0.52 0.125 242);
-  --aim-ink: 0.55 calc(c * 0.7) h;
-  --lit-ink: 0.5 calc(c * 1.1) h;
-  --bad-soft: rgb(201 42 42 / 0.12);
+  --aim-ink: 0.63 calc(c * 0.8) h;
+  --lit-ink: 0.46 calc(c * 1.15) h;
 }
 :root[data-theme="light"] :is(.case, .board, .floating, .tray) {
   --key: #f0f0f3;
@@ -297,6 +295,13 @@
   --hover: #f6f6f8;
 }
 
+/* in a small window the letters are small and need more to be read: 4.5:1 */
+@media (max-width: 39.99em), (max-height: 32.99em) {
+  :root[data-theme="light"] {
+    --muted: #6c6c76;
+    --aim-ink: 0.55 calc(c * 0.8) h;
+  }
+}
 /* the system asks for more contrast: the quiet texts and edges of both themes come close to the ink */
 @media (prefers-contrast: more) {
   :root {
@@ -323,6 +328,8 @@
     --faint: #3f3f46;
     --off: #515158;
     --muted: #4a4a52;
+    --aim-ink: 0.5 calc(c * 0.8) h;
+    --lit-ink: 0.36 calc(c * 1.1) h;
     --key-off: #3f3f46;
     --ghost: #85858e;
     --groove: #85858e;
@@ -338,12 +345,6 @@
   font-family: "Space Grotesk";
   src: url("/fonts/SpaceGrotesk.woff2") format("woff2");
   font-weight: 400 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Geist Mono";
-  src: url("/fonts/GeistMono-Regular.woff2") format("woff2");
-  font-weight: 400;
   font-display: swap;
 }
 @font-face {
@@ -385,6 +386,7 @@
    parent is a size container */
 @utility typed {
   font-family: var(--font-mono);
+  font-weight: 600;
   font-size: min(var(--text-size), round(down, 100cqw / 19, 1px) * 1.5);
   line-height: var(--text-line);
   letter-spacing: calc(round(2em / 3, var(--dot)) - 0.6em);
@@ -407,10 +409,9 @@
   & .missed {
     background: var(--bad-soft-ink);
   }
-  /* a letter of Learn typed in tempo */
+  /* the letter the round is about, typed right at once */
   & .lit {
     color: var(--lit);
-    transition: color 300ms var(--ease);
   }
   /* the letter the round is about, still to type */
   & .aim {

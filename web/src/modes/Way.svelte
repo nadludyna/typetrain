@@ -3,7 +3,7 @@
   // the letter's finger, and a step of the letter over the text (Path.svelte); the result marks first-attempt misses in red. Before them, the current stage.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts";
-  import { settled, VIEW_MS } from "../typing/boardState.svelte";
+  import { settled, VIEW_MS } from "../core/calm.svelte";
   import Bars from "./Bars.svelte";
   import Line from "./Line.svelte";
   import { fillAfter, inkOf } from "./learn";

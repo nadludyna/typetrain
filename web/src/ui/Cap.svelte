@@ -3,6 +3,8 @@
   export interface CapState {
     /** the key has nothing on it */
     blank?: boolean;
+    /** the key is there, without its letter: the typist has to know it */
+    unnamed?: boolean;
   }
 </script>
 
@@ -47,15 +49,15 @@
 </script>
 
 <div
-  role={key && !s?.blank ? "img" : undefined}
+  role={key && !s?.blank && !s?.unnamed ? "img" : undefined}
   class={["cap", { blank: s?.blank, open: open && !across, now, across }]}
   data-key={key}
   data-lit={(open && key !== " ") || undefined}
-  aria-label={s?.blank ? undefined : name}
+  aria-label={s?.blank || s?.unnamed ? undefined : name}
   style:--c={color}
 >
   <span class="face">
-    {#if label}<span class="legend">{label}</span>{/if}
+    {#if label && !s?.unnamed}<span class="legend">{label}</span>{/if}
     {#if across}
       <svg class="space" width="30" height="12" viewBox="0 0 24 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v5h20V2" /></svg>
     {/if}
@@ -98,8 +100,6 @@
     inset: 0;
     border-radius: var(--round);
     pointer-events: none;
-  }
-  .face::after {
     box-shadow: inset 0 1px 0 var(--key-edge);
   }
   .open > .face {
@@ -156,7 +156,6 @@
   }
   .now > .face {
     background: var(--lit-face);
-    transition: none;
     translate: 0 var(--down);
   }
   .now:not(.open) > .face {
@@ -166,8 +165,7 @@
   .blank {
     background: var(--well);
   }
-  .blank.now .legend,
-  .blank:not(.now) > .face {
+  .blank > .face {
     visibility: hidden;
   }
   /* forced colours remove every background, and with it the keys: here a key is an outline, its lines are in the colour of

@@ -3,9 +3,9 @@
 // hammered does not make a large area flash.
 
 import { untrack } from "svelte";
+import { settled, VIEW_MS } from "../core/calm.svelte";
 import { deliver, layer, Rank } from "../core/route.svelte";
 import { app } from "../core/state.svelte";
-import { settled, VIEW_MS } from "../typing/boardState.svelte";
 
 export const PANEL = "appear floating absolute z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
 export const ROW = "ctl rounded-lg px-3 py-1.5 text-left";

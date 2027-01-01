@@ -20,8 +20,8 @@ export type Mark = (typeof Mark)[keyof typeof Mark];
 
 /** Called when a position's mark or the extra letters after a word change. */
 export interface Draw {
-  /** slip: the letter typed there instead, "" where the right one is or none was */
-  mark(i: number, m: Mark, slip: string): void;
+  /** slip: the letter typed there instead, "" where the right one is or none was; clean: no mistake was made there */
+  mark(i: number, m: Mark, slip: string, clean: boolean): void;
   extras(at: number, letters: string[]): void;
 }
 
@@ -289,7 +289,12 @@ export class Round {
     if (m === Mark.Right) this.rightChars++;
     this.marks[i] = m;
     this.slips[i] = slip;
-    this.draw.mark(i, m, slip);
+    this.draw.mark(i, m, slip, this.cleanAt(i));
+  }
+
+  /** cleanAt: the letter there was typed, and never wrong. */
+  cleanAt(i: number): boolean {
+    return this.samples[i]?.errors === 0;
   }
 
   private leaveBackWord() {

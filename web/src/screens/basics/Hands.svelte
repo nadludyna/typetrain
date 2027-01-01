@@ -1,7 +1,7 @@
 <script lang="ts">
   // A view from above, thumbs in the middle. Both thumbs can press Space.
   import { fingerColor, fingerOf } from "../../core/keys";
-  import { paced } from "../../typing/boardState.svelte";
+  import { paced } from "../../core/calm.svelte";
 
   let { next }: { next: string } = $props();
   const active = paced(() => fingerOf(next));
@@ -13,7 +13,7 @@
   ];
 </script>
 
-<svg viewBox="0 0 200 112" aria-hidden="true" style:--finger={next === " " ? "var(--ink)" : fingerColor(next)}>
+<svg class="hue" viewBox="0 0 200 112" aria-hidden="true" style:--c={fingerColor(next)} style:--finger={next === " " ? "var(--ink)" : "var(--lit-face)"}>
   {#each ["l", "r"] as side (side)}
     <g transform={side === "r" ? "translate(200 0) scale(-1 1)" : undefined}>
       <path d="M4 57 H65 V70 L79 52 Q84 46 90 51 Q95 55 91 62 L72 91 Q62 106 47 106 H30 Q4 106 4 77Z" />

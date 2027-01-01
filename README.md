@@ -16,7 +16,7 @@ Choose a mode based on what you can already do. You can switch at any time.
 
 Learn also brings back a letter or pair you often miss or type more slowly than usual. For example, if the move from **A** to **S** is difficult, you might see *last* and *fast* while learning **T**. [Selection rules and simulation results](data/simulation.md)
 
-In Learn and Reinforce, any word you mistype comes back at the end of the round until you get it right. Finish the round to save your progress. The result shows the words you mistyped. Press **Enter** to continue.
+In Learn and Reinforce, any word you mistype comes back at the end of the round until you get it right. Finish the round to save your progress. The result shows the words you mistyped. Press **Enter** to continue. Press **Tab** during a round to start over with new words; the unfinished round isn't saved.
 
 Exercises and the interface are in English. On GitHub Pages, your progress stays in the browser you use to practise.
 

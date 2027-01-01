@@ -27,6 +27,7 @@
   } = $props();
 
   const LAP = 4; // px of the trail on the key, so that no gap shows between them
+  const RING = 9; // px from the middle of a home key to where the trail begins, under the ring's edge
   const LOW = 0.63; // where on the height of a key a fingertip lies: beside its letter, over the bump
 
   const fingerAt = (char: string) => layout.rows.flat().find((k) => k.char === char)?.finger ?? "";
@@ -50,7 +51,7 @@
     if (far) turns.set(f.id, (Math.atan2(dy, dx) * 180) / Math.PI);
     // the part of the way that is over the key itself, from its edge to the fingertip
     const over = key && far ? Math.min((key.w / 2 / Math.abs(dx)) * far, ((key.h * (dy > 0 ? LOW : 1 - LOW)) / Math.abs(dy)) * far) : 0;
-    return { far, trail: far - over + LAP, turn: turns.get(f.id) ?? 0 };
+    return { far, trail: Math.max(0, far - over + LAP - RING), turn: turns.get(f.id) ?? 0 };
   }
 </script>
 
@@ -65,7 +66,7 @@
       style:top="{f.y}px"
       style:rotate="{way.turn}deg"
       style:--far="{way.far}px"
-      style:--trail="{way.trail}px"
+      style:--trail={way.trail}
     ><i class="home"></i><i class="trail"></i><i class="tip"></i></span>
   {/each}
 </div>
@@ -115,11 +116,13 @@
   .trail {
     top: -4px;
     left: 9px;
-    width: max(0px, var(--trail) - 9px);
+    width: 100px; /* as long as its scale makes it: a width that eases would lay the board out at every frame */
     height: 8px;
-    border-radius: 4px;
+    border-radius: 0;
+    transform-origin: left;
+    scale: calc(var(--trail) / 100) 1;
     background: linear-gradient(90deg, color-mix(in srgb, var(--lit-face) 35%, transparent), var(--lit-face) 60%);
-    transition: width 110ms var(--ease);
+    transition: scale 110ms var(--ease);
   }
   @media (forced-colors: active) {
     i {
