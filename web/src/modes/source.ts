@@ -5,6 +5,7 @@
 import type { Portions } from "../core/api-types";
 import type { Round } from "../core/round";
 import type { Mode } from "../core/state.svelte";
+import type { Said } from "./guide.svelte";
 import type { RoundResult } from "./result";
 import type { Stumble } from "./stumble";
 
@@ -28,6 +29,8 @@ export interface Source {
   start(): Promise<Portions>;
   /** next is more words of the round; none when it has all of them. */
   next(r: Round): Promise<More>;
+  /** hints is what the guide may say once so many words of the round are typed, the most important first. */
+  hints(typed: number): Said[];
   /** finish saves the round and says what it did. */
   finish(r: Round): Promise<RoundResult>;
   /** aim is the letter the round is about, and its colours: in the text to come, and typed right at once; null for none. */

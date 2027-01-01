@@ -98,7 +98,7 @@
     background: var(--tint);
     opacity: 0.28;
     translate: var(--far);
-    transition: translate 110ms var(--ease);
+    transition: translate 80ms var(--ease);
   }
   /* on the key to press, which is whole in its colour */
   .lit .tip {
@@ -122,7 +122,7 @@
     transform-origin: left;
     scale: calc(var(--trail) / 100) 1;
     background: linear-gradient(90deg, color-mix(in srgb, var(--lit-face) 35%, transparent), var(--lit-face) 60%);
-    transition: scale 110ms var(--ease);
+    transition: scale 80ms var(--ease);
   }
   @media (forced-colors: active) {
     i {

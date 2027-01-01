@@ -48,22 +48,25 @@
   const last = $derived(days?.at(-1));
   const minutes = $derived(Math.round(day ? day.minutes : (days ?? []).reduce((sum, d) => sum + d.minutes, 0)));
 
-  const learn = () => app.go("learn");
-  // Alt+4 and an Enter right after it may belong to the round before
+  const back = () => app.go(app.stage);
+  // an Enter right after it was opened may belong to the round before
   const from = untrack(() => performance.now()) + VIEW_MS;
   keys((e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || !days) return;
     if (!days.length) {
       if (e.key !== "Enter") return;
       e.preventDefault();
-      if (!e.repeat && e.timeStamp >= from) learn();
+      if (!e.repeat && e.timeStamp >= from) back();
       return;
     }
     const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (by) {
       e.preventDefault();
       picked = picked < 0 ? days.length - 1 : Math.min(Math.max(picked + by, 0), days.length - 1);
-    } else if (e.key === "Escape") picked = -1;
+    } else if (e.key === "Escape") {
+      if (picked < 0) back();
+      else picked = -1;
+    }
   });
 
   board(Layer.screen, () => ({ shown: false })); // there is nothing to press
@@ -76,7 +79,7 @@
 {#if days && !days.length}
   <div class="none appear">
     <h2>{T.progress.none}</h2>
-    <button type="button" aria-keyshortcuts="Enter" onclick={once(learn)}>{T.basics.end.go}<span class="go-key" aria-hidden="true">enter</span></button>
+    <button type="button" aria-keyshortcuts="Enter" onclick={once(back)}>{T.progress.start}<span class="go-key" aria-hidden="true">enter</span></button>
   </div>
 {:else if days && last}
   <div class="place">
@@ -162,7 +165,7 @@
     background: var(--key);
     font-size: calc(18px * var(--label));
     font-weight: 600;
-    transition: background-color 120ms var(--ease);
+    transition: background-color 90ms var(--ease);
   }
   button:hover {
     background: color-mix(in srgb, var(--ink) 8%, var(--key));

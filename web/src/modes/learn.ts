@@ -58,6 +58,17 @@ export function learnSource(): Source {
           }
         : null;
     },
+    hints(typed) {
+      const { letter, step } = marks.aim ?? {};
+      if (typed || !letter) return [];
+      if (step === "new") return [["letter", T.guide.letter(letter)]];
+      if (step === "memory")
+        return [
+          ["memory", T.guide.memory(letter)],
+          ["tab", T.guide.tab],
+        ];
+      return step === "check" ? [["check", T.guide.check(app.learn?.need ?? 0, words())]] : [];
+    },
     async finish(r) {
       const round = stream.result(r, words());
       const was = marks.aim;
@@ -68,9 +79,14 @@ export function learnSource(): Source {
       const letter = was?.letter ?? "";
       const passed = app.learn?.letters.find((l) => l.char === letter)?.done;
       const flaws = r.flaws();
-      // a check not passed needs no words of its own: the mistakes are there, and the button says to try again
       const title =
-        was?.step === "check" && passed ? T.aim.done(letter) : flaws.length ? T.result.mistakes : T.result.clean;
+        was?.step === "check"
+          ? passed
+            ? T.aim.done(letter)
+            : T.aim.missed(words() - flaws.length, words(), app.learn?.need ?? 0)
+          : flaws.length
+            ? T.result.mistakes
+            : T.result.clean;
       return {
         round,
         flaws,

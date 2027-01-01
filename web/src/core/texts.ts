@@ -39,6 +39,7 @@ export const T = {
     learn: s("nav.learn"),
     practice: s("nav.practice"),
     progress: s("nav.progress"),
+    back: s("nav.back"),
     toLight: s("nav.toLight"),
     toDark: s("nav.toDark"),
   },
@@ -48,17 +49,16 @@ export const T = {
     steps: s("page.steps"),
     github: s("page.github"),
     loading: s("page.loading"),
-    switch: s("page.switch"),
   },
-  /** what each mode is, in a few words */
+  /** what each stage is, in a few words */
   what: {
     basics: s("checkin.toBasics"),
     learn: s("checkin.toLearn"),
     practice: s("checkin.toPractice"),
-    progress: s("progress.what"),
   },
   progress: {
     none: s("progress.none"),
+    start: s("progress.start"),
     days: (n: number) => s(n === 1 ? "progress.day" : "progress.days", { n: written(n) }),
     minutes: s("progress.minutes"),
     hours: s("progress.hours"),
@@ -91,6 +91,8 @@ export const T = {
   aim: {
     repeat: s("aim.repeat"),
     done: (l: string) => s("aim.done", { L: up(l) }),
+    /** a check not passed */
+    missed: (right: number, all: number, need: number) => s("aim.missed", { right, all, need }),
     next: (l: string) => s("aim.next", { L: up(l) }),
     by: (l: string, finger: string) =>
       s(finger.endsWith("p") ? "aim.byPinky" : "aim.by", { L: up(l), finger: fingers[finger] ?? "" }),
@@ -104,7 +106,6 @@ export const T = {
   finish: {
     title: (n: number) => s("finish.title", { n }),
     start: s("finish.start"),
-    stay: s("finish.stay"),
   },
   result: {
     /** over the words that had one */
@@ -113,6 +114,17 @@ export const T = {
     next: s("result.next"),
     accuracy: s("result.accuracy"),
     speed: s("result.speed"),
+  },
+  /** what the guide says (modes/guide.svelte.ts) */
+  guide: {
+    letter: (l: string) => s("guide.letter", { L: up(l) }),
+    memory: (l: string) => s("guide.memory", { L: up(l) }),
+    check: (need: number, all: number) => s("guide.check", { need, all }),
+    back: s("guide.back"),
+    level: s("guide.level"),
+    chosen: (letters: string) => s("guide.chosen", { letters }),
+    bars: s("guide.bars"),
+    tab: s("guide.tab"),
   },
   data: {
     resetButton: s("data.resetButton"),

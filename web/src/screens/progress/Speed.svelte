@@ -120,7 +120,7 @@
     color: var(--on-key);
     font: 600 13px/1 var(--font-mono);
     translate: -50% 0;
-    transition: opacity 120ms var(--ease);
+    transition: opacity 90ms var(--ease);
   }
   .level {
     border-radius: 50%;

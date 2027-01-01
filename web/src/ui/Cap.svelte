@@ -119,7 +119,7 @@
     inset: 0;
     border-radius: var(--round);
     background: var(--tint-face);
-    transition: clip-path 320ms var(--ease);
+    transition: clip-path 200ms var(--ease);
   }
   .part {
     color: var(--key-off);

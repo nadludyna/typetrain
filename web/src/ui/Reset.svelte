@@ -33,7 +33,7 @@
       for (const old of [T.server, T.save.failed, T.data.erased.learn, T.data.erased.practice]) dismiss(old); // no longer true, or said again
       // it is erased: stats that do not come say so, not that the reset failed
       await refreshAll(what).catch(() => toast(T.server));
-      toast(T.data.erased[what]);
+      toast(T.data.erased[what], true);
     } catch {
       toast(T.server); // nothing was erased
     } finally {

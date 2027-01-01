@@ -94,15 +94,15 @@
   /* hidden, it fades out a little lower, as one picture, and takes no clicks: the round has its place now */
   .whole {
     transition:
-      opacity 160ms var(--ease),
-      translate 200ms var(--ease),
+      opacity 120ms var(--ease),
+      translate 150ms var(--ease),
       visibility 0s;
   }
   .whole.down {
     visibility: hidden;
     opacity: 0;
     translate: 0 16px;
-    transition-delay: 0s, 0s, 160ms;
+    transition-delay: 0s, 0s, 120ms;
   }
   .shell {
     position: absolute;
@@ -110,13 +110,13 @@
     border-radius: var(--corner);
     background: var(--tray);
     box-shadow: var(--board-shadow);
-    transition: opacity 180ms var(--ease);
+    transition: opacity 130ms var(--ease);
   }
   .shell.gone {
     opacity: 0;
   }
   .place {
-    transition: opacity 180ms var(--ease);
+    transition: opacity 130ms var(--ease);
   }
   .place.gone {
     opacity: 0;

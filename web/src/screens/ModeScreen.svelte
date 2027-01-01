@@ -52,7 +52,7 @@
       <Typing {source} {view} {after} />
     </div>
     {#if card}
-      <div><Finish done={release} /></div>
+      <div><Finish /></div>
     {/if}
   </div>
 </div>

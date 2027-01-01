@@ -6,9 +6,9 @@
 
 import { EASE, reduced } from "../core/motion";
 
-const WAIT = 60; // ms, before the fade-in of `stack` in app.css
-const IN = 180;
-const OUT = 90;
+const WAIT = 40; // ms, before the fade-in of `stack` in app.css
+const IN = 130;
+const OUT = 70;
 
 export function stack(node: HTMLElement) {
   const added = new WeakMap<Node, number>();

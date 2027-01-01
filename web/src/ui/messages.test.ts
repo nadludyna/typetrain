@@ -46,6 +46,21 @@ describe("messages", () => {
     expect(shown()).toEqual(["saved"]);
   });
 
+  it("are shown one at a time: the one before comes back for its own five seconds", () => {
+    toast("new session");
+    vi.advanceTimersByTime(3000);
+    toast("caps lock");
+    vi.advanceTimersByTime(5000);
+    dropSeen();
+    expect(shown()).toEqual(["new session"]);
+    vi.advanceTimersByTime(4900);
+    dropSeen();
+    expect(shown()).toEqual(["new session"]);
+    vi.advanceTimersByTime(200);
+    dropSeen();
+    expect(shown()).toEqual([]);
+  });
+
   it("says one thing at a time about the server: a round that waits, then that it was saved", () => {
     toast(T.server);
     toast(T.save.failed);

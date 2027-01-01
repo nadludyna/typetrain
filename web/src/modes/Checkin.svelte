@@ -14,9 +14,9 @@
 
   const ANSWERS = ["no", "little", "yes"] as const;
   type Answer = (typeof ANSWERS)[number];
-  const MODE = { no: "basics", little: "learn", yes: "practice" } as const; // the mode each answer opens
+  const STAGE = { no: "basics", little: "learn", yes: "practice" } as const; // where each answer starts
 
-  // the answer on its way to the server: a second one would open its own mode a moment after the first
+  // the answer on its way to the server: a second one would open its own stage a moment after the first
   let sent = $state<Answer | "">("");
   async function answer(a: Answer) {
     if (sent) return;
@@ -29,11 +29,9 @@
       sent = "";
       return;
     }
-    if (app.checkedIn) return; // a mode was opened in the header meanwhile
-    app.choose(MODE[a]);
+    app.begin(STAGE[a]);
   }
   keys((e) => {
-    // alt and a number opens a mode
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     // by its place: on a French or a Czech keyboard these keys give a digit only with Shift
     const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
@@ -63,7 +61,7 @@
             <span class="own flex items-baseline justify-between pr-3.5 text-[20px] leading-7 font-semibold short:leading-6"
               >{T.checkin[a]}<span class="number font-mono text-[14px] font-medium" aria-hidden="true">{i + 1}</span></span
             >
-            <span class="opens text-[15px] text-sub leading-snug font-medium max-lg:text-[14px]">{T.what[MODE[a]]}</span>
+            <span class="opens text-[15px] text-sub leading-snug font-medium max-lg:text-[14px]">{T.what[STAGE[a]]}</span>
           </span>
         </Cap>
       </button>

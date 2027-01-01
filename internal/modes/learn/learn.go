@@ -94,6 +94,7 @@ type Stats struct {
 	Half     int              `json:"half"`  // the end of its first half, in %: from there on the page's keyboard does not show it
 	Check    int              `json:"check"`
 	Words    int              `json:"words"` // the words of a round
+	Need     int              `json:"need"`  // how many of them a check takes right the first time
 	History  trainer.History  `json:"history"`
 }
 
@@ -119,6 +120,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		Letters: letters, Unlocked: open,
 		Focus: gen.RoundFocus(p.Letters, open, params),
 		Check: params.LearnCheck, Gain: params.LearnGain, Half: params.LearnHalf, Words: params.LearnWords,
+		Need:    params.LearnRequired,
 		History: trainer.HistoryOf(rounds, m.t.Cfg.HistoryRounds),
 	})
 }

@@ -23,8 +23,8 @@
     quick: boolean;
   } = $props();
 
-  const WORDS_MS = 200; // new words at the end of the text fade in
-  const FLY_MS = 900; // the letters of a stumble go from their word to the new one
+  const WORDS_MS = 120; // new words at the end of the text fade in
+  const FLY_MS = 650; // the letters of a stumble go from their word to the new one
 
   let box = $state<HTMLDivElement>();
   let slide = $state<HTMLDivElement>();
@@ -179,12 +179,12 @@
     visibility: hidden;
     opacity: 0;
     transition:
-      opacity 220ms linear,
-      visibility 0s 220ms;
+      opacity 130ms linear,
+      visibility 0s 130ms;
   }
   /* a new text comes up softly, and can be typed at once; one that Tab asked for is there sooner */
   .soft {
-    animation: fade 420ms 60ms ease-out backwards;
+    animation: fade 240ms 40ms ease-out backwards;
   }
   .quick {
     animation: fade 90ms ease-out backwards;
@@ -205,6 +205,6 @@
   }
   /* where only one line is shown the next one is there at once: else the caret would be out of sight on its way in */
   .glides {
-    transition: translate 140ms var(--ease);
+    transition: translate 110ms var(--ease);
   }
 </style>

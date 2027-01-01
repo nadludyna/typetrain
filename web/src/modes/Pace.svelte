@@ -3,9 +3,7 @@
   // them, the one to type now lighter. A word typed is a bar there, as high as the word was fast: a blue one fills the level
   // over the text (Level.svelte), a red one had a mistake and is blue once it came back and was right. The
   // speed takes the place of the number of words once there is one, and the line stays until the next round is begun.
-  import { quintOut } from "svelte/easing";
-  import { Tween } from "svelte/motion";
-  import { ms } from "../core/motion";
+  import { untrack } from "svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts";
   import { settled, VIEW_MS } from "../core/calm.svelte";
@@ -21,21 +19,11 @@
   const FROM = 3; // words from which on a round's speed says something
   const TOP = 50; // the speed at the top of the bars, wpm
   const STEP = 1.2;
-  const RUN_MS = 420;
 
   const rounds = $derived(app.practice?.history.rounds ?? []);
   // the numbers follow the words, and change twice a second at most
   const shown = settled(() => (live.typing && live.paces.length < FROM ? null : live.numbers), VIEW_MS);
-  const speed = new Tween(0);
-  let opened = false;
-  $effect.pre(() => {
-    const to = shown() ?? { wpm: 0 };
-    const run = { duration: opened ? ms(RUN_MS) : 0, easing: quintOut };
-    opened = true;
-    void speed.set(to.wpm, run);
-  });
-
-  const big = $derived(`${shown() ? whole(speed.current) : live.slots}`);
+  const big = $derived(`${shown() ? whole(shown()?.wpm ?? 0) : live.slots}`);
 
   // The words count from the level the round was begun at: the stats after it have them already, and come while its text is
   // still there. Stats that come late, into a round already begun, are still those from before it
@@ -51,7 +39,16 @@
   // The speed at the top of the bars, from the mean of the last rounds: one round says little. A fast typist gets more room, a whole step at a time, so the bars of a round are seldom
   // measured anew
   const mean = $derived(Math.max(rounds.reduce((sum, r) => sum + r.wpm / rounds.length, 0), shown()?.wpm ?? 0));
-  const top = $derived(TOP * STEP ** Math.max(0, Math.ceil(Math.log((mean * 1.25) / TOP) / Math.log(STEP))));
+  const wanted = $derived(TOP * STEP ** Math.max(0, Math.ceil(Math.log((mean * 1.25) / TOP) / Math.log(STEP))));
+  // within a round it only grows: a speed that goes up and down would move every bar with it
+  let top = $state(TOP);
+  $effect.pre(() => {
+    const to = wanted;
+    const fresh = !live.paces.length;
+    untrack(() => {
+      if (fresh || to > top) top = to;
+    });
+  });
   const bars = $derived(
     live.paces.map((pace) => ({
       high: pace.wpm / top,

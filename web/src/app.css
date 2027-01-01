@@ -23,7 +23,7 @@
 /* Two themes, dark by default. Only these colours, corners and fonts exist: a class with another one builds nothing. The
    values are on :root, so the theme's switch is one attribute of <html> */
 @theme inline {
-  --default-transition-duration: 120ms; /* what answers the hand; 180ms is a view taking the place of another */
+  --default-transition-duration: 90ms; /* what answers the hand; 130ms is a view taking the place of another */
   --default-transition-timing-function: var(--ease); /* the one easing, also where a class names none */
   --color-*: initial;
   --color-ink: var(--ink);
@@ -130,6 +130,15 @@
   --aim-ink: 0.63 calc(c * 0.95) h; /* and as the ink of one still to type, as quiet as --muted */
   --lit-ink: 0.8 calc(c * 1.05) h; /* a finger's colour as the ink of a letter */
   --bad-soft-ink: rgb(248 96 94 / 0.16);
+  /* under the white sign of a message */
+  --bad-plate: #d43a38;
+  --good-plate: oklch(0.55 0.13 242);
+  /* the foil of the name (ui/Name.svelte) */
+  --foil-1: oklch(0.84 0.13 350);
+  --foil-2: oklch(0.88 0.13 85);
+  --foil-3: oklch(0.87 0.15 155);
+  --foil-4: oklch(0.83 0.12 225);
+  --foil-5: oklch(0.78 0.14 295);
 }
 /* A key's own colours, worked out where its colour (--c) is known: its finger's, or a grey where no finger has a say. An open key is dark and tinted in its finger's colour, with its letter in a light shade of it (--tint); where the
    fingers are not shown it is grey as the others, with a brighter letter. Whole in its colour is only the key to press now */
@@ -288,6 +297,11 @@
   --good-round: oklch(0.52 0.125 242);
   --aim-ink: 0.63 calc(c * 0.8) h;
   --lit-ink: 0.46 calc(c * 1.15) h;
+  --foil-1: oklch(0.6 0.21 355);
+  --foil-2: oklch(0.66 0.16 60);
+  --foil-3: oklch(0.6 0.15 155);
+  --foil-4: oklch(0.58 0.15 240);
+  --foil-5: oklch(0.55 0.21 295);
 }
 :root[data-theme="light"] :is(.case, .board, .floating, .tray) {
   --key: #f0f0f3;
@@ -500,7 +514,7 @@
   box-shadow: 0 3px 0 var(--accent-side);
   color: var(--on-accent);
   font: 600 calc(13px * var(--label)) / 1 var(--font-mono);
-  transition: translate 120ms var(--ease);
+  transition: translate 90ms var(--ease);
   @media (forced-colors: active) {
     outline: 1px solid ButtonText;
   }
@@ -519,7 +533,7 @@
   font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
-  transition: color 120ms var(--ease);
+  transition: color 90ms var(--ease);
   &:hover:not(:disabled) {
     color: color-mix(in oklab, var(--ink), var(--off));
   }
@@ -596,16 +610,16 @@
   & > * {
     grid-area: 1 / 1;
     min-width: 0;
-    animation: fade 180ms 60ms var(--ease) backwards;
+    animation: fade 130ms 40ms var(--ease) backwards;
     /* seen from the first frame: stacks are nested, and a delay here would be waited for twice */
-    transition: opacity 180ms 60ms var(--ease);
+    transition: opacity 130ms 40ms var(--ease);
   }
   & > .under {
     opacity: 0;
     visibility: hidden;
     transition:
-      opacity 90ms var(--ease),
-      visibility 90ms;
+      opacity 70ms var(--ease),
+      visibility 70ms;
   }
   /* the same grid, so that a screen faded out keeps its size */
   & > .picture {
@@ -678,13 +692,13 @@
 
 /* A text replaced in place: it only fades in. */
 @utility appear {
-  animation: fade 180ms var(--ease) backwards;
+  animation: fade 130ms var(--ease) backwards;
 }
 
 /* The theme changing (ui/swap.ts): one picture of the page fades into the other, evenly. */
 html.vt-theme::view-transition-old(root),
 html.vt-theme::view-transition-new(root) {
-  animation-duration: 240ms;
+  animation-duration: 200ms;
   animation-timing-function: linear;
 }
 /* the new picture is the page as it now is: nothing in it eases from the old look on its own (a button's colour) */
@@ -707,9 +721,9 @@ html.vt-theme * {
   button,
   a {
     transition:
-      color 120ms var(--ease),
-      background-color 120ms var(--ease),
-      scale 120ms var(--ease);
+      color 90ms var(--ease),
+      background-color 90ms var(--ease),
+      scale 90ms var(--ease);
   }
   button:not(:disabled):active {
     scale: 0.97;

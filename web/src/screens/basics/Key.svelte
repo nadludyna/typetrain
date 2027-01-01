@@ -45,7 +45,7 @@
     background: var(--well);
     box-shadow: none;
     color: var(--faint);
-    animation: land 180ms var(--ease);
+    animation: land 130ms var(--ease);
   }
   :global(:is(.hands, .keys)) .key {
     font-size: min(28px, 5cqw);
@@ -106,7 +106,7 @@
   }
   /* the round is through: a wave runs over its keys, in the order of --i, which the parent gives */
   :global(.ticked) .key {
-    animation: hop 340ms calc(var(--i, 0) * 20ms) var(--ease);
+    animation: hop 260ms calc(var(--i, 0) * 14ms) var(--ease);
   }
   @keyframes hop {
     40% {

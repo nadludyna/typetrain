@@ -28,7 +28,7 @@
   import Path from "./basics/Path.svelte";
   import Scene from "./basics/Scene.svelte";
 
-  const CHEER_MS = 480; // the keys of a finished round hop before the next one comes
+  const CHEER_MS = 400; // the keys of a finished round hop before the next one comes
   const HELP_MS = 2000; // a letter of Keys not found for so long has its key lit
   const from = progressOf(kept("basics", null));
 

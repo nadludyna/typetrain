@@ -15,7 +15,7 @@
     open: () => boolean;
   } = $props();
 
-  const OUT_MS = 140;
+  const OUT_MS = 100;
 
   let card = $state<HTMLElement>();
   cardKeys(() => [{ key: "Enter", go }], () => card, () => open());
@@ -34,7 +34,7 @@
     height: 100%;
     container-type: size;
     /* from the moment the text has gone (typing/Text.svelte, away): the two are never seen together */
-    animation: fade 260ms 220ms var(--ease) backwards;
+    animation: fade 180ms 130ms var(--ease) backwards;
   }
   .result {
     display: flex;
@@ -90,7 +90,7 @@
     font-size: calc(18px * var(--label));
     font-weight: 600;
     line-height: calc(24px * var(--label));
-    transition: background-color 120ms var(--ease);
+    transition: background-color 90ms var(--ease);
   }
   button:hover {
     background: color-mix(in srgb, var(--ink) 8%, var(--key));

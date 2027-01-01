@@ -28,7 +28,7 @@
     stroke: var(--progress);
     stroke-dasharray: 100;
     stroke-linecap: round;
-    transition: stroke-dashoffset 420ms var(--ease);
+    transition: stroke-dashoffset 160ms var(--ease);
   }
   .none {
     visibility: hidden;

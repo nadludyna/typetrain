@@ -121,7 +121,6 @@
     stroke: var(--groove);
     stroke-width: 2.5;
     vector-effect: non-scaling-stroke;
-    transition: stroke 160ms var(--ease);
   }
   path.done {
     stroke: color-mix(in srgb, var(--ink) 42%, var(--groove));

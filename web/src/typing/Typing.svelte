@@ -17,6 +17,7 @@
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts";
+  import { guide } from "../modes/guide.svelte";
   import { stash, unstash } from "../modes/kept";
   import { whole as rounded } from "../modes/look";
   import type { ModeView } from "../modes/modes";
@@ -112,6 +113,8 @@
       aim = source.aim?.() ?? null;
       round.append(words);
       sheet.add(round);
+      guide.stop();
+      guide.say(...source.hints(0));
     } catch {
       noText();
       if (id === generation) {
@@ -192,6 +195,9 @@
     typed = round.wordsTyped;
     if (word) {
       measureWords();
+      guide.go();
+      if (paces.at(-1)?.clean === false) guide.say(["back", T.guide.back]);
+      guide.say(...source.hints(typed));
       const wpm = round.wpm();
       if (wpm !== null) numbers = { wpm, accuracy: round.accuracy() };
     }
@@ -209,6 +215,7 @@
     round.append(words, stumble?.letters);
     sheet.add(round);
     late = false;
+    if (stumble) guide.say(["chosen", T.guide.chosen(stumble.letters)]);
     void text?.fadeIn(from, stumble);
   }
 
@@ -216,6 +223,7 @@
     if (busy) return;
     app.focus = false;
     busy = ended = true;
+    guide.stop();
     late = false;
     const id = generation;
     const done = round;

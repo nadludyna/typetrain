@@ -2,6 +2,7 @@ import { type Erase, get } from "../core/api";
 import type { LearnStats, PracticeStats } from "../core/api-types";
 import { app } from "../core/state.svelte";
 import { keep } from "../core/stored";
+import { guide } from "./guide.svelte";
 import { marks } from "./marks.svelte";
 
 /** refreshStats reads the stats of both modes again, as a round of either trains the letters of both. The round on the
@@ -30,6 +31,8 @@ export async function refreshAll(erased: Erase) {
   } finally {
     if (erased === "all") {
       app.setBasics(null);
+      app.again();
+      guide.again();
       keep("games", null); // the records of the mini-games that older versions had
       app.replaced.basics++;
     }

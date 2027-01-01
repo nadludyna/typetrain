@@ -8,6 +8,7 @@ const source = (mode: "learn" | "practice"): Source => ({
   words: () => 25,
   start: async () => ({ words: [], focus: "", pairs: [] }),
   next: async () => ({ words: [] }),
+  hints: () => [],
   finish: () => Promise.reject(new Error("no round ends here")),
 });
 const kept = (s: Source): Kept => ({

@@ -1,13 +1,13 @@
 <script lang="ts">
   // The page: the header and the footer at the window's edges, and between them one frame, as wide as the board. The frame
   // is a column with two places: in the first the screens change, in the second the board stays
-  // (typing/boardState.svelte.ts). A message comes between the two (ui/Toasts.svelte).
+  // (typing/boardState.svelte.ts).
   import { onMount, tick, untrack } from "svelte";
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
-  import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
-  import { cardUp, deliver, keys, layer, modeKey, Rank } from "./core/route.svelte";
+  import { app, type Mode, type Screen } from "./core/state.svelte";
+  import { cardUp, deliver, layer, Rank } from "./core/route.svelte";
   import { T } from "./core/texts";
 
   import { refreshStats } from "./modes/refresh";
@@ -36,7 +36,7 @@
   }
   const asking = $derived(app.asking);
   const wanted = $derived<View>({ screen: app.screen, asking });
-  // it changes twice a second at most, as the board does: a shortcut pressed again and again must not make it flicker
+  // it changes twice a second at most, as the board does: a button pressed again and again must not make it flicker
   const settledView = settled(() => wanted, VIEW_MS);
   const view = $derived(settledView());
   const viewMode = $derived(modeOf(view.screen));
@@ -96,7 +96,7 @@
       const { sent, refused } = await sendUnsaved();
       if (refused) toast(T.save.refused);
       if (sent) {
-        toast(T.save.done);
+        toast(T.save.done, true);
         await refreshStats();
       }
     } catch {
@@ -124,6 +124,7 @@
     try {
       app.layout ??= await get<Layout>("/api/layout");
       await refreshStats();
+      app.settle();
       asked = true;
       dismiss(T.server); // from the load that failed before this one
       await resend();
@@ -137,7 +138,7 @@
   onMount(() => {
     load();
     addEventListener("online", resend);
-    history.replaceState({ screen: app.screen }, "");
+    history.replaceState({ beside: app.screen === "progress" }, "");
     addEventListener("popstate", back);
     return () => {
       removeEventListener("online", resend);
@@ -145,22 +146,8 @@
     };
   });
 
-  /** back is the browser's own way back or on: to the screen that was open there. */
-  function back(e: PopStateEvent) {
-    const to = SCREENS.find((s) => s === e.state?.screen);
-    if (to) app.show(to);
-  }
-
-  // the shortcuts of the page; a layer (a card, a question) takes the keys instead while it is open. A held key counts
-  // once
-  function shortcut(e: KeyboardEvent) {
-    const to = SCREENS[modeKey(e) - 1];
-    if (to) {
-      e.preventDefault();
-      if (!e.repeat) app.choose(to);
-    }
-  }
-  keys(shortcut);
+  /** back is the browser's own way back or on: out of Progress, or into it. */
+  const back = (e: PopStateEvent) => app.show(e.state?.beside ? "progress" : app.stage);
 
   const EDGE = "edge w-full flex-none"; // the header and the footer
 
@@ -171,8 +158,6 @@
   layer(
     Rank.coming,
     (e) => {
-      shortcut(e);
-      if (e.defaultPrevented) return;
       if (e.key === "Tab" || e.key === " ") e.preventDefault(); // no jump of the focus or the page meanwhile
       early.push({ e, to: wanted });
     },
@@ -208,7 +193,7 @@
 {#if noKeys()}
   <!-- a phone without a keyboard cannot type: no round is started and no mode is shown -->
   <main class="grid min-h-dvh grid-cols-[minmax(0,1fr)] place-items-center px-5"><NoKeyboard /></main>
-  <div class="[zoom:var(--font-scale)] fixed inset-x-4 top-0"><Toasts top /></div>
+  <div class="[zoom:var(--font-scale)] fixed inset-x-4 top-2 flex justify-center"><Toasts /></div>
 {:else}
 <!-- The page is as tall as the window. Every size in it comes from the window (app.css), none from the content: a
      lower window has less space around the frame, and one too low for the page shows all of it smaller
@@ -232,11 +217,10 @@
         {#if slow}<p class="headline pt-(--line-room) text-sub" role="status">{T.page.loading}</p>{/if}
       </div>
     </main>
-    <Toasts top={low} />
     <Board ready={boardShown} bind:zoom={fit} />
   </div>
   </div>
   <!-- positioned, so that the board's shadow is under it and the panels of its buttons hang from it -->
-  <div class="{EDGE} relative h-[calc(var(--foot)/var(--label))] {boardShown ? '' : 'invisible'}"><Footer modes={!view.asking} /></div>
+  <div class="{EDGE} relative h-[calc(var(--foot)/var(--label))] {boardShown ? '' : 'invisible'}"><Footer /></div>
 </div>
 {/if}

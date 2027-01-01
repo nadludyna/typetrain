@@ -74,7 +74,8 @@
   }
   .laps .last {
     background: var(--faint);
-    animation: rise 420ms var(--ease) backwards;
+    transform-origin: bottom;
+    animation: rise 260ms var(--ease) backwards;
   }
   .laps .enough {
     background: color-mix(in oklab, var(--good-round) 55%, var(--tray));
@@ -84,7 +85,7 @@
   }
   @keyframes rise {
     from {
-      height: 0;
+      scale: 1 0;
     }
   }
   /* the pace for words */
@@ -116,8 +117,8 @@
     background: color-mix(in srgb, var(--key) 45%, transparent);
     text-align: left;
     transition:
-      background-color 120ms var(--ease),
-      color 120ms var(--ease);
+      background-color 90ms var(--ease),
+      color 90ms var(--ease);
   }
   button:hover {
     background: var(--key);
@@ -151,7 +152,7 @@
   }
   .quiet .shape {
     opacity: 0.7;
-    transition: opacity 120ms var(--ease);
+    transition: opacity 90ms var(--ease);
   }
   .quiet:hover {
     color: var(--ink);

@@ -27,9 +27,12 @@ export async function bring(page: Page, data: unknown = demo()) {
   expect((await page.request.post("/api/import", { data })).ok()).toBe(true);
 }
 
-/** remember writes what the browser keeps, by its keys without their "tt."; it runs in the page. */
+/** remember writes what the browser keeps, by its keys without their "tt."; it runs in the page. Past the first visit's
+ * question the guide has said all it has to say, unless a test names what it has said. */
 const remember = (kept: Record<string, unknown>) => {
-  for (const [k, v] of Object.entries(kept)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
+  const said = ["letter", "memory", "check", "back", "level", "chosen", "bars", "tab"];
+  const all = { ...(kept.checkedIn ? { guide: said } : {}), ...(kept.screen ? { stage: kept.screen } : {}), ...kept };
+  for (const [k, v] of Object.entries(all)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
 };
 
 /** keep sets what the browser keeps before the page loads, again at every load. */

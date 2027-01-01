@@ -88,7 +88,7 @@
   function dip(ch: string) {
     section
       ?.querySelector(`[data-key="${CSS.escape(ch)}"] > .face`)
-      ?.animate([{ translate: "0 0" }, { translate: "0 5px", offset: 0.25 }, { translate: "0 0" }], { duration: 200, easing: EASE });
+      ?.animate([{ translate: "0 0" }, { translate: "0 5px", offset: 0.25 }, { translate: "0 0" }], { duration: 130, easing: EASE });
   }
   // A key moves at most once a second, however fast it is pressed: its side and the tray behind it differ in brightness,
   // and an area must not flicker (photosensitive users)

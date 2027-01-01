@@ -39,7 +39,7 @@
   .key,
   .closed {
     position: relative;
-    transition: box-shadow 260ms var(--ease);
+    transition: box-shadow 160ms var(--ease);
     display: grid;
     width: 100%;
     height: var(--tall);
@@ -66,7 +66,7 @@
     position: absolute;
     inset: 0;
     background: var(--tint-face);
-    transition: clip-path 260ms var(--ease);
+    transition: clip-path 160ms var(--ease);
   }
   /* what the round is about: it glows in its finger's colour */
   .about :is(.key, .closed) {
