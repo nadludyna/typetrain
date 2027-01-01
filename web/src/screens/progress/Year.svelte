@@ -50,16 +50,16 @@
     background: var(--heat) padding-box;
   }
   .of-0 {
-    --heat: var(--well);
+    --heat: color-mix(in oklab, var(--ink) 10%, var(--tray)); /* an empty day is seen too */
   }
   .of-1 {
-    --heat: color-mix(in oklab, var(--good-round) 32%, var(--well));
+    --heat: color-mix(in oklab, var(--good-round) 40%, var(--well));
   }
   .of-2 {
-    --heat: color-mix(in oklab, var(--good-round) 54%, var(--well));
+    --heat: color-mix(in oklab, var(--good-round) 59%, var(--well));
   }
   .of-3 {
-    --heat: color-mix(in oklab, var(--good-round) 77%, var(--well));
+    --heat: color-mix(in oklab, var(--good-round) 79%, var(--well));
   }
   .of-4 {
     --heat: var(--good-round);

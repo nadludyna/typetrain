@@ -11,7 +11,7 @@
 </script>
 
 <div class="card tray">
-  <Result result={{ title: T.finish.title(letters.length), note: T.finish.note, flaws: [], next: T.finish.start }} go={() => app.next("practice")} />
+  <Result result={{ title: T.finish.title(letters.length), flaws: [], next: T.finish.start }} go={() => app.next("practice")} />
 </div>
 
 <style>

@@ -129,7 +129,6 @@ export const T = {
   },
   finish: {
     title: (n: number) => s("finish.title", { n }),
-    note: s("finish.note"),
     start: s("finish.start"),
   },
   result: {
