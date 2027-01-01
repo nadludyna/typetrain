@@ -159,6 +159,11 @@
   --lit-face: oklch(from var(--c) 0.76 calc(c * 1.1) h);
   --lit-side: oklch(from var(--c) 0.55 c h);
 }
+/* On the board all the letters are open at once, so there the colours are quieter: the key to press and the text lead */
+.cap {
+  --tint-face: oklch(from var(--c) 0.35 calc(c * 0.62) h);
+  --tint-side: oklch(from var(--c) 0.25 calc(c * 0.52) h);
+}
 :root[data-theme="light"] :is(.cap, .hue) {
   --tint-face: oklch(from var(--c) 0.86 calc(c * 0.76) h);
   --tint-side: oklch(from var(--c) 0.71 calc(c * 0.9) h);
@@ -665,9 +670,8 @@
   }
 }
 
-/* Children that take turns in one place, one visible at a time. A new child fades in; a covered one (`under`) stays
-   mounted and fades out; ui/stack.ts fades out a removed one. The old goes ahead of the new, or two texts would be read
-   through each other. Opacity only: nothing moves when a screen changes. */
+/* Children that take turns in one place, one visible at a time; a covered one (`under`) stays mounted. They change at once,
+   with the header and the board: a screen that faded in would be seen putting itself together */
 @utility stack {
   position: relative;
   display: grid;
@@ -675,26 +679,9 @@
   & > * {
     grid-area: 1 / 1;
     min-width: 0;
-    animation: fade 180ms 60ms var(--ease) backwards;
-    /* seen from the first frame: stacks are nested, and a delay here would be waited for twice */
-    transition: opacity 180ms 60ms var(--ease);
   }
   & > .under {
-    opacity: 0;
     visibility: hidden;
-    transition:
-      opacity 90ms var(--ease),
-      visibility 90ms;
-  }
-  & > .picture {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    animation: none;
-  }
-  & > .picture * {
-    animation: none !important;
-    transition: none !important;
   }
 }
 

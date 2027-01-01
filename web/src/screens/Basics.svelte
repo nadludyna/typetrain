@@ -145,7 +145,7 @@
 
 {#snippet rings()}
   <div class="steps">
-    <span class="round">{T.basics.round(round + 1, list.length)}</span>
+    <span class="round">{T.round(round + 1, list.length)}</span>
     <ol class="way" aria-label={T.page.steps}>
       {#each STEPS as id, i (id)}
         <li class={["stop", { linked: i < STEPS.length - 1, passed: done.has(id) && i < STEPS.length - 1 && done.has(STEPS[i + 1] ?? id) }]}>

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PracticeStats, Result } from "../core/api-types";
 import { type Pace, Round } from "../core/round";
 import { app } from "../core/state.svelte";
+import { forget } from "./letters";
 import { marks } from "./marks.svelte";
 import { fillAfter, passedBy, practiceSource } from "./practice";
 
@@ -21,7 +22,7 @@ const stats = (level: number): PracticeStats => ({
 /** endAt ends a round begun at word level 1 or 2. */
 async function endAt(from: number, now: PracticeStats) {
   app.practice = stats(from);
-  const saved = { newGoal: 0, consistency: null, pairs: [] };
+  const saved = { newGoal: 0, consistency: null, pairs: [], words: [] };
   vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(url.includes("/stats") ? now : saved)));
   return practiceSource().finish(new Round({ mark: () => {}, extras: () => {} }));
 }
@@ -46,11 +47,11 @@ describe("the word level after a round of Practice", () => {
 
   it("is said once passed, with what the next one brings, and nothing is said of any other round", async () => {
     expect(await endAt(1, stats(2))).toMatchObject({
-      title: "Level 1 passed",
-      next: "Next: Level 2, 500 most common words",
+      opened: { title: "Level 1 passed", what: "Now level 2: 500 most common words" },
+      next: "Start level 2",
     });
     expect(marks.passed).toBe(1);
-    expect(await endAt(2, stats(2))).toMatchObject({ title: "", next: "Next round" });
+    expect(await endAt(2, stats(2))).toMatchObject({ got: "", opened: null, next: "Next round" });
     expect(marks.passed).toBeNull();
   });
 
@@ -64,6 +65,7 @@ describe("the word level after a round of Practice", () => {
   it("is the server's when a round starts, whatever level an older page kept in the browser", async () => {
     vi.stubGlobal("localStorage", { getItem: (key: string) => (key === "tt.level" ? "3" : null), setItem: () => {} });
     const asked: number[] = [];
+    forget();
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       if (url.includes("/stats")) return new Response(JSON.stringify(stats(2)));
       asked.push(JSON.parse(String(init?.body)).level);
@@ -93,7 +95,7 @@ describe("the end of a round of Practice", () => {
     vi.stubGlobal("fetch", async (url: string, { body }: { body?: string }) => {
       if (url.includes("/stats")) return new Response(JSON.stringify(app.practice));
       sent.push(JSON.parse(body ?? ""));
-      return new Response(JSON.stringify({ newGoal: 0, consistency: null, pairs: [] }));
+      return new Response(JSON.stringify({ newGoal: 0, consistency: null, pairs: [], words: [] }));
     });
     const r = new Round({ mark: () => {}, extras: () => {} });
     r.append([["ab"]]);

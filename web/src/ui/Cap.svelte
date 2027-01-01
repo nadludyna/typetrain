@@ -5,6 +5,8 @@
     blank?: boolean;
     /** locked */
     closed?: boolean;
+    /** the letter to be found from memory: the key keeps its colour and has no letter on it */
+    secret?: boolean;
   }
 </script>
 
@@ -57,7 +59,7 @@
   style:--c={color}
 >
   <span class="face">
-    {#if label}<span class="legend">{label}</span>{/if}
+    {#if label && !s?.secret}<span class="legend">{label}</span>{/if}
     {#if across}
       <svg class="space" width="30" height="12" viewBox="0 0 24 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v5h20V2" /></svg>
     {/if}
@@ -168,8 +170,7 @@
   .blank {
     background: var(--well);
   }
-  .blank.now .legend,
-  .blank:not(.now) > .face {
+  .blank > .face {
     visibility: hidden;
   }
   /* forced colours remove every background, and with it the keys: here a key is an outline, its lines are in the colour of

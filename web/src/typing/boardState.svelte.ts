@@ -16,8 +16,6 @@ export interface BoardState {
   fingers?: boolean;
   /** The bumps on F and J, and whether they pulse. Without it the keys have none. */
   pulse?: boolean;
-  /** No fingers' colours: for a typist who knows the fingers (Reinforce). */
-  plain?: boolean;
 }
 
 export const Layer = { screen: 0, card: 1 } as const;
@@ -73,6 +71,10 @@ export function ownsBoard(owner: Owner): boolean {
 
 /** VIEW_MS is the shortest time a screen, the board or the page's look stays before it changes again. */
 export const VIEW_MS = 500;
+
+/** SWITCH_MS is the same for a change of mode: shorter, or a click would seem not to be taken, and still no more than
+ * five changes a second, which is under three flashes. */
+export const SWITCH_MS = 200;
 
 /** settled follows a value, but changes at most once per `ms`: the first change applies at once, a change that comes
  * too soon waits, and only the last one counts. It keeps large areas from flickering when a shortcut is hammered.

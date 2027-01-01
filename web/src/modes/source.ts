@@ -21,7 +21,7 @@ export interface Source {
   /** finish saves the round and says what it did. */
   finish(r: Round): Promise<RoundResult>;
   /** lit is the colour of each letter typed so far that is the one the round is about, "" for the others. */
-  lit?(r: Round): string[];
-  /** aim is the letter the round is about, and its colour in the text to come; null for none. */
-  aim?(): { letter: string; ink: string } | null;
+  lit(r: Round): string[];
+  /** aims is the colour of each letter to come that the words were chosen for, "" for the others. */
+  aims(text: string): string[];
 }

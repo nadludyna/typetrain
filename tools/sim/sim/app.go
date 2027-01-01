@@ -92,15 +92,12 @@ func (a *App) Step() int { return a.step }
 // Round types one Learn round and sends it, as the page does.
 func (a *App) Round(t *Typist, from Words, rng *rand.Rand) error {
 	candidates := a.t.Words.Gen.Words(a.open)
-	if from == RandomWords || from == FocusedWords {
-		// Every check must contain the focus letter. Only the focused control also requires it in practice.
+	if from == FocusedWords {
 		var st learn.Stats
 		if err := a.get("/api/learn/stats", &st); err != nil {
 			return err
 		}
-		if from == FocusedWords || slices.ContainsFunc(st.Letters, func(l trainer.Letter) bool { return l.Char == st.Focus && l.Level >= float64(st.Check) }) {
-			candidates = slices.DeleteFunc(candidates, func(w string) bool { return !strings.Contains(w, st.Focus) })
-		}
+		candidates = slices.DeleteFunc(candidates, func(w string) bool { return !strings.Contains(w, st.Focus) })
 	}
 	res, err := a.typeRound(t, from, rng, "learn", a.learn, candidates)
 	if err != nil {

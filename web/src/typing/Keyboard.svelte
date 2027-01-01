@@ -17,7 +17,7 @@
   // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with a blank plate for every
   // other key of a real keyboard, so that all the rows end at the same edges.
   // caps says what each key shows (typing/caps.ts). Every open key is tinted in its finger's colour and the next one is
-  // whole in it; on a plain board the keys are grey and the next one is in the accent. A pressed key moves down.
+  // whole in it. A pressed key moves down.
   import type { Layout } from "../core/api-types";
   import { homeKey, letterOf } from "../core/keys";
   import { EASE, reduced } from "../core/motion";
@@ -31,7 +31,6 @@
     caps,
     next = "",
     pulse,
-    plain = false,
     fingers = false,
   }: {
     layout: Layout;
@@ -39,8 +38,6 @@
     next?: string;
     /** the bumps on F and J, where the fingers look for them: whether they pulse; without it there are none */
     pulse?: boolean;
-    /** no fingers' colours */
-    plain?: boolean;
     /** the fingertips lie on the keys (Fingers.svelte) */
     fingers?: boolean;
   } = $props();
@@ -69,7 +66,7 @@
           char: k.char,
           r,
           home: !!k.home,
-          color: plain ? "var(--key-plain)" : (layout.fingers[k.finger]?.color ?? ""),
+          color: layout.fingers[k.finger]?.color ?? "",
           x: PAD + at * PITCH,
           y: PAD + r * ROW,
           w: wide * PITCH - GAP,
@@ -108,7 +105,7 @@
 
 <svelte:window onkeydown={press} />
 
-<section bind:this={section} aria-label={T.page.keyboard} class={["board", { plain }]} style:width="{WIDTH}px" style:height="{HEIGHT}px">
+<section bind:this={section} aria-label={T.page.keyboard} class="board" style:width="{WIDTH}px" style:height="{HEIGHT}px">
   {#each wells as w (`${w.x} ${w.y}`)}
     <span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>
   {/each}
@@ -155,16 +152,5 @@
   }
   .at {
     position: absolute;
-  }
-  .plain {
-    --open-side: var(--key-side);
-    --open-ink: var(--key-on);
-    --open-top: var(--key);
-  }
-  /* no finger has a colour here, so the key to press is whole in the accent */
-  .board.plain :global(.cap.open.now) {
-    --lit-face: var(--accent);
-    --lit-side: var(--accent-side);
-    --on-key: var(--on-accent);
   }
 </style>

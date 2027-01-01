@@ -15,9 +15,9 @@ import (
 // Round is what the words of a round are chosen from.
 type Round struct {
 	Letters  map[string]KeyStat
-	Open     int // how many letters are open
-	Reviews  []Review
-	Previous []string // avoid the preceding Learn round during checks
+	Open     int      // how many letters are open
+	Reviews  []Review // what the round also brings more of, the worst first
+	Previous []string // the words of the round before, which the one from memory leaves out
 	Focus    string   // the letter every word of Learn has, "" in Practice
 	Hands    Hands
 	Recent   []string // the words of the round so far
@@ -25,10 +25,9 @@ type Round struct {
 
 // Portions is the next words of a round, a few at a time, and what its words lean on.
 type Portions struct {
-	Words  [][]string `json:"words"`
-	Focus  string     `json:"focus"` // the letter every word of Learn has, "" in Practice
-	Review *Review    `json:"review,omitempty"`
-	Pairs  []Pair     `json:"pairs"` // the slow pairs the round brings more of. Never nil: the page gets []
+	Words [][]string `json:"words"`
+	Focus string     `json:"focus"` // the letter every word of Learn has, "" in Practice
+	Pairs []Pair     `json:"pairs"` // the slow pairs the round brings more of. Never nil: the page gets []
 }
 
 // Pair is a pair of letters that costs the typist more than usual, and why.
@@ -91,10 +90,10 @@ type builder struct {
 	behind []string   // the letters that are not mastered: the furthest from it first, and later while their words rest
 	turn   int        // which of them is next
 	fresh  *family    // the words that are new at the level, nil for none
-	review *Review
-	drills *family
-	budget int
-	last   int // the word before the next one, -1 for one that is not in the pool
+	review string     // the letter or the pair the round also brings more of, "" for none (planReview)
+	drills *family    // the words that have it
+	budget int        // how many of them are still to come
+	last   int        // the word before the next one, -1 for one that is not in the pool
 }
 
 func (g *Generator) build(r Round, p Params) *builder {
@@ -235,7 +234,7 @@ func (b *builder) slowPairs() []Pair {
 // Portions is the next n portions of the round.
 func (g *Generator) Portions(n int, r Round, p Params) Portions {
 	b := g.build(r, p)
-	out := Portions{Words: make([][]string, n), Focus: r.Focus, Pairs: b.slowPairs(), Review: b.review}
+	out := Portions{Words: make([][]string, n), Focus: r.Focus, Pairs: b.slowPairs()}
 	done := len(r.Recent) / portionWords
 	b.turn = 2 * done // so the letters go on taking turns from one request to the next
 	for i := range out.Words {
@@ -248,7 +247,7 @@ func (g *Generator) Portions(n int, r Round, p Params) Portions {
 			if word < 0 {
 				word = b.next(part)
 			}
-			if b.review != nil && strings.Contains(b.words[word], b.review.Target) {
+			if b.review != "" && strings.Contains(b.words[word], b.review) {
 				b.budget--
 			}
 			b.use(word)

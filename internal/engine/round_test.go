@@ -447,7 +447,7 @@ func TestPortions_EveryWordOfLearnHasTheLetter(t *testing.T) {
 	}
 }
 
-func TestCheckPrefersOtherWordsAndWeakCompanions(t *testing.T) {
+func TestPortions_FromMemoryOtherWordsAndWeakCompanions(t *testing.T) {
 	g := realGen(7)
 	r := everything(g)
 	r.Focus = "s"

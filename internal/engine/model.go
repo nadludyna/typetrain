@@ -4,7 +4,6 @@ package engine
 import (
 	"encoding/json"
 	"math"
-	"strings"
 )
 
 type Params struct {
@@ -39,11 +38,9 @@ type Params struct {
 	ShortLetters int     // a round begins and ends on words of this many letters or fewer
 
 	// Learn's own rules; off while LearnWords is 0.
-	LearnWords    int // the words of a round of Learn, each with the letter it is about
-	LearnGain     int // percentage points per correct word during guided practice
-	LearnHalf     int // end of guided practice, in %
-	LearnCheck    int // start of the first-attempt check, in %
-	LearnRequired int // clean first attempts required in one check
+	LearnWords int // the words of a round of Learn, each with the letter it is about
+	LearnGain  int // what each of them typed right adds to that letter, in %
+	LearnHalf  int // where a letter's first half ends, in %: a round goes no further than the end of the half it began in
 }
 
 func (p Params) learns() bool { return p.LearnWords > 0 }
@@ -129,33 +126,14 @@ func Update(s KeyStat, smp Sample, p Params) KeyStat {
 	return s
 }
 
-// Filled advances at most one stage. Corrections count in practice, but only
-// the original words count in a check. A failed check never removes progress.
-func Filled(s KeyStat, keys []Sample, focus string, p Params) KeyStat {
-	switch {
-	case s.Fill < p.LearnHalf:
-		s.Fill = min(p.LearnHalf, s.Fill+Right(keys, focus)*p.LearnGain)
-	case s.Fill < p.LearnCheck:
-		gain := Right(keys, focus) * (p.LearnCheck - p.LearnHalf) / p.LearnWords
-		s.Fill = min(p.LearnCheck, s.Fill+gain)
-	case s.Fill < 100:
-		words := Words(keys)
-		if len(words) < p.LearnWords {
-			return s
-		}
-		clean := 0
-		for _, w := range words[:p.LearnWords] {
-			if w.Cut || !strings.Contains(w.Text, focus) {
-				return s
-			}
-			if !w.Missed {
-				clean++
-			}
-		}
-		if clean >= p.LearnRequired {
-			s.Fill = 100
-		}
+// Filled is the letter after so many words of a round about it were typed right: each adds LearnGain, up to the end of the
+// half that the round began in.
+func Filled(s KeyStat, right int, p Params) KeyStat {
+	end := 100
+	if s.Fill < p.LearnHalf {
+		end = p.LearnHalf
 	}
+	s.Fill = min(end, s.Fill+right*p.LearnGain)
 	return s
 }
 

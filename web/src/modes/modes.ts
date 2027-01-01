@@ -2,13 +2,14 @@
 // which mode it is. A new mode is a new entry.
 
 import type { Component } from "svelte";
+import { LETTERS } from "../core/basics";
 import { app, type Mode } from "../core/state.svelte";
-import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
+import { type Caps, fullCaps, learnCaps } from "../typing/caps";
+import Letter from "./Letter.svelte";
 import Level from "./Level.svelte";
 import { learnSource } from "./learn";
 import { marks } from "./marks.svelte";
 import Pace from "./Pace.svelte";
-import Path from "./Path.svelte";
 import { practiceSource } from "./practice";
 import type { LineProps } from "./result";
 import type { Source } from "./source";
@@ -28,30 +29,24 @@ export interface ModeView {
   line: Component<LineProps>;
   /** what the keys show */
   caps: () => Caps;
-  /** the board has no fingers' colours */
-  plain?: boolean;
-  /** the fingertips lie on the keys */
-  hands?: boolean;
-  /** true always guides, false never guides, otherwise help after a pause or miss. */
-  guide?: () => boolean;
+  /** the key of every letter is lit, not only of one that the typist stands still before or has just missed */
+  guided?: () => boolean;
 }
 
 export const MODES: Record<Mode, ModeView> = {
   learn: {
     source: learnSource,
     choices: () => [app.replaced.learn],
-    top: Path,
+    top: Letter,
     line: Way,
-    caps: () => learnCaps(marks.aim?.step === "memory" || marks.aim?.step === "check" ? marks.aim.letter : ""),
-    hands: true,
-    guide: () => app.hints,
+    caps: () => learnCaps(marks.aim?.step === "memory" ? marks.aim.letter : ""),
+    guided: () => marks.aim?.step === "new",
   },
   practice: {
     source: practiceSource,
     choices: () => [app.replaced.practice],
     top: Level,
     line: Pace,
-    caps: practiceCaps,
-    plain: true,
+    caps: () => fullCaps(LETTERS),
   },
 };

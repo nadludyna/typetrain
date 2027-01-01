@@ -3,12 +3,13 @@
 // (core/round.ts), so every round fills the level by as much.
 
 import { get } from "../core/api";
-import type { PracticeResult, PracticeStats } from "../core/api-types";
+import type { Portions, PracticeResult, PracticeStats } from "../core/api-types";
 import type { Pace } from "../core/round";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
+import { aimInkOf, inkOf } from "./learn";
 import { LetterStream } from "./letters";
 import { marks } from "./marks.svelte";
 import { refreshStats } from "./refresh";
@@ -29,13 +30,24 @@ export function passedBy(before: PracticeStats["standing"], after: PracticeStats
   return before.fill < 100 && after.fill >= 100 ? after.level : null;
 }
 
+/** hardIn is the pairs of letters the typist finds hardest that these words bring more of: what the round is about. */
+function hardIn({ words: portions, pairs }: Portions): string[] {
+  const words = portions.flat();
+  return pairs.map((p) => p.pair).filter((pair) => words.filter((w) => w.includes(pair)).length > 1);
+}
+
 export function practiceSource(): Source {
   // the word level of the round on the screen, set when it starts: the rounds may move it at any end of one
   let level = app.practice?.standing.level ?? 1;
-  let targets: string[] = [];
   let stream = new LetterStream("practice", level);
+  let hard: string[] = [];
+  /** the letters of a text that stand in one of these pairs */
+  const inPair = (text: string, i: number) =>
+    hard.some((p) => text.startsWith(p, i) || (i > 0 && text.startsWith(p, i - 1)));
   return {
     mode: "practice",
+    aims: (text) => [...text].map((ch, i) => (inPair(text, i) ? aimInkOf(ch) : "")),
+    lit: (r) => r.samples.map((s, i) => (s && !s.errors && inPair(r.text, i) ? inkOf(s.char) : "")),
     words: () => WORDS,
     async start() {
       // on a fresh page the first text may be asked for before the stats have come, and they say the word level
@@ -43,33 +55,31 @@ export function practiceSource(): Source {
       level = app.practice.standing.level;
       stream = new LetterStream("practice", level);
       const first = await stream.start();
-      targets = first.pairs.map(({ pair }) => pair);
       marks.passed = null;
+      hard = hardIn(first);
+      marks.hard = hard;
       return first;
     },
     next: (r) => stream.next(r, WORDS),
     async finish(r) {
       const round = stream.result(r, WORDS);
-      // A family selected by the generator may not occur in a shortened round.
-      const words = r.soFar();
-      const pairs = [...new Set(targets)].filter((pair) => words.some((word) => word.includes(pair))).slice(0, 2);
       const before = app.practice?.standing;
       await stream.send<PracticeResult>(round);
       // the round is saved: stats that do not come say so, not that the round is lost
-      await refreshStats().catch(() => toast(T.server));
+      await refreshStats(true).catch(() => toast(T.server));
       const now = app.practice;
       if (before && now) marks.passed = passedBy(before, now.standing);
       const at = now?.standing.level ?? level;
-      const opened = marks.passed !== null && marks.passed < at;
+      const opened = marks.passed !== null && marks.passed < at && now;
       return {
         round,
-        showAccuracy: true,
         flaws: r.flaws(),
-        title: marks.passed ? T.level.done(marks.passed) : pairs.length ? T.result.pairs(pairs.join(" · ")) : "",
-        next:
-          opened && now
-            ? T.result.nextIs(`${T.level.at(at)}, ${T.level.words(now.wordLevels[at - 1] ?? 0)}`)
-            : T.result.next,
+        words: WORDS,
+        got: marks.passed && !opened ? T.level.done(marks.passed) : "",
+        opened: opened
+          ? { title: T.level.done(marks.passed ?? 0), what: T.level.opens(at, now.wordLevels[at - 1] ?? 0) }
+          : null,
+        next: opened ? T.level.start(at) : T.result.next,
         card: null,
       };
     },

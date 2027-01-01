@@ -27,12 +27,6 @@ class State {
   /** hasKeys: a key was pressed in this visit, so there is a keyboard to type on (core/phone.svelte.ts) */
   hasKeys = $state(false);
 
-  hints = $state(keptOneOf("hints", [true, false], true));
-  toggleHints() {
-    this.hints = !this.hints;
-    keep("hints", this.hints);
-  }
-
   /** keyboard: shown in each mode */
   keyboard = $state<Record<Mode, boolean>>({ learn: true, practice: true, ...kept("keyboard", {}) });
 

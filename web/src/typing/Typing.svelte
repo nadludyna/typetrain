@@ -21,6 +21,7 @@
   import { whole as rounded } from "../modes/look";
   import type { ModeView } from "../modes/modes";
   import type { Live, RoundResult } from "../modes/result";
+  import Opened from "../modes/Opened.svelte";
   import Result from "../modes/Result.svelte";
   import type { Card, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
@@ -78,22 +79,30 @@
   const row = $derived(Math.max(0, starts.findLastIndex((s) => s <= pos)));
   let whole = $state(false); // the round's last word is on the screen: no line comes after the last one
   const scroll = $derived.by(() => {
+    if (shown) return 0; // the round from its beginning
     const to = row - (shownLines >= 3 ? 1 : 0);
     if (!whole) return Math.max(0, to);
-    // Centre a complete, short Learn exercise in the space already reserved
-    // for text. The caret and letters share the same translated layer.
-    if (source.mode === "learn" && starts.length < shownLines) return (starts.length - shownLines) / 2;
+    // a text of fewer lines stands at the top of its place: the words that come back go on under it, and nothing moves
     return Math.max(0, Math.min(to, starts.length - shownLines));
   });
 
   const slots = $derived(source.words());
+  /** how much lower than its first line the text begins, in lines: one shorter than its place stands in the middle of it,
+   * from its first key to its end. The words that come back have the room under it. */
+  const low = $derived.by(() => {
+    if (shownLines < 3) return 0;
+    const words = chars.join("").split(" ").filter(Boolean);
+    if (words.length < slots) return 0; // more of it is on the way
+    const end = words.slice(0, slots).join(" ").length;
+    return Math.max(0, shownLines - starts.filter((s) => s < end).length) / 2;
+  });
   const next = $derived(chars[pos] ?? "");
 
   let paces = $state.raw<Pace[]>([]); // how fast each word was, of the round typed or, until it is begun, of the last one
-  /** the colour of each letter that did its work: the presses that counted of the letter a round is about (Learn) */
+  /** the colour of each letter that did its work: the presses that counted of the letters a round is about */
   let lit = $state.raw<string[]>([]);
-  /** the letter the words of the round were chosen for (Learn) */
-  let aim = $state.raw<{ letter: string; ink: string } | null>(null);
+  /** the colour of the letters to come that the words of the round were chosen for */
+  let aims = $state.raw<string[]>([]);
   /** measureWords is how fast each word was, once one more or one less of them is typed. */
   function measureWords() {
     paces = round.paces();
@@ -118,6 +127,7 @@
     // the server sends whole portions: what is after the round's last letter is not shown
     const end = round.endAt < 0 ? round.text.length : round.endAt;
     chars.push(...round.text.slice(before, end));
+    aims = source.aims(round.text.slice(0, end));
     marks.push(...round.marks.slice(before, end));
     slips.push(...round.slips.slice(before, end));
     setLines(before);
@@ -129,9 +139,7 @@
   function setLines(kept: number) {
     if (!cols) measure();
     const from = starts.at(-1) ?? 0;
-    const end = round.endAt >= 0;
-    const balance = source.mode === "learn" && end && !kept;
-    starts = [...starts.slice(0, -1), ...breakLines(chars.join(""), cols, { from, kept, end, balance })];
+    starts = [...starts.slice(0, -1), ...breakLines(chars.join(""), cols, { from, kept, end: round.endAt >= 0 })];
   }
 
   /** measure reads how many characters and lines the window has room for. On a change the text is set anew, at once: a
@@ -174,7 +182,6 @@
       clear();
       round = new Round(draw, source.words());
       texts++;
-      aim = source.aim?.() ?? null;
       add(words);
     } catch {
       noText();
@@ -207,6 +214,7 @@
   function clear() {
     chars = [];
     lit = [];
+    aims = [];
     marks = [];
     slips = [];
     extras = {};
@@ -231,7 +239,7 @@
   async function fadeIn(from: number) {
     if (reduced()) return;
     await tick();
-    const below = starts[Math.ceil(scroll + shownLines)] ?? chars.length;
+    const below = starts[scroll + shownLines] ?? chars.length;
     for (let i = from; i < below; i++)
       spans[i]?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WORDS_MS, easing: EASE });
   }
@@ -259,7 +267,7 @@
     }
     pos = round.pos;
     presses++;
-    if (source.lit) lit = source.lit(round);
+    lit = source.lit(round);
     const word = round.wordsTyped > typed;
     typed = round.wordsTyped;
     if (word) {
@@ -338,6 +346,7 @@
       else {
         // nothing goes on by itself: the next text is asked for by the key that says so (Result.svelte)
         shown = result;
+        show(done);
         started = busy = false;
         round = new Round(draw); // it takes no keys
         return;
@@ -353,6 +362,15 @@
     round = new Round(draw);
     started = false; // with the round: the line under the text counts the new one, which has no press yet
     await load();
+  }
+
+  /** show leaves the text of a finished round where it was, with the letters that had a mistake marked, those set right too. */
+  function show(r: Round) {
+    const stop = r.backFrom < 0 ? r.text.length : r.backFrom;
+    for (let i = 0; i < chars.length; i++) {
+      if (i < stop && r.samples[i]?.errors) marks[i] = Mark.Wrong;
+      slips[i] = "";
+    }
   }
 
   keys(onKey);
@@ -438,7 +456,6 @@
     if (!k) return false;
     generation++;
     clear();
-    aim = source.aim?.() ?? null;
     round = k.round;
     round.draw = draw;
     ({ cols, starts, missed } = k);
@@ -449,18 +466,18 @@
     typed = round.wordsTyped;
     measureWords();
     numbers = typed ? { wpm: round.wpm() ?? 0, accuracy: round.accuracy() } : null;
-    started = true;
-    pause = "away"; // the next letter or space goes on
+    started = round.startTime !== null;
+    if (started) pause = "away"; // the next letter or space goes on
     if (missed >= 0) more(missed); // words that were on their way when the screen closed
     return true;
   }
 
-  // leaving the screen with a round under way keeps it for when the mode opens again, its time stopped
+  // leaving the screen with a round keeps it for when the mode opens again, its time stopped: the text is the same one
   $effect(() => () => {
     clearTimeout(waiting);
     // what is on its way for this screen (a save's next round, words) lands nowhere: the save itself still goes
     generation++;
-    if (round.startTime === null || busy) return;
+    if (!round.text || busy) return;
     round.pause(round.lastKey ?? performance.now());
     stash({
       source,
@@ -476,8 +493,8 @@
 
   const caps = $derived(view.caps());
 
-  // In Reinforce a letter is lit once the typist stands still before it, and the next time
-  // after a miss
+  // In the first round of a letter of Learn every key is lit (view.guided). Else a letter is lit once the typist stands still
+  // before it, and the next time after a miss
   const STUCK_MS = 1500;
   let stuck = $state(false);
   $effect(() => {
@@ -490,17 +507,16 @@
     void presses;
     return (round.typedSamples().findLast((s) => s.char === next)?.errors ?? 0) > 0;
   });
-  const helped = $derived(view.guide?.() ?? (stuck || slipped));
+  const helped = $derived(view.guided?.() || stuck || slipped);
 
   const light = $derived(kbShown && helped && !ended && !shown ? next : "");
 
   board(Layer.screen, () => ({
-    // During recall the finger still moves, but the key label stays hidden until the result.
-    caps: Object.fromEntries(Object.entries(caps).map(([key, cap]) => [key, cap.blank && (shown) ? {} : cap])),
-    plain: view.plain,
+    // the key asked from memory is seen while it helps, and once the round is over
+    caps: Object.fromEntries(Object.entries(caps).map(([key, cap]) => [key, cap.secret && (key === light || shown) ? {} : cap])),
     next: light,
     shown: kbShown,
-    fingers: view.hands,
+    fingers: true,
   }));
 
   // the line under the text: the numbers of the round, and what it waits for
@@ -545,8 +561,9 @@
     <!-- a little wider than the text, so the caret is whole before its first letter -->
     <div
       bind:this={box}
-      class={["typed relative -mr-4 -ml-2 overflow-hidden pr-4 pl-2 sharp-layer [contain:layout_paint]", { away: shown }]}
+      class={["typed relative -mr-4 -ml-2 overflow-hidden pr-4 pl-2 sharp-layer [contain:layout_paint]", { away: shown?.opened }]}
       style:height="calc(var(--lines) * 1lh)"
+      style:translate="0 calc({low} * 1lh)"
       data-text-window
     >
       <span bind:this={cell} class="invisible absolute" aria-hidden="true">0</span>
@@ -555,18 +572,18 @@
         <div bind:this={slide} class={["slide relative h-[1lh]", { glides: shownLines > 1 }]} style:--scroll={scroll}>
           <!-- before the letters in the page, so under their ink. None without a text (the server did not answer): there is
                nothing to type -->
-          {#if chars.length}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
-          <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" style:--aim={aim?.ink} data-text>
+          {#if chars.length && !shown}<Caret col={pos - (starts[row] ?? 0)} {row} line="{cols} {row}" />{/if}
+          <div class="relative whitespace-pre {texts > 1 ? 'appear' : ''}" data-text>
             {#each chars as ch, i (i)}{#if firsts.has(i)}<br />{/if}{#if extras[i]?.length}<span class="extra {firsts.has(i + 1) || i === chars.length - 1 ? 'last' : ''}">{extras[i].join("")}</span
-                >{/if}<span bind:this={spans[i]} class={[LETTER[marks[i] ?? Mark.Untyped], lit[i] && marks[i] === Mark.Right && "lit", ch === aim?.letter && !marks[i] && "aim", back >= 0 && i >= back && !marks[i] && "back"]} style:--lit={lit[i] || undefined} data-m={marks[i]}>{slips[i] || ch}</span
+                >{/if}<span bind:this={spans[i]} class={[LETTER[marks[i] ?? Mark.Untyped], lit[i] && marks[i] === Mark.Right && "lit", aims[i] && !marks[i] && "aim", back >= 0 && i >= back && !marks[i] && "back"]} style:--lit={lit[i] || undefined} style:--aim={aims[i] || undefined} data-m={marks[i]}>{slips[i] || ch}</span
               >{/each}
           </div>
         </div>
       {/key}
     </div>
-    {#if shown}<div class="absolute inset-0"><Result result={shown} go={() => busy || load()} /></div>{/if}
   </div>
-  <Line {live} {waits} />
+  {#if shown && !shown.opened}<Result result={shown} go={() => busy || load()} />{:else}<div class={{ away: shown }}><Line {live} {waits} /></div>{/if}
+  {#if shown?.opened}<div class="absolute inset-0"><Opened result={shown} go={() => busy || load()} /></div>{/if}
 </section>
 
 <style>

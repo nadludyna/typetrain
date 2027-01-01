@@ -1,5 +1,5 @@
 // What the keys show in each mode. The keyboard is the map of the hands: which keys are in play, in their
-// fingers' colours (Keyboard.svelte) but for Reinforce. How well a letter goes in Learn is said over the text
+// fingers' colours (Keyboard.svelte), the same in every mode. How well a letter goes in Learn is said over the text
 // (modes/Path.svelte).
 
 import { app } from "../core/state.svelte";
@@ -21,17 +21,9 @@ export function unchanged(before: Caps, now: Caps): Caps {
   return out;
 }
 
-/** learnCaps shows the open letters, but for the one to be found from memory; the rest are locked. */
+/** learnCaps shows the open letters, without the letter on the one to be found from memory; the rest are locked. */
 export const learnCaps = (hidden: string): Caps =>
-  Object.fromEntries((app.learn?.letters ?? []).map((l) => [l.char, { closed: !l.open, blank: l.char === hidden }]));
-
-/** practiceCaps shows every letter that the words of the level have. */
-export function practiceCaps(): Caps {
-  const absent = app.practice?.absent[app.practice.standing.level - 1] ?? "";
-  return Object.fromEntries(
-    (app.practice?.letters ?? []).map((l) => [l.char, { closed: !l.count && absent.includes(l.char) }]),
-  );
-}
+  Object.fromEntries((app.learn?.letters ?? []).map((l) => [l.char, { closed: !l.open, secret: l.char === hidden }]));
 
 /** fullCaps opens these keys and leaves the rest locked. */
 export const fullCaps = (keys: Iterable<string>): Caps => Object.fromEntries([...keys].map((k) => [k, {}]));

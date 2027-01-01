@@ -74,6 +74,7 @@ function build(lang: Lang) {
       github: s("page.github"),
       loading: s("page.loading"),
     },
+    round: (n: number, total: number) => s("round", { n, total }),
     /** what each mode is, in a few words */
     what: {
       basics: s("checkin.toBasics"),
@@ -83,20 +84,19 @@ function build(lang: Lang) {
     live: {
       wpm: s("live.wpm"),
       /** after the number of words of a round, 30 */ words: s("live.words"),
-      check: s("live.check"),
-      memory: s("live.memory"),
     },
     level: {
-      save: s("level.save"),
       at: (n: number) => s("level.at", { n }),
+      /** after how full it is, 25 % */ completed: s("level.completed"),
       /** what a level is */
       words: (n: number) => s("level.words", { n: written(n) }),
       done: (n: number) => s("level.done", { n }),
+      opens: (n: number, words: number) => s("level.opens", { n, words: written(words) }),
+      start: (n: number) => s("level.start", { n }),
       /** what a level has over the one before it; a few of the words follow */
     },
     keyboard: {
       show: s("keyboard.show"),
-      hints: s("keyboard.hints"),
       hide: s("keyboard.hide"),
     },
     /** name: what a screen reader calls a part of the page that has no words of its own */
@@ -106,19 +106,19 @@ function build(lang: Lang) {
       space: s("name.space"),
     },
     letter: {
-      newTitle: s("letter.newTitle"),
       openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
     },
     /** the letter a round of Learn is about */
     aim: {
-      guided: s("aim.guided"),
-      recall: s("aim.recall"),
-      check: (l: string) => s("aim.check", { L: up(l) }),
-      retry: s("aim.retry"),
-      repeat: (l: string) => s("aim.repeat", { L: up(l) }),
-      done: s("aim.done"),
-      /** the next round is about its second half, or its first one */
+      letter: (l: string) => s("aim.letter", { L: up(l) }),
+      learned: (n: number, all: number) => s("aim.learned", { n, all }),
+      /** what a round is about: a new letter, the same one from memory, or one more round of one learned */
+      new: (l: string, finger: string) =>
+        s(finger.endsWith("p") ? "aim.newPinky" : "aim.new", { L: up(l), finger: fingers[finger] ?? "" }),
+      again: (l: string) => s("aim.again", { L: up(l) }),
+      done: (l: string) => s("aim.done", { L: up(l) }),
       memory: (l: string) => s("aim.memory", { L: up(l) }),
+      next: (l: string) => s("aim.next", { L: up(l) }),
       by: (l: string, finger: string) =>
         s(finger.endsWith("p") ? "aim.byPinky" : "aim.by", { L: up(l), finger: fingers[finger] ?? "" }),
     },
@@ -135,19 +135,14 @@ function build(lang: Lang) {
       stay: s("finish.stay"),
     },
     result: {
-      extra: s("result.extra"),
-      prior: (n: number, all: number) => s("result.prior", { n, all }),
-      slow: s("result.slow"),
-      cleanNow: s("result.cleanNow"),
-      first: s("result.first"),
-      goal: s("result.goal"),
-      pairs: (pairs: string) => s("result.pairs", { pairs }),
-      done: s("result.done"),
-      review: s("result.review"),
+      pace: (n: number) => s("result.pace", { n }, n),
+      /** how many of the round's words had no mistake, and all of them */
+      right: (n: number, all: number) => s("result.right", { n, all }),
       clean: s("result.clean"),
       next: s("result.next"),
-      /** what the next round is about, where it is something new */
-      nextIs: (what: string) => s("result.nextIs", { what }),
+      /** the pairs of letters that the round of Reinforce brings more of: one or two */
+      pairs: ([a = "", b]: string[]) =>
+        s("result.pairs", { pairs: b ? s("result.both", { a: up(a), b: up(b) }) : up(a) }),
       accuracy: s("result.accuracy"),
       speed: s("result.speed"),
     },
@@ -161,7 +156,6 @@ function build(lang: Lang) {
     },
     basics: {
       thumb: s("basics.thumb"),
-      round: (n: number, total: number) => s("basics.round", { n, total }),
       name: {
         hands: s("basics.name.hands"),
         ladder: s("basics.name.ladder"),

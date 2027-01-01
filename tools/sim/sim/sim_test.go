@@ -91,8 +91,8 @@ func TestApp_RoundsOpenLetters(t *testing.T) {
 				t.Fatal(err)
 			}
 			before := app.Open()
-			// Allow room for checks that need another attempt.
-			for range 5 * before * map[Words]int{AppWords: 1, RandomWords: 5}[from] {
+			// the app needs two rounds a letter; words drawn at random, more
+			for range 2 * before * map[Words]int{AppWords: 1, RandomWords: 10}[from] {
 				if err := app.Round(ty, from, rng); err != nil {
 					t.Fatal(err)
 				}

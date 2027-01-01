@@ -182,11 +182,9 @@ func Default() Config {
 			Returns:      []int{1, 3, 9},
 			ShortLetters: 4,
 
-			LearnWords:    10,
-			LearnGain:     5,
-			LearnHalf:     50,
-			LearnCheck:    75,
-			LearnRequired: 9,
+			LearnWords: 10,
+			LearnGain:  5,
+			LearnHalf:  50,
 		},
 		WordLevels: []int{200, 500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000},
 		Levels: levels.Params{

@@ -1,7 +1,8 @@
 // What a finished round did. It stands in the place of the text until the typist goes on (Result.svelte).
 
-import type { Review, Round } from "../core/api-types";
+import type { Round } from "../core/api-types";
 import type { Flaw, Pace } from "../core/round";
+import { T } from "../core/texts.svelte";
 import type { Card } from "./source";
 
 /** What the line under the text shows of a round: the one being typed, or the last one until the next is there. */
@@ -27,23 +28,25 @@ export interface LineProps {
 
 export interface RoundResult {
   round: Pick<Round, "wpm" | "accuracy">;
-  /** Reinforce reports accuracy alongside speed after the round. */
-  showAccuracy?: boolean;
-  study?: {
-    letter: string;
-    first: number;
-    total: number;
-    goal: number | undefined;
-    review?: (Review & { count: number; clean: number }) | undefined;
-  };
   /** the words that had a mistake */
   flaws: Flaw[][];
-  /** what the round got: a letter, a level; "" for neither */
-  title: string;
+  /** how many words it had */
+  words: number;
+  /** the letter it has finished, in words; "" for none */
+  got: string;
+  /** a level passed, and the one it opened: they take the place of the text */
+  opened: { title: string; what: string } | null;
   /** what comes next */
   next: string;
   /** a card in place of all this */
   card: Card | null;
+}
+
+/** howOf is how the round went: its speed, if it has one (keys that came at once have none), and its words with no mistake. */
+export function howOf({ round, flaws, words }: RoundResult): string {
+  const pace = Math.round(round.wpm);
+  const right = flaws.length ? T.result.right(words - flaws.length, words) : T.result.clean;
+  return pace ? `${T.result.pace(pace)}, ${right}` : right;
 }
 
 /** What the typist does lately is the mean of this many rounds: one round says little. */

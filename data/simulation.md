@@ -10,17 +10,17 @@ A round of Learn has 10 words, one of Reinforce 25 (`internal/engine/round.go`).
 
 In Learn every word has the letter the round is about: the first one that is not learnt yet or, when all are, the one most mistyped. The generator multiplies each candidate’s frequency and recency weight by `1 + 10 × e`, where `e` is the largest exponentially smoothed error rate among its other letters. The focus letter is common to every candidate and would mask differences. For example, an error rate of 0.1 doubles the weight relative to a candidate with no recorded errors, all else equal.
 
-Guided practice fills the key to 50% and recall to 75%. Corrections count in both stages. A check avoids the previous Learn round’s words while alternatives remain. Only the first ten words count, including errors elsewhere in a word. At least nine must be correct on the first attempt. Otherwise the key stays at 75% for another check. This threshold is a design choice. The score measures word accuracy with optional finger guidance, not unaided recall or a fixed typing speed.
+A letter takes two rounds: the first with its key on the screen, the second from memory. Each fills half of the letter and ends when every word has been typed right, so there is no check to fail. The second round avoids the words of the first while alternatives remain.
 
 ### How Learn schedules extra practice
 
 1. From the last 20 saved rounds across modes, take only Learn rounds and their first ten words. Ignore retries. For each letter and ordered pair, keep the last 12 words containing it. Count at most one miss per word. A pair refers to an error on the second key after a correct first key, within the same word. A skipped suffix supplies no observed transitions.
 2. Flag two or more misses unless the last three attempts were clean. For timing, use the median of clean within-word intervals up to two seconds, excluding the first key and intervals after an error. Require at least 20 baseline intervals and five timed examples for the target. Flag a target when its median exceeds 1.4 times the personal median. Three consecutive timed examples at or below that limit clear the timing flag.
 3. Rank active error signals by `misses / (observations + 4)`, then consider timing-only signals. Prefer pairs on ties. Pick one target compatible with the focus and available vocabulary. The focus itself already appears in every word.
-4. Try to include two examples, or three for three or more misses outside a check. Try positions 2, 5 and 8. Naturally occurring examples count towards the quota and can also exceed it. Short vocabularies and limits on similar word forms can reduce coverage. This extra practice is separate from the ordinary frequency and recency weights.
-5. The check still requires nine correct words out of ten on the first attempt. Speed affects practice selection only. An already completed letter can receive extra practice without losing its status. The result shows the historical signal and how many words containing the target were entirely correct on the first try this time. These two measures have different denominators.
+4. Try to include two examples, or three for three or more misses. Try positions 2, 5 and 8. Naturally occurring examples count towards the quota and can also exceed it. Short vocabularies and limits on similar word forms can reduce coverage. This extra practice is separate from the ordinary frequency and recency weights.
+5. All this only affects which words are chosen. A completed letter can receive extra practice without losing its status.
 
-The thresholds are tunable design choices. To evaluate them with people, compare equal practice time and score previously unseen words with hints off after a delay.
+The thresholds are tunable design choices. To evaluate them with people, compare equal practice time and score previously unseen words, typed from memory after a delay.
 
 In Reinforce:
 
@@ -37,7 +37,7 @@ In Reinforce:
 - **Everyday words** are the second baseline in Practice: words of the level drawn as often as they come in everyday text.
 - **The typist.** Each letter starts with a share of mistakes and a time per press drawn between two bounds, and every press of it moves both a little closer to a floor. Three kinds: a beginner and a middle typist, who learn, and a fast, steady one, who does not. Their numbers are in `sim.Default` and `sim.Kinds`.
 - **The typist with real hands**, for speed in everyday text. Every pair of letters has its own delay, the tenth press in a row teaches less than the first, skill fades a little when it is not used, and a word typed often becomes one move (`Params.Hands`). The quick typist here learns too.
-- **The control group.** A beginner gets pairs of letters next to each other in the opening order, so opened at about the same time, both letters equally weak. A coin decides which letter of a pair is hidden: the app receives its presses as clean and at the round's mean time. It takes the letter for an average one and leans on it only as it would on that, during its Learn stages and while the typist is behind the goal in Practice. The typist still learns it whenever it comes in a word.
+- **The control group.** A beginner gets pairs of letters next to each other in the opening order, so opened at about the same time, both letters equally weak. A coin decides which letter of a pair is hidden: the app receives its presses as clean and at the round's mean time. It takes the letter for an average one and leans on it only as it would on that, during its Learn rounds and while the typist is behind the goal in Practice. The typist still learns it whenever it comes in a word.
 
 Every random source has a fixed seed, so a run repeats exactly. Every table has the same typists; some give them weak letters or slow pairs, so the same measure differs a little between tables.
 
@@ -53,21 +53,21 @@ Median of 20 typists of each kind. Stuck: did not open every letter in 1000 roun
 
 | typist | words | half the letters | all 26 | stuck | again | different |
 |---|---|--:|--:|--:|--:|--:|
-| beginner | the app | 45 | 95 | 0 | 5 % | 212 |
-| beginner | random with focus | 43 | 95 | 0 | 20 % | 201 |
-| beginner | random words | 94 | 886 | 2 | 19 % | 66 |
-| middle | the app | 40 | 84 | 0 | 5 % | 240 |
-| middle | random with focus | 40 | 83 | 0 | 16 % | 220 |
-| middle | random words | 92 | 867 | 2 | 19 % | 65 |
-| fast, steady | the app | 42 | 93 | 0 | 5 % | 224 |
-| fast, steady | random with focus | 44 | 101 | 0 | 18 % | 197 |
-| fast, steady | random words | 95 | 908 | 2 | 20 % | 62 |
+| beginner | the app | 24 | 50 | 0 | 1 % | 327 |
+| beginner | random with focus | 24 | 50 | 0 | 10 % | 306 |
+| beginner | random words | 76 | 766 | 0 | 16 % | 106 |
+| middle | the app | 24 | 50 | 0 | 1 % | 327 |
+| middle | random with focus | 24 | 50 | 0 | 10 % | 306 |
+| middle | random words | 76 | 766 | 0 | 16 % | 106 |
+| fast, steady | the app | 24 | 50 | 0 | 1 % | 327 |
+| fast, steady | random with focus | 24 | 50 | 0 | 10 % | 306 |
+| fast, steady | random words | 76 | 766 | 0 | 16 % | 106 |
 
 <!-- /sim -->
 
-All three groups take the same first-attempt check. In training, the unrestricted random group draws from all available words, so many words cannot advance the current letter. The focused random group draws uniformly from words containing the target letter in all stages. This second comparison isolates the added value of word selection beyond requiring a target letter.
+The unrestricted random group draws from all available words, so many words cannot advance the current letter. The focused random group draws uniformly from words containing the target letter. This second comparison isolates the added value of word selection beyond requiring a target letter.
 
-The median beginner opened the last letter in 95 rounds with both the app and focused random words. The app reduced immediate word repetition from 20% to 5%. These simulations do not establish faster learning in people. Opening the last letter precedes completing it.
+The median beginner opened the last letter in 50 rounds with both the app and focused random words. The app reduced immediate word repetition from 10% to 1%. These simulations do not establish faster learning in people. Opening the last letter precedes completing it.
 
 ### The control group
 
@@ -77,13 +77,13 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 1.3 % | 4.2 % | 1.3 % |
-| random with focus | 1.5 % | 3.6 % | 1.3 % |
-| random words | 12.1 % | 12.0 % | 5.5 % |
+| the app | 1.4 % | 4.6 % | 1.2 % |
+| random with focus | 1.3 % | 3.9 % | 1.2 % |
+| random words | 11.1 % | 10.8 % | 5.1 % |
 
 <!-- /sim -->
 
-After 180 rounds the simulated mistake rate for visible weak letters was 1.3% with the app and 1.5% with focused random sampling. For hidden weak letters the corresponding rates were 4.2% and 3.6%. Hiding errors also changes which words the simulator repeats and when it passes a check, even for focused random sampling. The seen–hidden contrast alone cannot isolate the effect of adaptive word selection. The simulator models practice effects and does not measure retention in human learners.
+After 180 rounds the simulated mistake rate for visible weak letters was 1.4% with the app and 1.3% with focused random sampling. For hidden weak letters the corresponding rates were 4.6% and 3.9%. Hiding errors also changes which words the simulator repeats, even for focused random sampling. The seen–hidden contrast alone cannot isolate the effect of adaptive word selection. The simulator models practice effects and does not measure retention in human learners.
 
 ## Practice
 
@@ -159,8 +159,8 @@ With the app the slow letters it saw come close to the rest, while those it neve
 
 | words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 50 | 3060 | 41 | 6775 | 133 ms |
-| without the hands | 50 | 2867 | 38 | 5194 | 222 ms |
+| the app | 50 | 3195 | 41 | 6775 | 133 ms |
+| without the hands | 50 | 3110 | 38 | 5194 | 222 ms |
 | random words | 763 | 49857 | 217 | 42976 | 209 ms |
 
 <!-- /sim -->

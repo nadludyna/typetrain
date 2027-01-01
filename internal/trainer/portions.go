@@ -54,7 +54,8 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 	if !practice {
 		round.Reviews = known.Reviews
 		round.Focus = gen.RoundFocus(now.Letters, round.Open, p)
-		if fill := now.Letters[round.Focus].Fill; fill >= p.LearnCheck && fill < 100 {
+		// the round from memory is on other words than the one with the key shown
+		if fill := now.Letters[round.Focus].Fill; fill >= p.LearnHalf && fill < 100 {
 			last, err := t.Store.Rounds(user, storage.ModeLearn, 1)
 			if err != nil {
 				return engine.Portions{}, err

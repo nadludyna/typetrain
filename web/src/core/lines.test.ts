@@ -40,14 +40,6 @@ describe("breakLines", () => {
     expect(lines(text, breakLines(text, 10))).toEqual(["aa", "responsibility", "bb"]);
   });
 
-  it("balances the whole short exercise without leaving a single word on the last row", () => {
-    const text = "one two six ten red cat sky dog";
-    expect(lines(text, breakLines(text, 24, { end: true, balance: true }))).toEqual([
-      "one two six ten",
-      "red cat sky dog",
-    ]);
-  });
-
   it("counts the columns a width has", () => {
     expect(columns(894, 24)).toBe(37);
     expect(columns(894, 24.5)).toBe(36);

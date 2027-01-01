@@ -6,13 +6,12 @@ import (
 	"strings"
 )
 
-// Review is a recommendation based on first attempts. A target is a single
-// letter or an ordered pair, never a transition across a space.
+// Review is what the typist often misses or is slow at, by first attempts: a letter, or a pair of letters in a word.
 type Review struct {
-	Target string `json:"target"`
-	Misses int    `json:"misses"`
-	Seen   int    `json:"seen"`
-	Slow   bool   `json:"slow"`
+	Target string
+	Misses int
+	Seen   int
+	Slow   bool
 }
 
 type observation struct {
@@ -120,10 +119,10 @@ func (b *builder) planReview() {
 		if len(f.words) == 0 {
 			continue
 		}
-		b.review = &r
+		b.review = r.Target
 		b.drills = f
 		b.budget = 2
-		if r.Misses >= 3 && (b.Letters[b.Focus].Fill < b.p.LearnCheck || b.Letters[b.Focus].Fill == 100) {
+		if r.Misses >= 3 {
 			b.budget = 3
 		}
 		for _, word := range b.Recent {

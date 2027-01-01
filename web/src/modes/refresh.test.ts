@@ -27,6 +27,7 @@ describe("the numbers of a letter after a round", () => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
     vi.stubGlobal("fetch", async (url: string) => {
       if (url.endsWith("/results")) saved++;
+      if (url.endsWith("/portion")) return new Response(JSON.stringify({ words: [], pairs: [] }));
       return new Response(JSON.stringify(answer()));
     });
     await refreshStats();

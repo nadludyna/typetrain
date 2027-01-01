@@ -17,7 +17,7 @@
   import ModeScreen from "./screens/ModeScreen.svelte";
   import Basics from "./screens/Basics.svelte";
   import Board from "./typing/Board.svelte";
-  import { keysHidden, settled, VIEW_MS } from "./typing/boardState.svelte";
+  import { keysHidden, settled, SWITCH_MS, VIEW_MS } from "./typing/boardState.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
   import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";
@@ -25,7 +25,6 @@
   import Toasts from "./ui/Toasts.svelte";
   import { dismiss, toast } from "./ui/messages.svelte";
   import { scrollKey } from "./ui/scroll";
-  import { stack } from "./ui/stack";
 
   const modeOf = (screen: Screen): Mode | null => (screen === "basics" ? null : screen);
   const mode = $derived(modeOf(app.screen));
@@ -37,8 +36,8 @@
   }
   const asking = $derived(app.asking);
   const wanted = $derived<View>({ screen: app.screen, asking });
-  // it changes twice a second at most, as the board does: a shortcut pressed again and again must not make it flicker
-  const settledView = settled(() => wanted, VIEW_MS);
+  // it changes as seldom as the board does: a shortcut pressed again and again must not make it flicker
+  const settledView = settled(() => wanted, SWITCH_MS);
   const view = $derived(settledView());
   const viewMode = $derived(modeOf(view.screen));
   // the page is shown once its numbers and its first text (or the first visit's question) are there, or could not be
@@ -194,7 +193,7 @@
 
   const EDGE = "edge w-full flex-none"; // the header and the footer
 
-  // A screen asked for so soon after a change that it is not shown yet (VIEW_MS): the keys typed meanwhile are meant for
+  // A screen asked for so soon after a change that it is not shown yet (SWITCH_MS): the keys typed meanwhile are meant for
   // it, not for the text still on the page. They wait and are given to it when it comes, with the times they were typed at
   const coming = () => view.screen !== wanted.screen;
   let early: { e: KeyboardEvent; to: View }[] = [];
@@ -253,7 +252,7 @@
       <h1 class="sr-only">{view.asking ? NAME : T.nav[view.screen]}</h1>
       <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board. With the keyboard
            hidden the round has the board's place too -->
-      <div class="stack min-h-0 flex-1" {@attach stack}>
+      <div class="stack min-h-0 flex-1">
         {#key view.asking ? "asking" : view.screen}
           <div class="scrolls {ready ? '' : 'invisible'} {low ? 'low' : ''}">
             {#if view.asking}<Checkin />{:else if view.screen === "basics"}<Basics />{:else}<ModeScreen mode={view.screen} />{/if}

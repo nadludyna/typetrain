@@ -15,12 +15,6 @@
 
 <footer class="flex h-full w-full items-center">
   <Reset />
-  {#if mode === "learn" && shown}
-    <button type="button" class="tab quiet hints ml-auto flex items-center gap-2 px-2.5" aria-pressed={app.hints} aria-label={T.keyboard.hints} onclick={once(() => app.toggleHints())}>
-      <svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true"><rect x="1" y="1" width="24" height="14" rx="7" stroke="currentColor" fill="none" stroke-width="1.5"/><circle cx={app.hints ? 18 : 8} cy="8" r="4" fill="currentColor"/></svg>
-      <span>{T.keyboard.hints}</span>
-    </button>
-  {/if}
   {#if mode}
     <button type="button" class="tab quiet -mr-2.5 ml-auto flex gap-2 px-2.5 portrait:max-[24rem]:-mr-0.75" aria-label={does} aria-keyshortcuts="Alt+K" {@attach tip(() => ({ text: does, keys: "alt k" }))} onclick={once(() => app.toggleKeyboard(mode))}>
       <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"
@@ -33,9 +27,6 @@
 </footer>
 
 <style>
-  .hints + button { margin-left: 4px; }
-  .hints[aria-pressed=true] svg { color: var(--good-round); }
-  @media (max-width: 32rem) { .hints span { display: none; } }
   .arrow {
     transition: rotate 240ms var(--ease);
   }

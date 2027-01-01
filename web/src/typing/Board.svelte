@@ -5,7 +5,7 @@
   // round.
   import { app } from "../core/state.svelte";
   import { fit } from "../ui/fit";
-  import { type BoardState, boardOwner, hideKeys, ownsBoard, paced, settled, VIEW_MS } from "./boardState.svelte";
+  import { type BoardState, boardOwner, hideKeys, ownsBoard, paced, settled, SWITCH_MS, VIEW_MS } from "./boardState.svelte";
   import { type Caps, unchanged } from "./caps";
   import Keyboard, { PITCH } from "./Keyboard.svelte";
 
@@ -19,7 +19,7 @@
   // Limits on brightness changes (photosensitive users): the whole board changes at most every VIEW_MS and one key
   // lights at most twice a second (paced), however fast the user types or switches screens.
 
-  const owner = settled(boardOwner, VIEW_MS);
+  const owner = settled(boardOwner, SWITCH_MS);
   // while the owner is unmounted and the next one is not there yet, the last state stays on the board
   let last: BoardState = { caps: {} };
   const now = $derived.by(() => {
@@ -36,7 +36,6 @@
     return before.caps;
   });
   const pulse = $derived(now.pulse);
-  const plain = $derived(!!now.plain);
   const fingers = $derived(!!now.fingers);
   const shown = settled(() => now.shown !== false, VIEW_MS);
   $effect.pre(() => hideKeys(!shown()));
@@ -85,7 +84,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div {@attach fit({ pitch: PITCH, zoomed: (z) => (zoom = z) })} class={["place w-fit flex-none", { gone, opening }]} inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} {plain} {fingers} />
+          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} {fingers} />
         </div>
       {/if}
     </div>

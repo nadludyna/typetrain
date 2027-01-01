@@ -9,7 +9,6 @@
   import { MODES } from "../modes/modes";
   import type { Card } from "../modes/source";
   import Typing from "../typing/Typing.svelte";
-  import { stack } from "../ui/stack";
 
   let props: { mode: Mode } = $props();
 
@@ -45,9 +44,9 @@
 </script>
 
 <!-- the row over the text stays while a card stands in the text's place -->
-<div class="mode flex h-full flex-col">
+<div class={["mode flex h-full flex-col", mode]}>
   <div class="flex h-(--top-row) flex-none flex-col justify-start"><view.top finished={card === "finish"} /></div>
-  <div class="place stack min-h-0 flex-1" {@attach stack}>
+  <div class="place stack min-h-0 flex-1">
     <div class={card ? "under" : ""}>
       <Typing {source} {view} {after} />
     </div>
@@ -61,5 +60,11 @@
   /* a card's first line stands where the text's does: the row over both is the space */
   .mode {
     --card-top: 0px;
+  }
+  /* a round of Reinforce has more than twice the words of one of Learn: smaller, all of them are in sight */
+  .practice {
+    --text-line: calc(150px / 4);
+    --lines: 4;
+    --text-size: 27px;
   }
 </style>

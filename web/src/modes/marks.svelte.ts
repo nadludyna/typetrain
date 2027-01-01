@@ -1,14 +1,11 @@
 // What the line under the text knows of the round and the row over the text shows: the letter of Learn (Way.svelte,
-// Path.svelte) and the level of Reinforce (Pace.svelte, Level.svelte).
-
-import type { Review } from "../core/api-types";
+// Letter.svelte) and the level of Reinforce (Pace.svelte, Level.svelte).
 
 /** Aim is what the round on the screen is about. */
 export interface Aim {
   letter: string;
-  review?: Review;
-  /** Guided practice, recall, check, or review after the alphabet */
-  step: "new" | "memory" | "check" | "again";
+  /** its first round, its second one, from memory, or one more when every letter is full */
+  step: "new" | "memory" | "again";
 }
 
 class Marks {
@@ -20,6 +17,8 @@ class Marks {
   fill = $state.raw<number | null>(null);
   /** the level of Reinforce that the last round passed; null once the next round is there */
   passed = $state.raw<number | null>(null);
+  /** the pairs of letters the words of Reinforce's round were chosen for */
+  hard = $state.raw<string[]>([]);
 }
 
 export const marks = new Marks();

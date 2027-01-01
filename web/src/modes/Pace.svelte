@@ -35,7 +35,7 @@
     void speed.set(to.wpm, run);
   });
 
-  const big = $derived(`${shown() ? whole(speed.current) : live.slots}`);
+  const big = $derived(shown() ? `${whole(speed.current)}` : "00");
 
   // The words count from the level the round was begun at: the stats after it have them already, and come while its text is
   // still there. Stats that come late, into a round already begun, are still those from before it
@@ -62,27 +62,44 @@
   );
 </script>
 
-<Line
-  data-pace={live.typing ? "now" : live.numbers ? "last" : "rest"}
-  idle={!shown()}
-  {waits}
->
-  {#snippet numbers()}
-    <span class="big" data-speed>{big}</span><span class="unit"><span class={{ off: !shown() }}>{T.live.wpm}</span><span class={{ off: shown() }}>{T.live.words}</span></span><span class="big off">{"0".repeat(Math.max(0, (mean < 100 ? 2 : 3) - big.length))}</span>
-  {/snippet}
-  <!-- how far the round is: the bars say it to the eye -->
-  {#snippet beside()}<Bars {bars} slots={live.slots} now={live.typing || !live.numbers} /><span class="sr-only" data-count>{live.count}</span>{/snippet}
+<Line data-pace={live.typing ? "now" : live.numbers ? "last" : "rest"} {waits} why={live.typing ? "" : marks.hard.length ? T.result.pairs(marks.hard) : `${live.slots} ${T.live.words}`}>
+  <span class="sr-only" data-count>{live.count}</span>
+  {#if live.typing}
+    <div class="stats">
+      <div class="numbers" aria-hidden="true">
+        <span class={["big", { off: !shown() }]} data-speed>{big}</span><span class="unit">{T.live.wpm}</span><span class="big off">{"0".repeat(Math.max(0, (mean < 100 ? 2 : 3) - big.length))}</span>
+      </div>
+      <!-- how far the round is: the bars say it to the eye -->
+      <Bars {bars} slots={live.slots} now />
+    </div>
+  {/if}
 </Line>
 
 <style>
-  /* the bars after the number stay in place: the two units share one, as wide as the longer one, and the digits that the
-     typist's speed has more than the number leave room after them */
+  .stats {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: baseline;
+  }
+  .numbers {
+    display: flex;
+    flex: none;
+    margin-right: 28px;
+    align-items: baseline;
+  }
+  .big {
+    color: var(--ink);
+    font: 500 var(--digits) / 1 var(--font-mono);
+    letter-spacing: -0.04em;
+  }
   .unit {
-    display: inline-grid;
+    margin-left: 7px;
+    color: var(--sub);
+    font-size: calc(15px * var(--label));
+    font-weight: 500;
   }
-  .unit > span {
-    grid-area: 1 / 1;
-  }
+  /* the digits that the typist's speed has more than the number leave room after them, so the bars stay in place */
   .off {
     visibility: hidden;
   }

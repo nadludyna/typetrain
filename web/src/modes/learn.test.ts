@@ -5,7 +5,7 @@ import { app } from "../core/state.svelte";
 import { aimOf, fillAfter, learnSource } from "./learn";
 import { marks } from "./marks.svelte";
 
-const rules = { gain: 5, check: 75, required: 9, half: 50, words: 10 };
+const rules = { gain: 5, half: 50, words: 10 };
 const letter = (char: string, level: number): Letter => ({
   char,
   count: level,
@@ -38,8 +38,7 @@ describe("how a letter fills", () => {
     expect(fillAfter(rules, 0, [...words(3), ...words(2, false)])).toBe(15);
     expect(fillAfter(rules, 0, words(10))).toBe(50);
     expect(fillAfter(rules, 45, words(10))).toBe(50);
-    expect(fillAfter(rules, 50, words(10))).toBe(75);
-    expect(fillAfter(rules, 75, words(10))).toBe(75);
+    expect(fillAfter(rules, 50, words(10))).toBe(100);
     expect(fillAfter(rules, 100, words(10))).toBe(100);
   });
 });
@@ -64,26 +63,26 @@ describe("a round of Learn", () => {
     });
     const source = learnSource();
     const { words } = await source.start();
-    const during = { aim: marks.aim, letter: source.aim?.()?.letter };
+    const during = { aim: marks.aim, aimed: source.aims("as").map(Boolean) };
     const r = new Round({ mark: () => {}, extras: () => {} }, 2);
     r.append(words);
     for (const [i, k] of [...keys].entries()) r.type(k, 1000 + i * 100);
     return { ...during, ...(await source.finish(r)), sent: sent[0], now: marks.aim };
   }
 
-  it("says that the letter is half way, and that the next round is the same one from memory", async () => {
+  it("says nothing of the letter half way: the next round is the same one from memory", async () => {
     const got = await play(stats("s", letter("s", 0)), stats("s", letter("s", 50)));
-    expect(got).toMatchObject({ aim: { letter: "s", step: "new" }, letter: "s", flaws: [], card: null });
-    expect(got.title).toBe("Practice");
-    expect(got.next).toBe("Next: S without the label");
+    expect(got).toMatchObject({ aim: { letter: "s", step: "new" }, aimed: [false, true], flaws: [], card: null });
+    expect(got.got).toBe("");
+    expect(got.next).toBe("Next round");
     expect(got.sent).toMatchObject({ length: "words-10" });
     expect(got.now).toEqual({ letter: "s", step: "new" }); // the row over the text stays with the round until the next
   });
 
-  it("names the letter learnt, and the next one with its finger", async () => {
-    const got = await play(stats("s", letter("s", 75)), stats("a", letter("s", 100), letter("a", 0)));
-    expect(got).toMatchObject({ title: "Check passed", card: null });
-    expect(got.next).toMatch(/^Next: A, .*(finger|pinky)/);
+  it("names the letter learnt, and the next one", async () => {
+    const got = await play(stats("s", letter("s", 50)), stats("a", letter("s", 100), letter("a", 0)));
+    expect(got).toMatchObject({ got: "Letter S learned", card: null });
+    expect(got.next).toBe("Next letter: A");
   });
 
   it("keeps the words that had a mistake, each once", async () => {
@@ -97,6 +96,6 @@ describe("a round of Learn", () => {
   });
 
   it("is a card once the last letter is full", async () => {
-    expect((await play(stats("s", letter("s", 75)), stats("s", letter("s", 100)), "as sa", true)).card).toBe("finish");
+    expect((await play(stats("s", letter("s", 50)), stats("s", letter("s", 100)), "as sa", true)).card).toBe("finish");
   });
 });

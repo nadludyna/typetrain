@@ -61,14 +61,14 @@ func TestReviewRelativeTiming(t *testing.T) {
 
 func TestReviewFitsFocusAndBudget(t *testing.T) {
 	p := learnParams()
-	for _, tc := range []struct{ fill, miss, budget int }{{0, 2, 2}, {50, 3, 3}, {75, 3, 2}} {
+	for _, tc := range []struct{ fill, miss, budget int }{{0, 2, 2}, {50, 3, 3}} {
 		g := realGen(3)
 		r := everything(g)
 		r.Focus = "t"
 		r.Letters["t"] = KeyStat{Fill: tc.fill}
 		r.Reviews = []Review{{Target: "zz"}, {Target: "th", Misses: tc.miss}}
 		b := g.build(r, p)
-		if b.review == nil || b.review.Target != "th" || b.budget != tc.budget {
+		if b.review != "th" || b.budget != tc.budget {
 			t.Fatal(b.review, b.budget)
 		}
 		got := slices.Concat(g.Portions(2, r, p).Words...)[:10]
