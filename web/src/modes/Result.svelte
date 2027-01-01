@@ -33,8 +33,8 @@
   .place {
     height: 100%;
     container-type: size;
-    /* after the text has gone (typing/Text.svelte) */
-    animation: fade 320ms 160ms var(--ease) backwards;
+    /* from the moment the text has gone (typing/Text.svelte, away): the two are never seen together */
+    animation: fade 260ms 220ms var(--ease) backwards;
   }
   .result {
     display: flex;
