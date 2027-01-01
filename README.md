@@ -22,7 +22,14 @@ Exercises and the interface are in English. On GitHub Pages, your progress stays
 
 ## Run it yourself
 
-With [Docker](https://docs.docker.com/get-started/get-docker/):
+Get the code first and run everything from its folder:
+
+```sh
+git clone https://github.com/nadludyna/typetrain.git
+cd typetrain
+```
+
+With [Docker](https://docs.docker.com/get-started/get-docker/), once it is running:
 
 ```sh
 docker compose up --build
