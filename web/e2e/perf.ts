@@ -1,5 +1,5 @@
 // Typing latency: node e2e/perf.ts [--mode practice] [--runs 3]
-// [--slow 6] [--bare] [--against main] [--goal 15] [--port 3000], from web/.
+// [--slow 6] [--against main] [--goal 15] [--port 3000], from web/.
 // Three numbers: style recalc per key at full speed, key → caret start and the share
 // of slow frames with the CPU slowed down. Without --against it measures the
 // server on --port, and with --goal it fails when the slow frames are over that
@@ -21,7 +21,6 @@ const opt = {
   delay: 80,
   keys: 30, // fewer than the shortest round of Learn, 25 words, so that no round ends
   runs: Number(args.runs ?? 3),
-  bare: "bare" in args,
   against: args.against,
   rounds: Number(args.rounds ?? 2),
   // the slow frames' goal in %
@@ -64,8 +63,7 @@ const median = (a: number[]) => {
 
 async function oneRun(browser: Browser, cpu: number) {
   const ctx = await browser.newContext({ baseURL: opt.url, viewport: { width: 1920, height: 1080 } });
-  const keyboard = { learn: !opt.bare, practice: !opt.bare };
-  await keep(ctx, { checkedIn: true, screen: opt.mode, keyboard });
+  await keep(ctx, { checkedIn: true, screen: opt.mode });
   const page = await ctx.newPage();
   await page.goto("/");
   await page.waitForFunction((n) => document.querySelectorAll("[data-text] > span[data-m]").length > n, opt.keys + 1);
@@ -121,7 +119,7 @@ const numbers = ({ fast, slow }: Runs) => ({
   slow: median(slow.map((r) => r.slow)) * 100,
 });
 const fmt = (x: number, d = 1) => x.toFixed(d);
-const title = `mode ${opt.mode}${opt.bare ? " (bare: no keyboard)" : ""}, ${opt.keys} keys every ${opt.delay} ms`;
+const title = `mode ${opt.mode}, ${opt.keys} keys every ${opt.delay} ms`;
 
 if (!opt.against) {
   const n = numbers(await measure());

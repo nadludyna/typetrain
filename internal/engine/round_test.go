@@ -75,8 +75,8 @@ func TestPortions_OpenLettersOnly(t *testing.T) {
 	open := strings.Join(g.Order()[:g.Start()], "")
 	hands := ReadHands([][]Sample{missing("water"), typed(testWords, "wh", "om")}, testParams)
 	round := g.play(Round{Hands: hands}, testParams)
-	if len(round) != testParams.RoundWords() {
-		t.Fatalf("got %d words, want %d", len(round), testParams.RoundWords())
+	if len(round) != testParams.RoundPortions*portionWords {
+		t.Fatalf("got %d words, want %d", len(round), testParams.RoundPortions*portionWords)
 	}
 	for _, w := range round {
 		if strings.Trim(w, open) != "" {

@@ -36,13 +36,3 @@ export interface RoundResult {
   /** a card in place of all this */
   card: Card | null;
 }
-
-/** What the typist does lately is the mean of this many rounds: one round says little. */
-export const LATELY = 10;
-
-export const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
-
-/** latest is the mean of one number over the newest n rounds of a history; 0 with no rounds. */
-export function latest(history: Round[], n: number, of: (r: Round) => number): number {
-  return history.length ? mean(history.slice(0, n).map(of)) : 0;
-}

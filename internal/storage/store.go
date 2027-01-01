@@ -54,8 +54,9 @@ const (
 // them; those typed before are kept and shown, and move no word level.
 const KindSprint = "sprint"
 
-// KindCheck is the round of Learn that opens the next letter: a few
-// words of everyday text (learn.Check). Until 2027 one that was lost was Struck.
+// KindCheck is a round of Learn that opened the next letter in older versions.
+// The page no longer makes them; those typed before are kept, and one that was
+// lost is Struck.
 const KindCheck = "check"
 
 // KindChase is a round of Practice that another caret ended by catching the

@@ -5,7 +5,6 @@ import { fingerOf } from "../core/keys";
 import type { Pace } from "../core/round";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts";
-import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
 import { type Aim, marks } from "./marks.svelte";
@@ -44,19 +43,9 @@ export function learnSource(): Source {
     mode: "learn",
     words,
     async start() {
-      app.learn ??= await get<LearnStats>(statsOf("learn"));
+      app.learn ??= await get<LearnStats>("/api/learn/stats");
       const first = await stream.start();
-      const aim = aimOf(app.learn);
-      const review = first.review;
-      if (
-        review &&
-        first.words
-          .flat()
-          .slice(0, words())
-          .some((word) => word.includes(review.target))
-      )
-        aim.review = review;
-      marks.aim = aim;
+      marks.aim = aimOf(app.learn);
       return first;
     },
     next: (r) => stream.next(r, words()),

@@ -45,7 +45,7 @@
 </script>
 
 <!-- the row over the text stays while a card stands in the text's place -->
-<div class="mode flex h-full flex-col">
+<div class="flex h-full flex-col">
   <div class="flex h-(--top-row) flex-none flex-col justify-start"><view.top finished={card === "finish"} /></div>
   <div class="place stack min-h-0 flex-1" {@attach stack}>
     <div class={card ? "under" : ""}>
@@ -56,10 +56,3 @@
     {/if}
   </div>
 </div>
-
-<style>
-  /* a card's first line stands where the text's does: the row over both is the space */
-  .mode {
-    --card-top: 0px;
-  }
-</style>

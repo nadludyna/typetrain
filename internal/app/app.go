@@ -68,8 +68,8 @@ const policy = "default-src 'self'; script-src 'self'; style-src 'self'; style-s
 
 // permissions turns off what the page never uses: the camera, the microphone,
 // where you are, payments, sensors and the like.
-const permissions = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), " +
-	"accelerometer=(), gyroscope=(), magnetometer=(), display-capture=(), interest-cohort=()"
+const permissions = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), " +
+	"accelerometer=(), gyroscope=(), magnetometer=(), display-capture=()"
 
 // secure adds the security headers to every response.
 func secure(next http.Handler) http.Handler {

@@ -47,7 +47,7 @@ type Standing = Partial<PracticeStats["standing"]>;
 /** passLevel types a round of Practice after which the server says this standing. */
 async function passLevel(page: Page, standing: Standing, before: Standing = { level: 2, fill: 80 }) {
   let now = before;
-  await page.route("**/api/practice/stats?*", async (route) => {
+  await page.route("**/api/practice/stats", async (route) => {
     const response = await route.fetch();
     const body: PracticeStats = await response.json();
     body.standing = { ...body.standing, ...now };

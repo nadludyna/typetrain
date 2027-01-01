@@ -4,43 +4,15 @@ export interface Checkin {
   unlocked: number;
 }
 
-export interface Difficulty {
-  name: string;
-  mistakes: number;
-}
-
 export interface History {
-  last?: LastRound | null;
   rounds: Round[];
   count: number;
-  today: number;
-  since: number;
 }
 
 export interface Key {
   char: string;
   finger: string;
   home?: boolean;
-}
-
-export interface LastRound {
-  id?: string;
-  mode: string;
-  kind?: string;
-  difficulty?: string;
-  struck?: boolean;
-  level?: number;
-  fill?: number;
-  lap?: number;
-  length: string;
-  wpm: number;
-  accuracy: number;
-  chars: number;
-  consistency?: number | null;
-  unlocked?: number;
-  finishedAt: string;
-  keys?: Sample[];
-  words: Word[];
 }
 
 export interface Layout {
@@ -64,16 +36,12 @@ export interface LearnResult {
 export interface LearnStats {
   letters: Letter[];
   unlocked: number;
-  start: number;
   focus: string;
   gain: number;
   half: number;
   check: number;
-  required: number;
   words: number;
   history: History;
-  finished: number;
-  restarts: number;
 }
 
 export interface Letter {
@@ -100,23 +68,19 @@ export interface PortionRequest {
 export interface Portions {
   words: string[][];
   focus: string;
-  review?: Review | null;
   pairs: Pair[];
 }
 
 export interface PracticeResult {
   newGoal: number;
-  consistency: number | null;
 }
 
 export interface PracticeStats {
   letters: Letter[];
   goal: number;
-  calibrate: number;
   step: number;
   wordLevels: number[];
   standing: Standing;
-  difficulties: Difficulty[];
   history: History;
 }
 
@@ -131,13 +95,6 @@ export interface Result {
   difficulty: string;
   struck: boolean;
   level: number;
-}
-
-export interface Review {
-  target: string;
-  misses: number;
-  seen: number;
-  slow: boolean;
 }
 
 export interface Round {
@@ -171,10 +128,4 @@ export interface Standing {
   level: number;
   fill: number;
   gain: number;
-}
-
-export interface Word {
-  word: string;
-  wpm: number;
-  accuracy: number;
 }

@@ -35,7 +35,7 @@ type Config struct {
 	Lengths  []string // the round lengths a round may have. The page makes only words-25 now: the others are for older rounds
 
 	ConsistencyMinSeconds int
-	HistoryRounds         int  // so many of a mode's last rounds are sent to the page after every round, not all of them
+	HistoryRounds         int  // so many of a mode's last rounds the stats list: the page measures its bars by their mean speed
 	Guests                bool // a guest cookie per browser; off on GitHub Pages, where one guest is all
 	GuestDays             int  // how long a guest cookie lasts
 	Engine                engine.Params
@@ -46,7 +46,7 @@ type Config struct {
 	WordLevels            []int   // Practice's word levels: each takes the n most common words
 	Levels                levels.Params
 	Checkin               Checkin
-	Difficulties          []Difficulty // Practice's difficulties above the normal one, the mildest first. The page no longer offers them: they are for its older rounds
+	Difficulties          []string // Practice's difficulties above the normal one: each ended a round at so many mistakes. The page no longer offers them: they are for its older rounds
 }
 
 // ValidLength is whether a round of the kind may have the length: one of
@@ -60,21 +60,9 @@ func (c Config) ValidLength(kind, length string) bool {
 	return ok && err == nil && n >= 0 && n <= 3600 && strconv.Itoa(n) == digits
 }
 
-// Difficulty ends a round of Practice at a number of mistakes; the normal
-// one, which has no name here, ends none.
-type Difficulty struct {
-	Name     string `json:"name"`
-	Mistakes int    `json:"mistakes"`
-}
-
 // HasDifficulty: "" is the normal one.
 func (c Config) HasDifficulty(name string) bool {
-	for _, d := range c.Difficulties {
-		if d.Name == name {
-			return true
-		}
-	}
-	return name == ""
+	return name == "" || slices.Contains(c.Difficulties, name)
 }
 
 // Limits is how often one guest may send what costs the server most, and how
@@ -147,9 +135,9 @@ func Default() Config {
 		Calibrate:             3,
 		LowerSpeed:            0.9,
 		LowerRounds:           6,
-		Difficulties:          []Difficulty{{Name: "expert", Mistakes: 3}, {Name: "master", Mistakes: 1}},
+		Difficulties:          []string{"expert", "master"},
 		Checkin:               Checkin{SomeLetters: 10},
-		HistoryRounds:         1000,
+		HistoryRounds:         10,
 		GuestDays:             365,
 		Engine: engine.Params{
 			Alpha:         0.1,

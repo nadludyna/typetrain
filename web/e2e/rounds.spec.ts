@@ -227,7 +227,7 @@ for (const mode of ["learn", "practice"] as const)
     await expect(text(page)).toHaveAttribute("aria-busy", "false");
     await expect(wrong(page)).toHaveCount(0);
     await type(page, 6);
-    const saved = page.waitForResponse(`**/api/${mode}/stats?*`);
+    const saved = page.waitForResponse(`**/api/${mode}/stats`);
     release();
     await saved;
     await page.waitForTimeout(300);
@@ -239,7 +239,7 @@ for (const mode of ["learn", "practice"] as const)
 test("stats that do not come after a saved round are said, and the round is over all the same", async ({ page }) => {
   await wordsEnd(page);
   await open(page, "practice", {}, STEADY);
-  await page.route("**/practice/stats?*", (route) => route.abort());
+  await page.route("**/practice/stats", (route) => route.abort());
   await typeRound(page);
   await expect(page.getByText(en.server)).toBeVisible();
   await page.waitForTimeout(1000);
@@ -277,7 +277,7 @@ type Standing = Partial<PracticeStats["standing"]>;
 /** standsAt gives the stats of Practice this standing once a round is typed, as the server says it then, and another one
  * until then. */
 const standsAt = (page: Page, standing: Standing, before: Standing = {}) =>
-  page.route("**/api/practice/stats?*", async (route) => {
+  page.route("**/api/practice/stats", async (route) => {
     const response = await route.fetch();
     const body: PracticeStats = await response.json();
     const typed = await page.locator("[data-text] > span[data-m='1']").count();

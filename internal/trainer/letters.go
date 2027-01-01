@@ -92,8 +92,7 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level
 // the last Laps.Rounds whole rounds of the mode at this step, wpm's round included,
 // each at the next goal or faster. Mastered letters alone are not enough: a
 // letter is timed without the reading and the spaces, so its level can master
-// goals the rounds never reach. Nor is a part of the next goal: rounds a
-// little under it fail (levels.Judge).
+// goals the rounds never reach.
 func (t *Trainer) reachesNext(user string, lap int, wpm float64, practice bool) (bool, error) {
 	mode := storage.ModeLearn
 	if practice {

@@ -89,16 +89,12 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 type Stats struct {
 	Letters  []trainer.Letter `json:"letters"` // in the order they open
 	Unlocked int              `json:"unlocked"`
-	Start    int              `json:"start"` // how many letters Learn begins with
 	Focus    string           `json:"focus"` // the letter the next round leans on
 	Gain     int              `json:"gain"`  // what a word typed right adds to that letter, in %
 	Half     int              `json:"half"`  // the end of its first half, in %: from there on the page's keyboard does not show it
 	Check    int              `json:"check"`
-	Required int              `json:"required"`
 	Words    int              `json:"words"` // the words of a round
 	History  trainer.History  `json:"history"`
-	Finished int              `json:"finished"` // how many times every letter was mastered
-	Restarts int              `json:"restarts"` // how many times Learn was started over
 }
 
 func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
@@ -107,13 +103,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Fail(w, err)
 		return
 	}
-	// every round's head for the history, and the presses of the last ones only
 	rounds, err := m.t.Store.Heads(user, storage.ModeLearn)
-	if err != nil {
-		trainer.Fail(w, err)
-		return
-	}
-	last, err := m.t.Store.Rounds(user, storage.ModeLearn, 1)
 	if err != nil {
 		trainer.Fail(w, err)
 		return
@@ -126,11 +116,10 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 		letters[i].Count = p.Letters[l.Char].Learnt()
 	}
 	trainer.JSON(w, Stats{
-		Letters: letters, Unlocked: open, Start: gen.Start(),
+		Letters: letters, Unlocked: open,
 		Focus: gen.RoundFocus(p.Letters, open, params),
-		Check: params.LearnCheck, Required: params.LearnRequired, Gain: params.LearnGain, Half: params.LearnHalf, Words: params.LearnWords,
-		History:  trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r)),
-		Finished: p.Finished, Restarts: p.Restarts,
+		Check: params.LearnCheck, Gain: params.LearnGain, Half: params.LearnHalf, Words: params.LearnWords,
+		History: trainer.HistoryOf(rounds, m.t.Cfg.HistoryRounds),
 	})
 }
 
