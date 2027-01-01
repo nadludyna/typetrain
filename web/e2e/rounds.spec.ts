@@ -346,8 +346,13 @@ test("a level passed is said once its round is over, and the next one begins wit
   await standsAt(page, { level: 3, fill: 0 }, { level: 2, fill: 80 });
   const levels = begun(page);
   await open(page, "practice");
+  const starts = () =>
+    page.evaluate(() => [".track", ".bars"].map((of) => document.querySelector(of)?.getBoundingClientRect().x));
+  const before = await starts();
   await typeRound(page);
   await expect(result(page).getByRole("heading")).toHaveText("You finished level 2");
+  expect(Number(await page.locator("[data-speed]").textContent()), "a speed of three digits").toBeGreaterThan(99);
+  expect(await starts(), "the bars with 80% and 25 words, then with 100% and the speed").toEqual(before);
   await expect(result(page).getByRole("button")).toContainText("Start level 3");
   // the row stays with the round: its level, full
   expect(await settings(page)).toEqual(["Level 2", "500 most common words"]);

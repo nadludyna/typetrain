@@ -54,6 +54,7 @@ export const T = {
     none: s("progress.none"),
     start: s("progress.start"),
     days: (n: number) => s(n === 1 ? "progress.day" : "progress.days", { n: written(n) }),
+    months: (n: number) => s("progress.months", { n: written(n) }),
     minutes: s("progress.minutes"),
     hours: s("progress.hours"),
     speed: s("progress.speed"),

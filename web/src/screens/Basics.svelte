@@ -6,9 +6,9 @@
   // the next exercise. The rings in the corner say how far each has come and open any of them, and so do the left and
   // right arrow keys. The board shows where each finger goes. Nothing here is saved to the stats; the
   // browser keeps the open exercise and the finished ones.
-  // The last one, Keys, makes its rounds as it goes (core/drill.ts): the board starts grey, and a key fills with its
-  // finger's colour as its letter is found without help. Help is the key lit on the board, for who stops before a letter or
-  // misses it.
+  // The last one, Keys, makes its rounds as it goes (core/drill.ts): the board starts grey and without letters but for
+  // the bumps, a key fills with its finger's colour as its letter is found without help, and has its letter again once it is
+  // full. Help is the key lit on the board with its letter, for who stops before one or misses it.
   import { untrack } from "svelte";
   import { lapped, type Place, progressOf, READY, ready, rounds as fresh, STEPS, timed } from "../core/basics";
   import { type Found, foundOf, full, need, round as drill, share } from "../core/drill";
@@ -138,7 +138,12 @@
 
   board(Layer.screen, () =>
     step === "keys"
-      ? { next: helped ? next : "", fills: Object.fromEntries([...LETTERS].map((ch) => [ch, Math.min(foundOf(found, ch) / times, 1)])) }
+      ? {
+          next: helped ? next : "",
+          pulse: false,
+          fills: Object.fromEntries([...LETTERS].map((ch) => [ch, Math.min(foundOf(found, ch) / times, 1)])),
+          unnamed: [...LETTERS].filter((ch) => foundOf(found, ch) < times && !(helped && ch === next)).join(""),
+        }
       : { next, pulse: step === "hands" ? round === 0 && at === 0 : undefined },
   );
 

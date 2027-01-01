@@ -125,6 +125,9 @@
     background: var(--tint-face);
     transition: clip-path 200ms var(--ease);
   }
+  .part > .face > .fill {
+    opacity: 0.6; /* on the way to the whole colour */
+  }
   .part {
     color: var(--key-off);
   }
@@ -180,6 +183,10 @@
   .now > .face {
     background: var(--lit-face);
     translate: 0 var(--down);
+  }
+  /* on a light board its colour is close to the others */
+  :global(:root[data-theme="light"]) .now > .face::after {
+    box-shadow: inset 0 0 0 2px var(--lit-side);
   }
   .now:not(.open, .part) > .face {
     background: var(--lit);

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The end of Learn, every letter mastered: the end of a round (Result.svelte) on a tray as the board's, in the whole place
-  // of the text, and the way on, Reinforce. It takes the keyboard and stays until Enter or a click.
+  // The end of Learn, every letter mastered: the end of a round (Result.svelte) where every round has it, with the frame
+  // around the text filled as the board's tray, and the way on, Reinforce. It takes the keyboard and stays until Enter or a click.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts";
   import { board, Layer } from "../typing/boardState.svelte";
@@ -10,19 +10,21 @@
   board(Layer.card, () => ({}));
 </script>
 
-<div class="card tray">
-  <Result result={{ title: T.finish.title(letters.length), flaws: [], next: T.finish.start }} go={() => app.next("practice")} />
+<div class="place @container">
+  <div class="card tray">
+    <Result result={{ title: T.finish.title(letters.length), flaws: [], next: T.finish.start }} go={() => app.next("practice")} />
+  </div>
 </div>
 
 <style>
-  .card {
-    width: 100%;
+  .place {
     height: 100%;
-    padding: 0 28px;
+    padding-bottom: var(--line-room); /* there is no line: nothing is counted any more */
   }
-  @media (max-width: 47.94em) and (orientation: portrait) {
-    .card {
-      padding: 0 18px;
-    }
+  /* the frame around the text (typing/Typing.svelte) */
+  .card {
+    height: calc(100% + 16px);
+    margin-block: -8px;
+    padding: 8px var(--text-inset);
   }
 </style>

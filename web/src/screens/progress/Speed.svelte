@@ -1,10 +1,11 @@
 <script lang="ts">
-  // The speed of every day with a round, as a line, each day as far from the next. Under it stands what was reached: a
+  // The speed of every day with a round, as a line, each day as far from the next. Under it stand the dates it goes from and
+  // to, so nobody reads the months of the calendar into it, and what was reached: a
   // letter learnt is a key in its finger's colour, a level of Reinforce its number in a ring, near their days.
   import type { Day } from "../../core/api-types";
-  import { marksOf, spread, ticks } from "../../core/days";
+  import { marksOf, noon, spread, ticks } from "../../core/days";
   import { fingerColor } from "../../core/keys";
-  import { T } from "../../core/texts";
+  import { dated, T } from "../../core/texts";
 
   let { days, picked = $bindable() }: { days: Day[]; /** the day looked at, -1 for none */ picked: number } = $props();
 
@@ -18,6 +19,7 @@
   const line = $derived(days.map((d, i) => `${x(i)},${y(d.wpm)}`).join(" "));
   const marks = $derived(marksOf(days));
   const places = $derived(spread(marks.map((m) => x(m.day)), MARK, width));
+  const ends = $derived(days.length > 1 ? [days[0], days.at(-1)] : []);
   const shown = $derived(picked < 0 ? days.length - 1 : picked);
 
   function point(e: PointerEvent & { currentTarget: HTMLElement }) {
@@ -41,6 +43,7 @@
     <!-- the mouse finds the nearest day anywhere over the chart; the arrow keys do the same (Progress.svelte) -->
     <div class="reach" role="presentation" onpointermove={point} onpointerleave={() => (picked = -1)}></div>
   </div>
+  {#if ends.length}<p class="ends">{#each ends as d (d?.date)}<span>{d && dated(noon(d.date))}</span>{/each}</p>{/if}
   <div class="marks">
     {#each marks as m, i (i)}
       {const at = $derived(places[i])}
@@ -114,6 +117,15 @@
   .reach {
     position: absolute;
     inset: -8px -14px;
+  }
+  .ends {
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+    color: var(--sub);
+    font-size: calc(14px * var(--label));
+    font-weight: 500;
+    line-height: calc(18px * var(--label));
   }
   .marks {
     position: relative;

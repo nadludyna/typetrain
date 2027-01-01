@@ -87,6 +87,7 @@ export const en = {
   "progress.hours": "h",
   "progress.speed": "Speed by day",
   "progress.year": "Days of the year",
+  "progress.months": "Last {n} months",
   "basics.name.hands": "One key per finger",
   "basics.name.ladder": "All three rows",
   "basics.name.keys": "From memory",

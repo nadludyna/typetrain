@@ -595,12 +595,15 @@ test("Keys in Basics: a key fills as its letter is found, and is lit only for wh
   const keys = await asked(page);
   const [first = "", second = "", third = ""] = keys;
   await expect(lit).toHaveCount(0);
+  await expect(key(first).locator(".legend")).toHaveCount(0); // from memory: the board does not tell
   await page.keyboard.press(first);
   await expect(key(first)).toHaveAttribute("data-fill", /^0\.33/);
   await page.keyboard.press("q"); // no round begins with it
   await expect(lit).toHaveAttribute("data-key", second);
+  await expect(key(second).locator(".legend")).toBeVisible();
   await page.keyboard.press(second);
   await expect(lit).toHaveCount(0);
+  await expect(key(second).locator(".legend")).toHaveCount(0);
   await expect(key(second)).not.toHaveAttribute("data-fill", /^0\.33/); // it took help
   await expect(lit).toHaveAttribute("data-key", third, { timeout: 4000 });
   await page.keyboard.type(keys.slice(2), { delay: 30 });

@@ -419,9 +419,8 @@
   /* The frame around the text, as wide as the board and with its corners. It reaches over the text's place into the air above
      and below it, so the sizes of the page stay as they are */
   .framed {
-    --inset: clamp(12px, 3cqw, 26px);
     position: relative;
-    padding-inline: var(--inset);
+    padding-inline: var(--text-inset);
   }
   .framed::before {
     content: "";
@@ -433,6 +432,6 @@
   }
   .result {
     position: absolute;
-    inset: 0 var(--inset);
+    inset: 0 var(--text-inset);
   }
 </style>

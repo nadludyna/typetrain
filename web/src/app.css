@@ -70,6 +70,7 @@
   --lines: 3; /* lines of text shown */
   --top-row: 62px; /* the row over the text: the way of letters, or what the rounds are made of */
   --line-room: 60px; /* the line under the text: the round's numbers */
+  --text-inset: clamp(12px, 3cqw, 26px); /* from the frame around the text to the text, of the container it is used in */
   --text-room: calc(var(--top-row) + var(--line-room) + var(--lines) * var(--text-line));
   --room: var(--text-room); /* the place above the board, where there is height for it */
   --kb-gap: 44px; /* a message stands in it, over the board */

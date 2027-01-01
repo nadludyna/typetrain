@@ -69,6 +69,12 @@
       0 0 0 4px color-mix(in srgb, var(--lit-face) 18%, transparent);
     color: var(--on-key);
   }
+  :global(:root[data-theme="light"]) .key.lit {
+    box-shadow:
+      inset 0 0 0 2px var(--lit-side),
+      0 4px 0 var(--lit-side),
+      0 0 0 4px color-mix(in srgb, var(--lit-face) 18%, transparent);
+  }
   /* the grey of the space bar: the formulas of .hue would tint it pink */
   .key.lit:has(.space) {
     --lit-face: var(--key-plain);

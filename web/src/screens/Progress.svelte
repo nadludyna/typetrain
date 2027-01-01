@@ -96,7 +96,10 @@
         </p>
       </div>
       <div class="speed"><Speed {days} bind:picked /></div>
-      <div class="year tray"><Year {days} bind:picked /></div>
+      <div class="year">
+        <p class="span"><span class="whole">{T.progress.months(12)}</span><span class="half">{T.progress.months(6)}</span></p>
+        <div class="tray"><Year {days} bind:picked /></div>
+      </div>
     </div>
   </div>
 {/if}
@@ -126,7 +129,7 @@
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
-  p {
+  .sum p {
     display: flex;
     gap: 32px;
   }
@@ -149,6 +152,16 @@
   .year {
     flex: none;
   }
+  .span {
+    margin-bottom: 8px;
+    color: var(--sub);
+    font-size: calc(15px * var(--label));
+    font-weight: 500;
+    line-height: calc(20px * var(--label));
+  }
+  .half {
+    display: none;
+  }
   .none {
     display: flex;
     height: 100%;
@@ -163,7 +176,7 @@
       flex-direction: column;
       gap: 0;
     }
-    p {
+    .sum p {
       gap: 16px;
     }
     .number {
@@ -172,9 +185,16 @@
     b {
       font-size: 20px;
     }
+    /* the calendar has half a year there (Year.svelte) */
+    .whole {
+      display: none;
+    }
+    .half {
+      display: inline;
+    }
   }
   /* too low for both: the line has the place */
-  @media (max-height: 22em) {
+  @media (max-height: 33.99em) {
     .progress {
       gap: 12px;
     }

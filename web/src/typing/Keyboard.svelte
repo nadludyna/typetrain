@@ -33,7 +33,7 @@
     fills,
   }: {
     layout: Layout;
-    /** the letter whose key does not show it */
+    /** the letters whose keys do not show them */
     unnamed?: string;
     /** the key that is lit */
     next?: string;
@@ -112,7 +112,7 @@
   {/each}
   {#each keys as k (k.char)}
     {const space = $derived(k.char === " ")}
-    {const state = $derived(!sign(k.char) ? { unnamed: k.char === unnamed, fill: space || !fills ? undefined : (fills[k.char] ?? 0) } : named(k.char) ? undefined : { blank: true })}
+    {const state = $derived(!sign(k.char) ? { unnamed: unnamed.includes(k.char), fill: space || !fills ? undefined : (fills[k.char] ?? 0) } : named(k.char) ? undefined : { blank: true })}
     {const now = $derived(k.char === next && next !== "")}
     <div
       class={"at sharp-layer"}
@@ -124,7 +124,7 @@
     >
       <Cap
         key={k.char}
-        label={space ? "" : k.char}
+        label={space || (fills && sign(k.char)) ? "" : k.char}
         name={space ? T.name.space : k.char}
         {state}
         color={space ? undefined : k.color}

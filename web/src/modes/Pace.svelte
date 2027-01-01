@@ -19,6 +19,7 @@
   const FROM = 3; // words from which on a round's speed says something
   const TOP = 50; // the speed at the top of the bars, wpm
   const STEP = 1.2;
+  const DIGITS = 3; // of the speed: it has room for them from the start
 
   const rounds = $derived(app.practice?.history.rounds ?? []);
   // the numbers follow the words, and change twice a second at most
@@ -65,15 +66,15 @@
   {waits}
 >
   {#snippet numbers()}
-    <span class="big" data-speed>{big}</span><span class="unit"><span class={{ off: !shown() }}>{T.live.wpm}</span><span class={{ off: shown() }}>{T.live.words}</span></span><span class="big off">{"0".repeat(Math.max(0, (mean < 100 ? 2 : 3) - big.length))}</span>
+    <span class="big" data-speed>{big}</span><span class="unit"><span class={{ off: !shown() }}>{T.live.wpm}</span><span class={{ off: shown() }}>{T.live.words}</span></span><span class="big off">{"0".repeat(Math.max(0, DIGITS - big.length))}</span>
   {/snippet}
   <!-- how far the round is: the bars say it to the eye -->
   {#snippet beside()}<Bars {bars} slots={live.slots} now={live.typing || !live.numbers} /><span class="sr-only" data-count>{live.count}</span>{/snippet}
 </Line>
 
 <style>
-  /* the bars after the number stay in place: the two units share one, as wide as the longer one, and the digits that the
-     typist's speed has more than the number leave room after them */
+  /* the bars after the number stay in place: the two units share one, as wide as the longer one, and the digits that
+     the number does not have leave room after them */
   .unit {
     display: inline-grid;
   }

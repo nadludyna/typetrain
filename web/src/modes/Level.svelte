@@ -41,9 +41,9 @@
     font-size: calc(20px * var(--label));
     font-weight: 600;
   }
-  /* as wide with one digit as with two, so the words after it stay in place */
+  /* as wide as 100%, so the bar after it stays in place */
   .percent {
-    min-width: 3.1ch;
+    min-width: 4.3ch;
     color: var(--good-round);
     font-size: calc(20px * var(--label));
     font-weight: 600;
