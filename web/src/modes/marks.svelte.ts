@@ -1,5 +1,5 @@
 // What the line under the text knows of the round and the row over the text shows: the letter of Learn (Way.svelte,
-// Letter.svelte) and the level of Reinforce (Pace.svelte, Level.svelte).
+// Path.svelte) and the level of Reinforce (Pace.svelte, Level.svelte).
 
 /** Aim is what the round on the screen is about. */
 export interface Aim {

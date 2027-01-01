@@ -1,6 +1,6 @@
 <script lang="ts">
   // The line under Learn's text: what the round is about. How far it is the text itself shows, all of it in sight, and the
-  // letter over the text fills with every word typed right (Letter.svelte).
+  // letter over the text fills with every word typed right (Path.svelte).
   import { fingerOf } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts.svelte";

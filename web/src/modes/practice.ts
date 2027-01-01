@@ -9,7 +9,6 @@ import { app } from "../core/state.svelte";
 import { T } from "../core/texts.svelte";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
-import { aimInkOf, inkOf } from "./learn";
 import { LetterStream } from "./letters";
 import { marks } from "./marks.svelte";
 import { refreshStats } from "./refresh";
@@ -17,6 +16,10 @@ import type { Source } from "./source";
 
 /** How many words a round has: one of the Lengths in internal/config. Four rounds are a level. */
 export const WORDS = 25;
+
+// the letters a round is about: one colour for all of them, the blue of what counts in Reinforce
+const AIM_INK = "oklch(from var(--good-round) var(--aim-ink))";
+const LIT_INK = "var(--good-round)";
 
 /** fillAfter is how full the level is after these words, in % (levels.Fill): a full one stays so. */
 export function fillAfter({ fill, gain }: Pick<PracticeStats["standing"], "fill" | "gain">, words: Pace[]): number {
@@ -46,8 +49,8 @@ export function practiceSource(): Source {
     hard.some((p) => text.startsWith(p, i) || (i > 0 && text.startsWith(p, i - 1)));
   return {
     mode: "practice",
-    aims: (text) => [...text].map((ch, i) => (inPair(text, i) ? aimInkOf(ch) : "")),
-    lit: (r) => r.samples.map((s, i) => (s && !s.errors && inPair(r.text, i) ? inkOf(s.char) : "")),
+    aims: (text) => [...text].map((_, i) => (inPair(text, i) ? AIM_INK : "")),
+    lit: (r) => r.samples.map((s, i) => (s && !s.errors && inPair(r.text, i) ? LIT_INK : "")),
     words: () => WORDS,
     async start() {
       // on a fresh page the first text may be asked for before the stats have come, and they say the word level

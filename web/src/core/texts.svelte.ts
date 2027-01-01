@@ -110,8 +110,6 @@ function build(lang: Lang) {
     },
     /** the letter a round of Learn is about */
     aim: {
-      letter: (l: string) => s("aim.letter", { L: up(l) }),
-      learned: (n: number, all: number) => s("aim.learned", { n, all }),
       /** what a round is about: a new letter, the same one from memory, or one more round of one learned */
       new: (l: string, finger: string) =>
         s(finger.endsWith("p") ? "aim.newPinky" : "aim.new", { L: up(l), finger: fingers[finger] ?? "" }),

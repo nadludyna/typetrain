@@ -20,7 +20,7 @@ import type { Source } from "./source";
 /** inkOf is the colour of a letter that counted: its finger's, dark or light enough to be read. */
 export const inkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerOf(char)]?.color} var(--lit-ink))`;
 /** aimInkOf is the same colour as quiet as the text to come. */
-export const aimInkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerOf(char)]?.color} var(--aim-ink))`;
+const aimInkOf = (char: string) => `oklch(from ${app.layout?.fingers[fingerOf(char)]?.color} var(--aim-ink))`;
 
 /** aimOf is what the next round is about. */
 export function aimOf({ focus, letters, half }: Pick<LearnStats, "focus" | "letters" | "half">): Aim {

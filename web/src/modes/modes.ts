@@ -5,11 +5,11 @@ import type { Component } from "svelte";
 import { LETTERS } from "../core/basics";
 import { app, type Mode } from "../core/state.svelte";
 import { type Caps, fullCaps, learnCaps } from "../typing/caps";
-import Letter from "./Letter.svelte";
 import Level from "./Level.svelte";
 import { learnSource } from "./learn";
 import { marks } from "./marks.svelte";
 import Pace from "./Pace.svelte";
+import Path from "./Path.svelte";
 import { practiceSource } from "./practice";
 import type { LineProps } from "./result";
 import type { Source } from "./source";
@@ -37,7 +37,7 @@ export const MODES: Record<Mode, ModeView> = {
   learn: {
     source: learnSource,
     choices: () => [app.replaced.learn],
-    top: Letter,
+    top: Path,
     line: Way,
     caps: () => learnCaps(marks.aim?.step === "memory" ? marks.aim.letter : ""),
     guided: () => marks.aim?.step === "new",
