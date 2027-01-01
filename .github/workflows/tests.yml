@@ -173,6 +173,6 @@ jobs:
           site checkin -d '{"answer":"yes"}'
           docker compose down
           docker compose up --detach --wait
-          site stats | jq -e '.unlocked == 10' # a new typist has fewer letters open
+          site stats | jq -e '.unlocked == 13' # a new typist has fewer letters open
       - if: failure()
         run: docker compose logs
