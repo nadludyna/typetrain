@@ -32,7 +32,7 @@
   }
   @keyframes glow {
     to {
-      opacity: 0.4;
+      opacity: 0.68; /* the word on the key keeps its 4.5:1 in both themes */
     }
   }
   /* the place of a round's text, where it has two lines or is narrow */
