@@ -115,11 +115,40 @@ test("a word with a mistake comes back at the end of the text until it is right,
   await expect(result(page)).toHaveCount(0);
   await expect(page.locator("[data-way] .miss")).toHaveCount(1);
   await typeRound(page, DELAY);
-  await expect(result(page).getByRole("heading")).toHaveText("Mistakes");
+  await expect(result(page).getByRole("heading")).toHaveText(en["result.mistakes"]);
   await expect(result(page).locator(".flaw")).toHaveText([first]);
   await expect(result(page).locator(".bad")).toHaveText([first.slice(-1)]);
   await expect(page.locator("[data-way] .miss")).toHaveCount(1); // the result keeps the first attempt
   await expect(onTheWay(page, "s")).toHaveAccessibleName("S 50%");
+});
+
+test("a word with a mistake is seen to go to the end of the text, and can be typed there at once", async ({ page }) => {
+  await wordsEnd(page);
+  await open(page, "learn", {}, "");
+  const words = (await untyped(page)).trim().split(" ");
+  const last = words.at(-1) ?? "";
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    new MutationObserver(() => {
+      for (const one of document.querySelectorAll(".sky .flying")) seen.push(one.textContent?.trim() ?? "");
+    }).observe(document.body, { subtree: true, childList: true });
+    Object.assign(window, { seen });
+  });
+  await page.keyboard.type([...words.slice(0, -1), `${last.slice(0, -1)}q`].join(" "), { delay: DELAY });
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, "seen"))).toContain(last);
+  await page.keyboard.type(` ${last}`, { delay: DELAY });
+  await expect(result(page)).toBeVisible();
+  await expect(page.locator(".sky")).toHaveCount(0);
+});
+
+test("every word typed right moves the bar of the level on", async ({ page }) => {
+  await open(page, "practice");
+  const bar = page.locator("[data-standing] .track i");
+  const wide = () => bar.evaluate((el) => Number.parseFloat(getComputedStyle(el).scale));
+  const before = await wide();
+  const text = await untyped(page);
+  await page.keyboard.type(text.slice(0, text.indexOf(" ") + 1), { delay: DELAY });
+  await expect.poll(wide).toBeCloseTo(before + 0.01, 3);
 });
 
 test("no letter begins the next text: what is typed on from a round is not taken for it", async ({ page }) => {
@@ -214,7 +243,7 @@ for (const mode of ["learn", "practice"] as const)
     const release = await holdSave(page);
     while ((await untyped(page)) && !(await page.getByText(en["save.saving"]).count())) await type(page, 1000);
     await expect(page.getByText(en["save.saving"])).toBeVisible();
-    await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
+    await (await openReset(page)).getByRole("button", { name: en[`data.reset.${mode}`] }).click();
     await expect(page.locator("#reset")).toHaveCount(0);
     await expect(page.getByText(en["save.saving"])).toHaveCount(0);
     await expect(text(page)).toHaveAttribute("aria-busy", "false");
@@ -293,7 +322,7 @@ test("each right word fills the level by a percent, a mistake takes nothing back
   await page.keyboard.type(`${four.slice(0, -1)}${four.endsWith("x") ? "z" : "x"} `, { delay: DELAY });
   await expect(level).toHaveText("3%");
   await typeRound(page);
-  await expect(result(page).getByRole("heading")).toHaveText("Mistakes");
+  await expect(result(page).getByRole("heading")).toHaveText(en["result.mistakes"]);
   // the page counts as the server does: what the round showed is what a fresh page says
   await still(page);
   await page.waitForTimeout(600); // the number changes twice a second at most

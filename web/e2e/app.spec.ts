@@ -829,7 +829,7 @@ test("Learn keeps the check after four misses and changes the words", async ({ p
     { delay: DELAY },
   );
   await typeRound(page, DELAY);
-  await expect(result(page).getByRole("heading")).toHaveText(en["result.mistakes"]);
+  await expect(result(page).getByRole("heading")).toContainText("21 of 25");
   await expect(result(page).getByRole("button")).toContainText("Try again");
   await expect(page.locator("[data-way] .miss")).toHaveCount(4);
   await expect.poll(() => marks(page)).toContain("s 75%");
@@ -1329,21 +1329,6 @@ test("with every letter learnt the path goes on to Reinforce, also after a reloa
   await page.reload();
   await here(page, "Reinforce");
   await expect(options(page)).toBeVisible();
-});
-
-test("the guide says each thing once, under the text, and goes as the typist types on", async ({ page }) => {
-  await open(page, "practice", { guide: [] });
-  const note = page.locator("[data-guide]");
-  await expect(note).toHaveText(en["guide.level"]);
-  await page.waitForTimeout(5000);
-  await expect(note).toBeVisible(); // nothing typed yet
-  const text = await untyped(page);
-  await page.keyboard.type(text.slice(0, text.indexOf(" ") + 1), { delay: DELAY });
-  await expect(note).toHaveCount(0);
-  await expect(page.locator("[data-speed]")).toBeVisible();
-  await page.reload();
-  await expect(letters(page).first()).toBeVisible();
-  await expect(note).not.toHaveText(en["guide.level"]);
 });
 
 test("Learn: the 26 letters stand over the text in opening order, the open ones filled to their accuracy, and the keys say nothing of it", async ({
@@ -2377,15 +2362,15 @@ test("a new theme fades in as one picture: nothing in it eases from the old colo
       const seen = new Set<string>();
       for (let i = 0; i < 10; i++) {
         for (const a of document.getAnimations())
-          if (a instanceof CSSTransition)
+          if (a instanceof CSSTransition && (a.effect as KeyframeEffect).target?.id !== "tip")
+            // it goes on any key
             seen.add(`${a.transitionProperty} on ${(a.effect as KeyframeEffect).target?.nodeName}`);
         await new Promise((r) => requestAnimationFrame(r));
       }
       return [...seen];
     });
   await page.getByRole("button", { name: /theme$/ }).focus();
-  await expect(page.getByRole("tooltip")).toHaveCSS("opacity", "1");
-  await expect.poll(transitions).toEqual([]); // the board has filled its keys, and the tip has come
+  await expect.poll(transitions).toEqual([]); // the board has filled its keys
   await page.keyboard.press("Enter");
   expect(await transitions()).toEqual([]);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");

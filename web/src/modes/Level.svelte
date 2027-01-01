@@ -15,7 +15,7 @@
 
 {#if at}
   <div class="row" data-standing>
-    <p class="here"><b data-level>{T.level.at(at)}</b><span class="percent" role="progressbar" aria-label={T.level.at(at)} aria-valuenow={fill}>{fill}%</span>{#if words}<span class="words">{T.level.words(words)}</span>{/if}</p>
+    <p class="here"><b data-level>{T.level.at(at)}</b><span class="percent" role="progressbar" aria-label={T.level.at(at)} aria-valuenow={fill}>{fill}%</span><span class="track" aria-hidden="true"><i style:scale="{fill / 100} 1"></i></span>{#if words}<span class="words">{T.level.words(words)}</span>{/if}</p>
   </div>
 {/if}
 
@@ -48,6 +48,23 @@
     font-size: calc(20px * var(--label));
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+  }
+  /* every word typed right moves it on */
+  .track {
+    flex: 1;
+    height: 6px;
+    align-self: center;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--ghost);
+  }
+  .track i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--good-round);
+    transform-origin: left;
+    transition: scale 200ms var(--ease);
   }
   /* about the words, not the typist: at the other end of the row */
   .words {

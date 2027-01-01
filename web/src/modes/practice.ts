@@ -16,7 +16,6 @@ import type { Source } from "./source";
 
 /** How many words a round has: one of the Lengths in internal/config. Four rounds are a level. */
 export const WORDS = 25;
-const MEASURED = 6; // so many bars say what they are
 
 /** fillAfter is how full the level is after these words, in % (levels.Fill): a full one stays so. */
 export function fillAfter({ fill, gain }: Pick<PracticeStats["standing"], "fill" | "gain">, words: Pace[]): number {
@@ -49,17 +48,6 @@ export function practiceSource(): Source {
       return { ...first, words: live.first() };
     },
     next: (r) => live.next(r),
-    hints(typed) {
-      const before = app.practice?.history.count ?? 0;
-      if (!typed)
-        return before > 1
-          ? [
-              ["level", T.guide.level],
-              ["tab", T.guide.tab],
-            ]
-          : [["level", T.guide.level]];
-      return before && typed >= MEASURED ? [["bars", T.guide.bars]] : [];
-    },
     async finish(r) {
       const round = stream.result(r, WORDS);
       const before = app.practice?.standing;

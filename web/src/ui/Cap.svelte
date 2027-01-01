@@ -15,7 +15,11 @@
   // colour. The board keeps its DOM nodes when a screen changes what the keys show. The
   // light of the next key switches without a transition.
   import type { Snippet } from "svelte";
+  import { linear } from "svelte/easing";
+  import { fade } from "svelte/transition";
+  import { ms } from "../core/motion";
 
+  const HIDE_MS = 600; // a letter to know from memory goes from its key before the eyes
   const PLAIN = "var(--key-plain)"; // no finger's colour
 
   let {
@@ -62,7 +66,7 @@
 >
   <span class="face">
     {#if s?.fill !== undefined}<i class="fill" style:clip-path="inset({100 - 100 * s.fill}% 0 0)"></i>{/if}
-    {#if label && !s?.unnamed}<span class="legend">{label}</span>{/if}
+    {#if label && !s?.unnamed}<span class="legend" out:fade={{ duration: s?.unnamed ? ms(HIDE_MS) : 0, easing: linear }}>{label}</span>{/if}
     {#if across}
       <svg class="space" width="30" height="12" viewBox="0 0 24 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v5h20V2" /></svg>
     {/if}

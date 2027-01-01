@@ -115,17 +115,6 @@ export const T = {
     accuracy: s("result.accuracy"),
     speed: s("result.speed"),
   },
-  /** what the guide says (modes/guide.svelte.ts) */
-  guide: {
-    letter: (l: string) => s("guide.letter", { L: up(l) }),
-    memory: (l: string) => s("guide.memory", { L: up(l) }),
-    check: (l: string, need: number, all: number) => s("guide.check", { L: up(l), need, all }),
-    back: s("guide.back"),
-    level: s("guide.level"),
-    chosen: (letters: string) => s("guide.chosen", { letters }),
-    bars: s("guide.bars"),
-    tab: s("guide.tab"),
-  },
   data: {
     resetButton: s("data.resetButton"),
     forGood: s("data.forGood"),

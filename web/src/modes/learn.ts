@@ -58,17 +58,6 @@ export function learnSource(): Source {
           }
         : null;
     },
-    hints(typed) {
-      const { letter, step } = marks.aim ?? {};
-      if (typed || !letter) return [];
-      if (step === "new") return [["letter", T.guide.letter(letter)]];
-      if (step === "memory")
-        return [
-          ["memory", T.guide.memory(letter)],
-          ["tab", T.guide.tab],
-        ];
-      return step === "check" ? [["check", T.guide.check(letter, app.learn?.need ?? 0, words())]] : [];
-    },
     async finish(r) {
       const round = stream.result(r, words());
       const was = marks.aim;

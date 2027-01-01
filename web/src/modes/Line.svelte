@@ -1,9 +1,8 @@
 <script lang="ts">
   // The line under the text, the same in Learn and Reinforce: a large number, what stands beside it, and how far the round is.
-  // It is always there, and what the round waits for comes over it. The guide speaks in the place of the number.
+  // It is always there, and what the round waits for comes over it.
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
-  import { guide } from "./guide.svelte";
 
   interface Props extends HTMLAttributes<HTMLDivElement> {
     /** the numbers: .big and .unit */
@@ -23,8 +22,7 @@
   {#if waits}<p class="waits appear" aria-live="polite">{waits}</p>
   {:else}
     <div class="stats">
-      {#if guide.note}<p class="note appear" aria-live="polite" data-guide>{guide.note}</p>
-      {:else}<div class={["numbers", { idle }]} aria-hidden="true">{@render numbers()}</div>{/if}
+      <div class={["numbers", { idle }]} aria-hidden="true">{@render numbers()}</div>
       {@render beside()}
     </div>
   {/if}
@@ -68,18 +66,6 @@
   }
   .numbers.idle > :global(*) {
     color: var(--sub);
-  }
-  .note {
-    flex: none;
-    margin: -8px 24px -8px 0;
-    padding: 7px 14px;
-    border-radius: 10px;
-    background: var(--surface);
-    color: var(--ink);
-    font-size: calc(16px * var(--label));
-    font-weight: 500;
-    line-height: calc(20px * var(--label));
-    white-space: nowrap;
   }
   .waits {
     min-width: 0;
