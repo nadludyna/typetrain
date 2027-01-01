@@ -514,7 +514,7 @@
 
 <section class="round @container relative flex w-full flex-none flex-col" aria-label={T.name.text} aria-busy={busy} data-text-block>
   <span class="sr-only" aria-live="polite">{said}</span>
-  <div class="relative">
+  <div class="framed">
     <!-- a little wider than the text, so the caret is whole before its first letter -->
     <div
       bind:this={box}
@@ -537,12 +537,31 @@
         </div>
       {/key}
     </div>
-    {#if shown}<div class="absolute inset-0"><Result result={shown} go={() => busy || load()} /></div>{/if}
+    {#if shown}<div class="result"><Result result={shown} go={() => busy || load()} /></div>{/if}
   </div>
   <Line {live} {waits} />
 </section>
 
 <style>
+  /* The frame around the text, as wide as the board and with its corners. It reaches over the text's place into the air above
+     and below it, so the sizes of the page stay as they are */
+  .framed {
+    --inset: clamp(12px, 3cqw, 26px);
+    position: relative;
+    padding-inline: var(--inset);
+  }
+  .framed::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+    border: var(--dot) solid var(--ghost);
+    border-radius: var(--corner);
+    pointer-events: none;
+  }
+  .result {
+    position: absolute;
+    inset: 0 var(--inset);
+  }
   .away {
     visibility: hidden;
   }
