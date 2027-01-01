@@ -12,7 +12,6 @@ const stats = (level: number): PracticeStats => ({
   calibrate: 0,
   step: 5,
   wordLevels: [200, 500, 1000],
-  absent: ["qxz", "", ""],
   standing: { level, fill: 0, gain: 1 },
   difficulties: [],
   history: { rounds: [], count: 5, today: 0, since: 0 },
@@ -46,11 +45,11 @@ describe("the word level after a round of Practice", () => {
 
   it("is said once passed, with what the next one brings, and nothing is said of any other round", async () => {
     expect(await endAt(1, stats(2))).toMatchObject({
-      title: "Level 1 passed",
-      next: "Next: Level 2, 500 most common words",
+      title: "Level 1 complete",
+      next: "Go to level 2",
     });
     expect(marks.passed).toBe(1);
-    expect(await endAt(2, stats(2))).toMatchObject({ title: "Round done", next: "Next round" });
+    expect(await endAt(2, stats(2))).toMatchObject({ title: "No mistakes", next: "Next round" });
     expect(marks.passed).toBeNull();
   });
 

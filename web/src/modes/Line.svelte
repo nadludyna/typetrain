@@ -5,7 +5,7 @@
   import type { HTMLAttributes } from "svelte/elements";
 
   interface Props extends HTMLAttributes<HTMLDivElement> {
-    /** the numbers: .big and .unit, and .accuracy after them */
+    /** the numbers: .big and .unit */
     numbers: Snippet;
     /** they say what the round will be, not how it goes */
     idle?: boolean;
@@ -30,7 +30,7 @@
 
 <style>
   .line {
-    --digits: calc(34px * var(--label));
+    --digits: calc(26px * var(--label));
     --down: var(--line-down);
     display: flex;
     height: var(--line-room); /* fixed, so nothing under it ever moves */
@@ -67,13 +67,6 @@
     font-size: calc(15px * var(--label));
     font-weight: 500;
   }
-  .numbers :global(.accuracy) {
-    min-width: 4ch;
-    margin-left: 18px;
-    color: var(--ink);
-    font: 500 calc(20px * var(--label))/1 var(--font-mono);
-    letter-spacing: -0.03em;
-  }
   .numbers.idle > :global(*) {
     color: var(--sub);
   }
@@ -93,7 +86,7 @@
   }
   @media (max-height: 39.99em) and (orientation: portrait) {
     .line {
-      --digits: 28px;
+      --digits: 24px;
     }
   }
   /* where the screen scrolls in its place (app.css, scrolls) what stands below this room would be cut off */

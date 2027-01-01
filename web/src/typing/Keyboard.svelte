@@ -16,33 +16,30 @@
 <script lang="ts">
   // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with a blank plate for every
   // other key of a real keyboard, so that all the rows end at the same edges.
-  // caps says what each key shows (typing/caps.ts). Every open key is tinted in its finger's colour and the next one is
-  // whole in it; on a plain board the keys are grey and the next one is in the accent. A pressed key moves down.
+  // Every letter is tinted in its finger's colour and the next one is whole in it. A pressed key moves down.
   import type { Layout } from "../core/api-types";
   import { homeKey, letterOf } from "../core/keys";
   import { EASE, reduced } from "../core/motion";
   import { T } from "../core/texts";
   import Cap from "../ui/Cap.svelte";
-  import type { Caps } from "./caps";
   import Fingers from "./Fingers.svelte";
 
   let {
     layout,
-    caps,
+    blank = "",
     next = "",
+    to = next,
     pulse,
-    plain = false,
-    fingers = false,
   }: {
     layout: Layout;
-    caps: Caps;
+    /** the letter whose key has nothing on it */
+    blank?: string;
+    /** the key that is lit */
     next?: string;
+    /** the key the finger goes to: at once, also where the light waits for its turn (paced) */
+    to?: string;
     /** the bumps on F and J, where the fingers look for them: whether they pulse; without it there are none */
     pulse?: boolean;
-    /** no fingers' colours */
-    plain?: boolean;
-    /** the fingertips lie on the keys (Fingers.svelte) */
-    fingers?: boolean;
   } = $props();
 
   const KEEP = [10, 10, 10, 1]; // keys drawn in each row
@@ -69,7 +66,7 @@
           char: k.char,
           r,
           home: !!k.home,
-          color: plain ? "var(--key-plain)" : (layout.fingers[k.finger]?.color ?? ""),
+          color: layout.fingers[k.finger]?.color ?? "",
           x: PAD + at * PITCH,
           y: PAD + r * ROW,
           w: wide * PITCH - GAP,
@@ -80,9 +77,8 @@
   );
   // no text has a sign in it, so its key is blank
   const sign = (ch: string) => !/^[a-z ]$/.test(ch);
-  // but for the home key of the right little finger, while the fingertips are on the board: the finger rests on a key with a
-  // name, as the others do
-  const named = (ch: string) => fingers && homeKey(layout.rows, ch) === ch;
+  // but for the home key of the right little finger: the finger rests on a key with a name, as the others do
+  const named = (ch: string) => homeKey(layout.rows, ch) === ch;
 
   let section: HTMLElement | undefined = $state();
   const capOf = (ch: string) => [...(section?.querySelectorAll<HTMLElement>("[data-key]") ?? [])].find((k) => k.dataset.key === ch);
@@ -108,13 +104,13 @@
 
 <svelte:window onkeydown={press} />
 
-<section bind:this={section} aria-label={T.page.keyboard} class={["board", { plain }]} style:width="{WIDTH}px" style:height="{HEIGHT}px">
+<section bind:this={section} aria-label={T.page.keyboard} class="board" style:width="{WIDTH}px" style:height="{HEIGHT}px">
   {#each wells as w (`${w.x} ${w.y}`)}
     <span class="well" style:left="{w.x}px" style:top="{w.y}px" style:width="{w.w}px" style:height="{w.h}px"></span>
   {/each}
   {#each keys as k (k.char)}
-    {const blank = $derived(k.char === " ")}
-    {const state = $derived(blank ? {} : (caps[k.char] ?? (sign(k.char) && !named(k.char) ? { blank: true } : undefined)))}
+    {const space = $derived(k.char === " ")}
+    {const state = $derived(k.char === blank ? { blank: true } : !sign(k.char) ? {} : named(k.char) ? undefined : { blank: true })}
     {const now = $derived(k.char === next && next !== "")}
     <div
       class={"at sharp-layer"}
@@ -126,18 +122,18 @@
     >
       <Cap
         key={k.char}
-        label={blank ? "" : k.char}
-        name={blank ? T.name.space : k.char}
+        label={space ? "" : k.char}
+        name={space ? T.name.space : k.char}
         {state}
-        color={blank ? undefined : k.color}
+        color={space ? undefined : k.color}
         {now}
         bump={k.home && pulse !== undefined}
         pulse={pulse && k.home}
-        across={blank}
+        across={space}
       />
     </div>
   {/each}
-  {#if fingers}<Fingers {layout} {keys} {next} />{/if}
+  <Fingers {layout} {keys} next={to} lit={next} />
 </section>
 
 <style>
@@ -155,16 +151,5 @@
   }
   .at {
     position: absolute;
-  }
-  .plain {
-    --open-side: var(--key-side);
-    --open-ink: var(--key-on);
-    --open-top: var(--key);
-  }
-  /* no finger has a colour here, so the key to press is whole in the accent */
-  .board.plain :global(.cap.open.now) {
-    --lit-face: var(--accent);
-    --lit-side: var(--accent-side);
-    --on-key: var(--on-accent);
   }
 </style>

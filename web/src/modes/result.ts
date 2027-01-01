@@ -27,15 +27,10 @@ export interface LineProps {
 
 export interface RoundResult {
   round: Pick<Round, "wpm" | "accuracy">;
-  /** how many of its words were right the first time, and of how many */
-  first: number;
-  total: number;
   /** the words that had a mistake */
   flaws: Flaw[][];
-  /** what the round got: a letter, a level, or that it is done */
+  /** what the round got: a letter, a level, or whether there were mistakes */
   title: string;
-  /** why some of its words were there; "" for nothing to say */
-  note: string;
   /** what comes next */
   next: string;
   /** a card in place of all this */

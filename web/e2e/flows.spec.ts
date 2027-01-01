@@ -108,7 +108,6 @@ test("Reset Learn leaves Practice as it is: its numbers and the text in front of
 
   // Learn itself is at its start: six letters open, none of them typed
   await page.getByRole("button", { name: "Learn", exact: true }).click();
-  await expect(page.locator(".board .cap.open")).toHaveCount(6);
   const way = page.getByRole("list", { name: "6 of 26 letters open" }).getByRole("img");
   await expect(way).toHaveCount(6);
   for (const name of await way.evaluateAll((all) => all.map((el) => el.getAttribute("aria-label"))))

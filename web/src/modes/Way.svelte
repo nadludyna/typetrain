@@ -28,6 +28,7 @@
     marks.letter = fill();
   });
 
+  const ROUND = { new: 1, memory: 2, check: 3 };
   const HIGH = 0.5; // nothing here is about speed: all of them are as high
   const bars = $derived(live.paces.map(({ word, clean, retried }) => ({
     high: HIGH, miss: !clean || (!live.typing && !!retried), word, tip: word,
@@ -36,24 +37,17 @@
 
 <Line data-way={live.typing ? "now" : live.numbers ? "last" : "rest"} {waits} {beside}>
   {#snippet numbers()}
-    {#if about && about.step !== "again"}<span class="step"><span class={{ off: about.step !== "new" }}>{app.hints && app.keyboard.learn ? T.letter.newTitle : T.aim.guided}</span><span class={{ off: about.step !== "memory" }}>{T.live.memory}</span><span class={{ off: about.step !== "check" }}>{T.live.check}</span></span>{/if}
+    {#if about && about.step !== "again"}<span class="step">{T.letter.round(ROUND[about.step])}</span>{/if}
   {/snippet}
 </Line>
 {#snippet beside()}<Bars {bars} now={live.typing || !live.numbers} slots={live.slots} goal={() => HIGH} ink={about ? inkOf(about.letter) : undefined} /><span class="sr-only" data-count>{live.count}</span>{/snippet}
 
 <style>
-  /* the three share one place, as wide as the longest one, so the bars after it begin at one line in every round */
   .step {
-    display: inline-grid;
     color: var(--sub);
     font-size: calc(15px * var(--label));
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-  }
-  .step > span {
-    grid-area: 1 / 1;
-  }
-  .off {
-    visibility: hidden;
   }
 </style>

@@ -1,8 +1,7 @@
 <script lang="ts">
-  // The end of a round, in the place of its text, the same in Learn and Reinforce: what the round got, how many words were
-  // right the first time and which were not, why some of the words were there, and what comes next. The row over it, the
-  // line under it and the board stay as the round left them, and nothing goes on by itself: Enter does, or the button.
-  import { T } from "../core/texts";
+  // The end of a round, in the place of its text, the same in Learn and Reinforce: what the round got on the left, over the
+  // words that had a mistake, and the button that goes on at the right end of the text. The row over it, the line under it
+  // and the board stay as the round left them, and nothing goes on by itself: Enter does, or the button.
   import { cardKeys } from "./cardKeys";
   import type { RoundResult } from "./result";
 
@@ -15,10 +14,9 @@
 <div bind:this={card} class="place appear" role="status" data-result><div class="result">
   <div class="got">
     <h2>{result.title}</h2>
-    <p class="words"><span class="first">{result.flaws.length ? T.result.first(result.first, result.total) : T.result.clean}</span>{#each result.flaws as word, i (i)}<span class="flaw">{#each word as { char, bad }, j (j)}<i class={{ bad }}>{char}</i>{/each}</span>{" "}{/each}</p>
-    {#if result.note}<p class="note">{result.note}</p>{/if}
+    {#if result.flaws.length}<p class="words">{#each result.flaws as word, i (i)}<span class="flaw">{#each word as { char, bad }, j (j)}<i class={{ bad }}>{char}</i>{/each}</span>{" "}{/each}</p>{/if}
   </div>
-  <button type="button" aria-keyshortcuts="Enter" onclick={go}><span>{result.next}</span><kbd class="go-key">enter</kbd></button>
+  <button type="button" aria-keyshortcuts="Enter" onclick={go}><span>{result.next}</span><kbd aria-hidden="true">Enter</kbd></button>
 </div></div>
 
 <style>
@@ -29,31 +27,27 @@
   .result {
     display: flex;
     height: 100%;
-    flex-direction: column;
+    align-items: center;
     justify-content: space-between;
-    padding-block: 6px 8px;
+    gap: 32px;
+  }
+  .got {
+    min-width: 0;
   }
   h2 {
     color: var(--ink);
-    font-size: calc(30px * var(--label));
+    font-size: calc(28px * var(--label));
     font-weight: 600;
     letter-spacing: -0.015em;
-    line-height: calc(38px * var(--label));
+    line-height: calc(36px * var(--label));
   }
-  /* one line, over the button: the words that have no room in it stay out */
+  /* two lines: the words that have no room in them stay out */
   .words {
-    height: calc(32px * var(--label));
+    max-height: calc(72px * var(--label));
     margin-top: 6px;
     overflow: hidden;
-    font: 500 calc(21px * var(--label))/calc(32px * var(--label)) var(--font-mono);
-  }
-  .words,
-  .note {
     color: var(--sub);
-  }
-  .first {
-    margin-right: 22px;
-    font: 500 calc(17px * var(--label))/1 var(--font-ui);
+    font: 500 calc(24px * var(--label))/calc(36px * var(--label)) var(--font-mono);
   }
   .flaw {
     display: inline-block;
@@ -67,108 +61,87 @@
     background: var(--bad-soft-ink);
     color: var(--bad);
   }
-  .note {
-    overflow: hidden;
-    font-size: calc(17px * var(--label));
-    font-weight: 500;
-    line-height: calc(26px * var(--label));
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   button {
     display: flex;
-    align-items: center;
-    align-self: flex-start;
+    flex: none;
+    align-items: baseline;
     gap: 14px;
+    padding: 14px 20px;
+    border-radius: var(--round);
+    background: var(--key);
     color: var(--ink);
-    font-size: calc(20px * var(--label));
+    font-size: calc(18px * var(--label));
     font-weight: 600;
-    line-height: calc(28px * var(--label));
-    text-align: left;
+    line-height: calc(24px * var(--label));
+    transition: background-color 120ms var(--ease);
   }
-  button:hover kbd {
-    translate: 0 -2px;
+  button:hover {
+    background: color-mix(in srgb, var(--ink) 8%, var(--key));
   }
-  /* where the sentence would not be whole, it is left out */
-  @container (max-width: 40rem) {
-    .note {
-      display: none;
-    }
+  kbd {
+    color: var(--sub);
+    font: 500 calc(14px * var(--label)) / 1 var(--font-ui);
   }
-  @media (max-height: 39.49em) and (orientation: landscape), (max-height: 40.99em) and (max-width: 55.49em) and (orientation: landscape) {
-    .note {
-      display: none;
-    }
-  }
-  /* a low laptop window: less room over the words, so that the button keeps its own */
-  @container (max-height: 155px) {
+  /* a narrow window: the button under the words */
+  @container (max-width: 40rem) and (min-height: 130.01px) {
     .result {
-      padding-block: 2px 8px;
-    }
-    h2 {
-      font-size: calc(26px * var(--label));
-      line-height: calc(32px * var(--label));
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
     }
     .words {
-      margin-top: 2px;
-    }
-  }
-  @container (max-width: 30rem) {
-    h2 {
-      font-size: 24px;
-      line-height: 30px;
+      max-height: calc(36px * var(--label));
     }
     button {
-      font-size: 17px;
-      line-height: 24px;
+      padding: 10px 16px;
     }
   }
   /* the place of two lines of text */
   @container (max-height: 130px) {
     .result {
-      padding-block: 0 4px;
+      gap: 20px;
     }
     h2 {
-      font-size: 24px;
-      line-height: 30px;
-    }
-    .words {
-      height: 28px;
-      margin-top: 2px;
-      font-size: 17px;
+      font-size: 22px;
       line-height: 28px;
     }
-    .note {
-      display: none;
+    .words {
+      max-height: 32px;
+      margin-top: 2px;
+      font-size: 20px;
+      line-height: 32px;
     }
     button {
-      max-width: 100%;
-      font-size: 18px;
+      padding: 10px 16px;
+      font-size: 17px;
     }
-    button span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+  }
+  @container (max-height: 130px) and (max-width: 30rem) {
+    h2 {
+      font-size: 18px;
+      line-height: 24px;
+    }
+    button {
+      padding: 8px 12px;
+      font-size: 15px;
+    }
+    kbd {
+      display: none;
     }
   }
   /* of one: what the round got, and the way on */
   @container (max-height: 80px) {
-    .result {
-      flex-direction: row;
-      align-items: center;
-      gap: 24px;
-    }
     .words {
       display: none;
-    }
-    button {
-      align-self: center;
     }
   }
   @media (forced-colors: active) {
     .bad {
       outline: 1px solid CanvasText;
       outline-offset: -1px;
+    }
+    button {
+      outline: 1px solid ButtonText;
     }
   }
 </style>

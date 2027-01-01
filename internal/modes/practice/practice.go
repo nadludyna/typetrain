@@ -140,7 +140,6 @@ type Stats struct {
 	Calibrate    int                 `json:"calibrate"` // the first rounds that set the goal where the typist is (config.Calibrate)
 	Step         int                 `json:"step"`
 	WordLevels   []int               `json:"wordLevels"`   // each level's words: the n most common
-	Absent       []string            `json:"absent"`       // the letters that none of a level's words has
 	Standing     Standing            `json:"standing"`     // where the rounds leave the word level
 	Difficulties []config.Difficulty `json:"difficulties"` // above the normal one: each ends a round at its mistakes
 	History      trainer.History     `json:"history"`
@@ -168,7 +167,7 @@ func (m mode) stats(w http.ResponseWriter, r *http.Request, user string) {
 	standing := m.standing(rounds)
 	trainer.JSON(w, Stats{
 		Letters: m.t.Letters(p, len(m.t.Words.Gen.Order()), m.t.ParamsOf(p).Practice()), Goal: m.t.Params(lap).TargetWPM, Calibrate: m.t.Cfg.Calibrate, Step: lap,
-		WordLevels: sizes, Absent: m.t.Absent(sizes), Standing: standing,
+		WordLevels: sizes, Standing: standing,
 		Difficulties: m.t.Cfg.Difficulties,
 		History:      trainer.HistoryOf(rounds, last, m.t.Cfg.HistoryRounds, trainer.Since(r)),
 	})

@@ -33,7 +33,7 @@
     {#each STEPS as step (step)}
       <button type="button" class="step" onclick={once(() => open(step))}>
         <span class="shape"><Shape of={step} /></span>
-        <span class="name">{T.basics.name[step]}</span>
+        <span class="name">{T.basics.end.again(T.basics.name[step])}</span>
       </button>
     {/each}
   </div>

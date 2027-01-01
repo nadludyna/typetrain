@@ -5,14 +5,13 @@
   // right arrow keys. The board shows where each finger goes. Nothing here is saved to the stats; the
   // browser keeps the open exercise and the finished ones.
   import { untrack } from "svelte";
-  import { LAST, OPEN, type Place, progressOf, rounds as fresh, STEPS } from "../core/basics";
+  import { LAST, type Place, progressOf, rounds as fresh, STEPS } from "../core/basics";
   import { fingerOf, typed } from "../core/keys";
   import { app } from "../core/state.svelte";
   import { kept } from "../core/stored";
   import { keys } from "../core/route.svelte";
   import { T } from "../core/texts";
   import { board, Layer, VIEW_MS } from "../typing/boardState.svelte";
-  import { fullCaps } from "../typing/caps";
   import { dismiss, toast } from "../ui/messages.svelte";
   import { once } from "../ui/once";
   import Ring from "../ui/Ring.svelte";
@@ -93,10 +92,7 @@
   });
 
   board(Layer.screen, () => ({
-    // the keys of the step, each tinted in its finger's colour
-    caps: fullCaps(OPEN[step ?? LAST]),
     next,
-    fingers: true,
     pulse: step === "hands" ? round === 0 && at === 0 : undefined,
   }));
 
@@ -145,7 +141,6 @@
 
 {#snippet rings()}
   <div class="steps">
-    <span class="round">{T.basics.round(round + 1, list.length)}</span>
     <ol class="way" aria-label={T.page.steps}>
       {#each STEPS as id, i (id)}
         <li class={["stop", { linked: i < STEPS.length - 1, passed: done.has(id) && i < STEPS.length - 1 && done.has(STEPS[i + 1] ?? id) }]}>
@@ -179,15 +174,6 @@
     align-items: center;
     gap: 14px;
     flex: none;
-  }
-  .round {
-    color: var(--sub);
-    font-size: calc(15px * var(--label));
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-  }
-  @media (max-width: 39.99em) {
-    .round { display: none; }
   }
   .way {
     display: flex;

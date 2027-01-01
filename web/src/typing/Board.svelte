@@ -1,12 +1,10 @@
 <script lang="ts">
   // The board: a case with the keyboard. Mounted once in App.svelte; what the keys show comes from the screen that controls
   // them (typing/boardState.svelte.ts). The keys keep their DOM nodes for the life of the page, so a change
-  // of screen is a transition of what they show. Hidden by the button of the footer, it gives its place to the
-  // round.
+  // of screen is a transition of what they show. Only the first visit's question stands without it.
   import { app } from "../core/state.svelte";
   import { fit } from "../ui/fit";
   import { type BoardState, boardOwner, hideKeys, ownsBoard, paced, settled, VIEW_MS } from "./boardState.svelte";
-  import { type Caps, unchanged } from "./caps";
   import Keyboard, { PITCH } from "./Keyboard.svelte";
 
   let { ready, zoom = $bindable() }: {
@@ -21,23 +19,15 @@
 
   const owner = settled(boardOwner, VIEW_MS);
   // while the owner is unmounted and the next one is not there yet, the last state stays on the board
-  let last: BoardState = { caps: {} };
+  let last: BoardState = {};
   const now = $derived.by(() => {
     const o = owner();
     if (o && ownsBoard(o)) last = o.state();
     return last;
   });
-  // one derived per field: a key press that changes `next` must not re-evaluate the caps
-  const said = $derived(now.caps);
-  let before: { owner?: object; caps: Caps } = { caps: {} };
-  const caps = $derived.by(() => {
-    const o = owner();
-    before = { owner: o, caps: o === before.owner ? unchanged(before.caps, said) : said };
-    return before.caps;
-  });
+  // one derived per field: a key press that changes `next` must not re-evaluate the others
+  const blank = $derived(now.blank ?? "");
   const pulse = $derived(now.pulse);
-  const plain = $derived(!!now.plain);
-  const fingers = $derived(!!now.fingers);
   const shown = settled(() => now.shown !== false, VIEW_MS);
   $effect.pre(() => hideKeys(!shown()));
   // a control with the keyboard's focus has the page's one ring: then no key is lit, and typing takes the focus back
@@ -85,7 +75,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div {@attach fit({ pitch: PITCH, zoomed: (z) => (zoom = z) })} class={["place w-fit flex-none", { gone, opening }]} inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {caps} next={lit()} {pulse} {plain} {fingers} />
+          <Keyboard layout={app.layout} {blank} next={lit()} to={next} {pulse} />
         </div>
       {/if}
     </div>

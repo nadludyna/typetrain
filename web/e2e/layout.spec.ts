@@ -110,11 +110,6 @@ for (const size of SIZES) {
             await expect(letters(page).first()).toBeVisible();
             // the level is part of the screen
             if (screen === "practice") await expect(options(page).locator("[data-level]")).toBeVisible();
-            await page.keyboard.press("Alt+k");
-            await expect(page.locator(".board")).toBeHidden();
-            await check(page, `${screen}: the keyboard hidden`);
-            await page.keyboard.press("Alt+k");
-            await expect(page.locator(".board")).toBeVisible();
             if (size.width >= 1280 && size.height >= 720) {
               // on a laptop, a small one too, the page does not scroll. Read until the keyboard is scaled to its place
               const hidden = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);

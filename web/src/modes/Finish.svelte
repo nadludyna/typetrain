@@ -5,15 +5,13 @@
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts";
   import { board, Layer } from "../typing/boardState.svelte";
-  import { fullCaps } from "../typing/caps";
   import { cardKeys } from "./cardKeys";
 
   let { done }: { done: () => void } = $props();
 
   let card = $state<HTMLElement>();
   const letters = $derived(app.learn?.letters ?? []);
-  const all = $derived(fullCaps(letters.map((l) => l.char)));
-  board(Layer.card, () => ({ caps: all }));
+  board(Layer.card, () => ({}));
 
   const on = () => app.go("practice");
   // svelte-ignore state_referenced_locally

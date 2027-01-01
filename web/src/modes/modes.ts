@@ -3,7 +3,6 @@
 
 import type { Component } from "svelte";
 import { app, type Mode } from "../core/state.svelte";
-import { type Caps, learnCaps, practiceCaps } from "../typing/caps";
 import Level from "./Level.svelte";
 import { learnSource } from "./learn";
 import { marks } from "./marks.svelte";
@@ -26,14 +25,8 @@ export interface ModeView {
   }>;
   /** the line under the text: how the round goes */
   line: Component<LineProps>;
-  /** what the keys show */
-  caps: () => Caps;
-  /** the board has no fingers' colours */
-  plain?: boolean;
-  /** the fingertips lie on the keys */
-  hands?: boolean;
-  /** true always guides, false never guides, otherwise help after a pause or miss. */
-  guide?: () => boolean;
+  /** the letter to be found from memory, whose key has nothing on it */
+  blank?: () => string;
 }
 
 export const MODES: Record<Mode, ModeView> = {
@@ -42,16 +35,12 @@ export const MODES: Record<Mode, ModeView> = {
     choices: () => [app.replaced.learn],
     top: Path,
     line: Way,
-    caps: () => learnCaps(marks.aim?.step === "memory" || marks.aim?.step === "check" ? marks.aim.letter : ""),
-    hands: true,
-    guide: () => app.hints,
+    blank: () => (marks.aim?.step === "memory" || marks.aim?.step === "check" ? marks.aim.letter : ""),
   },
   practice: {
     source: practiceSource,
     choices: () => [app.replaced.practice],
     top: Level,
     line: Pace,
-    caps: practiceCaps,
-    plain: true,
   },
 };

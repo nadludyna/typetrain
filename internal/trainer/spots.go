@@ -77,20 +77,6 @@ func (t *Trainer) ReadKnown(user string) (Known, error) {
 	return Known{at: time.Now(), Reviews: engine.Reviews(learn, t.Cfg.Engine), Hands: engine.ReadHands(keys, t.Cfg.Engine)}, nil
 }
 
-// Absent is, for each n, the letters that none of the n most common words has.
-func (t *Trainer) Absent(sizes []int) []string {
-	out := make([]string, len(sizes))
-	for _, c := range t.Words.Gen.Order() {
-		first := slices.IndexFunc(t.Words.Common, func(w string) bool { return strings.Contains(w, c) })
-		for i, n := range sizes {
-			if first < 0 || first >= n {
-				out[i] += c
-			}
-		}
-	}
-	return out
-}
-
 // Timed is the letters that some word of a Practice level has after its beginning: a letter is timed nowhere else
 // (engine.Apply), so a goal that waited for the others, j and q in just and quite, would never step up.
 func (t *Trainer) Timed(level int) []string {

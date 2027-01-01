@@ -2,7 +2,6 @@
 // does to it.
 
 import { expect, type Page, test } from "@playwright/test";
-import { en } from "../src/core/texts/en.ts";
 import { layoutProblems } from "./layout.ts";
 import { atLevel, count, letters, options, settings, open as show, still, typeRound, untyped } from "./page.ts";
 
@@ -76,18 +75,18 @@ test("the space bar opens nothing: before a round it does nothing, and in a roun
   await expect(count(page)).toHaveText("1 / 25");
 });
 
-test("Enter held on a button counts once, and hammered it changes no key and no word more than twice a second", async ({
+test("Enter held on a button counts once, and hammered it changes the page twice a second at most", async ({
   page,
 }) => {
   await open(page);
   await page.waitForTimeout(700);
-  const hide = page.getByRole("button", { name: /the keyboard$/ });
+  const theme = page.getByRole("button", { name: /theme$/ });
   /** changes is when the button got another name while Enter was held on it, or tapped, in ms. */
   const changes = async (tapped: boolean) => {
     await page.waitForTimeout(600);
     await press(page, "Shift+Tab");
-    await hide.focus();
-    await hide.evaluate((el) => {
+    await theme.focus();
+    await theme.evaluate((el) => {
       const w = window as unknown as { at: number[]; watch?: MutationObserver };
       w.watch?.disconnect();
       w.at = [];
@@ -159,16 +158,10 @@ test("the row has room in every window, before a round and in it", async ({ page
     const row = await rowProblems(page);
     expect.soft([...row, ...(await page.evaluate(layoutProblems))], state).toEqual([]);
   };
-  const keyboard = page.getByRole("region", { name: en["page.keyboard"] });
   for (const size of SIZES) {
     await page.setViewportSize(size);
     const at = `${size.width}×${size.height}`;
     await said(`${at}, before a round`);
-    await press(page, "Alt+k");
-    await expect(keyboard).toBeHidden();
-    await said(`${at}, the keyboard hidden`);
-    await press(page, "Alt+k");
-    await expect(keyboard).toBeVisible();
     await press(page, (await text(page))[0] ?? "");
     await expect(typed(page)).toHaveCount(1);
     await said(`${at}, in a round`);

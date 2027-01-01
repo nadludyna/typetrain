@@ -75,35 +75,19 @@ export function learnSource(): Source {
       const letter = was?.letter ?? "";
       const passed = app.learn?.letters.find((l) => l.char === letter)?.done;
       const flaws = r.flaws();
-      const total = r.wordsLoaded;
-      const first = total - flaws.length;
-      const checking = was?.step === "check";
-      const review = was?.review;
-      const examples = review ? r.paces().filter((pace) => pace.word.includes(review.target)) : [];
-      const clean = examples.filter((w) => w.clean && !w.retried).length;
-      const title = !checking
-        ? T.result.done
-        : passed
-          ? T.aim.done(letter)
-          : T.aim.retry(app.learn?.required ?? 0, total);
-      const action =
-        next?.step === "check"
-          ? checking
-            ? T.aim.repeat(next.letter)
-            : T.aim.check(next.letter)
-          : next?.step === "memory"
-            ? T.aim.memory(next.letter)
-            : next
-              ? T.aim.by(next.letter, fingerOf(next.letter))
-              : "";
+      // a check not passed needs no words of its own: the mistakes are there, and the button says to try again
+      const title =
+        was?.step === "check" && passed ? T.aim.done(letter) : flaws.length ? T.result.mistakes : T.result.clean;
       return {
         round,
         flaws,
         title,
-        first,
-        total,
-        note: review && examples.length ? T.result.again(review, clean, examples.length) : "",
-        next: next?.step === "check" ? action : T.result.nextIs(action),
+        next:
+          next && next.letter !== letter
+            ? T.aim.next(next.letter)
+            : was?.step === "check" && !passed
+              ? T.aim.repeat
+              : T.result.next,
         card: res.finished ? "finish" : null,
       };
     },

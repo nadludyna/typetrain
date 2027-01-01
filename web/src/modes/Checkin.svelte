@@ -45,7 +45,7 @@
   });
 
   // the board comes with the mode: here there is nothing to press on it
-  board(Layer.screen, () => ({ caps: {}, shown: false }));
+  board(Layer.screen, () => ({ shown: false }));
 </script>
 
 <section class="flex min-h-full flex-col justify-center">
@@ -63,34 +63,22 @@
             <span class="own flex items-baseline justify-between pr-3.5 text-[20px] leading-7 font-semibold short:leading-6"
               >{T.checkin[a]}<span class="number font-mono text-[14px]" aria-hidden="true">{i + 1}</span></span
             >
-            <span class="opens text-[15px] leading-snug font-medium max-lg:text-[14px]"><span class="mode">{T.nav[MODE[a]]}:{" "}</span>{T.what[MODE[a]]}</span>
+            <span class="opens text-[15px] text-sub leading-snug font-medium max-lg:text-[14px]">{T.what[MODE[a]]}</span>
           </span>
         </Cap>
       </button>
     {/each}
   </div>
-  <p class="course">{T.checkin.course}</p>
 </section>
 
 <style>
-  .course {
-    margin-top: 12px;
-    color: var(--sub);
-    font-size: calc(16px * var(--label));
-  }
-  @media (max-height: 27em) {
-    .course {
-      display: none;
-    }
-  }
   .answers {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
     padding: 12px;
   }
-  /* a narrow window: the answers under each other, or, where it is low too, side by side without the mode's name, which is
-     in the header as well */
+  /* a narrow window: the answers under each other, or, where it is low too, side by side */
   @media (max-width: 47.94em) and (min-height: 40em) {
     .answers {
       grid-template-columns: 1fr;
@@ -101,25 +89,15 @@
       gap: 8px;
       padding: 8px;
     }
-    .mode {
-      display: none;
-    }
   }
-  /* no room for a word beside another, as in Chrome's narrowest window at 150 % zoom: under each other again, each in one
-     line, or, where three lines are too high, the answers alone */
+  /* no room for a word beside another, as in Chrome's narrowest window at 150 % zoom: under each other again,
+     or, where that is too high, the answers alone */
   @media (max-width: 26em) and (min-height: 34em) and (max-height: 39.99em) and (orientation: portrait) {
     .answers {
       grid-template-columns: 1fr;
     }
     .answer {
-      height: 44px;
-    }
-    .said {
-      flex-flow: row wrap;
-      align-content: center;
-      align-items: baseline;
-      justify-content: flex-start;
-      gap: 10px;
+      height: 60px;
     }
   }
   @media (max-width: 26em) and (max-height: 33.99em) and (orientation: portrait) {

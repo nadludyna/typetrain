@@ -13,12 +13,12 @@ Learn to type without looking at the keys. All you need is a browser and a physi
 Choose a mode based on what you can already do. You can switch at any time.
 
 1. **Basics** — Find F and J by touch. Follow the highlighted finger and key, then practise reaching for the top and bottom rows and returning to the home row. Move on when you feel ready.
-2. **Learn** — Start with the key labelled, then practise with its label hidden. The third round checks the same letter in different words. Get at least 9 of 10 words right on your first try to move on. Otherwise you keep your progress and try another set. Toggle **Finger hints** below the keyboard to practise without the moving dots.
+2. **Learn** — Start with the key labelled, then practise with its label hidden. The third round checks the same letter in different words. Get at least 9 of 10 words right on your first try to move on. Otherwise you keep your progress and try another set.
 3. **Reinforce** — If you already touch type, start here. Work through ten levels of English words, from common to rare. The trainer gives you more practice with letter pairs that slow you down.
 
-Learn also picks a letter or pair you often miss or type more slowly than usual. For example, if the move from **A** to **S** is difficult, you might see *last* and *fast* while learning **S**. The result says why that combination came back and how many of those words you got right on the first try. [Selection rules and simulation results](data/simulation.md)
+Learn also picks a letter or pair you often miss or type more slowly than usual. For example, if the move from **A** to **S** is difficult, you might see *last* and *fast* while learning **S**. [Selection rules and simulation results](data/simulation.md)
 
-In Learn and Reinforce, any word you mistype comes back at the end of the round until you get it right. Finish the round to save your progress. Check how many words were right the first time and which ones were not, then press **Enter** to continue.
+In Learn and Reinforce, any word you mistype comes back at the end of the round until you get it right. Finish the round to save your progress. The result shows the words you mistyped. Press **Enter** to continue.
 
 Exercises and the interface are in English. On GitHub Pages, your progress stays in the browser you use to practise.
 

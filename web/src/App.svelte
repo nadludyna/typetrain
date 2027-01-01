@@ -7,7 +7,6 @@
   import { get, onChangedElsewhere, onNewGuest, onNotKept, onServerBack, RETRY_MS, sendUnsaved } from "./core/api";
   import type { Layout } from "./core/api-types";
   import { noKeys } from "./core/phone.svelte";
-  import { EASE, reduced } from "./core/motion";
   import { app, type Mode, SCREENS, type Screen } from "./core/state.svelte";
   import { cardUp, deliver, keys, layer, modeKey, Rank } from "./core/route.svelte";
   import { T } from "./core/texts";
@@ -28,7 +27,6 @@
   import { stack } from "./ui/stack";
 
   const modeOf = (screen: Screen): Mode | null => (screen === "basics" ? null : screen);
-  const mode = $derived(modeOf(app.screen));
 
   // what stands above the board: a screen, or the first visit's question
   interface View {
@@ -72,19 +70,14 @@
   let keyAt = Number.NEGATIVE_INFINITY;
   const REST_MS = 500;
 
-  // A window too short for the whole page scrolls: a round that starts brings the text and the keys into it. With the
-  // keyboard hidden the round stands in the middle of what the top of the page shows (low, app.css)
+  // A window too short for the whole page scrolls: a round that starts brings the text and the keys into it.
   let frame = $state<HTMLElement>();
   let fit = $state(1); // how much the keyboard is scaled down
-  // The mode on the screen has its keyboard hidden. One with its keyboard on, or Basics, can open while the board still
-  // waits for its turn to come back: it has the usual place at once. The mode's choice is read only when the board or the
-  // screen changes, so a hammered shortcut moves the round no more often than the board
-  const low = $derived(keysHidden() && (view.asking || (!!viewMode && untrack(() => !app.keyboard[viewMode]))));
-  const topOf = (el: Element) => el.getBoundingClientRect().top;
+  // the question has the keyboard's room too
+  const low = $derived(keysHidden() && view.asking);
   function bringRound() {
     if (!frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
-    if (low) scrollTo(0, 0);
-    else if (app.focus) {
+    if (app.focus) {
       // only as far as the keys need
       const last = frame.querySelector('[data-board] [data-key=" "]')?.getBoundingClientRect().bottom ?? 0;
       if (last > innerHeight) scrollBy(0, last + 4 - innerHeight);
@@ -93,23 +86,6 @@
   }
   $effect(() => {
     if (app.focus) untrack(bringRound);
-  });
-  // The keyboard, hidden or shown again, gives the round another place, and the round goes there in sight. The board
-  // leaves before it comes, and comes up as it leaves (Board.svelte), so the text does not cross the keys
-  const GO_MS = 240;
-  const KEYS_MS = 90;
-  const roundNow = () => frame?.querySelector("[data-text-block]");
-  $effect.pre(() => {
-    void low;
-    const round = untrack(roundNow);
-    const from = round ? topOf(round) : 0;
-    // after a tick: an effect that this change starts still finds the page as it was
-    void tick().then(() => {
-      bringRound();
-      if (!round || round !== roundNow() || reduced()) return;
-      const by = (from - topOf(round)) / (round.currentCSSZoom || 1);
-      if (by) round.closest(".mode")?.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: GO_MS, easing: EASE, delay: low ? KEYS_MS : 0, fill: "backwards" });
-    });
   });
   // and a card, which opens over the round, is brought back into it from its first line
   $effect(() => {
@@ -179,15 +155,12 @@
   }
 
   // the shortcuts of the page; a layer (a card, a question) takes the keys instead while it is open. A held key counts
-  // once: repeating, it would switch the board on and off many times a second
+  // once
   function shortcut(e: KeyboardEvent) {
     const to = SCREENS[modeKey(e) - 1];
     if (to) {
       e.preventDefault();
       if (!e.repeat) app.choose(to);
-    } else if (mode && e.altKey && e.code === "KeyK") {
-      e.preventDefault();
-      if (!e.repeat) app.toggleKeyboard(mode);
     }
   }
   keys(shortcut);
@@ -251,8 +224,8 @@
   <div bind:this={frame} data-frame class="tier relative flex max-h-(--frame-most) min-h-(--frame-least) w-full max-w-(--board-wide-most) flex-1 flex-col [contain:size]" style:--fit={fit}>
     <main class="flex min-h-(--text-room) flex-[0_9999_var(--room)] flex-col">
       <h1 class="sr-only">{view.asking ? NAME : T.nav[view.screen]}</h1>
-      <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board. With the keyboard
-           hidden the round has the board's place too -->
+      <!-- a screen taller than its place scrolls in it (scrolls, app.css) and never moves the board. The first
+           visit's question has the board's place too -->
       <div class="stack min-h-0 flex-1" {@attach stack}>
         {#key view.asking ? "asking" : view.screen}
           <div class="scrolls {ready ? '' : 'invisible'} {low ? 'low' : ''}">
@@ -267,6 +240,6 @@
   </div>
   </div>
   <!-- positioned, so that the board's shadow is under it and the panels of its buttons hang from it -->
-  <div class="{EDGE} relative h-[calc(var(--foot)/var(--label))] {boardShown ? '' : 'invisible'}"><Footer mode={view.asking ? null : viewMode} /></div>
+  <div class="{EDGE} relative h-[calc(var(--foot)/var(--label))] {boardShown ? '' : 'invisible'}"><Footer /></div>
 </div>
 {/if}

@@ -73,7 +73,6 @@ interface State {
   demo?: boolean;
   act?: (page: Page) => Promise<void>;
 }
-const NO_KEYS = { learn: false, practice: false };
 const STATES: State[] = [
   { name: "first-visit", kept: {} }, // the question before any mode
   { name: "basics", kept: { checkedIn: true } },
@@ -116,7 +115,7 @@ const STATES: State[] = [
     act: async (p) => {
       await finishes(p);
       await typeRound(p);
-      await p.getByRole("heading", { name: "All 26 letters complete" }).waitFor();
+      await p.getByRole("heading", { name: "You know all 26 letters" }).waitFor();
     },
   },
   { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },
@@ -147,14 +146,6 @@ const STATES: State[] = [
     act: (p) => passLevel(p, { level: 10, fill: 100 }, { level: 10, fill: 80 }),
   },
   { name: "practice-round-done", kept: { screen: "practice", checkedIn: true }, act: (p) => typeRound(p) }, // a step to the next level,
-  // the round alone, in the middle of the room the keyboard leaves
-  { name: "practice-no-keys", kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS }, demo: true },
-  {
-    name: "practice-no-keys-done",
-    kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS },
-    demo: true,
-    act: (p) => typeRound(p),
-  },
   {
     name: "practice-typing",
     kept: { screen: "practice", checkedIn: true },
@@ -164,7 +155,6 @@ const STATES: State[] = [
   { name: "practice-first", kept: { screen: "practice", checkedIn: true } }, // no round yet
   // a typist some way in: its letters partly filled
   { name: "learn-midway", kept: { screen: "learn", checkedIn: true }, demo: true },
-  { name: "learn-no-keys", kept: { screen: "learn", checkedIn: true, keyboard: NO_KEYS }, demo: true },
   // the question of the footer: what to erase
   {
     name: "reset",
@@ -174,12 +164,6 @@ const STATES: State[] = [
   },
   // a message: the next words did not come
   { name: "message", kept: { screen: "practice", checkedIn: true }, demo: true, act: loseServer },
-  {
-    name: "message-no-keys",
-    kept: { screen: "practice", checkedIn: true, keyboard: NO_KEYS },
-    demo: true,
-    act: loseServer,
-  },
 ];
 
 /** asked: --only names the state, or there is no --only. */

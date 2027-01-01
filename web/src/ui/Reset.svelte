@@ -60,7 +60,7 @@
 
 {#snippet way(what: Erase)}
   <button type="button" class="flex flex-col gap-0.5 rounded-lg bg-(--key) px-3 py-2 text-left hover:bg-bad-soft" onclick={() => erase(what)}>
-    <span class="font-semibold text-bad lowercase">{T.data.reset[what]}</span>
+    <span class="font-semibold text-bad">{T.data.reset[what]}</span>
     <span class="text-pretty text-sub">{T.data.erases[what]}</span>
   </button>
 {/snippet}

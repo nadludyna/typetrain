@@ -32,7 +32,6 @@ export function passedBy(before: PracticeStats["standing"], after: PracticeStats
 export function practiceSource(): Source {
   // the word level of the round on the screen, set when it starts: the rounds may move it at any end of one
   let level = app.practice?.standing.level ?? 1;
-  let targets: string[] = [];
   let stream = new LetterStream("practice", level);
   return {
     mode: "practice",
@@ -43,16 +42,12 @@ export function practiceSource(): Source {
       level = app.practice.standing.level;
       stream = new LetterStream("practice", level);
       const first = await stream.start();
-      targets = first.pairs.map(({ pair }) => pair);
       marks.passed = null;
       return first;
     },
     next: (r) => stream.next(r, WORDS),
     async finish(r) {
       const round = stream.result(r, WORDS);
-      // A family selected by the generator may not occur in a shortened round.
-      const words = r.soFar();
-      const pairs = [...new Set(targets)].filter((pair) => words.some((word) => word.includes(pair))).slice(0, 2);
       const before = app.practice?.standing;
       await stream.send<PracticeResult>(round);
       // the round is saved: stats that do not come say so, not that the round is lost
@@ -65,14 +60,8 @@ export function practiceSource(): Source {
       return {
         round,
         flaws,
-        first: r.wordsLoaded - flaws.length,
-        total: r.wordsLoaded,
-        title: marks.passed ? T.level.done(marks.passed) : T.result.done,
-        note: pairs.length ? T.result.pairs(pairs) : "",
-        next:
-          opened && now
-            ? T.result.nextIs(`${T.level.at(at)}, ${T.level.words(now.wordLevels[at - 1] ?? 0)}`)
-            : T.result.next,
+        title: marks.passed ? T.level.done(marks.passed) : flaws.length ? T.result.mistakes : T.result.clean,
+        next: opened ? T.level.go(at) : T.result.next,
         card: null,
       };
     },

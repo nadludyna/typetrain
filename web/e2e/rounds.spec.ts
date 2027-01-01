@@ -9,7 +9,6 @@ import {
   count,
   goOn,
   letters,
-  namePairs,
   open,
   openReset,
   options,
@@ -112,7 +111,7 @@ test("a word with a mistake comes back at the end of the text until it is right,
   await expect(page.locator("[data-way] .miss")).toHaveCount(1);
   await type(page, 100);
   await expect(result(page)).toBeVisible();
-  await expect(result(page).locator(".first")).toHaveText("9 of 10 words right the first time");
+  await expect(result(page).getByRole("heading")).toHaveText("Mistakes");
   await expect(result(page).locator(".flaw")).toHaveText([first]);
   await expect(result(page).locator(".bad")).toHaveText([first.slice(-1)]);
   await expect(page.locator("[data-way] .miss")).toHaveCount(1); // the result keeps the first attempt
@@ -300,7 +299,7 @@ test("each right word fills the level by a percent, a mistake takes nothing back
   await page.keyboard.type(`${four.slice(0, -1)}${four.endsWith("x") ? "z" : "x"} `, { delay: DELAY });
   await expect(level).toHaveText("3%");
   await typeRound(page);
-  await expect(result(page).locator(".first")).toHaveText(/^\d+ of \d+ words right the first time$/);
+  await expect(result(page).getByRole("heading")).toHaveText("Mistakes");
   // the page counts as the server does: what the round showed is what a fresh page says
   await still(page);
   await page.waitForTimeout(600); // the number changes twice a second at most
@@ -325,8 +324,8 @@ test("a level passed is said once its round is over, and the next one begins wit
   const levels = begun(page);
   await open(page, "practice");
   await typeRound(page);
-  await expect(result(page).getByRole("heading")).toHaveText("Level 2 passed");
-  await expect(result(page).getByRole("button")).toContainText("Next: Level 3, 1000 most common words");
+  await expect(result(page).getByRole("heading")).toHaveText("Level 2 complete");
+  await expect(result(page).getByRole("button")).toContainText("Go to level 3");
   // the row stays with the round: its level, full
   expect(await settings(page)).toEqual(["Level 2", "500 most common words"]);
   await expect(options(page).getByRole("progressbar", { name: "Level 2" })).toHaveText("100%");
@@ -342,7 +341,7 @@ test("the last level is passed once, and its words go on", async ({ page }) => {
   const levels = begun(page);
   await open(page, "practice");
   await typeRound(page);
-  await expect(result(page).getByRole("heading")).toHaveText("Level 10 passed");
+  await expect(result(page).getByRole("heading")).toHaveText("Level 10 complete");
   await expect(result(page).getByRole("button")).toContainText("Next round");
   await goOn(page);
   await expect(options(page).getByRole("progressbar", { name: "Level 10" })).toHaveText("100%");
@@ -399,23 +398,20 @@ test("Reinforce's line stands under the text before a round as in it, and nothin
   expect(await place()).toEqual(before);
 });
 
-test("the keys have their fingers' colours in Learn, and none in Reinforce but the next key's", async ({ page }) => {
-  /** the colours of the keys but the next one, which is lit: the fingers they are for, and those drawn */
+test("the keys have their fingers' colours in every mode, the same ones", async ({ page }) => {
   const colours = () =>
-    page.locator(".board .cap.open:not(.now)").evaluateAll((all) => {
-      const fingers = new Set(all.map((el) => getComputedStyle(el).getPropertyValue("--c")));
-      const drawn = new Set(all.map((el) => getComputedStyle(el.querySelector(".face") ?? el).backgroundColor));
-      return { fingers: fingers.size, drawn: drawn.size };
-    });
-  const faces = async () => (await colours()).drawn;
+    page
+      .locator(".board [data-key]")
+      .evaluateAll((all) => all.map((el) => `${el.dataset.key} ${getComputedStyle(el).getPropertyValue("--c")}`));
   await open(page, "learn");
-  const { fingers } = await colours();
-  expect(fingers).toBeGreaterThanOrEqual(3); // the little finger has one key open, and it may be the lit one
-  await expect.poll(faces).toBe(fingers);
-  await page.keyboard.press("Alt+3");
-  await expect(page.locator("[data-way]")).toHaveCount(0); // Learn has left
-  await expect.poll(faces).toBe(1);
-  await expect(page.locator(".board .cap.now")).toHaveCount(1);
+  const learn = await colours();
+  const fingers = new Set(learn.filter((c) => /^[a-z] /.test(c)).map((c) => c.slice(2)));
+  expect(fingers.size).toBe(4); // one for a finger, the same on both hands
+  for (const key of ["Alt+1", "Alt+3"]) {
+    await page.keyboard.press(key);
+    await expect(page.locator("[data-way]")).toHaveCount(0); // Learn has left
+    await expect.poll(colours).toEqual(learn);
+  }
 });
 
 test("each step of Basics has its own ring: the one just typed through is ticked as the next one begins empty", async ({
@@ -437,24 +433,4 @@ test("each step of Basics has its own ring: the one just typed through is ticked
   await expect(steps.first()).toHaveAccessibleName("Fingers. done");
   await expect.poll(left).toEqual([0, 100]);
   expect(await ticks()).toEqual([true, false]);
-});
-
-test("Reinforce names only the target pairs in this round and forgets them on the next", async ({ page }) => {
-  test.slow(); // two full rounds
-  let target = "";
-  await namePairs(page, (words) => {
-    if (target) return [];
-    target = words.find((word) => word.length >= 2)?.slice(0, 2) ?? "";
-    return [target, target, "zz"].map((pair) => ({ pair, cost: 450 }));
-  });
-  await open(page, "practice", {}, ""); // start at 0% so neither round completes the level
-  await typeRound(page);
-  expect(target).toHaveLength(2);
-  await expect(result(page).getByRole("heading")).toHaveText(en["result.done"]);
-  const note = result(page).locator(".note");
-  await expect(note).toHaveText(`More words with ${target.toUpperCase()}: you are slower there`);
-  await goOn(page);
-  await typeRound(page);
-  await expect(result(page)).toBeVisible();
-  await expect(note).toHaveCount(0);
 });

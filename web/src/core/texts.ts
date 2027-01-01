@@ -1,7 +1,6 @@
 // Every text the page shows. They stand in a flat table (texts/en.ts). Here they get the shape the page reads: plain
 // texts, and functions for texts with something filled in.
 
-import type { Review } from "./api-types";
 import { en, type Key } from "./texts/en";
 
 const up = (s: string) => s.toUpperCase();
@@ -51,20 +50,13 @@ export const T = {
   live: {
     wpm: s("live.wpm"),
     /** after the number of words of a round, 30 */ words: s("live.words"),
-    check: s("live.check"),
-    memory: s("live.memory"),
   },
   level: {
     at: (n: number) => s("level.at", { n }),
     /** what a level is */
     words: (n: number) => s("level.words", { n: written(n) }),
     done: (n: number) => s("level.done", { n }),
-    /** what a level has over the one before it; a few of the words follow */
-  },
-  keyboard: {
-    show: s("keyboard.show"),
-    hints: s("keyboard.hints"),
-    hide: s("keyboard.hide"),
+    go: (n: number) => s("level.go", { n }),
   },
   /** name: what a screen reader calls a part of the page that has no words of its own */
   name: {
@@ -73,24 +65,19 @@ export const T = {
     space: s("name.space"),
   },
   letter: {
-    newTitle: s("letter.newTitle"),
+    /** the round of the letter: two with its key, then the check */
+    round: (n: number) => s("letter.round", { n }),
     openOf: (n: number, all: number) => s("letter.openOf", { n, all }),
   },
   /** the letter a round of Learn is about */
   aim: {
-    guided: s("aim.guided"),
-    check: (l: string) => s("aim.check", { L: up(l) }),
-    /** a check not passed: what it takes */
-    retry: (n: number, all: number) => s("aim.retry", { n, all }),
-    repeat: (l: string) => s("aim.repeat", { L: up(l) }),
+    repeat: s("aim.repeat"),
     done: (l: string) => s("aim.done", { L: up(l) }),
-    /** the next round is about its second half, or its first one */
-    memory: (l: string) => s("aim.memory", { L: up(l) }),
+    next: (l: string) => s("aim.next", { L: up(l) }),
     by: (l: string, finger: string) =>
       s(finger.endsWith("p") ? "aim.byPinky" : "aim.by", { L: up(l), finger: fingers[finger] ?? "" }),
   },
   checkin: {
-    course: s("checkin.course"),
     title: s("checkin.title"),
     no: s("checkin.no"),
     little: s("checkin.little"),
@@ -102,17 +89,10 @@ export const T = {
     stay: s("finish.stay"),
   },
   result: {
-    first: (n: number, all: number) => s("result.first", { n, all }),
-    /** why a letter or a pair came back, and how it went this time */
-    again: ({ target, misses, seen }: Review, clean: number, count: number) =>
-      s(misses ? "result.missed" : "result.slow", { L: up(target), n: misses, all: seen, clean, count }),
-    /** the slow moves that the round had more of */
-    pairs: (pairs: string[]) => s("result.pairs", { pairs: pairs.map(up).join(` ${s("result.and")} `) }),
-    done: s("result.done"),
+    /** over the words that had one */
+    mistakes: s("result.mistakes"),
     clean: s("result.clean"),
     next: s("result.next"),
-    /** what the next round is about, where it is something new */
-    nextIs: (what: string) => s("result.nextIs", { what }),
     accuracy: s("result.accuracy"),
     speed: s("result.speed"),
   },
@@ -126,7 +106,6 @@ export const T = {
   },
   basics: {
     thumb: s("basics.thumb"),
-    round: (n: number, total: number) => s("basics.round", { n, total }),
     name: {
       hands: s("basics.name.hands"),
       ladder: s("basics.name.ladder"),
@@ -139,6 +118,8 @@ export const T = {
     end: {
       title: s("basics.end.title"),
       go: s("basics.end.go"),
+      /** a step to do once more */
+      again: (step: string) => s("basics.end.again", { step }),
     },
   },
   warn: { caps: s("warn.caps") },

@@ -3,28 +3,24 @@
 // the same time (a card over a round), the one with the highest layer controls the board; within a layer, the newest.
 
 import { untrack } from "svelte";
-import type { Caps } from "./caps";
 
-/** What a screen puts on the board. */
+/** What a screen puts on the board. The keys themselves are the same everywhere: every letter in its finger's colour. */
 export interface BoardState {
-  caps: Caps;
+  /** The letter to be found from memory: its key has nothing on it. */
+  blank?: string;
   /** The key to press now. */
   next?: string;
-  /** False hides the board: the keyboard is off by the setting. */
+  /** False hides the board: there is nothing to press (the first visit's question). */
   shown?: boolean;
-  /** The fingertips lie on the keys (typing/Fingers.svelte). */
-  fingers?: boolean;
   /** The bumps on F and J, and whether they pulse. Without it the keys have none. */
   pulse?: boolean;
-  /** No fingers' colours: for a typist who knows the fingers (Reinforce). */
-  plain?: boolean;
 }
 
 export const Layer = { screen: 0, card: 1 } as const;
 
 // the keys are off the screen, set by typing/Board.svelte with the other changes of the board
 let hidden = $state(false);
-/** keysHidden says that the keyboard is hidden: the round then stands in the middle of the room it leaves (App.svelte). */
+/** keysHidden says that the keyboard is off the screen: the question has its room too (App.svelte). */
 export const keysHidden = () => hidden;
 export const hideKeys = (now: boolean) => {
   hidden = now;

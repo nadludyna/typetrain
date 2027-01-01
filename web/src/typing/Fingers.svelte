@@ -6,7 +6,6 @@
   // clicks.
   import type { Layout } from "../core/api-types";
   import { homeKey } from "../core/keys";
-  import { paced } from "./boardState.svelte";
 
   interface Place {
     char: string;
@@ -17,12 +16,14 @@
     color: string;
   }
 
-  let { layout, keys, next }: {
+  let { layout, keys, next, lit }: {
     layout: Layout;
     /** the keys as the board has them, in px */
     keys: Place[];
-    /** the key that is lit, "" for none */
+    /** the key to press, "" for none */
     next: string;
+    /** the key that is lit: the same one, or none while the light waits for its turn */
+    lit: string;
   } = $props();
 
   const LAP = 4; // px of the trail on the key, so that no gap shows between them
@@ -35,14 +36,14 @@
     keys.flatMap((k) => (k.char !== " " && homeKey(layout.rows, k.char) === k.char ? [{ id: fingerAt(k.char), color: k.color, ...spot(k) }] : [])),
   );
 
-  // as the lit key: a finger goes out twice a second at most, however fast the keys come
-  const out = paced(() => fingerAt(next));
+  // it follows the typing at once: a small pad that moves is no flash, unlike the light of a whole key
+  const out = $derived(fingerAt(next));
 
-  /** the way of a finger to the lit key: its length in px and its direction. The last direction stays while the finger
+  /** the way of a finger to the key to press: its length in px and its direction. The last direction stays while the finger
    * draws back, so it goes home the way it came. */
   const turns = new Map<string, number>();
   function reach(f: (typeof fingers)[number]) {
-    const key = f.id === out() ? keys.find((k) => k.char === next) : undefined;
+    const key = f.id === out ? keys.find((k) => k.char === next) : undefined;
     const to = key && spot(key);
     const [dx, dy] = to ? [to.x - f.x, to.y - f.y] : [0, 0];
     const far = Math.hypot(dx, dy);
@@ -57,7 +58,7 @@
   {#each fingers as f (f.id)}
     {const way = $derived(reach(f))}
     <span
-      class={["finger hue", { lit: f.id === out(), away: way.far }]}
+      class={["finger hue", { lit: f.id === out && next === lit, away: way.far }]}
       data-finger={f.id}
       style:--c={f.color}
       style:left="{f.x}px"
@@ -96,7 +97,7 @@
     background: var(--tint);
     opacity: 0.28;
     translate: var(--far);
-    transition: translate 160ms var(--ease);
+    transition: translate 110ms var(--ease);
   }
   /* on the key to press, which is whole in its colour */
   .lit .tip {
@@ -118,7 +119,7 @@
     height: 8px;
     border-radius: 4px;
     background: linear-gradient(90deg, color-mix(in srgb, var(--lit-face) 35%, transparent), var(--lit-face) 60%);
-    transition: width 160ms var(--ease);
+    transition: width 110ms var(--ease);
   }
   @media (forced-colors: active) {
     i {

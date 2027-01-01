@@ -26,15 +26,6 @@ class State {
   /** hasKeys: a key was pressed in this visit, so there is a keyboard to type on (core/phone.svelte.ts) */
   hasKeys = $state(false);
 
-  hints = $state(keptOneOf("hints", [true, false], true));
-  toggleHints() {
-    this.hints = !this.hints;
-    keep("hints", this.hints);
-  }
-
-  /** keyboard: shown in each mode */
-  keyboard = $state<Record<Mode, boolean>>({ learn: true, practice: true, ...kept("keyboard", {}) });
-
   checkedIn = $state<boolean>(kept("checkedIn", false)); // the first visit's question is answered
   theme = $state<Theme>(kept("theme", "dark"));
   /** firstText: a mode's first round has come (or failed to): until then its screen stays out of sight, so it comes
@@ -65,11 +56,6 @@ class State {
     this.theme = theme;
     keep("theme", theme);
     document.documentElement.dataset.theme = theme;
-  }
-
-  toggleKeyboard(mode: Mode) {
-    this.keyboard[mode] = !this.keyboard[mode];
-    keep("keyboard", this.keyboard);
   }
 
   /** setBasics keeps how far Basics has come, null for nothing done. */
