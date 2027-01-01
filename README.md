@@ -26,9 +26,24 @@ To practise, just [open the site](https://nadludyna.github.io/typetrain/). Run y
 
 ### With Docker
 
-You need [Git](https://git-scm.com/downloads) and [Docker](https://docs.docker.com/get-started/get-docker/).
+You need [Git](https://git-scm.com/downloads) and [Docker](https://docs.docker.com/get-started/get-docker/). On Linux, if `docker compose version` already works, skip the installation.
 
-1. Start Docker. On Windows and macOS, open Docker Desktop and wait until it says it is running.
+**Ubuntu** 22.04 or later:
+
+```sh
+sudo apt update
+sudo apt install git docker.io docker-compose-v2
+```
+
+**Arch Linux:**
+
+```sh
+sudo pacman -S --needed git docker docker-compose docker-buildx
+```
+
+Then:
+
+1. Start Docker. On Windows and macOS, open Docker Desktop and wait until it says it is running. On Linux, run `sudo systemctl enable --now docker`: it also starts Docker at every boot.
 2. Open a terminal and download the code:
 
    ```sh
@@ -41,6 +56,8 @@ You need [Git](https://git-scm.com/downloads) and [Docker](https://docs.docker.c
    ```sh
    docker compose up --build
    ```
+
+   On Linux, put `sudo` before this and every other `docker` command: `sudo docker compose up --build`.
 
 4. When you see `typetrain running`, open http://localhost:3000. Keep the terminal open.
 
@@ -69,6 +86,7 @@ Then open http://localhost:3000. Progress is lost when the server stops, unless 
 | --- | --- |
 | `no configuration file provided` | You are in another folder. Run `cd typetrain` first. |
 | `failed to connect to the docker API` or `Cannot connect to the Docker daemon` | Docker is not running. Start it and try again. |
+| `permission denied while trying to connect` | On Linux, put `sudo` before the command. |
 | `address already in use` or `port is already allocated` | Another program uses port 3000. Stop it, or change `127.0.0.1:3000:3000` in `compose.yaml` to `127.0.0.1:3001:3000` and open http://localhost:3001. |
 
 ## Credits
