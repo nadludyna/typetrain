@@ -123,10 +123,7 @@ test("a word with a mistake comes back at the end of the text until it is right,
 });
 
 test("a word with a mistake is seen to go to the end of the text, and can be typed there at once", async ({ page }) => {
-  await wordsEnd(page);
   await open(page, "learn", {}, "");
-  const words = (await untyped(page)).trim().split(" ");
-  const last = words.at(-1) ?? "";
   await page.evaluate(() => {
     const seen: string[] = [];
     new MutationObserver(() => {
@@ -134,7 +131,10 @@ test("a word with a mistake is seen to go to the end of the text, and can be typ
     }).observe(document.body, { subtree: true, childList: true });
     Object.assign(window, { seen });
   });
-  await page.keyboard.type([...words.slice(0, -1), `${last.slice(0, -1)}q`].join(" "), { delay: DELAY });
+  await page.keyboard.type(await untyped(page), { delay: DELAY });
+  await expect.poll(() => untyped(page)).not.toBe(""); // the 25th word
+  const last = (await untyped(page)).trim();
+  await page.keyboard.type(`${last.slice(0, -1)}q`, { delay: DELAY });
   await expect.poll(() => page.evaluate(() => Reflect.get(window, "seen"))).toContain(last);
   await page.keyboard.type(` ${last}`, { delay: DELAY });
   await expect(result(page)).toBeVisible();
