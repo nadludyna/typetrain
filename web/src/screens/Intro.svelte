@@ -9,7 +9,7 @@
   import { board, Layer } from "../typing/boardState.svelte";
   import Go from "../ui/Go.svelte";
   import { once } from "../ui/once";
-  import Picture, { type Scene } from "./intro/Picture.svelte";
+  import Picture, { BEGINS, type Scene } from "./intro/Picture.svelte";
 
   let { stage }: { stage: Stage } = $props();
 
@@ -48,7 +48,7 @@
   <div class="tray">
     <ol class={["parts", { steps: stage !== "practice" }]}>
       {#each parts[stage] as [scene, name] (scene)}
-        <li>
+        <li style:--turn="{BEGINS[scene] - 400}ms">
           <h3>{name}</h3>
           <div class="picture"><Picture of={scene} /></div>
         </li>
@@ -61,86 +61,118 @@
 <style>
   .tray {
     margin-top: 12px;
-    padding: 20px 20px 18px;
+    padding: 26px 20px 20px;
   }
   .parts {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 4%;
   }
-  /* a name and its picture on a card. The pictures stand level, also where a name takes two lines */
+  /* a name and its picture. The pictures stand level, also where a name takes two lines */
   li {
+    position: relative;
     display: flex;
     min-width: 0;
     flex-direction: column;
     justify-content: flex-end;
     gap: 16px;
-    padding: 18px 4.8% 14px;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--ink) 2.5%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--groove) 80%, transparent);
+    padding: 6px 4.5% 4px;
     container-type: inline-size;
+  }
+  /* between two of them a thin line that fades at its ends. A light runs down it as the turn goes to the next one */
+  li + li::before {
+    --line: color-mix(in srgb, var(--ink) 20%, transparent);
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -1px;
+    width: 2px;
+    background:
+      linear-gradient(transparent, var(--ink), transparent) 0 200% / 100% 50% no-repeat,
+      var(--line);
+    mask: linear-gradient(transparent, #000 25%, #000 75%, transparent);
+    animation: pass 650ms ease-in-out var(--turn);
+  }
+  /* where one comes after the other an arrow stands in the line, and lights up with it */
+  .steps li + li::before {
+    mask: linear-gradient(transparent, #000 25%, #000 38%, transparent 42%, transparent 58%, #000 62%, #000 75%, transparent);
+  }
+  .steps li + li::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    border: solid var(--sub);
+    border-width: 2px 2px 0 0;
+    transform: translate(-65%, -50%) rotate(45deg);
+    animation: light 300ms var(--ease) calc(var(--turn) + 250ms) backwards;
+  }
+  @keyframes pass {
+    from {
+      background-position:
+        0 -100%,
+        0 0;
+    }
+  }
+  @keyframes light {
+    from {
+      opacity: 0.4;
+    }
   }
   h3 {
     color: var(--ink);
-    font-size: clamp(14px, 9.1cqi, 21px);
+    font-size: clamp(14px, 8.6cqi, 21px);
     font-weight: 500;
     line-height: 1.24;
     text-align: center;
     text-wrap: balance;
   }
   .picture {
-    position: relative;
     aspect-ratio: 230 / 136;
-  }
-  /* one comes after the other: an arrow in the middle of the gap */
-  .steps li:not(:first-child) .picture::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: -12.5%;
-    width: 10px;
-    height: 10px;
-    border: solid var(--faint);
-    border-width: 2px 2px 0 0;
-    transform: translate(-65%, -50%) rotate(45deg);
   }
   .on {
     display: grid;
-    margin-top: 18px;
+    margin-top: 22px;
     place-items: center;
   }
   /* a window too small for the page (public/theme.js) */
   @media (max-height: 40.99em) and (orientation: landscape) {
     .tray {
       margin-top: 4px;
-      padding: 14px 14px 10px;
+      padding: 18px 14px 12px;
     }
     li {
       gap: 10px;
-      padding-block: 12px 10px;
+      padding-block: 2px;
     }
     .on {
-      margin-top: 10px;
+      margin-top: 14px;
     }
   }
   /* a narrow one: under each other, the picture beside its name */
   @media (max-width: 47.94em) and (orientation: portrait) {
     .tray {
-      padding: 10px;
+      padding: 6px 16px 12px;
     }
     .parts {
       grid-template-columns: minmax(0, 1fr);
-      row-gap: 8px;
     }
     li {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) min(230px, 43%);
+      grid-template-columns: minmax(0, 1fr) min(230px, 45%);
       align-items: center;
       gap: min(28px, 5%);
-      padding-block: 8px;
+      padding: 12px 0;
     }
-    .steps li .picture::before {
+    li + li::before {
+      inset: 0 0 auto;
+      width: auto;
+      height: 1px;
+      background: var(--line);
+      mask: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+      animation: none;
+    }
+    .steps li + li::after {
       display: none;
     }
     h3 {
@@ -148,24 +180,21 @@
       text-align: start;
     }
     .on {
-      margin-top: 10px;
+      margin-top: 4px;
     }
   }
   /* a low one too: smaller pictures */
   @media (max-height: 34em) and (max-width: 47.94em) and (orientation: portrait) {
     .tray {
       margin-top: 4px;
-      padding: 8px 8px 6px;
-    }
-    .parts {
-      row-gap: 6px;
+      padding-block: 4px 6px;
     }
     li {
-      grid-template-columns: minmax(0, 1fr) min(86px, 40%);
-      padding-block: 5px;
+      grid-template-columns: minmax(0, 1fr) min(90px, 40%);
+      padding-block: 7px;
     }
     .on {
-      margin-top: 6px;
+      margin-top: 2px;
     }
   }
 </style>

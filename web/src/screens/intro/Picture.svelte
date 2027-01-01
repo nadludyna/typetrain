@@ -1,5 +1,18 @@
 <script module lang="ts">
   export type Scene = "fingers" | "letters" | "words" | "label" | "memory" | "check" | "levels" | "mistake" | "picked";
+
+  /** BEGINS is when each picture starts to play, in milliseconds from the moment its intro opens: when the one before has ended. */
+  export const BEGINS: Record<Scene, number> = {
+    fingers: 120,
+    letters: 1510,
+    words: 3620,
+    label: 120,
+    memory: 1550,
+    check: 3210,
+    levels: 120,
+    mistake: 2520,
+    picked: 4400,
+  };
 </script>
 
 <script lang="ts">
@@ -30,7 +43,6 @@
   });
 
   const LETTERS = "sal"; // the first of Learn, one at a time
-  const LETTERS_MS = 1510;
   const LETTER_MS = 680;
   const LEARNT = "sale last";
 
@@ -80,29 +92,29 @@
     <svg x="52" y="-1" width="126" height="70.56" viewBox="0 0 200 112"><Hands next={FINGERS[finger] ?? ""} /></svg>
     {#each FINGERS as ch, i (ch)}{@render key(ch, 22 + i * 48, 82, 42, { lit: i === finger ? 0 : -1, past: i < finger })}{/each}
   {:else if of === "letters"}
-    {#each LETTERS as ch, i (ch)}{@render key(ch, 34 + i * 58, 15, 46, { lit: LETTERS_MS + i * LETTER_MS })}{/each}
+    {#each LETTERS as ch, i (ch)}{@render key(ch, 34 + i * 58, 15, 46, { lit: BEGINS.letters + i * LETTER_MS })}{/each}
     {#each LEARNT as ch, i (i)}
       {const nth = $derived(LETTERS.indexOf(ch))}
-      <text class={["learnt", { turn: nth >= 0, last: nth === LETTERS.length - 1 }]} style:--c={fingerColor(ch)} style:--at={at(LETTERS_MS + nth * LETTER_MS)} style:--open={at(LETTERS_MS)} style:--turn={at(LETTER_MS)} x={center(LEARNT.length) + (i + 0.5) * CHAR} y="114">{ch}</text>
+      <text class={["learnt", { turn: nth >= 0, last: nth === LETTERS.length - 1 }]} style:--c={fingerColor(ch)} style:--at={at(BEGINS.letters + nth * LETTER_MS)} style:--open={at(BEGINS.letters)} style:--turn={at(LETTER_MS)} x={center(LEARNT.length) + (i + 0.5) * CHAR} y="114">{ch}</text>
     {/each}
   {:else if of === "words"}
     <text class="small" x="16" y="33">{T.level.at(2)}</text>
     <rect class="track" x="90" y="24" width="124" height="6" rx="3" />
     <rect class="bar gains" x="90" y="24" width="98" height="6" rx="3" />
-    {@render word("the first", center(9), 76, 3620, 97)}
-    {@render word("time", center(4), 117, 3620 + 10 * 97, 97)}
+    {@render word("the first", center(9), 76, BEGINS.words, 97)}
+    {@render word("time", center(4), 117, BEGINS.words + 10 * 97, 97)}
   {:else if of === "label"}
     {#each "asd" as ch, i (ch)}{@render key(ch, 26 + i * 63, 12, 52, ch === "s" ? { lit: 120, presses: [540, 1140] } : {})}{/each}
     {@render word("see last", center(8), 116, 540, 100, "s")}
   {:else if of === "memory"}
-    {#each "asd" as ch, i (ch)}{@render key(ch, 26 + i * 63, 12, 52, ch === "s" ? { lit: 1550, gone: true } : {})}{/each}
+    {#each "asd" as ch, i (ch)}{@render key(ch, 26 + i * 63, 12, 52, ch === "s" ? { lit: BEGINS.memory, gone: true } : {})}{/each}
     {@render word("sit fast", center(8), 116, 2060, 100, "s")}
   {:else if of === "check"}
     <text class="small middle" x={MIDDLE} y="26">{rule}</text>
     {#each { length: words }, i (i)}
       {const x = $derived(MIDDLE - words * 4 + 1 + i * 8)}
       <rect class="track" {x} y="44" width="6" height="14" rx="2" />
-      <rect class={["hue word", { missed: missed.includes(i) }]} style:--c={fingerColor("s")} style:--at={at(3210 + i * 44)} {x} y="44" width="6" height="14" rx="2" />
+      <rect class={["hue word", { missed: missed.includes(i) }]} style:--c={fingerColor("s")} style:--at={at(BEGINS.check + i * 44)} {x} y="44" width="6" height="14" rx="2" />
     {/each}
     {@render key("s", 41, 80, 46, { lit: 0 })}
     <g class="opens" style:--at="4420ms">{@render arrow(103, 103, 24)}</g>
@@ -118,7 +130,7 @@
     <text class="unit most" x="213" y="116">{T.intro.practice.words}</text>
   {:else if of === "mistake"}
     {const wrong = $derived(LINE.x + 4 * CHAR)}
-    {@render word("worl", LINE.x, LINE.first, 2520, 110)}
+    {@render word("worl", LINE.x, LINE.first, BEGINS.mistake, 110)}
     <rect class="patch comes" style:--at="2960ms" x={wrong} y={LINE.first - 27} width={CHAR} height="36" rx="4" />
     <text class="meant" x={wrong + CHAR / 2} y={LINE.first}>d</text>
     <text class="wrong comes" style:--at="2960ms" x={wrong + CHAR / 2} y={LINE.first}>s</text>
@@ -129,7 +141,7 @@
       {#each "world" as ch, i (i)}<text class="again" style:--at={at(4150 + i * 80)} x={LINE.x + LINE.last + (i + 0.5) * CHAR} y={LINE.second}>{ch}</text>{/each}
     </g>
   {:else}
-    {#each "with" as ch, i (i)}<text class={["typed less", { aim: i > 1 }]} style:--c={fingerColor(ch)} style:--at={at(4400 + i * 90)} x={SOURCE.x + (i + 0.5) * SMALL} y={SOURCE.y}>{ch}</text>{/each}
+    {#each "with" as ch, i (i)}<text class={["typed less", { aim: i > 1 }]} style:--c={fingerColor(ch)} style:--at={at(BEGINS.picked + i * 90)} x={SOURCE.x + (i + 0.5) * SMALL} y={SOURCE.y}>{ch}</text>{/each}
     <path class="arrow" d="M{MIDDLE} 48v17m-6 -7l6 7 6 -7" />
     {#each PAIRS as { word: text, x, y, th, ms } (text)}
       {#each text as ch, i (i)}<text class={["typed less", { aim: i === th || i === th + 1 }]} style:--c={fingerColor(ch)} style:--at={at(ms + 380)} x={x + (i + 0.5) * SMALL} {y}>{ch}</text>{/each}
