@@ -11,8 +11,8 @@
   /* slow: about once in three seconds, so it waits and does not hurry */
   .go {
     flex: none;
-    margin: -8px; /* more to press than the words, which stand on the edges of what is around them */
-    padding: 8px;
+    margin-inline: -8px; /* more to press than the words, which stand on the edges of what is around them */
+    padding: 4px 8px;
     border-radius: 8px;
     animation: glow 1400ms ease-in-out 600ms infinite alternate;
     color: var(--ink);
