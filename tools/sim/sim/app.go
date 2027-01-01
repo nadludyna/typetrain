@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
@@ -36,6 +37,12 @@ func (w Words) String() string {
 const (
 	roundsOfALevel = 4  // of Practice, on the page (web/src/modes/practice.ts)
 	maxTimesBack   = 50 // of the words with a mistake: a simulated typist may never get one right
+	// of Practice, on the page: the words a round opens with, and how many stand ahead of the typist (web/src/modes/live.ts)
+	wordsFirst = 12
+	wordsAhead = 8
+	// what the page takes for a stumble (web/src/modes/stumble.ts)
+	stumbleSlow  = 1.8
+	stumbleKnown = 12
 )
 
 // App is Learn and Practice as one typist's browser sees them: the app's own
@@ -189,8 +196,85 @@ func (a *App) portions(t *Typist, mode string, words int) ([]engine.Sample, erro
 		}
 		a.typed = append(a.typed, slices.Concat(got.Words...)...)
 	}
+	if mode == "practice" {
+		return a.live(t, path, a.typed, words)
+	}
 	a.typed = a.typed[:words]
 	return t.Type(strings.Join(a.typed, " ")), nil
+}
+
+// live types a round of Practice as its words come on the page: a few ahead of the typist, and after a stumble one with
+// the same letters in place of the next planned one.
+func (a *App) live(t *Typist, path string, planned []string, words int) ([]engine.Sample, error) {
+	first := min(wordsFirst, words)
+	a.typed, planned = slices.Clone(planned[:first]), planned[first:]
+	coming := make([]string, words) // the letters each word was chosen for
+	var keys []engine.Sample
+	for i := range words {
+		typed := a.typed[i]
+		if i < words-1 {
+			typed += " "
+		}
+		keys = append(keys, t.Type(typed)...)
+		at := len(a.typed)
+		if at == words {
+			continue
+		}
+		letters := stumble(t.Seen(keys), len([]rune(a.typed[i])))
+		if letters != "" && !slices.ContainsFunc(coming[i+1:at], func(c string) bool { return strings.Contains(c, letters) }) {
+			got := engine.Portions{}
+			req := trainer.PortionRequest{Level: a.level, Recent: slices.Concat(a.typed, planned), With: letters}
+			if err := a.post(path, req, &got); err != nil {
+				return nil, err
+			}
+			word := ""
+			if len(got.Words) > 0 {
+				word = got.Words[0][0]
+			} else if p := slices.IndexFunc(planned, func(w string) bool { return len(w) > len(letters) && strings.Contains(w, letters) }); p >= 0 {
+				word, planned = planned[p], slices.Delete(planned, p, p+1)
+			}
+			if word != "" {
+				a.typed, coming[at] = append(a.typed, word), letters
+				continue
+			}
+		}
+		if at-(i+1) < wordsAhead {
+			a.typed, planned = append(a.typed, planned[0]), planned[1:]
+		}
+	}
+	return keys, nil
+}
+
+// stumble is the letters the typist stumbled on in the last word of these presses, n letters and a space, "" for none:
+// those of its first mistake or, without one, of its slowest press if that one is slow.
+func stumble(keys []engine.Sample, n int) string {
+	var times []float64
+	for _, k := range keys {
+		if k.Char != " " && k.Ms > 0 && k.Errors == 0 {
+			times = append(times, k.Ms)
+		}
+	}
+	most := math.Inf(1)
+	if len(times) >= stumbleKnown {
+		slices.Sort(times)
+		most = times[len(times)/2] * stumbleSlow
+	}
+	word := keys[len(keys)-1-n : len(keys)-1]
+	at := slices.IndexFunc(word, func(k engine.Sample) bool { return k.Errors > 0 })
+	if at == 0 {
+		return word[0].Char
+	}
+	if at < 0 {
+		for i, k := range word {
+			if i > 0 && k.Ms >= most {
+				at, most = i, k.Ms
+			}
+		}
+	}
+	if at < 0 {
+		return ""
+	}
+	return word[at-1].Char + word[at].Char
 }
 
 func (a *App) post(path string, in, out any) error {

@@ -62,6 +62,7 @@ export interface PortionRequest {
   recent: string[];
   kind: string;
   level: number;
+  with: string;
 }
 
 export interface Portions {

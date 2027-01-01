@@ -6,7 +6,8 @@
   import { settled, VIEW_MS } from "../core/calm.svelte";
   import Bars from "./Bars.svelte";
   import Line from "./Line.svelte";
-  import { fillAfter, inkOf } from "./learn";
+  import { inkOf } from "../core/keys";
+  import { fillAfter } from "./learn";
   import { marks } from "./marks.svelte";
   import type { LineProps } from "./result";
 

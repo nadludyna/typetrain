@@ -10,6 +10,11 @@ export const fingerOf = (ch: string): string => app.layout?.rows.flat().find((k)
  * of it for the page, dark or light (app.css, hue). */
 export const fingerColor = (ch: string) => app.layout?.fingers[fingerOf(ch)]?.color;
 
+/** inkOf is the colour of a letter that counted: its finger's, dark or light enough to be read. */
+export const inkOf = (ch: string) => `oklch(from ${fingerColor(ch)} var(--lit-ink))`;
+/** aimInkOf is the same colour as quiet as the text to come. */
+export const aimInkOf = (ch: string) => `oklch(from ${fingerColor(ch)} var(--aim-ink))`;
+
 /** homeKey is where the finger that types ch rests: its key on the home row (an index finger's bumped one). */
 export function homeKey(rows: Key[][], ch: string): string {
   const finger = rows.flat().find((k) => k.char === ch)?.finger;

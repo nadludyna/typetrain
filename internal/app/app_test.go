@@ -236,8 +236,20 @@ func TestPractice(t *testing.T) {
 		}
 	}
 	code, out := call(t, h, "POST", "/api/practice/portion", `{"start":true,"level":1}`)
-	if code != 200 || len(out["words"].([]any)) != 4 {
-		t.Fatalf("portions: %d %v", code, out)
+	if code != 200 || len(out["words"].([]any)) != 5 {
+		t.Fatalf("the whole round comes at its start: %d %v", code, out)
+	}
+	code, out = call(t, h, "POST", "/api/practice/portion", `{"level":1,"with":"ou","recent":["out"]}`)
+	if code != 200 || len(out["words"].([]any)) != 1 || !strings.Contains(fmt.Sprint(out["words"]), "ou") {
+		t.Fatalf("a word for a stumble: %d %v", code, out)
+	}
+	for _, with := range []string{"the", "o1", "OU"} {
+		if code, _ := call(t, h, "POST", "/api/practice/portion", `{"level":1,"with":"`+with+`"}`); code != 400 {
+			t.Errorf("with %q: %d", with, code)
+		}
+	}
+	if code, _ := call(t, h, "POST", "/api/learn/portion", `{"with":"ou"}`); code != 400 {
+		t.Error("Learn chooses no word for a stumble")
 	}
 	pass := result(presses("the ", 34), `,"level":1,"wpm":45,"accuracy":99`)
 	for i := range 3 {

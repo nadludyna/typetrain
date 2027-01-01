@@ -22,7 +22,7 @@
   import type { ModeView } from "../modes/modes";
   import type { Live, RoundResult } from "../modes/result";
   import Result from "../modes/Result.svelte";
-  import type { Card, Source } from "../modes/source";
+  import type { Card, More, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
   import { board, Layer } from "./boardState.svelte";
   import { Sheet } from "./sheet.svelte";
@@ -84,10 +84,10 @@
     return new Supply({
       next: () => source.next(r),
       current: () => r === round,
-      came: (words) => {
-        if (!words.length) return; // the round has all its words, and the server was not asked
+      came: (more) => {
+        if (!more.words.length) return; // the round has all its words, and the server was not asked
         answered();
-        if (r === round) append(words);
+        if (r === round) append(more);
       },
       failed: noText,
       // the typist got to the text's end while these words were on their way, and they did not come
@@ -197,19 +197,19 @@
     }
     if (out.portionDone >= 0) supply.ask();
     // the words that had a mistake have come back at the end of the text
-    if (round.endAt > sheet.chars.length) append([]);
+    if (round.endAt > sheet.chars.length) append({ words: [] });
     // the text ran out before the round's end and no words are on their way: none will come (the server is
     // gone), so the round ends with what is typed and is saved, or waits in the browser, instead of being stuck
     const stuck = round.done && !supply.waiting;
     if (out.roundDone || stuck) finish();
   }
 
-  function append(words: string[][]) {
+  function append({ words, stumble }: More) {
     const from = sheet.chars.length;
-    round.append(words);
+    round.append(words, stumble?.letters);
     sheet.add(round);
     late = false;
-    void text?.fadeIn(from);
+    void text?.fadeIn(from, stumble);
   }
 
   async function finish() {
@@ -367,6 +367,7 @@
       round,
       cols: sheet.cols,
       starts: sheet.starts,
+      held: sheet.held,
       owed: supply.owed,
     });
     begin();

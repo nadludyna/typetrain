@@ -8,12 +8,12 @@ import { open, openReset, untyped } from "./page.ts";
 const rounds = async (page: Page) =>
   (await page.request.get("/api/export").then((r) => r.json())).rounds.length as number;
 
-/** loseRound ends a round of Practice whose save does not get through, and goes to Basics, which asks the server for
+/** loseRound ends a round of Learn whose save does not get through, and goes to Basics, which asks the server for
  * nothing. The server is back once the returned function is called. */
 async function loseRound(page: Page) {
   // a round of the first words only: it ends where they do
   await page.route("**/portion", (route) => (route.request().postDataJSON().start ? route.continue() : route.abort()));
-  await open(page, "practice");
+  await open(page, "learn");
   await page.route("**/results", (route) => route.abort());
   await page.keyboard.type(await untyped(page), { delay: 40 });
   await expect(page.getByText(en["save.failed"])).toBeVisible();

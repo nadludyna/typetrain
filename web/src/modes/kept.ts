@@ -12,6 +12,7 @@ export interface Kept {
   round: Round;
   cols: number;
   starts: number[];
+  held: number;
   owed: boolean; // its next words were on their way or did not come
 }
 

@@ -28,8 +28,8 @@ func (m mode) portion(w http.ResponseWriter, r *http.Request, user string) {
 		trainer.Bad(w, msg)
 		return
 	}
-	if req.Kind != "" || req.Level != 0 {
-		trainer.Bad(w, "kind, level: Learn makes only the usual round")
+	if req.Kind != "" || req.Level != 0 || req.With != "" {
+		trainer.Bad(w, "kind, level, with: Learn makes only the usual round")
 		return
 	}
 	out, err := m.t.LetterPortions(user, req, false)

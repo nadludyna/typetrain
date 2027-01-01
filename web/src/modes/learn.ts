@@ -1,7 +1,7 @@
 // Learn keeps completed stages. Only the server can pass a check, from first attempts.
 import { get } from "../core/api";
 import type { LearnResult, LearnStats } from "../core/api-types";
-import { fingerColor } from "../core/keys";
+import { aimInkOf, inkOf } from "../core/keys";
 import type { Pace } from "../core/round";
 import { app } from "../core/state.svelte";
 import { T } from "../core/texts";
@@ -10,11 +10,6 @@ import { LetterStream } from "./letters";
 import { type Aim, marks } from "./marks.svelte";
 import { refreshStats } from "./refresh";
 import type { Source } from "./source";
-
-/** inkOf is the colour of a letter that counted: its finger's, dark or light enough to be read. */
-export const inkOf = (char: string) => `oklch(from ${fingerColor(char)} var(--lit-ink))`;
-/** aimInkOf is the same colour as quiet as the text to come. */
-const aimInkOf = (char: string) => `oklch(from ${fingerColor(char)} var(--aim-ink))`;
 
 /** aimOf is what the next round is about. */
 export function aimOf({ focus, letters, half, check }: Pick<LearnStats, "focus" | "letters" | "half" | "check">): Aim {
@@ -47,7 +42,7 @@ export function learnSource(): Source {
       marks.aim = aimOf(app.learn);
       return first;
     },
-    next: (r) => stream.next(r, words()),
+    next: async (r) => ({ words: await stream.next(r, words()) }),
     aim() {
       const letter = marks.aim?.letter;
       // read when it is drawn: on a fresh page the fingers' colours may come after the text

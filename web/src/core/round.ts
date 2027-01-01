@@ -83,6 +83,8 @@ export class Round {
   extraLetters = new Map<number, string[]>();
   /** Where the words that came back begin, -1 while none has. */
   backFrom = -1;
+  /** The letters that words were chosen for after a stumble, by their positions. */
+  chosen = new Set<number>();
   /** For each word that came back, which of the round's words it is. */
   private slots: number[] = [];
   private passFrom = 0; // where the words not yet asked for again begin
@@ -97,8 +99,8 @@ export class Round {
     private words = 0, // how many words it has; 0 while there is no text yet
   ) {}
 
-  /** append adds portions of words to the text, each followed by a space. */
-  append(portions: string[][]) {
+  /** append adds portions of words to the text, each followed by a space. The last word was chosen for these letters. */
+  append(portions: string[][], letters = "") {
     for (const portion of portions) {
       // the server sends whole portions: the words past the round's last one are left out
       const words = this.words ? portion.slice(0, this.words - this.wordsLoaded) : portion;
@@ -115,6 +117,8 @@ export class Round {
       this.wordsLoaded += words.length;
       if (this.words && this.wordsLoaded >= this.words) this.endAt = start + body.length;
     }
+    const at = letters ? this.text.indexOf(letters, this.wordStart(this.text.length - 1)) : -1;
+    if (at >= 0) for (let i = at; i < at + letters.length; i++) this.chosen.add(i);
   }
 
   get done(): boolean {

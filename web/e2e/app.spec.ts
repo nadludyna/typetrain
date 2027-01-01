@@ -1007,31 +1007,6 @@ for (const [size, rounding] of [
   });
 }
 
-for (const [width, height] of [
-  [400, 720], // Chrome's narrowest window at 125 % zoom
-  [500, 900],
-  [540, 960],
-  [767, 1000],
-] as const)
-  test(`a round's first words fill the lines shown, ${width}×${height}${full(width !== 500)}`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await open(page, "practice", {}, ""); // the shortest words
-    const lines = () =>
-      page.evaluate(() => {
-        const pane = document.querySelector("[data-text-window]");
-        const tops = [...document.querySelectorAll<HTMLElement>("[data-text] > span[data-m]")].map((s) => s.offsetTop);
-        return (
-          new Set(tops).size -
-          Math.round((pane?.clientHeight ?? 0) / Number.parseFloat(pane ? getComputedStyle(pane).lineHeight : "1"))
-        );
-      });
-    for (let i = 0; i < 4; i++) {
-      expect(await lines(), "lines of words over the lines shown").toBeGreaterThanOrEqual(0);
-      await page.reload(); // another text
-      await expect(letters(page).first()).toBeVisible();
-    }
-  });
-
 test("Learn has the caret of every mode, and the text has one colour but for the letter the round is about", async ({
   page,
 }) => {
@@ -1530,7 +1505,7 @@ test("Tab without a server leaves the round as it is, to be typed on", async ({ 
   await page.keyboard.press("Tab");
   await expect(page.getByText(en.server)).toBeVisible();
   await page.keyboard.type(text.slice(5, 8), { delay: DELAY });
-  expect(await untyped(page)).toBe(text.slice(8));
+  expect(await untyped(page)).toContain(text.slice(8)); // and the words that have come since
 });
 
 test("the keyboard is drawn sharp in a big window, where the screen is scaled up", async ({ page }) => {
@@ -1768,24 +1743,9 @@ test("the caret glides along its line, appears at once on a new one, and moves w
       };
     });
   };
-  const tops = () =>
-    page.$$eval("[data-text] > span[data-m]", (all) =>
-      all.map((el) => ({ top: (el as HTMLElement).offsetTop, typed: el.getAttribute("data-m") !== "0" })),
-    );
-  const lines = async () => new Set((await tops()).map((l) => l.top)).size;
-  /** crosses: the next letter is the last one of its line */
-  const crosses = async () => {
-    const all = await tops();
-    const next = all.findIndex((l) => !l.typed);
-    return all[next + 1]?.top !== all[next]?.top;
-  };
   let line = 0;
-  const letters = await untyped(page);
-  for (const c of letters.slice(0, 100)) {
-    // the words after the first ones are asked for as those are typed. The text scrolls to show the line after the one
-    // typed, so that line has to be there first: the server may be slow with it
-    if (line === 1 && (await crosses())) await expect.poll(lines).toBeGreaterThan(3);
-    const now = await press(c);
+  for (let n = 0; n < 100; n++) {
+    const now = await press((await untyped(page))[0] ?? "");
     if (now.line !== line) {
       line = now.line;
       expect(now.glides, `on line ${line + 1} the caret appears`).toBe(false);
@@ -1921,9 +1881,9 @@ test("a round whose next words do not come ends with what is typed and is saved,
   page,
 }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  await toPractice(page);
+  await toLearn(page);
   // the round's first words came; every later portion fails
-  await page.route("**/api/practice/portion", (route) => route.abort());
+  await page.route("**/api/learn/portion", (route) => route.abort());
   // type to the end of the words there are
   for (let n = 0; n < 400; n++) {
     const next = (await untyped(page))[0];
@@ -1932,7 +1892,7 @@ test("a round whose next words do not come ends with what is typed and is saved,
     await page.waitForTimeout(DELAY);
   }
   // the round, shorter than its 25 words, is saved
-  const saved = () => page.request.get("/api/practice/stats").then(async (r) => (await r.json()).history.count);
+  const saved = () => page.request.get("/api/learn/stats").then(async (r) => (await r.json()).history.count);
   await expect.poll(saved).toBe(1);
   await expect(result(page)).toBeVisible();
 });

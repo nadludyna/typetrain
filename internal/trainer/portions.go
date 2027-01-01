@@ -5,6 +5,8 @@
 package trainer
 
 import (
+	"strings"
+
 	"typetrain/internal/engine"
 	"typetrain/internal/storage"
 )
@@ -15,6 +17,7 @@ type PortionRequest struct {
 	Recent []string `json:"recent"` // the words of the round so far
 	Kind   string   `json:"kind"`
 	Level  int      `json:"level"` // Practice's word level, 1..
+	With   string   `json:"with"`  // Practice: one word with these letters, which the typist has just stumbled on, instead of the next portion
 }
 
 // CheckPortion is what is wrong with the request, "" when nothing is.
@@ -25,6 +28,8 @@ func (t *Trainer) CheckPortion(req PortionRequest) string {
 		return "recent: too long"
 	case !storage.ValidKind(req.Kind):
 		return "kind: unknown kind of round"
+	case len(req.With) > 2 || strings.Trim(req.With, t.Cfg.Alphabet) != "":
+		return "with: a letter or a pair of letters"
 	}
 	return ""
 }
@@ -67,11 +72,17 @@ func (t *Trainer) LetterPortions(user string, req PortionRequest, practice bool)
 		}
 	}
 	count := 1
-	if req.Start {
+	switch {
+	case req.Start && practice: // the whole round: the page brings its words in one by one, with others in between (With)
+		count = p.RoundPortions
+	case req.Start:
 		count = min(p.AheadPortions+1, p.RoundPortions)
 	}
 	t.gen.Lock()
 	defer t.gen.Unlock()
+	if req.With != "" {
+		return gen.With(req.With, round, p), nil
+	}
 	return gen.Portions(count, round, p), nil
 }
 

@@ -12,7 +12,7 @@ Choose a mode based on what you can already do. You can switch at any time.
 
 1. **Basics** — Find F and J by touch. Follow the highlighted finger and key, then practise reaching for the top and bottom rows and returning to the home row. Move on when you feel ready.
 2. **Learn** — Start with the key labelled, then practise with its label hidden. Each round is 25 words. The third one checks the same letter in different words: get at least 22 right on your first try to move on. Otherwise you keep your progress and try another set.
-3. **Reinforce** — Practise your weak spots on real words: the letter pairs that slow you down and the words you got wrong before. There are ten levels, from the 200 most common English words to 25,000. Each word you get right adds 1% to the level, at any speed. If you already touch type, start here.
+3. **Reinforce** — Practise your weak spots on real words: the letter pairs that slow you down and the words you got wrong before. Stumble on a pair, and a new word with it joins the end of the text as you type. There are ten levels, from the 200 most common English words to 25,000. Each word you get right adds 1% to the level, at any speed. If you already touch type, start here.
 
 Learn also brings back a letter or pair you often miss or type more slowly than usual. For example, if the move from **A** to **S** is difficult, you might see *last* and *fast* while learning **T**. [Selection rules and simulation results](data/simulation.md)
 
