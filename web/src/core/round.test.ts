@@ -115,6 +115,21 @@ describe("Round", () => {
     expect(extras[2]).toEqual(["x"]);
   });
 
+  it("shows in the result the letter typed where a space belongs, even one taken back", () => {
+    const { r } = newRound();
+    r.append([["ab", "c"]]);
+    typeAll(r, "abx");
+    r.backspace(false, 3000);
+    typeAll(r, " c", 3200);
+    expect(r.flaws()).toEqual([
+      [
+        { char: "a", bad: false },
+        { char: "b", bad: false },
+        { char: "x", bad: true },
+      ],
+    ]);
+  });
+
   it("ignores a space at the start of a word", () => {
     const { r } = newRound();
     r.append([["ab"]]);
