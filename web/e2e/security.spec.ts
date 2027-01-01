@@ -24,6 +24,8 @@ test.beforeEach(({ page }) =>
 );
 
 test("the first visit, every mode and the reset run under the policy", async ({ page }) => {
+  const faults: string[] = []; // a header the browser does not understand is one too
+  page.on("console", (m) => /error|warning/.test(m.type()) && faults.push(m.text()));
   const res = await page.goto("/");
   expect(res?.headers()["content-security-policy"]).toContain("script-src 'self'");
   // the first visit asks where to start, before any mode
@@ -44,6 +46,7 @@ test("the first visit, every mode and the reset run under the policy", async ({ 
   await page.getByRole("button", { name: /theme$/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await violations(page)).toEqual([]);
+  expect(faults).toEqual([]);
 });
 
 test("characters typed by mistake in an imported file become no markup", async ({ page }) => {
