@@ -31,7 +31,11 @@ export async function bring(page: Page, data: unknown = demo()) {
  * question the guide has said all it has to say, unless a test names what it has said. */
 const remember = (kept: Record<string, unknown>) => {
   const said = ["letter", "memory", "check", "back", "level", "chosen", "bars", "tab"];
-  const all = { ...(kept.checkedIn ? { guide: said } : {}), ...(kept.screen ? { stage: kept.screen } : {}), ...kept };
+  const all = {
+    ...(kept.checkedIn ? { guide: said } : {}),
+    ...(kept.screen && kept.screen !== "progress" ? { stage: kept.screen } : {}),
+    ...kept,
+  };
   for (const [k, v] of Object.entries(all)) localStorage.setItem(`tt.${k}`, JSON.stringify(v));
 };
 
@@ -72,12 +76,12 @@ export async function visit(page: Page, stage: "basics" | "learn" | "practice") 
 /** toProgress opens Progress from the header, and back leaves it for the stage it was opened at. */
 export async function toProgress(page: Page) {
   await page.getByRole("button", { name: en["nav.progress"], exact: true }).click();
-  await expect(page.locator(".progress, .none")).toBeVisible();
+  await expect(page.locator("main :is(.progress, h2 + button)")).toBeVisible();
 }
 export async function back(page: Page) {
   await page.waitForTimeout(500); // the screen changes twice a second at most
   await page.getByRole("button", { name: en["nav.back"], exact: true }).click();
-  await expect(page.locator(".progress, .none")).toHaveCount(0);
+  await expect(page.locator("main :is(.progress, h2 + button)")).toHaveCount(0);
 }
 
 /** STEPS are the exercises of Basics, in order. */

@@ -1,5 +1,5 @@
 // The panel that a button of the footer opens over itself: the reset (ui/Reset.svelte). Esc, a click or the focus
-// elsewhere, a key typed outside the panel or another mode closes it. It changes twice a second at most, so a button
+// elsewhere, a key typed outside the panel or another screen closes it. It changes twice a second at most, so a button
 // hammered does not make a large area flash.
 
 import { untrack } from "svelte";

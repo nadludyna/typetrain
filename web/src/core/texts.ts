@@ -119,7 +119,7 @@ export const T = {
   guide: {
     letter: (l: string) => s("guide.letter", { L: up(l) }),
     memory: (l: string) => s("guide.memory", { L: up(l) }),
-    check: (need: number, all: number) => s("guide.check", { need, all }),
+    check: (l: string, need: number, all: number) => s("guide.check", { L: up(l), need, all }),
     back: s("guide.back"),
     level: s("guide.level"),
     chosen: (letters: string) => s("guide.chosen", { letters }),

@@ -8,7 +8,7 @@ Learn to type without looking at the keys. All you need is a browser and a physi
 
 ## Where to start
 
-Choose a mode based on what you can already do. You can switch at any time.
+The site asks whether you can type without looking, and starts you at the right stage. From there it's one path: each stage leads to the next.
 
 1. **Basics** — Find F and J by touch. Follow the highlighted finger and key, then practise reaching for the top and bottom rows and returning to the home row, and find single letters from memory. Repeat the three exercises to get faster: at 60 keys a minute the site sends you on to words. You can also move on earlier.
 2. **Learn** — Start with the key labelled, then practise with its label hidden. Each round is 25 words. The third one checks the same letter in different words: get at least 22 right on your first try to move on. Otherwise you keep your progress and try another set.

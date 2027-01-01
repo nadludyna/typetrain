@@ -53,7 +53,7 @@ const LADDERS = [
   "frftgfvbjhjm",
 ];
 
-/** Progress is how far Basics has come. The browser keeps it, so a look at another mode does not lose it. */
+/** Progress is how far Basics has come. The browser keeps it, so a look at Progress does not lose it. */
 export interface Progress {
   /** the open step, or the end */
   step: Place;

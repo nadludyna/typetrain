@@ -394,7 +394,7 @@ test("Basics: a step opened from the keyboard is typed through: its keys are lit
   await expect(lesson(page)).toBeVisible();
 });
 
-test("Basics: a look at another mode, or a reload, keeps the open step, its round and the finished steps", async ({
+test("Basics: a look at Progress, or a reload, keeps the open step, its round and the finished steps", async ({
   page,
 }) => {
   await answered(page);
@@ -602,8 +602,8 @@ test("Progress shows every day typed: all of them, and one under the mouse or by
   await expect(page.locator(".day.picked")).toHaveCount(1);
 });
 
-test("Progress of a typist with no rounds leads to Learn", async ({ page }) => {
-  await open(page, "progress", {}, "");
+test("Progress of a typist with no rounds leads back to typing", async ({ page }) => {
+  await open(page, "progress", { stage: "learn" }, "");
   await expect(page.getByRole("heading", { name: en["progress.none"] })).toBeVisible();
   await page.waitForTimeout(600);
   await page.keyboard.press("Enter");
@@ -744,7 +744,7 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   const sent = page.waitForRequest("**/api/learn/results");
   await typeRound(page, DELAY);
   expect((await sent).postDataJSON().length).toBe("words-25");
-  await expect(result(page).getByRole("heading")).toHaveText("Mistakes");
+  await expect(result(page).getByRole("heading")).toHaveText(en["result.mistakes"]);
   await expect(result(page).getByRole("button")).toContainText("Next round");
   await expect.poll(() => marks(page)).toContain("s 50%");
 
@@ -829,7 +829,7 @@ test("Learn keeps the check after four misses and changes the words", async ({ p
     { delay: DELAY },
   );
   await typeRound(page, DELAY);
-  await expect(result(page).getByRole("heading")).toHaveText("Mistakes");
+  await expect(result(page).getByRole("heading")).toHaveText(en["result.mistakes"]);
   await expect(result(page).getByRole("button")).toContainText("Try again");
   await expect(page.locator("[data-way] .miss")).toHaveCount(4);
   await expect.poll(() => marks(page)).toContain("s 75%");
@@ -1448,7 +1448,7 @@ for (const size of [
     await answered(page);
     await page.goto("/");
     await bring(page);
-    await page.reload();
+    await visit(page, "basics");
     const top = async (q: string) => {
       await still(page);
       // on the page, not in the window: a short window scrolls to the text
@@ -1482,9 +1482,9 @@ test("a card holds its words in a narrow window: none spill out of their place @
   test.slow(); // a whole round at a human pace, beside the other tests
   await page.setViewportSize({ width: 500, height: 900 });
   await keep(page, { screen: "learn", checkedIn: true });
-  await finishes(page);
   await page.goto("/");
   await expect(page.getByRole("region", { name: named("name.text") })).toHaveAttribute("aria-busy", "false");
+  await finishes(page);
   await typeLearn(page);
   const card = page.getByRole("status");
   await expect(card.getByRole("heading")).toHaveText(en["finish.title"].replace("{n}", "26"));
@@ -2222,10 +2222,10 @@ test("the key to press stands out from the board on the dark page and on the lig
 
 test("a card comes in above the board, which stands still @full", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  await finishes(page);
   await keep(page, { checkedIn: true, screen: "learn" });
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
+  await finishes(page);
   await typeLearn(page);
   const card = page.getByRole("status");
   await expect(card).toBeVisible();
@@ -2283,9 +2283,10 @@ test("with only Basics typed there is something to erase, and it begins again", 
   await expect(stepBar(page, "hands")).toHaveAccessibleName("Home row. done");
   await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
   await expect(page.getByText(en["data.erased.all"])).toBeVisible();
-  await expect(lesson(page)).toBeVisible();
-  await expect(stepBar(page, "hands")).toHaveAccessibleName("Home row. 1 / 3");
+  await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible(); // the path begins again, with its question
   await expect(foot(page)).toBeDisabled();
+  await page.keyboard.press("1");
+  await expect(stepBar(page, "hands")).toHaveAccessibleName("Home row. 1 / 3");
   await page.reload();
   await expect(lesson(page)).toBeVisible();
   await expect(foot(page)).toBeDisabled();
@@ -2349,8 +2350,11 @@ test("the first tip fades in as every later one does", async ({ page }) => {
       if (tip?.style.opacity === "1") w.fades.push(tip.getAnimations().length);
     }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] });
   });
-  for (const name of [en["nav.progress"], en["nav.toLight"]]) {
-    await page.getByRole("button", { name, exact: true }).hover();
+  for (const control of [
+    page.getByRole("button", { name: en["nav.toLight"] }),
+    page.getByRole("link", { name: en["page.github"] }),
+  ]) {
+    await control.hover();
     await expect(page.getByRole("tooltip")).toHaveCSS("opacity", "1");
     await page.mouse.move(5, 5);
     await expect(page.locator("#tip")).toHaveCSS("opacity", "0");
@@ -2383,6 +2387,7 @@ test("a new theme fades in as one picture: nothing in it eases from the old colo
       return [...seen];
     });
   await page.getByRole("button", { name: /theme$/ }).focus();
+  await expect(page.getByRole("tooltip")).toHaveCSS("opacity", "1");
   await expect.poll(transitions).toEqual([]); // the board has filled its keys, and the tip has come
   await page.keyboard.press("Enter");
   expect(await transitions()).toEqual([]);
@@ -2397,7 +2402,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
     await keep(page, { checkedIn: true, screen: "practice", theme: "dark" });
     await page.goto("/");
     await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
-    const learn = await page.getByRole("button", { name: "Learn", exact: true }).boundingBox();
+    const progress = await page.getByRole("button", { name: en["nav.progress"], exact: true }).boundingBox();
     const fade = page.evaluate(async () => {
       const frame = () => new Promise((r) => requestAnimationFrame(r));
       const find = () =>
@@ -2419,14 +2424,14 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
     });
     await page.getByRole("button", { name: /theme$/ }).click();
     await page.waitForTimeout(80);
-    await page.mouse.click((learn?.x ?? 0) + 10, (learn?.y ?? 0) + 10);
+    await page.mouse.click((progress?.x ?? 0) + 10, (progress?.y ?? 0) + 10);
     const { lasts, easing, moves } = await fade;
     expect(lasts).toBeGreaterThan(150);
     expect(lasts).toBeLessThan(600);
     expect(easing).toBe("linear");
     expect(moves).toBe(false);
     // the click was meant for a button, and it gets there
-    await expect.poll(() => page.evaluate(() => localStorage.getItem("tt.screen"))).toBe('"learn"');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("tt.screen"))).toBe('"progress"');
   });
 
 test("Learn's letters say their number over the text, to a screen reader and in a tip; the keys do not repeat it", async ({
@@ -2535,10 +2540,12 @@ test("the reset is a quiet word in the footer of every mode once there are round
   // Basics, whose progress only the browser keeps, begins again too
   await visit(page, "basics");
   await page.keyboard.press("ArrowRight");
-  const step = page.locator("ol [aria-current=step]");
+  const step = page.getByRole("list", { name: en["page.steps"] }).locator("[aria-current=step]");
   await expect(step).toHaveAccessibleName("All rows. 1 / 7");
   await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
   await expect(page.getByText(en["data.erased.all"])).toBeVisible();
+  await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
+  await page.keyboard.press("1");
   await expect(step).toHaveAccessibleName("Home row. 1 / 3");
   await expect(reset).toBeDisabled();
   expect(await rounds()).toBe(0);
@@ -2617,8 +2624,8 @@ test("while a reset is on its way no letter is typed and it cannot be asked agai
 
 test("a reset puts away a card between two rounds", async ({ page }) => {
   test.slow(); // a whole round at a human pace, beside the other tests
-  await finishes(page);
   await toLearn(page);
+  await finishes(page);
   await typeLearn(page);
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(String(err)));
@@ -2776,12 +2783,13 @@ test("Basics names the finger after the bumps and keeps the hint on a mistake", 
   await expect(hint).toHaveText(en["basics.how.hands"]);
 });
 
-test("the mode switcher stays centred between the window edges", async ({ page }) => {
+test("the path stays centred between the window edges", async ({ page }) => {
+  await answered(page);
   await page.goto("/");
   for (const width of [640, 768, 832, 1024, 1366]) {
     await page.setViewportSize({ width, height: 700 });
-    const offset = await page.locator("header nav").evaluate((nav) => {
-      const r = nav.getBoundingClientRect();
+    const offset = await page.getByRole("list", { name: en["page.modes"] }).evaluate((path) => {
+      const r = path.getBoundingClientRect();
       return Math.abs(r.x + r.width / 2 - innerWidth / 2);
     });
     expect(offset, String(width)).toBeLessThan(1);

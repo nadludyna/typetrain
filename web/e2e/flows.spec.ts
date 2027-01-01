@@ -42,14 +42,14 @@ test("Reset all erases a round that waits for the server too", async ({ page }) 
   expect(await rounds(page)).toBe(0);
 });
 
-test("Reset all gives Learn one new text", async ({ page }) => {
+test("Reset Learn gives one new text", async ({ page }) => {
   await open(page, "learn");
   let texts = 0;
   page.on("request", (r) => {
     if (r.url().endsWith("/portion") && r.postDataJSON().start) texts++;
   });
-  await (await openReset(page)).getByRole("button", { name: "Reset all" }).click();
-  await expect.poll(() => rounds(page)).toBe(0);
+  await (await openReset(page)).getByRole("button", { name: "Reset Learn" }).click();
+  await expect(page.getByText(en["data.erased.learn"])).toBeVisible();
   await page.waitForTimeout(800);
   expect(texts).toBe(1);
 });

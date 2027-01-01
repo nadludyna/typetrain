@@ -67,7 +67,7 @@ export function learnSource(): Source {
           ["memory", T.guide.memory(letter)],
           ["tab", T.guide.tab],
         ];
-      return step === "check" ? [["check", T.guide.check(app.learn?.need ?? 0, words())]] : [];
+      return step === "check" ? [["check", T.guide.check(letter, app.learn?.need ?? 0, words())]] : [];
     },
     async finish(r) {
       const round = stream.result(r, words());
