@@ -14,7 +14,7 @@
 <div bind:this={card} class="place appear" role="status" data-result><div class="result">
   <div class="got">
     <h2>{result.title}</h2>
-    {#if result.flaws.length}<p class="words">{#each result.flaws as word, i (i)}<span class="flaw">{#each word as { char, bad }, j (j)}<i class={{ bad }}>{char}</i>{/each}</span>{" "}{/each}</p>{/if}
+    {#if result.flaws.length}<p class="words">{#each result.flaws as word, i (i)}<span class="flaw">{#each word as { char, bad, extra }, j (j)}<i class={extra ? "extra" : { bad }}>{extra ? "+" : ""}{char}</i>{/each}</span>{" "}{/each}</p>{/if}
   </div>
   <button type="button" aria-keyshortcuts="Enter" onclick={go}><span>{result.next}</span><kbd aria-hidden="true">Enter</kbd></button>
 </div></div>
@@ -59,6 +59,11 @@
   .bad {
     border-radius: 3px;
     background: var(--bad-soft-ink);
+    color: var(--bad);
+  }
+  /* beside the word, not in it: no patch, as over the text */
+  .extra {
+    margin-left: 0.4ch;
     color: var(--bad);
   }
   button {

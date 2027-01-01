@@ -32,10 +32,13 @@ export interface Typed {
   taken: boolean; // the key counted; a space at a word's start does not
 }
 
-/** A letter of a word that had a mistake, and whether the mistake was in it. */
+/** A letter of a word that had a mistake, and whether the mistake was in it; or the letter typed after the word, where its
+ * space belongs. */
 export interface Flaw {
   char: string;
   bad: boolean;
+  /** not a letter of the word */
+  extra?: true;
 }
 
 /** How fast one word was typed. */
@@ -329,9 +332,13 @@ export class Round {
     for (let from = 0; from < stop && from < this.pos; ) {
       const end = this.wordEnd(from);
       if (!this.cleanWord(from, end)) {
-        out.push(
-          [...this.text.slice(from, end)].map((char, i) => ({ char, bad: (this.samples[from + i]?.errors ?? 1) > 0 })),
-        );
+        const word: Flaw[] = [...this.text.slice(from, end)].map((char, i) => ({
+          char,
+          bad: (this.samples[from + i]?.errors ?? 1) > 0,
+        }));
+        const extra = this.samples[end]?.typed;
+        if (extra) word.push({ char: extra, bad: true, extra: true });
+        out.push(word);
       }
       from = end + 1;
     }
