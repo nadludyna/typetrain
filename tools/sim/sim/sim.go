@@ -37,8 +37,12 @@ func Default() Params {
 
 		StumblePairs:   6,
 		StumbleMs:      400,
+		StumbleErr:     0.25,
 		StumbleLetters: 4000,
 		CommonPairs:    30,
+		SpotLetters:    []int{4000, 12000},
+		FoundErr:       0.02,
+		FoundRounds:    40,
 	}
 }
 
@@ -72,8 +76,12 @@ type Params struct {
 
 	StumblePairs   int     // pairs a typist stumbles on, drawn among the CommonPairs most common
 	StumbleMs      float64 // the extra time of a stumble pair at the start
+	StumbleErr     float64 // the extra share of mistakes of a mistyped pair at the start
+	SpotLetters    []int   // how many letters typed in Practice before the weak spots are measured
 	StumbleLetters int     // how many letters typed in Practice before what is left of it is measured
 	CommonPairs    int
+	FoundErr       float64 // the share of mistakes of the typists whose found pairs are counted
+	FoundRounds    int     // how many Practice rounds of theirs
 
 	// What a real hand adds to the letters; 0 switches each off.
 	PairSpread float64 // every pair has its own extra time at the start, drawn with this mean, ms
@@ -94,6 +102,8 @@ type Typist struct {
 	err    map[string]float64
 	time   map[string]float64
 	pairs  map[string]float64 // the extra time of a stumble pair's second letter, ms
+	slips  map[string]float64 // the extra share of mistakes of a mistyped pair's second letter
+	slips0 map[string]float64
 	hidden map[string]bool    // letters whose presses reach the trainer as average
 	words  map[string]float64 // how many times each word was typed, faded
 	err0   map[string]float64 // where each letter and pair began
@@ -108,6 +118,7 @@ type Typist struct {
 
 func NewTypist(letters []string, p Params, rng *rand.Rand) *Typist {
 	t := &Typist{err: map[string]float64{}, time: map[string]float64{}, pairs: map[string]float64{},
+		slips: map[string]float64{}, slips0: map[string]float64{},
 		hidden: map[string]bool{}, words: map[string]float64{}, err0: map[string]float64{}, time0: map[string]float64{},
 		pairs0: map[string]float64{}, last: map[string]int{}, rng: rng, p: p}
 	for _, c := range letters {
@@ -149,7 +160,14 @@ func (t *Typist) Ms(c string) float64 { return t.time[c] }
 // Stumble makes the second letter of the pair (two letters) ms slower when
 // it follows the first; the delay shrinks by PairRate with every press of
 // the pair.
-func (t *Typist) Stumble(pair string, ms float64) { t.pairs[pair] = ms }
+func (t *Typist) Stumble(pair string, ms float64) { t.pairs[pair], t.pairs0[pair] = ms, ms }
+
+// Mistype makes the second letter of the pair go wrong more often, by the
+// share err, when it follows the first; it shrinks as the delay of Stumble does.
+func (t *Typist) Mistype(pair string, err float64) { t.slips[pair], t.slips0[pair] = err, err }
+
+// Slip is the pair's extra share of mistakes now.
+func (t *Typist) Slip(pair string) float64 { return t.slips[pair] }
 
 // Delay is the pair's extra time now, ms.
 func (t *Typist) Delay(pair string) float64 { return t.pairs[pair] }
@@ -165,7 +183,8 @@ func (t *Typist) Type(text string) []engine.Sample {
 		if r == ' ' {
 			smp.Ms = t.p.SpaceMs
 		} else {
-			if t.rng.Float64() < t.err[c] {
+			pair := prev + c
+			if t.rng.Float64() < t.err[c]+t.slips[pair] {
 				smp.Errors = 1
 			}
 			if w, ok := word[i]; ok {
@@ -173,9 +192,17 @@ func (t *Typist) Type(text string) []engine.Sample {
 			}
 			t.n++
 			smp.Ms = t.time[c] * chunk * (1 + t.p.TimeNoise*(2*t.rng.Float64()-1))
-			if d, ok := t.pairs[prev+c]; ok {
-				smp.Ms += d * chunk
-				t.pairs[prev+c] = d * (1 - t.p.PairRate*t.rested(prev+c))
+			d, slow := t.pairs[pair]
+			slip, mistyped := t.slips[pair]
+			if slow || mistyped {
+				left := 1 - t.p.PairRate*t.rested(pair)
+				if slow {
+					smp.Ms += d * chunk
+					t.pairs[pair] = d * left
+				}
+				if mistyped {
+					t.slips[pair] = slip * left
+				}
 			}
 			rate := t.p.LearnRate * t.rested(c)
 			t.err[c] = t.p.ErrFloor + (t.err[c]-t.p.ErrFloor)*(1-rate)
@@ -233,6 +260,7 @@ func (t *Typist) Rest() {
 	fade(t.err, t.err0)
 	fade(t.time, t.time0)
 	fade(t.pairs, t.pairs0)
+	fade(t.slips, t.slips0)
 	for w, n := range t.words {
 		t.words[w] = n * (1 - t.p.Forget)
 	}

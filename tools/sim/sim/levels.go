@@ -73,11 +73,16 @@ func ailing(cfg config.Config, p Params, seed int64) (*App, *Typist, *rand.Rand,
 	if err != nil {
 		return nil, nil, nil, nil, err
 	}
-	pairs := commonPairs(app.Corpus()[:cfg.WordLevels[0]], p.CommonPairs)
-	rng.Shuffle(len(pairs), func(i, j int) { pairs[i], pairs[j] = pairs[j], pairs[i] })
-	pairs = pairs[:min(p.StumblePairs, len(pairs))]
+	pairs := stumblePairs(app, cfg, p, rng)
 	for _, pr := range pairs {
 		t.Stumble(pr, p.StumbleMs)
 	}
 	return app, t, rng, pairs, nil
+}
+
+// stumblePairs draws StumblePairs of the common pairs.
+func stumblePairs(app *App, cfg config.Config, p Params, rng *rand.Rand) []string {
+	pairs := commonPairs(app.Corpus()[:cfg.WordLevels[0]], p.CommonPairs)
+	rng.Shuffle(len(pairs), func(i, j int) { pairs[i], pairs[j] = pairs[j], pairs[i] })
+	return pairs[:min(p.StumblePairs, len(pairs))]
 }

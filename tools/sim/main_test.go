@@ -149,3 +149,53 @@ func TestPractice_FamiliesSpeedUpTheSlowPairs(t *testing.T) {
 		}
 	}
 }
+
+// A single typo must not send the app after a pair that is fine.
+func TestPractice_OneTypoFindsNoSlowPair(t *testing.T) {
+	t.Parallel()
+	cfg, p := config.Default(), sim.Default()
+	wrong := map[string]int{}
+	for _, v := range sim.SpotVariants() {
+		for seed := int64(1); seed <= 4*typists && v.From == sim.AppWords; seed++ {
+			slow, others, err := sim.RunFound(cfg, p, seed, v)
+			if err != nil {
+				t.Fatal(err)
+			}
+			wrong[v.Name] += others
+			t.Logf("typist %d, %s: %d times a slow pair, %d times another", seed, v.Name, slow, others)
+		}
+	}
+	if 3*wrong["the app"] > 2*wrong["one typo counts"] {
+		t.Errorf("the app was after a wrong pair %d times, and %d when one typo counts", wrong["the app"], wrong["one typo counts"])
+	}
+}
+
+// A single typo must not choose the words: what the app then leaves of the slow pairs is less, and of both kinds less than
+// random words do.
+func TestPractice_OneTypoChoosesNoWords(t *testing.T) {
+	t.Parallel()
+	cfg, p := config.Default(), sim.Default()
+	p.SpotLetters = p.SpotLetters[:1]
+	delay, slip := map[string]float64{}, map[string]float64{}
+	for _, k := range sim.Learners(p) {
+		for _, v := range sim.SpotVariants() {
+			res, err := each(4*typists, func(seed int64) ([]sim.Spots, error) { return sim.RunSpots(cfg, k.P, seed, v) })
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range res {
+				delay[v.Name] += r[0].Delay / float64(3*len(res))
+				slip[v.Name] += 100 * r[0].Slip / float64(3*len(res))
+			}
+		}
+	}
+	for name := range delay {
+		t.Logf("%s: %.0f ms left on the slow pairs, %.1f %% on the mistyped ones", name, delay[name], slip[name])
+	}
+	if delay["one typo counts"] <= delay["the app"] {
+		t.Error("the slow pairs are no slower when one typo counts")
+	}
+	if delay["random words"] <= delay["the app"] || slip["random words"] <= slip["the app"] {
+		t.Error("random words leave no more of the weak pairs than the app")
+	}
+}

@@ -179,6 +179,7 @@ func Default() Config {
 
 			Rounds:       20,
 			MissMs:       1000,
+			MissesFrom:   2,
 			SlowFrom:     0.15,
 			Returns:      []int{1, 3, 9},
 			ShortLetters: 4,

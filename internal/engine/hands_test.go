@@ -12,7 +12,9 @@ func TestReadHands_Pairs(t *testing.T) {
 	keys[8].Ms = testParams.MaxIntervalMs + 1 // n, in the second one: the typist stood still before it
 	keys[11].Errors, keys[11].Ms = 1, 0       // h of then: not timed either
 	keys = slices.Delete(keys, 12, 14)        // e and n
-	costs := func(keys []Sample) map[string]Cost { return ReadHands([][]Sample{keys}, testParams).pairs }
+	p := testParams
+	p.MissesFrom = 1
+	costs := func(keys []Sample) map[string]Cost { return ReadHands([][]Sample{keys}, p).pairs }
 	got := costs(keys)
 	for pair, want := range map[string]Cost{"wh": {Ms: 200 + testParams.MissMs + 200, N: 2, Missed: 1}, "he": {Ms: 1800, N: 2}} {
 		if got[pair] != want {
@@ -40,6 +42,25 @@ func TestExcess_AFewPressesSayLittle(t *testing.T) {
 		if got := few.excess("zz", testParams); got != 0 {
 			t.Fatalf("a pair never typed is as usual, got %v when that is %v", got, few.usual)
 		}
+	}
+}
+
+// A typo happens to anyone: only a pair mistyped again is a weak one.
+func TestExcess_OneTypoSaysNothing(t *testing.T) {
+	excess := func(typos int) float64 {
+		keys := typed(append(slices.Repeat([]string{"when", "then", "hand"}, 20), "back", "back", "back"))
+		for i := range keys {
+			if keys[i].Char == "k" && typos > 0 {
+				keys[i].Errors, typos = 1, typos-1
+			}
+		}
+		return ReadHands([][]Sample{keys}, testParams).excess("ck", testParams)
+	}
+	if got := excess(1); got != 0 {
+		t.Errorf("one typo makes the pair %v ms slower", got)
+	}
+	if got := excess(2); got <= 0 {
+		t.Error("two do not")
 	}
 }
 

@@ -87,6 +87,11 @@ func ReadHands(rounds [][]Sample, p Params) Hands {
 		}
 	}
 	h.usual = h.all.Mean()
+	for pair, c := range h.pairs { // one typo says nothing of the pair: what it added goes
+		if c.Missed < p.MissesFrom {
+			h.pairs[pair] = Cost{Ms: c.Ms - float64(c.Missed)*p.MissMs, N: c.N}
+		}
+	}
 	return h
 }
 
