@@ -40,12 +40,12 @@
       panel.busy = false;
     }
   }
-  const RESET = "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5";
+  const BIN = "M4 6.5h16M9 6.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.5M6 6.5l.8 12.6a2 2 0 0 0 2 1.9h6.4a2 2 0 0 0 2-1.9L18 6.5";
 </script>
 
 <!-- the panel hangs from the footer's right end (App.svelte), so it is as wide as it needs in a narrow window too -->
 <div bind:this={panel.root} class="contents" data-reset>
-  <button bind:this={panel.opener} type="button" class="tab quiet erase -mr-2.5 ml-auto flex gap-1.5 px-2.5 portrait:max-[24rem]:-mr-0.75" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!begun} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={RESET} /></svg><span>{T.data.resetButton}</span></button>
+  <button bind:this={panel.opener} type="button" class="tab quiet erase -mr-2.5 ml-auto flex gap-1.5 px-2.5 portrait:max-[24rem]:-mr-0.75" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!begun} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={BIN} /></svg><span>{T.data.resetButton}</span></button>
   {#if panel.shown()}
     <div id="reset" class="{PANEL} right-0 bottom-[calc(50%+26px)] w-[264px] gap-1.5" role="dialog" aria-label={T.data.resetButton} aria-describedby="reset-asks" inert={!panel.view}>
       <div class="flex gap-1.5">
