@@ -354,8 +354,8 @@ for (const theme of ["dark", "light"])
     await open(page, "basics", { theme, ...AT_END }, "");
     // the tiles to choose from are one quiet fill, and a key's under the pointer
     await expect(end(page)).toBeVisible();
-    expect(await face(".tray .learn"), "the way on beside the way back").toBe(await face(".tray .again"));
-    await page.locator(".tray .learn").hover();
+    expect(await face(".tray .lit"), "the way on beside the way back").toBe(await face(".tray .quiet"));
+    await page.locator(".tray .lit").hover();
     await still(page);
-    await same(".tray .learn", "the end of Basics");
+    await same(".tray .lit", "the end of Basics");
   });

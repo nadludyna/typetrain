@@ -15,10 +15,10 @@
 
   const counts = $derived({ learn: app.learn?.history.count ?? 0, practice: app.practice?.history.count ?? 0 });
   const rounds = $derived(counts.learn + counts.practice);
-  const here = $derived(app.screen !== "basics" && counts[app.screen] ? app.screen : null);
+  const here = $derived((["learn", "practice"] as const).find((mode) => mode === app.screen && counts[mode]));
   // the rounds of Basics are in no stats: only the browser knows of them
   const basics = $derived(progressOf(app.basics));
-  const begun = $derived(rounds > 0 || basics.round > 0 || basics.done.length > 0);
+  const begun = $derived(rounds > 0 || basics.round > 0 || basics.done.length > 0 || basics.laps.length > 0);
   // the round on the screen stops while the question is open and until the answer to it is there
   $effect(() => {
     app.resetting = panel.view !== "" || panel.busy;

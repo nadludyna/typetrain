@@ -15,6 +15,7 @@ import (
 type Learned struct {
 	Progress  storage.Progress
 	NewLetter string  // the letter the round opened, "" for none
+	Learnt    string  // the letter it finished in Learn, "" for none
 	Finished  bool    // the round mastered the last of Learn's letters
 	NewGoal   float64 // the speed goal of the step the round reached, 0 for none
 	Lap       int     // the step the round was typed at
@@ -58,7 +59,11 @@ func (t *Trainer) Learn(user string, samples []engine.Sample, wpm float64, level
 	about := gen.RoundFocus(p.Letters, before, params)
 	p.Letters = engine.Apply(p.Letters, samples, params)
 	if !practice {
+		had := p.Letters[about].Fill
 		p.Letters[about] = engine.Filled(p.Letters[about], samples, about, params)
+		if had < 100 && p.Letters[about].Fill >= 100 {
+			out.Learnt = about
+		}
 		if gen.Ready(p.Letters, before, params) {
 			p.Unlocked++
 		}

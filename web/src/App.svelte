@@ -18,6 +18,7 @@
   import { settled, VIEW_MS } from "./core/calm.svelte";
   import { keysHidden } from "./typing/boardState.svelte";
   import NoKeyboard from "./screens/NoKeyboard.svelte";
+  import Progress from "./screens/Progress.svelte";
   import Footer from "./ui/Footer.svelte";
   import Header from "./ui/Header.svelte";
   import { NAME } from "./ui/Name.svelte";
@@ -26,7 +27,7 @@
   import { scrollKey } from "./ui/scroll";
   import { stack } from "./ui/stack";
 
-  const modeOf = (screen: Screen): Mode | null => (screen === "basics" ? null : screen);
+  const modeOf = (screen: Screen): Mode | null => (screen === "learn" || screen === "practice" ? screen : null);
 
   // what stands above the board: a screen, or the first visit's question
   interface View {
@@ -69,8 +70,8 @@
   // A window too short for the whole page scrolls: a round that starts brings the text and the keys into it.
   let frame = $state<HTMLElement>();
   let fit = $state(1); // how much the keyboard is scaled down
-  // the question has the keyboard's room too
-  const low = $derived(keysHidden() && view.asking);
+  // the question and Progress have the keyboard's room too
+  const low = $derived(keysHidden() && (view.asking || view.screen === "progress"));
   function bringRound() {
     if (!frame || document.documentElement.scrollHeight <= innerHeight + 1) return;
     if (app.focus) {
@@ -225,7 +226,7 @@
       <div class="stack min-h-0 flex-1" {@attach stack}>
         {#key view.asking ? "asking" : view.screen}
           <div class="scrolls {ready ? '' : 'invisible'} {low ? 'low' : ''}">
-            {#if view.asking}<Checkin />{:else if view.screen === "basics"}<Basics />{:else}<ModeScreen mode={view.screen} />{/if}
+            {#if view.asking}<Checkin />{:else if view.screen === "basics"}<Basics />{:else if view.screen === "progress"}<Progress />{:else}<ModeScreen mode={view.screen} />{/if}
           </div>
         {/key}
         {#if slow}<p class="headline pt-(--line-room) text-sub" role="status">{T.page.loading}</p>{/if}

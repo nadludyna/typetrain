@@ -24,6 +24,13 @@ const fingers: Record<string, string> = {
   th: s("fingers.th"),
 };
 
+const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
+const shortMonth = new Intl.DateTimeFormat("en-GB", { month: "short" });
+/** dated is a day in words: 14 November. */
+export const dated = (d: Date) => dayMonth.format(d);
+/** monthOf is the short name of its month: Nov. */
+export const monthOf = (d: Date) => shortMonth.format(d);
+
 export const T = {
   phone: s("phone"),
   phoneKey: s("phone.key"),
@@ -31,6 +38,7 @@ export const T = {
     basics: s("nav.basics"),
     learn: s("nav.learn"),
     practice: s("nav.practice"),
+    progress: s("nav.progress"),
     toLight: s("nav.toLight"),
     toDark: s("nav.toDark"),
   },
@@ -47,6 +55,15 @@ export const T = {
     basics: s("checkin.toBasics"),
     learn: s("checkin.toLearn"),
     practice: s("checkin.toPractice"),
+    progress: s("progress.what"),
+  },
+  progress: {
+    none: s("progress.none"),
+    days: (n: number) => s(n === 1 ? "progress.day" : "progress.days", { n: written(n) }),
+    minutes: s("progress.minutes"),
+    hours: s("progress.hours"),
+    speed: s("progress.speed"),
+    year: s("progress.year"),
   },
   live: {
     wpm: s("live.wpm"),
@@ -109,14 +126,21 @@ export const T = {
     name: {
       hands: s("basics.name.hands"),
       ladder: s("basics.name.ladder"),
+      keys: s("basics.name.keys"),
     },
     how: {
       hands: s("basics.how.hands"),
       ladder: s("basics.how.ladder"),
+      keys: s("basics.how.keys"),
     },
     passed: s("basics.passed"),
+    lap: (n: number) => s("basics.lap", { n }),
     end: {
-      title: s("basics.end.title"),
+      pace: (n: number) => s("basics.end.pace", { n }),
+      /** under the pace that Learn needs */
+      soon: (n: number) => s("basics.end.soon", { n }),
+      ready: s("basics.end.ready"),
+      laps: s("basics.end.laps"),
       go: s("basics.end.go"),
       again: s("basics.end.again"),
     },

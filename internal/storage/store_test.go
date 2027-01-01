@@ -266,13 +266,13 @@ func testTypistsApart(t *testing.T, s Store) {
 func testRoundKeepsKeys(t *testing.T, s Store) {
 	cons := 87.5
 	r := Round{ID: "k", Mode: ModePractice, Kind: KindSprint, Difficulty: "master", Struck: true, Level: 3, Lap: 2, Length: "words-30", WPM: 55.5,
-		Accuracy: 96, Chars: 3, Consistency: &cons, Unlocked: 26, FinishedAt: at,
+		Accuracy: 96, Chars: 3, Consistency: &cons, Unlocked: 26, FinishedAt: at, Learnt: "q",
 		Keys: []engine.Sample{{Char: "a", Ms: 120}, {Char: "b", Errors: 1, Ms: 300, Typed: "v"}}}
 	s.Save(u, nil, &r)
 	rs, _ := s.Rounds(u, "", 0)
 	got := rs[0]
 	if got.ID != "k" || got.Kind != KindSprint || got.Difficulty != "master" || !got.Struck || got.Level != 3 || got.Lap != 2 || got.WPM != 55.5 || *got.Consistency != 87.5 ||
-		got.Unlocked != 26 || !got.FinishedAt.Equal(at) || !slices.Equal(got.Keys, r.Keys) {
+		got.Unlocked != 26 || got.Learnt != "q" || !got.FinishedAt.Equal(at) || !slices.Equal(got.Keys, r.Keys) {
 		t.Fatalf("round read back: %+v", got)
 	}
 }

@@ -8,10 +8,12 @@ export interface BoardState {
   unnamed?: string;
   /** The key to press now. */
   next?: string;
-  /** False hides the board: there is nothing to press (the first visit's question). */
+  /** False hides the board: there is nothing to press (the first visit's question, Progress). */
   shown?: boolean;
   /** The bumps on F and J, and whether they pulse. Without it the keys have none. */
   pulse?: boolean;
+  /** How much of each letter's key has its colour, 0 to 1: how well the typist has it. Without it every key is whole. */
+  fills?: Readonly<Record<string, number>>;
 }
 
 export const Layer = { screen: 0, card: 1 } as const;

@@ -42,6 +42,7 @@ type Round struct {
 	Consistency *float64        `json:"consistency,omitempty"`
 	Unlocked    int             `json:"unlocked,omitempty"` // Learn's open letters after it
 	FinishedAt  time.Time       `json:"finishedAt"`
+	Learnt      string          `json:"learnt,omitempty"` // the letter that this round of Learn finished. Older rounds do not say it
 	Keys        []engine.Sample `json:"keys,omitempty"`
 }
 

@@ -29,6 +29,7 @@
   // one derived per field: a key press that changes `next` must not re-evaluate the others
   const unnamed = $derived(now.unnamed ?? "");
   const pulse = $derived(now.pulse);
+  const fills = $derived(now.fills);
   const shown = settled(() => now.shown !== false, VIEW_MS);
   $effect.pre(() => hideKeys(!shown()));
   // a control with the keyboard's focus has the page's one ring: then no key is lit, and typing takes the focus back
@@ -76,7 +77,7 @@
     <div class="absolute inset-0 flex items-start justify-center">
       {#if app.layout}
         <div {@attach fit({ pitch: PITCH, zoomed: (z) => (zoom = z) })} class={["place w-fit flex-none", { gone, opening }]} inert={off} aria-hidden={off || undefined}>
-          <Keyboard layout={app.layout} {unnamed} next={lit()} to={next} {pulse} />
+          <Keyboard layout={app.layout} {unnamed} next={lit()} to={next} {pulse} {fills} />
         </div>
       {/if}
     </div>

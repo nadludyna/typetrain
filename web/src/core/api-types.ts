@@ -4,6 +4,15 @@ export interface Checkin {
   unlocked: number;
 }
 
+export interface Day {
+  date: string;
+  minutes: number;
+  wpm: number;
+  accuracy: number;
+  letters: string[];
+  level: number;
+}
+
 export interface History {
   rounds: Round[];
   count: number;
@@ -49,6 +58,10 @@ export interface Letter {
   level: number;
   open: boolean;
   done: boolean;
+}
+
+export interface Overview {
+  days: Day[];
 }
 
 export interface Pair {
@@ -113,6 +126,7 @@ export interface Round {
   consistency?: number | null;
   unlocked?: number;
   finishedAt: string;
+  learnt?: string;
   keys?: Sample[];
 }
 

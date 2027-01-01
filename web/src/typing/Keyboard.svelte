@@ -30,6 +30,7 @@
     next = "",
     to = next,
     pulse,
+    fills,
   }: {
     layout: Layout;
     /** the letter whose key does not show it */
@@ -40,6 +41,8 @@
     to?: string;
     /** the bumps on F and J, where the fingers look for them: whether they pulse; without it there are none */
     pulse?: boolean;
+    /** how much of each letter's key has its colour, 0 to 1; without it all of every key */
+    fills?: Readonly<Record<string, number>>;
   } = $props();
 
   const KEEP = [10, 10, 10, 1]; // keys drawn in each row
@@ -109,7 +112,7 @@
   {/each}
   {#each keys as k (k.char)}
     {const space = $derived(k.char === " ")}
-    {const state = $derived(!sign(k.char) ? { unnamed: k.char === unnamed } : named(k.char) ? undefined : { blank: true })}
+    {const state = $derived(!sign(k.char) ? { unnamed: k.char === unnamed, fill: space || !fills ? undefined : (fills[k.char] ?? 0) } : named(k.char) ? undefined : { blank: true })}
     {const now = $derived(k.char === next && next !== "")}
     <div
       class={"at sharp-layer"}

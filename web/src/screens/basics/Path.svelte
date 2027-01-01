@@ -63,13 +63,18 @@
     padding: 0 2.4%;
     border-right: 1px solid var(--groove);
   }
+  .keys {
+    inset: 0 1.5% 4px;
+  }
   .hands {
     inset: 0 2% 4px 25%;
+  }
+  :is(.hands, .keys) {
     display: grid;
     grid-template-columns: repeat(var(--count), 1fr);
     place-items: center;
   }
-  .hands .place {
+  :is(.hands, .keys) .place {
     position: relative;
     inset: auto;
     translate: none;
@@ -77,7 +82,7 @@
     height: min(58px, 10cqw, 58cqh);
   }
   @container (min-width: 555px) {
-    .hands .place:not(:last-child)::after {
+    :is(.hands, .keys) .place:not(:last-child)::after {
       content: "";
       position: absolute;
       left: calc(50% + 50cqw / var(--count));

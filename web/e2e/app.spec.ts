@@ -10,11 +10,11 @@ import { full } from "./full.ts";
 import {
   AT_END,
   asked,
+  atEnd,
   atLevel,
   bring,
   count,
   end,
-  exercise,
   finishes,
   foot,
   goOn,
@@ -56,6 +56,14 @@ const marks = (page: Page) =>
 /** closed is how much of the ring in an element is drawn, 0 to 1. */
 const closed = (of: Locator) =>
   of.locator(".run").evaluate((el) => 1 - Number.parseFloat(getComputedStyle(el).strokeDashoffset) / 100);
+
+/** typeKeys types Keys, the last exercise of Basics, through. */
+async function typeKeys(page: Page) {
+  for (let n = 0; n < 20 && (await lesson(page, "keys").count()); n++) {
+    await play(page);
+    await page.waitForTimeout(600); // the next round, or the next place, comes
+  }
+}
 
 /** space is the space bar on the board. */
 const space = (page: Page) => page.locator('[data-key=" "]');
@@ -266,15 +274,21 @@ test("Basics: a step is a few rounds, then the next opens by itself; arrows and 
   await expect(lesson(page, "ladder")).toBeVisible();
   // there is no end to go to before the last key is typed
   await page.keyboard.press("ArrowRight");
-  await page.waitForTimeout(600);
-  await expect(lesson(page, "ladder")).toBeVisible();
-  while (!(await end(page).count())) {
-    if (await exercise(page).count()) await play(page);
-    await page.waitForTimeout(550);
-  }
-  await page.keyboard.press("ArrowLeft"); // back to the last step, and on again
-  await expect(lesson(page, "ladder")).toBeVisible();
+  await expect(lesson(page, "keys")).toBeVisible();
   await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(600);
+  await expect(lesson(page, "keys")).toBeVisible();
+  // the last step through, the one passed over opens before the end
+  const nearly = Object.fromEntries([..."abcdefghijklmnopqrstuvwxyz"].map((ch) => [ch, ch === "z" ? 2 : 3]));
+  await set(page, { basics: { step: "keys", round: 0, done: ["hands"], found: nearly } });
+  await page.reload();
+  await expect(lesson(page, "keys")).toBeVisible();
+  await play(page);
+  await expect(lesson(page, "ladder")).toBeVisible();
+  await set(page, { basics: { step: "ladder", round: 6, done: ["hands", "keys"] } });
+  await page.reload();
+  await expect(lesson(page, "ladder")).toBeVisible();
+  await play(page);
   await expect(end(page)).toBeVisible();
   await page.keyboard.press("Enter"); // too early: it may belong to the last key
   await page.waitForTimeout(600);
@@ -495,11 +509,16 @@ test("a screen of 1080 at 125 %, with the browser's bars, has all that a larger 
   }
 });
 
-test("Basics left at the mini-games of an older version opens at its end, or at the first step not done", async ({
+test("Basics left at the mini-games or the end of an older version opens at the first step not done", async ({
   page,
 }) => {
-  await open(page, "basics", { basics: { step: "games", round: 0, done: STEPS }, games: { rain: 40 } }, "");
-  await expect(end(page)).toBeVisible();
+  await open(
+    page,
+    "basics",
+    { basics: { step: "games", round: 0, done: ["hands", "ladder"] }, games: { rain: 40 } },
+    "",
+  );
+  await expect(lesson(page, "keys")).toBeVisible();
   await set(page, { basics: { step: "games", round: 0, done: ["hands"] } });
   await page.reload();
   await expect(lesson(page, "ladder")).toBeVisible();
@@ -527,8 +546,92 @@ test("Basics opens at its end again after a reload and after Learn, and can be r
     await page.reload();
     await expect(end(page)).toBeVisible();
   }
-  await page.keyboard.press("ArrowLeft");
+});
+
+test("Basics sends on to Learn only once a lap is fast enough, and until then to another, shorter lap", async ({
+  page,
+}) => {
+  await open(page, "basics", atEnd(31), "");
+  const way = (key: "basics.end.again" | "basics.end.go") => page.getByRole("button", { name: en[key], exact: true });
+  await expect(end(page)).toHaveText("31 keys a minute");
+  await expect(page.locator(".laps i")).toHaveCount(1);
+  await expect(way("basics.end.again")).toHaveAttribute("aria-keyshortcuts", "Enter");
+  await expect(way("basics.end.go")).toHaveAttribute("aria-keyshortcuts", "L"); // open all the same
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Enter");
+  await expect(lesson(page)).toBeVisible();
+  await expect(page.getByText("Lap 2", { exact: true })).toBeVisible();
+  await play(page); // one round where the first lap has three
   await expect(lesson(page, "ladder")).toBeVisible();
+  for (let n = 0; n < 3; n++) {
+    await play(page);
+    await page.waitForTimeout(600);
+  }
+  await expect(lesson(page, "keys")).toBeVisible();
+  await page.reload(); // the lap is kept
+  await expect(page.getByText("Lap 2", { exact: true })).toBeVisible();
+  await typeKeys(page);
+  await expect(end(page)).toBeVisible();
+  await expect(page.locator(".laps i")).toHaveCount(2);
+  await expect(page.getByText(en["basics.end.ready"])).toBeVisible();
+  await expect(way("basics.end.go")).toHaveAttribute("aria-keyshortcuts", "Enter");
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-text]")).toBeVisible();
+});
+
+test("Keys in Basics: a key fills as its letter is found, and is lit only for who misses it or waits", async ({
+  page,
+}) => {
+  await open(page, "basics", { basics: { step: "keys", round: 0, done: ["hands", "ladder"] } }, "");
+  const key = (ch: string) => page.locator(`.board [data-key="${ch}"]`);
+  const lit = page.locator(".board .cap.now");
+  const keys = await asked(page);
+  const [first = "", second = "", third = ""] = keys;
+  await expect(lit).toHaveCount(0);
+  await page.keyboard.press(first);
+  await expect(key(first)).toHaveAttribute("data-fill", /^0\.33/);
+  await page.keyboard.press("q"); // no round begins with it
+  await expect(lit).toHaveAttribute("data-key", second);
+  await page.keyboard.press(second);
+  await expect(lit).toHaveCount(0);
+  await expect(key(second)).not.toHaveAttribute("data-fill", /^0\.33/); // it took help
+  await expect(lit).toHaveAttribute("data-key", third, { timeout: 4000 });
+  await page.keyboard.type(keys.slice(2), { delay: 30 });
+  await expect.poll(() => asked(page)).not.toBe(keys);
+  expect([...(await asked(page))].filter((ch) => ch === second)).toHaveLength(2); // it comes back
+});
+
+test("Progress shows every day typed: all of them, and one under the mouse or by the arrow keys", async ({ page }) => {
+  await open(page, "progress");
+  const title = page.locator(".progress h2");
+  const days = await page.locator(".year .day:not(.of-0)").count();
+  expect(days).toBeGreaterThan(30);
+  await expect(title).toHaveText(`${days} days`);
+  await expect(page.locator(".board")).toBeHidden();
+  await expect(page.locator(".mark")).not.toHaveCount(0);
+  await page.keyboard.press("ArrowLeft");
+  const last = await title.textContent();
+  expect(last).toMatch(/^\d+ \w+$/);
+  await expect(page.locator(".day.picked")).toHaveCount(1);
+  await page.keyboard.press("ArrowLeft");
+  await expect(title).not.toHaveText(last ?? "");
+  await page.keyboard.press("Escape");
+  await expect(title).toHaveText(`${days} days`);
+  await page.locator(".year .day:not(.of-0)").last().hover();
+  await expect(title).toHaveText(last ?? "");
+  await page.locator(".year .day.of-0").first().hover(); // nothing typed: all the days again
+  await expect(title).toHaveText(`${days} days`);
+  await page.locator(".plot").hover();
+  await expect(page.locator(".day.picked")).toHaveCount(1);
+});
+
+test("Progress of a typist with no rounds leads to Learn", async ({ page }) => {
+  await open(page, "progress", {}, "");
+  await expect(page.getByRole("heading", { name: en["progress.none"] })).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-text]")).toBeVisible();
 });
 
 test("Basics kept by the version with six numbered steps begins from the first one", async ({ page }) => {
@@ -1923,7 +2026,7 @@ test("a slow connection: a round's end says it is saving until its result comes"
   await expect(saving).toBeHidden();
 });
 
-test("alt+1 to alt+3 open the modes from anywhere, the typing screen too, with no mouse", async ({ page }) => {
+test("alt+1 to alt+4 open the modes from anywhere, the typing screen too, with no mouse", async ({ page }) => {
   await toLearn(page);
   const open = (name: string) =>
     expect(page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name, exact: true })).toHaveAttribute(
@@ -1933,14 +2036,15 @@ test("alt+1 to alt+3 open the modes from anywhere, the typing screen too, with n
   await page.keyboard.press("j"); // the round has started
   for (const [key, name] of [
     ["Alt+3", "Reinforce"],
-    ["Alt+4", "Reinforce"], // no fourth mode: nothing changes
+    ["Alt+5", "Reinforce"], // no fifth screen: nothing changes
+    ["Alt+4", "Progress"],
     ["Alt+1", "Basics"],
     ["Alt+2", "Learn"],
   ] as const) {
     await page.keyboard.press(key);
     await open(name);
   }
-  await expect(page.getByRole("navigation", { name: "Modes" }).getByRole("button")).toHaveCount(3);
+  await expect(page.getByRole("navigation", { name: "Modes" }).getByRole("button")).toHaveCount(4);
   await expect(page.getByRole("button", { name: "Learn", exact: true })).toHaveAttribute("aria-keyshortcuts", "Alt+2");
 });
 

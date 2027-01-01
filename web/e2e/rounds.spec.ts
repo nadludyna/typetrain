@@ -426,12 +426,12 @@ test("each step of Basics has its own ring: the one just typed through is ticked
       .evaluateAll((all) => all.map((el) => Number.parseFloat(getComputedStyle(el).strokeDashoffset)));
   const ticks = () =>
     steps.locator(".tick").evaluateAll((all) => all.map((el) => getComputedStyle(el).display !== "none"));
-  expect(await ticks()).toEqual([false, false]);
+  expect(await ticks()).toEqual([false, false, false]);
   await play(page); // the step's last round
   await expect(page.getByRole("list", { name: "Steps" }).locator("[aria-current=step]")).toHaveAccessibleName(
     `${en["basics.name.ladder"]}. 1 / 7`,
   );
   await expect(steps.first()).toHaveAccessibleName("Fingers. done");
-  await expect.poll(left).toEqual([0, 100]);
-  expect(await ticks()).toEqual([true, false]);
+  await expect.poll(left).toEqual([0, 100, 100]);
+  expect(await ticks()).toEqual([true, false, false]);
 });

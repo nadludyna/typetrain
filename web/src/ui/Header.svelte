@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The header, from one end of the window to the other. The name opens Basics. Modes sit in the centre. Right: the theme. It
+  // The header, from one end of the window to the other. The name opens Basics. The modes and Progress sit in the centre. Right: the theme. It
   // shows the screen that is on the page, not what was asked for last, so with a key hammered it changes with the page,
   // twice a second at most.
   import { app, SCREENS, type Screen } from "../core/state.svelte";
@@ -11,6 +11,7 @@
   const ICONS = {
     basics: "M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z M7 10h.2M12 10h.2M17 10h.2M9 14.5h6",
     learn: "M12 6.5Q8 3.5 2.5 5v13Q8 16.5 12 20q4-3.5 9.5-2V5Q16 3.5 12 6.5V20",
+    progress: "M4 20V13M10 20V8M16 20v-9M22 20V4",
     practice: "M17 2.5l4 4-4 4M3 11.5v-1a4 4 0 0 1 4-4h14M7 21.5l-4-4 4-4M21 12.5v1a4 4 0 0 1-4 4H3",
   };
   const MOON = "M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9ZM17 3v5m-2.5-2.5h5";

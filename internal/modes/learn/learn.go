@@ -77,7 +77,7 @@ func (m mode) results(w http.ResponseWriter, r *http.Request, user string) {
 		return
 	}
 	round := m.t.Round(res, storage.ModeLearn)
-	round.Unlocked, round.Lap = done.Progress.Unlocked, done.Lap
+	round.Unlocked, round.Lap, round.Learnt = done.Progress.Unlocked, done.Lap, done.Learnt
 	if err := m.t.Store.Save(user, &done.Progress, &round); err != nil {
 		trainer.Fail(w, err)
 		return

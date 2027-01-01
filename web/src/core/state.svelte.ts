@@ -2,14 +2,14 @@
 // the layout and each mode's stats. One object, so any part can read it and
 // Svelte redraws exactly what reads a changed field.
 
-import type { Layout, LearnStats, PracticeStats } from "./api-types";
+import type { Layout, LearnStats, Overview, PracticeStats } from "./api-types";
 import type { Progress } from "./basics";
 import { keep, kept, keptOneOf } from "./stored";
 
 export type Mode = "learn" | "practice";
-export type Screen = "basics" | Mode;
-/** SCREENS is the modes in the header's order: alt+1 opens the first. */
-export const SCREENS: Screen[] = ["basics", "learn", "practice"];
+export type Screen = "basics" | Mode | "progress";
+/** SCREENS is the screens in the header's order: alt+1 opens the first. */
+export const SCREENS: Screen[] = ["basics", "learn", "practice", "progress"];
 type Theme = "dark" | "light";
 
 class State {
@@ -19,6 +19,8 @@ class State {
   layout = $state.raw<Layout | null>(null);
   learn = $state.raw<LearnStats | null>(null);
   practice = $state.raw<PracticeStats | null>(null);
+  /** what Progress shows, as it was when it was last open */
+  overview = $state.raw<Overview | null>(null);
 
   /** basics: how far Basics has come, as the browser keeps it: progressOf (core/basics.ts) reads it */
   basics = $state.raw<unknown>(kept("basics", null));

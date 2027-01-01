@@ -5,6 +5,8 @@
     blank?: boolean;
     /** the key is there, without its letter: the typist has to know it */
     unnamed?: boolean;
+    /** how much of the key has its colour, from the bottom up, 0 to 1; without it all of it */
+    fill?: number;
   }
 </script>
 
@@ -45,18 +47,21 @@
     children?: Snippet;
   } = $props();
 
-  const open = $derived(!!s && !s.blank);
+  const open = $derived(!!s && !s.blank && (s.fill ?? 1) >= 1);
+  const part = $derived(s?.fill !== undefined && !open);
 </script>
 
 <div
   role={key && !s?.blank && !s?.unnamed ? "img" : undefined}
-  class={["cap", { blank: s?.blank, open: open && !across, now, across }]}
+  class={["cap", { blank: s?.blank, open: open && !across, part, now, across }]}
   data-key={key}
   data-lit={(open && key !== " ") || undefined}
+  data-fill={s?.fill}
   aria-label={s?.blank || s?.unnamed ? undefined : name}
   style:--c={color}
 >
   <span class="face">
+    {#if s?.fill !== undefined}<i class="fill" style:clip-path="inset({100 - 100 * s.fill}% 0 0)"></i>{/if}
     {#if label && !s?.unnamed}<span class="legend">{label}</span>{/if}
     {#if across}
       <svg class="space" width="30" height="12" viewBox="0 0 24 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v5h20V2" /></svg>
@@ -108,6 +113,20 @@
   .open > .face::after {
     box-shadow: inset 0 1px 0 var(--open-edge);
   }
+  /* how well the typist has the key: it fills from the bottom up, as in the row of letters over Learn's text */
+  .fill {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--round);
+    background: var(--tint-face);
+    transition: clip-path 320ms var(--ease);
+  }
+  .part {
+    color: var(--key-off);
+  }
+  .now > .face > .fill {
+    visibility: hidden; /* the light has the whole key */
+  }
   /* where a real key has it: in the corner */
   .legend {
     position: absolute;
@@ -158,7 +177,7 @@
     background: var(--lit-face);
     translate: 0 var(--down);
   }
-  .now:not(.open) > .face {
+  .now:not(.open, .part) > .face {
     background: var(--lit);
   }
   /* nothing on it: a blank place, as those beside the letters */
@@ -178,6 +197,11 @@
     .open > .face,
     .across > .face {
       outline-color: CanvasText;
+    }
+    .fill {
+      forced-color-adjust: none;
+      background: Highlight;
+      opacity: 0.4;
     }
     .now > .face,
     .now:not(.open) > .face {

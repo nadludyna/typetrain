@@ -47,7 +47,7 @@
     color: var(--faint);
     animation: land 180ms var(--ease);
   }
-  :global(.hands) .key {
+  :global(:is(.hands, .keys)) .key {
     font-size: min(28px, 5cqw);
   }
   .key.past::after {

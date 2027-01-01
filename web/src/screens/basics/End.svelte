@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The end of Basics: on to Learn (Enter, its key lit), or Basics once more from its first step (R). The typist decides
-  // which.
+  // The end of a lap of Basics: the pace of every lap as a bar, with a line at the pace that is enough for words, and the two
+  // ways on. Each keeps its place; the lit one, which Enter opens, is another lap under the line and Learn over it.
   import { untrack } from "svelte";
+  import { READY, ready } from "../../core/basics";
   import { letterOf } from "../../core/keys";
   import { keys } from "../../core/route.svelte";
   import { app } from "../../core/state.svelte";
@@ -10,32 +11,41 @@
   import { once } from "../../ui/once";
   import Shape from "./Shape.svelte";
 
-  let { again }: { again: () => void } = $props();
+  let { laps, again }: { /** the pace of each, the last one last */ laps: readonly number[]; again: () => void } = $props();
 
-  const learn = () => app.go("learn");
+  const MOST = 12; // bars
+  const bars = $derived(laps.slice(-MOST));
+  const top = $derived(Math.max(...bars, READY * 1.25));
+  const ways = $derived([
+    { key: "R", name: T.basics.end.again, shape: "basics", lit: !ready(laps), go: again },
+    { key: "L", name: T.basics.end.go, shape: "learn", lit: ready(laps), go: () => app.go("learn") },
+  ] as const);
 
   // the last round may still be typed on: a key means something here only after a moment
   const from = untrack(() => performance.now()) + VIEW_MS;
   keys((e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
-    const go = e.key === "Enter" ? learn : letterOf(e).toLowerCase() === "r" ? again : undefined;
-    if (!go) return;
+    const to = ways.find(({ key, lit }) => (e.key === "Enter" ? lit : key === letterOf(e).toUpperCase()));
+    if (!to) return;
     e.preventDefault();
-    if (e.timeStamp >= from) go();
+    if (e.timeStamp >= from) to.go();
   });
 </script>
 
 <div class="end tray">
-  <button type="button" class="learn" aria-keyshortcuts="Enter" onclick={once(learn)}>
-    <span class="shape"><Shape of="learn" /></span>
-    <span class="name">{T.basics.end.go}</span>
-    <span class="key go-key" aria-hidden="true">enter</span>
-  </button>
-  <button type="button" class="again" aria-keyshortcuts="R" onclick={once(again)}>
-    <span class="shape"><Shape of="basics" /></span>
-    <span class="name">{T.basics.end.again}</span>
-    <span class="key go-key" aria-hidden="true">R</span>
-  </button>
+  <div class="laps" role="img" aria-label="{T.basics.end.laps}: {bars.join(', ')}">
+    <span class="line" style:bottom="{(100 * READY) / top}%"><span>{READY}</span></span>
+    {#each bars as pace, i (i)}
+      <i class={{ enough: pace >= READY, last: i === bars.length - 1 }} style:height="{(100 * pace) / top}%"></i>
+    {/each}
+  </div>
+  {#each ways as { key, name, shape, lit, go } (key)}
+    <button type="button" class={lit ? "lit" : "quiet"} aria-keyshortcuts={lit ? "Enter" : key} onclick={once(go)}>
+      <span class="shape"><Shape of={shape} /></span>
+      <span class="name">{name}</span>
+      <span class="key go-key" aria-hidden="true">{lit ? "enter" : key}</span>
+    </button>
+  {/each}
 </div>
 
 <style>
@@ -43,11 +53,56 @@
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     padding: 12px 12px 16px;
   }
-  /* both lie flat, one fill for what can be chosen */
+  .laps {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    align-items: flex-end;
+    gap: 6px;
+    margin: 12px 20px 12px 44px;
+  }
+  .laps i {
+    max-width: 26px;
+    flex: 1;
+    border-radius: 5px 5px 2px 2px;
+    background: var(--ghost);
+  }
+  .laps .last {
+    background: var(--faint);
+    animation: rise 420ms var(--ease) backwards;
+  }
+  .laps .enough {
+    background: color-mix(in oklab, var(--good-round) 55%, var(--tray));
+  }
+  .laps .enough.last {
+    background: var(--good-round);
+  }
+  @keyframes rise {
+    from {
+      height: 0;
+    }
+  }
+  /* the pace for words */
+  .line {
+    position: absolute;
+    inset-inline: 0;
+    border-top: 2px dashed var(--faint);
+  }
+  .line span {
+    position: absolute;
+    right: calc(100% + 10px);
+    color: var(--sub);
+    font-size: calc(15px * var(--label));
+    font-weight: 600;
+    line-height: 1;
+    translate: 0 calc(-50% - 1px);
+  }
+  /* the two ways on lie flat, one fill for what can be chosen */
   button {
     position: relative;
     display: flex;
@@ -72,9 +127,10 @@
     flex: 1;
   }
   .name {
-    font-size: calc(24px * var(--label));
+    font-size: calc(21px * min(var(--label), 1.1)); /* the key beside it grows too */
     font-weight: 600;
     line-height: calc(30px * var(--label));
+    white-space: nowrap;
   }
   .key {
     position: absolute;
@@ -85,22 +141,22 @@
     translate: 0 -2px;
   }
   /* quieter than the way on, until the pointer is on it: the lit key says what comes next */
-  .again {
+  .quiet {
     color: var(--sub);
   }
-  .again .key {
+  .quiet .key {
     background: var(--ghost);
     box-shadow: 0 3px 0 var(--key-side);
     color: var(--ink);
   }
-  .again .shape {
+  .quiet .shape {
     opacity: 0.7;
     transition: opacity 120ms var(--ease);
   }
-  .again:hover {
+  .quiet:hover {
     color: var(--ink);
   }
-  .again:hover .shape {
+  .quiet:hover .shape {
     opacity: 1;
   }
   /* lower: less room around the pictures, which stay */
@@ -116,12 +172,16 @@
     .end {
       gap: 8px;
       padding: 8px 8px 12px;
+      grid-template-columns: minmax(0, 0.7fr) repeat(2, minmax(0, 1fr));
     }
     button {
       padding-inline: 14px;
     }
+    .name {
+      font-size: 18px;
+    }
     .key {
-      right: 14px;
+      right: 12px;
     }
   }
   /* too low for pictures: the names alone */
@@ -138,6 +198,14 @@
     }
   }
   /* a narrow window: one under the other */
+  @container (max-width: 520px) {
+    .laps {
+      display: none;
+    }
+    .end {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
   @container (max-width: 520px) and (min-height: 132.01px) {
     .end {
       grid-template-rows: repeat(2, minmax(0, 1fr));
@@ -170,7 +238,7 @@
     button:focus-visible {
       outline-width: 3px;
     }
-    .learn {
+    .lit {
       outline: 3px solid Highlight;
     }
   }

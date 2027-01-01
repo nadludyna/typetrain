@@ -35,7 +35,7 @@ const SIZES = [
   { width: 500, height: 900 }, // as narrow as Chrome's window gets
 ];
 const THEMES = ["dark", "light"];
-const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
+const SCREENS: ("basics" | "learn" | "practice" | "progress")[] = ["basics", "learn", "practice", "progress"];
 
 /** settled waits until every animation that ends has ended, and the keyboard has its size. */
 async function settled(page: Page) {
@@ -98,9 +98,11 @@ for (const size of SIZES) {
         for (const screen of SCREENS) {
           await set(page, { checkedIn: true, screen });
           await page.reload();
-          await expect(page.getByRole("region", { name: /./ }).first()).toBeVisible();
+          await expect(
+            page.locator(screen === "progress" ? ".progress" : "main section[aria-label]").first(),
+          ).toBeVisible();
           await check(page, screen);
-          if (screen !== "basics") {
+          if (screen === "learn" || screen === "practice") {
             // mid-round and in a pause, where the row under the text changes its words
             await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 });
             await check(page, `${screen}: typing`);

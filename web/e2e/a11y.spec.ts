@@ -26,7 +26,7 @@ const SIZES = [
   { width: 683, height: 384 },
 ];
 const THEMES = ["dark", "light"];
-const SCREENS: ("basics" | "learn" | "practice")[] = ["basics", "learn", "practice"];
+const SCREENS: ("basics" | "learn" | "practice" | "progress")[] = ["basics", "learn", "practice", "progress"];
 
 /** scan lists what axe finds on the page as it is now, one line each. */
 async function scan(page: Page, state: string) {
@@ -96,7 +96,7 @@ for (const size of SIZES) {
         await scan(page, screen);
         // the level is part of the screen
         if (screen === "practice") await expect(options(page).locator("[data-level]")).toBeVisible();
-        if (screen !== "basics") {
+        if (screen === "learn" || screen === "practice") {
           expect(await page.evaluate(lowContrast), `${screen}: the board`).toEqual([]);
           await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 }); // the line under the text has numbers
           await scan(page, `${screen}: typing`);
