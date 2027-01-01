@@ -63,6 +63,7 @@
     color: var(--sub);
     font-size: calc(16px * var(--label));
     font-weight: 500;
+    line-height: 1;
   }
   .numbers.idle > :global(*) {
     color: var(--sub);

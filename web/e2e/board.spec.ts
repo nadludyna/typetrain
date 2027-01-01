@@ -352,10 +352,11 @@ for (const theme of ["dark", "light"])
     await open(page, "basics", { theme }, "");
     await same(".tray .key:not(.lit)", "an exercise");
     await open(page, "basics", { theme, ...AT_END }, "");
-    // the tiles to choose from are one quiet fill, and a key's under the pointer
+    // the way that Enter opens has a key's fill, the other a quiet one, and a key's under the pointer
     await expect(end(page)).toBeVisible();
-    expect(await face(".tray .lit"), "the way on beside the way back").toBe(await face(".tray .quiet"));
-    await page.locator(".tray .lit").hover();
+    await same(".tray .lit", "the way on at the end of Basics");
+    expect(await face(".tray .quiet"), "the way back beside the way on").not.toBe(await face(".tray .lit"));
+    await page.locator(".tray .quiet").hover();
     await still(page);
-    await same(".tray .lit", "the end of Basics");
+    await same(".tray .quiet", "the way back at the end of Basics");
   });

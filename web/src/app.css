@@ -112,7 +112,7 @@
   --ink: #f1f1f3;
   --sub: #a2a2aa;
   --faint: #94949c;
-  --off: #8c8c95; /* a word of the header that is not open: 5.7:1 on the page */
+  --off: #888891; /* a word of the header that is not open: 5.4:1 on the page, a third of the ink */
   --ghost: #3a3a41;
   /* text not typed yet: it is what the typist reads, so 5.5:1 on the page; the typed ink is three times brighter still */
   --muted: #85858e;
