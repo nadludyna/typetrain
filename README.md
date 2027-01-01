@@ -22,20 +22,54 @@ Exercises and the interface are in English. On GitHub Pages, your progress stays
 
 ## Run it yourself
 
-With [Docker](https://docs.docker.com/get-started/get-docker/):
+To practise, just [open the site](https://nadludyna.github.io/typetrain/). Run your own copy to keep your progress in a database or to change the code.
+
+### With Docker
+
+You need [Git](https://git-scm.com/downloads) and [Docker](https://docs.docker.com/get-started/get-docker/).
+
+1. Start Docker. On Windows and macOS, open Docker Desktop and wait until it says it is running.
+2. Open a terminal and download the code:
+
+   ```sh
+   git clone https://github.com/nadludyna/typetrain.git
+   cd typetrain
+   ```
+
+3. Build and start the site. The first time takes a few minutes:
+
+   ```sh
+   docker compose up --build
+   ```
+
+4. When you see `typetrain running`, open http://localhost:3000. Keep the terminal open.
+
+To stop, press **Ctrl+C** in the terminal. To start again, run `docker compose up` in the `typetrain` folder. Your progress is kept in PostgreSQL.
+
+To update, run `git pull`, then `docker compose up --build`. To remove the containers **and delete your progress**, run `docker compose down -v`.
+
+### From source
+
+You need [Git](https://git-scm.com/downloads), [Go](https://go.dev/dl/) 1.27.5+ and [Node.js](https://nodejs.org) 24+. Run the commands one by one:
 
 ```sh
-docker compose up --build
-```
-
-From source, with [Go](https://go.dev/dl/) 1.27.5+ and [Node.js](https://nodejs.org) 24+:
-
-```sh
-cd web && npm ci && npm run build && cd ..
+git clone https://github.com/nadludyna/typetrain.git
+cd typetrain/web
+npm ci
+npm run build
+cd ..
 go run ./cmd/typetrain
 ```
 
-Then open http://localhost:3000. Docker keeps your progress in PostgreSQL. From source it is lost when the server stops, unless `DATABASE_URL=postgres://…` points to a PostgreSQL database.
+Then open http://localhost:3000. Progress is lost when the server stops, unless the environment variable `DATABASE_URL=postgres://…` points to a PostgreSQL database.
+
+### If it does not start
+
+| Error | What to do |
+| --- | --- |
+| `no configuration file provided` | You are in another folder. Run `cd typetrain` first. |
+| `failed to connect to the docker API` or `Cannot connect to the Docker daemon` | Docker is not running. Start it and try again. |
+| `address already in use` or `port is already allocated` | Another program uses port 3000. Stop it, or change `127.0.0.1:3000:3000` in `compose.yaml` to `127.0.0.1:3001:3000` and open http://localhost:3001. |
 
 ## Credits
 
