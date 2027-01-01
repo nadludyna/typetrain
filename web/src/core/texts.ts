@@ -103,26 +103,22 @@ export const T = {
   },
   /** what comes now, before a stage begins */
   intro: {
-    basics: {
-      title: s("intro.basics"),
-      basics: s("intro.basics.basics"),
-      learn: s("intro.basics.learn"),
-      practice: s("intro.basics.practice"),
-    },
+    basics: { title: s("intro.basics") },
     learn: {
       title: s("intro.learn"),
-      label: { name: s("intro.label"), what: s("intro.label.what") },
-      memory: { name: s("intro.memory"), what: s("intro.memory.what") },
-      check: (need: number, all: number) => ({ name: s("intro.check"), what: s("intro.check.what", { need, all }) }),
+      label: s("intro.label"),
+      memory: s("intro.memory"),
+      check: s("intro.check"),
+      /** how many words of a check have to be right */
+      rule: (need: number, all: number) => s("intro.rule", { need, all }),
     },
     practice: {
       title: s("intro.practice"),
-      levels: (n: number, least: number, most: number) => ({
-        name: s("intro.levels", { n }),
-        what: s("intro.levels.what", { least: written(least), most: written(most) }),
-      }),
-      mistake: { name: s("intro.mistake"), what: s("intro.mistake.what") },
-      picked: { name: s("intro.picked"), what: s("intro.picked.what") },
+      levels: s("intro.levels"),
+      /** how many words a level has */
+      size: written,
+      mistake: s("intro.mistake"),
+      picked: s("intro.picked"),
     },
   },
   finish: {

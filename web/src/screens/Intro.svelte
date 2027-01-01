@@ -1,9 +1,8 @@
 <script lang="ts">
-  // What comes now, before a stage of the path begins: three pictures that come one after another and play in turn, each
-  // with its name and a few words. Before Basics they are the whole path. Enter starts at any moment.
-  import { onMount, untrack } from "svelte";
+  // What comes now, before a stage of the path begins: three pictures that play in turn, once, each with its name. Before
+  // Basics they are the whole path. Enter starts at any moment.
+  import { untrack } from "svelte";
   import { VIEW_MS } from "../core/calm.svelte";
-  import { reduced } from "../core/motion";
   import { keys } from "../core/route.svelte";
   import { app, type Stage } from "../core/state.svelte";
   import { T } from "../core/texts";
@@ -14,41 +13,23 @@
 
   let { stage }: { stage: Stage } = $props();
 
-  interface Part {
-    scene: Scene;
-    name: string;
-    what: string;
-  }
-  const PARTS: Record<Stage, () => Part[]> = {
-    basics: () => [
-      { scene: "fingers", name: T.nav.basics, what: T.intro.basics.basics },
-      { scene: "letters", name: T.nav.learn, what: T.intro.basics.learn },
-      { scene: "words", name: T.nav.practice, what: T.intro.basics.practice },
+  const PARTS: Record<Stage, [Scene, string][]> = {
+    basics: [
+      ["fingers", T.nav.basics],
+      ["letters", T.nav.learn],
+      ["words", T.nav.practice],
     ],
-    learn: () => [
-      { scene: "label", ...T.intro.learn.label },
-      { scene: "memory", ...T.intro.learn.memory },
-      { scene: "check", ...T.intro.learn.check(app.learn?.need ?? 0, app.learn?.words ?? 0) },
+    learn: [
+      ["label", T.intro.learn.label],
+      ["memory", T.intro.learn.memory],
+      ["check", T.intro.learn.check],
     ],
-    practice: () => {
-      const words = app.practice?.wordLevels ?? [];
-      return [
-        { scene: "levels", ...T.intro.practice.levels(words.length, words[0] ?? 0, words.at(-1) ?? 0) },
-        { scene: "mistake", ...T.intro.practice.mistake },
-        { scene: "picked", ...T.intro.practice.picked },
-      ];
-    },
+    practice: [
+      ["levels", T.intro.practice.levels],
+      ["mistake", T.intro.practice.mistake],
+      ["picked", T.intro.practice.picked],
+    ],
   };
-  const parts = $derived(PARTS[stage]());
-
-  // the pictures play in turn, twice over, and then rest
-  const TURN_MS = 2500;
-  const TURNS = 6;
-  let turn = $state(reduced() ? TURNS : 0);
-  onMount(() => {
-    const timer = setInterval(() => (turn < TURNS ? turn++ : clearInterval(timer)), TURN_MS);
-    return () => clearInterval(timer);
-  });
 
   const start = () => app.start();
   // the last round may still be typed on: Enter means something here only after a moment
@@ -65,165 +46,130 @@
 <section class="intro flex min-h-full flex-col justify-center">
   <h2 class="headline">{T.intro[stage].title}</h2>
   <div class="tray">
-  <ol class="parts">
-    {#each parts as { scene, name, what }, i (scene)}
-      <li class={{ ahead: turn < i }}>
-        <div class="picture"><Picture of={scene} run={turn < TURNS && turn % parts.length === i} /></div>
-        <div class="said">
+    <ol class={["parts", { steps: stage !== "practice" }]}>
+      {#each PARTS[stage] as [scene, name] (scene)}
+        <li>
+          <div class="picture"><Picture of={scene} /></div>
           <h3>{name}</h3>
-          <p>{what}</p>
-        </div>
-      </li>
-    {/each}
-  </ol>
-  <div class="on"><Go go={once(start)} /></div>
+        </li>
+      {/each}
+    </ol>
+    <div class="on"><Go go={once(start)} /></div>
   </div>
 </section>
 
 <style>
   .tray {
+    --pad: 36px;
     margin-top: 12px;
-    padding: 32px 36px 28px;
+    padding-inline: var(--pad);
   }
+  /* the gap is a share of the width: what flies from one picture to the next (intro/Picture.svelte) has the same way at every size */
   .parts {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 36px;
+    column-gap: 6.1%;
+    padding-block: 37px 22px;
   }
   li {
+    position: relative;
     min-width: 0;
-    transition:
-      opacity 320ms var(--ease),
-      translate 320ms var(--ease);
+    container-type: inline-size;
   }
-  .ahead {
-    opacity: 0;
-    translate: 0 10px;
+  /* one comes after the other: an arrow in the middle of the gap, level with the middle of the pictures */
+  .steps li:not(:first-child)::before {
+    content: "";
+    position: absolute;
+    top: 29.6cqi;
+    left: -10.4cqi;
+    width: 11px;
+    height: 11px;
+    border: solid var(--faint);
+    border-width: 2px 2px 0 0;
+    transform: translate(-65%, -50%) rotate(45deg);
   }
   .picture {
-    aspect-ratio: 220 / 92;
-    margin-bottom: 24px;
+    aspect-ratio: 230 / 136;
+    margin-bottom: 23px;
   }
   h3 {
     color: var(--ink);
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 28px;
-    text-wrap: balance;
-  }
-  /* room for three lines on every one, so that all of them are as high and the way on keeps its place */
-  p {
-    min-height: 3lh;
-    margin-top: 6px;
-    color: var(--sub);
-    font-size: 17px;
+    font-size: clamp(14px, 9.1cqw, 21px);
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.24;
+    text-align: center;
     text-wrap: balance;
   }
   .on {
-    display: flex;
-    justify-content: center;
-    margin-top: 20px;
+    display: grid;
+    height: 68px;
+    place-items: center;
+    border-top: 1px solid color-mix(in srgb, var(--groove) 65%, transparent);
   }
   @media (max-width: 64em) {
     .tray {
-      padding: 20px;
-    }
-    .parts {
-      gap: 20px;
+      --pad: 20px;
     }
   }
   /* a window too small for the page (public/theme.js) */
   @media (max-height: 40.99em) and (orientation: landscape) {
     .tray {
       margin-top: 4px;
-      padding: 22px 28px 18px;
+    }
+    .parts {
+      padding-block: 22px 20px;
     }
     .picture {
-      margin-bottom: 14px;
-    }
-    p {
-      margin-top: 2px;
-      line-height: 22px;
+      margin-bottom: 12px;
     }
     .on {
-      margin-top: 10px;
+      height: 59px;
     }
   }
-  /* a low upright one: smaller pictures */
-  @media (max-height: 30em) and (orientation: portrait) {
-    .tray {
-      margin-top: 4px;
-      padding: 12px 20px 14px;
-    }
-    .picture {
-      height: 64px;
-      aspect-ratio: auto;
-      margin-bottom: 8px;
-    }
-    h3 {
-      font-size: 17px;
-      line-height: 22px;
-    }
-    p {
-      font-size: 14px;
-      line-height: 18px;
-    }
-    .on {
-      margin-top: 10px;
-    }
-  }
-  /* a narrow one: under each other, the picture beside its words */
+  /* a narrow one: under each other, the picture beside its name */
   @media (max-width: 47.94em) and (orientation: portrait) {
+    .tray {
+      --pad: 16px;
+    }
     .parts {
       grid-template-columns: minmax(0, 1fr);
-      gap: 14px;
-    }
-    .tray {
-      padding: 16px;
+      padding-block: 16px;
+      row-gap: 16px;
     }
     li {
       display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-columns: min(230px, 45%) minmax(0, 1fr);
       align-items: center;
-      gap: 16px;
+      column-gap: min(28px, 5%);
+    }
+    .steps li::before {
+      display: none;
     }
     .picture {
-      height: auto;
-      aspect-ratio: 220 / 92;
       margin: 0;
     }
-    p {
-      min-height: 0;
-      margin-top: 0;
-      font-size: 16px;
-      line-height: 22px;
-    }
-  }
-  /* the narrowest: more of it for the words */
-  @media (max-width: 26em) and (orientation: portrait) {
-    .tray {
-      margin-top: 6px;
-      padding: 12px;
-    }
-    .parts {
-      gap: 10px;
-    }
-    li {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-      gap: 12px;
-    }
     h3 {
-      font-size: 17px;
-      line-height: 22px;
-    }
-    p {
-      font-size: 14px;
-      line-height: 18px;
+      font-size: clamp(15px, 5cqi, 21px);
+      text-align: start;
     }
     .on {
-      margin-top: 12px;
+      height: 52px;
+    }
+  }
+  /* a low one too: smaller pictures */
+  @media (max-height: 34em) and (max-width: 47.94em) and (orientation: portrait) {
+    .tray {
+      margin-top: 4px;
+    }
+    .parts {
+      padding-block: 10px;
+      row-gap: 8px;
+    }
+    li {
+      grid-template-columns: min(92px, 40%) minmax(0, 1fr);
+    }
+    .on {
+      height: 38px;
     }
   }
 </style>

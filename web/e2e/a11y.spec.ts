@@ -93,7 +93,7 @@ for (const size of SIZES) {
       for (const stage of ["basics", "learn", "practice"]) {
         await set(page, { checkedIn: true, screen: stage, intro: stage });
         await page.reload();
-        await expect(page.locator(".parts svg")).toHaveCount(3);
+        await expect(page.locator("[data-picture]")).toHaveCount(3);
         await scan(page, `what comes before ${stage}`);
       }
       await page.emulateMedia({ reducedMotion: null });

@@ -80,8 +80,8 @@ const STATES: State[] = [
     name: `intro-${stage}`,
     kept: { checkedIn: true, screen: stage, intro: stage },
     act: async (p: Page) => {
-      await p.locator(".parts .ahead").waitFor({ state: "detached" }); // every part has come
-      await p.waitForTimeout(2200);
+      await p.locator("[data-picture]").first().waitFor();
+      await p.waitForTimeout(6000); // all three have played
     },
   })),
   { name: "basics", kept: { checkedIn: true } },

@@ -126,13 +126,15 @@ export const untyped = async (page: Page) =>
 /** still waits until no animation runs, but for the ones that repeat in place (the bumps of F and J). */
 export const still = (page: Page) =>
   expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          document
-            .getAnimations()
-            .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
-      ),
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === 1).length,
+        ),
+      { timeout: 9000 }, // the pictures before a stage play for six seconds
     )
     .toBe(0);
 

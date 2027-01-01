@@ -163,7 +163,6 @@ for (const size of [
         await page.reload();
       }
       await expect(page.getByRole("heading", { name: en[`intro.${stage}`] })).toBeVisible();
-      await expect(page.locator(".parts .ahead")).toHaveCount(0, { timeout: 8000 }); // every part has come
       await check(page, `what comes before ${stage}`);
     }
     await set(page, { screen: "basics" });
