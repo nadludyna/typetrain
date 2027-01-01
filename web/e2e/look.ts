@@ -132,7 +132,7 @@ const STATES: State[] = [
     act: async (p) => {
       await finishes(p);
       await typeRound(p);
-      await p.getByRole("heading", { name: "You know all 26 letters" }).waitFor();
+      await p.getByRole("heading", { name: "You've learned all 26 letters" }).waitFor();
     },
   },
   { name: "practice", kept: { screen: "practice", checkedIn: true }, demo: true },

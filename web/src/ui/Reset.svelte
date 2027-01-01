@@ -33,7 +33,7 @@
       for (const old of [T.server, T.save.failed, T.data.erased.learn, T.data.erased.practice]) dismiss(old); // no longer true, or said again
       // it is erased: stats that do not come say so, not that the reset failed
       await refreshAll(what).catch(() => toast(T.server));
-      toast(T.data.erased[what], true);
+      toast(T.data.erased[what]);
     } catch {
       toast(T.server); // nothing was erased
     } finally {
@@ -48,20 +48,16 @@
   <button bind:this={panel.opener} type="button" class="tab quiet erase -mr-2.5 ml-auto flex gap-1.5 px-2.5 portrait:max-[24rem]:-mr-0.75" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!begun} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={BIN} /></svg><span>{T.data.resetButton}</span></button>
   {#if panel.shown()}
     <div id="reset" class="{PANEL} right-0 bottom-[calc(50%+26px)] w-[264px] gap-1.5" role="dialog" aria-label={T.data.resetButton} aria-describedby="reset-asks" inert={!panel.view}>
-      <div class="flex gap-1.5">
-        {#if here}{@render way(here)}{/if}
-        {@render way("all")}
-      </div>
-      <div class="flex items-center justify-between pl-3">
-        <p id="reset-asks" class="text-sub">{T.data.forGood}</p>
-        <button bind:this={panel.no} type="button" class={ROW} onclick={() => panel.close()}>{T.data.cancel}</button>
-      </div>
+      <p id="reset-asks" class="px-3 pt-1.5 pb-1 text-balance text-sub">{T.data.forGood}</p>
+      {#if here}{@render way(here)}{/if}
+      {@render way("all")}
+      <button bind:this={panel.no} type="button" class="{ROW} self-center" onclick={() => panel.close()}>{T.data.cancel}</button>
     </div>
   {/if}
 </div>
 
 {#snippet way(what: Erase)}
-  <button type="button" class="way h-10 flex-1 rounded-lg px-3 font-semibold whitespace-nowrap" onclick={() => erase(what)}>{T.data.reset[what]}</button>
+  <button type="button" class="way h-10 flex-none rounded-lg px-3 font-semibold whitespace-nowrap" onclick={() => erase(what)}>{T.data.reset[what]}</button>
 {/snippet}
 
 <style>

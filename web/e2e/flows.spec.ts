@@ -35,7 +35,7 @@ test("Reset all erases a round that waits for the server too", async ({ page }) 
   const back = await loseRound(page);
   const panel = await openReset(page);
   await back();
-  await panel.getByRole("button", { name: "Reset all" }).click();
+  await panel.getByRole("button", { name: en["data.reset.all"] }).click();
   await expect.poll(() => rounds(page)).toBe(0);
   await expect(page.getByText(en["save.failed"])).toHaveCount(0);
   await page.waitForTimeout(3500); // longer than the page waits before it sends a round again

@@ -114,7 +114,7 @@ export const T = {
       title: s("intro.learn"),
       label: { name: s("intro.label"), what: s("intro.label.what") },
       memory: { name: s("intro.memory"), what: s("intro.memory.what") },
-      check: (need: number) => ({ name: s("intro.check"), what: s("intro.check.what", { need }) }),
+      check: (need: number, all: number) => ({ name: s("intro.check"), what: s("intro.check.what", { need, all }) }),
     },
     practice: {
       title: s("intro.practice"),

@@ -113,7 +113,7 @@
       grid-template-columns: 1fr;
     }
     .answer {
-      height: 60px;
+      height: 76px;
     }
   }
   @media (max-width: 26em) and (max-height: 33.99em) and (orientation: portrait) {

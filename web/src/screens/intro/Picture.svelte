@@ -50,7 +50,7 @@
       <rect class="hue" style:--c={fingerColor("s")} x="0" y="4" width="44" height="44" rx="11" />
       <text class={["on big", { gone: of === "memory" }]} x="22" y="33.5">S</text>
     </g>
-    {@render word("said sale", 0, 78, 700, "s")}
+    {@render word(of === "label" ? "said sale" : "seed last", 0, 78, 700, "s")}
   {:else if of === "check"}
     {#each { length: WORDS }, i (i)}
       <rect class={["hue tick", { missed: MISSED.includes(i) }]} style:--c={fingerColor("s")} style:animation-delay={at(150 + i * 50)} x={i * 8} y="16" width="6" height="14" rx="2" />

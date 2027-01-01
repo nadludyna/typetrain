@@ -193,7 +193,7 @@ test("the panel of the reset hammered comes and goes twice a second at most, and
     await page.waitForTimeout(40);
   }
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  await expect(panel.getByRole("button", { name: "Reset all" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: en["data.reset.all"] })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   twiceASecond(await changes());
@@ -309,7 +309,7 @@ test("the site's controls have one place and are in sight, in every window @full
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(600);
     const at = `${width}×${height}`;
-    expect((await seen("header")).at(-1), at).toBe("Light theme");
+    expect((await seen("header")).at(-1), at).toBe(en["nav.toLight"]);
     expect(await seen("footer"), at).toEqual([en["page.github"], en["data.resetButton"]]);
   }
 });

@@ -130,9 +130,6 @@
   --aim-ink: 0.63 calc(c * 0.95) h; /* and as the ink of one still to type, as quiet as --muted */
   --lit-ink: 0.8 calc(c * 1.05) h; /* a finger's colour as the ink of a letter */
   --bad-soft-ink: rgb(248 96 94 / 0.16);
-  /* under the white sign of a message */
-  --bad-plate: #d43a38;
-  --good-plate: oklch(0.55 0.13 242);
   /* the foil of the name (ui/Name.svelte) */
   --foil-1: oklch(0.84 0.13 350);
   --foil-2: oklch(0.88 0.13 85);

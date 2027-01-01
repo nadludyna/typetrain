@@ -127,11 +127,13 @@
     min-height: 0;
     flex: 1;
   }
+  /* clear of the key beside it, in two lines if need be */
   .name {
+    padding-right: calc(50px + 14px * var(--label));
     font-size: calc(21px * min(var(--label), 1.1)); /* the key beside it grows too */
     font-weight: 600;
-    line-height: calc(30px * var(--label));
-    white-space: nowrap;
+    line-height: calc(26px * var(--label));
+    text-wrap: balance;
   }
   .key {
     position: absolute;
@@ -165,6 +167,10 @@
     button {
       padding: 14px 20px 12px;
     }
+    .name {
+      font-size: calc(18px * min(var(--label), 1.1));
+      line-height: 26px;
+    }
     .key {
       bottom: 16px;
     }
@@ -173,13 +179,17 @@
     .end {
       gap: 8px;
       padding: 8px 8px 12px;
-      grid-template-columns: minmax(0, 0.7fr) repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 0.45fr) repeat(2, minmax(0, 1fr));
     }
     button {
       padding-inline: 14px;
     }
     .name {
-      font-size: 18px;
+      font-size: 17px;
+      line-height: 22px;
+    }
+    .laps {
+      margin-inline: 40px 8px;
     }
     .key {
       right: 12px;
@@ -216,7 +226,7 @@
   /* the narrowest: the name leaves room for the key beside it */
   @container (max-width: 360px) {
     .name {
-      font-size: 20px;
+      font-size: 18px;
     }
   }
   @container (max-width: 360px) and (max-height: 132px) {
@@ -224,8 +234,7 @@
       display: none;
     }
     .name {
-      font-size: 17px;
-      line-height: 22px;
+      padding-right: 0;
     }
   }
   /* buttons need less height than the picture of an exercise (Scene.svelte), and must not reach the board */

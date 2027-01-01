@@ -27,7 +27,7 @@
     learn: () => [
       { scene: "label", ...T.intro.learn.label },
       { scene: "memory", ...T.intro.learn.memory },
-      { scene: "check", ...T.intro.learn.check(app.learn?.need ?? 0) },
+      { scene: "check", ...T.intro.learn.check(app.learn?.need ?? 0, app.learn?.words ?? 0) },
     ],
     practice: () => {
       const words = app.practice?.wordLevels ?? [];
@@ -105,6 +105,7 @@
     font-size: 20px;
     font-weight: 600;
     line-height: 28px;
+    text-wrap: balance;
   }
   p {
     color: var(--sub);
@@ -176,6 +177,29 @@
       height: auto;
       aspect-ratio: 220 / 92;
       margin: 0;
+    }
+  }
+  /* the narrowest: more of it for the words */
+  @media (max-width: 26em) and (orientation: portrait) {
+    .parts {
+      gap: 10px;
+      margin-top: 6px;
+      padding: 12px;
+    }
+    li {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      gap: 12px;
+    }
+    h3 {
+      font-size: 17px;
+      line-height: 22px;
+    }
+    p {
+      font-size: 14px;
+      line-height: 18px;
+    }
+    button {
+      margin-top: 12px;
     }
   }
 </style>

@@ -9,8 +9,6 @@ import { T } from "../core/texts";
 interface Toast {
   id: number;
   text: string;
-  /** something was done, not: something is wrong */
-  good: boolean;
 }
 
 /** SHOWN_MS is how long a message stays at least. */
@@ -26,12 +24,12 @@ const ABOUT_SERVER: string[] = [T.server, T.save.failed, T.save.done];
 
 /** toast shows a message; one said again stays longer instead of showing twice (a key pressed again and again). That a
  * round waits says also that the server is away, so it stays. */
-export function toast(text: string, good = false) {
+export function toast(text: string) {
   if (text === T.server && toasts.some((t) => t.text === T.save.failed)) return toast(T.save.failed);
   if (ABOUT_SERVER.includes(text)) for (const other of ABOUT_SERVER) if (other !== text) dismiss(other);
   if (toasts.at(-1)?.text !== text) {
     dismiss(text);
-    toasts.push({ id: next++, text, good });
+    toasts.push({ id: next++, text });
   }
   since = performance.now();
 }

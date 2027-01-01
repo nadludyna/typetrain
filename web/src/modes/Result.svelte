@@ -52,6 +52,7 @@
     font-weight: 600;
     letter-spacing: -0.015em;
     line-height: calc(36px * var(--label));
+    text-wrap: balance;
   }
   /* two lines: the words that have no room in them stay out */
   .words {

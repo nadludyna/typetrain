@@ -64,7 +64,7 @@ test("on GitHub Pages a round stays after a reload, and another tab shows it and
   await other.goto(site);
   await expect(letters(other).first()).toBeVisible();
   await expect(foot(other)).toBeEnabled();
-  await (await openReset(other)).getByRole("button", { name: "Reset all" }).click();
+  await (await openReset(other)).getByRole("button", { name: "Reset all progress" }).click();
   await expect(foot(other)).toBeDisabled();
   // back to the first tab
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));

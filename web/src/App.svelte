@@ -98,7 +98,7 @@
       const { sent, refused } = await sendUnsaved();
       if (refused) toast(T.save.refused);
       if (sent) {
-        toast(T.save.done, true);
+        toast(T.save.done);
         await refreshStats();
       }
     } catch {

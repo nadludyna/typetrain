@@ -347,7 +347,7 @@ test("a level passed is said once its round is over, and the next one begins wit
   const levels = begun(page);
   await open(page, "practice");
   await typeRound(page);
-  await expect(result(page).getByRole("heading")).toHaveText("Level 2 is done");
+  await expect(result(page).getByRole("heading")).toHaveText("You finished level 2");
   await expect(result(page).getByRole("button")).toContainText("Start level 3");
   // the row stays with the round: its level, full
   expect(await settings(page)).toEqual(["Level 2", "500 most common words"]);
@@ -364,7 +364,7 @@ test("the last level is passed once, and its words go on", async ({ page }) => {
   const levels = begun(page);
   await open(page, "practice");
   await typeRound(page);
-  await expect(result(page).getByRole("heading")).toHaveText("Level 10 is done");
+  await expect(result(page).getByRole("heading")).toHaveText("You finished level 10");
   await expect(result(page).getByRole("button")).toContainText("Next round");
   await goOn(page);
   await expect(options(page).getByRole("progressbar", { name: "Level 10" })).toHaveText("100%");
