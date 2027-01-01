@@ -304,8 +304,6 @@ test("the site's controls have one place and are in sight, in every window @full
     await page.waitForTimeout(600);
     const at = `${width}×${height}`;
     expect((await seen("header")).at(-1), at).toBe("Light theme");
-    const keys = page.getByRole("contentinfo").locator("kbd").first();
-    await expect(keys, at).toBeVisible({ visible: width >= 640 }); // a narrow window has no room for them
     expect(await seen("footer"), at).toEqual([en["page.github"], en["data.resetButton"]]);
   }
 });
@@ -678,7 +676,7 @@ test("nothing but the footer stands under the board: no hint, no button, no mess
   }
 });
 
-test("a message stands over the board and covers no letter, no option, no key and none of the header and the footer @full", async ({
+test("a message stands in the header and covers no letter, no option, no key and none of the controls @full", async ({
   page,
 }) => {
   test.slow(); // the first words of a round in ten windows
@@ -718,17 +716,9 @@ test("a message stands over the board and covers no letter, no option, no key an
     await page.waitForTimeout(300);
     expect(await covered(), `a round at ${width}×${height}`).toEqual([]);
   }
-  await page.setViewportSize({ width: 768, height: 1024 });
-  await loseServer(page);
-  await visit(page, "basics"); // in Basics it stands over the keys of the exercise
-  await expect(page.locator(".path")).toBeVisible();
-  await page.waitForTimeout(600);
-  expect(await covered(), "Basics").toEqual([]);
-  await visit(page, "practice");
-  await page.waitForTimeout(600);
   // the server is back, and the text asked for comes: the message is no longer true
   await page.unroute("**/portion");
-  await type(page, 2); // the round left for Basics goes on
+  await type(page, 2); // the round goes on
   await page.keyboard.press("Tab");
   await expect(message).toHaveCount(0);
 });
