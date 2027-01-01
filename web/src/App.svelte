@@ -240,6 +240,6 @@
   </div>
   </div>
   <!-- positioned, so that the board's shadow is under it and the panels of its buttons hang from it -->
-  <div class="{EDGE} relative h-[calc(var(--foot)/var(--label))] {boardShown ? '' : 'invisible'}"><Footer /></div>
+  <div class="{EDGE} relative h-[calc(var(--foot)/var(--label))] {boardShown ? '' : 'invisible'}"><Footer modes={!view.asking} /></div>
 </div>
 {/if}

@@ -171,7 +171,7 @@ export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
 /** foot is the button of the footer: the reset. */
 export const foot = (page: Page) => page.locator("[data-reset] > button");
 
-/** openReset opens the reset in the footer: its ways and what each erases. */
+/** openReset opens the reset in the footer: its buttons and the cancel. */
 export async function openReset(page: Page) {
   await foot(page).click();
   return page.getByRole("dialog", { name: "Reset" });

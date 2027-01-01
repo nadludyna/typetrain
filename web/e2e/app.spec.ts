@@ -645,17 +645,17 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   const half = line.locator(".step");
   await expect(way(page).locator(".about")).toHaveText("s");
   await expect(half).toHaveText("Round 1 of 3");
-  await expect(line.locator(".empty")).toHaveCount(10);
+  await expect(line.locator(".empty")).toHaveCount(25);
   await expect(line.locator(".empty").first()).toHaveClass(/now/);
   const [one = "", two = ""] = (await untyped(page)).split(" ");
   await page.keyboard.type(`${one} `, { delay: DELAY });
-  await expect.poll(() => marks(page)).toContain("s 5%");
+  await expect.poll(() => marks(page)).toContain("s 2%");
   await page.keyboard.type(`${two.slice(0, -1)}q `, { delay: DELAY }); // a mistake fills nothing
   await page.waitForTimeout(600);
-  expect(await marks(page)).toContain("s 5%");
+  expect(await marks(page)).toContain("s 2%");
   const sent = page.waitForRequest("**/api/learn/results");
   await typeRound(page, DELAY);
-  expect((await sent).postDataJSON().length).toBe("words-10");
+  expect((await sent).postDataJSON().length).toBe("words-25");
   await expect(result(page).getByRole("heading")).toHaveText("Mistakes");
   await expect(result(page).getByRole("button")).toContainText("Next round");
   await expect.poll(() => marks(page)).toContain("s 50%");
@@ -715,23 +715,31 @@ test("Learn reviews a missed pair in other words", async ({ page }) => {
   await expect(result(page)).toContainText("You've learned the letter S");
 });
 
-test("Learn keeps the check after two misses and changes the words", async ({ page }) => {
+test("Learn keeps the check after four misses and changes the words", async ({ page }) => {
   await open(
     page,
     "learn",
     {},
     JSON.stringify({ progress: { unlocked: 6, letters: { s: { fill: 75, count: 20 } } }, rounds: [] }),
   );
-  const original = (await untyped(page)).split(" ");
-  await page.keyboard.type(original.map((w, i) => (i < 2 ? `x${w.slice(1)}` : w)).join(" "), { delay: DELAY });
+  const original = (await untyped(page)).trim().split(" ");
+  await page.keyboard.type(
+    original
+      .map((w, i) => (i < 4 ? `x${w.slice(1)}` : w))
+      .concat("")
+      .join(" "),
+    { delay: DELAY },
+  );
   await typeRound(page, DELAY);
   await expect(result(page).getByRole("heading")).toHaveText("Mistakes");
   await expect(result(page).getByRole("button")).toContainText("Try again");
-  await expect(page.locator("[data-way] .miss")).toHaveCount(2);
+  await expect(page.locator("[data-way] .miss")).toHaveCount(4);
   await expect.poll(() => marks(page)).toContain("s 75%");
   await goOn(page);
-  const next = (await untyped(page)).split(" ");
-  expect(next.every((w) => w.includes("s") && !original.includes(w))).toBe(true);
+  const next = (await untyped(page)).trim().split(" ");
+  expect(next.every((w) => w.includes("s"))).toBe(true);
+  // the six letters make 41 words with S: those the round before did not have come first
+  expect(next.slice(0, 10).filter((w) => original.includes(w))).toEqual([]);
 });
 
 test("Learn: the last of the open letters opens the next one", async ({ page }) => {
@@ -1224,17 +1232,23 @@ test("an open key and its letter are tinted in its finger's colour, the key is w
   }
 });
 
-test("the modes' tips name the keys that open them", async ({ page }) => {
+test("the footer names the keys that switch the modes, and a mode's tip says what the mode is for", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: QUESTION })).toBeVisible();
+  const keys = page.getByRole("contentinfo").locator("kbd");
+  await expect(keys).toHaveCount(0); // here 1, 2 and 3 are the answers
   await toLearn(page);
+  await expect(keys).toHaveText(["Alt", "1", "2", "3"]);
   const nav = page.getByRole("navigation", { name: "Modes" });
-  const tipped = page.locator("#tip");
-  for (const [mode, n] of [
-    ["Basics", 1],
-    ["Learn", 2],
-    ["Reinforce", 3],
+  for (const [mode, text] of [
+    ["Basics", en["checkin.toBasics"]],
+    ["Learn", en["checkin.toLearn"]],
+    ["Reinforce", en["checkin.toPractice"]],
   ] as const) {
     await nav.getByRole("button", { name: mode, exact: true }).hover();
-    await expect(tipped.locator("kbd")).toHaveText(["alt", String(n)]);
+    await expect(page.locator("#tip")).toHaveText(text);
     await page.mouse.move(1, 1);
   }
 });
@@ -2237,7 +2251,7 @@ test("with only Basics typed there is something to erase, and it begins again", 
   await expect(foot(page)).toBeDisabled();
 });
 
-test("the controls of the header look alike under the mouse, and so do the ones of the footer", async ({ page }) => {
+test("the controls of the header look alike under the mouse, and the ones of the footer light up", async ({ page }) => {
   await open(page, "practice");
   const look = async (loc: ReturnType<Page["locator"]>) => {
     await loc.hover();
@@ -2256,10 +2270,11 @@ test("the controls of the header look alike under the mouse, and so do the ones 
   await same([
     page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: "Learn", exact: true }),
     page.getByRole("banner").getByRole("button", { name: /theme$/ }),
-    page.getByRole("banner").getByRole("link", { name: en["page.github"] }),
   ]);
-  const rest = await foot(page).evaluate((el) => getComputedStyle(el).color);
-  expect(await look(foot(page))).not.toContain(rest);
+  for (const control of [page.getByRole("contentinfo").getByRole("link", { name: en["page.github"] }), foot(page)]) {
+    const rest = await control.evaluate((el) => getComputedStyle(el).color);
+    expect(await look(control)).not.toContain(rest);
+  }
 });
 
 test("switching modes fades the new screen in where the old one stood: the keyboard does not move", async ({
@@ -2432,6 +2447,15 @@ test("the reset is a quiet word in the footer of every mode once there are round
   await answered(page);
   await page.goto("/");
   const reset = foot(page);
+  const red = (l: Locator) =>
+    l.evaluate((el) => {
+      const pen = document.createElement("canvas").getContext("2d");
+      if (!pen) return false;
+      pen.fillStyle = getComputedStyle(el).color;
+      pen.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0] = pen.getImageData(0, 0, 1, 1).data;
+      return r > Math.max(g, b) + 60;
+    });
   const rounds = async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.length;
   await expect(page.getByRole("button", { name: "Basics", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(reset).toBeDisabled(); // nothing to erase
@@ -2440,10 +2464,8 @@ test("the reset is a quiet word in the footer of every mode once there are round
   for (const mode of ["Learn", "Reinforce", "Basics"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
     await expect(reset, mode).toBeEnabled();
-    // as quiet as a mode that is not open: only the ways in its panel are red
-    const other = page.getByRole("button", { name: mode === "Learn" ? "Basics" : "Learn", exact: true });
-    const colour = (l: Locator) => l.evaluate((el) => getComputedStyle(el).color);
-    await expect.poll(async () => (await colour(other)) === (await colour(reset)), mode).toBe(true); // once the one just left has faded
+    // red, as it erases, and softer than the two ways in its panel
+    await expect.poll(() => red(reset), mode).toBe(true);
   }
   // the way of the mode on the screen comes first, then all; Basics has only that one, as its steps can be gone through again
   const ways = page.locator("#reset").getByRole("button");
@@ -2467,7 +2489,7 @@ test("the reset is a quiet word in the footer of every mode once there are round
   await expect(panel.getByRole("button", { name: "Cancel" })).toBeFocused();
   await expect(panel).toHaveAccessibleDescription("You can't undo this.");
   for (const way of ["Reset Learn", "Reset all"])
-    await expect(panel.getByText(way, { exact: true })).toHaveCSS("color", "rgb(248, 96, 94)");
+    expect(await red(panel.getByRole("button", { name: way })), way).toBe(true);
   await page.keyboard.press("Alt+3");
   await expect(panel).toHaveCount(0);
   await openReset(page);
@@ -2586,10 +2608,10 @@ test("the letter a round of Learn is about has a colour in the text to come, and
   await expect(page.locator("[data-text] .lit")).toHaveText(["s"]); // the others have none
   // a place for each word: filled by a right one, red by one with a mistake
   const places = (is: string) => page.locator(`[data-way] ${is}`);
-  await expect(places(".empty")).toHaveCount(10);
+  await expect(places(".empty")).toHaveCount(25);
   const rest = await untyped(page);
   await page.keyboard.type(rest.slice(0, rest.indexOf(" ") + 1), { delay: DELAY });
-  await expect(places(".empty")).toHaveCount(9);
+  await expect(places(".empty")).toHaveCount(24);
   await expect(places(".miss")).toHaveCount(0);
   await page.keyboard.type("q ", { delay: DELAY });
   await expect(places(".miss")).toHaveCount(1);

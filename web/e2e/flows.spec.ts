@@ -93,7 +93,7 @@ test("Reset Learn leaves Practice as it is: its numbers and the text in front of
   await page.keyboard.press("Alt+2");
   await expect(page.locator("[data-letters]")).toBeVisible();
   const panel = await openReset(page);
-  await expect(panel.getByText(en["data.erases.learn"])).toBeVisible();
+  await expect(panel.getByRole("button", { name: en["data.reset.learn"] })).toBeVisible();
   const read = page.waitForResponse((r) => r.url().includes("/api/practice/stats"));
   await panel.getByRole("button", { name: "Reset Learn" }).click();
   await read;

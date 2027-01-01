@@ -262,16 +262,21 @@ test("the site's controls have one place and are in sight, in every window @full
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(600);
     const at = `${width}×${height}`;
-    expect((await seen("header")).slice(-2), at).toEqual(["Light theme", en["page.github"]]);
-    expect(await seen("footer"), at).toEqual([en["data.resetButton"]]);
+    expect((await seen("header")).at(-1), at).toBe("Light theme");
+    const keys = page.getByRole("contentinfo").locator("kbd").first();
+    await expect(keys, at).toBeVisible({ visible: width >= 640 }); // a narrow window has no room for them
+    expect(await seen("footer"), at).toEqual([en["page.github"], en["data.resetButton"]]);
   }
 });
 
 test("a message in a narrow window stays off the text over it", async ({ page }) => {
   await page.route("**/results", () => {}); // the round's end is never saved, so the line says that it is being saved
   await show(page, "learn", {});
-  await page.keyboard.type(await untyped(page));
   const message = page.locator("[data-way] p");
+  for (let n = 0; n < 20 && !(await message.count()); n++) {
+    await page.keyboard.type(await untyped(page)); // the last words of a round come while it is typed
+    await page.waitForTimeout(100);
+  }
   await expect(message).toBeVisible();
   for (const [width, height] of [
     [320, 256], // 1280×1024 at 400 %

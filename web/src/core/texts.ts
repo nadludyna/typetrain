@@ -40,6 +40,7 @@ export const T = {
     steps: s("page.steps"),
     github: s("page.github"),
     loading: s("page.loading"),
+    switch: s("page.switch"),
   },
   /** what each mode is, in a few words */
   what: {
@@ -100,7 +101,6 @@ export const T = {
     resetButton: s("data.resetButton"),
     forGood: s("data.forGood"),
     reset: { learn: s("data.reset.learn"), practice: s("data.reset.practice"), all: s("data.reset.all") },
-    erases: { learn: s("data.erases.learn"), practice: s("data.erases.practice"), all: s("data.erases.all") },
     erased: { learn: s("data.erased.learn"), practice: s("data.erased.practice"), all: s("data.erased.all") },
     cancel: s("data.cancel"),
   },
