@@ -58,6 +58,28 @@ export async function open(
   ).toBeVisible();
 }
 
+/** here is that the path in the header says the typist is at this stage. */
+export const here = (page: Page, stage: "Basics" | "Learn" | "Reinforce") =>
+  expect(page.getByRole("list", { name: en["page.modes"] }).locator("[aria-current=step]")).toHaveText(stage);
+
+/** visit opens the page anew at a stage: the page itself has no way to switch to one. */
+export async function visit(page: Page, stage: "basics" | "learn" | "practice") {
+  await set(page, { checkedIn: true, screen: stage });
+  await page.reload();
+  await expect(stage === "basics" ? page.locator(".lesson") : letters(page).first()).toBeVisible();
+}
+
+/** toProgress opens Progress from the header, and back leaves it for the stage it was opened at. */
+export async function toProgress(page: Page) {
+  await page.getByRole("button", { name: en["nav.progress"], exact: true }).click();
+  await expect(page.locator(".progress, .none")).toBeVisible();
+}
+export async function back(page: Page) {
+  await page.waitForTimeout(500); // the screen changes twice a second at most
+  await page.getByRole("button", { name: en["nav.back"], exact: true }).click();
+  await expect(page.locator(".progress, .none")).toHaveCount(0);
+}
+
 /** STEPS are the exercises of Basics, in order. */
 export const STEPS: Step[] = ["hands", "ladder", "keys"];
 

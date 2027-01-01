@@ -3,7 +3,7 @@
 // as text.
 
 import { expect, type Page, test } from "@playwright/test";
-import { bring, openReset, untyped } from "./page.ts";
+import { bring, openReset, untyped, visit } from "./page.ts";
 
 declare global {
   interface Window {
@@ -72,7 +72,7 @@ test("characters typed by mistake in an imported file become no markup", async (
   const ok = await page.request.post("/api/import", { data: { progress, rounds: [round] } });
   expect(ok.status(), await ok.text()).toBe(200);
   await page.reload();
-  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await visit(page, "learn");
   await expect(page.locator('[data-key="a"]')).toHaveClass(/\bopen\b/);
   // nothing in those characters became an element
   const injected = await page.evaluate(

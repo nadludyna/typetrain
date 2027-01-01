@@ -30,6 +30,7 @@
   }
   .toast {
     grid-area: 1 / 1;
+    visibility: visible; /* also while the page is not there: the server may be the reason */
     display: flex;
     align-items: center;
     gap: 12px;

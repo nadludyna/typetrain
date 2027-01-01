@@ -3,7 +3,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import { full } from "./full.ts";
-import { AT_END, demo, end, exercise, letters, open, set, still, untyped } from "./page.ts";
+import { AT_END, demo, end, exercise, letters, open, set, still, untyped, visit } from "./page.ts";
 
 /** contrast gives the contrast of colours written as CSS, each a colour and what is under it, from the top down. */
 const contrast = (page: Page, pairs: Record<string, [string, string]>) =>
@@ -330,7 +330,7 @@ test("at 200 % zoom what a screen says is in sight", async ({ page }) => {
   await page.reload();
   await expect(end(page)).toBeVisible();
   await expect.poll(() => whole(".lesson .title, .end button"), "the end and the way on").toBe(true);
-  await page.keyboard.press("Alt+3");
+  await visit(page, "practice");
   await expect(page.getByRole("region", { name: "Text to type" })).toHaveAttribute("aria-busy", "false");
   await page.keyboard.type((await untyped(page)).slice(0, 25), { delay: 60 });
   await expect
