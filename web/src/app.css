@@ -655,11 +655,18 @@
       opacity 90ms var(--ease),
       visibility 90ms;
   }
+  /* the same grid, so that a screen faded out keeps its size */
   & > .picture {
     position: absolute;
     inset: 0;
+    display: grid;
+    grid-template: inherit;
     pointer-events: none;
     animation: none;
+  }
+  & > .picture > * {
+    grid-area: 1 / 1;
+    min-width: 0;
   }
   & > .picture * {
     animation: none !important;

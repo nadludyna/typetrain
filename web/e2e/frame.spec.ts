@@ -4,7 +4,20 @@
 import { expect, type Page, test } from "@playwright/test";
 import { en } from "../src/core/texts/en.ts";
 import { full } from "./full.ts";
-import { foot, keep, letters, options, result, open as show, typeRound, untyped, wordsEnd } from "./page.ts";
+import {
+  AT_END,
+  bring,
+  foot,
+  keep,
+  letters,
+  options,
+  result,
+  set,
+  open as show,
+  typeRound,
+  untyped,
+  wordsEnd,
+} from "./page.ts";
 
 /** open opens a mode on the demo's rounds and waits until the next change may come at once. */
 async function open(page: Page, screen: "basics" | "learn" | "practice", kept: Record<string, unknown> = {}) {
@@ -99,6 +112,50 @@ async function clean(page: Page) {
     });
   await expect.poll(left).toEqual({ pictures: 0, opacity: ["1"] });
 }
+
+test("a screen that fades out looks as it did: nothing in it moves, shrinks or changes its colour", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await bring(page);
+  for (const [what, kept, key] of [
+    ["the end of Basics", { screen: "basics", ...AT_END }, "Alt+2"],
+    ["a step of Basics", { screen: "basics", basics: { step: "ladder", round: 0, done: ["hands"] } }, "Alt+3"],
+    ["Learn", { screen: "learn" }, "Alt+1"],
+    ["Reinforce", { screen: "practice" }, "Alt+2"],
+  ] as const) {
+    await set(page, { checkedIn: true, ...kept });
+    await page.reload();
+    await ready(page);
+    await page.waitForTimeout(700);
+    await page.evaluate(() => {
+      const main = document.querySelector("main > .stack");
+      const look = (root: Element) =>
+        [...root.querySelectorAll("*")].map((el) => {
+          const { left, top, width, height } = el.getBoundingClientRect();
+          const { color, backgroundColor, fill, opacity } = getComputedStyle(el);
+          const place = [left, top, width, height].map(Math.round).join(",");
+          return `${el.tagName} ${el.getAttribute("class")} ${place} ${color} ${backgroundColor} ${fill} ${opacity}`;
+        });
+      const screen = main?.querySelector(":scope > .scrolls");
+      const w = window as unknown as { was: string[]; faded?: string[] };
+      w.was = screen ? look(screen) : [];
+      w.faded = undefined;
+      new MutationObserver(() => {
+        const copy = main?.querySelector(":scope > .picture > .scrolls");
+        if (copy) w.faded ??= look(copy);
+      }).observe(main ?? document, { childList: true });
+    });
+    await page.keyboard.press(key);
+    await expect.poll(() => page.evaluate(() => "faded" in window && !!window.faded), what).toBe(true);
+    const [was, faded] = await page.evaluate(() => {
+      const w = window as unknown as { was: string[]; faded: string[] };
+      return [w.was, w.faded];
+    });
+    expect(was.length, what).toBeGreaterThan(5);
+    expect(faded, what).toEqual(was);
+  }
+});
 
 const SCREEN = "document.querySelector('main > .stack > :not(.picture):not(.under)')";
 
