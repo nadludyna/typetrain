@@ -35,6 +35,7 @@ type Params struct {
 
 	Rounds       int     // the last rounds the words of the next one are chosen by; what was typed rests for as long
 	MissMs       float64 // what a mistake costs a pair of letters, as time, on top of its own
+	MissesFrom   int     // a pair of letters mistyped fewer times than this in the last rounds is judged by its time alone: one typo says nothing
 	SlowFrom     float64 // a pair of letters is called slow from this share over what a press usually costs
 	Returns      []int   // a missed word comes back this many rounds after its last try: first at once, then after it went right once, twice, …
 	ShortLetters int     // a round begins and ends on words of this many letters or fewer

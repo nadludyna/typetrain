@@ -15,12 +15,18 @@ type Pictured struct {
 // pictureRound is the Practice round of each typist that the picture shows.
 const pictureRound = 21
 
-// Picture is two typists who type every letter equally well and stumble on two
-// different pairs (+StumbleMs), in the same round of the same app. They do not
-// learn, so the slow pairs are still there.
-func Picture(cfg config.Config, p Params) ([]Pictured, error) {
+// even is a typist who types every letter equally well, makes so many mistakes
+// and does not learn: slow pairs given to them stay slow.
+func (p Params) even(err float64) Params {
 	p.LearnRate, p.PairRate = 0, 0
-	p.ErrMin, p.ErrMax, p.TimeMin, p.TimeMax = 0.02, 0.02, 200, 200
+	p.ErrMin, p.ErrMax, p.TimeMin, p.TimeMax = err, err, 200, 200
+	return p
+}
+
+// Picture is two even typists with no mistakes who stumble on two different
+// pairs (+StumbleMs), in the same round of the same app.
+func Picture(cfg config.Config, p Params) ([]Pictured, error) {
+	p = p.even(0)
 	typists := []Pictured{
 		{Name: "A", Pairs: []string{"th", "er"}},
 		{Name: "B", Pairs: []string{"in", "ou"}},

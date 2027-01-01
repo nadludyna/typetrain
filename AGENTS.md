@@ -15,7 +15,7 @@ A site that teaches touch typing from zero, on a computer, and then lets go: a r
 - Function first, then the look. Settle what a thing is for, then how it works, then draw it: the look follows from the mechanics and shows them. Nothing is there for its looks alone, and a thing whose reason nobody can name is not thought through: find the reason or take it out.
 - Everything on the screen has one role and one logical place. Show nothing twice: what the keyboard already shows is not repeated elsewhere. Don't add an element unless it is clear what the typist does with it; if in doubt, leave it out.
 - Judge every change by the whole screen, not by the part you changed: look at pictures of the full page before and after, at laptop window sizes too. Each screen has one main thing, and the parts around it have air.
-- The three modes stand on one frame: the row on top, the text, the line under it and the keyboard share their left and right edges. On top is where the typist is, under the text how the round goes. One colour has one meaning.
+- The three modes stand on one frame: the row on top, the frame around the text, the line under it and the keyboard share their left and right edges. On top is where the typist is, under the text how the round goes. One colour has one meaning.
 - Nothing hurries the typist or draws the eye from the text.
 - At every zoom and window size on a computer each element hides neatly, scales or moves. None of it may break the composition or make the site harder to use: no overlaps, no crowding, nothing cut off.
 - No underlines, neither for what is chosen nor for a mistake or anything else. What is chosen glows softly in its own colour, a mistake stands on a soft red patch.

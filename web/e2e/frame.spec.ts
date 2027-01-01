@@ -898,3 +898,37 @@ test("the key to press stays lit while the user types and brushes the mouse, and
   await expect(page.locator(":is(a, button):focus-visible")).toHaveCount(1);
   await expect(lit).toHaveCount(0);
 });
+
+test("the frame around the text is as wide as the board, and the words of the level end at its right edge", async ({
+  page,
+}) => {
+  for (const mode of ["practice", "learn"] as const) {
+    await open(page, mode);
+    const at = await page.evaluate(() => {
+      const box = (query: string) => document.querySelector(query)?.getBoundingClientRect();
+      const text = box("[data-text-window]");
+      const [frame, board, words] = [box(".framed"), box(".board"), box("[data-standing] .words")];
+      if (!text || !frame || !board) return null;
+      return {
+        left: Math.abs(frame.left - board.left) < 1,
+        right: Math.abs(frame.right - board.right) < 1,
+        air: text.left > frame.left && text.right < frame.right,
+        words: !words || Math.abs(words.right - frame.right) < 1,
+      };
+    });
+    expect(at, mode).toEqual({ left: true, right: true, air: true, words: true });
+  }
+});
+
+test("the letter of Learn has its finger's colour when the colours come after the text", async ({ page }) => {
+  await page.route("**/api/layout*", async (route) => {
+    await page.waitForResponse("**/api/learn/portion*");
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await route.continue();
+  });
+  await open(page, "learn");
+  const letter = page.locator("[data-text] > span.aim").first();
+  await expect(letter).toBeVisible();
+  const colours = await letter.evaluate((el) => [el, el.parentElement].map((x) => x && getComputedStyle(x).color));
+  expect(new Set(colours).size, `${colours}`).toBe(2);
+});

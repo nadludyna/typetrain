@@ -34,7 +34,7 @@ func run(cfg config.Config, p sim.Params, svg, write string) error {
 		return writePicture(svg, cfg, p)
 	}
 	var tables []table
-	for _, f := range []func(config.Config, sim.Params) ([]table, error){learn, everyday, speed, levels} {
+	for _, f := range []func(config.Config, sim.Params) ([]table, error){learn, everyday, speed, levels, spots} {
 		t, err := f(cfg, p)
 		if err != nil {
 			return err
@@ -66,9 +66,11 @@ const (
 	speedGoal      = "practice-goal"
 	speedControl   = "practice-control"
 	levelsSwitched = "levels"
+	weakSpots      = "spots"
+	foundPairs     = "found"
 )
 
-var tableNames = []string{learnOpen, learnControl, everydayText, speedGoal, speedControl, levelsSwitched}
+var tableNames = []string{learnOpen, learnControl, everydayText, speedGoal, speedControl, levelsSwitched, foundPairs, weakSpots}
 
 // table is one result: what was measured, in a line, and the Markdown table.
 type table struct {
@@ -249,6 +251,60 @@ func levels(cfg config.Config, p sim.Params) ([]table, error) {
 			median(goal, p.PracticeRounds+1), median(goalTyped, never), pairs/float64(len(res)))
 	}
 	return []table{{levelsSwitched, b.String()}}, nil
+}
+
+func spots(cfg config.Config, p sim.Params) ([]table, error) {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Mean of %d typists of each kind, with %d of the %d most common pairs weak: half of them slow (+%.0f ms), half mistyped (+%.0f %% mistakes). "+
+		"What is left of both after so many letters of Practice, and wpm in everyday text then.\n\n", p.Runs, p.StumblePairs, p.CommonPairs, p.StumbleMs, 100*p.StumbleErr)
+	b.WriteString("| typist | words |")
+	for _, n := range p.SpotLetters {
+		fmt.Fprintf(&b, " %d: delay | mistakes | wpm |", n)
+	}
+	b.WriteString("\n|---|---|" + strings.Repeat("--:|--:|--:|", len(p.SpotLetters)) + "\n")
+	for _, k := range sim.Learners(p) {
+		for _, v := range sim.SpotVariants() {
+			res, err := each(k.P.Runs, func(seed int64) ([]sim.Spots, error) { return sim.RunSpots(cfg, k.P, seed, v) })
+			if err != nil {
+				return nil, err
+			}
+			fmt.Fprintf(&b, "| %s | %s |", k.Name, v.Name)
+			for at := range p.SpotLetters {
+				var delay, slip, wpm float64
+				for _, r := range res {
+					delay, slip, wpm = delay+r[at].Delay, slip+r[at].Slip, wpm+r[at].WPM
+				}
+				n := float64(len(res))
+				fmt.Fprintf(&b, " %.0f ms | %.1f %% | %.1f |", delay/n, 100*slip/n, wpm/n)
+			}
+			b.WriteString("\n")
+		}
+	}
+	weak := table{weakSpots, b.String()}
+
+	b.Reset()
+	fmt.Fprintf(&b, "%d typists who type every letter equally well, with %.0f %% mistakes, and are slow on 2 of the %d most common pairs (+%.0f ms) "+
+		"type %d rounds of Practice. Which pairs the rounds brought more of.\n\n", p.Runs, 100*p.FoundErr, p.CommonPairs, p.StumbleMs, p.FoundRounds)
+	b.WriteString("| words | slow ones | others, by mistake |\n|---|--:|--:|\n")
+	for _, v := range sim.SpotVariants() {
+		if v.From != sim.AppWords {
+			continue
+		}
+		res, err := each(p.Runs, func(seed int64) ([2]int, error) {
+			slow, others, err := sim.RunFound(cfg, p, seed, v)
+			return [2]int{slow, others}, err
+		})
+		if err != nil {
+			return nil, err
+		}
+		slow, others := 0, 0
+		for _, r := range res {
+			slow, others = slow+r[0], others+r[1]
+		}
+		share := 100 * float64(others) / float64(max(slow+others, 1))
+		fmt.Fprintf(&b, "| %s | %.1f %% | %.1f %% |\n", v.Name, 100-share, share)
+	}
+	return []table{{foundPairs, b.String()}, weak}, nil
 }
 
 func writePicture(path string, cfg config.Config, p sim.Params) error {

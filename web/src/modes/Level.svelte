@@ -49,6 +49,10 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
+  /* about the words, not the typist: at the other end of the row */
+  .words {
+    margin-left: auto;
+  }
   @media (max-width: 47.94em) and (min-height: 41em), (max-width: 47.94em) and (orientation: portrait) {
     .words {
       display: none;

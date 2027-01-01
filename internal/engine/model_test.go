@@ -12,7 +12,7 @@ var testParams = Params{
 	MasteryMinSamples: 20, MasteryLevel: 80,
 	StartLetters: 6, MinWords: 30, MinWordLetters: 2, CommonWords: 1000,
 	AheadPortions: 2, RoundPortions: 5,
-	Rounds: 20, MissMs: 1000, SlowFrom: 0.15, Returns: []int{1, 3, 9}, ShortLetters: 4,
+	Rounds: 20, MissMs: 1000, MissesFrom: 2, SlowFrom: 0.15, Returns: []int{1, 3, 9}, ShortLetters: 4,
 }
 
 func near(a, b float64) bool { return math.Abs(a-b) < 1e-9 }

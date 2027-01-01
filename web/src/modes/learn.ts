@@ -63,7 +63,15 @@ export function learnSource(): Source {
     lit: (r) => r.samples.map((s) => (s && !s.errors && s.char === about() ? inkOf(s.char) : "")),
     aim() {
       const letter = about();
-      return letter ? { letter, ink: aimInkOf(letter) } : null;
+      // read when it is drawn: on a fresh page the fingers' colours may come after the text
+      return letter
+        ? {
+            letter,
+            get ink() {
+              return aimInkOf(letter);
+            },
+          }
+        : null;
     },
     async finish(r) {
       const round = stream.result(r, words());

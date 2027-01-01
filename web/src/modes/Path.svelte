@@ -31,7 +31,7 @@
 
 <style>
   ol {
-    --tall: min(38px, var(--top-row) - 10px);
+    --tall: min(36px, var(--top-row) - 20px);
     display: grid;
     grid-template-columns: repeat(26, minmax(0, 1fr));
     gap: clamp(3px, 0.4vw, 6px);

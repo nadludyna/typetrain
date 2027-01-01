@@ -24,7 +24,7 @@ The thresholds are tunable design choices. To evaluate them with people, compare
 
 In Reinforce:
 
-- **Two families** of words run through the round. The words of a family share a move of three keys: *night, right, fought*. The app picks the families that cost this typist the most: how common the words are, times how much longer than usual the typist takes for the move, measured over the last 20 rounds.
+- **Two families** of words run through the round. The words of a family share a move of three keys: *night, right, fought*. The app picks the families that cost this typist the most: how common the words are, times how much longer than usual the typist takes for the move, measured over the last 20 rounds. A mistake counts as one second more, but only for a pair mistyped at least twice in those rounds: a single typo does not choose any words. Learn asks for two misses too (step 2 above).
 - **Short words** begin and end the round.
 - **Missed words** come back in later rounds too: 3 and 9 rounds after they were typed right. Only the 10000 most common words do, which are also the words of Learn.
 - **Letters behind the goal** take turns in the other places.
@@ -97,13 +97,13 @@ Mean of 20 typists of each kind: wpm in everyday text, before Practice and after
 
 | typist | words | before | 1000 | 2000 | 4000 | 8000 | again | different |
 |---|---|--:|--:|--:|--:|--:|--:|--:|
-| beginner | the app | 17.6 | 29.0 | 37.2 | 46.9 | 53.1 | 0 % | 695 |
+| beginner | the app | 17.6 | 28.7 | 37.2 | 46.8 | 53.0 | 1 % | 692 |
 | beginner | everyday words | 17.6 | 28.8 | 37.0 | 46.8 | 53.1 | 17 % | 476 |
 | beginner | random words | 17.6 | 28.8 | 37.6 | 46.7 | 52.4 | 2 % | 880 |
-| middle | the app | 30.0 | 39.6 | 45.3 | 50.5 | 54.2 | 1 % | 706 |
+| middle | the app | 30.0 | 39.8 | 45.4 | 50.5 | 54.2 | 1 % | 699 |
 | middle | everyday words | 30.0 | 39.9 | 45.4 | 50.8 | 54.4 | 17 % | 476 |
 | middle | random words | 30.0 | 39.7 | 45.3 | 50.3 | 53.5 | 2 % | 880 |
-| quick | the app | 47.4 | 63.6 | 72.9 | 82.9 | 90.8 | 1 % | 716 |
+| quick | the app | 47.4 | 63.6 | 73.1 | 83.0 | 91.0 | 1 % | 708 |
 | quick | everyday words | 47.4 | 63.5 | 73.0 | 83.0 | 90.8 | 17 % | 476 |
 | quick | random words | 47.4 | 63.5 | 72.8 | 82.3 | 89.7 | 2 % | 880 |
 
@@ -142,7 +142,7 @@ Each of 20 beginners has 3 pairs of letters next to each other in the order, bot
 
 | words | seen | hidden | the other letters |
 |---|--:|--:|--:|
-| the app | 258 ms | 332 ms | 250 ms |
+| the app | 258 ms | 331 ms | 248 ms |
 | random words | 314 ms | 331 ms | 279 ms |
 
 <!-- /sim -->
@@ -159,7 +159,7 @@ With the app the slow letters it saw come close to the rest, while those it neve
 
 | words | Learn: all letters | typed | Practice: first goal | typed | pair delay left |
 |---|--:|--:|--:|--:|--:|
-| the app | 82 | 12134 | 41 | 6811 | 133 ms |
+| the app | 82 | 12134 | 40 | 6930 | 133 ms |
 | without the hands | 81 | 11370 | 38 | 5194 | 222 ms |
 | random words | 743 | 130175 | 217 | 42976 | 209 ms |
 
@@ -167,8 +167,58 @@ With the app the slow letters it saw come close to the rest, while those it neve
 
 The hands bring the slow pairs down: for the same typing about 40 % less delay is left on them. Without the hands the app is no better at the pairs than random words are. They do not open letters sooner or bring the first goal closer: it takes about as many rounds, and longer ones, as the words of the families are long.
 
+## One typo is not a weak spot
+
+Before this rule a single typo made a rare pair look slow, and the next rounds brought a family of words for a pair that the typist types well. "One typo counts" is the app with `Engine.MissesFrom` = 0, as it was. All three get the same typists.
+
+<!-- sim:found -->
+
+20 typists who type every letter equally well, with 2 % mistakes, and are slow on 2 of the 30 most common pairs (+400 ms) type 40 rounds of Practice. Which pairs the rounds brought more of.
+
+| words | slow ones | others, by mistake |
+|---|--:|--:|
+| the app | 93.5 % | 6.5 % |
+| one typo counts | 78.8 % | 21.2 % |
+
+<!-- /sim -->
+
+<!-- sim:spots -->
+
+Mean of 20 typists of each kind, with 6 of the 30 most common pairs weak: half of them slow (+400 ms), half mistyped (+25 % mistakes). What is left of both after so many letters of Practice, and wpm in everyday text then.
+
+| typist | words | 4000: delay | mistakes | wpm | 12000: delay | mistakes | wpm |
+|---|---|--:|--:|--:|--:|--:|--:|
+| beginner | the app | 167 ms | 10.3 % | 46.2 | 63 ms | 4.4 % | 54.8 |
+| beginner | one typo counts | 173 ms | 9.9 % | 46.1 | 70 ms | 4.5 % | 54.8 |
+| beginner | random words | 220 ms | 12.7 % | 46.1 | 128 ms | 7.1 % | 53.8 |
+| middle | the app | 124 ms | 9.0 % | 49.9 | 63 ms | 4.8 % | 55.3 |
+| middle | one typo counts | 134 ms | 8.5 % | 49.8 | 67 ms | 4.3 % | 55.3 |
+| middle | random words | 224 ms | 12.8 % | 49.4 | 130 ms | 7.2 % | 54.4 |
+| quick | the app | 118 ms | 7.9 % | 81.1 | 60 ms | 4.5 % | 93.6 |
+| quick | one typo counts | 126 ms | 8.8 % | 81.1 | 63 ms | 4.2 % | 93.4 |
+| quick | random words | 224 ms | 12.9 % | 80.1 | 129 ms | 7.3 % | 91.7 |
+
+<!-- /sim -->
+
+The places that single typos took now go to the pairs that are really slow, so less delay is left on them. The mistyped pairs and the speed in everyday text stay about the same: the gain is on the slow pairs only. A paired comparison on 48 other typists of each kind gives 9 ms less delay after 4000 letters (143 → 134 ms, standard error 1.2 ms) and 4 ms less after 12000 (71 → 67 ms, standard error 0.8 ms).
+
+### What was tried and left out
+
+Each idea ran on typists with weak pairs, the same ones with it and without it. None of them is in the code.
+
+| idea | what it gave | why it is out |
+|---|---|---|
+| A family 50 % slower than usual also takes the places of the letters behind: up to about 15 words of 25 instead of 10 | pair delay after 4000 letters 141 → 133 ms | a beginner reaches the first speed goal in 50 rounds instead of 40: the other letters wait |
+| Pairs missed twice come back in other words 1, 3 and 7 days after the last miss; 10 rounds a day, 5 % of the skill lost overnight | delay −0.2 ms ± 0.4 after 4000 letters, −0.1 ms ± 1.3 after 12000 | no difference |
+| Learn reads its weak spots from the rounds of Reinforce too, for a typist who goes back and forth | delay +0.4 ms ± 0.8, mistakes +0.2 points ± 0.1 | no difference |
+| A pair needs three mistakes, not two | 6 ms less delay after 4000 letters, 0.4 points more mistakes after 12000 | the mistyped pairs pay for it |
+| Mistakes counted against how often the typist makes one anywhere | the same as the plain count | no difference |
+| Only the first 25 words of a round of Reinforce count, not the words that come back at its end | no clear change | no difference |
+
+± is the standard error. These are simulated typists: the results help to choose between rules and do not show how much people gain.
+
 ## The picture: one trainer, two typists
 
 ![Two typists with different slow pairs get different words from the same trainer](simulation.svg)
 
-Two typists who type every letter equally well and have different slow pairs: A stumbles on th and er, B on in and ou. They do not learn, so the slow pairs are still there after 20 Practice rounds. The picture shows the pairs the app found and all the words of round 21, the ones with a found pair coloured. It is drawn by `go run ./tools/sim -svg data/simulation.svg`.
+Two typists who type every letter equally well, make no mistakes and have different slow pairs: A stumbles on th and er, B on in and ou. They do not learn, so the slow pairs are still there after 20 Practice rounds. The picture shows the pairs the app found and all the words of round 21, the ones with a found pair coloured. It is drawn by `go run ./tools/sim -svg data/simulation.svg`.
