@@ -115,7 +115,6 @@ export interface PracticeStats {
   calibrate: number;
   step: number;
   wordLevels: number[];
-  absent: string[];
   standing: Standing;
   difficulties: Difficulty[];
   history: History;

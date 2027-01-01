@@ -30,7 +30,7 @@ func Default() Params {
 		ControlMs:      900,
 
 		PracticeRounds:  300,
-		LearnRounds:     180,
+		LearnRounds:     100,
 		ControlRounds:   30,
 		VarietyRounds:   40,
 		EverydayLetters: []int{1000, 2000, 4000, 8000},

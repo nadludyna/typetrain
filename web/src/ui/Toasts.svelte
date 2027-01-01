@@ -1,6 +1,6 @@
 <script lang="ts">
   // The page's short messages, near the text, where the eyes are, and over nothing: in the gap between the text and the
-  // board. With the keyboard hidden the round has that place, and they stand at the top, over the round. A message stays in
+  // board. Where there is no board (the first visit's question, a phone) they stand at the top. A message stays in
   // sight wherever a window too low for the page is scrolled to.
   import { quintOut } from "svelte/easing";
   import { fade } from "svelte/transition";

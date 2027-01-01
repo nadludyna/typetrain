@@ -1,7 +1,6 @@
-// tip is the page's tooltip: a line about the thing pointed at, for what the thing does not say itself, and the keys that
-// do the same, as chips. One bubble for the whole page, above the thing, or under it where there is no room above; never
-// off the window. It shows after a short rest of the pointer, or at once with keyboard focus, and hides on a key, a click
-// or when the pointer leaves.
+// tip is the page's tooltip: a line about the thing pointed at, for what the thing does not say itself. One bubble for
+// the whole page, above the thing, or under it where there is no room above; never off the window. It shows after a short
+// rest of the pointer, or at once with keyboard focus, and hides on a key, a click or when the pointer leaves.
 
 import { type Attachment, fromAction } from "svelte/attachments";
 
@@ -10,14 +9,11 @@ const GAP = 8; // px between the thing and its tip, and between the tip and the 
 const LOOK =
   "tier floating pointer-events-none fixed top-0 left-0 z-[60] w-max max-w-[min(540px,calc(100vw/var(--zoom)-16px))] px-3 py-2 text-pretty transition-[opacity,visibility]";
 
-/** Tip: a line about the thing, the keys that do it ("alt 2", each a chip), or both. */
-export type Tip = string | { text?: string; keys: string };
-
 let bubble: HTMLElement | undefined;
 let timer = 0;
 let owner: HTMLElement | undefined;
 
-function show(node: HTMLElement, said: Tip) {
+function show(node: HTMLElement, text: string) {
   if (!bubble) {
     bubble = document.createElement("div");
     bubble.id = "tip";
@@ -28,24 +24,10 @@ function show(node: HTMLElement, said: Tip) {
     addEventListener("keydown", () => hide(), true); // no tip while the user types
   }
   bubble.className = LOOK;
-  const { text, keys } = typeof said === "string" ? { text: said, keys: "" } : said;
   // a button's name is a tip only where the window has no room for it on the button
   // biome-ignore lint/performance/useDomNodeTextContent: the text in sight, without what the window hides
-  if (!keys && text && node.innerText.trim().toLowerCase() === text.toLowerCase()) return;
-  bubble.replaceChildren();
-  if (text) bubble.append(text);
-  if (keys) {
-    // spaces between the chips, so a screen reader says "alt 2", not "alt2"
-    const chips = document.createElement("span");
-    chips.className = `inline-flex -translate-y-px gap-1 align-middle ${text ? "ml-2" : ""}`;
-    for (const k of keys.split(" ")) {
-      const chip = document.createElement("kbd");
-      chip.className = "kbd";
-      chip.textContent = k;
-      chips.append(chip, " ");
-    }
-    bubble.append(" ", chips);
-  }
+  if (node.innerText.trim().toLowerCase() === text.toLowerCase()) return;
+  bubble.textContent = text;
   const at = node.getBoundingClientRect();
   const size = bubble.getBoundingClientRect();
   const over = at.top - GAP - size.height;
@@ -71,7 +53,7 @@ function hide(node?: HTMLElement) {
   bubble.style.visibility = "hidden"; // out of a screen reader's page too
 }
 
-function attachTip(node: HTMLElement, text: Tip | undefined) {
+function attachTip(node: HTMLElement, text: string | undefined) {
   let now = text;
   // on a move of the pointer, not when a screen changes under a resting one
   const soon = () => {
@@ -90,7 +72,7 @@ function attachTip(node: HTMLElement, text: Tip | undefined) {
   node.addEventListener("focus", focused);
   node.addEventListener("blur", gone);
   return {
-    update(text: Tip | undefined) {
+    update(text: string | undefined) {
       now = text;
       // the thing changed under the pointer: its tip says the new thing
       if (owner === node) now ? show(node, now) : hide(node);
@@ -107,6 +89,6 @@ function attachTip(node: HTMLElement, text: Tip | undefined) {
 }
 
 /** tip shows a tip about the element it is on; none, no tip. */
-export function tip(text: () => Tip | undefined): Attachment<HTMLElement> {
+export function tip(text: () => string | undefined): Attachment<HTMLElement> {
   return fromAction(attachTip, text);
 }

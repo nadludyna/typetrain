@@ -4,7 +4,7 @@
   // the round is about glows. Learn chooses it: there is nothing to press here.
   import { fingerOf } from "../core/keys";
   import { app } from "../core/state.svelte";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import { tip } from "../ui/tip";
   import { marks } from "./marks.svelte";
 

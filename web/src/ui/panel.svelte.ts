@@ -8,7 +8,7 @@ import { app } from "../core/state.svelte";
 import { settled, VIEW_MS } from "../typing/boardState.svelte";
 
 export const PANEL = "appear floating absolute z-30 flex max-w-[calc(100vw-32px)] flex-col p-1.5";
-export const ROW = "ctl rounded-lg px-3 py-1.5 text-left lowercase";
+export const ROW = "ctl rounded-lg px-3 py-1.5 text-left";
 
 /** Panel belongs to the component that creates it. V is what the panel can show; "" is closed. */
 export class Panel<V extends string> {

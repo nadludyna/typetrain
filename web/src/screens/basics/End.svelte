@@ -1,25 +1,27 @@
 <script lang="ts">
-  // The end of Basics: its steps, any of them to do again, and the way on to Learn, the larger one, with its key lit (Enter opens it).
-  // The typist decides which.
+  // The end of Basics: on to Learn (Enter, its key lit), or Basics once more from its first step (R). The typist decides
+  // which.
   import { untrack } from "svelte";
-  import { STEPS, type Step } from "../../core/basics";
+  import { letterOf } from "../../core/keys";
   import { keys } from "../../core/route.svelte";
   import { app } from "../../core/state.svelte";
-  import { T } from "../../core/texts.svelte";
+  import { T } from "../../core/texts";
   import { VIEW_MS } from "../../typing/boardState.svelte";
   import { once } from "../../ui/once";
   import Shape from "./Shape.svelte";
 
-  let { open }: { open: (step: Step) => void } = $props();
+  let { again }: { again: () => void } = $props();
 
   const learn = () => app.go("learn");
 
-  // the last word of the steps may still be typed on: Enter means something here only after a moment
+  // the last round may still be typed on: a key means something here only after a moment
   const from = untrack(() => performance.now()) + VIEW_MS;
   keys((e) => {
-    if (e.key !== "Enter" || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    const go = e.key === "Enter" ? learn : letterOf(e).toLowerCase() === "r" ? again : undefined;
+    if (!go) return;
     e.preventDefault();
-    if (e.timeStamp >= from) learn();
+    if (e.timeStamp >= from) go();
   });
 </script>
 
@@ -27,16 +29,13 @@
   <button type="button" class="learn" aria-keyshortcuts="Enter" onclick={once(learn)}>
     <span class="shape"><Shape of="learn" /></span>
     <span class="name">{T.basics.end.go}</span>
-    <span class="enter go-key" aria-hidden="true">enter</span>
+    <span class="key go-key" aria-hidden="true">enter</span>
   </button>
-  <div class="steps">
-    {#each STEPS as step (step)}
-      <button type="button" class="step" onclick={once(() => open(step))}>
-        <span class="shape"><Shape of={step} /></span>
-        <span class="name">{T.basics.name[step]}</span>
-      </button>
-    {/each}
-  </div>
+  <button type="button" class="again" aria-keyshortcuts="R" onclick={once(again)}>
+    <span class="shape"><Shape of="basics" /></span>
+    <span class="name">{T.basics.end.again}</span>
+    <span class="key go-key" aria-hidden="true">R</span>
+  </button>
 </div>
 
 <style>
@@ -44,10 +43,11 @@
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     padding: 12px 12px 16px;
   }
+  /* both lie flat, one fill for what can be chosen */
   button {
     position: relative;
     display: flex;
@@ -55,82 +55,60 @@
     min-height: 0;
     flex-direction: column;
     justify-content: space-between;
+    gap: 10px;
+    padding: 18px 22px 16px;
     border-radius: var(--round);
+    background: color-mix(in srgb, var(--key) 45%, transparent);
     text-align: left;
+    transition:
+      background-color 120ms var(--ease),
+      color 120ms var(--ease);
+  }
+  button:hover {
+    background: var(--key);
   }
   .shape {
     min-height: 0;
     flex: 1;
   }
-  /* all of them lie flat, one fill for what can be chosen */
-  .learn,
-  .step {
-    background: color-mix(in srgb, var(--key) 45%, transparent);
-    transition:
-      background-color 120ms var(--ease),
-      color 120ms var(--ease);
-  }
-  .learn:hover,
-  .step:hover {
-    background: var(--key);
-  }
-  .learn {
-    gap: 10px;
-    padding: 18px 22px 16px;
-  }
-  .learn:hover .enter {
-    translate: 0 -2px;
-  }
-  .learn .name {
+  .name {
     font-size: calc(24px * var(--label));
     font-weight: 600;
     line-height: calc(30px * var(--label));
   }
-  .enter {
+  .key {
     position: absolute;
     right: 20px;
     bottom: 20px;
   }
-  /* the steps step back until the pointer is on one */
-  .steps {
-    display: grid;
-    min-height: 0;
-    grid-auto-rows: minmax(0, 1fr);
-    gap: 8px;
+  button:hover .key {
+    translate: 0 -2px;
   }
-  /* the name, and its picture beside it */
-  .step {
-    flex-direction: row-reverse;
-    align-items: center;
-    padding: 6px 18px;
+  /* quieter than the way on, until the pointer is on it: the lit key says what comes next */
+  .again {
     color: var(--sub);
   }
-  .step .shape {
-    height: 100%;
-    flex: 0 1 46%;
+  .again .key {
+    background: var(--ghost);
+    box-shadow: 0 3px 0 var(--key-side);
+    color: var(--ink);
+  }
+  .again .shape {
     opacity: 0.7;
     transition: opacity 120ms var(--ease);
   }
-  .step:hover {
+  .again:hover {
     color: var(--ink);
   }
-  .step:hover .shape {
+  .again:hover .shape {
     opacity: 1;
-  }
-  .step .name {
-    font-size: calc(16px * var(--label));
-    font-weight: 600;
-    line-height: calc(20px * var(--label));
   }
   /* lower: less room around the pictures, which stay */
   @container (max-height: 190px) {
-    .step {
-      padding-block: 4px;
-    }
-    .learn {
+    button {
       padding: 14px 20px 12px;
     }
-    .enter {
+    .key {
       bottom: 16px;
     }
   }
@@ -139,14 +117,11 @@
       gap: 8px;
       padding: 8px 8px 12px;
     }
-    .learn {
+    button {
       padding-inline: 14px;
     }
-    .enter {
+    .key {
       right: 14px;
-    }
-    .step {
-      padding-inline: 10px;
     }
   }
   /* too low for pictures: the names alone */
@@ -154,51 +129,34 @@
     .shape {
       display: none;
     }
-    .learn,
-    .step {
+    button {
+      justify-content: center;
       padding-block: 0;
     }
-    .learn {
-      justify-content: center;
-    }
-    .step {
-      justify-content: flex-end;
-    }
-    .enter {
+    .key {
       bottom: calc(50% - 15px);
     }
-    .steps {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-    }
   }
-  /* a narrow window: the steps under the way on */
+  /* a narrow window: one under the other */
   @container (max-width: 520px) and (min-height: 132.01px) {
     .end {
-      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
       grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
     }
   }
-  @container (max-width: 520px) and (max-height: 330px) {
-    .step .shape {
-      display: none;
-    }
-    .step {
-      justify-content: flex-end;
-      padding-block: 0;
+  /* the narrowest: the name leaves room for the key beside it */
+  @container (max-width: 360px) {
+    .name {
+      font-size: 20px;
     }
   }
   @container (max-width: 360px) and (max-height: 132px) {
-    .enter {
+    .key {
       display: none;
     }
-    .learn .name {
+    .name {
       font-size: 17px;
       line-height: 22px;
-    }
-    .step .name {
-      font-size: 14px;
     }
   }
   /* buttons need less height than the picture of an exercise (Scene.svelte), and must not reach the board */

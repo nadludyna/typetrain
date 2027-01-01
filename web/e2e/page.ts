@@ -58,9 +58,8 @@ export const STEPS: Step[] = ["hands", "ladder"];
 /** AT_END is what the browser keeps of a Basics typed through to its end. */
 export const AT_END = { basics: { step: "end", round: 0, done: STEPS } };
 
-/** end is the heading at the end of Basics, in the language of the page. */
-export const end = (page: Page, table: Record<"basics.end.title", string> = en) =>
-  page.getByRole("heading", { name: table["basics.end.title"], exact: true });
+/** end is the heading at the end of Basics. */
+export const end = (page: Page) => page.getByRole("heading", { name: en["basics.end.title"], exact: true });
 
 /** exercise is the picture of a round of Basics: its keys, in the order to press them. */
 export const exercise = (page: Page) => page.getByRole("region", { name: "Line to type" }).getByRole("img");
@@ -172,7 +171,7 @@ export async function typeLearn(page: Page, { delay = 70, wrongAt = -1 } = {}) {
 /** foot is the button of the footer: the reset. */
 export const foot = (page: Page) => page.locator("[data-reset] > button");
 
-/** openReset opens the reset in the footer: its ways and what each erases. */
+/** openReset opens the reset in the footer: its buttons and the cancel. */
 export async function openReset(page: Page) {
   await foot(page).click();
   return page.getByRole("dialog", { name: "Reset" });

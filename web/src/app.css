@@ -48,7 +48,7 @@
 
   --font-*: initial;
   --font-mono: "Geist Mono", ui-monospace, monospace;
-  --font-ui: "Space Grotesk", "Manrope", system-ui, sans-serif;
+  --font-ui: "Space Grotesk", system-ui, sans-serif;
 }
 
 /* a number for the script too (typing/Typing.svelte) */
@@ -80,7 +80,6 @@
   --top-row: 62px; /* the row over the text: the way of letters, or what the rounds are made of */
   --line-room: 60px; /* the line under the text: the round's numbers */
   --card-top: var(--line-room); /* the space over a card */
-  --toggle-room: 58px; /* the key that brings a hidden board back, and the space over it */
   --text-room: calc(var(--top-row) + var(--line-room) + var(--lines) * var(--text-line));
   --room: var(--text-room); /* the place above the board, where there is height for it */
   --kb-gap: 44px; /* a message stands in it, over the board */
@@ -118,7 +117,6 @@
   --open-edge: rgb(255 255 255 / 0.14);
   --key-side: #1b1b1f;
   --key-off: #96969f; /* 4.8:1 on the cap */
-  --key-on: #dcdce1; /* and while it is open */
   --key-num: #b4b4bc; /* small words on a tile at the end of Basics */
   --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
   --on-key: #141416; /* on a key lit whole */
@@ -130,7 +128,7 @@
   /* text not typed yet: it is what the typist reads, so 5.5:1 on the page; the typed ink is three times brighter still */
   --muted: #85858e;
   /* the accent is neutral, as every other colour of the page is a finger's or a mistake's: whole in it is the next thing to
-     press, a button or a key of a board without fingers */
+     press, a button */
   --accent: #e6e6eb;
   --accent-side: #8f8f99;
   --on-accent: #141416;
@@ -264,7 +262,7 @@
     --line-down: calc(var(--kb-gap) - var(--text-foot));
   }
 }
-/* with the keyboard hidden there is height for the third line longer */
+/* without the keyboard there is height for the third line longer */
 .low {
   @media (max-height: 40.99em) and (orientation: landscape) {
     --lines: min(3, round(down, 4.2 / var(--read), 1));
@@ -289,7 +287,6 @@
   --open-edge: rgb(255 255 255 / 0.45);
   --key-side: #d2d2d9;
   --key-off: #5f5f68;
-  --key-on: #141417;
   --key-plain: #b9b9bf;
   --ink: #141417;
   --sub: #54545d;
@@ -356,33 +353,6 @@
   src: url("/fonts/SpaceGrotesk.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
-}
-/* Space Grotesk has no Cyrillic: Russian letters come from Manrope, and the browser loads this file only when such a
-   letter shows. Its strokes are thinner than Space Grotesk's at the same weight, so a word in Latin letters or a number
-   would stand out as bold: each weight in use, 500 and 600, is drawn 90 heavier, where the stems are equal. */
-@font-face {
-  font-family: "Manrope";
-  src: url("/fonts/Manrope-cyrillic.woff2") format("woff2");
-  font-weight: 590;
-  font-display: swap;
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-@font-face {
-  font-family: "Manrope";
-  src: url("/fonts/Manrope-cyrillic.woff2") format("woff2");
-  font-weight: 690;
-  font-display: swap;
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-/* The Space Grotesk above is its Latin part only: the letters of Polish (ą, ę, ł, ń, ś, ź, ż) are in this
-   file of the same font, loaded only when such a letter shows. Without it the system draws them in a font
-   of its own, a word in two fonts and a line height that differs from one machine to the next. */
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("/fonts/SpaceGrotesk-latin-ext.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
 }
 /* Space Grotesk has no arrow ("goal 30 → 40"): Geist Mono's */
 @font-face {
@@ -592,7 +562,6 @@
     height: 32px;
     font-size: 15px;
     font-weight: 500;
-    text-transform: lowercase;
     &:hover:not(:disabled) {
       color: var(--ink);
     }
@@ -686,11 +655,18 @@
       opacity 90ms var(--ease),
       visibility 90ms;
   }
+  /* the same grid, so that a screen faded out keeps its size */
   & > .picture {
     position: absolute;
     inset: 0;
+    display: grid;
+    grid-template: inherit;
     pointer-events: none;
     animation: none;
+  }
+  & > .picture > * {
+    grid-area: 1 / 1;
+    min-width: 0;
   }
   & > .picture * {
     animation: none !important;
@@ -714,13 +690,13 @@
   --corner: calc(24px * max(var(--fit), 0.6));
 }
 
-/* The round while the keyboard is hidden: it stands in the middle of the frame, which is the place above the board (100%),
-   the gap and the hidden keys; in a window that scrolls only of as much of it as is seen under the header, but never of
-   less than the round itself with the small key under it */
+/* The first visit's question, which has no keyboard under it: it stands in the middle of the frame, which is the place
+   above the board (100%), the gap and the hidden keys; in a window that scrolls only of as much of it as is seen under
+   the header */
 @utility low {
-  --line-down: calc(24px - var(--text-foot)); /* the small key is this far under it (typing/Typing.svelte) */
-  /* in a window too small for the page the round has the keyboard's room too, so all of it is bigger, and what is still
-     asked for its letters have */
+  --line-down: calc(24px - var(--text-foot));
+  /* in a window too small for the page it has the keyboard's room too, so all of it is bigger, and what is still asked
+     for its letters have */
   zoom: var(--grow, 1);
   margin-inline: calc(-50% * (var(--grow, 1) - 1));
   --dot: calc(var(--pixel) / var(--grow, 1));
@@ -731,13 +707,7 @@
   position: absolute;
   z-index: 1;
   inset: 0 0 auto;
-  height: calc(max(var(--text-room) + var(--toggle-room), min(var(--whole-frame), var(--in-sight))) + 2 * var(--brim, 0px));
-  & .mode {
-    justify-content: center;
-  }
-  & .mode > .place {
-    flex: none;
-  }
+  height: calc(max(var(--text-room) + 58px, min(var(--whole-frame), var(--in-sight))) + 2 * var(--brim, 0px));
 }
 
 /* A screen above the board that may be taller than its place in a small window: it scrolls there, so the board keeps its

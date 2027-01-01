@@ -4,7 +4,7 @@ import type { LearnResult, LearnStats } from "../core/api-types";
 import { fingerOf } from "../core/keys";
 import type { Pace } from "../core/round";
 import { app } from "../core/state.svelte";
-import { T } from "../core/texts.svelte";
+import { T } from "../core/texts";
 import { statsOf } from "../core/today";
 import { toast } from "../ui/messages.svelte";
 import { LetterStream } from "./letters";
@@ -38,7 +38,7 @@ export function fillAfter(
 
 export function learnSource(): Source {
   const stream = new LetterStream("learn");
-  const words = () => app.learn?.words ?? 10;
+  const words = () => app.learn?.words ?? 25;
   const about = () => marks.aim?.letter ?? "";
   return {
     mode: "learn",
@@ -75,45 +75,19 @@ export function learnSource(): Source {
       const letter = was?.letter ?? "";
       const passed = app.learn?.letters.find((l) => l.char === letter)?.done;
       const flaws = r.flaws();
-      const total = r.wordsLoaded;
-      const first = total - flaws.length;
-      const checking = was?.step === "check";
-      const review = was?.review;
-      const examples = review ? r.paces().filter((pace) => pace.word.includes(review.target)) : [];
-      const title = checking
-        ? passed
-          ? T.aim.done
-          : T.aim.retry
-        : was?.step === "memory"
-          ? T.aim.recall
-          : was?.step === "new"
-            ? T.aim.guided
-            : T.result.done;
-      const action =
-        next?.step === "check"
-          ? checking
-            ? T.aim.repeat(next.letter)
-            : T.aim.check(next.letter)
-          : next?.step === "memory"
-            ? T.aim.memory(next.letter)
-            : next
-              ? T.aim.by(next.letter, fingerOf(next.letter))
-              : "";
+      // a check not passed needs no words of its own: the mistakes are there, and the button says to try again
+      const title =
+        was?.step === "check" && passed ? T.aim.done(letter) : flaws.length ? T.result.mistakes : T.result.clean;
       return {
         round,
         flaws,
         title,
-        study: {
-          letter,
-          first,
-          total,
-          goal: checking ? app.learn?.required : undefined,
-          review:
-            review && examples.length
-              ? { ...review, count: examples.length, clean: examples.filter((w) => w.clean && !w.retried).length }
-              : undefined,
-        },
-        next: next?.step === "check" ? action : T.result.nextIs(action),
+        next:
+          next && next.letter !== letter
+            ? T.aim.next(next.letter)
+            : was?.step === "check" && !passed
+              ? T.aim.repeat
+              : T.result.next,
         card: res.finished ? "finish" : null,
       };
     },

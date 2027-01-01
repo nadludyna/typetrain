@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../core/state.svelte";
-import { T } from "../core/texts.svelte";
+import { T } from "../core/texts";
 import { dismiss, dropSeen, toast, toasts } from "./messages.svelte";
 
 const shown = () => toasts.map((t) => t.text);

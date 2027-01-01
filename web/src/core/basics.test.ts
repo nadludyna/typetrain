@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LETTERS, OPEN, progressOf, rounds, STEPS, spots } from "./basics";
+import { LETTERS, progressOf, rounds, STEPS, spots } from "./basics";
 
 /** seeded is a small repeatable random, so a failing round can be seen again. */
 function seeded(seed: number) {
@@ -65,12 +65,6 @@ describe("the rounds of Basics", () => {
   const all = Array.from({ length: 100 }, (_, seed) =>
     STEPS.map((step) => ({ step, list: rounds(step, seeded(seed + 1)) })),
   ).flat();
-
-  it("ask only for keys that are lit on the board, and for the space", () => {
-    for (const { step, list } of all)
-      for (const round of list)
-        for (const ch of round.trim()) expect(`${OPEN[step]} `, `${step}: ${round}`).toContain(ch);
-  });
 
   it("ask for every letter at least twice, whatever words come", () => {
     for (let seed = 1; seed <= 100; seed++) {

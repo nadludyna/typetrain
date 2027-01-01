@@ -16,7 +16,7 @@
   import { type Draw, Mark, type Pace, Round } from "../core/round";
   import { app } from "../core/state.svelte";
   import { keys } from "../core/route.svelte";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import { stash, unstash } from "../modes/kept";
   import { whole as rounded } from "../modes/look";
   import type { ModeView } from "../modes/modes";
@@ -46,7 +46,6 @@
 
   let pos = $state(0);
   let typed = $state(0);
-  let presses = $state(0); // of the round
   let started = $state(false);
   let back = $state(-1); // where the words that came back after a mistake begin, -1 for none
   let pause = $state<Pause>("");
@@ -211,7 +210,7 @@
     slips = [];
     extras = {};
     starts = [];
-    pos = typed = presses = 0;
+    pos = typed = 0;
     shown = null;
     numbers = null;
     paces = [];
@@ -258,7 +257,6 @@
       box?.scrollIntoView({ block: "nearest" }); // zoomed in far, the text may be below the window's edge
     }
     pos = round.pos;
-    presses++;
     if (source.lit) lit = source.lit(round);
     const word = round.wordsTyped > typed;
     typed = round.wordsTyped;
@@ -472,35 +470,10 @@
     round = new Round(draw);
   });
 
-  const kbShown = $derived(app.keyboard[source.mode]);
-
-  const caps = $derived(view.caps());
-
-  // In Reinforce a letter is lit once the typist stands still before it, and the next time
-  // after a miss
-  const STUCK_MS = 1500;
-  let stuck = $state(false);
-  $effect(() => {
-    void [pos, texts];
-    stuck = false;
-    const timer = setTimeout(() => (stuck = true), STUCK_MS);
-    return () => clearTimeout(timer);
-  });
-  const slipped = $derived.by(() => {
-    void presses;
-    return (round.typedSamples().findLast((s) => s.char === next)?.errors ?? 0) > 0;
-  });
-  const helped = $derived(view.guide?.() ?? (stuck || slipped));
-
-  const light = $derived(kbShown && helped && !ended && !shown ? next : "");
-
+  // While a letter is typed from memory the finger still shows the way: only the key's letter is hidden, until the result
   board(Layer.screen, () => ({
-    // During recall the finger still moves, but the key label stays hidden until the result.
-    caps: Object.fromEntries(Object.entries(caps).map(([key, cap]) => [key, cap.blank && (shown) ? {} : cap])),
-    plain: view.plain,
-    next: light,
-    shown: kbShown,
-    fingers: view.hands,
+    blank: shown ? "" : view.blank?.(),
+    next: ended || shown ? "" : next,
   }));
 
   // the line under the text: the numbers of the round, and what it waits for

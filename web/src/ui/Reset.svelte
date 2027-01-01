@@ -1,11 +1,11 @@
 <script lang="ts">
-  // The reset: a button of the footer, once there is something to erase, and the panel it opens over itself. The panel says what
-  // each way erases, so a click on one is the yes; the focus is on the cancel. The mode on the screen comes first, then
+  // The reset: a button of the footer, once there is something to erase, and the panel it opens over itself. Its buttons
+  // say what they erase, so a click on one is the yes; the focus is on the cancel. The mode on the screen comes first, then
   // everything. Basics has no way of its own: its steps are gone through again from their own list at any time.
   import { dropUnsaved, type Erase, post } from "../core/api";
   import { progressOf } from "../core/basics";
   import { app } from "../core/state.svelte";
-  import { T } from "../core/texts.svelte";
+  import { T } from "../core/texts";
   import { refreshAll } from "../modes/refresh";
   import { dismiss, toast } from "./messages.svelte";
   import { once } from "./once";
@@ -43,13 +43,15 @@
   const RESET = "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5";
 </script>
 
-<!-- the panel hangs from the footer's left end (App.svelte), so it is as wide as it needs in a narrow window too -->
+<!-- the panel hangs from the footer's right end (App.svelte), so it is as wide as it needs in a narrow window too -->
 <div bind:this={panel.root} class="contents" data-reset>
-  <button bind:this={panel.opener} type="button" class="tab quiet -ml-2.5 flex gap-1.5 px-2.5 portrait:max-[24rem]:-ml-0.75" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!begun} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={RESET} /></svg><span>{T.data.resetButton}</span></button>
+  <button bind:this={panel.opener} type="button" class="tab quiet erase -mr-2.5 ml-auto flex gap-1.5 px-2.5 portrait:max-[24rem]:-mr-0.75" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!begun} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={RESET} /></svg><span>{T.data.resetButton}</span></button>
   {#if panel.shown()}
-    <div id="reset" class="{PANEL} bottom-[calc(50%+26px)] left-0 w-[300px] gap-1.5" role="dialog" aria-label={T.data.resetButton} aria-describedby="reset-asks" inert={!panel.view}>
-      {#if here}{@render way(here)}{/if}
-      {@render way("all")}
+    <div id="reset" class="{PANEL} right-0 bottom-[calc(50%+26px)] w-[264px] gap-1.5" role="dialog" aria-label={T.data.resetButton} aria-describedby="reset-asks" inert={!panel.view}>
+      <div class="flex gap-1.5">
+        {#if here}{@render way(here)}{/if}
+        {@render way("all")}
+      </div>
       <div class="flex items-center justify-between pl-3">
         <p id="reset-asks" class="text-sub">{T.data.forGood}</p>
         <button bind:this={panel.no} type="button" class={ROW} onclick={() => panel.close()}>{T.data.cancel}</button>
@@ -59,8 +61,23 @@
 </div>
 
 {#snippet way(what: Erase)}
-  <button type="button" class="flex flex-col gap-0.5 rounded-lg bg-(--key) px-3 py-2 text-left hover:bg-bad-soft" onclick={() => erase(what)}>
-    <span class="font-semibold text-bad lowercase">{T.data.reset[what]}</span>
-    <span class="text-pretty text-sub">{T.data.erases[what]}</span>
-  </button>
+  <button type="button" class="way h-10 flex-1 rounded-lg px-3 font-semibold whitespace-nowrap" onclick={() => erase(what)}>{T.data.reset[what]}</button>
 {/snippet}
+
+<style>
+  /* red says that it erases, as in its panel; softer than a mistake, so that it does not draw the eye from the text */
+  .way {
+    background: color-mix(in oklab, var(--bad) 14%, transparent);
+    color: color-mix(in oklab, var(--bad) 80%, var(--ink)); /* 4.5:1 on its own red */
+  }
+  .way:hover {
+    background: color-mix(in oklab, var(--bad) 20%, transparent);
+    color: color-mix(in oklab, var(--bad) 65%, var(--ink));
+  }
+  .erase:not(:disabled) {
+    color: color-mix(in oklab, var(--bad) 75%, var(--sub));
+  }
+  .erase:not(:disabled):is(:hover, [aria-expanded="true"]) {
+    color: var(--bad);
+  }
+</style>

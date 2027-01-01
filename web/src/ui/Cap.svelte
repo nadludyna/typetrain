@@ -3,14 +3,12 @@
   export interface CapState {
     /** the key has nothing on it */
     blank?: boolean;
-    /** locked */
-    closed?: boolean;
   }
 </script>
 
 <script lang="ts">
   // One key: a letter or the space bar on the board, an answer of the first visit. An open key is tinted in its finger's
-  // colour, on a board that shows the fingers. The board keeps its DOM nodes when a screen changes what the keys show. The
+  // colour. The board keeps its DOM nodes when a screen changes what the keys show. The
   // light of the next key switches without a transition.
   import type { Snippet } from "svelte";
 
@@ -31,7 +29,7 @@
     label: string;
     /** the accessible name of a key of the board */
     name?: string;
-    /** none: a locked key */
+    /** none: a key that is not in play */
     state?: CapState;
     color?: string;
     /** the key to press now: whole in its colour and pressed in */
@@ -45,7 +43,7 @@
     children?: Snippet;
   } = $props();
 
-  const open = $derived(!!s && !s.closed && !s.blank);
+  const open = $derived(!!s && !s.blank);
 </script>
 
 <div
@@ -83,8 +81,8 @@
     font-family: var(--font-ui);
   }
   .open {
-    --side: var(--open-side, var(--tint-side));
-    color: var(--open-ink, var(--tint));
+    --side: var(--tint-side);
+    color: var(--tint);
   }
   .face {
     position: absolute;
@@ -105,7 +103,7 @@
     box-shadow: inset 0 1px 0 var(--key-edge);
   }
   .open > .face {
-    background: var(--open-top, var(--tint-face));
+    background: var(--tint-face);
   }
   .open > .face::after {
     box-shadow: inset 0 1px 0 var(--open-edge);

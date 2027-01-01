@@ -13,16 +13,10 @@ export type Place = Step | "end";
 
 // The keys under the fingers from pinky to pinky, with the thumbs in the middle. The right pinky has P in every row: the
 // keys beside L and M are signs, and nothing here teaches them
-export const HOME = "asdf jklp";
+const HOME = "asdf jklp";
 const THUMBS = 4; // their place in a row
 
 export const LETTERS = "abcdefghijklmnopqrstuvwxyz";
-
-/** OPEN is the keys lit on the board in each step: those it asks for. */
-export const OPEN: Record<Step, string> = {
-  hands: "asdfjklp",
-  ladder: LETTERS,
-};
 
 /** One finger up and down from home and straight back, two or three fingers a round; the index fingers' reach to the
  * middle of the keyboard; then all of it once more, so that every letter comes twice. */

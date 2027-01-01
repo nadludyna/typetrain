@@ -101,8 +101,9 @@ func Reviews(rounds [][]Sample, p Params) []Review {
 	return out
 }
 
-// Keep one secondary target for this round. Ordinary words that already
-// contain it count against the budget. A small pool may supply fewer.
+// Keep one secondary target for this round, in a fifth of its words, or in a
+// third after three misses. Ordinary words that already contain it count
+// against the budget. A small pool may supply fewer.
 func (b *builder) planReview() {
 	if b.Focus == "" {
 		return
@@ -122,9 +123,9 @@ func (b *builder) planReview() {
 		}
 		b.review = &r
 		b.drills = f
-		b.budget = 2
+		b.budget = b.p.LearnWords / 5
 		if r.Misses >= 3 && (b.Letters[b.Focus].Fill < b.p.LearnCheck || b.Letters[b.Focus].Fill == 100) {
-			b.budget = 3
+			b.budget = b.p.LearnWords / 3
 		}
 		for _, word := range b.Recent {
 			if strings.Contains(word, r.Target) {

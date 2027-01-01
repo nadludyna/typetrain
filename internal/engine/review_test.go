@@ -7,6 +7,7 @@ import (
 
 func TestReviewFirstAttempts(t *testing.T) {
 	p := learnParams()
+	p.LearnWords = 10
 	// Ten original words, then successful corrections. The pair is specific
 	// enough to rank ahead of its second letter on the same evidence.
 	keys := typed([]string{"eat", "eat", "eat", "eat", "eat", "eat", "eat", "eat", "last", "fast", "last", "fast"})
@@ -61,7 +62,7 @@ func TestReviewRelativeTiming(t *testing.T) {
 
 func TestReviewFitsFocusAndBudget(t *testing.T) {
 	p := learnParams()
-	for _, tc := range []struct{ fill, miss, budget int }{{0, 2, 2}, {50, 3, 3}, {75, 3, 2}} {
+	for _, tc := range []struct{ fill, miss, budget int }{{0, 2, 5}, {50, 3, 8}, {75, 3, 5}} {
 		g := realGen(3)
 		r := everything(g)
 		r.Focus = "t"
@@ -71,8 +72,8 @@ func TestReviewFitsFocusAndBudget(t *testing.T) {
 		if b.review == nil || b.review.Target != "th" || b.budget != tc.budget {
 			t.Fatal(b.review, b.budget)
 		}
-		got := slices.Concat(g.Portions(2, r, p).Words...)[:10]
-		if len(with(got, "th")) < tc.budget || len(with(got, "t")) != 10 {
+		got := slices.Concat(g.Portions(5, r, p).Words...)[:25]
+		if len(with(got, "th")) < tc.budget || len(with(got, "t")) != 25 {
 			t.Fatal(got)
 		}
 	}

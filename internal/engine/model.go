@@ -25,6 +25,7 @@ type Params struct {
 	MasteryLevel      float64
 
 	StartLetters   int
+	OrderWords     int // the most common this many say in which order the letters open. Changing it changes the letters of who is in the middle of Learn
 	CommonWords    int // Learn's words are the most common this many; a missed word comes back only if it is one of them
 	MinWords       int // the first lesson has as many letters as it takes for this many words, and a letter opens once it has them
 	MinWordLetters int
