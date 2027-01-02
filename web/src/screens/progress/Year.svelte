@@ -66,26 +66,26 @@
     --heat: color-mix(in oklab, var(--ink) 14%, var(--tray)); /* an empty day is seen too */
   }
   .of-1 {
-    --heat: color-mix(in oklab, var(--good-round) 40%, var(--well));
+    --heat: color-mix(in oklab, var(--good-round) 56%, var(--well));
   }
   .of-2 {
-    --heat: color-mix(in oklab, var(--good-round) 59%, var(--well));
+    --heat: color-mix(in oklab, var(--good-round) 70%, var(--well));
   }
   .of-3 {
-    --heat: color-mix(in oklab, var(--good-round) 79%, var(--well));
+    --heat: color-mix(in oklab, var(--good-round) 85%, var(--well));
   }
   .of-4 {
     --heat: var(--good-round);
   }
   /* on white the palest are lost */
   :global(:root[data-theme="light"]) .of-1 {
-    --heat: color-mix(in oklab, var(--good-round) 48%, var(--well));
-  }
-  :global(:root[data-theme="light"]) .of-2 {
     --heat: color-mix(in oklab, var(--good-round) 66%, var(--well));
   }
+  :global(:root[data-theme="light"]) .of-2 {
+    --heat: color-mix(in oklab, var(--good-round) 78%, var(--well));
+  }
   :global(:root[data-theme="light"]) .of-3 {
-    --heat: color-mix(in oklab, var(--good-round) 84%, var(--well));
+    --heat: color-mix(in oklab, var(--good-round) 90%, var(--well));
   }
   .picked {
     scale: 1.3;
