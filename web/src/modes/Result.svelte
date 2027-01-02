@@ -1,16 +1,19 @@
 <script lang="ts">
-  // The end of a round, in the place of its text, the same in Learn and Reinforce: what the round got and the way on, and
-  // under them its numbers, every word that had a mistake, and the slowest and the fastest of the others. The row over it,
-  // the line under it and the board stay as the round left them, and nothing goes on by itself: Enter does, or a click.
+  // The end of a round, in the place of its text, the same in Learn and Reinforce: what the round got and the way on, its
+  // numbers, and every word of it, in a colour from the slowest to the fastest, with the letters that were wrong on a red patch. The
+  // row over it, the line under it and the board stay as the round left them, and nothing goes on by itself: Enter does, or
+  // a click.
+  import type { Attachment } from "svelte/attachments";
   import { linear } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { ms } from "../core/motion";
-  import type { Pace } from "../core/round";
   import { T } from "../core/texts";
   import { cardKeys } from "./cardKeys";
   import { whole } from "./look";
   import Go from "../ui/Go.svelte";
+  import { tip } from "../ui/tip";
   import type { RoundResult } from "./result";
+  import { STEPS, type TypedWord } from "./tally";
 
   let { result, go, open }: {
     result: RoundResult;
@@ -20,11 +23,22 @@
   } = $props();
 
   const OUT_MS = 100;
-  // words with a mistake: over so many they take the place of the slowest too, and over so many they are in smaller letters
-  const MANY = 9;
-  const MOST = 16;
+  // px: the letters of the words are as large as lets all of them stand in their place
+  const LARGE = 18;
+  const SMALL = 11;
 
-  const missed = $derived(result.flaws.length);
+  const plain = (word: TypedWord) => word.letters.map(({ char, extra }) => (extra ? "" : char)).join("");
+  const missed = $derived(result.words.filter((word) => word.missed).map(plain));
+
+  const fit: Attachment<HTMLElement> = (node) => {
+    const watch = new ResizeObserver(() => {
+      let size = LARGE;
+      do node.style.setProperty("--size", `${size}px`);
+      while (node.scrollHeight > node.clientHeight && --size >= SMALL);
+    });
+    if (card) watch.observe(card); // not the words: their own height follows the letters
+    return () => watch.disconnect();
+  };
 
   let card = $state<HTMLElement>();
   cardKeys(() => [{ key: "Enter", go }], () => card, () => open?.() ?? true);
@@ -34,32 +48,23 @@
   <p><b>{n}</b> {unit}</p>
 {/snippet}
 
-{#snippet paces(name: string, words: Pace[])}
-  <div class="part paces">
-    <h3>{name}</h3>
-    <ul>{#each words as { word, wpm } (word)}<li><span class="word">{word}</span><span>{whole(wpm)} {T.live.wpm}</span></li>{/each}</ul>
-  </div>
-{/snippet}
-
-<div bind:this={card} class="place" role="status" data-result out:fade|global={{ duration: ms(OUT_MS), easing: linear }}><div class={["result", { many: missed > MANY, most: missed > MOST }]}>
+<div bind:this={card} class="place" role="status" data-result out:fade|global={{ duration: ms(OUT_MS), easing: linear }}><div class="result">
   <div class="head">
     <h2>{result.title}{#if result.note}{" "}<small>{result.note}</small>{/if}</h2>
     <Go {go} />
   </div>
   <div class="parts">
-    <div class="part numbers" data-numbers>
+    <div class="numbers" data-numbers>
       {#if result.round.wpm}{@render number(whole(result.round.wpm), T.live.wpm)}{/if}
       {@render number(`${whole(result.round.accuracy)}%`, T.result.accuracy)}
       {@render number(T.result.time(result.seconds), T.result.timeUnit(result.seconds))}
     </div>
-    {#if result.flaws.length}
-      <div class="part mistakes">
-        <h3>{T.result.mistakes}</h3>
-        <p class="words">{#each result.flaws as word, i (i)}<span class="flaw">{#each word as { char, bad, extra }, j (j)}<i class={extra ? "extra" : { bad }}>{extra ? "+" : ""}{char}</i>{/each}</span>{" "}{/each}</p>
-      </div>
-    {/if}
-    {#if result.slowest.length}{@render paces(T.result.slowest, result.slowest)}{/if}
-    {#if !result.flaws.length && result.fastest.length}{@render paces(T.result.fastest, result.fastest)}{/if}
+    <!-- a screen reader gets the words that had a mistake: a colour says nothing to it -->
+    {#if missed.length}<p class="sr-only">{T.result.mistakes}: {missed.join(", ")}</p>{/if}
+    <div class="all" aria-hidden="true">
+      <p class="scale">{T.result.slowest}{#each { length: STEPS } as _, i (i)}<i style:background="var(--pace-{i})"></i>{/each}{T.result.fastest}</p>
+      <p class="words" {@attach fit}>{#each result.words as word, i (i)}<span class={["word", { flaw: word.missed }]} data-step={word.step} style:color="var(--pace-{word.step})" {@attach tip(() => (word.wpm ? `${whole(word.wpm)} ${T.live.wpm}` : undefined))}>{#each word.letters as { char, bad, extra }, j (j)}<i class={extra ? "extra" : { bad }}>{extra ? "+" : ""}{char}</i>{/each}</span>{" "}{/each}</p>
+    </div>
   </div>
 </div></div>
 
@@ -71,13 +76,12 @@
     animation: fade 180ms 130ms var(--ease) backwards;
   }
   .result {
-    --size: calc(17px * var(--label));
-    --row: calc(28px * var(--label));
     display: flex;
     height: 100%;
     flex-direction: column;
     justify-content: center;
-    gap: calc(14px * var(--label));
+    padding-block: 10px; /* however many words there are, air over the first line and under the last */
+    gap: calc(8px * var(--label));
   }
   .head {
     display: flex;
@@ -97,50 +101,21 @@
   small {
     margin-left: 10px;
     color: var(--sub);
-    font-size: var(--size);
+    font-size: calc(17px * var(--label));
     font-weight: 500;
     letter-spacing: 0;
   }
-  /* as high as a name and three rows, whatever the round had: nothing moves from one result to the next */
   .parts {
     display: flex;
-    height: calc(22px * var(--label) + 3 * var(--row));
     min-height: 0;
-  }
-  .part {
-    position: relative;
-    min-width: 0;
-    flex: 1 1 0;
-    padding-inline: 28px;
     color: var(--sub);
     font-size: calc(16px * var(--label));
     font-weight: 500;
-    line-height: var(--row);
-  }
-  .part:first-child {
-    padding-left: 0;
-  }
-  .part:last-child {
-    padding-right: 0;
-  }
-  /* the line between two of them, as between the pictures before a stage (screens/Intro.svelte) */
-  .part + .part::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 -1px;
-    width: 2px;
-    background: color-mix(in srgb, var(--ink) 20%, transparent);
-    mask: linear-gradient(transparent, #000 25%, #000 75%, transparent);
-  }
-  .mistakes {
-    flex-grow: 1.5;
   }
   .numbers {
-    display: flex;
     flex: none;
-    width: calc(180px * var(--label));
-    flex-direction: column;
-    justify-content: space-between;
+    width: calc(184px * var(--label));
+    line-height: calc(30px * var(--label));
     white-space: nowrap;
   }
   b {
@@ -149,130 +124,128 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
-  h3 {
-    font-size: calc(15px * var(--label));
+  .all {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+  /* what the colours of the words say */
+  .scale {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 3px;
+    font-size: calc(14px * var(--label));
     line-height: calc(22px * var(--label));
   }
-  li {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    white-space: nowrap;
+  .scale i {
+    width: 26px;
+    height: 4px;
+    border-radius: 2px;
   }
-  .word,
+  .scale i:first-of-type {
+    margin-left: 7px;
+  }
+  .scale i:last-of-type {
+    margin-right: 7px;
+  }
   .words {
-    color: var(--ink);
+    min-height: 0;
+    overflow: hidden;
+    margin-inline: -5px;
     font-family: var(--font-mono);
     font-size: var(--size);
+    line-height: 1.45;
   }
   .word {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .flaw {
     display: inline-block;
-    margin-right: 1ch;
+    padding-inline: 5px;
+    border-radius: 6px;
+  }
+  .word:hover {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
   }
   .words i {
     font-style: normal;
   }
-  .bad {
+  /* a whole patch, where the text has a soft one: a slow word is red too */
+  .bad,
+  .extra {
     border-radius: 3px;
-    background: var(--bad-soft-ink);
-    color: var(--bad);
+    background: var(--bad);
+    color: var(--paper);
   }
-  /* beside the word, not in it: no patch, as over the text */
+  /* beside the word, not in it */
   .extra {
     margin-left: 0.4ch;
-    color: var(--bad);
-  }
-  .most .words {
-    font-size: calc(15px * var(--label));
-    line-height: calc(21px * var(--label));
-  }
-  .many .paces {
-    display: none;
   }
   /* the place of two lines of text */
   @container (max-height: 150px) {
     .result {
-      --size: 15px;
-      --row: 20px;
-      gap: 6px;
+      padding-block: 5px;
+      gap: 4px;
     }
     h2 {
       font-size: 20px;
       line-height: 26px;
     }
     .parts {
-      height: 78px;
-    }
-    .part {
-      padding-inline: 18px;
       font-size: 14px;
     }
-    h3 {
-      font-size: 14px;
-      line-height: 18px;
+    .numbers {
+      width: 130px;
+      line-height: 24px;
     }
     b {
       font-size: 17px;
     }
-    .numbers {
-      width: 130px;
-    }
-    .most .words {
+    .scale {
       font-size: 13px;
-      line-height: 16px;
+      line-height: 20px;
     }
   }
   /* a narrow window: the numbers beside each other, the words under them, and the way on last */
   @container (max-width: 40rem) {
     .result {
-      display: grid;
-      align-content: center;
-      justify-content: start;
-      gap: 4px;
+      padding-block: 4px;
+      gap: 2px;
     }
     .head {
       display: contents;
     }
     .head > :global(.go) {
       order: 1;
-      justify-self: start;
+      align-self: start;
     }
     h2 {
       font-size: 20px;
       line-height: 26px;
     }
     .parts {
-      height: auto;
       flex-direction: column;
-      gap: 2px;
-    }
-    .part {
-      flex: none;
-      padding: 0;
       font-size: 14px;
-      line-height: 22px;
-    }
-    .part::before,
-    .paces,
-    h3 {
-      display: none;
     }
     .numbers {
+      display: flex;
       width: auto;
-      flex-direction: row;
-      justify-content: flex-start;
       gap: 16px;
+      line-height: 22px;
     }
     b {
       font-size: 17px;
     }
+    .scale {
+      display: none;
+    }
   }
   /* of one line: what the round got, and the way on */
   @container (max-height: 90px) {
+    .result {
+      padding-block: 0;
+    }
     .parts {
       display: none;
     }
@@ -290,6 +263,9 @@
     }
   }
   @media (forced-colors: active) {
+    .scale {
+      display: none;
+    }
     .bad {
       outline: 1px solid CanvasText;
       outline-offset: -1px;

@@ -68,7 +68,7 @@ export function learnSource(): Source {
       const letter = was?.letter ?? "";
       const passed = app.learn?.letters.find((l) => l.char === letter)?.done;
       const sum = tally(r);
-      const missed = sum.flaws.length;
+      const { missed } = sum;
       const title =
         was?.step === "check" && passed
           ? T.aim.done(letter)

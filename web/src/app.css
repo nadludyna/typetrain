@@ -51,7 +51,7 @@
 
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing; core/motion.ts for script */
-  --hover: color-mix(in srgb, var(--key) 55%, transparent); /* under the pointer: less than the chosen one's key */
+  --hover: color-mix(in srgb, var(--key) 75%, transparent); /* under the pointer: less than the chosen one's key */
   /* The page, the same on every screen: the header and the footer at the window's edges, and between them the frame (the text,
      the row over it, the line under it, a gap, the board). The heights depend on the window only, never on the content, so nothing moves when
      the screen changes */
@@ -103,10 +103,10 @@
   --lip: 6px;
   --round: 12px;
   /* its cap, the light on its upper edge, the side it stands on, its legend while it is closed */
-  --key: #2a2a2f;
+  --key: var(--well);
   --key-edge: rgb(255 255 255 / 0.07);
   --open-edge: rgb(255 255 255 / 0.14);
-  --key-side: #1b1b1f;
+  --key-side: #19191c;
   --key-off: #96969f; /* 4.8:1 on the cap */
   --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
   --on-key: #141416; /* on a key lit whole */
@@ -128,6 +128,12 @@
   --bad: #f8605e;
   /* what counts for the level in Reinforce: a word with no mistake, a round that has passed */
   --good-round: oklch(0.8 0.115 232);
+  /* the words of a round in its result, from the slowest to the fastest: red to green */
+  --pace-0: oklch(0.7 0.17 27);
+  --pace-1: oklch(0.78 0.14 58);
+  --pace-2: oklch(0.88 0.13 97);
+  --pace-3: oklch(0.85 0.15 126);
+  --pace-4: oklch(0.78 0.16 151);
   --aim-ink: 0.63 calc(c * 0.95) h; /* and as the ink of one still to type, as quiet as --muted */
   --lit-ink: 0.8 calc(c * 1.05) h; /* a finger's colour as the ink of a letter */
   --bad-soft-ink: rgb(248 96 94 / 0.16);
@@ -164,8 +170,8 @@
    flash after every word. Neutral greys, as the formulas above would give a grey a tint */
 .cap.across {
   --on-key: var(--ink);
-  --lit: #4b4b54;
-  --lit-side: #2f2f35;
+  --lit: #42424a;
+  --lit-side: #2a2a2f;
 }
 :root[data-theme="light"] .cap.across {
   --lit: #dcdce3;
@@ -293,6 +299,11 @@
   --on-accent: #ffffff;
   --bad: #c92a2a;
   --good-round: oklch(0.52 0.125 242);
+  --pace-0: oklch(0.53 0.19 27);
+  --pace-1: oklch(0.55 0.13 52);
+  --pace-2: oklch(0.53 0.105 88);
+  --pace-3: oklch(0.52 0.12 126);
+  --pace-4: oklch(0.49 0.12 152);
   --aim-ink: 0.63 calc(c * 0.8) h;
   --lit-ink: 0.46 calc(c * 1.15) h;
   --foil-1: oklch(0.6 0.21 355);

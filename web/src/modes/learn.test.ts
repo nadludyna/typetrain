@@ -73,7 +73,7 @@ describe("a round of Learn", () => {
 
   it("says that the letter is half way, and that the next round is the same one from memory", async () => {
     const got = await play(stats("s", letter("s", 0)), stats("s", letter("s", 50)));
-    expect(got).toMatchObject({ aim: { letter: "s", step: "new" }, letter: "s", flaws: [], card: null });
+    expect(got).toMatchObject({ aim: { letter: "s", step: "new" }, letter: "s", missed: 0, card: null });
     expect(got.title).toBe("You got every word right");
     expect(got.sent).toMatchObject({ length: "words-25" });
     expect(got.now).toEqual({ letter: "s", step: "new" }); // the row over the text stays with the round until the next
@@ -84,14 +84,10 @@ describe("a round of Learn", () => {
     expect(got).toMatchObject({ title: "You've learned S", card: null });
   });
 
-  it("keeps the words that had a mistake, each once", async () => {
-    const { flaws } = await play(stats("s", letter("s", 0)), stats("s", letter("s", 50)), "xs sa as");
-    expect(flaws).toEqual([
-      [
-        { char: "a", bad: true },
-        { char: "s", bad: false },
-      ],
-    ]);
+  it("keeps every word, one that had a mistake once", async () => {
+    const { words, missed } = await play(stats("s", letter("s", 0)), stats("s", letter("s", 50)), "xs sa as");
+    expect(missed).toBe(1);
+    expect(words.map((word) => word.missed)).toEqual([true, false]);
   });
 
   it("is a card once the last letter is full", async () => {

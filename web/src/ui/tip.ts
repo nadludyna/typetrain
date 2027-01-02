@@ -5,6 +5,7 @@
 import { type Attachment, fromAction } from "svelte/attachments";
 
 const REST = 350; // ms the pointer rests on a thing before its tip comes
+const NEXT = 250; // ms after one tip in which the tip of the next thing comes at once
 const GAP = 8; // px between the thing and its tip, and between the tip and the window's edge
 const LOOK =
   "tier floating pointer-events-none fixed top-0 left-0 z-[60] w-max max-w-[min(540px,calc(100vw/var(--zoom)-16px))] px-3 py-2 text-pretty transition-[opacity,visibility]";
@@ -12,6 +13,7 @@ const LOOK =
 let bubble: HTMLElement | undefined;
 let timer = 0;
 let owner: HTMLElement | undefined;
+let hidden = Number.NEGATIVE_INFINITY; // when the last tip went
 
 function show(node: HTMLElement, text: string) {
   if (!bubble) {
@@ -46,6 +48,7 @@ function show(node: HTMLElement, text: string) {
 function hide(node?: HTMLElement) {
   clearTimeout(timer);
   if (node && owner !== node) return;
+  if (owner) hidden = performance.now();
   owner?.removeAttribute("aria-describedby");
   owner = undefined;
   if (!bubble) return;
@@ -59,7 +62,7 @@ function attachTip(node: HTMLElement, text: string | undefined, press: boolean) 
   const soon = () => {
     if (owner === node) return;
     clearTimeout(timer);
-    if (now) timer = window.setTimeout(() => now && show(node, now), REST);
+    if (now) timer = window.setTimeout(() => now && show(node, now), performance.now() - hidden < NEXT ? 0 : REST);
   };
   const focused = () => {
     if (now && node.matches(":focus-visible")) show(node, now);

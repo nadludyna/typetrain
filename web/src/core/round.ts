@@ -32,9 +32,8 @@ export interface Typed {
   taken: boolean; // the key counted; a space at a word's start does not
 }
 
-/** A letter of a word that had a mistake, and whether the mistake was in it; or the letter typed after the word, where its
- * space belongs. */
-export interface Flaw {
+/** A letter of a word, and whether it had a mistake; or the letter typed after the word, where its space belongs. */
+export interface Letter {
   char: string;
   bad: boolean;
   /** not a letter of the word */
@@ -347,21 +346,19 @@ export class Round {
     return last && last.char !== " " && cut ? [...out.slice(0, -1), { ...last, skipped: cut }] : out;
   }
 
-  /** flaws is the round's words that had a mistake, each as it was typed first. */
-  flaws(): Flaw[][] {
-    const out: Flaw[][] = [];
+  /** typedWords is the letters of each of the round's words as it was typed first, in the order of the text. */
+  typedWords(): Letter[][] {
+    const out: Letter[][] = [];
     const stop = this.backFrom < 0 ? this.text.length : this.backFrom;
     for (let from = 0; from < stop && from < this.pos; ) {
       const end = this.wordEnd(from);
-      if (!this.cleanWord(from, end)) {
-        const word: Flaw[] = [...this.text.slice(from, end)].map((char, i) => ({
-          char,
-          bad: (this.samples[from + i]?.errors ?? 1) > 0,
-        }));
-        const extra = this.samples[end]?.typed;
-        if (extra) word.push({ char: extra, bad: true, extra: true });
-        out.push(word);
-      }
+      const word: Letter[] = [...this.text.slice(from, end)].map((char, i) => ({
+        char,
+        bad: (this.samples[from + i]?.errors ?? 1) > 0,
+      }));
+      const extra = this.samples[end]?.typed;
+      if (extra) word.push({ char: extra, bad: true, extra: true });
+      out.push(word);
       from = end + 1;
     }
     return out;

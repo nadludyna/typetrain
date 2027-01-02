@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Round } from "../core/round";
-import { tally } from "./tally";
+import { type TypedWord, tally } from "./tally";
 
 /** typed is a round of these words, each letter so many ms after the last; a word in `missed` begins with a wrong one. */
 function typed(words: Record<string, number>, missed: string[] = []) {
@@ -21,20 +21,32 @@ function typed(words: Record<string, number>, missed: string[] = []) {
   return round;
 }
 
+const text = (word: TypedWord) => word.letters.map(({ char }) => char).join("");
+
 describe("tally", () => {
-  it("names the slowest and the fastest words, none twice and no short one as the fastest", () => {
-    const { slowest, fastest, flaws } = tally(
-      typed({ first: 100, house: 500, other: 90, water: 400, it: 10, table: 300, green: 80, world: 70 }),
-    );
-    expect(slowest.map((w) => w.word)).toEqual(["house", "water", "table"]);
-    expect(fastest.map((w) => w.word)).toEqual(["world", "green", "other"]);
-    expect(flaws).toEqual([]);
+  it("has every word in the order of the text, each with its place between the slowest and the fastest", () => {
+    const { words, missed } = tally(typed({ first: 100, house: 500, other: 90, water: 400, green: 80 }));
+    expect(words.map((word) => [text(word), word.step])).toEqual([
+      ["first", 2],
+      ["house", 0],
+      ["other", 3],
+      ["water", 1],
+      ["green", 4],
+    ]);
+    expect(missed).toBe(0);
   });
 
-  it("leaves a word with a mistake to the mistakes, also once it was right", () => {
-    const { slowest, flaws } = tally(typed({ first: 100, house: 500, other: 90 }, ["house"]));
-    expect(flaws.map((word) => word.map((l) => l.char).join(""))).toEqual(["house"]);
-    expect(slowest.map((w) => w.word)).toEqual(["first", "other"]);
+  it("gives words as fast as each other one colour, the middle one", () => {
+    const { words } = tally(typed({ here: 100, were: 100, them: 100, they: 100 }));
+    expect(new Set(words.slice(1).map(({ step }) => step)).size).toBe(1);
+  });
+
+  it("has a word with a mistake once, with the letter that was wrong", () => {
+    const { words, missed } = tally(typed({ first: 100, house: 500, other: 90 }, ["house"]));
+    expect(words.map(text)).toEqual(["first", "house", "other"]);
+    expect(missed).toBe(1);
+    expect(words[1]?.missed).toBe(true);
+    expect(words[1]?.letters.map(({ bad }) => bad)).toEqual([true, false, false, false, false]);
   });
 
   it("counts the seconds", () => {

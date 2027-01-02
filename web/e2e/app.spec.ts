@@ -808,7 +808,7 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   await expect(half).toHaveText("Round 3 of 3");
   await typeRound(page, DELAY);
   await expect(result(page).getByRole("heading", { level: 2 })).toHaveText("You've learned S");
-  await expect(result(page).locator(".words")).toHaveCount(0);
+  await expect(result(page).locator(".flaw")).toHaveCount(0);
   await expect(key.locator(".legend")).toHaveCount(1);
   await goOn(page);
   await expect(way(page).locator(".about")).toHaveText("a");

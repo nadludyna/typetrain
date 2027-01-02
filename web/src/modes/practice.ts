@@ -58,7 +58,7 @@ export function practiceSource(): Source {
       const now = app.practice;
       if (before && now) marks.passed = passedBy(before, now.standing);
       const sum = tally(r);
-      const missed = sum.flaws.length;
+      const { missed } = sum;
       return {
         round,
         ...sum,
