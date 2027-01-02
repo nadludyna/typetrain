@@ -95,18 +95,19 @@
   --surface: #232327;
   /* the board: the tray its keys stand on, and the keys of a real board that teach nothing here, the signs too, left as
      blank wells */
-  --tray: #161619;
-  --well: #202025;
+  --tray: #131316;
+  --well: #1e1e22;
   --board-shadow: none;
   --groove: #37373d; /* a line not run yet: between the steps of Basics */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
   /* its cap, the light on its upper edge, the side it stands on, its legend while it is closed */
-  --key: var(--well);
+  --key: #202025;
   --key-edge: rgb(255 255 255 / 0.07);
-  --open-edge: rgb(255 255 255 / 0.14);
-  --key-side: #19191c;
+  --open-edge: rgb(255 255 255 / 0.2);
+  --sheen: rgb(255 255 255 / 0.06);
+  --key-side: #08080a;
   --key-off: #96969f; /* 4.8:1 on the cap */
   --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
   --on-key: #141416; /* on a key lit whole */
@@ -151,19 +152,19 @@
 }
 .cap,
 .hue {
-  --tint-face: oklch(from var(--c) 0.41 calc(c * 0.82) h);
-  --tint-side: oklch(from var(--c) 0.28 calc(c * 0.68) h);
-  --tint: oklch(from var(--c) 0.92 calc(c * 0.78) h);
+  --tint-face: oklch(from var(--c) 0.45 calc(c * 0.82) h);
+  --tint-side: oklch(from var(--c) 0.24 calc(c * 0.6) h);
+  --tint: oklch(from var(--c) 0.94 calc(c * 0.74) h);
   --lit: oklch(from var(--c) calc(l + 0.03) c h);
   --lit-face: oklch(from var(--c) 0.76 calc(c * 1.1) h);
   --lit-side: oklch(from var(--c) 0.55 c h);
 }
 :root[data-theme="light"] :is(.cap, .hue) {
-  --tint-face: oklch(from var(--c) 0.86 calc(c * 0.76) h);
-  --tint-side: oklch(from var(--c) 0.71 calc(c * 0.9) h);
-  --tint: oklch(from var(--c) 0.36 calc(c * 1.05) h);
+  --tint-face: oklch(from var(--c) 0.855 calc(c * 0.8) h);
+  --tint-side: oklch(from var(--c) 0.62 calc(c * 0.95) h);
+  --tint: oklch(from var(--c) 0.33 calc(c * 1) h);
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
-  --lit-face: oklch(from var(--c) 0.76 calc(c * 1.18) h);
+  --lit-face: oklch(from var(--c) 0.735 calc(c * 1.2) h);
   --lit-side: oklch(from var(--c) 0.52 calc(c * 1.18) h);
 }
 /* The space bar as the key to press is only one step off its neighbours: whole and bright, something this large would
@@ -279,12 +280,13 @@
   --paper: #f3f3f5;
   --surface: #ffffff;
   --tray: #ffffff;
-  --well: #f1f1f4;
+  --well: #ededf1;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
   --groove: #cfcfd7;
   --key: #ffffff;
   --key-edge: transparent;
-  --open-edge: rgb(255 255 255 / 0.45);
+  --open-edge: rgb(255 255 255 / 0.7);
+  --sheen: rgb(255 255 255 / 0.2);
   --key-side: #d2d2d9;
   --key-off: #5f5f68;
   --key-plain: #b9b9bf;
@@ -313,8 +315,8 @@
   --foil-5: oklch(0.55 0.21 295);
 }
 :root[data-theme="light"] :is(.case, .board, .floating, .tray) {
-  --key: #f0f0f3;
-  --key-side: #d6d6dd;
+  --key: #e9e9ee;
+  --key-side: #bcbcc6;
   --hover: #f6f6f8;
 }
 
@@ -341,9 +343,11 @@
   }
   :is(.cap, .hue) {
     --tint: oklch(from var(--c) 0.96 calc(c * 0.3) h);
+    --tint-face: oklch(from var(--c) 0.4 calc(c * 0.8) h);
   }
   :root[data-theme="light"] :is(.cap, .hue) {
     --tint: oklch(from var(--c) 0.3 calc(c * 0.8) h);
+    --tint-face: oklch(from var(--c) 0.87 calc(c * 0.72) h);
   }
   :root[data-theme="light"] {
     --ink: #000000;

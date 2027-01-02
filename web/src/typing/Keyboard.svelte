@@ -80,7 +80,7 @@
   );
   // no text has a sign in it, so its key is blank
   const sign = (ch: string) => !/^[a-z ]$/.test(ch);
-  // but for the home key of the right little finger: the finger rests on a key with a name, as the others do
+  // but for the home key of the right little finger: the finger rests on a key, as the others do
   const named = (ch: string) => homeKey(layout.rows, ch) === ch;
 
   let section: HTMLElement | undefined = $state();
@@ -115,7 +115,7 @@
     {const state = $derived(!sign(k.char) ? { unnamed: unnamed.includes(k.char), fill: space || !fills ? undefined : (fills[k.char] ?? 0) } : named(k.char) ? undefined : { blank: true })}
     {const now = $derived(k.char === next && next !== "")}
     <div
-      class={"at sharp-layer"}
+      class={["at sharp-layer", { now }]}
       style:left="{k.x}px"
       style:top="{k.y}px"
       style:width="{k.w}px"
@@ -124,7 +124,7 @@
     >
       <Cap
         key={k.char}
-        label={space || (fills && sign(k.char)) ? "" : k.char}
+        label={space || sign(k.char) ? "" : k.char}
         name={space ? T.name.space : k.char}
         {state}
         color={space ? undefined : k.color}
@@ -135,7 +135,7 @@
       />
     </div>
   {/each}
-  <Fingers {layout} {keys} next={to} lit={next} />
+  <Fingers {layout} {keys} next={to} lit={next} bumps={pulse !== undefined} />
 </section>
 
 <style>
@@ -153,5 +153,9 @@
   }
   .at {
     position: absolute;
+  }
+  /* its glow is over the keys on both sides */
+  .at.now {
+    z-index: 1;
   }
 </style>

@@ -67,9 +67,6 @@
   <span class="face">
     {#if s?.fill !== undefined}<i class="fill" style:clip-path="inset({100 - 100 * s.fill}% 0 0)"></i>{/if}
     {#if label && !s?.unnamed}<span class="legend" out:fade={{ duration: s?.unnamed ? ms(HIDE_MS) : 0, easing: linear }}>{label}</span>{/if}
-    {#if across}
-      <svg class="space" width="30" height="12" viewBox="0 0 24 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v5h20V2" /></svg>
-    {/if}
     {#if bump}<i class={["bump", { pulse }]} aria-hidden="true"></i>{/if}
     {@render children?.()}
   </span>
@@ -102,13 +99,14 @@
     border-radius: var(--round);
     background: var(--key);
   }
-  /* the highlight on the upper edge */
+  /* the light from above: along the upper edge, and fading down the cap */
   .face::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: var(--round);
     pointer-events: none;
+    background: linear-gradient(var(--sheen), transparent 70%);
     box-shadow: inset 0 1px 0 var(--key-edge);
   }
   .open > .face {
@@ -134,30 +132,25 @@
   .now > .face > .fill {
     visibility: hidden; /* the light has the whole key */
   }
-  /* where a real key has it: in the corner */
+  /* in the middle, over the fingertip */
   .legend {
     position: absolute;
     z-index: 2;
-    --more: min(var(--label) - 1, 0.25); /* a larger letter goes into the corner, clear of the fingertip */
-    top: calc(10px - 16px * var(--more));
-    left: calc(12px - 12px * var(--more));
-    font-size: calc(22px + 22px * var(--more));
+    inset: 13px 0 auto;
+    --more: min(var(--label) - 1, 0.25);
+    font-size: calc(24px + 24px * var(--more));
     font-weight: 600;
-    line-height: 1;
+    line-height: 24px;
+    text-align: center;
     text-transform: uppercase;
-  }
-  .space {
-    position: absolute;
-    inset: 0;
-    margin: auto;
   }
   .bump {
     position: absolute;
     z-index: 2;
-    bottom: 4px;
-    left: calc(50% - 11px);
-    width: 22px;
-    height: 3px;
+    bottom: 9px; /* where the other fingers have their dots */
+    left: calc(50% - 8px);
+    width: 16px;
+    height: 4px;
     border-radius: 2px;
     background: currentColor;
     opacity: 0.55;
@@ -182,11 +175,11 @@
   }
   .now > .face {
     background: var(--lit-face);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--lit-face) 40%, transparent);
     translate: 0 var(--down);
   }
-  /* on a light board its colour is close to the others */
-  :global(:root[data-theme="light"]) .now > .face::after {
-    box-shadow: inset 0 0 0 2px var(--lit-side);
+  .across.now > .face {
+    box-shadow: none;
   }
   .now:not(.open, .part) > .face {
     background: var(--lit);

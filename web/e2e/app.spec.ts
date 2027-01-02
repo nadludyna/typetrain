@@ -1396,7 +1396,7 @@ test("Learn: the 26 letters stand over the text in opening order, the open ones 
   await onWay(page, s.focus).hover();
   const focus = s.letters.find((l) => l.char === s.focus);
   await expect(page.locator("#tip")).toHaveText(`${Math.floor(focus?.level ?? 0)}%`);
-  // a key has its letter and nothing else; of the signs only the right pinky's home key has its own
+  // a key has its letter and nothing else, and the signs have none
   const keys = page.getByRole("region", { name: "Keyboard" }).locator("[data-key]");
   const said = await keys.evaluateAll((all) =>
     all.map((el) => {
@@ -1406,7 +1406,7 @@ test("Learn: the 26 letters stand over the text in opening order, the open ones 
     }),
   );
   expect(said.length).toBeGreaterThan(26);
-  for (const [key = "", text] of said) expect(text, `on the key "${key}"`).toBe(/[a-z;]/.test(key) ? key : "");
+  for (const [key = "", text] of said) expect(text, `on the key "${key}"`).toBe(/[a-z]/.test(key) ? key : "");
 });
 
 test("Learn: a round left by a reload counts nothing, and the space bar says nothing", async ({ page }) => {
@@ -2837,6 +2837,6 @@ test("Basics shows the active finger, rejects Caps Lock and explains the space b
   await expect(page.locator(".path .key.lit")).toHaveText("A");
   await page.keyboard.type("asdf");
   await expect(guide).toHaveCount(2);
-  await expect(space(page).locator("svg")).toBeVisible();
+  await expect(space(page)).toHaveClass(/now/);
   await expect(page.locator(".how")).toHaveText(en["basics.thumb"]);
 });

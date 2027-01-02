@@ -1,6 +1,6 @@
 <script lang="ts">
   // The end of a round, in the place of its text, the same in Learn and Reinforce: what the round got and the way on, its
-  // numbers, and every word of it, in a colour from the slowest to the fastest, with the letters that were wrong on a red patch. The
+  // numbers, and every word of it, in a colour from the slowest to the fastest, with the letters that were wrong on a soft red patch. The
   // row over it, the line under it and the board stay as the round left them, and nothing goes on by itself: Enter does, or
   // a click.
   import type { Attachment } from "svelte/attachments";
@@ -171,12 +171,12 @@
   .words i {
     font-style: normal;
   }
-  /* a whole patch, where the text has a soft one: a slow word is red too */
+  /* the ink on the patch of a mistake: a slow word is red too */
   .bad,
   .extra {
-    border-radius: 3px;
-    background: var(--bad);
-    color: var(--paper);
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--bad) 36%, transparent);
+    color: var(--ink);
   }
   /* beside the word, not in it */
   .extra {
