@@ -134,12 +134,12 @@
   --bad: #f8605e;
   /* what counts for the level in Reinforce: a word with no mistake, a round that has passed */
   --good-round: oklch(0.8 0.115 232);
-  /* the words of a round in its result, from the slowest to the fastest: red to green */
-  --pace-0: oklch(0.7 0.17 27);
-  --pace-1: oklch(0.78 0.14 58);
-  --pace-2: oklch(0.88 0.13 97);
-  --pace-3: oklch(0.85 0.15 126);
-  --pace-4: oklch(0.78 0.16 151);
+  /* the words of a round in its result, from the slowest to the fastest: grey to the blue of the speed line. Red is only for mistakes */
+  --pace-0: oklch(0.66 0.01 250);
+  --pace-1: oklch(0.7 0.04 240);
+  --pace-2: oklch(0.74 0.07 235);
+  --pace-3: oklch(0.78 0.1 232);
+  --pace-4: oklch(0.84 0.13 228);
   --aim-ink: 0.63 calc(c * 0.95) h; /* and as the ink of one still to type, as quiet as --muted */
   --lit-ink: 0.8 calc(c * 1.05) h; /* a finger's colour as the ink of a letter */
   --bad-soft-ink: rgb(248 96 94 / 0.16);
@@ -307,11 +307,11 @@
   --on-accent: #ffffff;
   --bad: #c92a2a;
   --good-round: oklch(0.52 0.125 242);
-  --pace-0: oklch(0.53 0.19 27);
-  --pace-1: oklch(0.55 0.13 52);
-  --pace-2: oklch(0.53 0.105 88);
-  --pace-3: oklch(0.52 0.12 126);
-  --pace-4: oklch(0.49 0.12 152);
+  --pace-0: oklch(0.56 0.01 250);
+  --pace-1: oklch(0.56 0.045 245);
+  --pace-2: oklch(0.54 0.075 243);
+  --pace-3: oklch(0.5 0.11 242);
+  --pace-4: oklch(0.45 0.14 242);
   --aim-ink: 0.59 calc(c * 0.95) h;
   --lit-ink: 0.46 calc(c * 1.15) h;
   --foil-1: oklch(0.6 0.21 355);

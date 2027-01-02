@@ -618,11 +618,11 @@ test("Progress shows every day of Learn or of Reinforce, and one of them under t
   await open(page, "progress", { stage: "practice" });
   const stage = (name: string) => page.locator(".progress").getByRole("button", { name, exact: true });
   const typed = page.locator(".year .day:not(.of-0)");
-  const total = page.locator(".plot p");
+  const total = page.locator("dd").first(); // active days
   const date = page.locator(".when"); // the card of one day
   const mark = page.locator(".mark");
   await expect(stage(en["nav.practice"])).toHaveAttribute("aria-pressed", "true"); // where the typist is
-  await expect(total).toContainText(`${await typed.count()} days`);
+  await expect(total).toHaveText(`${await typed.count()}`);
   await expect(mark.first()).toHaveText(/^Level \d+$/);
   await expect(page.locator(".board")).toBeHidden();
   await expect(date).toHaveCount(0);
@@ -633,7 +633,7 @@ test("Progress shows every day of Learn or of Reinforce, and one of them under t
   await expect(page.locator(".tie")).toHaveCount(await mark.count());
   expect(await page.locator(".dates span").count()).toBeGreaterThan(3);
   await expect(page.locator(".dates span").last()).toHaveText(/^\d+ [A-Z][a-z]+$/);
-  await expect(total).toContainText(`${await typed.count()} days`);
+  await expect(total).toHaveText(`${await typed.count()}`);
 
   await page.keyboard.press("ArrowLeft");
   await expect(date).toHaveText(/^\d+ \w+$/);
@@ -805,7 +805,9 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   const sent = page.waitForRequest("**/api/learn/results");
   await typeRound(page, DELAY);
   expect((await sent).postDataJSON().length).toBe("words-25");
-  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText(/^\d+ of 25 words correct$/);
+  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText(
+    /^\d+ of 25 words correct Mistakes come back$/,
+  );
   await expect.poll(() => marks(page)).toContain("s 50%");
 
   await goOn(page);
@@ -889,7 +891,7 @@ test("Learn keeps the check after four misses and changes the words", async ({ p
   );
   await typeRound(page, DELAY);
   await expect(result(page).getByRole("heading", { level: 2 })).toContainText("21 of 25");
-  await expect(result(page)).toContainText("You need 22 to pass.");
+  await expect(result(page)).toContainText("Need 22. Try again.");
   await expect(page.locator("[data-way] .miss")).toHaveCount(4);
   await expect.poll(() => marks(page)).toContain("s 75%");
   await goOn(page);
@@ -2534,15 +2536,15 @@ test("the reset is a quiet word in the footer of every mode once there are round
   await answered(page);
   await page.goto("/");
   const reset = foot(page);
-  const red = (l: Locator) =>
-    l.evaluate((el) => {
+  const red = (l: Locator, of: "color" | "backgroundColor" = "color") =>
+    l.evaluate((el, of) => {
       const pen = document.createElement("canvas").getContext("2d");
       if (!pen) return false;
-      pen.fillStyle = getComputedStyle(el).color;
+      pen.fillStyle = getComputedStyle(el)[of];
       pen.fillRect(0, 0, 1, 1);
       const [r = 0, g = 0, b = 0] = pen.getImageData(0, 0, 1, 1).data;
       return r > Math.max(g, b) + 60;
-    });
+    }, of);
   const rounds = async () => (await page.request.get("/api/export").then((r) => r.json())).rounds.length;
   await here(page, "Basics");
   await expect(reset).toBeDisabled(); // nothing to erase
@@ -2573,8 +2575,9 @@ test("the reset is a quiet word in the footer of every mode once there are round
   await expect.poll(() => red(reset), "open").toBe(true);
   await expect(panel.getByRole("button", { name: "Cancel" })).toBeFocused();
   await expect(panel).toHaveAccessibleDescription(en["data.forGood"]);
-  for (const way of [en["data.reset.learn"], en["data.reset.all"]])
-    expect(await red(panel.getByRole("button", { name: way })), way).toBe(true);
+  // one stage is red in its letters, everything is whole in red
+  expect(await red(panel.getByRole("button", { name: en["data.reset.learn"] }))).toBe(true);
+  expect(await red(panel.getByRole("button", { name: en["data.reset.all"] }), "backgroundColor")).toBe(true);
   await visit(page, "practice");
   await expect(panel).toHaveCount(0);
   await openReset(page);

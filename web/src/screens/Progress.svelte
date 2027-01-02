@@ -83,8 +83,11 @@
   board(Layer.screen, () => ({ shown: false })); // there is nothing to press
 </script>
 
-{#snippet number(n: number | string, unit: string)}
-  <span class="number"><b>{n}</b> {unit}</span>
+{#snippet total(name: string, n: number | string, unit = "", more = 0, unit2 = "")}
+  <div>
+    <dt>{name}</dt>
+    <dd><b>{n}</b>{#if unit}{" "}{unit}{/if}{#if more}{" "}<b>{more}</b> {unit2}{/if}</dd>
+  </div>
 {/snippet}
 
 {#if days && !days.length}
@@ -96,25 +99,24 @@
   <div class="place">
     <div class="progress appear">
       <div class="speed tray">
-        <div class="of" role="group" aria-label={T.nav.progress}>
-          {#each STAGES as stage (stage)}
-            <button type="button" class={{ on: stage === of }} aria-pressed={stage === of} disabled={!all?.[stage].length} onclick={() => ((chosen = stage), (picked = -1))}>{T.nav[stage]}</button>
-          {/each}
+        <div class="head">
+          <div class="of" role="group" aria-label={T.nav.progress}>
+            {#each STAGES as stage (stage)}
+              <button type="button" class={{ on: stage === of }} aria-pressed={stage === of} disabled={!all?.[stage].length} onclick={() => ((chosen = stage), (picked = -1))}>{T.nav[stage]}</button>
+            {/each}
+          </div>
+          <dl>
+            {@render total(T.progress.days, days.length)}
+            {#if minutes < 60}
+              {@render total(T.progress.time, minutes, T.progress.minutes)}
+            {:else}
+              {@render total(T.progress.time, Math.floor(minutes / 60), T.progress.hours, minutes % 60, T.progress.minutes)}
+            {/if}
+            {@render total(T.progress.wpm, whole(sum.wpm), T.live.wpm)}
+            {@render total(T.progress.accuracy, `${whole(sum.accuracy)}%`)}
+          </dl>
         </div>
-        <div class="chart">
-          {#key of}
-            <Speed {days} bind:picked card={!inYear}>
-              <p>
-                {@render number(days.length, T.progress.days(days.length))}
-                <span class="number">
-                  {#if minutes >= 60}<b>{Math.floor(minutes / 60)}</b> {T.progress.hours}{" "}{/if}{#if minutes % 60}<b>{minutes % 60}</b> {T.progress.minutes}{/if}
-                </span>
-                {@render number(whole(sum.wpm), T.live.wpm)}
-                {@render number(`${whole(sum.accuracy)}%`, T.result.accuracy)}
-              </p>
-            </Speed>
-          {/key}
-        </div>
+        <div class="chart">{#key of}<Speed {days} bind:picked card={!inYear} />{/key}</div>
       </div>
       <div class="year tray"><Year {days} bind:picked bind:over={inYear} /></div>
     </div>
@@ -132,48 +134,159 @@
     flex-direction: column;
     gap: 16px;
   }
-  /* the numbers of all the days stand on the chart, under the line, as large as they have room for */
-  p {
-    --word: max(var(--note), min(var(--say) * var(--label), 2.33cqw));
-    --figure: max(var(--say), min(var(--name) * var(--label), 3.25cqw));
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-around;
-    gap: 0 14px;
-    line-height: 1.2;
+  /* The row on top of the frame: two tabs, and the numbers of all the days. The open tab has the ground of the chart and no
+     line under it, so the two are one piece. Its neighbours lie lower: each has a ground of its own and a line around it,
+     which turns into the edge of the open tab in a curve, --round */
+  .head {
+    --round: 12px;
+    --line: #43434c; /* as the edge of the tray */
+    --far: var(--well);
+    --near: color-mix(in srgb, var(--well) 50%, var(--tray));
+    display: grid;
+    overflow: hidden;
+    height: clamp(46px, 9.8cqh, 62px);
+    flex: none;
+    border-radius: var(--corner) var(--corner) 0 0;
+    grid-template-columns: auto 1fr;
   }
-  /* no room for four in a row: two and two */
-  @container (max-width: 540px) {
-    p {
-      display: grid;
-      grid-template-columns: auto auto;
-    }
+  :global(:root[data-theme="light"]) .head {
+    --line: #d9d9df;
+    --near: color-mix(in srgb, var(--well) 30%, var(--tray));
   }
-  /* two words in the corner over the chart, the chosen one in the ink. They begin where the chart and the calendar do */
   .of {
     display: flex;
-    height: clamp(40px, 10cqh, 68px);
-    flex: none;
-    align-items: center;
-    padding-left: 24px;
-    gap: 22px;
   }
   button {
-    color: var(--faint);
+    position: relative;
+    padding: 0 clamp(14px, 3.1cqw, 27px);
+    border: 0 solid var(--line);
+    background: var(--far);
+    border-bottom-width: 1px;
+    color: var(--sub);
     font-size: calc(var(--say) * var(--label));
     font-weight: 600;
+    outline-offset: -5px; /* the frame would cut it off */
     transition: color 130ms var(--ease);
   }
-  button:is(.on, :hover:not(:disabled)) {
+  button:first-child {
+    border-right-width: 1px;
+    border-bottom-right-radius: var(--round);
+  }
+  button:last-child {
+    border-inline-width: 1px;
+    border-bottom-left-radius: var(--round);
+  }
+  button:hover:not(:disabled) {
     color: var(--ink);
   }
+  button.on {
+    z-index: 1; /* its corners cover the straight lines beside it */
+    border-color: transparent;
+    background: none;
+    color: var(--good-round);
+  }
+  button.on:hover:not(:disabled) {
+    color: var(--good-round);
+  }
   button:disabled {
-    opacity: 0.45;
+    color: var(--off);
+  }
+  /* the upper corners of the open tab, in which the ground beside it is seen */
+  button.on::before,
+  button.on::after {
+    content: "";
+    position: absolute;
+    top: -1px; /* into the edge of the frame */
+    width: calc(var(--round) + 1px);
+    height: calc(var(--round) + 1px);
+    background: radial-gradient(
+      circle at var(--at) 100%,
+      transparent calc(var(--round) - 0.25px),
+      var(--line) calc(var(--round) + 0.25px) calc(var(--round) + 0.75px),
+      var(--beside) calc(var(--round) + 1.25px)
+    );
+  }
+  button.on:last-child::before {
+    --at: 100%;
+    --beside: var(--far);
+    left: -2px;
+  }
+  button.on::after {
+    --at: 0%;
+    --beside: var(--near);
+    right: -2px;
+  }
+  button.on:first-child::after {
+    --beside: var(--far);
+  }
+  dl {
+    display: grid;
+    align-items: center;
+    padding-inline: 10px;
+    border: 0 solid var(--line);
+    background: var(--near);
+    border-bottom-width: 1px;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .of:has(:last-child.on) + dl {
+    border-left-width: 1px;
+    border-bottom-left-radius: var(--round);
+  }
+  dl div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    color: var(--sub);
+    font-size: max(var(--note), min(var(--note) * var(--label), 1.9cqw));
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  b {
+    color: var(--ink);
+    font-size: clamp(var(--say), min(var(--name) * var(--label), 3cqw, 4.2cqh), 28px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  /* too narrow for one row: the tabs share the upper edge, and the numbers stand under them, on the ground of the chart */
+  @container (max-width: 690px) {
+    .head {
+      height: auto;
+      grid-template-columns: 1fr;
+    }
+    .of {
+      display: grid;
+      height: 46px;
+      grid-template-columns: 1fr 1fr;
+    }
+    button:last-child {
+      border-right-width: 0;
+    }
+    button.on:last-child::after {
+      display: none;
+    }
+    dl,
+    .of:has(:last-child.on) + dl {
+      padding-top: 10px;
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+  }
+  @container (max-width: 420px) {
+    dl {
+      row-gap: 6px;
+      grid-template-columns: 1fr 1fr;
+    }
   }
   @media (forced-colors: active) {
     button.on {
       outline: 3px solid Highlight;
-      outline-offset: 4px;
+    }
+    button.on::before,
+    button.on::after {
+      display: none;
     }
   }
   .none h2 {
@@ -182,18 +295,6 @@
     line-height: calc(40px * var(--label));
     letter-spacing: -0.02em;
     white-space: nowrap;
-  }
-  .number {
-    color: var(--sub);
-    font-size: var(--word);
-    font-weight: 500;
-    white-space: nowrap;
-  }
-  b {
-    color: var(--ink);
-    font-size: var(--figure);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
   }
   .speed {
     display: flex;

@@ -115,7 +115,7 @@ test("a word with a mistake comes back at the end of the text until it is right,
   await expect(result(page)).toHaveCount(0);
   await expect(page.locator("[data-way] .miss")).toHaveCount(1);
   await typeRound(page, DELAY);
-  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText("24 of 25 words correct");
+  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText("24 of 25 words correct Mistakes come back");
   await expect(result(page).locator(".flaw")).toHaveText([first]);
   await expect(result(page).locator(".word"), "every word of the round").toHaveCount(25);
   await expect(result(page).getByText(`${en["result.mistakes"]}: ${first}`)).toBeAttached();
@@ -361,7 +361,7 @@ test("a level passed is said once its round is over, and the next one begins wit
   await typeRound(page);
   await expect(result(page).getByRole("heading", { level: 2 })).toHaveText("You finished level 2");
   await expect(speed, "the speed is in the result now").toHaveText("25");
-  await expect(result(page).locator("[data-numbers]")).toHaveText(/^\d+ WPM\s+100% accuracy\s+\d+ seconds$/);
+  await expect(result(page).locator("[data-numbers]")).toHaveText(/^\d+ WPM\s+100% keys right\s+\d+ seconds$/);
   await expect(result(page).locator(".scale")).toHaveText(`${en["result.slowest"]}${en["result.fastest"]}`);
   await result(page).locator(".word").first().hover();
   await expect(page.getByRole("tooltip")).toHaveText(/^\d+ WPM$/);

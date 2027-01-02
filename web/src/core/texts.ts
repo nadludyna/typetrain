@@ -56,8 +56,11 @@ export const T = {
   go: s("go"),
   progress: {
     none: s("progress.none"),
-    /** over the numbers of all its days */
-    /** after the number of them */ days: (n: number) => s(n === 1 ? "progress.day" : "progress.days"),
+    /** under the numbers of all its days */
+    days: s("progress.days"),
+    time: s("progress.time"),
+    wpm: s("progress.wpm"),
+    accuracy: s("progress.accuracy"),
     minutes: s("progress.minutes"),
     hours: s("progress.hours"),
     speed: s("progress.speed"),
@@ -138,6 +141,9 @@ export const T = {
     timeUnit: (seconds: number) => s(seconds < 60 ? "result.seconds" : "result.minutes"),
     clean: s("result.clean"),
     accuracy: s("result.accuracy"),
+    /** the same beside the number of words: it is of the keys pressed */
+    keys: s("result.keys"),
+    back: s("result.back"),
     speed: s("result.speed"),
   },
   data: {

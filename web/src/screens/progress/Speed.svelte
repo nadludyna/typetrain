@@ -1,15 +1,14 @@
 <script lang="ts">
   // The speed of the days with a round of one stage, each day as far from the next. The line shows where it goes (core/days.ts,
   // trend), and the pale dots around it are the days. What was reached stands over it, each thing tied to its day: a letter
-  // learnt is a key in its finger's colour, a level of Reinforce has its name. Under it are the numbers of all the days, and the dates of some.
-  import type { Snippet } from "svelte";
+  // learnt is a key in its finger's colour, a level of Reinforce has its name. Under it are the dates of some of the days.
   import type { Day } from "../../core/api-types";
   import { curve, dates, marksOf, noon, spread, ticks, trend } from "../../core/days";
   import { fingerColor } from "../../core/keys";
   import { dayOf, T } from "../../core/texts";
   import Card from "./Card.svelte";
 
-  let { days, picked = $bindable(), card, children }: { days: Day[]; /** the day looked at, -1 for none */ picked: number; /** its numbers stand here */ card: boolean; /** the numbers of all the days, under the line */ children: Snippet } = $props();
+  let { days, picked = $bindable(), card }: { days: Day[]; /** the day looked at, -1 for none */ picked: number; /** its numbers stand here */ card: boolean } = $props();
 
   // px from the middle of a mark to the next one
   const LETTER = 28;
@@ -21,12 +20,9 @@
 
   let width = $state(0);
   let height = $state(0);
-  let foot = $state(0); // the height of the numbers and their air
   const scale = $derived(ticks(days.map((d) => d.wpm)));
   const x = (day: number) => (days.length > 1 ? (width * day) / (days.length - 1) : width / 2);
-  // the lowest speed stands over the numbers, so the line never meets them
-  const base = $derived(Math.max(height - foot, 0));
-  const y = (wpm: number) => base * (1 - (wpm - scale.low) / (scale.high - scale.low));
+  const y = (wpm: number) => height * (1 - (wpm - scale.low) / (scale.high - scale.low));
   const smooth = $derived(trend(days.map((d) => d.wpm)));
   const line = $derived(curve(smooth.map(y), x(0), x(1) - x(0)));
   const marks = $derived(marksOf(days));
@@ -67,7 +63,7 @@
     <svg {width} {height}>
       <defs><linearGradient id="under-line" x1="0" x2="0" y1="0" y2="1"><stop class="over" offset="0" /><stop class="down" offset="1" /></linearGradient></defs>
       <path class="under-it" d="{line}V{height}H{x(0)}Z" />
-      {#if picked >= 0}<line class="appear" y2={base} style:translate="{x(picked)}px" />{/if}
+      {#if picked >= 0}<line class="appear" y2={height} style:translate="{x(picked)}px" />{/if}
       {#each marks as m, i (i)}
         {const at = $derived(places[i])}
         {#if typeof at === "number"}
@@ -83,7 +79,6 @@
       {/each}
       <circle class="day" r="7" style:translate="{x(shown)}px {y(days[shown]?.wpm ?? 0)}px" />
     </svg>
-    <div class="all" bind:clientHeight={foot}>{@render children()}</div>
     <!-- the mouse finds the nearest day anywhere over the chart; the arrow keys do the same (Progress.svelte) -->
     <div class="reach" role="presentation" onpointermove={point} onpointerleave={() => (picked = -1)}></div>
     {#if card && day}<Card {day} x={x(picked)} y={under ? low + 18 : high - 18} {under} {width} />{/if}
@@ -98,7 +93,7 @@
     display: flex;
     height: 100%;
     flex-direction: column;
-    padding: 8px 24px 14px calc(34px + 42px * var(--label));
+    padding: clamp(8px, 2.6cqh, 16px) 24px 14px calc(34px + 42px * var(--label));
   }
   .plot {
     position: relative;
@@ -183,11 +178,6 @@
   .each {
     fill: color-mix(in oklab, var(--good-round) 55%, var(--tray));
     stroke: none;
-  }
-  .all {
-    position: absolute;
-    inset: auto 0 0;
-    padding-block: clamp(4px, 1.8cqh, 14px);
   }
   .reach {
     position: absolute;

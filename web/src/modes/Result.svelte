@@ -56,7 +56,7 @@
   <div class="parts">
     <div class="numbers" data-numbers>
       {#if result.round.wpm}{@render number(whole(result.round.wpm), T.live.wpm)}{/if}
-      {@render number(`${whole(result.round.accuracy)}%`, T.result.accuracy)}
+      {@render number(`${whole(result.round.accuracy)}%`, T.result.keys)}
       {@render number(T.result.time(result.seconds), T.result.timeUnit(result.seconds))}
     </div>
     <!-- a screen reader gets the words that had a mistake: a colour says nothing to it -->
@@ -196,6 +196,9 @@
       font-size: var(--say);
       line-height: 26px;
     }
+    small {
+      font-size: var(--note);
+    }
     .parts {
       font-size: var(--note);
     }
@@ -227,6 +230,9 @@
     h2 {
       font-size: var(--say);
       line-height: 26px;
+    }
+    small {
+      font-size: var(--note);
     }
     .parts {
       flex-direction: column;

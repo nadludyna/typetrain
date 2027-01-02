@@ -57,7 +57,7 @@
 </div>
 
 {#snippet way(what: Erase)}
-  <button type="button" class="way h-8 flex-none rounded-lg px-3 text-(length:--note) font-semibold whitespace-nowrap" onclick={() => erase(what)}>{T.data.reset[what]}</button>
+  <button type="button" class={["way", { every: what === "all" }, "h-8 flex-none rounded-lg px-3 text-(length:--note) font-semibold whitespace-nowrap"]} onclick={() => erase(what)}>{T.data.reset[what]}</button>
 {/snippet}
 
 <style>
@@ -69,6 +69,18 @@
   .way:hover {
     background: color-mix(in oklab, var(--bad) 20%, transparent);
     color: color-mix(in oklab, var(--bad) 65%, var(--ink));
+  }
+  /* everything is another size of loss than one stage: whole in red, and apart from it */
+  .every {
+    background: var(--bad);
+    color: var(--on-accent);
+  }
+  .every:hover {
+    background: color-mix(in oklab, var(--bad) 88%, var(--ink));
+    color: var(--on-accent);
+  }
+  .way:not(.every) {
+    margin-bottom: 8px;
   }
   .erase:not(:disabled):is(:hover, [aria-expanded="true"]) {
     color: var(--bad);
