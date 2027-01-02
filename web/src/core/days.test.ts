@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { curve, dateOf, marksOf, noon, overall, shade, spread, ticks, trend, year } from "./days";
+import { curve, dateOf, dates, marksOf, noon, overall, shade, spread, ticks, trend, year } from "./days";
 
 describe("the calendar", () => {
   it("ends today and has 53 weeks that begin on Monday, in any time of the year", () => {
@@ -47,6 +47,15 @@ describe("the chart", () => {
       expect(at.at(-1)).toBe(high);
       expect(at.length, `${speeds}`).toBeLessThanOrEqual(4);
     }
+  });
+
+  it("has the dates of some days at even steps, up to the last one", () => {
+    expect(dates(0, 6)).toEqual([]);
+    expect(dates(1, 6)).toEqual([0]);
+    expect(dates(3, 6)).toEqual([0, 1, 2]);
+    expect(dates(21, 6)).toEqual([0, 4, 8, 12, 16, 20]);
+    expect(dates(23, 6)).toEqual([2, 7, 12, 17, 22]);
+    expect(dates(40, 1)).toEqual([0, 39]);
   });
 
   it("shows where the speed goes, and begins and ends where the days do", () => {

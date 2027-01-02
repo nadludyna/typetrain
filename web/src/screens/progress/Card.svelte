@@ -6,7 +6,7 @@
   import { whole } from "../../modes/look";
   import { dated, T } from "../../core/texts";
 
-  const { day, x, y, width }: { day: Day; /** px in a place `width` wide */ x: number; y: number; width: number } = $props();
+  const { day, x, y, width, under = false }: { day: Day; /** px in a place `width` wide */ x: number; y: number; width: number; /** under that place, not over it */ under?: boolean } = $props();
 
   const minutes = $derived(Math.max(1, Math.round(day.minutes)));
 </script>
@@ -15,7 +15,7 @@
   <span><b>{n}</b> {unit}</span>
 {/snippet}
 
-<div class="card floating appear" role="status" style:translate="calc({x}px - {(100 * x) / (width || 1)}%) calc({y}px - 100%)">
+<div class="card floating appear" role="status" style:translate="calc({x}px - {(100 * x) / (width || 1)}%) calc({y}px - {under ? 0 : 100}%)">
   <b class="when">{dated(noon(day.date))}</b>
   <p>
     {@render number(whole(day.wpm), T.live.wpm)}

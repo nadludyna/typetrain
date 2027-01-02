@@ -130,95 +130,76 @@
     flex-direction: column;
     gap: 16px;
   }
-  /* the numbers stand evenly from their name to the right edge of the chart, as large as they have room for */
+  /* the numbers stand evenly under their name, from edge to edge, as large as they have room for */
   .sum {
     --word: max(var(--note), min(var(--say) * var(--label), 2.33cqw));
     --figure: max(var(--say), min(var(--name) * var(--label), 3.25cqw));
-    display: flex;
     flex: none;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 2px calc(var(--figure) * 0.85);
-    padding: clamp(12px, 4cqh, 26px) 34px clamp(0px, 1.6cqh, 12px) 20px;
+    padding: clamp(8px, 2.6cqh, 18px) 40px clamp(0px, 1.6cqh, 12px) 20px;
     line-height: 1.2;
   }
   .sum p {
-    display: contents;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 calc(var(--figure) * 0.85);
   }
   .what {
     color: var(--sub);
-    font-size: var(--word);
+    font-size: calc(var(--note) * var(--label));
     font-weight: 500;
   }
-  /* the chart has two pages, and their names are its upper edge: the open one is of one piece with the chart, the other
-     lies behind it. The open page is round at every corner, so the one behind shows beside each of them */
+  /* two tabs in the frame of the chart, on a line across it: the open one has no line under it, so the chart is its page */
   .of {
-    display: grid;
+    display: flex;
     flex: none;
-    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 12px 28px 0;
+    border-bottom: 1px solid var(--ghost);
   }
   button {
-    --round: 16px;
-    --behind: color-mix(in srgb, var(--ink) 7%, var(--tray));
+    --round: 12px;
     position: relative;
-    padding: 10px 12px;
-    border: 0 solid var(--ghost);
-    border-bottom-width: 1px;
-    background: var(--behind);
+    margin-bottom: -1px;
+    padding: 6px 20px 8px;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: var(--round) var(--round) 0 0;
     color: var(--faint);
     font-size: calc(var(--say) * var(--label));
     font-weight: 600;
     line-height: 1.3;
     transition: color 130ms var(--ease);
   }
-  button:first-child {
-    --at: 100% 100%;
-    border-right-width: 1px;
-    border-radius: var(--corner) 0 var(--round);
+  button:is(.on, :hover:not(:disabled)) {
+    color: var(--ink);
   }
-  button:last-child {
-    --at: 0 100%;
-    border-left-width: 1px;
-    border-radius: 0 var(--corner) 0 var(--round);
+  button.on {
+    border-color: var(--ghost);
+    background: var(--tray);
   }
-  /* what shows beside two corners of the open page: that of its name, and that of the chart under the name behind */
-  button:not(.on)::before,
-  button:not(.on)::after {
+  /* the line goes up into the tab and down from it in a curve */
+  button.on::before,
+  button.on::after {
     content: "";
     position: absolute;
+    bottom: 0;
     width: var(--round);
     height: var(--round);
     background: radial-gradient(
       circle at var(--at),
       transparent calc(var(--round) - 1.25px),
       var(--ghost) calc(var(--round) - 0.75px) calc(var(--round) - 0.25px),
-      var(--behind) calc(var(--round) + 0.25px)
+      var(--tray) calc(var(--round) + 0.25px)
     );
-    pointer-events: none;
   }
-  button:first-child::before {
-    top: 0;
-    left: 100%;
-  }
-  button:first-child::after {
-    top: 100%;
-    left: 0;
-  }
-  button:last-child::before {
-    top: 0;
+  button.on::before {
+    --at: 0 0;
     right: 100%;
   }
-  button:last-child::after {
-    top: 100%;
-    right: 0;
-  }
-  button:is(.on, :hover:not(:disabled)) {
-    color: var(--ink);
-  }
-  button.on {
-    border-color: transparent;
-    background: none;
+  button.on::after {
+    --at: 100% 0;
+    left: 100%;
   }
   button:disabled {
     opacity: 0.45;
@@ -231,8 +212,8 @@
       outline: 3px solid Highlight;
       color: CanvasText;
     }
-    button:not(.on)::before,
-    button:not(.on)::after {
+    button.on::before,
+    button.on::after {
       display: none;
     }
   }
@@ -275,15 +256,6 @@
     align-items: center;
     justify-content: center;
     gap: 24px;
-  }
-  /* too narrow for one row: the name stands over the numbers */
-  @container (max-width: 560px) {
-    .sum {
-      justify-content: flex-start;
-    }
-    .what {
-      width: 100%;
-    }
   }
   /* too low for both: the line has the place */
   @media (max-height: 33.99em) {

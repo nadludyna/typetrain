@@ -47,6 +47,13 @@ export function ticks(speeds: number[]): { low: number; high: number; at: number
   return { low, high, at: Array.from({ length: (high - low) / step + 1 }, (_, i) => low + i * step) };
 }
 
+/** dates is which of `count` days have their date under the chart: the last one and, at even steps back from it, others,
+ * `most` at most. */
+export function dates(count: number, most: number): number[] {
+  const step = Math.max(1, Math.ceil((count - 1) / Math.max(1, most - 1)));
+  return Array.from({ length: count }, (_, i) => i).filter((i) => (count - 1 - i) % step === 0);
+}
+
 /** overall is all the days as one: a longer day counts for more in the speed and the accuracy. */
 export function overall(days: Day[]): { minutes: number; wpm: number; accuracy: number } {
   const sum = (of: (d: Day) => number) => days.reduce((all, d) => all + of(d), 0);

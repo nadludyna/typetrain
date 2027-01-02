@@ -632,6 +632,8 @@ test("Progress shows every day of Learn or of Reinforce, and one of them under t
   await expect(stage(en["nav.learn"])).toHaveAttribute("aria-pressed", "true");
   await expect(mark.first()).toHaveText(/^[A-Z]$/);
   await expect(page.locator(".tie")).toHaveCount(await mark.count());
+  expect(await page.locator(".dates span").count()).toBeGreaterThan(3);
+  await expect(page.locator(".dates span").last()).toHaveText(/^\d+ [A-Z][a-z]+$/);
   await expect(total).toContainText(`${await typed.count()} days`);
 
   await page.keyboard.press("ArrowLeft");

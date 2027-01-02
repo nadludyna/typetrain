@@ -30,6 +30,8 @@ const shortMonth = new Intl.DateTimeFormat("en-GB", { month: "short" });
 export const dated = (d: Date) => dayMonth.format(d);
 /** monthOf is the short name of its month: Nov. */
 export const monthOf = (d: Date) => shortMonth.format(d);
+/** dayOf is a day in few letters: 14 Nov. */
+export const dayOf = (d: Date) => `${d.getDate()} ${monthOf(d)}`;
 
 export const T = {
   phone: s("phone"),

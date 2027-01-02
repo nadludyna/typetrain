@@ -1,11 +1,11 @@
 <script lang="ts">
   // The speed of the days with a round of one stage, each day as far from the next. The line shows where it goes (core/days.ts,
-  // trend), and the pale dots around it are the days. What was reached stands under it, each thing tied to its day: a letter
-  // learnt is a key in its finger's colour, a level of Reinforce has its name.
+  // trend), and the pale dots around it are the days. What was reached stands over it, each thing tied to its day: a letter
+  // learnt is a key in its finger's colour, a level of Reinforce has its name. Under it are the dates of some of the days.
   import type { Day } from "../../core/api-types";
-  import { curve, marksOf, noon, spread, ticks, trend } from "../../core/days";
+  import { curve, dates, marksOf, noon, spread, ticks, trend } from "../../core/days";
   import { fingerColor } from "../../core/keys";
-  import { dated, T } from "../../core/texts";
+  import { dayOf, T } from "../../core/texts";
   import Card from "./Card.svelte";
 
   let { days, picked = $bindable(), card }: { days: Day[]; /** the day looked at, -1 for none */ picked: number; /** its numbers stand here */ card: boolean } = $props();
@@ -13,6 +13,9 @@
   // px from the middle of a mark to the next one
   const LETTER = 28;
   const LEVEL = 84;
+  const LIFT = 10; // from the marks down to the chart
+  const CARD = 90; // the height of the card of a day, and what stands between them
+  const DATE = 104;
   const DOTS = 6; // px between two days, the least with a dot for each
 
   let width = $state(0);
@@ -24,11 +27,14 @@
   const line = $derived(curve(smooth.map(y), x(0), x(1) - x(0)));
   const marks = $derived(marksOf(days));
   const places = $derived(spread(marks.map((m) => x(m.day)), marks.some((m) => m.level) ? LEVEL : LETTER, width));
-  const first = $derived(days[0]);
-  const last = $derived(days.length > 1 ? days.at(-1) : undefined);
+  const named = $derived(dates(days.length, Math.floor(width / DATE) + 1));
   const day = $derived(days[picked]);
   const shown = $derived(picked < 0 ? days.length - 1 : picked);
 
+  // the card stands over the day, or under it where it would cover what was reached
+  const high = $derived(Math.min(y(day?.wpm ?? 0), y(smooth[picked] ?? 0)));
+  const low = $derived(Math.max(y(day?.wpm ?? 0), y(smooth[picked] ?? 0)));
+  const under = $derived(high < CARD && height - low >= CARD);
   const aside = $derived(marks.some((m) => m.day === picked)); // the others step back beside what was reached that day
 
   function point(e: PointerEvent & { currentTarget: HTMLElement }) {
@@ -39,11 +45,19 @@
 </script>
 
 <div class="speed" role="img" aria-label={T.progress.speed}>
+  <div class="marks" style:margin-bottom="{LIFT}px">
+    <span class="unit">{T.live.wpm}</span>
+    {#each marks as m, i (i)}
+      {const at = $derived(places[i])}
+      {#if at !== null && at !== undefined}
+        <span class={["mark", m.letter ? "hue" : "level", { aside: aside && picked !== m.day, up: picked === m.day }]} style:left="{at}px" role="presentation" onpointerenter={() => (picked = m.day)} onpointerleave={() => (picked = -1)} style:--c={m.letter ? fingerColor(m.letter) : undefined}>{m.letter ? m.letter.toUpperCase() : T.level.at(m.level)}</span>
+      {/if}
+    {/each}
+  </div>
   <div class="plot" bind:clientWidth={width} bind:clientHeight={height}>
     {#each scale.at as wpm (wpm)}
       <i class="rule" style:top="{y(wpm)}px"></i><span class="tick" style:top="{y(wpm)}px">{wpm}</span>
     {/each}
-    <span class="unit">{T.live.wpm}</span>
     <svg {width} {height}>
       <defs><linearGradient id="under-line" x1="0" x2="0" y1="0" y2="1"><stop class="over" offset="0" /><stop class="down" offset="1" /></linearGradient></defs>
       <path class="under-it" d="{line}V{height}H{x(0)}Z" />
@@ -52,7 +66,7 @@
         {const at = $derived(places[i])}
         {#if typeof at === "number"}
           <g class={["tie", m.letter ? "hue" : "level", { aside: aside && picked !== m.day }]} style:--c={m.letter ? fingerColor(m.letter) : undefined}>
-            <path d="M{at} {height}L{x(m.day)} {y(smooth[m.day] ?? 0)}" />
+            <path d="M{at} {-LIFT}L{x(m.day)} {y(smooth[m.day] ?? 0)}" />
           </g>
         {/if}
       {/each}
@@ -65,20 +79,11 @@
     </svg>
     <!-- the mouse finds the nearest day anywhere over the chart; the arrow keys do the same (Progress.svelte) -->
     <div class="reach" role="presentation" onpointermove={point} onpointerleave={() => (picked = -1)}></div>
-    {#if card && day}<Card {day} x={x(picked)} y={y(Math.max(day.wpm, smooth[picked] ?? 0)) - 18} {width} />{/if}
+    {#if card && day}<Card {day} x={x(picked)} y={under ? low + 18 : high - 18} {under} {width} />{/if}
   </div>
-  {#if marks.length}<div class="marks">
-    {#each marks as m, i (i)}
-      {const at = $derived(places[i])}
-      {#if at !== null && at !== undefined}
-        <span class={["mark", m.letter ? "hue" : "level", { aside: aside && picked !== m.day, up: picked === m.day }]} style:left="{at}px" role="presentation" onpointerenter={() => (picked = m.day)} onpointerleave={() => (picked = -1)} style:--c={m.letter ? fingerColor(m.letter) : undefined}>{m.letter ? m.letter.toUpperCase() : T.level.at(m.level)}</span>
-      {/if}
-    {/each}
-  </div>{/if}
-  <p class={["under", { one: !last }]}>
-    {#if first}<span>{dated(noon(first.date))}</span>{/if}
-    {#if last}<span>{dated(noon(last.date))}</span>{/if}
-  </p>
+  <div class="dates">
+    {#each named as i (i)}<span style:left="{x(i)}px">{dayOf(noon(days[i]?.date ?? ""))}</span>{/each}
+  </div>
 </div>
 
 <style>
@@ -86,8 +91,7 @@
     display: flex;
     height: 100%;
     flex-direction: column;
-    gap: 10px;
-    padding: calc(16px + 28px * var(--label)) 34px 14px calc(28px + 42px * var(--label));
+    padding: 8px 40px 14px calc(28px + 42px * var(--label));
   }
   .plot {
     position: relative;
@@ -113,8 +117,9 @@
   /* over the numbers it is the unit of */
   .unit {
     position: absolute;
+    top: 50%;
     right: calc(100% + 14px);
-    bottom: calc(100% + 18px);
+    translate: 0 -50%;
     color: var(--sub);
     font-size: calc(var(--note) * var(--label));
     font-weight: 500;
@@ -192,18 +197,31 @@
   .at.level {
     fill: var(--good-round);
   }
-  .under {
-    display: flex;
+  /* each under a mark on the lower edge of the chart */
+  .dates {
+    position: relative;
+    height: calc(12px + 20px * var(--label));
     flex: none;
-    justify-content: space-between;
-    column-gap: 16px;
     color: var(--sub);
     font-size: calc(var(--note) * var(--label));
     font-weight: 500;
     line-height: calc(20px * var(--label));
+    white-space: nowrap;
   }
-  .under.one {
-    justify-content: center;
+  .dates span {
+    position: absolute;
+    top: 12px;
+    translate: -50% 0;
+  }
+  .dates span::before {
+    content: "";
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    width: 1.5px;
+    height: 8px;
+    background: var(--faint);
+    translate: -50% 0;
   }
   .marks {
     position: relative;
