@@ -355,7 +355,9 @@ test("a level passed is said once its round is over, and the next one begins wit
   const speed = page.locator("[data-speed]");
   await expect(speed).not.toHaveText("25");
   expect(Number(await speed.textContent()), "a speed of three digits").toBeGreaterThan(99);
-  expect(await starts(), "the bars with 80% and 25 words, then with the speed").toEqual(before);
+  // the number and the room kept after it are each rounded to 1/64 of a pixel
+  for (const [i, x] of (await starts()).entries())
+    expect(x, "the bars with 80% and 25 words, then with the speed").toBeCloseTo(before[i] ?? Number.NaN, 1);
   await typeRound(page);
   await expect(result(page).getByRole("heading", { level: 2 })).toHaveText("You finished level 2");
   await expect(speed, "the speed is in the result now").toHaveText("25");
