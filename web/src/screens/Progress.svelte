@@ -130,12 +130,12 @@
     flex-direction: column;
     gap: 16px;
   }
-  /* the numbers stand evenly under their name, from edge to edge, as large as they have room for */
+  /* the numbers stand evenly from edge to edge, their name over the middle of them, as large as they have room for */
   .sum {
     --word: max(var(--note), min(var(--say) * var(--label), 2.33cqw));
     --figure: max(var(--say), min(var(--name) * var(--label), 3.25cqw));
     flex: none;
-    padding: clamp(8px, 2.6cqh, 18px) 40px clamp(0px, 1.6cqh, 12px) 20px;
+    padding: clamp(4px, 2cqh, 16px) 40px clamp(4px, 2.8cqh, 22px);
     line-height: 1.2;
   }
   .sum p {
@@ -145,26 +145,27 @@
     gap: 0 calc(var(--figure) * 0.85);
   }
   .what {
-    color: var(--sub);
-    font-size: calc(var(--note) * var(--label));
-    font-weight: 500;
+    margin-bottom: clamp(2px, 1.6cqh, 12px);
+    color: var(--ink);
+    font-size: calc(var(--say) * var(--label));
+    font-weight: 600;
+    text-align: center;
   }
-  /* two tabs in the frame of the chart, on a line across it: the open one has no line under it, so the chart is its page */
+  /* two tabs that hang from the upper edge of the chart's frame: the open one is drawn in one line with it, and has
+     no edge in the light theme, as the frame has none */
   .of {
     display: flex;
     flex: none;
     gap: 4px;
-    padding: 12px 28px 0;
-    border-bottom: 1px solid var(--ghost);
+    padding: 0 28px;
   }
   button {
     --round: 12px;
     position: relative;
-    margin-bottom: -1px;
-    padding: 6px 20px 8px;
+    padding: 8px 20px;
     border: 1px solid transparent;
-    border-bottom: 0;
-    border-radius: var(--round) var(--round) 0 0;
+    border-top: 0;
+    border-radius: 0 0 var(--round) var(--round);
     color: var(--faint);
     font-size: calc(var(--say) * var(--label));
     font-weight: 600;
@@ -175,30 +176,35 @@
     color: var(--ink);
   }
   button.on {
-    border-color: var(--ghost);
-    background: var(--tray);
+    --fill: color-mix(in srgb, var(--ink) 7%, var(--tray));
+    --edge: var(--ghost);
+    border-color: var(--edge);
+    background: var(--fill);
   }
-  /* the line goes up into the tab and down from it in a curve */
+  :global(:root[data-theme="light"]) button.on {
+    --edge: var(--fill);
+  }
+  /* the edge goes down into the tab and up from it in a curve */
   button.on::before,
   button.on::after {
     content: "";
     position: absolute;
-    bottom: 0;
+    top: 0;
     width: var(--round);
     height: var(--round);
     background: radial-gradient(
       circle at var(--at),
       transparent calc(var(--round) - 1.25px),
-      var(--ghost) calc(var(--round) - 0.75px) calc(var(--round) - 0.25px),
-      var(--tray) calc(var(--round) + 0.25px)
+      var(--edge) calc(var(--round) - 0.75px) calc(var(--round) - 0.25px),
+      var(--fill) calc(var(--round) + 0.25px)
     );
   }
   button.on::before {
-    --at: 0 0;
+    --at: 0 100%;
     right: 100%;
   }
   button.on::after {
-    --at: 100% 0;
+    --at: 100% 100%;
     left: 100%;
   }
   button:disabled {
