@@ -96,22 +96,25 @@
   <div class="place">
     <div class="progress appear">
       <div class="speed tray">
-        <div class="top">
-          <div class="of" role="group" aria-label={T.nav.progress}>
-            {#each STAGES as stage (stage)}
-              <button type="button" class={{ on: stage === of }} aria-pressed={stage === of} disabled={!all?.[stage].length} onclick={() => ((chosen = stage), (picked = -1))}>{T.nav[stage]}</button>
-            {/each}
-          </div>
-          <p>
-            {@render number(days.length, T.progress.days(days.length))}
-            <span class="number">
-              {#if minutes >= 60}<b>{Math.floor(minutes / 60)}</b> {T.progress.hours}{" "}{/if}{#if minutes % 60}<b>{minutes % 60}</b> {T.progress.minutes}{/if}
-            </span>
-            {@render number(whole(sum.wpm), T.live.wpm)}
-            {@render number(`${whole(sum.accuracy)}%`, T.result.accuracy)}
-          </p>
+        <div class="of" role="group" aria-label={T.nav.progress}>
+          {#each STAGES as stage (stage)}
+            <button type="button" class={{ on: stage === of }} aria-pressed={stage === of} disabled={!all?.[stage].length} onclick={() => ((chosen = stage), (picked = -1))}>{T.nav[stage]}</button>
+          {/each}
         </div>
-        <div class="chart">{#key of}<Speed {days} bind:picked card={!inYear} />{/key}</div>
+        <div class="chart">
+          {#key of}
+            <Speed {days} bind:picked card={!inYear}>
+              <p>
+                {@render number(days.length, T.progress.days(days.length))}
+                <span class="number">
+                  {#if minutes >= 60}<b>{Math.floor(minutes / 60)}</b> {T.progress.hours}{" "}{/if}{#if minutes % 60}<b>{minutes % 60}</b> {T.progress.minutes}{/if}
+                </span>
+                {@render number(whole(sum.wpm), T.live.wpm)}
+                {@render number(`${whole(sum.accuracy)}%`, T.result.accuracy)}
+              </p>
+            </Speed>
+          {/key}
+        </div>
       </div>
       <div class="year tray"><Year {days} bind:picked bind:over={inYear} /></div>
     </div>
@@ -129,66 +132,48 @@
     flex-direction: column;
     gap: 16px;
   }
-  /* one row over the line: the switch, and the numbers of all the days, as large as they have room for. Too narrow for
-     both, the numbers are under it. They end where the line and the calendar do */
-  .top {
+  /* the numbers of all the days stand on the chart, under the line, as large as they have room for */
+  p {
     --word: max(var(--note), min(var(--say) * var(--label), 2.33cqw));
     --figure: max(var(--say), min(var(--name) * var(--label), 3.25cqw));
     display: flex;
-    flex: none;
     flex-wrap: wrap;
-    align-items: center;
-    margin-bottom: clamp(0px, 1.2cqh, 8px);
-    gap: 8px 12px;
+    justify-content: space-around;
+    gap: 0 14px;
     line-height: 1.2;
   }
-  p {
-    display: flex;
-    flex-wrap: wrap;
-    max-width: calc(100% - 48px);
-    margin-inline: auto 24px;
-    gap: 0 clamp(14px, 3.7cqw, 32px);
+  /* no room for four in a row: two and two */
+  @container (max-width: 540px) {
+    p {
+      display: grid;
+      grid-template-columns: auto auto;
+    }
   }
-  /* the corner of the frame itself, in two halves, the chosen one filled */
+  /* two words in the corner over the chart, the chosen one in the ink. They begin where the chart and the calendar do */
   .of {
-    display: grid;
+    display: flex;
+    height: clamp(40px, 10cqh, 68px);
     flex: none;
-    overflow: hidden;
-    border: solid var(--ghost);
-    border-width: 0 1px 1px 0;
-    border-radius: var(--corner) 0 16px;
-    margin-right: auto;
-    grid-template-columns: 1fr 1fr;
-  }
-  :global(:root[data-theme="light"]) .of {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--ink) 4%, var(--tray));
+    align-items: center;
+    padding-left: 24px;
+    gap: 22px;
   }
   button {
-    height: clamp(40px, 9cqh, 60px);
-    padding: 0 clamp(12px, 2.2cqw, 20px);
-    color: var(--sub);
-    font-size: calc(var(--note) * var(--label));
-    font-weight: 500;
-    outline-offset: -4px; /* the corner would cut it off */
+    color: var(--faint);
+    font-size: calc(var(--say) * var(--label));
+    font-weight: 600;
     transition: color 130ms var(--ease);
   }
   button:is(.on, :hover:not(:disabled)) {
     color: var(--ink);
   }
-  button.on {
-    background: color-mix(in srgb, var(--ink) 11%, var(--tray));
-  }
   button:disabled {
     opacity: 0.45;
   }
   @media (forced-colors: active) {
-    .of {
-      outline: 1px solid CanvasText;
-    }
     button.on {
       outline: 3px solid Highlight;
-      color: CanvasText;
+      outline-offset: 4px;
     }
   }
   .none h2 {
