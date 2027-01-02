@@ -130,82 +130,58 @@
     flex-direction: column;
     gap: 16px;
   }
-  /* the numbers stand evenly from edge to edge, their name over the middle of them, as large as they have room for */
+  /* the numbers under their name, on the axis of the switch over them, as large as they have room for */
   .sum {
     --word: max(var(--note), min(var(--say) * var(--label), 2.33cqw));
     --figure: max(var(--say), min(var(--name) * var(--label), 3.25cqw));
     flex: none;
-    padding: clamp(4px, 2cqh, 16px) 40px clamp(4px, 2.8cqh, 22px);
+    padding: clamp(6px, 2.6cqh, 20px) 24px clamp(4px, 2.6cqh, 20px);
     line-height: 1.2;
+    text-align: center;
   }
   .sum p {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0 calc(var(--figure) * 0.85);
+    justify-content: center;
+    gap: 0 clamp(20px, 6cqw, 56px);
   }
   .what {
-    margin-bottom: clamp(2px, 1.6cqh, 12px);
-    color: var(--ink);
+    margin-bottom: clamp(0px, 1.4cqh, 10px);
+    color: var(--sub);
     font-size: calc(var(--say) * var(--label));
-    font-weight: 600;
-    text-align: center;
+    font-weight: 500;
   }
-  /* two tabs that hang from the upper edge of the chart's frame: the open one is drawn in one line with it, and has
-     no edge in the light theme, as the frame has none */
+  /* one switch of two halves in the middle of the frame: the chosen half is raised */
   .of {
-    display: flex;
+    display: grid;
     flex: none;
-    gap: 4px;
-    padding: 0 28px;
+    align-self: center;
+    margin-top: clamp(8px, 2.6cqh, 18px);
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--well);
+    grid-template-columns: 1fr 1fr;
   }
   button {
-    --round: 12px;
-    position: relative;
-    padding: 8px 20px;
-    border: 1px solid transparent;
-    border-top: 0;
-    border-radius: 0 0 var(--round) var(--round);
-    color: var(--faint);
+    padding: 5px clamp(12px, 3.2cqw, 24px) 6px;
+    border-radius: 10px;
+    color: var(--sub);
     font-size: calc(var(--say) * var(--label));
     font-weight: 600;
     line-height: 1.3;
-    transition: color 130ms var(--ease);
+    transition:
+      color 130ms var(--ease),
+      background 130ms var(--ease);
   }
   button:is(.on, :hover:not(:disabled)) {
     color: var(--ink);
   }
   button.on {
-    --fill: color-mix(in srgb, var(--ink) 7%, var(--tray));
-    --edge: var(--ghost);
-    border-color: var(--edge);
-    background: var(--fill);
+    background: color-mix(in srgb, var(--ink) 14%, var(--tray));
   }
   :global(:root[data-theme="light"]) button.on {
-    --edge: var(--fill);
-  }
-  /* the edge goes down into the tab and up from it in a curve */
-  button.on::before,
-  button.on::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    width: var(--round);
-    height: var(--round);
-    background: radial-gradient(
-      circle at var(--at),
-      transparent calc(var(--round) - 1.25px),
-      var(--edge) calc(var(--round) - 0.75px) calc(var(--round) - 0.25px),
-      var(--fill) calc(var(--round) + 0.25px)
-    );
-  }
-  button.on::before {
-    --at: 0 100%;
-    right: 100%;
-  }
-  button.on::after {
-    --at: 100% 100%;
-    left: 100%;
+    background: var(--tray);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
   }
   button:disabled {
     opacity: 0.45;
@@ -217,10 +193,6 @@
     button.on {
       outline: 3px solid Highlight;
       color: CanvasText;
-    }
-    button.on::before,
-    button.on::after {
-      display: none;
     }
   }
   .none h2 {
