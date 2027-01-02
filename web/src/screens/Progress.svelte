@@ -95,6 +95,7 @@
 {:else if days}
   <div class="place">
     <div class="progress appear">
+      <div class="speed tray">
       <div class="sum">
         <div class="of" role="group" aria-label={T.nav.progress}>
           {#each STAGES as stage (stage)}
@@ -113,7 +114,8 @@
         </p>
         </div>
       </div>
-      <div class="speed tray">{#key of}<Speed {days} bind:picked card={!inYear} />{/key}</div>
+      <div class="chart">{#key of}<Speed {days} bind:picked card={!inYear} />{/key}</div>
+      </div>
       <div class="year tray"><Year {days} bind:picked bind:over={inYear} /></div>
     </div>
   </div>
@@ -130,22 +132,26 @@
     flex-direction: column;
     gap: 16px;
   }
-  /* its words are as large as they have room for beside each other: the row fits 860px at 20px and 28px */
+  /* its words are as large as they have room for beside each other: the row fits the tray of 860px at 20px and 28px. Where
+     it does not fit, the numbers stand under the two words */
   .sum {
     --word: max(var(--note), min(var(--say) * var(--label), 2.33cqw));
     --figure: max(var(--say), min(var(--name) * var(--label), 3.25cqw));
     display: flex;
     flex: none;
     align-items: center;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 24px;
+    gap: 10px 24px;
+    padding: 18px 34px 0 20px;
   }
   .sum p {
     display: flex;
     margin-top: 2px;
     align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 calc(var(--figure) * 0.85);
     line-height: 1.2;
-    gap: var(--figure);
   }
   .what {
     color: var(--sub);
@@ -154,7 +160,7 @@
     line-height: 1;
     letter-spacing: 0;
   }
-  /* two words, and an outline, in the blue of the line, that goes over to the chosen one */
+  /* two words, and a faint light, in the blue of the line, that goes over to the chosen one */
   .of {
     position: relative;
     display: grid;
@@ -167,7 +173,8 @@
     position: absolute;
     inset: 0 50% 0 0;
     border-radius: 12px;
-    box-shadow: inset 0 0 0 2px var(--good-round);
+    background: color-mix(in srgb, var(--good-round) 10%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good-round) 45%, transparent);
     transition: translate 200ms var(--ease);
   }
   .of:has(:last-child.on)::before {
@@ -175,7 +182,7 @@
   }
   button {
     position: relative;
-    padding: 8px min(20px, 2cqw);
+    padding: 8px clamp(12px, 2cqw, 20px);
     border-radius: 12px;
     color: var(--off);
     font-size: max(var(--say), var(--word));
@@ -218,6 +225,12 @@
     font-variant-numeric: tabular-nums;
   }
   .speed {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+  .chart {
     min-height: 0;
     flex: 1;
   }
@@ -231,18 +244,6 @@
     align-items: center;
     justify-content: center;
     gap: 24px;
-  }
-  /* a narrow window: the numbers under the two words */
-  @container (max-width: 720px) {
-    .sum {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .sum p {
-      flex-wrap: wrap;
-      gap: 0 16px;
-    }
   }
   /* too low for both: the line has the place */
   @media (max-height: 33.99em) {

@@ -87,7 +87,7 @@
     height: 100%;
     flex-direction: column;
     gap: 10px;
-    padding: calc(24px + 28px * var(--label)) 34px 14px calc(28px + 42px * var(--label));
+    padding: calc(16px + 28px * var(--label)) 34px 14px calc(28px + 42px * var(--label));
   }
   .plot {
     position: relative;
