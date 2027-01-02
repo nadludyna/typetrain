@@ -30,7 +30,6 @@
   }
   .row {
     position: relative;
-    top: -4px; /* the scale hangs under it: the two together are in the middle of their air */
     height: calc(30px * var(--label));
     color: var(--sub);
     font: 500 calc(16px * var(--label))/calc(20px * var(--label)) var(--font-ui);
@@ -109,16 +108,24 @@
   .words {
     margin-left: auto;
   }
-  /* a low window has less air over the text: the row goes up, and in a still lower one the ticks go without their numbers */
-  @media (max-height: 43.74em) {
+  /* The scale hangs under the row, so the row goes up a little: the two together are in the middle of their air. A low window
+     has less of it, and in a still lower one the ticks go without their numbers. A narrow one has room as it is */
+  @media (min-width: 40em) {
+    .row {
+      top: -4px;
+    }
+  }
+  @media (min-width: 40em) and (max-height: 43.74em) {
     .row {
       top: -7px;
     }
   }
-  @media (max-height: 36em) {
+  @media (min-width: 40em) and (max-height: 36em) {
     .row {
       top: -2px;
     }
+  }
+  @media (max-height: 36em) {
     .ticks span {
       display: none;
     }
