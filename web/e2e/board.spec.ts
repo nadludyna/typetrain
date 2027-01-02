@@ -269,8 +269,7 @@ for (const [width, height, scale] of [
       await open(page, "learn");
       await still(page);
       const rows = await page.evaluate(() =>
-        // the last key of the bottom row is wider: it ends where the row over it does
-        ["qwertyuiop", "asdfghjkl;", "zxcvbnm,."].map((row) => {
+        ["qwertyuiop", "asdfghjkl;", "zxcvbnm,./"].map((row) => {
           const px = (v: number) => Math.round(v * devicePixelRatio);
           const at = [...row].map((k) => document.querySelector(`.board [data-key="${k}"]`)?.getBoundingClientRect());
           return {
@@ -347,7 +346,7 @@ for (const theme of ["dark", "light"])
         .evaluate((el) => getComputedStyle(el).backgroundColor);
     const same = async (key: string, at: string) => {
       expect.soft(await face(".tray"), `the tray, ${at}`).toBe(await face(".board"));
-      expect.soft(await face(key), `a key, ${at}`).toBe(await face(".board .cap:not(.open, .across) > .face"));
+      expect.soft(await face(key), `a key, ${at}`).toBe(await face(".board .across:not(.now) > .face"));
     };
     await open(page, "basics", { theme }, "");
     await same(".tray .key:not(.lit)", "an exercise");

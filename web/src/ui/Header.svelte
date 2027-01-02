@@ -78,9 +78,9 @@
   }
   .path {
     display: flex;
-    gap: 46px;
+    gap: 50px;
     color: var(--off);
-    font-size: 17px;
+    font-size: 20px;
     font-weight: 600;
     white-space: nowrap;
     transition: opacity 120ms var(--ease);
@@ -92,14 +92,14 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
   }
   /* the way from one stage to the next */
   li + li::before {
     content: "";
     position: absolute;
-    right: calc(100% + 11px);
-    width: 24px;
+    right: calc(100% + 12px);
+    width: 26px;
     height: 2px;
     border-radius: 1px;
     background: var(--ghost);
@@ -115,8 +115,8 @@
   }
   .dot {
     display: grid;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     place-items: center;
     border: 2px solid var(--ghost);
     border-radius: 50%;
@@ -127,7 +127,7 @@
     color: var(--paper);
   }
   .here .dot {
-    border: 5px solid var(--good-round);
+    border: 5.5px solid var(--good-round);
   }
   .word {
     margin-left: 8px;
@@ -140,7 +140,7 @@
   @media (max-width: 51.99em) {
     .path {
       gap: 30px;
-      font-size: 16px;
+      font-size: 19px;
     }
     li {
       gap: 7px;
@@ -148,6 +148,15 @@
     li + li::before {
       right: calc(100% + 8px);
       width: 14px;
+    }
+  }
+  @media (max-width: 47.94em) and (orientation: portrait) {
+    .path {
+      font-size: 16px;
+    }
+    .dot {
+      width: 16px;
+      height: 16px;
     }
   }
   @media (forced-colors: active) {

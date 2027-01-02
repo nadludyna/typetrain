@@ -1,7 +1,7 @@
 <script module lang="ts">
   /** What one key shows. */
   export interface CapState {
-    /** the key has nothing on it */
+    /** the key has nothing on it, only its finger's colour, and that quiet */
     blank?: boolean;
     /** the key is there, without its letter: the typist has to know it */
     unnamed?: boolean;
@@ -184,12 +184,12 @@
   .now:not(.open, .part) > .face {
     background: var(--lit);
   }
-  /* nothing on it: a blank place, as those beside the letters */
+  /* nothing on it: between a key in its finger's colour and the blank places beside the letters */
   .blank {
-    background: var(--well);
+    --side: color-mix(in oklab, var(--tint-side) 50%, var(--tray));
   }
   .blank > .face {
-    visibility: hidden;
+    background: color-mix(in oklab, var(--tint-face) 45%, var(--well));
   }
   /* forced colours remove every background, and with it the keys: here a key is an outline, its lines are in the colour of
      the text, and the key to press has the system's highlight */
