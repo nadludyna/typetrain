@@ -59,6 +59,9 @@ export const T = {
     minutes: s("progress.minutes"),
     hours: s("progress.hours"),
     speed: s("progress.speed"),
+    /** under the marks of the chart */
+    reached: (letters: boolean, levels: boolean) =>
+      s(letters && levels ? "progress.both" : letters ? "progress.letters" : "progress.levels"),
     year: s("progress.year"),
   },
   live: {
@@ -85,8 +88,6 @@ export const T = {
   /** the letter a round of Learn is about */
   aim: {
     done: (l: string) => s("aim.done", { L: up(l) }),
-    /** a check not passed */
-    missed: (right: number, all: number) => s("aim.missed", { right, all }),
     need: (need: number) => s("aim.need", { need }),
     by: (l: string, finger: string) =>
       s(finger.endsWith("p") ? "aim.byPinky" : "aim.by", { L: up(l), finger: fingers[finger] ?? "" }),
@@ -126,8 +127,16 @@ export const T = {
     title: (n: number) => s("finish.title", { n }),
   },
   result: {
+    /** how many of the words had no mistake */
+    right: (right: number, all: number) => s("result.right", { right, all }),
     /** over the words that had one */
     mistakes: s("result.mistakes"),
+    slowest: s("result.slowest"),
+    fastest: s("result.fastest"),
+    /** how long it took, 48 or 1:05, and what that is */
+    time: (seconds: number) =>
+      seconds < 60 ? `${seconds}` : `${Math.floor(seconds / 60)}:${`${seconds % 60}`.padStart(2, "0")}`,
+    timeUnit: (seconds: number) => s(seconds < 60 ? "result.seconds" : "result.minutes"),
     clean: s("result.clean"),
     accuracy: s("result.accuracy"),
     speed: s("result.speed"),

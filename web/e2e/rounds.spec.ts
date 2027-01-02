@@ -115,8 +115,12 @@ test("a word with a mistake comes back at the end of the text until it is right,
   await expect(result(page)).toHaveCount(0);
   await expect(page.locator("[data-way] .miss")).toHaveCount(1);
   await typeRound(page, DELAY);
-  await expect(result(page).getByRole("heading")).toHaveText(en["result.mistakes"]);
+  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText("24 of 25 words correct");
   await expect(result(page).locator(".flaw")).toHaveText([first]);
+  await expect(result(page).getByRole("heading", { level: 3 })).toHaveText([
+    en["result.mistakes"],
+    en["result.slowest"],
+  ]);
   await expect(result(page).locator(".bad")).toHaveText([first.slice(-1)]);
   await expect(page.locator("[data-way] .miss")).toHaveCount(1); // the result keeps the first attempt
   await expect(onTheWay(page, "s")).toHaveAccessibleName("S 50%");
@@ -322,7 +326,7 @@ test("each right word fills the level by a percent, a mistake takes nothing back
   await page.keyboard.type(`${four.slice(0, -1)}${four.endsWith("x") ? "z" : "x"} `, { delay: DELAY });
   await expect(level).toHaveText("3%");
   await typeRound(page);
-  await expect(result(page).getByRole("heading")).toHaveText(en["result.mistakes"]);
+  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText("24 of 25 words correct");
   // the page counts as the server does: what the round showed is what a fresh page says
   await still(page);
   await page.waitForTimeout(600); // the number changes twice a second at most
@@ -349,10 +353,20 @@ test("a level passed is said once its round is over, and the next one begins wit
   const starts = () =>
     page.evaluate(() => [".track", ".bars"].map((of) => document.querySelector(of)?.getBoundingClientRect().x));
   const before = await starts();
+  await page.keyboard.type((await untyped(page)).split(" ").slice(0, 8).join(" "), { delay: 40 }); // a second or more: there is no speed before
+  const speed = page.locator("[data-speed]");
+  await expect(speed).not.toHaveText("25");
+  expect(Number(await speed.textContent()), "a speed of three digits").toBeGreaterThan(99);
+  expect(await starts(), "the bars with 80% and 25 words, then with the speed").toEqual(before);
   await typeRound(page);
-  await expect(result(page).getByRole("heading")).toHaveText("You finished level 2");
-  expect(Number(await page.locator("[data-speed]").textContent()), "a speed of three digits").toBeGreaterThan(99);
-  expect(await starts(), "the bars with 80% and 25 words, then with 100% and the speed").toEqual(before);
+  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText("You finished level 2");
+  await expect(speed, "the speed is in the result now").toHaveText("25");
+  await expect(result(page).locator("[data-numbers]")).toHaveText(/^\d+ WPM\s+100% accuracy\s+\d+ seconds$/);
+  await expect(result(page).getByRole("heading", { level: 3 })).toHaveText([
+    en["result.slowest"],
+    en["result.fastest"],
+  ]);
+  expect(await starts(), "the bars with 100%").toEqual(before);
   // the row stays with the round: its level, full
   expect(await settings(page)).toEqual(["Level 2", "500 most common words"]);
   await expect(options(page).getByRole("progressbar", { name: "Level 2" })).toHaveText("100%");
@@ -368,7 +382,7 @@ test("the last level is passed once, and its words go on", async ({ page }) => {
   const levels = begun(page);
   await open(page, "practice");
   await typeRound(page);
-  await expect(result(page).getByRole("heading")).toHaveText("You finished level 10");
+  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText("You finished level 10");
   await goOn(page);
   await expect(options(page).getByRole("progressbar", { name: "Level 10" })).toHaveText("100%");
   expect(levels.at(-1)).toBe(10);

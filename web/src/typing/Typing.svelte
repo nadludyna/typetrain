@@ -22,7 +22,7 @@
   import type { ModeView } from "../modes/modes";
   import type { Live, RoundResult } from "../modes/result";
   import Result from "../modes/Result.svelte";
-  import type { Card, More, Source } from "../modes/source";
+  import type { More, Source } from "../modes/source";
   import { dismiss, toast } from "../ui/messages.svelte";
   import { board, Layer } from "./boardState.svelte";
   import { Sheet } from "./sheet.svelte";
@@ -33,8 +33,8 @@
     source: Source;
     /** what belongs to the mode: its line under the text and its keys */
     view: ModeView;
-    /** shows a card and resolves when it is closed */
-    after: (c: Card) => Promise<void>;
+    /** shows the card of a result and resolves when it is closed */
+    after: (r: RoundResult) => Promise<void>;
   } = $props();
   const Line = $derived(view.line);
 
@@ -232,7 +232,7 @@
         if (!passed()) saving = false;
       });
       if (passed()) return;
-      if (result.card) void after(result.card);
+      if (result.card) void after(result);
       else {
         // nothing goes on by itself: the next text is asked for by the key that says so (Result.svelte)
         shown = result;

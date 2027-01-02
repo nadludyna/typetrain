@@ -47,7 +47,7 @@
 </script>
 
 <section class="flex min-h-full flex-col justify-center">
-  <div class="flex items-center gap-4">
+  <div class="flex items-center justify-center gap-4">
     <h2 class="headline">{T.checkin.title}</h2>
     <button type="button" class="ask" aria-label={T.checkin.ask} {@attach tip(() => T.checkin.meaning, true)}><span aria-hidden="true">?</span></button>
   </div>

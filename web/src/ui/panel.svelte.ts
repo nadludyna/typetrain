@@ -7,7 +7,7 @@ import { settled, VIEW_MS } from "../core/calm.svelte";
 import { deliver, layer, Rank } from "../core/route.svelte";
 import { app } from "../core/state.svelte";
 
-export const PANEL = "appear floating absolute z-30 flex max-w-[calc(100vw-32px)] flex-col p-4";
+export const PANEL = "appear floating absolute z-30 flex max-w-[calc(100vw-32px)] flex-col p-3";
 
 /** Panel belongs to the component that creates it. V is what the panel can show; "" is closed. */
 export class Panel<V extends string> {

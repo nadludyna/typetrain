@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The speed of every day with a round, as a line, each day as far from the next. Under it stand the dates it goes from and
-  // to, so nobody reads the months of the calendar into it, and what was reached: a
-  // letter learnt is a key in its finger's colour, a level of Reinforce its number in a ring, near their days.
+  // The speed of every day with a round, as a line, each day as far from the next. What was reached stands on
+  // its lower edge, each thing tied to the line at its day: a letter learnt is a key in its finger's colour, a level of
+  // Reinforce its number in a ring. Under them stand the dates the line goes from and to, so nobody reads the months of the
+  // calendar into it, and between the dates what the marks are.
   import type { Day } from "../../core/api-types";
   import { marksOf, noon, spread, ticks } from "../../core/days";
   import { fingerColor } from "../../core/keys";
@@ -19,7 +20,8 @@
   const line = $derived(days.map((d, i) => `${x(i)},${y(d.wpm)}`).join(" "));
   const marks = $derived(marksOf(days));
   const places = $derived(spread(marks.map((m) => x(m.day)), MARK, width));
-  const ends = $derived(days.length > 1 ? [days[0], days.at(-1)] : []);
+  const first = $derived(days[0]);
+  const last = $derived(days.length > 1 ? days.at(-1) : undefined);
   const shown = $derived(picked < 0 ? days.length - 1 : picked);
 
   function point(e: PointerEvent & { currentTarget: HTMLElement }) {
@@ -37,21 +39,36 @@
     <span class="unit">{T.live.wpm}</span>
     <svg {width} {height}>
       {#if picked >= 0}<line x1={x(picked)} x2={x(picked)} y1="0" y2={height} />{/if}
+      {#each marks as m, i (i)}
+        {const at = $derived(places[i])}
+        {#if typeof at === "number"}
+          <g class={["tie", m.letter ? "hue" : "level", { aside: picked >= 0 && picked !== m.day }]} style:--c={m.letter ? fingerColor(m.letter) : undefined}>
+            <path d="M{at} {height}L{x(m.day)} {y(days[m.day]?.wpm ?? 0)}" />
+          </g>
+        {/if}
+      {/each}
       <polyline points={line} />
+      {#each marks as m, i (i)}
+        {#if typeof places[i] === "number"}<circle class={["at", m.letter ? "hue" : "level"]} style:--c={m.letter ? fingerColor(m.letter) : undefined} cx={x(m.day)} cy={y(days[m.day]?.wpm ?? 0)} r="5" />{/if}
+      {/each}
       <circle cx={x(shown)} cy={y(days[shown]?.wpm ?? 0)} r="6" />
     </svg>
     <!-- the mouse finds the nearest day anywhere over the chart; the arrow keys do the same (Progress.svelte) -->
     <div class="reach" role="presentation" onpointermove={point} onpointerleave={() => (picked = -1)}></div>
   </div>
-  {#if ends.length}<p class="ends">{#each ends as d (d?.date)}<span>{d && dated(noon(d.date))}</span>{/each}</p>{/if}
-  <div class="marks">
+  {#if marks.length}<div class="marks">
     {#each marks as m, i (i)}
       {const at = $derived(places[i])}
       {#if at !== null && at !== undefined}
-        <span class={["mark", m.letter ? "hue" : "level", { aside: picked >= 0 && picked !== m.day }]} style:left="{at}px" style:--c={m.letter ? fingerColor(m.letter) : undefined}>{m.letter ? m.letter.toUpperCase() : m.level}</span>
+        <span class={["mark", m.letter ? "hue" : "level", { aside: picked >= 0 && picked !== m.day }]} style:left="{at}px" role="presentation" onpointerenter={() => (picked = m.day)} onpointerleave={() => (picked = -1)} style:--c={m.letter ? fingerColor(m.letter) : undefined}>{m.letter ? m.letter.toUpperCase() : m.level}</span>
       {/if}
     {/each}
-  </div>
+  </div>{/if}
+  <p class="under">
+    {#if first && last}<span>{dated(noon(first.date))}</span>{/if}
+    {#if marks.length}<span class="what">{T.progress.reached(marks.some((m) => m.letter), marks.some((m) => m.level))}</span>{/if}
+    {#if first && last}<span>{dated(noon(last.date))}</span>{/if}
+  </p>
 </div>
 
 <style>
@@ -59,7 +76,7 @@
     display: flex;
     height: 100%;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
     padding: 26px 14px 0 44px;
   }
   .plot {
@@ -118,10 +135,28 @@
     position: absolute;
     inset: -8px -14px;
   }
-  .ends {
+  /* from a mark to the line, at its day */
+  .tie path {
+    fill: none;
+    stroke: var(--lit-face);
+    stroke-width: 1.5;
+    opacity: 0.45;
+  }
+  .tie.level path {
+    stroke: var(--good-round);
+  }
+  .at {
+    fill: var(--lit-face);
+  }
+  .at.level {
+    fill: var(--good-round);
+  }
+  .under {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     justify-content: space-between;
+    column-gap: 16px;
     color: var(--sub);
     font-size: calc(14px * var(--label));
     font-weight: 500;
@@ -145,7 +180,7 @@
     translate: -50% 0;
     transition: opacity 90ms var(--ease);
   }
-  .level {
+  .mark.level {
     border-radius: 50%;
     background: none;
     box-shadow: inset 0 0 0 2px var(--good-round);
@@ -153,6 +188,13 @@
   }
   .aside {
     opacity: 0.25;
+  }
+  /* a narrow window: what the marks are under the dates */
+  @container (max-width: 560px) {
+    .what {
+      width: 100%;
+      order: 1;
+    }
   }
   @media (forced-colors: active) {
     .mark {

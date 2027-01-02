@@ -276,7 +276,7 @@ export class Round {
   }
 
   /** lasted is the round's time in ms, up to the last letter or space. */
-  private lasted() {
+  lasted() {
     return this.startTime === null || this.lastTime === null ? 0 : this.lastTime - this.startTime;
   }
 

@@ -619,6 +619,8 @@ test("Progress shows every day typed: all of them, and one under the mouse or by
   await expect(title).toHaveText(`${days} days`);
   await expect(page.locator(".board")).toBeHidden();
   await expect(page.locator(".mark")).not.toHaveCount(0);
+  await expect(page.getByText(en["progress.both"])).toBeVisible();
+  await expect(page.locator(".tie")).toHaveCount(await page.locator(".mark").count());
   await page.keyboard.press("ArrowLeft");
   const last = await title.textContent();
   expect(last).toMatch(/^\d+ \w+$/);
@@ -631,6 +633,11 @@ test("Progress shows every day typed: all of them, and one under the mouse or by
   await expect(title).toHaveText(last ?? "");
   await page.locator(".year .day.of-0").first().hover(); // nothing typed: all the days again
   await expect(title).toHaveText(`${days} days`);
+  await page.locator(".mark").first().hover();
+  await expect(page.locator(".mark:not(.aside)").first()).toHaveText(
+    (await page.locator(".mark").first().textContent()) ?? "",
+  );
+  await expect(page.locator(".day.picked")).toHaveCount(1);
   await page.locator(".plot").hover();
   await expect(page.locator(".day.picked")).toHaveCount(1);
 });
@@ -777,7 +784,7 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   const sent = page.waitForRequest("**/api/learn/results");
   await typeRound(page, DELAY);
   expect((await sent).postDataJSON().length).toBe("words-25");
-  await expect(result(page).getByRole("heading")).toHaveText(en["result.mistakes"]);
+  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText(/^\d+ of 25 words correct$/);
   await expect.poll(() => marks(page)).toContain("s 50%");
 
   await goOn(page);
@@ -800,7 +807,7 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   await goOn(page);
   await expect(half).toHaveText("Round 3 of 3");
   await typeRound(page, DELAY);
-  await expect(result(page).getByRole("heading")).toHaveText("You've learned S");
+  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText("You've learned S");
   await expect(result(page).locator(".words")).toHaveCount(0);
   await expect(key.locator(".legend")).toHaveCount(1);
   await goOn(page);
@@ -860,7 +867,7 @@ test("Learn keeps the check after four misses and changes the words", async ({ p
     { delay: DELAY },
   );
   await typeRound(page, DELAY);
-  await expect(result(page).getByRole("heading")).toContainText("21 of 25");
+  await expect(result(page).getByRole("heading", { level: 2 })).toContainText("21 of 25");
   await expect(result(page)).toContainText("You need 22 to pass.");
   await expect(page.locator("[data-way] .miss")).toHaveCount(4);
   await expect.poll(() => marks(page)).toContain("s 75%");
@@ -1503,7 +1510,7 @@ test("a card holds its words in a narrow window: none spill out of their place @
   await finishes(page);
   await typeLearn(page);
   const card = page.getByRole("status");
-  await expect(card.getByRole("heading")).toHaveText(en["finish.title"].replace("{n}", "26"));
+  await expect(card.getByRole("heading", { level: 2 })).toHaveText(en["finish.title"].replace("{n}", "26"));
   // no block of the card is too small for its words: they would spill over what stands under it. Polled: the
   // card may still be coming in
   const over = () =>

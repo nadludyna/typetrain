@@ -13,6 +13,7 @@ import { Live } from "./live";
 import { marks } from "./marks.svelte";
 import { refreshStats } from "./refresh";
 import type { Source } from "./source";
+import { tally } from "./tally";
 
 /** How many words a round has: one of the Lengths in internal/config. Four rounds are a level. */
 export const WORDS = 25;
@@ -56,11 +57,16 @@ export function practiceSource(): Source {
       await refreshStats().catch(() => toast(T.server));
       const now = app.practice;
       if (before && now) marks.passed = passedBy(before, now.standing);
-      const flaws = r.flaws();
+      const sum = tally(r);
+      const missed = sum.flaws.length;
       return {
         round,
-        flaws,
-        title: marks.passed ? T.level.done(marks.passed) : flaws.length ? T.result.mistakes : T.result.clean,
+        ...sum,
+        title: marks.passed
+          ? T.level.done(marks.passed)
+          : missed
+            ? T.result.right(WORDS - missed, WORDS)
+            : T.result.clean,
         card: null,
       };
     },

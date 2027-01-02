@@ -7,7 +7,7 @@
   import Finish from "../modes/Finish.svelte";
   import { sourceOf } from "../modes/kept";
   import { MODES } from "../modes/modes";
-  import type { Card } from "../modes/source";
+  import type { RoundResult } from "../modes/result";
   import Typing from "../typing/Typing.svelte";
   import { stack } from "../ui/stack";
 
@@ -20,11 +20,11 @@
   // the same choices give back the source of a round kept while Progress was open (modes/kept.ts)
   const source = $derived(sourceOf(mode, JSON.stringify(view.choices()), view.source));
 
-  let card = $state<Card | null>(null);
+  let card = $state.raw<RoundResult | null>(null);
   let release = $state(() => {});
 
   /** after shows a card and resolves when it is closed. */
-  function after(c: Card): Promise<void> {
+  function after(c: RoundResult): Promise<void> {
     card = c;
     return new Promise((resolve) => {
       release = () => {
@@ -46,13 +46,13 @@
 
 <!-- the row over the text stays while a card stands in the text's place -->
 <div class="flex h-full flex-col">
-  <div class="flex h-(--top-row) flex-none flex-col justify-start"><view.top finished={card === "finish"} /></div>
+  <div class="flex h-(--top-row) flex-none flex-col justify-start"><view.top finished={card?.card === "finish"} /></div>
   <div class="place stack min-h-0 flex-1" {@attach stack}>
     <div class={card ? "under" : ""}>
       <Typing {source} {view} {after} />
     </div>
     {#if card}
-      <div><Finish /></div>
+      <div><Finish result={card} /></div>
     {/if}
   </div>
 </div>
