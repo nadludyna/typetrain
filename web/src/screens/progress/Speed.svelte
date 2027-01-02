@@ -26,7 +26,9 @@
   const smooth = $derived(trend(days.map((d) => d.wpm)));
   const line = $derived(curve(smooth.map(y), x(0), x(1) - x(0)));
   const marks = $derived(marksOf(days));
-  const places = $derived(spread(marks.map((m) => x(m.day)), marks.some((m) => m.level) ? LEVEL : LETTER, width));
+  const gap = $derived(marks.some((m) => m.level) ? LEVEL : LETTER);
+  // half a mark inside both ends, so that none stands out of the chart
+  const places = $derived(spread(marks.map((m) => x(m.day) - gap / 2), gap, Math.max(width - gap, 0)).map((at) => (at === null ? null : at + gap / 2)));
   const named = $derived(dates(days.length, Math.floor(width / DATE) + 1));
   const day = $derived(days[picked]);
   const shown = $derived(picked < 0 ? days.length - 1 : picked);
@@ -82,7 +84,7 @@
     {#if card && day}<Card {day} x={x(picked)} y={under ? low + 18 : high - 18} {under} {width} />{/if}
   </div>
   <div class="dates">
-    {#each named as i (i)}<span style:left="{x(i)}px">{dayOf(noon(days[i]?.date ?? ""))}</span>{/each}
+    {#each named as i (i)}<span class={{ end: i && i === days.length - 1 }} style:left="{x(i)}px">{dayOf(noon(days[i]?.date ?? ""))}</span>{/each}
   </div>
 </div>
 
@@ -91,7 +93,7 @@
     display: flex;
     height: 100%;
     flex-direction: column;
-    padding: 8px 40px 14px calc(28px + 42px * var(--label));
+    padding: 8px 24px 14px calc(34px + 42px * var(--label));
   }
   .plot {
     position: relative;
@@ -222,6 +224,14 @@
     height: 8px;
     background: var(--faint);
     translate: -50% 0;
+  }
+  /* the last one ends where the chart does */
+  .dates .end {
+    translate: -100% 0;
+  }
+  .dates .end::before {
+    left: 100%;
+    translate: -100% 0;
   }
   .marks {
     position: relative;

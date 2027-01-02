@@ -618,12 +618,11 @@ test("Progress shows every day of Learn or of Reinforce, and one of them under t
   await open(page, "progress", { stage: "practice" });
   const stage = (name: string) => page.locator(".progress").getByRole("button", { name, exact: true });
   const typed = page.locator(".year .day:not(.of-0)");
-  const total = page.locator(".sum p");
+  const total = page.locator(".top p");
   const date = page.locator(".when"); // the card of one day
   const mark = page.locator(".mark");
   await expect(stage(en["nav.practice"])).toHaveAttribute("aria-pressed", "true"); // where the typist is
   await expect(total).toContainText(`${await typed.count()} days`);
-  await expect(page.locator(".what")).toHaveText(en["progress.overall"]);
   await expect(mark.first()).toHaveText(/^Level \d+$/);
   await expect(page.locator(".board")).toBeHidden();
   await expect(date).toHaveCount(0);

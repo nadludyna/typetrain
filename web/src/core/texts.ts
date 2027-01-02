@@ -57,7 +57,6 @@ export const T = {
   progress: {
     none: s("progress.none"),
     /** over the numbers of all its days */
-    overall: s("progress.overall"),
     /** after the number of them */ days: (n: number) => s(n === 1 ? "progress.day" : "progress.days"),
     minutes: s("progress.minutes"),
     hours: s("progress.hours"),

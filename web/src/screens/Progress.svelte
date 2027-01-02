@@ -96,21 +96,20 @@
   <div class="place">
     <div class="progress appear">
       <div class="speed tray">
-        <div class="of" role="group" aria-label={T.nav.progress}>
-          {#each STAGES as stage (stage)}
-            <button type="button" class={{ on: stage === of }} aria-pressed={stage === of} disabled={!all?.[stage].length} onclick={() => ((chosen = stage), (picked = -1))}>{T.nav[stage]}</button>
-          {/each}
-        </div>
-        <div class="sum">
-          <h2 class="what">{T.progress.overall}</h2>
-        <p>
-          {@render number(days.length, T.progress.days(days.length))}
-          <span class="number">
-            {#if minutes >= 60}<b>{Math.floor(minutes / 60)}</b> {T.progress.hours}{" "}{/if}{#if minutes % 60}<b>{minutes % 60}</b> {T.progress.minutes}{/if}
-          </span>
-          {@render number(whole(sum.wpm), T.live.wpm)}
-          {@render number(`${whole(sum.accuracy)}%`, T.result.accuracy)}
-        </p>
+        <div class="top">
+          <div class="of" role="group" aria-label={T.nav.progress}>
+            {#each STAGES as stage (stage)}
+              <button type="button" class={{ on: stage === of }} aria-pressed={stage === of} disabled={!all?.[stage].length} onclick={() => ((chosen = stage), (picked = -1))}>{T.nav[stage]}</button>
+            {/each}
+          </div>
+          <p>
+            {@render number(days.length, T.progress.days(days.length))}
+            <span class="number">
+              {#if minutes >= 60}<b>{Math.floor(minutes / 60)}</b> {T.progress.hours}{" "}{/if}{#if minutes % 60}<b>{minutes % 60}</b> {T.progress.minutes}{/if}
+            </span>
+            {@render number(whole(sum.wpm), T.live.wpm)}
+            {@render number(`${whole(sum.accuracy)}%`, T.result.accuracy)}
+          </p>
         </div>
         <div class="chart">{#key of}<Speed {days} bind:picked card={!inYear} />{/key}</div>
       </div>
@@ -130,58 +129,55 @@
     flex-direction: column;
     gap: 16px;
   }
-  /* the numbers under their name, on the axis of the switch over them, as large as they have room for */
-  .sum {
+  /* one row over the line: the switch, and the numbers of all the days, as large as they have room for. Too narrow for
+     both, the numbers are under it. They end where the line and the calendar do */
+  .top {
     --word: max(var(--note), min(var(--say) * var(--label), 2.33cqw));
     --figure: max(var(--say), min(var(--name) * var(--label), 3.25cqw));
+    display: flex;
     flex: none;
-    padding: clamp(6px, 2.6cqh, 20px) 24px clamp(4px, 2.6cqh, 20px);
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: clamp(0px, 1.2cqh, 8px);
+    gap: 8px 12px;
     line-height: 1.2;
-    text-align: center;
   }
-  .sum p {
+  p {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 0 clamp(20px, 6cqw, 56px);
+    max-width: calc(100% - 48px);
+    margin-inline: auto 24px;
+    gap: 0 clamp(14px, 3.7cqw, 32px);
   }
-  .what {
-    margin-bottom: clamp(0px, 1.4cqh, 10px);
-    color: var(--sub);
-    font-size: calc(var(--say) * var(--label));
-    font-weight: 500;
-  }
-  /* one switch of two halves in the middle of the frame: the chosen half is raised */
+  /* the corner of the frame itself, in two halves, the chosen one filled */
   .of {
     display: grid;
     flex: none;
-    align-self: center;
-    margin-top: clamp(8px, 2.6cqh, 18px);
-    padding: 4px;
-    border-radius: 14px;
-    background: var(--well);
+    overflow: hidden;
+    border: solid var(--ghost);
+    border-width: 0 1px 1px 0;
+    border-radius: var(--corner) 0 16px;
+    margin-right: auto;
     grid-template-columns: 1fr 1fr;
   }
+  :global(:root[data-theme="light"]) .of {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--ink) 4%, var(--tray));
+  }
   button {
-    padding: 5px clamp(12px, 3.2cqw, 24px) 6px;
-    border-radius: 10px;
+    height: clamp(40px, 9cqh, 60px);
+    padding: 0 clamp(12px, 2.2cqw, 20px);
     color: var(--sub);
-    font-size: calc(var(--say) * var(--label));
-    font-weight: 600;
-    line-height: 1.3;
-    transition:
-      color 130ms var(--ease),
-      background 130ms var(--ease);
+    font-size: calc(var(--note) * var(--label));
+    font-weight: 500;
+    outline-offset: -4px; /* the corner would cut it off */
+    transition: color 130ms var(--ease);
   }
   button:is(.on, :hover:not(:disabled)) {
     color: var(--ink);
   }
   button.on {
-    background: color-mix(in srgb, var(--ink) 14%, var(--tray));
-  }
-  :global(:root[data-theme="light"]) button.on {
-    background: var(--tray);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
+    background: color-mix(in srgb, var(--ink) 11%, var(--tray));
   }
   button:disabled {
     opacity: 0.45;
