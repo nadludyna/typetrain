@@ -47,7 +47,7 @@
 </script>
 
 <section class="flex min-h-full flex-col justify-center">
-  <div class="flex items-center gap-4">
+  <div class="flex items-center justify-center gap-4">
     <h2 class="headline">{T.checkin.title}</h2>
     <button type="button" class="ask" aria-label={T.checkin.ask} {@attach tip(() => T.checkin.meaning, true)}><span aria-hidden="true">?</span></button>
   </div>
@@ -61,10 +61,10 @@
       >
         <Cap label="" now={sent === a}>
           <span class="said absolute inset-0 z-[2] flex flex-col justify-center pl-5 text-left max-lg:pl-4">
-            <span class="own flex items-center justify-between pr-4 text-[23px] leading-8 font-semibold short:leading-6"
+            <span class="own flex items-center justify-between pr-4 text-(length:--name) leading-9 font-semibold short:leading-6"
               >{T.checkin[a]}<span class="number" aria-hidden="true">{i + 1}</span></span
             >
-            <span class="opens text-[16px] text-sub leading-snug font-medium max-lg:text-[15px]">{T.checkin.to[a]}</span>
+            <span class="opens text-(length:--note) text-sub leading-snug font-medium">{T.checkin.to[a]}</span>
           </span>
         </Cap>
       </button>
@@ -83,7 +83,7 @@
     border-radius: 50%;
     background: var(--key);
     color: var(--sub);
-    font-size: 17px;
+    font-size: var(--say);
     font-weight: 600;
   }
   /* easier to reach than it is large */
@@ -109,7 +109,7 @@
     border-radius: 7px;
     background: color-mix(in srgb, var(--ink) 10%, transparent);
     color: var(--sub);
-    font: 600 14px/1 var(--font-mono);
+    font: 600 var(--note)/1 var(--font-mono);
   }
   /* a narrow window: the answers under each other, or, where it is low too, side by side */
   @media (max-width: 47.94em) and (min-height: 40em) {
@@ -132,7 +132,7 @@
       height: 84px;
     }
     .own {
-      font-size: 19px;
+      font-size: var(--say);
       line-height: 24px;
     }
   }
@@ -141,7 +141,7 @@
       height: 64px;
     }
     .own {
-      font-size: 17px;
+      font-size: var(--say);
       line-height: 20px;
     }
     .opens,

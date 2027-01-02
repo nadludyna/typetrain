@@ -2,7 +2,7 @@
   // The line under Reinforce's text, as wide as the text and the board: how many words the round has, and a place for each of
   // them, the one to type now lighter. A word typed is a bar there, as high as the word was fast: a blue one fills the level
   // over the text (Level.svelte), a red one had a mistake, and is blue while it came back and was right; the result has it red again. The
-  // speed takes the place of the number of words once there is one, and the line stays until the next round is begun.
+  // speed takes the place of the number of words while there is one: after the round it stands in the result.
   import { untrack } from "svelte";
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts";
@@ -23,7 +23,7 @@
 
   const rounds = $derived(app.practice?.history.rounds ?? []);
   // the numbers follow the words, and change twice a second at most
-  const shown = settled(() => (live.typing && live.paces.length < FROM ? null : live.numbers), VIEW_MS);
+  const shown = settled(() => (live.typing && live.paces.length >= FROM ? live.numbers : null), VIEW_MS);
   const big = $derived(`${shown() ? whole(shown()?.wpm ?? 0) : live.slots}`);
 
   // The words count from the level the round was begun at: the stats after it have them already, and come while its text is

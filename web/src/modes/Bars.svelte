@@ -67,7 +67,7 @@
     position: absolute;
     inset: calc((1 - var(--goal)) * 100%) 24% 0;
     border-radius: 3px 3px 0 0;
-    background: color-mix(in srgb, var(--ghost) 55%, transparent);
+    background: color-mix(in srgb, var(--ghost) 75%, transparent);
   }
   /* the place of a word still to come */
   .empty:not(.goal)::after {
@@ -75,7 +75,7 @@
     position: absolute;
     inset: 55% 24% 0;
     border-radius: 3px 3px 0 0;
-    background: color-mix(in srgb, var(--ghost) 55%, transparent);
+    background: color-mix(in srgb, var(--ghost) 75%, transparent);
   }
   .now.goal::before,
   .now:not(.goal)::after {

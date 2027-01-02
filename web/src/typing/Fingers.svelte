@@ -1,22 +1,21 @@
 <script lang="ts">
-  // The fingertips on the keyboard: each finger rests on its home key as a small pad in its colour. The one that types the
-  // next letter lies on that key, with a ring left at its place and a trail between them, so the board says which finger
-  // goes, from where and how far. The trail ends at the
-  // edge of that key, or it would run over its letter. The thumbs have none: the space bar is theirs alone. It takes no
-  // clicks.
+  // The fingertips on the keyboard: each finger rests on its home key as a dot under the letter. The one that types the next
+  // letter goes to that key and leaves a ring at its place, so the board says which finger goes, from where and how far.
+  // The thumbs have none: the space bar is theirs alone. It takes no clicks.
   import type { Layout } from "../core/api-types";
   import { homeKey } from "../core/keys";
 
   interface Place {
     char: string;
+    /** the key has a bump */
+    home: boolean;
     x: number;
     y: number;
     w: number;
-    h: number;
     color: string;
   }
 
-  let { layout, keys, next, lit }: {
+  let { layout, keys, next, lit, bumps }: {
     layout: Layout;
     /** the keys as the board has them, in px */
     keys: Place[];
@@ -24,34 +23,27 @@
     next: string;
     /** the key that is lit: the same one, or none while the light waits for its turn */
     lit: string;
+    /** the bumps are drawn: each stands for the fingertip that rests on it */
+    bumps: boolean;
   } = $props();
 
-  const LAP = 4; // px of the trail on the key, so that no gap shows between them
-  const RING = 9; // px from the middle of a home key to where the trail begins, under the ring's edge
-  const LOW = 0.63; // where on the height of a key a fingertip lies: beside its letter, over the bump
+  const LOW = 49; // px from the top of a key to its fingertip: under the letter
 
   const fingerAt = (char: string) => layout.rows.flat().find((k) => k.char === char)?.finger ?? "";
-  const spot = (k: Place) => ({ x: k.x + k.w / 2, y: k.y + k.h * LOW });
+  const spot = (k: Place) => ({ x: k.x + k.w / 2, y: k.y + LOW });
 
   const fingers = $derived(
-    keys.flatMap((k) => (k.char !== " " && homeKey(layout.rows, k.char) === k.char ? [{ id: fingerAt(k.char), color: k.color, ...spot(k) }] : [])),
+    keys.flatMap((k) => (k.char !== " " && homeKey(layout.rows, k.char) === k.char ? [{ id: fingerAt(k.char), color: k.color, bump: bumps && k.home, ...spot(k) }] : [])),
   );
 
-  // it follows the typing at once: a small pad that moves is no flash, unlike the light of a whole key
+  // it follows the typing at once: a small dot that moves is no flash, unlike the light of a whole key
   const out = $derived(fingerAt(next));
 
-  /** the way of a finger to the key to press: its length in px and its direction. The last direction stays while the finger
-   * draws back, so it goes home the way it came. */
-  const turns = new Map<string, number>();
+  /** the way of a finger to the key to press, in px */
   function reach(f: (typeof fingers)[number]) {
     const key = f.id === out ? keys.find((k) => k.char === next) : undefined;
-    const to = key && spot(key);
-    const [dx, dy] = to ? [to.x - f.x, to.y - f.y] : [0, 0];
-    const far = Math.hypot(dx, dy);
-    if (far) turns.set(f.id, (Math.atan2(dy, dx) * 180) / Math.PI);
-    // the part of the way that is over the key itself, from its edge to the fingertip
-    const over = key && far ? Math.min((key.w / 2 / Math.abs(dx)) * far, ((key.h * (dy > 0 ? LOW : 1 - LOW)) / Math.abs(dy)) * far) : 0;
-    return { far, trail: Math.max(0, far - over + LAP - RING), turn: turns.get(f.id) ?? 0 };
+    const to = key ? spot(key) : f;
+    return { x: to.x - f.x, y: to.y - f.y };
   }
 </script>
 
@@ -59,15 +51,13 @@
   {#each fingers as f (f.id)}
     {const way = $derived(reach(f))}
     <span
-      class={["finger hue", { lit: f.id === out && next === lit, away: way.far }]}
+      class={["finger hue", { lit: f.id === out && next === lit, away: way.x || way.y, bumped: f.bump }]}
       data-finger={f.id}
       style:--c={f.color}
       style:left="{f.x}px"
       style:top="{f.y}px"
-      style:rotate="{way.turn}deg"
-      style:--far="{way.far}px"
-      style:--trail={way.trail}
-    ><i class="home"></i><i class="trail"></i><i class="tip"></i></span>
+      style:--way="{way.x}px {way.y}px"
+    ><i class="home"></i><i class="tip"></i></span>
   {/each}
 </div>
 
@@ -83,21 +73,20 @@
     width: 0;
     height: 0;
   }
+  /* drawn larger and scaled down: a small circle on a scaled board is rounded to whole pixels, and is no circle */
   i {
     position: absolute;
     box-sizing: border-box;
+    inset: -20px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-  }
-  .tip,
-  .home {
-    inset: -10px;
-    width: 20px;
-    height: 20px;
+    scale: 0.25;
   }
   .tip {
     background: var(--tint);
-    opacity: 0.28;
-    translate: var(--far);
+    opacity: 0.55;
+    translate: var(--way);
     transition: translate 80ms var(--ease);
   }
   /* on the key to press, which is whole in its colour */
@@ -106,23 +95,16 @@
     opacity: 0.8;
   }
   .home {
-    border: 2.5px solid var(--lit-face);
+    border: 10px solid var(--tint);
     opacity: 0;
+    scale: 0.3;
   }
   .away .home {
     opacity: 1;
   }
-  /* from the ring's edge to the key, where it is lost in the same colour */
-  .trail {
-    top: -4px;
-    left: 9px;
-    width: 100px; /* as long as its scale makes it: a width that eases would lay the board out at every frame */
-    height: 8px;
-    border-radius: 0;
-    transform-origin: left;
-    scale: calc(var(--trail) / 100) 1;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--lit-face) 35%, transparent), var(--lit-face) 60%);
-    transition: scale 80ms var(--ease);
+  .bumped .home,
+  .bumped:not(.away) .tip {
+    opacity: 0;
   }
   @media (forced-colors: active) {
     i {
@@ -136,9 +118,6 @@
     }
     .home {
       border-color: Highlight;
-    }
-    .trail {
-      background: Highlight;
     }
   }
 </style>

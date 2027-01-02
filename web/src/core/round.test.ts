@@ -22,6 +22,9 @@ function typeAll(r: Round, s: string, start = 1000, step = 200) {
   return last;
 }
 
+/** flaws is the words that had a mistake, as they were typed first. */
+const flaws = (r: Round) => r.typedWords().filter((word) => word.some(({ bad }) => bad));
+
 describe("Round", () => {
   it("times every press but the first, and counts right characters", () => {
     const { r } = newRound();
@@ -39,7 +42,7 @@ describe("Round", () => {
     expect(marks[0]).toBe(Mark.Wrong);
     expect(r.samples[0]).toEqual({ char: "a", errors: 1, ms: 0, typed: "x" });
     expect(r.accuracy()).toBe(50);
-    expect(r.flaws()).toEqual([
+    expect(flaws(r)).toEqual([
       [
         { char: "a", bad: true },
         { char: "b", bad: false },
@@ -121,7 +124,7 @@ describe("Round", () => {
     typeAll(r, "abx");
     r.backspace(false, 3000);
     typeAll(r, " c", 3200);
-    expect(r.flaws()).toEqual([
+    expect(flaws(r)).toEqual([
       [
         { char: "a", bad: false },
         { char: "b", bad: false },
@@ -169,7 +172,7 @@ describe("Round", () => {
     r.backspace(false, 4000);
     r.backspace(false, 4000);
     typeAll(r, " cd ", 5000);
-    expect(r.flaws()).toEqual([]);
+    expect(flaws(r)).toEqual([]);
   });
 
   it("tells when a portion and a words round are done", () => {
@@ -248,7 +251,7 @@ describe("a word with a mistake", () => {
     expect(typeAll(r, " ab xf", 9000).roundDone).toBe(false); // ef once more
     expect(r.text).toBe("ab cd ef ab ef ef ");
     expect(typeAll(r, " ef", 19_000).roundDone).toBe(true);
-    expect(r.flaws().map((word) => word.map((l) => l.char).join(""))).toEqual(["ab", "ef"]); // each once
+    expect(flaws(r).map((word) => word.map((l) => l.char).join(""))).toEqual(["ab", "ef"]); // each once
   });
 
   it("comes back when it was fixed at once too, or had letters left out", () => {

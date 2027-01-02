@@ -39,7 +39,7 @@
       inset 0 1px 0 var(--key-edge),
       0 4px 0 var(--key-side);
     color: color-mix(in oklab, var(--ink) 74%, var(--key)); /* those to come step back behind the lit one */
-    font: 600 calc(20px * var(--label)) var(--font-mono);
+    font: 600 calc(var(--say) * var(--label)) var(--font-mono);
   }
   .key.past {
     background: var(--well);
@@ -97,7 +97,7 @@
     border-radius: 8px;
     background: var(--bad);
     color: var(--paper);
-    font: 600 15px var(--font-mono);
+    font: 600 var(--note) var(--font-mono);
   }
   .space {
     width: 22px;

@@ -215,5 +215,4 @@ export const count = (page: Page) => page.locator("[data-count]");
 export const options = (page: Page) => page.locator("[data-standing]");
 
 /** settings is what the row says of the level: "Level 1", "200 most common words". */
-export const settings = (page: Page) =>
-  options(page).locator(".here > :not([role=progressbar], .track)").allTextContents();
+export const settings = (page: Page) => options(page).locator(".here > :not(.track)").allTextContents();

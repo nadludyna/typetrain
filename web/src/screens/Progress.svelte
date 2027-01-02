@@ -1,15 +1,17 @@
 <script lang="ts">
-  // Progress: what the typist did, day by day. The line of the speed, under it each letter learnt and each level reached at
-  // its day, and a calendar of the last year, brighter where more was typed. The numbers on top are of everything, and of one
-  // day while the mouse is on it, in the chart or in the calendar; the left and right arrow keys go from day to day too.
+  // Progress: what the typist did in Learn or in Reinforce, day by day; its two tabs choose which, and the whole screen is of it.
+  // The line of the speed, under it each letter learnt or each level reached at its day, and a calendar of the last year,
+  // brighter where more was typed. The numbers on top are of all its days. Those of one day stand beside the pointer, in the
+  // chart or in the calendar; the left and right arrow keys go from day to day too.
   import { untrack } from "svelte";
   import { get, RETRY_MS } from "../core/api";
   import type { Overview } from "../core/api-types";
   import { VIEW_MS } from "../core/calm.svelte";
-  import { noon } from "../core/days";
+  import { overall } from "../core/days";
   import { keys } from "../core/route.svelte";
   import { app } from "../core/state.svelte";
-  import { dated, T } from "../core/texts";
+  import { T } from "../core/texts";
+  import { whole } from "../modes/look";
   import { board, Layer } from "../typing/boardState.svelte";
   import { dismiss, toast } from "../ui/messages.svelte";
   import Go from "../ui/Go.svelte";
@@ -43,11 +45,18 @@
     clearTimeout(timer);
   });
 
-  const days = $derived(app.overview?.days);
-  let picked = $state(-1); // the day whose numbers are shown, -1 for all of them
-  const day = $derived(days?.[picked]);
-  const last = $derived(days?.at(-1));
-  const minutes = $derived(Math.round(day ? day.minutes : (days ?? []).reduce((sum, d) => sum + d.minutes, 0)));
+  const STAGES = ["learn", "practice"] as const;
+  const all = $derived(app.overview);
+  // the one the typist is in, unless nothing was typed there yet
+  const at = $derived(app.stage === "practice" ? "practice" : "learn");
+  const other = $derived(at === "learn" ? "practice" : "learn");
+  let chosen = $state<(typeof STAGES)[number]>();
+  const of = $derived(chosen && all?.[chosen].length ? chosen : all?.[at].length ? at : other);
+  const days = $derived(all?.[of]);
+  let picked = $state(-1); // the day looked at, -1 for none
+  let inYear = $state(false); // in the calendar, not in the chart
+  const sum = $derived(overall(days ?? []));
+  const minutes = $derived(Math.max(1, Math.round(sum.minutes)));
 
   const back = () => app.go(app.stage);
   // an Enter right after it was opened may belong to the round before
@@ -63,6 +72,7 @@
     const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (by) {
       e.preventDefault();
+      inYear = false;
       picked = picked < 0 ? days.length - 1 : Math.min(Math.max(picked + by, 0), days.length - 1);
     } else if (e.key === "Escape") {
       if (picked < 0) back();
@@ -82,24 +92,31 @@
     <h2>{T.progress.none}</h2>
     <Go go={once(back)} />
   </div>
-{:else if days && last}
+{:else if days}
   <div class="place">
     <div class="progress appear">
-      <div class="sum" role="status">
-        <h2>{day ? dated(noon(day.date)) : T.progress.days(days.length)}</h2>
-        <p>
-          <span class="number">
-            {#if minutes >= 60}<b>{Math.floor(minutes / 60)}</b> {T.progress.hours}{" "}{/if}{#if minutes % 60 || !minutes}<b>{minutes % 60}</b> {T.progress.minutes}{/if}
-          </span>
-          {@render number(Math.round((day ?? last).wpm), T.live.wpm)}
-          {@render number(`${Math.round((day ?? last).accuracy)}%`, T.result.accuracy)}
-        </p>
+      <div class="speed tray">
+        <div class="of" role="group" aria-label={T.nav.progress}>
+          {#each STAGES as stage (stage)}
+            <button type="button" class={{ on: stage === of }} aria-pressed={stage === of} disabled={!all?.[stage].length} onclick={() => ((chosen = stage), (picked = -1))}>{T.nav[stage]}</button>
+          {/each}
+        </div>
+        <div class="chart">
+          {#key of}
+            <Speed {days} bind:picked card={!inYear}>
+              <p>
+                {@render number(days.length, T.progress.days(days.length))}
+                <span class="number">
+                  {#if minutes >= 60}<b>{Math.floor(minutes / 60)}</b> {T.progress.hours}{" "}{/if}{#if minutes % 60}<b>{minutes % 60}</b> {T.progress.minutes}{/if}
+                </span>
+                {@render number(whole(sum.wpm), T.live.wpm)}
+                {@render number(`${whole(sum.accuracy)}%`, T.result.accuracy)}
+              </p>
+            </Speed>
+          {/key}
+        </div>
       </div>
-      <div class="speed"><Speed {days} bind:picked /></div>
-      <div class="year">
-        <p class="span"><span class="whole">{T.progress.months(12)}</span><span class="half">{T.progress.months(6)}</span></p>
-        <div class="tray"><Year {days} bind:picked /></div>
-      </div>
+      <div class="year tray"><Year {days} bind:picked bind:over={inYear} /></div>
     </div>
   </div>
 {/if}
@@ -113,54 +130,83 @@
     display: flex;
     height: 100%;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
   }
-  .sum {
+  /* the numbers of all the days stand on the chart, under the line, as large as they have room for */
+  p {
+    --word: max(var(--note), min(var(--say) * var(--label), 2.33cqw));
+    --figure: max(var(--say), min(var(--name) * var(--label), 3.25cqw));
     display: flex;
-    flex: none;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 24px;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    gap: 0 14px;
+    line-height: 1.2;
   }
-  h2 {
-    font-size: calc(28px * var(--label));
+  /* no room for four in a row: two and two */
+  @container (max-width: 540px) {
+    p {
+      display: grid;
+      grid-template-columns: auto auto;
+    }
+  }
+  /* two words in the corner over the chart, the chosen one in the ink. They begin where the chart and the calendar do */
+  .of {
+    display: flex;
+    height: clamp(40px, 10cqh, 68px);
+    flex: none;
+    align-items: center;
+    padding-left: 24px;
+    gap: 22px;
+  }
+  button {
+    color: var(--faint);
+    font-size: calc(var(--say) * var(--label));
+    font-weight: 600;
+    transition: color 130ms var(--ease);
+  }
+  button:is(.on, :hover:not(:disabled)) {
+    color: var(--ink);
+  }
+  button:disabled {
+    opacity: 0.45;
+  }
+  @media (forced-colors: active) {
+    button.on {
+      outline: 3px solid Highlight;
+      outline-offset: 4px;
+    }
+  }
+  .none h2 {
+    font-size: calc(var(--name) * var(--label));
     font-weight: 600;
     line-height: calc(40px * var(--label));
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
-  .sum p {
-    display: flex;
-    gap: 32px;
-  }
   .number {
     color: var(--sub);
-    font-size: calc(17px * var(--label));
+    font-size: var(--word);
     font-weight: 500;
     white-space: nowrap;
   }
   b {
     color: var(--ink);
-    font-size: calc(25px * var(--label));
+    font-size: var(--figure);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .speed {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+  .chart {
     min-height: 0;
     flex: 1;
   }
   .year {
     flex: none;
-  }
-  .span {
-    margin-bottom: 8px;
-    color: var(--sub);
-    font-size: calc(15px * var(--label));
-    font-weight: 500;
-    line-height: calc(20px * var(--label));
-  }
-  .half {
-    display: none;
   }
   .none {
     display: flex;
@@ -169,29 +215,6 @@
     align-items: center;
     justify-content: center;
     gap: 24px;
-  }
-  /* a narrow window: the numbers under the day */
-  @container (max-width: 560px) {
-    .sum {
-      flex-direction: column;
-      gap: 0;
-    }
-    .sum p {
-      gap: 16px;
-    }
-    .number {
-      font-size: 14px;
-    }
-    b {
-      font-size: 20px;
-    }
-    /* the calendar has half a year there (Year.svelte) */
-    .whole {
-      display: none;
-    }
-    .half {
-      display: inline;
-    }
   }
   /* too low for both: the line has the place */
   @media (max-height: 33.99em) {

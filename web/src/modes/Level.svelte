@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The row over Reinforce's text: the level, how full it is, as a letter of Learn is on the way to 100 %, and how many of
-  // the most common words it has. The words typed right fill it (practice.ts, internal/levels), so there is nothing to
-  // press: the percent has the blue of the bars that add to it. A level just passed stays, full, until the next round is there.
+  // The row over Reinforce's text: the level, how full it is, and how many of the most common words it has. The words typed
+  // right fill it (practice.ts, internal/levels), so there is nothing to press: it has the blue of the bars that add to it.
+  // A level just passed stays, full, until the next round is there.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts";
   import { marks } from "./marks.svelte";
@@ -15,48 +15,44 @@
 
 {#if at}
   <div class="row" data-standing>
-    <p class="here"><b data-level>{T.level.at(at)}</b><span class="percent" role="progressbar" aria-label={T.level.at(at)} aria-valuenow={fill}>{fill}%</span><span class="track" aria-hidden="true"><i style:scale="{fill / 100} 1"></i></span>{#if words}<span class="words">{T.level.words(words)}</span>{/if}</p>
+    <p class="here"><b data-level>{T.level.at(at)}</b>{#if words}<span class="words">{T.level.words(words)}</span>{/if}<span class="track" role="progressbar" aria-label={T.level.at(at)} aria-valuenow={fill}><i style:scale="{fill / 100} 1"></i></span></p>
   </div>
 {/if}
 
 <style>
-  .row,
-  .here {
-    display: flex;
-    align-items: center;
-  }
+  /* it stands over the text, with its foot near it: the air of the row is over it, under the header */
   .row {
-    height: calc(30px * var(--label));
-    color: var(--sub);
-    font: 500 calc(16px * var(--label))/calc(20px * var(--label)) var(--font-ui);
+    display: flex;
+    height: var(--top-row);
+    align-items: flex-end;
+    padding-bottom: calc(8px + var(--near)); /* the tray of the text reaches 8px into the row */
+    --near: 18px;
+    color: var(--ink);
+    font: 600 calc(var(--say) * var(--label))/calc(20px * var(--label)) var(--font-ui);
     white-space: nowrap;
   }
+  /* what level it is, and under it how full, as wide as the text */
   .here {
+    display: flex;
     width: 100%;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 14px;
+    justify-content: space-between;
+    row-gap: 10px;
   }
   b {
-    color: var(--ink);
-    font-size: calc(20px * var(--label));
-    font-weight: 600;
+    font-weight: inherit;
   }
-  /* as wide as 100%, so the bar after it stays in place */
-  .percent {
-    min-width: 4.3ch;
-    color: var(--good-round);
-    font-size: calc(20px * var(--label));
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  /* every word typed right moves it on */
+  /* every word typed right moves it on. Three cuts make it four parts, one for each round of a level */
   .track {
-    flex: 1;
-    height: 6px;
-    align-self: center;
+    --cut: #000 calc(25% - 2px), transparent 0 calc(25% + 2px), #000 0 calc(50% - 2px), transparent 0 calc(50% + 2px),
+      #000 0 calc(75% - 2px), transparent 0 calc(75% + 2px), #000 0;
+    width: 100%;
+    height: 8px;
     overflow: hidden;
-    border-radius: 3px;
+    border-radius: 4px;
     background: var(--ghost);
+    mask: linear-gradient(90deg, var(--cut));
   }
   .track i {
     display: block;
@@ -66,19 +62,14 @@
     transform-origin: left;
     transition: scale 200ms var(--ease);
   }
-  /* about the words, not the typist: at the other end of the row */
-  .words {
-    margin-left: auto;
-  }
-  @media (max-width: 47.94em) and (min-height: 41em), (max-width: 47.94em) and (orientation: portrait) {
-    .words {
-      display: none;
+  @media (max-height: 47.49em) {
+    .row {
+      --near: 14px;
     }
   }
   @media (max-width: 24.99em) and (orientation: portrait) {
-    .here {
-      align-items: center;
-      gap: 10px;
+    .words {
+      display: none;
     }
   }
 </style>

@@ -51,7 +51,7 @@
 
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing; core/motion.ts for script */
-  --hover: color-mix(in srgb, var(--key) 55%, transparent); /* under the pointer: less than the chosen one's key */
+  --hover: color-mix(in srgb, var(--key) 75%, transparent); /* under the pointer: less than the chosen one's key */
   /* The page, the same on every screen: the header and the footer at the window's edges, and between them the frame (the text,
      the row over it, the line under it, a gap, the board). The heights depend on the window only, never on the content, so nothing moves when
      the screen changes */
@@ -64,11 +64,16 @@
      which have less room to grow */
   --read: clamp(1, var(--ask, 1), 1.55);
   --label: min(var(--read), 1.35);
+  /* the sizes of words, and no others: what is only good to know (axes, dates, the footer), names and labels, and titles with the
+     numbers of a round. The text to type and the question of the first visit are larger still */
+  --note: 16px;
+  --say: 20px;
+  --name: 28px;
   /* the text to type (the utility typed): its letters, of 2/3em each a whole number of pixels, and its lines */
   --text-size: 36px;
   --text-line: 57px;
   --lines: 3; /* lines of text shown */
-  --top-row: 62px; /* the row over the text: the way of letters, or what the rounds are made of */
+  --top-row: 78px; /* the row over the text: the way of letters, or what the rounds are made of */
   --line-room: 60px; /* the line under the text: the round's numbers */
   --text-inset: clamp(12px, 3cqw, 26px); /* from the frame around the text to the text, of the container it is used in */
   --text-room: calc(var(--top-row) + var(--line-room) + var(--lines) * var(--text-line));
@@ -95,18 +100,19 @@
   --surface: #232327;
   /* the board: the tray its keys stand on, and the keys of a real board that teach nothing here, the signs too, left as
      blank wells */
-  --tray: #161619;
-  --well: #202025;
-  --board-shadow: none;
-  --groove: #37373d; /* a line not run yet: between the steps of Basics */
+  --tray: #131316;
+  --well: #1e1e22;
+  --board-shadow: 0 0 0 1px #43434c; /* an edge that is seen from afar */
+  --groove: #4b4b54; /* a line not run yet: between the steps of Basics */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
   /* its cap, the light on its upper edge, the side it stands on, its legend while it is closed */
-  --key: #2a2a2f;
+  --key: #202025;
   --key-edge: rgb(255 255 255 / 0.07);
-  --open-edge: rgb(255 255 255 / 0.14);
-  --key-side: #1b1b1f;
+  --open-edge: rgb(255 255 255 / 0.2);
+  --sheen: rgb(255 255 255 / 0.06);
+  --key-side: #08080a;
   --key-off: #96969f; /* 4.8:1 on the cap */
   --key-plain: #a9a9b2; /* where no finger has a say: the space bar */
   --on-key: #141416; /* on a key lit whole */
@@ -114,7 +120,7 @@
   --sub: #b6b6be;
   --faint: #94949c;
   --off: #888891; /* a word of the header that is not open: 5.4:1 on the page, a third of the ink */
-  --ghost: #3a3a41;
+  --ghost: #4b4b54;
   /* text not typed yet: it is what the typist reads, so 5.5:1 on the page; the typed ink is three times brighter still */
   --muted: #85858e;
   /* the accent is neutral, as every other colour of the page is a finger's or a mistake's: whole in it is the next thing to
@@ -128,6 +134,12 @@
   --bad: #f8605e;
   /* what counts for the level in Reinforce: a word with no mistake, a round that has passed */
   --good-round: oklch(0.8 0.115 232);
+  /* the words of a round in its result, from the slowest to the fastest: red to green */
+  --pace-0: oklch(0.7 0.17 27);
+  --pace-1: oklch(0.78 0.14 58);
+  --pace-2: oklch(0.88 0.13 97);
+  --pace-3: oklch(0.85 0.15 126);
+  --pace-4: oklch(0.78 0.16 151);
   --aim-ink: 0.63 calc(c * 0.95) h; /* and as the ink of one still to type, as quiet as --muted */
   --lit-ink: 0.8 calc(c * 1.05) h; /* a finger's colour as the ink of a letter */
   --bad-soft-ink: rgb(248 96 94 / 0.16);
@@ -145,27 +157,27 @@
 }
 .cap,
 .hue {
-  --tint-face: oklch(from var(--c) 0.41 calc(c * 0.82) h);
-  --tint-side: oklch(from var(--c) 0.28 calc(c * 0.68) h);
-  --tint: oklch(from var(--c) 0.92 calc(c * 0.78) h);
+  --tint-face: oklch(from var(--c) 0.45 calc(c * 0.82) h);
+  --tint-side: oklch(from var(--c) 0.24 calc(c * 0.6) h);
+  --tint: oklch(from var(--c) 0.94 calc(c * 0.74) h);
   --lit: oklch(from var(--c) calc(l + 0.03) c h);
   --lit-face: oklch(from var(--c) 0.76 calc(c * 1.1) h);
   --lit-side: oklch(from var(--c) 0.55 c h);
 }
 :root[data-theme="light"] :is(.cap, .hue) {
-  --tint-face: oklch(from var(--c) 0.86 calc(c * 0.76) h);
-  --tint-side: oklch(from var(--c) 0.71 calc(c * 0.9) h);
-  --tint: oklch(from var(--c) 0.36 calc(c * 1.05) h);
+  --tint-face: oklch(from var(--c) 0.855 calc(c * 0.8) h);
+  --tint-side: oklch(from var(--c) 0.62 calc(c * 0.95) h);
+  --tint: oklch(from var(--c) 0.33 calc(c * 1) h);
   --lit: oklch(from var(--c) calc(l + 0.025) calc(c * 1.05) h);
-  --lit-face: oklch(from var(--c) 0.76 calc(c * 1.18) h);
+  --lit-face: oklch(from var(--c) 0.735 calc(c * 1.2) h);
   --lit-side: oklch(from var(--c) 0.52 calc(c * 1.18) h);
 }
 /* The space bar as the key to press is only one step off its neighbours: whole and bright, something this large would
    flash after every word. Neutral greys, as the formulas above would give a grey a tint */
 .cap.across {
   --on-key: var(--ink);
-  --lit: #4b4b54;
-  --lit-side: #2f2f35;
+  --lit: #42424a;
+  --lit-side: #2a2a2f;
 }
 :root[data-theme="light"] .cap.across {
   --lit: #dcdce3;
@@ -178,39 +190,40 @@
     --kb-gap: 64px;
   }
   @variant snug {
-    --top-row: 58px;
-    --line-room: 50px;
+    --top-row: 74px;
+    --line-room: 48px;
     --text-line: 54px;
-    --kb-gap: 40px;
+    --kb-gap: 38px;
     --bar: 64px;
-    --foot: 52px;
+    --foot: 48px;
   }
   /* a screen of 1080 at 125 %, with the browser's bars: what is around the three lines gives up some space. These sizes
      need 656px, and a lower window shows them smaller (public/theme.js) */
   @media (max-height: 43.74em) {
-    --top-row: 52px;
-    --line-room: 47px;
+    --bar: 53px;
+    --top-row: 73px;
+    --line-room: 42px;
     --text-line: 50px;
-    --kb-gap: 33px;
-    --foot: 44px;
+    --kb-gap: 28px;
+    --foot: 44px; /* the height of its buttons where the letters are largest */
   }
   /* a line of text less, and the rest has its air again */
   @media (max-height: 40.99em) and (orientation: portrait) {
     --lines: 2;
-    --top-row: 58px;
+    --top-row: 72px;
     --line-room: 50px;
     --text-line: 54px;
     --kb-gap: 40px;
     --foot: 52px;
   }
   @variant short {
-    --top-row: 52px;
+    --top-row: 70px;
     --line-room: 47px;
     --kb-gap: 32px;
     --foot: 44px;
   }
   @variant tiny {
-    --top-row: 44px;
+    --top-row: 58px;
     --line-room: 41px;
     --kb-gap: 24px;
     --bar: 48px;
@@ -273,12 +286,13 @@
   --paper: #f3f3f5;
   --surface: #ffffff;
   --tray: #ffffff;
-  --well: #f1f1f4;
+  --well: #ededf1;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
-  --groove: #cfcfd7;
+  --groove: #b7b7c2;
   --key: #ffffff;
   --key-edge: transparent;
-  --open-edge: rgb(255 255 255 / 0.45);
+  --open-edge: rgb(255 255 255 / 0.7);
+  --sheen: rgb(255 255 255 / 0.2);
   --key-side: #d2d2d9;
   --key-off: #5f5f68;
   --key-plain: #b9b9bf;
@@ -286,14 +300,19 @@
   --sub: #44444c;
   --faint: #64646d;
   --off: #62626b;
-  --ghost: #d6d6dc;
-  --muted: #7f7f8a; /* 3.5:1 on the page, enough for letters this large; the typed ink is almost five times darker */
+  --ghost: #bcbcc7;
+  --muted: #73737d; /* 4.2:1 on the page; the typed ink is almost four times darker */
   --accent: #2b2b31;
   --accent-side: #0c0c0e;
   --on-accent: #ffffff;
   --bad: #c92a2a;
   --good-round: oklch(0.52 0.125 242);
-  --aim-ink: 0.63 calc(c * 0.8) h;
+  --pace-0: oklch(0.53 0.19 27);
+  --pace-1: oklch(0.55 0.13 52);
+  --pace-2: oklch(0.53 0.105 88);
+  --pace-3: oklch(0.52 0.12 126);
+  --pace-4: oklch(0.49 0.12 152);
+  --aim-ink: 0.59 calc(c * 0.95) h;
   --lit-ink: 0.46 calc(c * 1.15) h;
   --foil-1: oklch(0.6 0.21 355);
   --foil-2: oklch(0.66 0.16 60);
@@ -302,8 +321,8 @@
   --foil-5: oklch(0.55 0.21 295);
 }
 :root[data-theme="light"] :is(.case, .board, .floating, .tray) {
-  --key: #f0f0f3;
-  --key-side: #d6d6dd;
+  --key: #e9e9ee;
+  --key-side: #bcbcc6;
   --hover: #f6f6f8;
 }
 
@@ -324,15 +343,18 @@
     --muted: #c0c0c7;
     --key-off: #d2d2d8;
     --ghost: #6a6a74;
+    --board-shadow: 0 0 0 1px #9c9ca4;
     --groove: #6a6a74;
     --key-side: #4a4a52;
     --accent: #ffffff;
   }
   :is(.cap, .hue) {
     --tint: oklch(from var(--c) 0.96 calc(c * 0.3) h);
+    --tint-face: oklch(from var(--c) 0.4 calc(c * 0.8) h);
   }
   :root[data-theme="light"] :is(.cap, .hue) {
     --tint: oklch(from var(--c) 0.3 calc(c * 0.8) h);
+    --tint-face: oklch(from var(--c) 0.87 calc(c * 0.72) h);
   }
   :root[data-theme="light"] {
     --ink: #000000;
@@ -344,6 +366,7 @@
     --lit-ink: 0.36 calc(c * 1.1) h;
     --key-off: #3f3f46;
     --ghost: #85858e;
+    --board-shadow: 0 0 0 1px #5f5f68;
     --groove: #85858e;
     --accent: #000000;
   }
@@ -511,7 +534,7 @@
   background: var(--accent);
   box-shadow: 0 3px 0 var(--accent-side);
   color: var(--on-accent);
-  font: 600 calc(13px * var(--label)) / 1 var(--font-mono);
+  font: 600 calc(var(--note) * var(--label)) / 1 var(--font-mono);
   transition: translate 90ms var(--ease);
   @media (forced-colors: active) {
     outline: 1px solid ButtonText;
@@ -528,7 +551,7 @@
   padding-inline: 14px;
   border-radius: 9px;
   color: var(--off);
-  font-size: 17px;
+  font-size: var(--say);
   font-weight: 600;
   white-space: nowrap;
   transition: color 90ms var(--ease);
@@ -541,7 +564,7 @@
   }
   &.quiet {
     height: 32px;
-    font-size: 15px;
+    font-size: var(--note);
     font-weight: 500;
     &:hover:not(:disabled) {
       color: var(--ink);
@@ -572,7 +595,7 @@
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: calc(15px * var(--label));
+  font-size: calc(var(--note) * var(--label));
   font-weight: 500;
   line-height: 1.4;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
@@ -635,6 +658,34 @@
   & > .picture * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* A line between two parts of a tray that fades at its ends; with .arrow, one where the second comes after the first */
+@utility between {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--ink) 30%, transparent);
+    mask: linear-gradient(transparent, #000 25%, #000 75%, transparent);
+  }
+  &.arrow::before {
+    mask: linear-gradient(transparent, #000 25%, #000 38%, transparent 42%, transparent 58%, #000 62%, #000 75%, transparent);
+  }
+  &.arrow::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border: solid var(--sub);
+    border-width: 2px 2px 0 0;
+    transform: translate(-65%, -50%) rotate(45deg);
   }
 }
 

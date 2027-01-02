@@ -47,6 +47,48 @@ export function ticks(speeds: number[]): { low: number; high: number; at: number
   return { low, high, at: Array.from({ length: (high - low) / step + 1 }, (_, i) => low + i * step) };
 }
 
+/** dates is which of `count` days have their date under the chart: the last one and, at even steps back from it, others,
+ * `most` at most. */
+export function dates(count: number, most: number): number[] {
+  const step = Math.max(1, Math.ceil((count - 1) / Math.max(1, most - 1)));
+  return Array.from({ length: count }, (_, i) => i).filter((i) => (count - 1 - i) % step === 0);
+}
+
+/** overall is all the days as one: a longer day counts for more in the speed and the accuracy. */
+export function overall(days: Day[]): { minutes: number; wpm: number; accuracy: number } {
+  const sum = (of: (d: Day) => number) => days.reduce((all, d) => all + of(d), 0);
+  const minutes = sum((d) => d.minutes);
+  const mean = (of: (d: Day) => number) => (minutes ? sum((d) => of(d) * d.minutes) / minutes : 0);
+  return { minutes, wpm: mean((d) => d.wpm), accuracy: mean((d) => d.accuracy) };
+}
+
+/** trend is the speeds without what differs from day to day: each the mean of the days around it, as many before as after,
+ * so the first and the last stay as they are. */
+export function trend(speeds: number[]): number[] {
+  const most = Math.min(Math.floor(speeds.length / 10), 5);
+  return speeds.map((_, i) => {
+    const reach = Math.min(most, i, speeds.length - 1 - i);
+    const near = speeds.slice(i - reach, i + reach + 1);
+    return near.reduce((sum, n) => sum + n, 0) / near.length;
+  });
+}
+
+/** curve draws heights that stand `step` apart as one soft line, an SVG path from `left` on. It goes through every one, and
+ * between two never higher or lower than both (Fritsch and Carlson). */
+export function curve(heights: number[], left: number, step: number): string {
+  const rise = heights.slice(1).map((y, i) => y - (heights[i] ?? 0));
+  const slope = heights.map((_, i) => {
+    const [before, after] = [rise[i - 1] ?? rise[i] ?? 0, rise[i] ?? rise[i - 1] ?? 0];
+    return before * after > 0 ? (2 * before * after) / (before + after) : 0;
+  });
+  return heights.reduce((path, y, i) => {
+    const x = left + i * step;
+    if (!i) return `M${x} ${y}`;
+    const [from, down, up] = [heights[i - 1] ?? 0, slope[i - 1] ?? 0, slope[i] ?? 0];
+    return `${path}C${x - (2 * step) / 3} ${from + down / 3} ${x - step / 3} ${y - up / 3} ${x} ${y}`;
+  }, "");
+}
+
 /** A thing reached: a letter learnt, or a level of Reinforce. */
 export interface Mark {
   day: number;

@@ -31,6 +31,7 @@
 
 <style>
   ol {
+    margin-block: auto 24px; /* 16px over the tray of the text, which reaches 8px into the row */
     --tall: min(36px, var(--top-row) - 20px);
     display: grid;
     grid-template-columns: repeat(26, minmax(0, 1fr));
@@ -45,9 +46,9 @@
     height: var(--tall);
     place-items: center;
     border-radius: 8px;
-    background: color-mix(in srgb, var(--ghost) 42%, transparent);
+    background: color-mix(in srgb, var(--ghost) 48%, transparent);
     color: var(--key-off);
-    font: 600 calc(15px * var(--label))/1 var(--font-ui);
+    font: 600 calc(var(--note) * var(--label))/1 var(--font-ui);
     text-transform: uppercase;
   }
   .key {
@@ -79,7 +80,7 @@
     .key,
     .closed {
       border-radius: 6px;
-      font-size: 13px;
+      font-size: var(--note);
     }
   }
   @media (forced-colors: active) {

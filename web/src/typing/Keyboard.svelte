@@ -14,11 +14,11 @@
 </script>
 
 <script lang="ts">
-  // Draws the keyboard: the letters in their real stagger and the space bar, on one tray, with a blank plate for every
-  // other key of a real keyboard, so that all the rows end at the same edges.
+  // Draws the keyboard: ten keys in each row, five for a hand, in their real stagger, and the space bar, on one tray. They
+  // stand in its middle, with blank plates on both sides of them, so that all the rows end at the same edges.
   // Every letter is tinted in its finger's colour and the next one is whole in it. A pressed key moves down.
   import type { Layout } from "../core/api-types";
-  import { homeKey, letterOf } from "../core/keys";
+  import { letterOf } from "../core/keys";
   import { EASE, reduced } from "../core/motion";
   import { T } from "../core/texts";
   import Cap from "../ui/Cap.svelte";
@@ -46,15 +46,14 @@
   } = $props();
 
   const KEEP = [10, 10, 10, 1]; // keys drawn in each row
-  const TAB = 1; // the width of the plate in the top left corner (Tab on a real keyboard), in keys: Q stands after it
-  // the space bar's place on a real keyboard, in keys, moved by a quarter of one: it is in the middle of the board
+  const TAB = 0.625; // the plate in the top left corner, in keys. The one in the bottom right corner is as wide
+  // the space bar's place on a real keyboard, in keys: under the letters and in the middle of the board
   const SPACE = { x: 3, w: 6 };
-  const WIDE: Record<string, number> = { "/": 1.25 }; // it ends its row, so it is as wide as the room there
   // the plates of each row: [start, width] in keys
   const WELLS: [number, number][][] = [
-    [[0, TAB], [11, 1]],
-    [[0, 1.25], [11.25, 0.75]],
-    [[0, 1.75]],
+    [[0, TAB], [10.625, 1.375]],
+    [[0, 0.875], [10.875, 1.125]],
+    [[0, 1.375], [11.375, TAB]],
     [[0, 1.5], [1.5, 1.5], [9, 1.5], [10.5, 1.5]],
   ];
   const wells = WELLS.flatMap((row, r) => row.map(([x, w]) => ({ x: PAD + x * PITCH, y: PAD + r * ROW, w: w * PITCH - GAP, h: r === 3 ? FOOT : TALL })));
@@ -63,7 +62,7 @@
     layout.rows.flatMap((row, r) => {
       let x = TAB + (layout.offsets[r] ?? 0);
       return row.slice(0, KEEP[r]).map((k) => {
-        const [at, wide] = k.char === " " ? [SPACE.x, SPACE.w] : [x, WIDE[k.char] ?? 1];
+        const [at, wide] = k.char === " " ? [SPACE.x, SPACE.w] : [x, 1];
         x += 1;
         return {
           char: k.char,
@@ -78,10 +77,8 @@
       });
     }),
   );
-  // no text has a sign in it, so its key is blank
+  // no text has a sign in it, so its key is blank, in the quiet colour of its finger: both hands have the same keys
   const sign = (ch: string) => !/^[a-z ]$/.test(ch);
-  // but for the home key of the right little finger: the finger rests on a key with a name, as the others do
-  const named = (ch: string) => homeKey(layout.rows, ch) === ch;
 
   let section: HTMLElement | undefined = $state();
   // the press animation runs on the compositor, so it costs no style recalculation
@@ -112,10 +109,10 @@
   {/each}
   {#each keys as k (k.char)}
     {const space = $derived(k.char === " ")}
-    {const state = $derived(!sign(k.char) ? { unnamed: unnamed.includes(k.char), fill: space || !fills ? undefined : (fills[k.char] ?? 0) } : named(k.char) ? undefined : { blank: true })}
+    {const state = $derived(!sign(k.char) ? { unnamed: unnamed.includes(k.char), fill: space || !fills ? undefined : (fills[k.char] ?? 0) } : { blank: true })}
     {const now = $derived(k.char === next && next !== "")}
     <div
-      class={"at sharp-layer"}
+      class={["at sharp-layer", { now }]}
       style:left="{k.x}px"
       style:top="{k.y}px"
       style:width="{k.w}px"
@@ -124,7 +121,7 @@
     >
       <Cap
         key={k.char}
-        label={space || (fills && sign(k.char)) ? "" : k.char}
+        label={space || sign(k.char) ? "" : k.char}
         name={space ? T.name.space : k.char}
         {state}
         color={space ? undefined : k.color}
@@ -135,7 +132,7 @@
       />
     </div>
   {/each}
-  <Fingers {layout} {keys} next={to} lit={next} />
+  <Fingers {layout} {keys} next={to} lit={next} bumps={pulse !== undefined} />
 </section>
 
 <style>
@@ -153,5 +150,9 @@
   }
   .at {
     position: absolute;
+  }
+  /* its glow is over the keys on both sides */
+  .at.now {
+    z-index: 1;
   }
 </style>

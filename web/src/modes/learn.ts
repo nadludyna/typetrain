@@ -10,6 +10,7 @@ import { LetterStream } from "./letters";
 import { type Aim, marks } from "./marks.svelte";
 import { refreshStats } from "./refresh";
 import type { Source } from "./source";
+import { tally } from "./tally";
 
 /** aimOf is what the next round is about. */
 export function aimOf({ focus, letters, half, check }: Pick<LearnStats, "focus" | "letters" | "half" | "check">): Aim {
@@ -66,18 +67,17 @@ export function learnSource(): Source {
       await refreshStats().catch(() => toast(T.server));
       const letter = was?.letter ?? "";
       const passed = app.learn?.letters.find((l) => l.char === letter)?.done;
-      const flaws = r.flaws();
+      const sum = tally(r);
+      const { missed } = sum;
       const title =
-        was?.step === "check"
-          ? passed
-            ? T.aim.done(letter)
-            : T.aim.missed(words() - flaws.length, words())
-          : flaws.length
-            ? T.result.mistakes
+        was?.step === "check" && passed
+          ? T.aim.done(letter)
+          : missed
+            ? T.result.right(words() - missed, words())
             : T.result.clean;
       return {
         round,
-        flaws,
+        ...sum,
         title,
         note: was?.step === "check" && !passed ? T.aim.need(app.learn?.need ?? 0) : undefined,
         card: res.finished ? "finish" : null,

@@ -30,6 +30,8 @@ const shortMonth = new Intl.DateTimeFormat("en-GB", { month: "short" });
 export const dated = (d: Date) => dayMonth.format(d);
 /** monthOf is the short name of its month: Nov. */
 export const monthOf = (d: Date) => shortMonth.format(d);
+/** dayOf is a day in few letters: 14 Nov. */
+export const dayOf = (d: Date) => `${d.getDate()} ${monthOf(d)}`;
 
 export const T = {
   phone: s("phone"),
@@ -54,8 +56,8 @@ export const T = {
   go: s("go"),
   progress: {
     none: s("progress.none"),
-    days: (n: number) => s(n === 1 ? "progress.day" : "progress.days", { n: written(n) }),
-    months: (n: number) => s("progress.months", { n: written(n) }),
+    /** over the numbers of all its days */
+    /** after the number of them */ days: (n: number) => s(n === 1 ? "progress.day" : "progress.days"),
     minutes: s("progress.minutes"),
     hours: s("progress.hours"),
     speed: s("progress.speed"),
@@ -85,8 +87,6 @@ export const T = {
   /** the letter a round of Learn is about */
   aim: {
     done: (l: string) => s("aim.done", { L: up(l) }),
-    /** a check not passed */
-    missed: (right: number, all: number) => s("aim.missed", { right, all }),
     need: (need: number) => s("aim.need", { need }),
     by: (l: string, finger: string) =>
       s(finger.endsWith("p") ? "aim.byPinky" : "aim.by", { L: up(l), finger: fingers[finger] ?? "" }),
@@ -126,8 +126,16 @@ export const T = {
     title: (n: number) => s("finish.title", { n }),
   },
   result: {
+    /** how many of the words had no mistake */
+    right: (right: number, all: number) => s("result.right", { right, all }),
     /** over the words that had one */
     mistakes: s("result.mistakes"),
+    slowest: s("result.slowest"),
+    fastest: s("result.fastest"),
+    /** how long it took, 48 or 1:05, and what that is */
+    time: (seconds: number) =>
+      seconds < 60 ? `${seconds}` : `${Math.floor(seconds / 60)}:${`${seconds % 60}`.padStart(2, "0")}`,
+    timeUnit: (seconds: number) => s(seconds < 60 ? "result.seconds" : "result.minutes"),
     clean: s("result.clean"),
     accuracy: s("result.accuracy"),
     speed: s("result.speed"),

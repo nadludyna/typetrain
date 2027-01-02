@@ -15,6 +15,7 @@ import {
   back,
   bring,
   count,
+  demo,
   end,
   finishes,
   foot,
@@ -611,28 +612,55 @@ test("Keys in Basics: a key fills as its letter is found, and is lit only for wh
   expect([...(await asked(page))].filter((ch) => ch === second)).toHaveLength(2); // it comes back
 });
 
-test("Progress shows every day typed: all of them, and one under the mouse or by the arrow keys", async ({ page }) => {
-  await open(page, "progress");
-  const title = page.locator(".progress h2");
-  const days = await page.locator(".year .day:not(.of-0)").count();
-  expect(days).toBeGreaterThan(30);
-  await expect(title).toHaveText(`${days} days`);
+test("Progress shows every day of Learn or of Reinforce, and one of them under the mouse or by the arrow keys", async ({
+  page,
+}) => {
+  await open(page, "progress", { stage: "practice" });
+  const stage = (name: string) => page.locator(".progress").getByRole("button", { name, exact: true });
+  const typed = page.locator(".year .day:not(.of-0)");
+  const total = page.locator(".plot p");
+  const date = page.locator(".when"); // the card of one day
+  const mark = page.locator(".mark");
+  await expect(stage(en["nav.practice"])).toHaveAttribute("aria-pressed", "true"); // where the typist is
+  await expect(total).toContainText(`${await typed.count()} days`);
+  await expect(mark.first()).toHaveText(/^Level \d+$/);
   await expect(page.locator(".board")).toBeHidden();
-  await expect(page.locator(".mark")).not.toHaveCount(0);
+  await expect(date).toHaveCount(0);
+
+  await stage(en["nav.learn"]).click();
+  await expect(stage(en["nav.learn"])).toHaveAttribute("aria-pressed", "true");
+  await expect(mark.first()).toHaveText(/^[A-Z]$/);
+  await expect(page.locator(".tie")).toHaveCount(await mark.count());
+  expect(await page.locator(".dates span").count()).toBeGreaterThan(3);
+  await expect(page.locator(".dates span").last()).toHaveText(/^\d+ [A-Z][a-z]+$/);
+  await expect(total).toContainText(`${await typed.count()} days`);
+
   await page.keyboard.press("ArrowLeft");
-  const last = await title.textContent();
-  expect(last).toMatch(/^\d+ \w+$/);
+  await expect(date).toHaveText(/^\d+ \w+$/);
+  const last = (await date.textContent()) ?? "";
   await expect(page.locator(".day.picked")).toHaveCount(1);
   await page.keyboard.press("ArrowLeft");
-  await expect(title).not.toHaveText(last ?? "");
+  await expect(date).not.toHaveText(last);
   await page.keyboard.press("Escape");
-  await expect(title).toHaveText(`${days} days`);
-  await page.locator(".year .day:not(.of-0)").last().hover();
-  await expect(title).toHaveText(last ?? "");
-  await page.locator(".year .day.of-0").first().hover(); // nothing typed: all the days again
-  await expect(title).toHaveText(`${days} days`);
+  await expect(date).toHaveCount(0);
+  await typed.last().hover();
+  await expect(date).toHaveText(last);
+  await page.locator(".year .day.of-0").first().hover(); // nothing typed
+  await expect(date).toHaveCount(0);
+  await mark.first().hover();
+  await expect(page.locator(".mark:not(.aside)").first()).toHaveText((await mark.first().textContent()) ?? "");
+  await expect(date).toHaveCount(1);
   await page.locator(".plot").hover();
   await expect(page.locator(".day.picked")).toHaveCount(1);
+});
+
+test("Progress has nothing to choose while only Learn was typed", async ({ page }) => {
+  const learn = JSON.parse(demo());
+  learn.rounds = learn.rounds.filter((r: { mode: string }) => r.mode === "learn");
+  await open(page, "progress", { stage: "practice" }, JSON.stringify(learn));
+  const stage = (name: string) => page.locator(".progress").getByRole("button", { name, exact: true });
+  await expect(stage(en["nav.learn"])).toHaveAttribute("aria-pressed", "true");
+  await expect(stage(en["nav.practice"])).toBeDisabled();
 });
 
 test("Progress of a typist with no rounds leads back to typing", async ({ page }) => {
@@ -777,7 +805,7 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   const sent = page.waitForRequest("**/api/learn/results");
   await typeRound(page, DELAY);
   expect((await sent).postDataJSON().length).toBe("words-25");
-  await expect(result(page).getByRole("heading")).toHaveText(en["result.mistakes"]);
+  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText(/^\d+ of 25 words correct$/);
   await expect.poll(() => marks(page)).toContain("s 50%");
 
   await goOn(page);
@@ -800,8 +828,8 @@ test("Learn: a right word fills the letter its round is about, a letter is three
   await goOn(page);
   await expect(half).toHaveText("Round 3 of 3");
   await typeRound(page, DELAY);
-  await expect(result(page).getByRole("heading")).toHaveText("You've learned S");
-  await expect(result(page).locator(".words")).toHaveCount(0);
+  await expect(result(page).getByRole("heading", { level: 2 })).toHaveText("You've learned S");
+  await expect(result(page).locator(".flaw")).toHaveCount(0);
   await expect(key.locator(".legend")).toHaveCount(1);
   await goOn(page);
   await expect(way(page).locator(".about")).toHaveText("a");
@@ -860,7 +888,7 @@ test("Learn keeps the check after four misses and changes the words", async ({ p
     { delay: DELAY },
   );
   await typeRound(page, DELAY);
-  await expect(result(page).getByRole("heading")).toContainText("21 of 25");
+  await expect(result(page).getByRole("heading", { level: 2 })).toContainText("21 of 25");
   await expect(result(page)).toContainText("You need 22 to pass.");
   await expect(page.locator("[data-way] .miss")).toHaveCount(4);
   await expect.poll(() => marks(page)).toContain("s 75%");
@@ -1389,7 +1417,7 @@ test("Learn: the 26 letters stand over the text in opening order, the open ones 
   await onWay(page, s.focus).hover();
   const focus = s.letters.find((l) => l.char === s.focus);
   await expect(page.locator("#tip")).toHaveText(`${Math.floor(focus?.level ?? 0)}%`);
-  // a key has its letter and nothing else; of the signs only the right pinky's home key has its own
+  // a key has its letter and nothing else, and the signs have none
   const keys = page.getByRole("region", { name: "Keyboard" }).locator("[data-key]");
   const said = await keys.evaluateAll((all) =>
     all.map((el) => {
@@ -1399,7 +1427,7 @@ test("Learn: the 26 letters stand over the text in opening order, the open ones 
     }),
   );
   expect(said.length).toBeGreaterThan(26);
-  for (const [key = "", text] of said) expect(text, `on the key "${key}"`).toBe(/[a-z;]/.test(key) ? key : "");
+  for (const [key = "", text] of said) expect(text, `on the key "${key}"`).toBe(/[a-z]/.test(key) ? key : "");
 });
 
 test("Learn: a round left by a reload counts nothing, and the space bar says nothing", async ({ page }) => {
@@ -1503,7 +1531,7 @@ test("a card holds its words in a narrow window: none spill out of their place @
   await finishes(page);
   await typeLearn(page);
   const card = page.getByRole("status");
-  await expect(card.getByRole("heading")).toHaveText(en["finish.title"].replace("{n}", "26"));
+  await expect(card.getByRole("heading", { level: 2 })).toHaveText(en["finish.title"].replace("{n}", "26"));
   // no block of the card is too small for its words: they would spill over what stands under it. Polled: the
   // card may still be coming in
   const over = () =>
@@ -2830,6 +2858,6 @@ test("Basics shows the active finger, rejects Caps Lock and explains the space b
   await expect(page.locator(".path .key.lit")).toHaveText("A");
   await page.keyboard.type("asdf");
   await expect(guide).toHaveCount(2);
-  await expect(space(page).locator("svg")).toBeVisible();
+  await expect(space(page)).toHaveClass(/now/);
   await expect(page.locator(".how")).toHaveText(en["basics.thumb"]);
 });

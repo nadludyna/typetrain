@@ -46,9 +46,10 @@
 <section class="intro flex min-h-full flex-col justify-center">
   <h2 class="headline">{T.intro[stage].title}</h2>
   <div class="tray">
-    <ol class={["parts", { steps: stage !== "practice" }]}>
-      {#each parts[stage] as [scene, name] (scene)}
+    <ol class="parts">
+      {#each parts[stage] as [scene, name], i (scene)}
         <li style:--turn="{BEGINS[scene] - 400}ms">
+          {#if i}<i class={["between", { arrow: stage !== "practice" }]}></i>{/if}
           <h3>{name}</h3>
           <div class="picture"><Picture of={scene} /></div>
         </li>
@@ -78,33 +79,17 @@
     padding: 6px 4.5% 4px;
     container-type: inline-size;
   }
-  /* between two of them a thin line that fades at its ends. A light runs down it as the turn goes to the next one */
-  li + li::before {
-    --line: color-mix(in srgb, var(--ink) 20%, transparent);
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 -1px;
-    width: 2px;
+  /* a light runs down the line between two of them as the turn goes to the next one, and lights up the arrow */
+  .between {
+    left: -1px;
+  }
+  .between::before {
     background:
       linear-gradient(transparent, var(--ink), transparent) 0 200% / 100% 50% no-repeat,
-      var(--line);
-    mask: linear-gradient(transparent, #000 25%, #000 75%, transparent);
+      color-mix(in srgb, var(--ink) 30%, transparent);
     animation: pass 650ms ease-in-out var(--turn);
   }
-  /* where one comes after the other an arrow stands in the line, and lights up with it */
-  .steps li + li::before {
-    mask: linear-gradient(transparent, #000 25%, #000 38%, transparent 42%, transparent 58%, #000 62%, #000 75%, transparent);
-  }
-  .steps li + li::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 10px;
-    height: 10px;
-    border: solid var(--sub);
-    border-width: 2px 2px 0 0;
-    transform: translate(-65%, -50%) rotate(45deg);
+  .between::after {
     animation: light 300ms var(--ease) calc(var(--turn) + 250ms) backwards;
   }
   @keyframes pass {
@@ -121,7 +106,7 @@
   }
   h3 {
     color: var(--ink);
-    font-size: clamp(14px, 8.6cqi, 21px);
+    font-size: clamp(var(--note), 8.6cqi, var(--say));
     font-weight: 500;
     line-height: 1.24;
     text-align: center;
@@ -164,19 +149,21 @@
       gap: min(28px, 5%);
       padding: 12px 0;
     }
-    li + li::before {
+    .between {
       inset: 0 0 auto;
       width: auto;
       height: 1px;
-      background: var(--line);
+    }
+    .between::before {
+      background: color-mix(in srgb, var(--ink) 30%, transparent);
       mask: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
       animation: none;
     }
-    .steps li + li::after {
+    .between::after {
       display: none;
     }
     h3 {
-      font-size: clamp(15px, 5cqi, 21px);
+      font-size: clamp(var(--note), 5cqi, var(--say));
       text-align: start;
     }
     .on {

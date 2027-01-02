@@ -1,8 +1,9 @@
 // What a finished round did. It stands in the place of the text until the typist goes on (Result.svelte).
 
 import type { Round } from "../core/api-types";
-import type { Flaw, Pace } from "../core/round";
+import type { Pace } from "../core/round";
 import type { Card } from "./source";
+import type { Tally } from "./tally";
 
 /** What the line under the text shows of a round: the one being typed, or the last one until the next is there. */
 export interface Live {
@@ -25,14 +26,12 @@ export interface LineProps {
   waits: string;
 }
 
-export interface RoundResult {
+export interface RoundResult extends Tally {
   round: Pick<Round, "wpm" | "accuracy">;
-  /** the words that had a mistake */
-  flaws: Flaw[][];
-  /** what the round got: a letter, a level, or whether there were mistakes */
+  /** what the round got: a letter, a level, or how many words were right */
   title: string;
-  /** a few words under it */
+  /** a few words beside it */
   note?: string;
-  /** a card in place of all this */
+  /** a card that says more than that in the title */
   card: Card | null;
 }

@@ -29,7 +29,7 @@
   svg {
     width: 100%;
     max-height: 100%;
-    fill: color-mix(in srgb, var(--ink) 23%, var(--tray));
+    fill: color-mix(in srgb, var(--ink) 30%, var(--tray));
   }
   .active {
     fill: var(--finger);

@@ -62,7 +62,8 @@ export interface Letter {
 }
 
 export interface Overview {
-  days: Day[];
+  learn: Day[];
+  practice: Day[];
 }
 
 export interface Pair {

@@ -16,14 +16,16 @@ import (
 
 // Overview is the whole screen.
 type Overview struct {
-	Days []Day `json:"days"` // the days with a round, the oldest first. Never nil
+	// the days with a round of the stage, the oldest first. Never nil
+	Learn    []Day `json:"learn"`
+	Practice []Day `json:"practice"`
 }
 
 // Day is one day of the typist's own calendar.
 type Day struct {
 	Date     string   `json:"date"`    // 2027-01-31
 	Minutes  float64  `json:"minutes"` // typed in all its rounds, without the time between them
-	WPM      float64  `json:"wpm"`     // the mean of its rounds: Practice's if it has any, as Learn's words have only the open letters
+	WPM      float64  `json:"wpm"`     // the mean of its rounds
 	Accuracy float64  `json:"accuracy"`
 	Letters  []string `json:"letters"` // learnt that day
 	Level    int      `json:"level"`   // the word level reached that day, 0 for none
@@ -51,11 +53,16 @@ func Register(mux *http.ServeMux, t *trainer.Trainer) {
 			return
 		}
 		slices.Reverse(heads)
-		trainer.JSON(w, Overview{Days: days(heads, t.Words.Gen.Order(), time.FixedZone("", offset*60))})
+		zone := time.FixedZone("", offset*60)
+		of := func(mode string) []Day {
+			other := func(r storage.Round) bool { return r.Mode != mode }
+			return days(slices.DeleteFunc(slices.Clone(heads), other), t.Words.Gen.Order(), zone)
+		}
+		trainer.JSON(w, Overview{Learn: of(storage.ModeLearn), Practice: of(storage.ModePractice)})
 	}))
 }
 
-// days groups the rounds, the oldest first. order is the letters as Learn opens them.
+// days groups the rounds of one stage, the oldest first. order is the letters as Learn opens them.
 func days(rounds []storage.Round, order []string, zone *time.Location) []Day {
 	byDate := map[string][]storage.Round{}
 	letters, levels := map[string][]string{}, map[string]int{}
@@ -86,9 +93,6 @@ func days(rounds []storage.Round, order []string, zone *time.Location) []Day {
 			}
 		}
 		of := trainer.Whole(rounds)
-		if i := slices.IndexFunc(of, func(r storage.Round) bool { return r.Mode == storage.ModePractice }); i >= 0 {
-			of = slices.DeleteFunc(of, func(r storage.Round) bool { return r.Mode != storage.ModePractice })
-		}
 		for _, r := range of {
 			d.WPM += r.WPM / float64(len(of))
 			d.Accuracy += r.Accuracy / float64(len(of))

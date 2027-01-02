@@ -248,7 +248,7 @@
   }
   .lap {
     color: var(--sub);
-    font-size: calc(17px * var(--label));
+    font-size: calc(var(--say) * var(--label));
     font-weight: 500;
     white-space: nowrap;
   }
