@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Progress: what the typist did in Learn or in Reinforce, day by day; two buttons choose which, and the whole screen is of it.
+  // Progress: what the typist did in Learn or in Reinforce, day by day; its two tabs choose which, and the whole screen is of it.
   // The line of the speed, under it each letter learnt or each level reached at its day, and a calendar of the last year,
   // brighter where more was typed. The numbers on top are of all its days. Those of one day stand beside the pointer, in the
   // chart or in the calendar; the left and right arrow keys go from day to day too.
@@ -53,7 +53,6 @@
   let chosen = $state<(typeof STAGES)[number]>();
   const of = $derived(chosen && all?.[chosen].length ? chosen : all?.[at].length ? at : other);
   const days = $derived(all?.[of]);
-  const wide = $state({ learn: 0, practice: 0 }); // the two words of the switch, in px
   let picked = $state(-1); // the day looked at, -1 for none
   let inYear = $state(false); // in the calendar, not in the chart
   const sum = $derived(overall(days ?? []));
@@ -97,17 +96,12 @@
   <div class="place">
     <div class="progress appear">
       <div class="speed tray">
-      <div class="sum">
         <div class="of" role="group" aria-label={T.nav.progress}>
-          <i class="light" style:width="{wide[of]}px" style:translate="{of === STAGES[0] ? 0 : wide[STAGES[0]]}px"></i>
           {#each STAGES as stage (stage)}
-            <button type="button" class={{ on: stage === of }} aria-pressed={stage === of} disabled={!all?.[stage].length} onclick={() => ((chosen = stage), (picked = -1))} bind:offsetWidth={wide[stage]}>
-              <!-- a piece of the line under it, as in the legend of a chart -->
-              <svg viewBox="0 0 22 14" aria-hidden="true"><path d="M2 12C8 12 9 8 12 7S17 2 20 2" /></svg>{T.nav[stage]}
-            </button>
+            <button type="button" class={{ on: stage === of }} aria-pressed={stage === of} disabled={!all?.[stage].length} onclick={() => ((chosen = stage), (picked = -1))}>{T.nav[stage]}</button>
           {/each}
         </div>
-        <div>
+        <div class="sum">
           <h2 class="what">{T.progress.overall}</h2>
         <p>
           {@render number(days.length, T.progress.days(days.length))}
@@ -118,8 +112,7 @@
           {@render number(`${whole(sum.accuracy)}%`, T.result.accuracy)}
         </p>
         </div>
-      </div>
-      <div class="chart">{#key of}<Speed {days} bind:picked card={!inYear} />{/key}</div>
+        <div class="chart">{#key of}<Speed {days} bind:picked card={!inYear} />{/key}</div>
       </div>
       <div class="year tray"><Year {days} bind:picked bind:over={inYear} /></div>
     </div>
@@ -137,83 +130,70 @@
     flex-direction: column;
     gap: 16px;
   }
-  /* its words are as large as they have room for beside each other: the row fits the tray of 860px at 20px and 28px. Where
-     it does not fit, the numbers stand under the two words */
+  /* its words are as large as they have room for beside each other */
   .sum {
     --word: max(var(--note), min(var(--say) * var(--label), 2.33cqw));
     --figure: max(var(--say), min(var(--name) * var(--label), 3.25cqw));
     display: flex;
     flex: none;
-    align-items: center;
     flex-wrap: wrap;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 10px 24px;
-    padding: 18px 34px 0 20px;
+    gap: 2px 24px;
+    padding: 16px 34px 0 20px;
   }
   .sum p {
     display: flex;
-    margin-top: 2px;
-    align-items: baseline;
     flex-wrap: wrap;
+    align-items: baseline;
     gap: 0 calc(var(--figure) * 0.85);
     line-height: 1.2;
   }
   .what {
     color: var(--sub);
-    font-size: var(--note);
+    font-size: var(--word);
     font-weight: 500;
-    line-height: 1;
-    letter-spacing: 0;
   }
-  /* the legend of the chart and a switch in one: the chosen word has the blue of the line, and a faint light of it goes
-     over to that word */
+  /* the chart has two pages, and their names are its upper edge: the open one is of one piece with the chart, the other
+     lies behind it */
   .of {
-    position: relative;
-    display: flex;
+    display: grid;
     flex: none;
-    padding: 4px;
-    border-radius: 13px;
-    box-shadow: inset 0 0 0 1px var(--ghost);
-  }
-  .light {
-    position: absolute;
-    inset: 4px auto 4px 4px;
-    border-radius: 9px;
-    background: color-mix(in srgb, var(--good-round) 16%, transparent);
-    transition:
-      translate 200ms var(--ease),
-      width 200ms var(--ease);
+    grid-template-columns: 1fr 1fr;
   }
   button {
-    position: relative;
-    display: flex;
-    align-items: center;
-    padding: 5px 13px;
-    gap: 9px;
-    border-radius: 9px;
-    color: var(--off);
-    font-size: max(var(--say), var(--word));
+    --behind: 14px; /* the corner of the page behind, at the open one */
+    padding: 10px 12px;
+    border: 0 solid var(--ghost);
+    border-bottom-width: 1px;
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    color: var(--faint);
+    font-size: calc(var(--say) * var(--label));
     font-weight: 600;
     line-height: 1.3;
-    transition: color 130ms var(--ease);
+    transition:
+      color 130ms var(--ease),
+      background-color 130ms var(--ease);
   }
-  button:is(.on, :hover:not(:disabled)) {
+  button:first-child {
+    border-right-width: 1px;
+    border-radius: var(--corner) 0 var(--behind);
+  }
+  button:last-child {
+    border-left-width: 1px;
+    border-radius: 0 var(--corner) 0 var(--behind);
+  }
+  button:hover:not(:disabled, .on) {
+    background: color-mix(in srgb, var(--ink) 11%, transparent);
+    color: var(--ink);
+  }
+  button.on {
+    border-color: transparent;
+    background: none;
     color: var(--ink);
   }
   button:disabled {
     opacity: 0.45;
-  }
-  svg {
-    width: 22px;
-    flex: none;
-    fill: none;
-    stroke: var(--ghost);
-    stroke-linecap: round;
-    stroke-width: 3px;
-    transition: stroke 130ms var(--ease);
-  }
-  .on > svg {
-    stroke: var(--good-round);
   }
   @media (forced-colors: active) {
     .of {
