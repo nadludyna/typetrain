@@ -130,7 +130,7 @@
     flex-direction: column;
     gap: 16px;
   }
-  /* its words are as large as they have room for beside each other */
+  /* the numbers stand evenly from their name to the right edge of the chart, as large as they have room for */
   .sum {
     --word: max(var(--note), min(var(--say) * var(--label), 2.33cqw));
     --figure: max(var(--say), min(var(--name) * var(--label), 3.25cqw));
@@ -139,15 +139,12 @@
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 2px 24px;
-    padding: 16px 34px 0 20px;
+    gap: 2px calc(var(--figure) * 0.85);
+    padding: clamp(12px, 4cqh, 26px) 34px clamp(0px, 1.6cqh, 12px) 20px;
+    line-height: 1.2;
   }
   .sum p {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 calc(var(--figure) * 0.85);
-    line-height: 1.2;
+    display: contents;
   }
   .what {
     color: var(--sub);
@@ -155,42 +152,73 @@
     font-weight: 500;
   }
   /* the chart has two pages, and their names are its upper edge: the open one is of one piece with the chart, the other
-     lies behind it */
+     lies behind it. The open page is round at every corner, so the one behind shows beside each of them */
   .of {
     display: grid;
     flex: none;
     grid-template-columns: 1fr 1fr;
   }
   button {
-    --behind: 14px; /* the corner of the page behind, at the open one */
+    --round: 16px;
+    --behind: color-mix(in srgb, var(--ink) 7%, var(--tray));
+    position: relative;
     padding: 10px 12px;
     border: 0 solid var(--ghost);
     border-bottom-width: 1px;
-    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    background: var(--behind);
     color: var(--faint);
     font-size: calc(var(--say) * var(--label));
     font-weight: 600;
     line-height: 1.3;
-    transition:
-      color 130ms var(--ease),
-      background-color 130ms var(--ease);
+    transition: color 130ms var(--ease);
   }
   button:first-child {
+    --at: 100% 100%;
     border-right-width: 1px;
-    border-radius: var(--corner) 0 var(--behind);
+    border-radius: var(--corner) 0 var(--round);
   }
   button:last-child {
+    --at: 0 100%;
     border-left-width: 1px;
-    border-radius: 0 var(--corner) 0 var(--behind);
+    border-radius: 0 var(--corner) 0 var(--round);
   }
-  button:hover:not(:disabled, .on) {
-    background: color-mix(in srgb, var(--ink) 11%, transparent);
+  /* what shows beside two corners of the open page: that of its name, and that of the chart under the name behind */
+  button:not(.on)::before,
+  button:not(.on)::after {
+    content: "";
+    position: absolute;
+    width: var(--round);
+    height: var(--round);
+    background: radial-gradient(
+      circle at var(--at),
+      transparent calc(var(--round) - 1.25px),
+      var(--ghost) calc(var(--round) - 0.75px) calc(var(--round) - 0.25px),
+      var(--behind) calc(var(--round) + 0.25px)
+    );
+    pointer-events: none;
+  }
+  button:first-child::before {
+    top: 0;
+    left: 100%;
+  }
+  button:first-child::after {
+    top: 100%;
+    left: 0;
+  }
+  button:last-child::before {
+    top: 0;
+    right: 100%;
+  }
+  button:last-child::after {
+    top: 100%;
+    right: 0;
+  }
+  button:is(.on, :hover:not(:disabled)) {
     color: var(--ink);
   }
   button.on {
     border-color: transparent;
     background: none;
-    color: var(--ink);
   }
   button:disabled {
     opacity: 0.45;
@@ -202,6 +230,10 @@
     button.on {
       outline: 3px solid Highlight;
       color: CanvasText;
+    }
+    button:not(.on)::before,
+    button:not(.on)::after {
+      display: none;
     }
   }
   .none h2 {
@@ -243,6 +275,15 @@
     align-items: center;
     justify-content: center;
     gap: 24px;
+  }
+  /* too narrow for one row: the name stands over the numbers */
+  @container (max-width: 560px) {
+    .sum {
+      justify-content: flex-start;
+    }
+    .what {
+      width: 100%;
+    }
   }
   /* too low for both: the line has the place */
   @media (max-height: 33.99em) {
