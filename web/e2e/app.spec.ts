@@ -618,11 +618,11 @@ test("Progress shows every day of Learn or of Reinforce, and one of them under t
   await open(page, "progress", { stage: "practice" });
   const stage = (name: string) => page.locator(".progress").getByRole("button", { name, exact: true });
   const typed = page.locator(".year .day:not(.of-0)");
-  const total = page.locator(".plot p");
+  const total = page.locator("dd").first(); // active days
   const date = page.locator(".when"); // the card of one day
   const mark = page.locator(".mark");
   await expect(stage(en["nav.practice"])).toHaveAttribute("aria-pressed", "true"); // where the typist is
-  await expect(total).toContainText(`${await typed.count()} days`);
+  await expect(total).toHaveText(`${await typed.count()}`);
   await expect(mark.first()).toHaveText(/^Level \d+$/);
   await expect(page.locator(".board")).toBeHidden();
   await expect(date).toHaveCount(0);
@@ -633,7 +633,7 @@ test("Progress shows every day of Learn or of Reinforce, and one of them under t
   await expect(page.locator(".tie")).toHaveCount(await mark.count());
   expect(await page.locator(".dates span").count()).toBeGreaterThan(3);
   await expect(page.locator(".dates span").last()).toHaveText(/^\d+ [A-Z][a-z]+$/);
-  await expect(total).toContainText(`${await typed.count()} days`);
+  await expect(total).toHaveText(`${await typed.count()}`);
 
   await page.keyboard.press("ArrowLeft");
   await expect(date).toHaveText(/^\d+ \w+$/);
