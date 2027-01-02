@@ -53,6 +53,7 @@
   let chosen = $state<(typeof STAGES)[number]>();
   const of = $derived(chosen && all?.[chosen].length ? chosen : all?.[at].length ? at : other);
   const days = $derived(all?.[of]);
+  const wide = $state({ learn: 0, practice: 0 }); // the two words of the switch, in px
   let picked = $state(-1); // the day looked at, -1 for none
   let inYear = $state(false); // in the calendar, not in the chart
   const sum = $derived(overall(days ?? []));
@@ -98,8 +99,12 @@
       <div class="speed tray">
       <div class="sum">
         <div class="of" role="group" aria-label={T.nav.progress}>
+          <i class="light" style:width="{wide[of]}px" style:translate="{of === STAGES[0] ? 0 : wide[STAGES[0]]}px"></i>
           {#each STAGES as stage (stage)}
-            <button type="button" class={{ on: stage === of }} aria-pressed={stage === of} disabled={!all?.[stage].length} onclick={() => ((chosen = stage), (picked = -1))}>{T.nav[stage]}</button>
+            <button type="button" class={{ on: stage === of }} aria-pressed={stage === of} disabled={!all?.[stage].length} onclick={() => ((chosen = stage), (picked = -1))} bind:offsetWidth={wide[stage]}>
+              <!-- a piece of the line under it, as in the legend of a chart -->
+              <svg viewBox="0 0 22 14" aria-hidden="true"><path d="M2 12C8 12 9 8 12 7S17 2 20 2" /></svg>{T.nav[stage]}
+            </button>
           {/each}
         </div>
         <div>
@@ -160,30 +165,31 @@
     line-height: 1;
     letter-spacing: 0;
   }
-  /* two words in one outline, and a faint light, in the blue of the line, that goes over to the chosen one */
+  /* the legend of the chart and a switch in one: the chosen word has the blue of the line, and a faint light of it goes
+     over to that word */
   .of {
     position: relative;
-    display: grid;
+    display: flex;
     flex: none;
-    grid-template-columns: 1fr 1fr;
     padding: 4px;
     border-radius: 13px;
     box-shadow: inset 0 0 0 1px var(--ghost);
   }
-  .of::before {
-    content: "";
+  .light {
     position: absolute;
-    inset: 4px 50% 4px 4px;
+    inset: 4px auto 4px 4px;
     border-radius: 9px;
-    background: color-mix(in srgb, var(--good-round) 18%, transparent);
-    transition: translate 200ms var(--ease);
-  }
-  .of:has(:last-child.on)::before {
-    translate: 100%;
+    background: color-mix(in srgb, var(--good-round) 16%, transparent);
+    transition:
+      translate 200ms var(--ease),
+      width 200ms var(--ease);
   }
   button {
     position: relative;
-    padding: 5px clamp(12px, 2cqw, 20px);
+    display: flex;
+    align-items: center;
+    padding: 5px 13px;
+    gap: 9px;
     border-radius: 9px;
     color: var(--off);
     font-size: max(var(--say), var(--word));
@@ -196,6 +202,18 @@
   }
   button:disabled {
     opacity: 0.45;
+  }
+  svg {
+    width: 22px;
+    flex: none;
+    fill: none;
+    stroke: var(--ghost);
+    stroke-linecap: round;
+    stroke-width: 3px;
+    transition: stroke 130ms var(--ease);
+  }
+  .on > svg {
+    stroke: var(--good-round);
   }
   @media (forced-colors: active) {
     .of {
