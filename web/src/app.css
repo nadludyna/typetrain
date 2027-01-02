@@ -197,10 +197,10 @@
   @media (max-height: 43.74em) {
     --bar: 53px;
     --top-row: 73px;
-    --line-room: 43px;
+    --line-room: 42px;
     --text-line: 50px;
-    --kb-gap: 29px;
-    --foot: 42px;
+    --kb-gap: 28px;
+    --foot: 44px; /* the height of its buttons where the letters are largest */
   }
   /* a line of text less, and the rest has its air again */
   @media (max-height: 40.99em) and (orientation: portrait) {
