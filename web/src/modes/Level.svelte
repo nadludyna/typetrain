@@ -27,8 +27,8 @@
     align-items: flex-end;
     padding-bottom: calc(8px + var(--near)); /* the tray of the text reaches 8px into the row */
     --near: 18px;
-    color: var(--sub);
-    font: 500 calc(16px * var(--label))/calc(20px * var(--label)) var(--font-ui);
+    color: var(--ink);
+    font: 600 calc(20px * var(--label))/calc(20px * var(--label)) var(--font-ui);
     white-space: nowrap;
   }
   /* what level it is, and under it how full, as wide as the text */
@@ -41,9 +41,7 @@
     row-gap: 10px;
   }
   b {
-    color: var(--ink);
-    font-size: calc(20px * var(--label));
-    font-weight: 600;
+    font-weight: inherit;
   }
   /* every word typed right moves it on. Three cuts make it four parts, one for each round of a level */
   .track {
