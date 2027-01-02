@@ -28,7 +28,7 @@
     padding-bottom: calc(8px + var(--near)); /* the tray of the text reaches 8px into the row */
     --near: 18px;
     color: var(--ink);
-    font: 600 calc(20px * var(--label))/calc(20px * var(--label)) var(--font-ui);
+    font: 600 calc(var(--say) * var(--label))/calc(20px * var(--label)) var(--font-ui);
     white-space: nowrap;
   }
   /* what level it is, and under it how full, as wide as the text */

@@ -40,22 +40,22 @@
     min-width: 0;
   }
   .title {
-    font-size: calc(32px * var(--label));
+    font-size: calc(var(--name) * var(--label));
     font-weight: 600;
-    line-height: calc(38px * var(--label));
+    line-height: calc(36px * var(--label));
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
   /* with nothing under it the name stands right over the picture, which keeps its place from one screen to the next */
   .alone .title {
-    margin-top: calc(66px - 38px * var(--label));
+    margin-top: calc(66px - 36px * var(--label));
   }
   .how {
     margin-top: 4px;
     color: var(--sub);
-    font-size: calc(17px * var(--label));
+    font-size: calc(var(--say) * var(--label));
     font-weight: 500;
-    line-height: calc(24px * var(--label));
+    line-height: calc(26px * var(--label));
   }
   /* shifted down by --lower, into the gap above the board, to keep the keys away from the instruction above them */
   .exercise {
@@ -93,7 +93,7 @@
       display: contents;
     }
     .title {
-      font-size: 26px;
+      font-size: var(--name);
     }
     .how {
       grid-row: 2;

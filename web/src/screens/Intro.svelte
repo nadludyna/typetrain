@@ -106,7 +106,7 @@
   }
   h3 {
     color: var(--ink);
-    font-size: clamp(14px, 8.6cqi, 21px);
+    font-size: clamp(var(--note), 8.6cqi, var(--say));
     font-weight: 500;
     line-height: 1.24;
     text-align: center;
@@ -163,7 +163,7 @@
       display: none;
     }
     h3 {
-      font-size: clamp(15px, 5cqi, 21px);
+      font-size: clamp(var(--note), 5cqi, var(--say));
       text-align: start;
     }
     .on {

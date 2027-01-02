@@ -48,7 +48,7 @@
     border-radius: 8px;
     background: color-mix(in srgb, var(--ghost) 48%, transparent);
     color: var(--key-off);
-    font: 600 calc(15px * var(--label))/1 var(--font-ui);
+    font: 600 calc(var(--note) * var(--label))/1 var(--font-ui);
     text-transform: uppercase;
   }
   .key {
@@ -80,7 +80,7 @@
     .key,
     .closed {
       border-radius: 6px;
-      font-size: 13px;
+      font-size: var(--note);
     }
   }
   @media (forced-colors: active) {

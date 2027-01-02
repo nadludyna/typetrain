@@ -30,7 +30,7 @@
 
 <style>
   .line {
-    --digits: calc(26px * var(--label));
+    --digits: calc(var(--name) * var(--label));
     --down: var(--line-down);
     display: flex;
     height: var(--line-room); /* fixed, so nothing under it ever moves */
@@ -61,7 +61,7 @@
   .numbers :global(.unit) {
     margin-left: 7px;
     color: var(--sub);
-    font-size: calc(16px * var(--label));
+    font-size: calc(var(--say) * var(--label));
     font-weight: 500;
     line-height: 1;
   }
@@ -71,9 +71,9 @@
   .waits {
     min-width: 0;
     color: var(--sub);
-    font-size: calc(16px * var(--label));
+    font-size: calc(var(--say) * var(--label));
     font-weight: 500;
-    line-height: calc(20px * var(--label));
+    line-height: calc(22px * var(--label));
     text-wrap: balance;
   }
   /* the numbers and the news need the room */

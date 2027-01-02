@@ -98,7 +98,7 @@
     position: absolute;
     right: calc(100% + 10px);
     color: var(--sub);
-    font-size: calc(15px * var(--label));
+    font-size: calc(var(--note) * var(--label));
     font-weight: 600;
     line-height: 1;
     translate: 0 calc(-50% - 1px);
@@ -135,7 +135,7 @@
   /* clear of the key beside it, in two lines if need be */
   .name {
     padding-right: calc(50px + 14px * var(--label));
-    font-size: calc(21px * min(var(--label), 1.1)); /* the key beside it grows too */
+    font-size: calc(var(--say) * min(var(--label), 1.1)); /* the key beside it grows too */
     font-weight: 600;
     line-height: calc(26px * var(--label));
     text-wrap: balance;
@@ -173,7 +173,7 @@
       padding: 14px 20px 12px;
     }
     .name {
-      font-size: calc(18px * min(var(--label), 1.1));
+      font-size: calc(var(--say) * min(var(--label), 1.1));
       line-height: 26px;
     }
     .key {
@@ -190,7 +190,7 @@
       padding-inline: 14px;
     }
     .name {
-      font-size: 17px;
+      font-size: var(--say);
       line-height: 22px;
     }
     .laps {
@@ -231,7 +231,7 @@
   /* the narrowest: the name leaves room for the key beside it */
   @container (max-width: 360px) {
     .name {
-      font-size: 18px;
+      font-size: var(--say);
     }
   }
   @container (max-width: 360px) and (max-height: 132px) {

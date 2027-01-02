@@ -80,7 +80,7 @@
     display: flex;
     gap: 50px;
     color: var(--off);
-    font-size: 20px;
+    font-size: var(--say);
     font-weight: 600;
     white-space: nowrap;
     transition: opacity 120ms var(--ease);
@@ -152,7 +152,7 @@
   }
   @media (max-width: 47.94em) and (orientation: portrait) {
     .path {
-      font-size: 16px;
+      font-size: var(--note);
     }
     .dot {
       width: 16px;

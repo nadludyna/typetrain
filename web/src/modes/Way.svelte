@@ -45,9 +45,9 @@
 
 <style>
   .step {
-    color: var(--sub);
-    font-size: calc(16px * var(--label));
-    font-weight: 500;
+    color: var(--ink);
+    font-size: calc(var(--say) * var(--label));
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }

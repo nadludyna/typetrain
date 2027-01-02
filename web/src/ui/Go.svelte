@@ -16,7 +16,7 @@
     border-radius: 8px;
     animation: pulse 1100ms ease-in-out 500ms infinite alternate;
     color: var(--ink);
-    font-size: calc(17px * var(--label));
+    font-size: calc(var(--say) * var(--label));
     font-weight: 500;
     line-height: calc(24px * var(--label));
     white-space: nowrap;
@@ -32,7 +32,7 @@
   /* the place of a round's text, where it is low or narrow */
   @container (max-width: 40rem) or (max-height: 130px) {
     .go {
-      font-size: 16px;
+      font-size: var(--note);
     }
   }
 </style>

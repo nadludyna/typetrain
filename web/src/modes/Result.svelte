@@ -93,7 +93,7 @@
   h2 {
     min-width: 0;
     color: var(--ink);
-    font-size: calc(25px * var(--label));
+    font-size: calc(var(--name) * var(--label));
     font-weight: 600;
     letter-spacing: -0.015em;
     line-height: calc(32px * var(--label));
@@ -101,7 +101,7 @@
   small {
     margin-left: 10px;
     color: var(--sub);
-    font-size: calc(17px * var(--label));
+    font-size: calc(var(--say) * var(--label));
     font-weight: 500;
     letter-spacing: 0;
   }
@@ -109,18 +109,18 @@
     display: flex;
     min-height: 0;
     color: var(--sub);
-    font-size: calc(16px * var(--label));
+    font-size: calc(var(--say) * var(--label));
     font-weight: 500;
   }
   .numbers {
     flex: none;
-    width: calc(184px * var(--label));
-    line-height: calc(30px * var(--label));
+    width: calc(196px * var(--label));
+    line-height: calc(32px * var(--label));
     white-space: nowrap;
   }
   b {
     color: var(--ink);
-    font-size: calc(23px * var(--label));
+    font-size: calc(var(--name) * var(--label));
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -138,7 +138,7 @@
     flex: none;
     align-items: center;
     gap: 3px;
-    font-size: calc(14px * var(--label));
+    font-size: calc(var(--note) * var(--label));
     line-height: calc(22px * var(--label));
   }
   .scale i {
@@ -188,22 +188,26 @@
       padding-block: 5px;
       gap: 4px;
     }
+    .head > :global(.go) {
+      font-size: var(--say);
+      line-height: 26px;
+    }
     h2 {
-      font-size: 20px;
+      font-size: var(--say);
       line-height: 26px;
     }
     .parts {
-      font-size: 14px;
+      font-size: var(--note);
     }
     .numbers {
-      width: 130px;
+      width: 146px;
       line-height: 24px;
     }
     b {
-      font-size: 17px;
+      font-size: var(--say);
     }
     .scale {
-      font-size: 13px;
+      font-size: var(--note);
       line-height: 20px;
     }
   }
@@ -221,12 +225,12 @@
       align-self: start;
     }
     h2 {
-      font-size: 20px;
+      font-size: var(--say);
       line-height: 26px;
     }
     .parts {
       flex-direction: column;
-      font-size: 14px;
+      font-size: var(--note);
     }
     .numbers {
       display: flex;
@@ -235,7 +239,7 @@
       line-height: 22px;
     }
     b {
-      font-size: 17px;
+      font-size: var(--say);
     }
     .scale {
       display: none;
@@ -255,7 +259,7 @@
       gap: 0;
     }
     h2 {
-      font-size: 17px;
+      font-size: var(--say);
       line-height: 20px;
     }
     .head > :global(.go) {

@@ -64,6 +64,11 @@
      which have less room to grow */
   --read: clamp(1, var(--ask, 1), 1.55);
   --label: min(var(--read), 1.35);
+  /* the sizes of words, and no others: what is only good to know (axes, dates, the footer), names and labels, and titles with the
+     numbers of a round. The text to type and the question of the first visit are larger still */
+  --note: 16px;
+  --say: 20px;
+  --name: 28px;
   /* the text to type (the utility typed): its letters, of 2/3em each a whole number of pixels, and its lines */
   --text-size: 36px;
   --text-line: 57px;
@@ -529,7 +534,7 @@
   background: var(--accent);
   box-shadow: 0 3px 0 var(--accent-side);
   color: var(--on-accent);
-  font: 600 calc(13px * var(--label)) / 1 var(--font-mono);
+  font: 600 calc(var(--note) * var(--label)) / 1 var(--font-mono);
   transition: translate 90ms var(--ease);
   @media (forced-colors: active) {
     outline: 1px solid ButtonText;
@@ -546,7 +551,7 @@
   padding-inline: 14px;
   border-radius: 9px;
   color: var(--off);
-  font-size: 17px;
+  font-size: var(--say);
   font-weight: 600;
   white-space: nowrap;
   transition: color 90ms var(--ease);
@@ -559,7 +564,7 @@
   }
   &.quiet {
     height: 32px;
-    font-size: 15px;
+    font-size: var(--note);
     font-weight: 500;
     &:hover:not(:disabled) {
       color: var(--ink);
@@ -590,7 +595,7 @@
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: calc(15px * var(--label));
+  font-size: calc(var(--note) * var(--label));
   font-weight: 500;
   line-height: 1.4;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);

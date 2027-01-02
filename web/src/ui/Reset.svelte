@@ -47,17 +47,17 @@
 <div bind:this={panel.root} class="contents" data-reset>
   <button bind:this={panel.opener} type="button" class="tab quiet erase -mr-2.5 ml-auto flex gap-1.5 px-2.5 portrait:max-[24rem]:-mr-0.75" aria-expanded={panel.view !== ""} aria-controls="reset" disabled={!begun} onclick={once(() => panel.toggle("ways"))}><svg class="opacity-85" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={BIN} /></svg><span>{T.data.resetButton}</span></button>
   {#if panel.shown()}
-    <div id="reset" class="{PANEL} right-0 bottom-[calc(50%+26px)] w-[216px] gap-1.5" role="dialog" aria-label={T.data.resetButton} aria-describedby="reset-asks" inert={!panel.view}>
-      <p id="reset-asks" class="pb-1 text-[14px] leading-5 text-sub">{T.data.forGood}</p>
+    <div id="reset" class="{PANEL} right-0 bottom-[calc(50%+26px)] w-[236px] gap-1.5" role="dialog" aria-label={T.data.resetButton} aria-describedby="reset-asks" inert={!panel.view}>
+      <p id="reset-asks" class="pb-1 text-(length:--note) leading-5 text-sub">{T.data.forGood}</p>
       {#if here}{@render way(here)}{/if}
       {@render way("all")}
-      <button bind:this={panel.no} type="button" class="ctl h-8 flex-none rounded-lg px-3 text-[14px] font-semibold" onclick={() => panel.close()}>{T.data.cancel}</button>
+      <button bind:this={panel.no} type="button" class="ctl h-8 flex-none rounded-lg px-3 text-(length:--note) font-semibold" onclick={() => panel.close()}>{T.data.cancel}</button>
     </div>
   {/if}
 </div>
 
 {#snippet way(what: Erase)}
-  <button type="button" class="way h-8 flex-none rounded-lg px-3 text-[14px] font-semibold whitespace-nowrap" onclick={() => erase(what)}>{T.data.reset[what]}</button>
+  <button type="button" class="way h-8 flex-none rounded-lg px-3 text-(length:--note) font-semibold whitespace-nowrap" onclick={() => erase(what)}>{T.data.reset[what]}</button>
 {/snippet}
 
 <style>

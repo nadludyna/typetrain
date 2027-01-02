@@ -69,7 +69,7 @@
     align-items: center;
     gap: 12px;
     color: var(--ink);
-    font-size: 20px;
+    font-size: var(--say);
     font-weight: 600;
     line-height: 24px;
     text-wrap: balance;
@@ -95,7 +95,7 @@
   }
   @media (max-height: 36em) and (orientation: landscape) {
     .toast {
-      font-size: 16px;
+      font-size: var(--note);
     }
     svg {
       width: 28px;
@@ -106,7 +106,7 @@
   @media (max-width: 47.94em) {
     .toast {
       gap: 10px;
-      font-size: 15px;
+      font-size: var(--note);
       line-height: 18px;
     }
     svg {
