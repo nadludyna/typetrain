@@ -97,8 +97,8 @@
      blank wells */
   --tray: #131316;
   --well: #1e1e22;
-  --board-shadow: none;
-  --groove: #37373d; /* a line not run yet: between the steps of Basics */
+  --board-shadow: 0 0 0 1px #43434c; /* an edge that is seen from afar */
+  --groove: #4b4b54; /* a line not run yet: between the steps of Basics */
   /* a key: how much of its side shows under its cap, and its corners */
   --lip: 6px;
   --round: 12px;
@@ -115,7 +115,7 @@
   --sub: #b6b6be;
   --faint: #94949c;
   --off: #888891; /* a word of the header that is not open: 5.4:1 on the page, a third of the ink */
-  --ghost: #3a3a41;
+  --ghost: #4b4b54;
   /* text not typed yet: it is what the typist reads, so 5.5:1 on the page; the typed ink is three times brighter still */
   --muted: #85858e;
   /* the accent is neutral, as every other colour of the page is a finger's or a mistake's: whole in it is the next thing to
@@ -282,7 +282,7 @@
   --tray: #ffffff;
   --well: #ededf1;
   --board-shadow: 0 1px 2px rgb(20 20 40 / 0.08), 0 20px 44px -20px rgb(20 20 40 / 0.24);
-  --groove: #cfcfd7;
+  --groove: #b7b7c2;
   --key: #ffffff;
   --key-edge: transparent;
   --open-edge: rgb(255 255 255 / 0.7);
@@ -294,8 +294,8 @@
   --sub: #44444c;
   --faint: #64646d;
   --off: #62626b;
-  --ghost: #d6d6dc;
-  --muted: #7f7f8a; /* 3.5:1 on the page, enough for letters this large; the typed ink is almost five times darker */
+  --ghost: #bcbcc7;
+  --muted: #73737d; /* 4.2:1 on the page; the typed ink is almost four times darker */
   --accent: #2b2b31;
   --accent-side: #0c0c0e;
   --on-accent: #ffffff;
@@ -306,7 +306,7 @@
   --pace-2: oklch(0.53 0.105 88);
   --pace-3: oklch(0.52 0.12 126);
   --pace-4: oklch(0.49 0.12 152);
-  --aim-ink: 0.63 calc(c * 0.8) h;
+  --aim-ink: 0.59 calc(c * 0.95) h;
   --lit-ink: 0.46 calc(c * 1.15) h;
   --foil-1: oklch(0.6 0.21 355);
   --foil-2: oklch(0.66 0.16 60);
@@ -337,6 +337,7 @@
     --muted: #c0c0c7;
     --key-off: #d2d2d8;
     --ghost: #6a6a74;
+    --board-shadow: 0 0 0 1px #9c9ca4;
     --groove: #6a6a74;
     --key-side: #4a4a52;
     --accent: #ffffff;
@@ -359,6 +360,7 @@
     --lit-ink: 0.36 calc(c * 1.1) h;
     --key-off: #3f3f46;
     --ghost: #85858e;
+    --board-shadow: 0 0 0 1px #5f5f68;
     --groove: #85858e;
     --accent: #000000;
   }
@@ -650,6 +652,34 @@
   & > .picture * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* A line between two parts of a tray that fades at its ends; with .arrow, one where the second comes after the first */
+@utility between {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--ink) 30%, transparent);
+    mask: linear-gradient(transparent, #000 25%, #000 75%, transparent);
+  }
+  &.arrow::before {
+    mask: linear-gradient(transparent, #000 25%, #000 38%, transparent 42%, transparent 58%, #000 62%, #000 75%, transparent);
+  }
+  &.arrow::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border: solid var(--sub);
+    border-width: 2px 2px 0 0;
+    transform: translate(-65%, -50%) rotate(45deg);
   }
 }
 

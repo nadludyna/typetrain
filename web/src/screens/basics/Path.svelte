@@ -16,7 +16,7 @@
 </script>
 
 {#if step === "hands"}
-  <div class="guide"><Hands next={line[at] ?? ""} /></div>
+  <div class="guide"><Hands next={line[at] ?? ""} /><i class="between arrow"></i></div>
 {/if}
 <div class={["path appear", step, { ticked }]} style:--count={line.length} aria-hidden="true">
   {#if step === "ladder"}
@@ -61,7 +61,9 @@
     display: grid;
     place-items: center;
     padding: 0 min(32px, 3.6cqw) 0 2.8%;
-    border-right: 1px solid color-mix(in srgb, var(--groove) 55%, transparent);
+  }
+  .between {
+    right: -1px;
   }
   .keys {
     inset: 0 1.5% 4px;
@@ -105,8 +107,8 @@
       width: min(52%, 80cqh);
       margin: auto;
       padding: 0;
-      border: 0;
     }
+    .between { display: none; }
     .hands { inset: 54% 2% 5%; }
   }
   svg {

@@ -34,7 +34,7 @@ async function stays(page: Page, before: number[][], when?: string) {
 test("the row says the level and the way to the next one, and has nothing to press", async ({ page }) => {
   await open(page, { level: 7, words: 60, kind: "chase" }); // as an older page kept them
   expect(await settings(page)).toEqual(["Level 2", "500 most common words"]);
-  await expect(options(page).getByRole("progressbar", { name: "Level 2" })).toHaveText(/^\d+%$/);
+  await expect(options(page).getByRole("progressbar", { name: "Level 2" })).toHaveAttribute("aria-valuenow", /^\d+$/);
   await expect(options(page).locator("button, input, a, [tabindex]")).toHaveCount(0);
 });
 

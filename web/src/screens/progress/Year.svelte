@@ -50,7 +50,7 @@
     background: var(--heat) padding-box;
   }
   .of-0 {
-    --heat: color-mix(in oklab, var(--ink) 10%, var(--tray)); /* an empty day is seen too */
+    --heat: color-mix(in oklab, var(--ink) 14%, var(--tray)); /* an empty day is seen too */
   }
   .of-1 {
     --heat: color-mix(in oklab, var(--good-round) 40%, var(--well));

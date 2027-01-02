@@ -1,10 +1,13 @@
 <script lang="ts">
-  // The row over Reinforce's text: the level, how full it is, as a letter of Learn is on the way to 100 %, and how many of
-  // the most common words it has. The words typed right fill it (practice.ts, internal/levels), so there is nothing to
-  // press: the percent has the blue of the bars that add to it. A level just passed stays, full, until the next round is there.
+  // The row over Reinforce's text: the level, how full it is, and how many of the most common words it has. The words typed
+  // right fill it (practice.ts, internal/levels), so there is nothing to press: it has the blue of the bars that add to it.
+  // A level just passed stays, full, until the next round is there.
   import { app } from "../core/state.svelte";
   import { T } from "../core/texts";
   import { marks } from "./marks.svelte";
+
+  // the scale under the bar, as on a thermometer: a tick for every 5%, a long one with its number for every round of 25 words
+  const TICKS = Array.from({ length: 21 }, (_, i) => i * 5);
 
   const { finished: _ }: { finished: boolean } = $props();
 
@@ -15,7 +18,7 @@
 
 {#if at}
   <div class="row" data-standing>
-    <p class="here"><b data-level>{T.level.at(at)}</b><span class="percent" role="progressbar" aria-label={T.level.at(at)} aria-valuenow={fill}>{fill}%</span><span class="track" aria-hidden="true"><i style:scale="{fill / 100} 1"></i></span>{#if words}<span class="words">{T.level.words(words)}</span>{/if}</p>
+    <p class="here"><b data-level>{T.level.at(at)}</b><span class="gauge"><span class="track" role="progressbar" aria-label={T.level.at(at)} aria-valuenow={fill}><i style:scale="{fill / 100} 1"></i></span><span class="ticks" aria-hidden="true">{#each TICKS as tick (tick)}<i class={{ long: tick % 25 === 0 }} style:left="{tick}%">{#if tick % 25 === 0}<span>{tick}%</span>{/if}</i>{/each}</span></span>{#if words}<span class="words">{T.level.words(words)}</span>{/if}</p>
   </div>
 {/if}
 
@@ -26,6 +29,8 @@
     align-items: center;
   }
   .row {
+    position: relative;
+    top: -4px; /* the scale hangs under it: the two together are in the middle of their air */
     height: calc(30px * var(--label));
     color: var(--sub);
     font: 500 calc(16px * var(--label))/calc(20px * var(--label)) var(--font-ui);
@@ -41,19 +46,16 @@
     font-size: calc(20px * var(--label));
     font-weight: 600;
   }
-  /* as wide as 100%, so the bar after it stays in place */
-  .percent {
-    min-width: 4.3ch;
-    color: var(--good-round);
-    font-size: calc(20px * var(--label));
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+  .gauge {
+    position: relative;
+    height: 6px;
+    flex: 1;
+    align-self: center;
   }
   /* every word typed right moves it on */
   .track {
-    flex: 1;
-    height: 6px;
-    align-self: center;
+    display: block;
+    height: 100%;
     overflow: hidden;
     border-radius: 3px;
     background: var(--ghost);
@@ -66,9 +68,60 @@
     transform-origin: left;
     transition: scale 200ms var(--ease);
   }
+  /* in the air under the row, so the bar stays level with the words beside it. The ends are in from its round corners */
+  .ticks {
+    position: absolute;
+    inset: calc(100% + 3px) 2px auto;
+  }
+  .ticks i {
+    position: absolute;
+    width: var(--dot);
+    height: 3px;
+    margin-left: calc(var(--dot) / -2);
+    background: color-mix(in srgb, var(--faint) 70%, transparent);
+  }
+  .ticks .long {
+    height: 6px;
+    background: var(--faint);
+  }
+  .ticks span {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    color: var(--sub);
+    font-size: calc(11px * var(--label));
+    font-style: normal;
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    translate: -50%;
+  }
+  .ticks i:first-child span {
+    left: -2px;
+    translate: none;
+  }
+  .ticks i:last-child span {
+    right: -2px;
+    left: auto;
+    translate: none;
+  }
   /* about the words, not the typist: at the other end of the row */
   .words {
     margin-left: auto;
+  }
+  /* a low window has less air over the text: the row goes up, and in a still lower one the ticks go without their numbers */
+  @media (max-height: 43.74em) {
+    .row {
+      top: -7px;
+    }
+  }
+  @media (max-height: 36em) {
+    .row {
+      top: -2px;
+    }
+    .ticks span {
+      display: none;
+    }
   }
   @media (max-width: 47.94em) and (min-height: 41em), (max-width: 47.94em) and (orientation: portrait) {
     .words {

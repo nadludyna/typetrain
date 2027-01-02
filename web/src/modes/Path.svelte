@@ -45,7 +45,7 @@
     height: var(--tall);
     place-items: center;
     border-radius: 8px;
-    background: color-mix(in srgb, var(--ghost) 42%, transparent);
+    background: color-mix(in srgb, var(--ghost) 48%, transparent);
     color: var(--key-off);
     font: 600 calc(15px * var(--label))/1 var(--font-ui);
     text-transform: uppercase;

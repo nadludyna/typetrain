@@ -409,6 +409,7 @@
 <section class="round @container relative flex w-full flex-none flex-col" aria-label={T.name.text} aria-busy={busy} data-text-block>
   <span class="sr-only" aria-live="polite">{said}</span>
   <div class="framed">
+    <div class="plate tray"></div>
     <Text bind:this={text} {sheet} {pos} {aim} away={!!shown} {quick} />
     {#if shown}<div class="result"><Result result={shown} open={() => !!shown} go={() => busy || load()} /></div>{/if}
   </div>
@@ -416,19 +417,17 @@
 </section>
 
 <style>
-  /* The frame around the text, as wide as the board and with its corners. It reaches over the text's place into the air above
-     and below it, so the sizes of the page stay as they are */
   .framed {
     position: relative;
+    isolation: isolate;
     padding-inline: var(--text-inset);
   }
-  .framed::before {
-    content: "";
+  /* The text stands on a tray like the board's and as wide. It reaches over the text's place into the air above and below it,
+     so the sizes of the page stay as they are */
+  .plate {
     position: absolute;
+    z-index: -1;
     inset: -8px 0;
-    border: var(--dot) solid var(--ghost);
-    border-radius: var(--corner);
-    pointer-events: none;
   }
   .result {
     position: absolute;
