@@ -54,14 +54,12 @@ export const T = {
   go: s("go"),
   progress: {
     none: s("progress.none"),
-    days: (n: number) => s(n === 1 ? "progress.day" : "progress.days", { n: written(n) }),
-    months: (n: number) => s("progress.months", { n: written(n) }),
+    /** over the numbers of all its days */
+    overall: (stage: string) => s("progress.overall", { stage }),
+    /** after the number of them */ days: (n: number) => s(n === 1 ? "progress.day" : "progress.days"),
     minutes: s("progress.minutes"),
     hours: s("progress.hours"),
     speed: s("progress.speed"),
-    /** under the marks of the chart */
-    reached: (letters: boolean, levels: boolean) =>
-      s(letters && levels ? "progress.both" : letters ? "progress.letters" : "progress.levels"),
     year: s("progress.year"),
   },
   live: {

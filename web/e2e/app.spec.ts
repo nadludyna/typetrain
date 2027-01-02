@@ -15,6 +15,7 @@ import {
   back,
   bring,
   count,
+  demo,
   end,
   finishes,
   foot,
@@ -611,35 +612,55 @@ test("Keys in Basics: a key fills as its letter is found, and is lit only for wh
   expect([...(await asked(page))].filter((ch) => ch === second)).toHaveLength(2); // it comes back
 });
 
-test("Progress shows every day typed: all of them, and one under the mouse or by the arrow keys", async ({ page }) => {
-  await open(page, "progress");
-  const title = page.locator(".progress h2");
-  const days = await page.locator(".year .day:not(.of-0)").count();
-  expect(days).toBeGreaterThan(30);
-  await expect(title).toHaveText(`${days} days`);
+test("Progress shows every day of Learn or of Reinforce, and one of them under the mouse or by the arrow keys", async ({
+  page,
+}) => {
+  await open(page, "progress", { stage: "practice" });
+  const stage = (name: string) => page.locator(".progress").getByRole("button", { name, exact: true });
+  const typed = page.locator(".year .day:not(.of-0)");
+  const total = page.locator(".sum p");
+  const date = page.locator(".when"); // the card of one day
+  const mark = page.locator(".mark");
+  await expect(stage(en["nav.practice"])).toHaveAttribute("aria-pressed", "true"); // where the typist is
+  await expect(total).toContainText(`${await typed.count()} days`);
+  await expect(page.locator(".what")).toHaveText("Reinforce overall");
+  await expect(mark.first()).toHaveText(/^Level \d+$/);
   await expect(page.locator(".board")).toBeHidden();
-  await expect(page.locator(".mark")).not.toHaveCount(0);
-  await expect(page.getByText(en["progress.both"])).toBeVisible();
-  await expect(page.locator(".tie")).toHaveCount(await page.locator(".mark").count());
+  await expect(date).toHaveCount(0);
+
+  await stage(en["nav.learn"]).click();
+  await expect(stage(en["nav.learn"])).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".what")).toHaveText("Learn overall");
+  await expect(mark.first()).toHaveText(/^[A-Z]$/);
+  await expect(page.locator(".tie")).toHaveCount(await mark.count());
+  await expect(total).toContainText(`${await typed.count()} days`);
+
   await page.keyboard.press("ArrowLeft");
-  const last = await title.textContent();
-  expect(last).toMatch(/^\d+ \w+$/);
+  await expect(date).toHaveText(/^\d+ \w+$/);
+  const last = (await date.textContent()) ?? "";
   await expect(page.locator(".day.picked")).toHaveCount(1);
   await page.keyboard.press("ArrowLeft");
-  await expect(title).not.toHaveText(last ?? "");
+  await expect(date).not.toHaveText(last);
   await page.keyboard.press("Escape");
-  await expect(title).toHaveText(`${days} days`);
-  await page.locator(".year .day:not(.of-0)").last().hover();
-  await expect(title).toHaveText(last ?? "");
-  await page.locator(".year .day.of-0").first().hover(); // nothing typed: all the days again
-  await expect(title).toHaveText(`${days} days`);
-  await page.locator(".mark").first().hover();
-  await expect(page.locator(".mark:not(.aside)").first()).toHaveText(
-    (await page.locator(".mark").first().textContent()) ?? "",
-  );
-  await expect(page.locator(".day.picked")).toHaveCount(1);
+  await expect(date).toHaveCount(0);
+  await typed.last().hover();
+  await expect(date).toHaveText(last);
+  await page.locator(".year .day.of-0").first().hover(); // nothing typed
+  await expect(date).toHaveCount(0);
+  await mark.first().hover();
+  await expect(page.locator(".mark:not(.aside)").first()).toHaveText((await mark.first().textContent()) ?? "");
+  await expect(date).toHaveCount(1);
   await page.locator(".plot").hover();
   await expect(page.locator(".day.picked")).toHaveCount(1);
+});
+
+test("Progress has nothing to choose while only Learn was typed", async ({ page }) => {
+  const learn = JSON.parse(demo());
+  learn.rounds = learn.rounds.filter((r: { mode: string }) => r.mode === "learn");
+  await open(page, "progress", { stage: "practice" }, JSON.stringify(learn));
+  const stage = (name: string) => page.locator(".progress").getByRole("button", { name, exact: true });
+  await expect(stage(en["nav.learn"])).toHaveAttribute("aria-pressed", "true");
+  await expect(stage(en["nav.practice"])).toBeDisabled();
 });
 
 test("Progress of a typist with no rounds leads back to typing", async ({ page }) => {

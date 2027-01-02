@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateOf, marksOf, noon, shade, spread, ticks, year } from "./days";
+import { curve, dateOf, marksOf, noon, overall, shade, spread, ticks, trend, year } from "./days";
 
 describe("the calendar", () => {
   it("ends today and has 53 weeks that begin on Monday, in any time of the year", () => {
@@ -25,6 +25,18 @@ describe("the calendar", () => {
   });
 });
 
+describe("all the days", () => {
+  it("are one, in which a longer day counts for more", () => {
+    const day = { date: "", letters: [], level: 0 };
+    const days = [
+      { ...day, minutes: 1, wpm: 20, accuracy: 90 },
+      { ...day, minutes: 3, wpm: 40, accuracy: 98 },
+    ];
+    expect(overall(days)).toEqual({ minutes: 4, wpm: 35, accuracy: 96 });
+    expect(overall([])).toEqual({ minutes: 0, wpm: 0, accuracy: 0 });
+  });
+});
+
 describe("the chart", () => {
   it("stands on round speeds that hold every day", () => {
     for (const speeds of [[40], [0], [38, 54], [20, 61.5], [12, 140], [39.9, 40.1]]) {
@@ -35,6 +47,24 @@ describe("the chart", () => {
       expect(at.at(-1)).toBe(high);
       expect(at.length, `${speeds}`).toBeLessThanOrEqual(4);
     }
+  });
+
+  it("shows where the speed goes, and begins and ends where the days do", () => {
+    expect(trend([])).toEqual([]);
+    expect(trend([20, 30, 10])).toEqual([20, 30, 10]); // of a few days each counts
+    const days = Array.from({ length: 40 }, (_, i) => 20 + i + (i % 2 ? 4 : -4));
+    const line = trend(days);
+    expect([line[0], line.at(-1)]).toEqual([days[0], days.at(-1)]);
+    const turns = (of: number[]) => of.filter((n, i) => i && n < (of[i - 1] ?? 0)).length;
+    expect(turns(days)).toBe(19);
+    expect(turns(line.slice(5, -5))).toBe(0);
+  });
+
+  it("draws one soft line through every height, never past them", () => {
+    expect(curve([7], 50, 0)).toBe("M50 7");
+    expect(curve([10, 40, 40, 20], 0, 30)).toBe(
+      "M0 10C10 20 20 40 30 40C40 40 50 40 60 40C70 40 80 26.666666666666668 90 20",
+    );
   });
 
   it("names the letters and the levels in the order of the days", () => {
