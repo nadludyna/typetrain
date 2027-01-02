@@ -103,7 +103,7 @@
           {/each}
         </div>
         <div>
-          <h2 class="what">{T.progress.overall(T.nav[of])}</h2>
+          <h2 class="what">{T.progress.overall}</h2>
         <p>
           {@render number(days.length, T.progress.days(days.length))}
           <span class="number">
@@ -160,21 +160,22 @@
     line-height: 1;
     letter-spacing: 0;
   }
-  /* two words, and a faint light, in the blue of the line, that goes over to the chosen one */
+  /* two words in one outline, and a faint light, in the blue of the line, that goes over to the chosen one */
   .of {
     position: relative;
     display: grid;
     flex: none;
     grid-template-columns: 1fr 1fr;
-    border-radius: 12px;
+    padding: 4px;
+    border-radius: 13px;
+    box-shadow: inset 0 0 0 1px var(--ghost);
   }
   .of::before {
     content: "";
     position: absolute;
-    inset: 0 50% 0 0;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--good-round) 10%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good-round) 45%, transparent);
+    inset: 4px 50% 4px 4px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--good-round) 18%, transparent);
     transition: translate 200ms var(--ease);
   }
   .of:has(:last-child.on)::before {
@@ -182,8 +183,8 @@
   }
   button {
     position: relative;
-    padding: 8px clamp(12px, 2cqw, 20px);
-    border-radius: 12px;
+    padding: 5px clamp(12px, 2cqw, 20px);
+    border-radius: 9px;
     color: var(--off);
     font-size: max(var(--say), var(--word));
     font-weight: 600;

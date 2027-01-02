@@ -623,14 +623,13 @@ test("Progress shows every day of Learn or of Reinforce, and one of them under t
   const mark = page.locator(".mark");
   await expect(stage(en["nav.practice"])).toHaveAttribute("aria-pressed", "true"); // where the typist is
   await expect(total).toContainText(`${await typed.count()} days`);
-  await expect(page.locator(".what")).toHaveText("Reinforce overall");
+  await expect(page.locator(".what")).toHaveText(en["progress.overall"]);
   await expect(mark.first()).toHaveText(/^Level \d+$/);
   await expect(page.locator(".board")).toBeHidden();
   await expect(date).toHaveCount(0);
 
   await stage(en["nav.learn"]).click();
   await expect(stage(en["nav.learn"])).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".what")).toHaveText("Learn overall");
   await expect(mark.first()).toHaveText(/^[A-Z]$/);
   await expect(page.locator(".tie")).toHaveCount(await mark.count());
   await expect(total).toContainText(`${await typed.count()} days`);

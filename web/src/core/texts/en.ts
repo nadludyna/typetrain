@@ -72,7 +72,7 @@ export const en = {
   "data.forGood": "You can't undo this.",
   "data.cancel": "Cancel",
   "progress.none": "You haven't practiced yet",
-  "progress.overall": "{stage} overall",
+  "progress.overall": "Overall stats",
   "progress.day": "day",
   "progress.days": "days",
   "progress.minutes": "min",
