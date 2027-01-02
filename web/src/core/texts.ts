@@ -141,6 +141,9 @@ export const T = {
     timeUnit: (seconds: number) => s(seconds < 60 ? "result.seconds" : "result.minutes"),
     clean: s("result.clean"),
     accuracy: s("result.accuracy"),
+    /** the same beside the number of words: it is of the keys pressed */
+    keys: s("result.keys"),
+    back: s("result.back"),
     speed: s("result.speed"),
   },
   data: {

@@ -79,7 +79,15 @@ export function learnSource(): Source {
         round,
         ...sum,
         title,
-        note: was?.step === "check" && !passed ? T.aim.need(app.learn?.need ?? 0) : undefined,
+        // what the words at the end of the text were is said with the first letter only: then it is known
+        note:
+          was?.step === "check"
+            ? passed
+              ? undefined
+              : T.aim.need(app.learn?.need ?? 0)
+            : missed && !app.learn?.letters.some((l) => l.done)
+              ? T.result.back
+              : undefined,
         card: res.finished ? "finish" : null,
       };
     },
