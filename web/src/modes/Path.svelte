@@ -31,6 +31,7 @@
 
 <style>
   ol {
+    margin-block: auto 24px; /* 16px over the tray of the text, which reaches 8px into the row */
     --tall: min(36px, var(--top-row) - 20px);
     display: grid;
     grid-template-columns: repeat(26, minmax(0, 1fr));

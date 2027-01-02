@@ -68,7 +68,7 @@
   --text-size: 36px;
   --text-line: 57px;
   --lines: 3; /* lines of text shown */
-  --top-row: 62px; /* the row over the text: the way of letters, or what the rounds are made of */
+  --top-row: 78px; /* the row over the text: the way of letters, or what the rounds are made of */
   --line-room: 60px; /* the line under the text: the round's numbers */
   --text-inset: clamp(12px, 3cqw, 26px); /* from the frame around the text to the text, of the container it is used in */
   --text-room: calc(var(--top-row) + var(--line-room) + var(--lines) * var(--text-line));
@@ -185,39 +185,40 @@
     --kb-gap: 64px;
   }
   @variant snug {
-    --top-row: 58px;
-    --line-room: 50px;
+    --top-row: 74px;
+    --line-room: 48px;
     --text-line: 54px;
-    --kb-gap: 40px;
+    --kb-gap: 38px;
     --bar: 64px;
-    --foot: 52px;
+    --foot: 48px;
   }
   /* a screen of 1080 at 125 %, with the browser's bars: what is around the three lines gives up some space. These sizes
      need 656px, and a lower window shows them smaller (public/theme.js) */
   @media (max-height: 43.74em) {
-    --top-row: 52px;
-    --line-room: 47px;
+    --bar: 53px;
+    --top-row: 73px;
+    --line-room: 43px;
     --text-line: 50px;
-    --kb-gap: 33px;
-    --foot: 44px;
+    --kb-gap: 29px;
+    --foot: 42px;
   }
   /* a line of text less, and the rest has its air again */
   @media (max-height: 40.99em) and (orientation: portrait) {
     --lines: 2;
-    --top-row: 58px;
+    --top-row: 72px;
     --line-room: 50px;
     --text-line: 54px;
     --kb-gap: 40px;
     --foot: 52px;
   }
   @variant short {
-    --top-row: 52px;
+    --top-row: 70px;
     --line-room: 47px;
     --kb-gap: 32px;
     --foot: 44px;
   }
   @variant tiny {
-    --top-row: 44px;
+    --top-row: 58px;
     --line-room: 41px;
     --kb-gap: 24px;
     --bar: 48px;

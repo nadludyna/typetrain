@@ -18,27 +18,30 @@
 
 {#if at}
   <div class="row" data-standing>
-    <p class="here"><b data-level>{T.level.at(at)}</b><span class="gauge"><span class="track" role="progressbar" aria-label={T.level.at(at)} aria-valuenow={fill}><i style:scale="{fill / 100} 1"></i></span><span class="ticks" aria-hidden="true">{#each TICKS as tick (tick)}<i class={{ long: tick % 25 === 0 }} style:left="{tick}%">{#if tick % 25 === 0}<span>{tick}%</span>{/if}</i>{/each}</span></span>{#if words}<span class="words">{T.level.words(words)}</span>{/if}</p>
+    <p class="here"><b data-level>{T.level.at(at)}</b>{#if words}<span class="words">{T.level.words(words)}</span>{/if}<span class="gauge"><span class="track" role="progressbar" aria-label={T.level.at(at)} aria-valuenow={fill}><i style:scale="{fill / 100} 1"></i></span><span class="ticks" aria-hidden="true">{#each TICKS as tick (tick)}<i class={{ long: tick % 25 === 0 }} style:left="{tick}%">{#if tick % 25 === 0}<span>{tick}%</span>{/if}</i>{/each}</span></span></p>
   </div>
 {/if}
 
 <style>
-  .row,
-  .here {
-    display: flex;
-    align-items: center;
-  }
+  /* it stands over the text, with its foot near it: the air of the row is over it, under the header */
   .row {
-    position: relative;
-    height: calc(30px * var(--label));
+    display: flex;
+    height: var(--top-row);
+    align-items: flex-end;
+    padding-bottom: calc(8px + var(--near)); /* the tray of the text reaches 8px into the row */
+    --near: 14px;
     color: var(--sub);
     font: 500 calc(16px * var(--label))/calc(20px * var(--label)) var(--font-ui);
     white-space: nowrap;
   }
+  /* what level it is, and under it how full, as wide as the text */
   .here {
+    display: flex;
     width: 100%;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 14px;
+    justify-content: space-between;
+    row-gap: 8px;
   }
   b {
     color: var(--ink);
@@ -46,15 +49,12 @@
     font-weight: 600;
   }
   .gauge {
-    position: relative;
-    height: 6px;
-    flex: 1;
-    align-self: center;
+    width: 100%;
   }
   /* every word typed right moves it on */
   .track {
     display: block;
-    height: 100%;
+    height: 6px;
     overflow: hidden;
     border-radius: 3px;
     background: var(--ghost);
@@ -67,10 +67,12 @@
     transform-origin: left;
     transition: scale 200ms var(--ease);
   }
-  /* in the air under the row, so the bar stays level with the words beside it. The ends are in from its round corners */
+  /* its ends are in from the round corners of the bar */
   .ticks {
-    position: absolute;
-    inset: calc(100% + 3px) 2px auto;
+    position: relative;
+    display: block;
+    height: calc(8px + 11px * var(--label));
+    margin: 3px 2px 0;
   }
   .ticks i {
     position: absolute;
@@ -104,41 +106,23 @@
     left: auto;
     translate: none;
   }
-  /* about the words, not the typist: at the other end of the row */
-  .words {
-    margin-left: auto;
-  }
-  /* The scale hangs under the row, so the row goes up a little: the two together are in the middle of their air. A low window
-     has less of it, and in a still lower one the ticks go without their numbers. A narrow one has room as it is */
-  @media (min-width: 40em) {
+  @media (max-height: 47.49em) {
     .row {
-      top: -4px;
+      --near: 10px;
     }
   }
-  @media (min-width: 40em) and (max-height: 43.74em) {
-    .row {
-      top: -7px;
-    }
-  }
-  @media (min-width: 40em) and (max-height: 36em) {
-    .row {
-      top: -2px;
-    }
-  }
+  /* no room for the numbers: the ticks go without them */
   @media (max-height: 36em) {
+    .ticks {
+      height: 6px;
+    }
     .ticks span {
       display: none;
     }
   }
-  @media (max-width: 47.94em) and (min-height: 41em), (max-width: 47.94em) and (orientation: portrait) {
+  @media (max-width: 24.99em) and (orientation: portrait) {
     .words {
       display: none;
-    }
-  }
-  @media (max-width: 24.99em) and (orientation: portrait) {
-    .here {
-      align-items: center;
-      gap: 10px;
     }
   }
 </style>
